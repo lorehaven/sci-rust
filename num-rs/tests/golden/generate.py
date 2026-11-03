@@ -14,6 +14,10 @@ import sys
 
 import numpy as np
 
+np.seterr(all="ignore")
+
+MATH = "X=np.array([-2.5,-0.5,0.0,0.5,1.0,2.5]); U=np.array([-1.0,-0.5,0.0,0.5,1.0]); P=np.array([0.5,1.0,2.0,10.0]); L=np.array([0.0,-1.0,0.5,10.0]); C=np.array([1.0,2.0,10.0]); E=np.array([-20.0,-1.0,0.0,1.0,20.0,700.0]); I=np.array([7,-7,5,-5,0]); "
+
 PRE = "a=np.arange(6).reshape(2,3); b=np.arange(24).reshape(2,3,4); v=np.arange(5); "
 
 CASES = [
@@ -610,6 +614,149 @@ CASES = [
     ("getfield_2d_shape", PRE + "r=a.astype(np.int32).getfield(np.int16,0).tolist()"),
     ("getfield_too_far", "r=np.array([1],dtype=np.int32).getfield(np.int16,3)"),
     ("getfield_too_big", "r=np.array([1],dtype=np.int16).getfield(np.int32,0)"),
+    # --- mathematical functions: unary, exact
+    ("sqrt", MATH + "r=np.sqrt(np.array([0.0,1.0,2.0,-1.0,4.0]))"),
+    ("floor", MATH + "r=np.floor(X)"),
+    ("ceil", MATH + "r=np.ceil(X)"),
+    ("trunc", MATH + "r=np.trunc(X)"),
+    ("fix", MATH + "r=np.fix(X)"),
+    ("rint", MATH + "r=np.rint(X)"),
+    ("around", MATH + "r=np.around(np.array([1.234,2.345,-0.5,0.5,1.5]),2)"),
+    ("fabs", MATH + "r=np.fabs(X)"),
+    ("absolute_float", MATH + "r=np.absolute(np.array([-0.0,-2.5,3.0]))"),
+    ("absolute_int", MATH + "r=np.absolute(I)"),
+    ("absolute_int_min", "r=np.absolute(np.array([-128],dtype=np.int8))"),
+    ("sign_int", MATH + "r=np.sign(I)"),
+    ("sign_float", MATH + "r=np.sign(np.array([-2.5,-0.0,0.0,3.0,np.nan,np.inf]))"),
+    ("negative", MATH + "r=np.negative(X)"),
+    ("positive_copies", MATH + "y=np.positive(X); y[0]=9; r=(X[0],y[0])"),
+    ("square", MATH + "r=np.square(X)"),
+    ("square_int", MATH + "r=np.square(I)"),
+    ("reciprocal", MATH + "r=np.reciprocal(np.array([2.0,-4.0,0.0,0.5]))"),
+    ("signbit", MATH + "r=np.signbit(np.array([-1.0,-0.0,0.0,1.0,np.nan,-np.nan]))"),
+    ("nan_to_num", "r=np.nan_to_num(np.array([np.nan,np.inf,-np.inf,1.5]))"),
+    ("nan_to_num_values", "r=np.nan_to_num(np.array([np.nan,np.inf,-np.inf,1.5]),nan=-1.0,posinf=99.0,neginf=-99.0)"),
+    ("modf", MATH + "r=np.modf(np.array([-2.5,0.0,3.75,np.inf,-np.inf]))"),
+    ("frexp", MATH + "r=np.frexp(np.array([0.0,1.0,8.0,-3.0,0.1,5e-324,np.inf]))"),
+    ("ldexp", MATH + "r=np.ldexp(np.array([0.5,1.0,-3.0]),np.array([3,-2,10],dtype=np.int32))"),
+    ("ldexp_broadcast", MATH + "r=np.ldexp(np.array([[0.5],[1.0]]),np.array([1,2,3],dtype=np.int32))"),
+    ("nextafter", "r=np.nextafter(np.array([1.0,1.0,0.0,-1.0,5.0]),np.array([2.0,0.0,1.0,0.0,5.0]))"),
+    ("spacing", "r=np.spacing(np.array([1.0,1e10,0.0,-1.0,1e-310]))"),
+    # --- mathematical functions: unary, to 12 digits
+    ("approx_sin", MATH + "r=np.sin(X)"), ("approx_cos", MATH + "r=np.cos(X)"), ("approx_tan", MATH + "r=np.tan(X)"),
+    ("approx_arcsin", MATH + "r=np.arcsin(U)"), ("approx_arccos", MATH + "r=np.arccos(U)"), ("approx_arctan", MATH + "r=np.arctan(X)"),
+    ("approx_sinh", MATH + "r=np.sinh(X)"), ("approx_cosh", MATH + "r=np.cosh(X)"), ("approx_tanh", MATH + "r=np.tanh(X)"),
+    ("approx_arcsinh", MATH + "r=np.arcsinh(X)"), ("approx_arccosh", MATH + "r=np.arccosh(C)"), ("approx_arctanh", MATH + "r=np.arctanh(U)"),
+    ("approx_asin_alias", MATH + "r=np.asin(U)"), ("approx_acosh_alias", MATH + "r=np.acosh(C)"),
+    ("approx_exp", MATH + "r=np.exp(E)"), ("approx_exp2", MATH + "r=np.exp2(X)"), ("approx_expm1", MATH + "r=np.expm1(X)"),
+    ("approx_log", MATH + "r=np.log(L)"), ("approx_log2", MATH + "r=np.log2(L)"), ("approx_log10", MATH + "r=np.log10(L)"),
+    ("approx_log1p", MATH + "r=np.log1p(np.array([-1.0,-0.5,0.0,1e-10,3.0]))"),
+    ("approx_cbrt", MATH + "r=np.cbrt(X)"),
+    ("approx_degrees", MATH + "r=np.degrees(X)"), ("approx_radians", MATH + "r=np.radians(X)"),
+    ("approx_rad2deg", MATH + "r=np.rad2deg(X)"), ("approx_deg2rad", MATH + "r=np.deg2rad(X)"),
+    ("approx_sinc", MATH + "r=np.sinc(X)"),
+    ("approx_i0", MATH + "r=np.i0(np.array([0.0,0.5,1.0,5.0,-3.0,20.0]))"),
+    # --- mathematical functions: binary
+    ("add_broadcast", MATH + "r=np.add(np.array([[1],[2]]),np.array([10,20,30]))"),
+    ("subtract_arrays", MATH + "r=np.subtract(X,1.0)"),
+    ("multiply_arrays", MATH + "r=np.multiply(X,X)"),
+    ("divide_floats", MATH + "r=np.divide(np.array([1.0,-1.0,0.0,5.0]),np.array([2.0,0.0,0.0,-4.0]))"),
+    ("true_divide", MATH + "r=np.true_divide(np.array([1.0,2.0]),np.array([4.0,8.0]))"),
+    ("floor_divide_int", "r=np.floor_divide(np.array([7,-7,7,-7,5,0]),np.array([2,2,-2,-2,0,3]))"),
+    ("floor_divide_float", "r=np.floor_divide(np.array([7.5,-7.5,7.5,-7.5,1.0,0.0,-0.0]),np.array([2.0,2.0,-2.0,-2.0,0.0,-1.0,3.0]))"),
+    ("remainder_int", "r=np.remainder(np.array([7,-7,7,-7,5]),np.array([3,3,-3,-3,0]))"),
+    ("remainder_float", "r=np.remainder(np.array([7.5,-7.5,7.5,-7.5,1.0,6.0,-6.0]),np.array([2.0,2.0,-2.0,-2.0,0.0,3.0,3.0]))"),
+    ("divmod_int", "r=np.divmod(np.array([7,-7,7,-7]),np.array([2,2,-2,-2]))"),
+    ("divmod_float", "r=np.divmod(np.array([7.5,-7.5,0.3]),np.array([2.0,2.0,0.1]))"),
+    ("fmod", "r=np.fmod(np.array([7.5,-7.5,7.5,-7.5,1.0]),np.array([2.0,2.0,-2.0,-2.0,0.0]))"),
+    ("power_int", "r=np.power(np.array([2,3,-2,5,0]),np.array([3,0,3,2,0]))"),
+    ("power_int_negative_exponent", "r=np.power(np.array([2,3]),np.array([-1,2]))"),
+    ("power_int_wraps", "r=np.power(np.array([3]),np.array([50]))"),
+    ("approx_power_float", MATH + "r=np.power(np.array([2.0,9.0,-8.0,0.0,2.0]),np.array([0.5,0.5,3.0,0.0,-2.0]))"),
+    ("approx_float_power", MATH + "r=np.float_power(np.array([2.0,9.0,10.0]),np.array([0.5,-0.5,3.0]))"),
+    ("approx_pow_alias", MATH + "r=np.pow(np.array([2.0,9.0]),np.array([3.0,0.5]))"),
+    ("maximum", "r=np.maximum(np.array([1.0,np.nan,3.0,np.nan]),np.array([2.0,2.0,np.nan,np.nan]))"),
+    ("minimum", "r=np.minimum(np.array([1.0,np.nan,3.0,np.nan]),np.array([2.0,2.0,np.nan,np.nan]))"),
+    ("maximum_int", "r=np.maximum(np.array([1,5,3]),np.array([4,2,3]))"),
+    ("fmax", "r=np.fmax(np.array([1.0,np.nan,3.0,np.nan]),np.array([2.0,2.0,np.nan,np.nan]))"),
+    ("fmin", "r=np.fmin(np.array([1.0,np.nan,3.0,np.nan]),np.array([2.0,2.0,np.nan,np.nan]))"),
+    ("approx_hypot", "r=np.hypot(np.array([3.0,5.0,0.0,1e200]),np.array([4.0,12.0,0.0,1e200]))"),
+    ("approx_arctan2", "r=np.arctan2(np.array([1.0,-1.0,0.0,0.0,-0.0]),np.array([1.0,-1.0,-1.0,1.0,-1.0]))"),
+    ("approx_atan2_alias", "r=np.atan2(np.array([1.0,-1.0]),np.array([1.0,1.0]))"),
+    ("copysign", "r=np.copysign(np.array([1.0,-2.0,3.0,0.0]),np.array([-1.0,1.0,-0.0,-5.0]))"),
+    ("heaviside", "r=np.heaviside(np.array([-2.0,0.0,3.0,np.nan]),np.array([0.5,0.5,0.5,0.5]))"),
+    ("approx_logaddexp", "r=np.logaddexp(np.array([0.0,1.0,-1000.0,1000.0,np.inf,-np.inf]),np.array([0.0,2.0,-1000.0,0.0,np.inf,-np.inf]))"),
+    ("approx_logaddexp2", "r=np.logaddexp2(np.array([0.0,1.0,-1000.0,1000.0,np.inf]),np.array([0.0,2.0,-1000.0,0.0,np.inf]))"),
+    ("gcd", "r=np.gcd(np.array([12,-12,0,7,0]),np.array([18,18,5,0,0]))"),
+    ("lcm", "r=np.lcm(np.array([4,-4,0,7,3]),np.array([6,6,5,1,0]))"),
+    ("binary_mismatch", MATH + "r=np.add(X,P)"),
+    # --- mathematical functions: reductions under other names, cumulative
+    ("amax", PRE + "r=np.amax(a,axis=0)"),
+    ("amin", PRE + "r=np.amin(a)"),
+    ("sum_free", PRE + "r=np.sum(a,axis=1)"),
+    ("prod_free", PRE + "r=np.prod(a+1,axis=0)"),
+    ("cumsum_free", PRE + "r=np.cumsum(a,axis=1)"),
+    ("cumprod_free", PRE + "r=np.cumprod(a+1)"),
+    ("clip_free", PRE + "r=np.clip(a,1,4)"),
+    ("cumulative_sum", "r=np.cumulative_sum(np.arange(1,5))"),
+    ("cumulative_sum_initial", "r=np.cumulative_sum(np.arange(1,5),include_initial=True)"),
+    ("cumulative_sum_axis", PRE + "r=np.cumulative_sum(a,axis=1,include_initial=True)"),
+    ("cumulative_sum_needs_axis", PRE + "r=np.cumulative_sum(a)"),
+    ("cumulative_prod", "r=np.cumulative_prod(np.arange(1,5))"),
+    ("cumulative_prod_initial", "r=np.cumulative_prod(np.arange(1,5),include_initial=True)"),
+    # --- differences, gradients, integrals
+    ("diff", "r=np.diff(np.array([1,4,9,16,25]))"),
+    ("diff_n2", "r=np.diff(np.array([1,4,9,16,25]),n=2)"),
+    ("diff_n_too_big", "r=np.diff(np.array([1,4,9]),n=5)"),
+    ("diff_n0", "r=np.diff(np.array([1,4,9]),n=0)"),
+    ("diff_axis0", PRE + "r=np.diff(a,axis=0)"),
+    ("diff_axis_last", PRE + "r=np.diff(b,axis=-1).shape"),
+    ("diff_float", "r=np.diff(np.array([0.5,0.75,2.0]))"),
+    ("diff_scalar", "r=np.diff(np.array(5))"),
+    ("diff_single", "r=np.diff(np.array([5]))"),
+    ("ediff1d", "r=np.ediff1d(np.array([1,2,4,7]))"),
+    ("ediff1d_ends", "r=np.ediff1d(np.array([1,2,4,7]),to_end=np.array([99]),to_begin=np.array([-1,-2]))"),
+    ("ediff1d_matrix", PRE + "r=np.ediff1d(a)"),
+    ("gradient", "r=np.gradient(np.array([1.0,4.0,9.0,16.0,25.0]))"),
+    ("gradient_spacing", "r=np.gradient(np.array([1.0,4.0,9.0,16.0,25.0]),2.0)"),
+    ("gradient_edge2", "r=np.gradient(np.array([1.0,4.0,9.0,16.0,25.0]),edge_order=2)"),
+    ("gradient_coords", "r=np.gradient(np.array([1.0,4.0,9.0,16.0]),np.array([0.0,1.0,3.0,4.0]))"),
+    ("gradient_coords_edge2", "r=np.gradient(np.array([1.0,4.0,9.0,16.0,30.0]),np.array([0.0,1.0,3.0,4.0,7.0]),edge_order=2)"),
+    ("gradient_2d", "r=np.gradient(np.array([[1.0,2.0,4.0],[2.0,4.0,8.0],[4.0,8.0,16.0]]))"),
+    ("gradient_2d_axis", "r=np.gradient(np.array([[1.0,2.0,4.0],[2.0,4.0,8.0],[4.0,8.0,16.0]]),axis=1)"),
+    ("gradient_2d_spacings", "r=np.gradient(np.array([[1.0,2.0,4.0],[2.0,4.0,8.0],[4.0,8.0,16.0]]),2.0,0.5)"),
+    ("gradient_too_small", "r=np.gradient(np.array([1.0]))"),
+    ("gradient_edge2_too_small", "r=np.gradient(np.array([1.0,2.0]),edge_order=2)"),
+    ("gradient_bad_coords", "r=np.gradient(np.array([1.0,2.0,3.0]),np.array([0.0,1.0]))"),
+    ("convolve_full", "r=np.convolve(np.array([1,2,3]),np.array([0,1,0.5]))"),
+    ("convolve_same", "r=np.convolve(np.array([1,2,3]),np.array([0,1,0.5]),'same')"),
+    ("convolve_valid", "r=np.convolve(np.array([1,2,3,4,5]),np.array([1,1,1]),'valid')"),
+    ("convolve_swapped", "r=np.convolve(np.array([1,1,1]),np.array([1,2,3,4,5]),'valid')"),
+    ("convolve_same_even_kernel", "r=np.convolve(np.array([1,2,3,4,5]),np.array([1,1,1,1]),'same')"),
+    ("convolve_same_short_first", "r=np.convolve(np.array([1,1,1,1]),np.array([1,2,3,4,5]),'same')"),
+    ("convolve_int", "r=np.convolve(np.array([1,2,3]),np.array([4,5]))"),
+    ("convolve_empty", "r=np.convolve(np.array([]),np.array([1.0]))"),
+    ("convolve_2d", PRE + "r=np.convolve(a,a)"),
+    ("cross", "r=np.cross(np.array([1,2,3]),np.array([4,5,6]))"),
+    ("cross_batch", "r=np.cross(np.array([[1,0,0],[0,1,0]]),np.array([0,0,1]))"),
+    ("cross_two_dim", "r=np.cross(np.array([1,2]),np.array([3,4]))"),
+    ("interp", "r=np.interp(np.array([0.0,0.5,1.5,2.0,3.0]),np.array([0.0,1.0,2.0]),np.array([0.0,10.0,0.0]))"),
+    ("interp_left_right", "r=np.interp(np.array([-1.0,5.0]),np.array([0.0,1.0]),np.array([2.0,3.0]),left=-9.0,right=9.0)"),
+    ("interp_nan", "r=np.interp(np.array([np.nan,0.5]),np.array([0.0,1.0]),np.array([2.0,3.0]))"),
+    ("interp_single_point", "r=np.interp(np.array([0.0,1.0,2.0]),np.array([1.0]),np.array([7.0]))"),
+    ("interp_length_mismatch", "r=np.interp(np.array([0.0]),np.array([0.0,1.0]),np.array([1.0]))"),
+    ("interp_empty", "r=np.interp(np.array([0.0]),np.array([]),np.array([]))"),
+    ("trapezoid", "r=np.trapezoid(np.array([1.0,2.0,3.0,4.0]))"),
+    ("trapezoid_dx", "r=np.trapezoid(np.array([1.0,2.0,3.0,4.0]),dx=0.5)"),
+    ("trapezoid_x", "r=np.trapezoid(np.array([1.0,2.0,3.0,4.0]),np.array([0.0,1.0,3.0,4.0]))"),
+    ("trapezoid_axis", "r=np.trapezoid(np.array([[1.0,2.0,3.0],[4.0,5.0,6.0]]),axis=0)"),
+    ("trapezoid_axis1", "r=np.trapezoid(np.array([[1.0,2.0,3.0],[4.0,5.0,6.0]]),axis=1)"),
+    ("trapezoid_single", "r=np.trapezoid(np.array([1.0]))"),
+    ("unwrap", "r=np.unwrap(np.array([0.0,3.0,6.5,0.2,-3.0]))"),
+    ("unwrap_period", "r=np.unwrap(np.array([0.0,100.0,260.0,10.0]),period=360)"),
+    ("unwrap_discont", "r=np.unwrap(np.array([0.0,2.0,4.0,6.0]),discont=1.0)"),
+    ("unwrap_2d", "r=np.unwrap(np.array([[0.0,3.0,6.5],[0.0,-3.0,-6.5]]),axis=1)"),
+    ("unwrap_axis_out_of_range", "r=np.unwrap(np.array([0.0,1.0]),axis=2)"),
     # --- str
     ("str_vector", "r=str(np.arange(5))"),
     ("str_matrix", "r=str(np.arange(6).reshape(2,3))"),
@@ -632,11 +779,21 @@ def plain(x):
     return x
 
 
-def run(code):
+def sig(x):
+    """Floats to 12 significant digits: NumPy's SIMD transcendental functions may differ from libm in the last bits."""
+    if isinstance(x, float):
+        return float(f"{x:.11e}")
+    if isinstance(x, (list, tuple)):
+        return type(x)(sig(i) for i in x)
+    return x
+
+
+def run(code, approx=False):
     env = {"np": np, "io": io, "struct": struct}
     try:
         exec(code, env)
-        return repr(plain(env["r"]))
+        value = plain(env["r"])
+        return repr(sig(value) if approx else value)
     except Exception as e:  # noqa: BLE001 - the exception's name is the result
         return type(e).__name__
 
@@ -649,7 +806,7 @@ def main():
     with open(out, "w") as f:
         f.write(f"# generated by generate.py with Python {sys.version.split()[0]} and NumPy {np.__version__}; do not edit\n")
         for name, code in CASES:
-            result = run(code)
+            result = run(code, approx=name.startswith("approx_"))
             assert "\t" not in result and "\n" not in result, name
             f.write(f"{name}\t{result}\n")
     print(f"wrote {out}: {len(CASES)} cases")

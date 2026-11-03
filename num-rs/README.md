@@ -31,11 +31,14 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 | indexing | integer, slice, `newaxis` and `...` indexing; `get`, `set`, `assign`, `take`, `take_along_axis`, `put`, `putmask`, `place`, `put_along_axis`, `fill_diagonal`, `diagonal`, `compress`, `choose`, `select`, `extract`, `ix_`, `mask_indices`, `nonzero`, `argwhere`, `where`, `indices`, `tril_indices`, `triu_indices`, `diag_indices`, `unravel_index`, `ravel_multi_index` |
 | reductions | `sum`, `prod`, `min`, `max`, `argmin`, `argmax`, `mean`, `var`, `std`, `any`, `all`, `cumsum`, `cumprod`, `trace`, `clip` (all with an axis where NumPy has one) |
 | sorting and searching | `sort`, `argsort`, `partition`, `argpartition`, `lexsort`, `searchsorted`, `unique`, `top_k`, `sort_complex`, `argmax`, `argmin`, `count_nonzero`, `flatnonzero` |
+| math: ufuncs | `sin cos tan arcsin ... arctanh`, `exp exp2 expm1 log log2 log10 log1p`, `sqrt cbrt square reciprocal absolute sign`, `floor ceil trunc rint around`, `degrees radians`, `sinc i0 nan_to_num`, `modf frexp ldexp nextafter spacing`, `add subtract multiply divide floor_divide remainder divmod fmod power float_power`, `maximum minimum fmax fmin`, `hypot arctan2 copysign heaviside logaddexp logaddexp2 gcd lcm`, `conjugate real imag angle real_if_close` |
+| math: routines | `diff`, `ediff1d`, `gradient` (uniform or coordinate spacing, edge order 1 and 2), `convolve`, `cross`, `interp`, `trapezoid`, `unwrap`, `cumulative_sum`, `cumulative_prod`, `amax`, `amin`, `sum`, `prod`, `clip` |
 | elementwise | `+ - * / %` and unary `-` with broadcasting (arrays and scalars), `equal`, `not_equal`, `less`, `less_equal`, `greater`, `greater_equal`, `map`, `zip_with`, `astype` |
 
 ## How it differs from NumPy
 
 - The element type is a Rust type (`NdArray<f64>`), not a runtime `dtype`; mixed-type arithmetic is a compile error.
+- Float functions take `f32` or `f64` arrays (`astype::<f64>()` first for integers, which NumPy does itself); integer-only ones (`gcd`, `lcm`, `power_int`) take `i64`. `sin`, `exp`, `power` and the like are compared with NumPy to 12 significant digits, because NumPy's SIMD versions and libm differ in the last bit; everything else is compared exactly.
 - Operators panic on shapes that do not broadcast (`zip_with` gives the `ValueError`); everything else returns a `Result` whose
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
@@ -45,7 +48,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 ## Tests
 
-`tests/golden/generate.py` runs about 590 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` runs 739 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

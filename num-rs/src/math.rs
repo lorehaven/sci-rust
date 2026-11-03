@@ -1,0 +1,1226 @@
+//! Mathematical functions: the ufuncs (`sin`, `exp`, `add`, `floor_divide`, ...) and the routines built on them
+//! (`diff`, `gradient`, `convolve`, `interp`, `trapezoid`, ...).
+//!
+//! Float functions take any [`Float`] (`f32` or `f64`); NumPy converts integers to `float64` first, here that is
+//! `a.astype::<f64>()`. Binary functions broadcast their two arguments.
+
+use std::ops::{Add, Mul, Neg, Sub};
+
+use crate::error::{NumError, Result};
+use crate::ndarray::NdArray;
+use num_core::{Complex, Float, One, Zero};
+
+fn binary<T: Copy, U>(a: &NdArray<T>, b: &NdArray<T>, f: impl Fn(T, T) -> U) -> Result<NdArray<U>> {
+    a.zip_with(b, |x, y| f(*x, *y))
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// unary float ufuncs
+
+macro_rules! float_unary {
+    ($($name:ident => $method:ident;)*) => {$(
+        #[doc = concat!("`numpy.", stringify!($name), "(x)`: elementwise.")]
+        #[must_use]
+        pub fn $name<T: Float>(x: &NdArray<T>) -> NdArray<T> {
+            x.map(|&v| Float::$method(v))
+        }
+    )*};
+}
+
+macro_rules! float_alias {
+    ($($alias:ident = $name:ident;)*) => {$(
+        #[doc = concat!("`numpy.", stringify!($alias), "(x)`: the same as [`", stringify!($name), "`].")]
+        #[must_use]
+        pub fn $alias<T: Float>(x: &NdArray<T>) -> NdArray<T> {
+            $name(x)
+        }
+    )*};
+}
+
+float_unary! {
+    sin => sin; cos => cos; tan => tan;
+    arcsin => asin; arccos => acos; arctan => atan;
+    sinh => sinh; cosh => cosh; tanh => tanh;
+    arcsinh => asinh; arccosh => acosh; arctanh => atanh;
+    exp => exp; exp2 => exp2; expm1 => exp_m1;
+    log => ln; log2 => log2; log10 => log10; log1p => ln_1p;
+    sqrt => sqrt; cbrt => cbrt;
+    floor => floor; ceil => ceil; trunc => trunc; fix => trunc; fabs => abs;
+    degrees => to_degrees; radians => to_radians;
+    reciprocal => recip;
+}
+
+float_alias! {
+    asin = arcsin; acos = arccos; atan = arctan;
+    asinh = arcsinh; acosh = arccosh; atanh = arctanh;
+    rad2deg = degrees; deg2rad = radians;
+}
+
+/// `numpy.rint(x)`: to the nearest integer, halves to even.
+#[must_use]
+pub fn rint(x: &NdArray<f64>) -> NdArray<f64> {
+    x.map(|v| v.round_ties_even())
+}
+
+/// `numpy.around(a, decimals)` (and `numpy.round`): to the given decimals, halves to even.
+#[must_use]
+pub fn around(a: &NdArray<f64>, decimals: i32) -> NdArray<f64> {
+    a.round(decimals)
+}
+
+/// `numpy.sinc(x)`: `sin(pi x) / (pi x)`, one at zero.
+#[must_use]
+pub fn sinc(x: &NdArray<f64>) -> NdArray<f64> {
+    x.map(|&v| {
+        let y = std::f64::consts::PI * if v == 0.0 { 1e-20 } else { v };
+        y.sin() / y
+    })
+}
+
+/// `numpy.i0(x)`: the modified Bessel function of the first kind and order zero.
+#[must_use]
+pub fn i0(x: &NdArray<f64>) -> NdArray<f64> {
+    x.map(|&v| {
+        let q = v * v / 4.0;
+        let (mut term, mut sum) = (1.0_f64, 1.0_f64);
+        for k in 1..500 {
+            term *= q / (f64::from(k) * f64::from(k));
+            sum += term;
+            if term < sum * 1e-17 {
+                break;
+            }
+        }
+        sum
+    })
+}
+
+/// `numpy.nan_to_num(x, nan, posinf, neginf)`: NaN to `nan`, infinities to `posinf`/`neginf` (the largest/smallest
+/// finite numbers if not given).
+#[must_use]
+pub fn nan_to_num<T: Float>(
+    x: &NdArray<T>,
+    nan: T,
+    posinf: Option<T>,
+    neginf: Option<T>,
+) -> NdArray<T> {
+    let (hi, lo) = (
+        posinf.unwrap_or_else(T::max_value),
+        neginf.unwrap_or_else(T::min_value),
+    );
+    x.map(|&v| {
+        if v.is_nan() {
+            nan
+        } else if v == T::infinity() {
+            hi
+        } else if v == T::neg_infinity() {
+            lo
+        } else {
+            v
+        }
+    })
+}
+
+/// `numpy.signbit(x)`: whether the sign bit is set (also for `-0.0` and NaNs).
+#[must_use]
+pub fn signbit<T: Float>(x: &NdArray<T>) -> NdArray<bool> {
+    x.map(|&v| v.is_sign_negative())
+}
+
+/// `numpy.modf(x)`: the fractional and integral parts, both with the sign of `x`.
+#[must_use]
+pub fn modf(x: &NdArray<f64>) -> (NdArray<f64>, NdArray<f64>) {
+    (
+        x.map(|&v| {
+            if v.is_infinite() {
+                0.0_f64.copysign(v)
+            } else {
+                v.fract()
+            }
+        }),
+        x.map(|&v| v.trunc()),
+    )
+}
+
+/// `numpy.frexp(x)`: mantissa in `[0.5, 1)` and exponent with `x = mantissa * 2**exponent`.
+#[must_use]
+pub fn frexp(x: &NdArray<f64>) -> (NdArray<f64>, NdArray<i32>) {
+    let split = |v: f64| -> (f64, i32) {
+        if v == 0.0 || !v.is_finite() {
+            return (v, 0);
+        }
+        let bits = v.to_bits();
+        let exp = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0);
+        if exp == 0 {
+            // subnormal: scale up first
+            let (m, e) = {
+                let scaled = v * 2.0_f64.powi(54);
+                let b = scaled.to_bits();
+                (
+                    f64::from_bits((b & !(0x7ff << 52)) | (1022 << 52)),
+                    i32::try_from((b >> 52) & 0x7ff).unwrap_or(0) - 1022 - 54,
+                )
+            };
+            return (m, e);
+        }
+        (
+            f64::from_bits((bits & !(0x7ff << 52)) | (1022 << 52)),
+            exp - 1022,
+        )
+    };
+    (x.map(|&v| split(v).0), x.map(|&v| split(v).1))
+}
+
+/// `numpy.ldexp(x1, x2)`: `x1 * 2**x2`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn ldexp(x1: &NdArray<f64>, x2: &NdArray<i32>) -> Result<NdArray<f64>> {
+    x1.zip_with(x2, |&m, &e| {
+        // two steps, so that a large exponent does not overflow before the mantissa pulls it back
+        let half = e / 2;
+        m * 2.0_f64.powi(half) * 2.0_f64.powi(e - half)
+    })
+}
+
+/// `numpy.nextafter(x1, x2)`: the next representable number after `x1` towards `x2`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn nextafter(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+    binary(x1, x2, |a, b| {
+        if a.is_nan() || b.is_nan() {
+            return f64::NAN;
+        }
+        if a == b {
+            return b;
+        }
+        if a == 0.0 {
+            return f64::from_bits(1).copysign(b);
+        }
+        let bits = a.to_bits();
+        f64::from_bits(if (a < b) == (a > 0.0) {
+            bits + 1
+        } else {
+            bits - 1
+        })
+    })
+}
+
+/// `numpy.spacing(x)`: the distance from `x` to the next number away from zero.
+#[must_use]
+pub fn spacing(x: &NdArray<f64>) -> NdArray<f64> {
+    x.map(|&v| {
+        if !v.is_finite() {
+            return f64::NAN;
+        }
+        let toward = if v.is_sign_negative() {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+        let next = nextafter(
+            &NdArray::from_values(vec![v]),
+            &NdArray::from_values(vec![toward]),
+        )
+        .map_or(f64::NAN, |a| a.to_vec()[0]);
+        next - v
+    })
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// signs, absolute value and other arithmetic that integers share with floats
+
+/// Types with an absolute value that does not change `-0.0` into trouble (`numpy.absolute`).
+pub trait Absolute: Sized {
+    /// `abs(self)`; the smallest signed integer stays as it is.
+    fn absolute(self) -> Self;
+}
+
+macro_rules! absolute_signed {
+    ($($t:ty),*) => {$(impl Absolute for $t { fn absolute(self) -> Self { self.wrapping_abs() } })*};
+}
+macro_rules! absolute_unsigned {
+    ($($t:ty),*) => {$(impl Absolute for $t { fn absolute(self) -> Self { self } })*};
+}
+macro_rules! absolute_float {
+    ($($t:ty),*) => {$(impl Absolute for $t { fn absolute(self) -> Self { self.abs() } })*};
+}
+absolute_signed!(i8, i16, i32, i64, isize);
+absolute_unsigned!(u8, u16, u32, u64, usize);
+absolute_float!(f32, f64);
+
+/// `numpy.absolute(x)` (and `numpy.abs`).
+#[must_use]
+pub fn absolute<T: Absolute + Copy>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.absolute())
+}
+
+/// Types with a sign (`numpy.sign`).
+pub trait Signum: Sized {
+    /// -1, 0 or 1 of the type (NaN stays NaN).
+    fn sign(self) -> Self;
+}
+
+macro_rules! signum_signed {
+    ($($t:ty),*) => {$(impl Signum for $t { fn sign(self) -> Self { self.signum() } })*};
+}
+macro_rules! signum_unsigned {
+    ($($t:ty),*) => {$(impl Signum for $t { fn sign(self) -> Self { Self::from(self > 0) } })*};
+}
+macro_rules! signum_float {
+    ($($t:ty),*) => {$(impl Signum for $t {
+        fn sign(self) -> Self {
+            if self.is_nan() { self } else if self > 0.0 { 1.0 } else if self < 0.0 { -1.0 } else { 0.0 }
+        }
+    })*};
+}
+signum_signed!(i8, i16, i32, i64, isize);
+signum_unsigned!(u8, u16, u32, u64, usize);
+signum_float!(f32, f64);
+
+/// `numpy.sign(x)`.
+#[must_use]
+pub fn sign<T: Signum + Copy>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.sign())
+}
+
+/// `numpy.negative(x)`.
+#[must_use]
+pub fn negative<T: Neg<Output = T> + Copy>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| -v)
+}
+
+/// `numpy.positive(x)`: a copy.
+#[must_use]
+pub fn positive<T: Clone>(x: &NdArray<T>) -> NdArray<T> {
+    x.copy()
+}
+
+/// `numpy.square(x)`.
+#[must_use]
+pub fn square<T: Mul<Output = T> + Copy>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v * v)
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// binary ufuncs
+
+/// `numpy.add(x1, x2)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn add<T: Add<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| a + b)
+}
+
+/// `numpy.subtract(x1, x2)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn subtract<T: Sub<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| a - b)
+}
+
+/// `numpy.multiply(x1, x2)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn multiply<T: Mul<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| a * b)
+}
+
+/// `numpy.divide(x1, x2)` (and `true_divide`): float division.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn divide<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| a / b)
+}
+
+/// `numpy.true_divide(x1, x2)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn true_divide<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    divide(x1, x2)
+}
+
+/// Floor division and the remainder that goes with it, as Python and NumPy define them.
+pub trait DivMod: Sized + Copy {
+    /// `x // y`.
+    fn floor_div(self, y: Self) -> Self;
+    /// `x % y`, with the sign of `y`.
+    fn py_rem(self, y: Self) -> Self;
+}
+
+macro_rules! divmod_signed {
+    ($($t:ty),*) => {$(impl DivMod for $t {
+        fn floor_div(self, y: Self) -> Self {
+            if y == 0 { return 0; }
+            let q = self.wrapping_div(y);
+            if self.wrapping_rem(y) != 0 && ((self < 0) != (y < 0)) { q - 1 } else { q }
+        }
+        fn py_rem(self, y: Self) -> Self {
+            if y == 0 { return 0; }
+            let r = self.wrapping_rem(y);
+            if r != 0 && ((r < 0) != (y < 0)) { r + y } else { r }
+        }
+    })*};
+}
+macro_rules! divmod_unsigned {
+    ($($t:ty),*) => {$(impl DivMod for $t {
+        fn floor_div(self, y: Self) -> Self { if y == 0 { 0 } else { self / y } }
+        fn py_rem(self, y: Self) -> Self { if y == 0 { 0 } else { self % y } }
+    })*};
+}
+divmod_signed!(i8, i16, i32, i64, isize);
+divmod_unsigned!(u8, u16, u32, u64, usize);
+
+/// The pair NumPy's `npy_divmod` computes for floats: floor quotient and remainder with the sign of the divisor.
+fn divmod_pair<T: Float + std::ops::Rem<Output = T>>(a: T, b: T) -> (T, T) {
+    let zero = T::zero();
+    let one = T::one();
+    if b == zero {
+        return (a / b, a % b);
+    }
+    let mut modulo = a % b;
+    let mut div = (a - modulo) / b;
+    if modulo == zero {
+        modulo = zero.copysign(b);
+    } else if (b < zero) != (modulo < zero) {
+        modulo = modulo + b;
+        div = div - one;
+    }
+    let floordiv = if div == zero {
+        zero.copysign(a / b)
+    } else {
+        let f = div.floor();
+        if div - f > T::from(0.5).unwrap_or(one) {
+            f + one
+        } else {
+            f
+        }
+    };
+    (floordiv, modulo)
+}
+
+macro_rules! divmod_float {
+    ($($t:ty),*) => {$(impl DivMod for $t {
+        fn floor_div(self, y: Self) -> Self { divmod_pair(self, y).0 }
+        fn py_rem(self, y: Self) -> Self { divmod_pair(self, y).1 }
+    })*};
+}
+divmod_float!(f32, f64);
+
+/// `numpy.floor_divide(x1, x2)`: `x1 // x2` (zero for integers divided by zero, as NumPy gives).
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn floor_divide<T: DivMod>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, T::floor_div)
+}
+
+/// `numpy.remainder(x1, x2)` (and `mod`): `x1 % x2` with the sign of `x2`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn remainder<T: DivMod>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, T::py_rem)
+}
+
+/// `numpy.divmod(x1, x2)`: `(x1 // x2, x1 % x2)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn divmod<T: DivMod>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<(NdArray<T>, NdArray<T>)> {
+    Ok((floor_divide(x1, x2)?, remainder(x1, x2)?))
+}
+
+/// `numpy.fmod(x1, x2)`: the remainder with the sign of `x1` (C's `fmod`).
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn fmod<T: Float + std::ops::Rem<Output = T>>(
+    x1: &NdArray<T>,
+    x2: &NdArray<T>,
+) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| a % b)
+}
+
+/// `numpy.power(x1, x2)` for floats.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn power<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, Float::powf)
+}
+
+/// `numpy.pow(x1, x2)`: the same as [`power`].
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn pow<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    power(x1, x2)
+}
+
+/// `numpy.power(x1, x2)` for integers.
+///
+/// # Errors
+/// `ValueError` for a negative exponent ("Integers to negative integer powers are not allowed.") or shapes that do not
+/// broadcast.
+pub fn power_int(x1: &NdArray<i64>, x2: &NdArray<i64>) -> Result<NdArray<i64>> {
+    if x2.to_vec().iter().any(|&e| e < 0) {
+        return Err(NumError::value(
+            "Integers to negative integer powers are not allowed.",
+        ));
+    }
+    binary(x1, x2, |a, e| {
+        a.wrapping_pow(u32::try_from(e).unwrap_or(u32::MAX))
+    })
+}
+
+/// `numpy.float_power(x1, x2)`: always in `f64`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn float_power(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+    power(x1, x2)
+}
+
+/// `numpy.maximum(x1, x2)`: the larger, NaN if either is NaN.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn maximum<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| {
+        if a.partial_cmp(&a).is_none() {
+            a
+        } else if b.partial_cmp(&b).is_none() || b > a {
+            b
+        } else {
+            a
+        }
+    })
+}
+
+/// `numpy.minimum(x1, x2)`: the smaller, NaN if either is NaN.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn minimum<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| {
+        if a.partial_cmp(&a).is_none() {
+            a
+        } else if b.partial_cmp(&b).is_none() || b < a {
+            b
+        } else {
+            a
+        }
+    })
+}
+
+/// `numpy.fmax(x1, x2)`: the larger, ignoring a NaN.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn fmax<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| {
+        if b.partial_cmp(&b).is_none() || a >= b {
+            a
+        } else {
+            b
+        }
+    })
+}
+
+/// `numpy.fmin(x1, x2)`: the smaller, ignoring a NaN.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn fmin<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, b| {
+        if b.partial_cmp(&b).is_none() || a <= b {
+            a
+        } else {
+            b
+        }
+    })
+}
+
+/// `numpy.hypot(x1, x2)`: `sqrt(x1**2 + x2**2)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn hypot<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, Float::hypot)
+}
+
+/// `numpy.arctan2(x1, x2)`: the angle of the point `(x2, x1)`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn arctan2<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, Float::atan2)
+}
+
+/// `numpy.atan2(x1, x2)`: the same as [`arctan2`].
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn atan2<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    arctan2(x1, x2)
+}
+
+/// `numpy.copysign(x1, x2)`: the magnitude of `x1` with the sign of `x2`.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn copysign<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, Float::copysign)
+}
+
+/// `numpy.heaviside(x1, x2)`: 0 below zero, `x2` at zero, 1 above.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn heaviside<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+    binary(x1, x2, |a, h| {
+        if a.is_nan() {
+            a
+        } else if a == T::zero() {
+            h
+        } else if a < T::zero() {
+            T::zero()
+        } else {
+            T::one()
+        }
+    })
+}
+
+/// `numpy.logaddexp(x1, x2)`: `log(exp(x1) + exp(x2))` without overflow.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn logaddexp(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+    binary(x1, x2, |x, y| {
+        if x == y {
+            x + std::f64::consts::LN_2
+        } else {
+            let d = x - y;
+            if d > 0.0 {
+                x + (-d).exp().ln_1p()
+            } else if d <= 0.0 {
+                y + d.exp().ln_1p()
+            } else {
+                d
+            }
+        }
+    })
+}
+
+/// `numpy.logaddexp2(x1, x2)`: `log2(2**x1 + 2**x2)` without overflow.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn logaddexp2(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+    binary(x1, x2, |x, y| {
+        if x == y {
+            x + 1.0
+        } else {
+            let d = x - y;
+            if d > 0.0 {
+                x + std::f64::consts::LOG2_E * (-d).exp2().ln_1p()
+            } else if d <= 0.0 {
+                y + std::f64::consts::LOG2_E * d.exp2().ln_1p()
+            } else {
+                d
+            }
+        }
+    })
+}
+
+fn gcd_of(mut a: u64, mut b: u64) -> u64 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
+}
+
+/// `numpy.gcd(x1, x2)`: the greatest common divisor (non-negative).
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn gcd(x1: &NdArray<i64>, x2: &NdArray<i64>) -> Result<NdArray<i64>> {
+    binary(x1, x2, |a, b| {
+        i64::try_from(gcd_of(a.unsigned_abs(), b.unsigned_abs())).unwrap_or(i64::MAX)
+    })
+}
+
+/// `numpy.lcm(x1, x2)`: the least common multiple (non-negative).
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn lcm(x1: &NdArray<i64>, x2: &NdArray<i64>) -> Result<NdArray<i64>> {
+    binary(x1, x2, |a, b| {
+        let g = gcd_of(a.unsigned_abs(), b.unsigned_abs());
+        a.unsigned_abs().checked_div(g).map_or(0, |q| {
+            i64::try_from(q * b.unsigned_abs()).unwrap_or(i64::MAX)
+        })
+    })
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// complex numbers
+
+/// `numpy.conjugate(x)` (and `conj`).
+#[must_use]
+pub fn conjugate<T: Float>(x: &NdArray<Complex<T>>) -> NdArray<Complex<T>> {
+    x.map(|z| Complex {
+        re: z.re,
+        im: -z.im,
+    })
+}
+
+/// `numpy.conj(x)`: the same as [`conjugate`].
+#[must_use]
+pub fn conj<T: Float>(x: &NdArray<Complex<T>>) -> NdArray<Complex<T>> {
+    conjugate(x)
+}
+
+/// `numpy.real(val)` of a complex array.
+#[must_use]
+pub fn real<T: Float>(val: &NdArray<Complex<T>>) -> NdArray<T> {
+    val.map(|z| z.re)
+}
+
+/// `numpy.imag(val)` of a complex array.
+#[must_use]
+pub fn imag<T: Float>(val: &NdArray<Complex<T>>) -> NdArray<T> {
+    val.map(|z| z.im)
+}
+
+/// `numpy.angle(z, deg)` of a complex array.
+#[must_use]
+pub fn angle(z: &NdArray<Complex<f64>>, deg: bool) -> NdArray<f64> {
+    z.map(|c| {
+        let a = c.im.atan2(c.re);
+        if deg { a.to_degrees() } else { a }
+    })
+}
+
+/// What [`real_if_close`] gives back.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RealOrComplex {
+    /// All imaginary parts were within the tolerance.
+    Real(NdArray<f64>),
+    /// Some were not: the array unchanged.
+    Complex(NdArray<Complex<f64>>),
+}
+
+/// `numpy.real_if_close(a, tol)`: the real parts if every imaginary part is below `tol` machine epsilons.
+#[must_use]
+pub fn real_if_close(a: &NdArray<Complex<f64>>, tol: f64) -> RealOrComplex {
+    let limit = tol * f64::EPSILON;
+    if a.to_vec().iter().all(|z| z.im.abs() < limit) {
+        RealOrComplex::Real(real(a))
+    } else {
+        RealOrComplex::Complex(a.copy())
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// reductions under their other names
+
+/// `numpy.amax(a, axis)`.
+///
+/// # Errors
+/// See [`NdArray::max`].
+pub fn amax<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+    a.max(axis)
+}
+
+/// `numpy.amin(a, axis)`.
+///
+/// # Errors
+/// See [`NdArray::min`].
+pub fn amin<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+    a.min(axis)
+}
+
+/// `numpy.minmax(a, axis)`: the smallest and the largest in one pass.
+///
+/// # Errors
+/// See [`NdArray::min`].
+pub fn minmax<T: Clone + PartialOrd>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<(NdArray<T>, NdArray<T>)> {
+    Ok((a.min(axis)?, a.max(axis)?))
+}
+
+/// `numpy.sum(a, axis)`.
+///
+/// # Errors
+/// See [`NdArray::sum`].
+pub fn sum<T: Clone + Zero + Add<Output = T>>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    a.sum(axis)
+}
+
+/// `numpy.prod(a, axis)`.
+///
+/// # Errors
+/// See [`NdArray::prod`].
+pub fn prod<T: Clone + One + Mul<Output = T>>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    a.prod(axis)
+}
+
+/// `numpy.cumsum(a, axis)`.
+///
+/// # Errors
+/// See [`NdArray::cumsum`].
+pub fn cumsum<T: Clone + Add<Output = T>>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    a.cumsum(axis)
+}
+
+/// `numpy.cumprod(a, axis)`.
+///
+/// # Errors
+/// See [`NdArray::cumprod`].
+pub fn cumprod<T: Clone + Mul<Output = T>>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    a.cumprod(axis)
+}
+
+/// `numpy.clip(a, min, max)`.
+#[must_use]
+pub fn clip<T: Clone + PartialOrd>(a: &NdArray<T>, min: &T, max: &T) -> NdArray<T> {
+    a.clip(min, max)
+}
+
+fn cumulative<T: Clone>(
+    x: &NdArray<T>,
+    axis: Option<isize>,
+    include_initial: bool,
+    initial: T,
+    run: impl Fn(&NdArray<T>, Option<isize>) -> Result<NdArray<T>>,
+) -> Result<NdArray<T>> {
+    let ax = match axis {
+        Some(a) => a,
+        None if x.ndim() == 1 => 0,
+        None => return Err(NumError::value("axis parameter is required for ndim > 1")),
+    };
+    let out = run(x, Some(ax))?;
+    if !include_initial {
+        return Ok(out);
+    }
+    let mut shape = out.shape().to_vec();
+    let at = usize::try_from(if ax < 0 {
+        ax + isize::try_from(shape.len()).unwrap_or(0)
+    } else {
+        ax
+    })
+    .unwrap_or(0);
+    shape[at] = 1;
+    let lead = crate::full(&shape, initial);
+    crate::concatenate(&[&lead, &out], isize::try_from(at).unwrap_or(0))
+}
+
+/// `numpy.cumulative_sum(x, axis, include_initial)`.
+///
+/// # Errors
+/// `ValueError` without an axis for more than one dimension; `AxisError`.
+pub fn cumulative_sum<T: Clone + Zero + Add<Output = T>>(
+    x: &NdArray<T>,
+    axis: Option<isize>,
+    include_initial: bool,
+) -> Result<NdArray<T>> {
+    cumulative(x, axis, include_initial, T::zero(), |a, ax| a.cumsum(ax))
+}
+
+/// `numpy.cumulative_prod(x, axis, include_initial)`.
+///
+/// # Errors
+/// `ValueError` without an axis for more than one dimension; `AxisError`.
+pub fn cumulative_prod<T: Clone + One + Mul<Output = T>>(
+    x: &NdArray<T>,
+    axis: Option<isize>,
+    include_initial: bool,
+) -> Result<NdArray<T>> {
+    cumulative(x, axis, include_initial, T::one(), |a, ax| a.cumprod(ax))
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// differences, gradients, sums over intervals
+
+/// `numpy.diff(a, n, axis)`: the `n`-th difference along `axis`.
+///
+/// # Errors
+/// `ValueError` for a negative `n` (not representable here) or a zero-dimensional array; `AxisError`.
+pub fn diff<T: Clone + Sub<Output = T>>(
+    a: &NdArray<T>,
+    n: usize,
+    axis: isize,
+) -> Result<NdArray<T>> {
+    if a.ndim() == 0 {
+        return Err(NumError::value(
+            "diff requires input that is at least one dimensional",
+        ));
+    }
+    let ax = crate::ndarray::normalize_axis_public(axis, a.ndim())?;
+    let mut out = a.view();
+    for _ in 0..n {
+        let len = out.shape()[ax];
+        if len == 0 {
+            break;
+        }
+        let mut hi = vec![crate::ndarray::Idx::all(); out.ndim()];
+        let mut lo = hi.clone();
+        hi[ax] = crate::ndarray::Idx::slice(Some(1), None, None);
+        lo[ax] = crate::ndarray::Idx::slice(None, Some(-1), None);
+        out = out
+            .slice(&hi)?
+            .zip_with(&out.slice(&lo)?, |x, y| x.clone() - y.clone())?;
+    }
+    Ok(out)
+}
+
+/// `numpy.ediff1d(ary, to_end, to_begin)`: differences of the flattened array, with values added at the ends.
+///
+/// # Errors
+/// Never in practice.
+pub fn ediff1d<T: Clone + Sub<Output = T>>(
+    ary: &NdArray<T>,
+    to_end: Option<&[T]>,
+    to_begin: Option<&[T]>,
+) -> Result<NdArray<T>> {
+    let flat = ary.flatten();
+    let mut out: Vec<T> = to_begin.map(<[T]>::to_vec).unwrap_or_default();
+    out.extend(diff(&flat, 1, 0)?.to_vec());
+    if let Some(end) = to_end {
+        out.extend_from_slice(end);
+    }
+    Ok(NdArray::from_values(out))
+}
+
+/// How [`gradient`] knows the distance between samples along an axis.
+#[derive(Clone, Debug)]
+pub enum Spacing {
+    /// The same distance everywhere.
+    Uniform(f64),
+    /// The coordinates of the samples (as many as the axis is long).
+    Coords(NdArray<f64>),
+}
+
+/// `numpy.gradient(f, *varargs, axis, edge_order)`: second-order central differences inside, one-sided at the edges
+/// (`edge_order` 1 or 2). One array per axis in `axes` (all axes if empty), with one `Spacing` per axis (or one for all).
+///
+/// # Errors
+/// `ValueError` for an axis shorter than `edge_order + 1`, a wrong `edge_order`, or coordinates of the wrong length.
+pub fn gradient(
+    f: &NdArray<f64>,
+    spacing: &[Spacing],
+    axes: &[isize],
+    edge_order: usize,
+) -> Result<Vec<NdArray<f64>>> {
+    if edge_order != 1 && edge_order != 2 {
+        return Err(NumError::value("'edge_order' greater than 2 not supported"));
+    }
+    let axes: Vec<usize> = if axes.is_empty() {
+        (0..f.ndim()).collect()
+    } else {
+        axes.iter()
+            .map(|&a| crate::ndarray::normalize_axis_public(a, f.ndim()))
+            .collect::<Result<_>>()?
+    };
+    if !spacing.is_empty() && spacing.len() != 1 && spacing.len() != axes.len() {
+        return Err(NumError::value("invalid number of arguments"));
+    }
+    axes.iter()
+        .enumerate()
+        .map(|(k, &ax)| {
+            let n = f.shape()[ax];
+            if n < edge_order + 1 {
+                return Err(NumError::value(
+                    "Shape of array too small to calculate a numerical gradient, at least (edge_order + 1) elements are required.",
+                ));
+            }
+            let sp = match spacing.len() {
+                0 => Spacing::Uniform(1.0),
+                1 => spacing[0].clone(),
+                _ => spacing[k].clone(),
+            };
+            let dx: Option<Vec<f64>> = match &sp {
+                Spacing::Uniform(_) => None,
+                Spacing::Coords(c) => {
+                    if c.size() != n {
+                        return Err(NumError::value("when 1d, distances must match the length of the corresponding dimension"));
+                    }
+                    let c = c.to_vec();
+                    Some(c.windows(2).map(|w| w[1] - w[0]).collect())
+                }
+            };
+            f.along_axis(ax, n, |y| {
+                let mut out = vec![0.0; n];
+                match (&sp, &dx) {
+                    (Spacing::Uniform(h), _) => {
+                        for i in 1..n - 1 {
+                            out[i] = (y[i + 1] - y[i - 1]) / (2.0 * h);
+                        }
+                        if edge_order == 1 {
+                            out[0] = (y[1] - y[0]) / h;
+                            out[n - 1] = (y[n - 1] - y[n - 2]) / h;
+                        } else {
+                            out[0] = (-1.5 * y[0] + 2.0 * y[1] - 0.5 * y[2]) / h;
+                            out[n - 1] = (0.5 * y[n - 3] - 2.0 * y[n - 2] + 1.5 * y[n - 1]) / h;
+                        }
+                    }
+                    (_, Some(d)) => {
+                        for i in 1..n - 1 {
+                            let (d1, d2) = (d[i - 1], d[i]);
+                            let a = -d2 / (d1 * (d1 + d2));
+                            let b = (d2 - d1) / (d1 * d2);
+                            let c = d1 / (d2 * (d1 + d2));
+                            out[i] = a * y[i - 1] + b * y[i] + c * y[i + 1];
+                        }
+                        if edge_order == 1 {
+                            out[0] = (y[1] - y[0]) / d[0];
+                            out[n - 1] = (y[n - 1] - y[n - 2]) / d[n - 2];
+                        } else {
+                            let (d1, d2) = (d[0], d[1]);
+                            let a = -(2.0 * d1 + d2) / (d1 * (d1 + d2));
+                            let b = (d1 + d2) / (d1 * d2);
+                            let c = -d1 / (d2 * (d1 + d2));
+                            out[0] = a * y[0] + b * y[1] + c * y[2];
+                            let (d1, d2) = (d[n - 3], d[n - 2]);
+                            let a = d2 / (d1 * (d1 + d2));
+                            let b = -(d2 + d1) / (d1 * d2);
+                            let c = (2.0 * d2 + d1) / (d2 * (d1 + d2));
+                            out[n - 1] = a * y[n - 3] + b * y[n - 2] + c * y[n - 1];
+                        }
+                    }
+                    _ => {}
+                }
+                out
+            })
+        })
+        .collect()
+}
+
+/// How [`convolve`] trims the full convolution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConvolveMode {
+    /// Every overlap: `len(a) + len(v) - 1` values.
+    Full,
+    /// As long as the longer input, centred.
+    Same,
+    /// Only where the inputs overlap completely.
+    Valid,
+}
+
+/// `numpy.convolve(a, v, mode)` of two vectors.
+///
+/// # Errors
+/// `ValueError` for an empty input or one that is not one-dimensional.
+pub fn convolve<T: Copy + Zero + Add<Output = T> + Mul<Output = T>>(
+    a: &NdArray<T>,
+    v: &NdArray<T>,
+    mode: ConvolveMode,
+) -> Result<NdArray<T>> {
+    if a.ndim() != 1 || v.ndim() != 1 {
+        return Err(NumError::value("object too deep for desired array"));
+    }
+    if a.is_empty() {
+        return Err(NumError::value("a cannot be empty"));
+    }
+    if v.is_empty() {
+        return Err(NumError::value("v cannot be empty"));
+    }
+    let (long, short) = if v.size() > a.size() {
+        (v.to_vec(), a.to_vec())
+    } else {
+        (a.to_vec(), v.to_vec())
+    };
+    let (n, m) = (long.len(), short.len());
+    let full: Vec<T> = (0..n + m - 1)
+        .map(|k| {
+            let lo = k.saturating_sub(m - 1);
+            let hi = k.min(n - 1);
+            (lo..=hi).fold(T::zero(), |acc, i| acc + long[i] * short[k - i])
+        })
+        .collect();
+    let out = match mode {
+        ConvolveMode::Full => full,
+        ConvolveMode::Same => full[(m - 1) / 2..(m - 1) / 2 + n].to_vec(),
+        ConvolveMode::Valid => full[m - 1..n].to_vec(),
+    };
+    Ok(NdArray::from_values(out))
+}
+
+/// `numpy.cross(a, b)` of 3-vectors along the last axis, with the other axes broadcast.
+///
+/// # Errors
+/// `ValueError` if a last axis is not of length 3 or the other axes do not broadcast.
+pub fn cross<T: Copy + Sub<Output = T> + Mul<Output = T>>(
+    a: &NdArray<T>,
+    b: &NdArray<T>,
+) -> Result<NdArray<T>> {
+    let (la, lb) = (
+        a.shape().last().copied().unwrap_or(0),
+        b.shape().last().copied().unwrap_or(0),
+    );
+    if la != 3 || lb != 3 {
+        return Err(NumError::value(format!(
+            "Both input arrays must be (arrays of) 3-dimensional vectors, but they are {la} and {lb} dimensional instead."
+        )));
+    }
+    let batch = crate::ndarray::broadcast_shapes(&[
+        &a.shape()[..a.ndim() - 1],
+        &b.shape()[..b.ndim() - 1],
+    ])?;
+    let mut shape = batch.clone();
+    shape.push(3);
+    let (va, vb) = (
+        a.broadcast_to(&shape)?.to_vec(),
+        b.broadcast_to(&shape)?.to_vec(),
+    );
+    let out = va
+        .chunks(3)
+        .zip(vb.chunks(3))
+        .flat_map(|(x, y)| {
+            [
+                x[1] * y[2] - x[2] * y[1],
+                x[2] * y[0] - x[0] * y[2],
+                x[0] * y[1] - x[1] * y[0],
+            ]
+        })
+        .collect();
+    NdArray::from_vec(out, &shape)
+}
+
+/// `numpy.interp(x, xp, fp, left, right)`: piecewise linear interpolation of the points `(xp, fp)` (`xp` increasing).
+///
+/// # Errors
+/// `ValueError` unless `xp` and `fp` are non-empty vectors of the same length.
+pub fn interp(
+    x: &NdArray<f64>,
+    xp: &NdArray<f64>,
+    fp: &NdArray<f64>,
+    left: Option<f64>,
+    right: Option<f64>,
+) -> Result<NdArray<f64>> {
+    if xp.ndim() != 1 || fp.ndim() != 1 {
+        return Err(NumError::value(
+            "object of too small depth for desired array",
+        ));
+    }
+    if xp.size() != fp.size() {
+        return Err(NumError::value("fp and xp are not of the same length"));
+    }
+    if xp.is_empty() {
+        return Err(NumError::value("array of sample points is empty"));
+    }
+    let (xs, ys) = (xp.to_vec(), fp.to_vec());
+    let n = xs.len();
+    let (lo, hi) = (left.unwrap_or(ys[0]), right.unwrap_or(ys[n - 1]));
+    Ok(x.map(|&v| {
+        if v.is_nan() {
+            return v;
+        }
+        if v < xs[0] {
+            return lo;
+        }
+        if v > xs[n - 1] {
+            return hi;
+        }
+        let j = xs.partition_point(|&p| p <= v).saturating_sub(1);
+        if j == n - 1 {
+            return ys[n - 1];
+        }
+        if xs[j] == v {
+            return ys[j];
+        }
+        let slope = (ys[j + 1] - ys[j]) / (xs[j + 1] - xs[j]);
+        let mut r = slope * (v - xs[j]) + ys[j];
+        if r.is_nan() {
+            r = slope * (v - xs[j + 1]) + ys[j + 1];
+            if r.is_nan() && ys[j] == ys[j + 1] {
+                r = ys[j];
+            }
+        }
+        r
+    }))
+}
+
+/// `numpy.trapezoid(y, x, dx, axis)`: the integral by the trapezoid rule along `axis`, at the sample points `x` or `dx`
+/// apart.
+///
+/// # Errors
+/// `ValueError` if `x` does not fit `y`; `AxisError`.
+pub fn trapezoid(
+    y: &NdArray<f64>,
+    x: Option<&NdArray<f64>>,
+    dx: f64,
+    axis: isize,
+) -> Result<NdArray<f64>> {
+    let ax = crate::ndarray::normalize_axis_public(axis, y.ndim())?;
+    let mut hi = vec![crate::ndarray::Idx::all(); y.ndim()];
+    let mut lo = hi.clone();
+    hi[ax] = crate::ndarray::Idx::slice(Some(1), None, None);
+    lo[ax] = crate::ndarray::Idx::slice(None, Some(-1), None);
+    let pairs = y.slice(&hi)?.zip_with(&y.slice(&lo)?, |a, b| a + b)?;
+    let d = match x {
+        None => crate::full(&[1], dx),
+        Some(x) if x.ndim() == 1 => {
+            let steps = diff(x, 1, 0)?;
+            let mut shape = vec![1_isize; y.ndim()];
+            shape[ax] = isize::try_from(steps.size()).unwrap_or(0);
+            steps.reshape(&shape)?
+        }
+        Some(x) => diff(x, 1, axis)?,
+    };
+    let terms = d.zip_with(&pairs, |a, b| a * b / 2.0)?;
+    terms.sum(Some(isize::try_from(ax).unwrap_or(0)))
+}
+
+/// `numpy.unwrap(p, discont, axis, period)`: jumps larger than `discont` are corrected by multiples of `period`.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn unwrap(
+    p: &NdArray<f64>,
+    discont: Option<f64>,
+    axis: isize,
+    period: f64,
+) -> Result<NdArray<f64>> {
+    let ax = crate::ndarray::normalize_axis_public(axis, p.ndim())?;
+    let n = p.shape()[ax];
+    let high = period / 2.0;
+    let low = -high;
+    let discont = discont.unwrap_or(high).max(high);
+    p.along_axis(ax, n, |lane| {
+        let mut out = lane.to_vec();
+        let mut running = 0.0;
+        for i in 1..lane.len() {
+            let dd = lane[i] - lane[i - 1];
+            let mut ddmod = (dd - low).py_rem(period) + low;
+            if ddmod == low && dd > 0.0 {
+                ddmod = high;
+            }
+            let correct = if dd.abs() < discont { 0.0 } else { ddmod - dd };
+            running += correct;
+            out[i] = lane[i] + running;
+        }
+        out
+    })
+}

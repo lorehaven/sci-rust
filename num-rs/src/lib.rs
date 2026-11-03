@@ -29,6 +29,7 @@ pub mod error;
 mod indexing;
 mod io;
 mod manipulation;
+mod math;
 pub mod ndarray;
 mod sorting;
 
@@ -42,6 +43,8 @@ pub use io::*;
 #[doc(inline)]
 pub use manipulation::*;
 #[doc(inline)]
+pub use math::*;
+#[doc(inline)]
 pub use ndarray::broadcast_shapes;
 #[doc(inline)]
 pub use sorting::*;
@@ -54,6 +57,7 @@ pub mod prelude {
     pub use crate::indexing::*;
     pub use crate::io::*;
     pub use crate::manipulation::*;
+    pub use crate::math::*;
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
     pub use crate::sorting::*;

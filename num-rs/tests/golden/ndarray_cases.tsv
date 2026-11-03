@@ -577,6 +577,159 @@ getfield_float_parts	(1,)
 getfield_2d_shape	[[0, 1, 2], [3, 4, 5]]
 getfield_too_far	ValueError
 getfield_too_big	ValueError
+sqrt	[0.0, 1.0, 1.4142135623730951, nan, 2.0]
+floor	[-3.0, -1.0, 0.0, 0.0, 1.0, 2.0]
+ceil	[-2.0, -0.0, 0.0, 1.0, 1.0, 3.0]
+trunc	[-2.0, -0.0, 0.0, 0.0, 1.0, 2.0]
+fix	[-2.0, -0.0, 0.0, 0.0, 1.0, 2.0]
+rint	[-2.0, -0.0, 0.0, 0.0, 1.0, 2.0]
+around	[1.23, 2.35, -0.5, 0.5, 1.5]
+fabs	[2.5, 0.5, 0.0, 0.5, 1.0, 2.5]
+absolute_float	[0.0, 2.5, 3.0]
+absolute_int	[7, 7, 5, 5, 0]
+absolute_int_min	[-128]
+sign_int	[1, -1, 1, -1, 0]
+sign_float	[-1.0, 0.0, 0.0, 1.0, nan, 1.0]
+negative	[2.5, 0.5, -0.0, -0.5, -1.0, -2.5]
+positive_copies	(-2.5, 9.0)
+square	[6.25, 0.25, 0.0, 0.25, 1.0, 6.25]
+square_int	[49, 49, 25, 25, 0]
+reciprocal	[0.5, -0.25, inf, 2.0]
+signbit	[True, True, False, False, False, True]
+nan_to_num	[0.0, 1.7976931348623157e+308, -1.7976931348623157e+308, 1.5]
+nan_to_num_values	[-1.0, 99.0, -99.0, 1.5]
+modf	([-0.5, 0.0, 0.75, 0.0, -0.0], [-2.0, 0.0, 3.0, inf, -inf])
+frexp	([0.0, 0.5, 0.5, -0.75, 0.8, 0.5, inf], [0, 1, 4, 2, -3, -1073, 0])
+ldexp	[4.0, 0.25, -3072.0]
+ldexp_broadcast	[[1.0, 2.0, 4.0], [2.0, 4.0, 8.0]]
+nextafter	[1.0000000000000002, 0.9999999999999999, 5e-324, -0.9999999999999999, 5.0]
+spacing	[2.220446049250313e-16, 1.9073486328125e-06, 5e-324, -2.220446049250313e-16, 5e-324]
+approx_sin	[-0.598472144104, -0.479425538604, 0.0, 0.479425538604, 0.841470984808, 0.598472144104]
+approx_cos	[-0.801143615547, 0.87758256189, 1.0, 0.87758256189, 0.540302305868, -0.801143615547]
+approx_tan	[0.747022297239, -0.546302489844, 0.0, 0.546302489844, 1.55740772465, -0.747022297239]
+approx_arcsin	[-1.57079632679, -0.523598775598, 0.0, 0.523598775598, 1.57079632679]
+approx_arccos	[3.14159265359, 2.09439510239, 1.57079632679, 1.0471975512, 0.0]
+approx_arctan	[-1.19028994968, -0.463647609001, 0.0, 0.463647609001, 0.785398163397, 1.19028994968]
+approx_sinh	[-6.05020448104, -0.521095305494, 0.0, 0.521095305494, 1.17520119364, 6.05020448104]
+approx_cosh	[6.13228947966, 1.12762596521, 1.0, 1.12762596521, 1.54308063482, 6.13228947966]
+approx_tanh	[-0.986614298151, -0.46211715726, 0.0, 0.46211715726, 0.761594155956, 0.986614298151]
+approx_arcsinh	[-1.64723114637, -0.48121182506, 0.0, 0.48121182506, 0.88137358702, 1.64723114637]
+approx_arccosh	[0.0, 1.31695789692, 2.99322284613]
+approx_arctanh	[-inf, -0.549306144334, 0.0, 0.549306144334, inf]
+approx_asin_alias	[-1.57079632679, -0.523598775598, 0.0, 0.523598775598, 1.57079632679]
+approx_acosh_alias	[0.0, 1.31695789692, 2.99322284613]
+approx_exp	[2.06115362244e-09, 0.367879441171, 1.0, 2.71828182846, 485165195.41, 1.01423205474e+304]
+approx_exp2	[0.176776695297, 0.707106781187, 1.0, 1.41421356237, 2.0, 5.65685424949]
+approx_expm1	[-0.917915001376, -0.393469340287, 0.0, 0.6487212707, 1.71828182846, 11.1824939607]
+approx_log	[-inf, nan, -0.69314718056, 2.30258509299]
+approx_log2	[-inf, nan, -1.0, 3.32192809489]
+approx_log10	[-inf, nan, -0.301029995664, 1.0]
+approx_log1p	[-inf, -0.69314718056, 0.0, 9.9999999995e-11, 1.38629436112]
+approx_cbrt	[-1.3572088083, -0.793700525984, 0.0, 0.793700525984, 1.0, 1.3572088083]
+approx_degrees	[-143.239448783, -28.6478897565, 0.0, 28.6478897565, 57.2957795131, 143.239448783]
+approx_radians	[-0.0436332312999, -0.00872664625997, 0.0, 0.00872664625997, 0.0174532925199, 0.0436332312999]
+approx_rad2deg	[-143.239448783, -28.6478897565, 0.0, 28.6478897565, 57.2957795131, 143.239448783]
+approx_deg2rad	[-0.0436332312999, -0.00872664625997, 0.0, 0.00872664625997, 0.0174532925199, 0.0436332312999]
+approx_sinc	[0.127323954474, 0.636619772368, 1.0, 0.636619772368, 3.89817183252e-17, 0.127323954474]
+approx_i0	[1.0, 1.06348337074, 1.26606587775, 27.2398718236, 4.88079258587, 43558282.5596]
+add_broadcast	[[11, 21, 31], [12, 22, 32]]
+subtract_arrays	[-3.5, -1.5, -1.0, -0.5, 0.0, 1.5]
+multiply_arrays	[6.25, 0.25, 0.0, 0.25, 1.0, 6.25]
+divide_floats	[0.5, -inf, nan, -1.25]
+true_divide	[0.25, 0.25]
+floor_divide_int	[3, -4, -4, 3, 0, 0]
+floor_divide_float	[3.0, -4.0, -4.0, 3.0, inf, -0.0, -0.0]
+remainder_int	[1, 2, -2, -1, 0]
+remainder_float	[1.5, 0.5, -0.5, -1.5, nan, 0.0, 0.0]
+divmod_int	([3, -4, -4, 3], [1, 1, -1, -1])
+divmod_float	([3.0, -4.0, 2.0], [1.5, 0.5, 0.09999999999999998])
+fmod	[1.5, -1.5, 1.5, -1.5, nan]
+power_int	[8, 1, -8, 25, 1]
+power_int_negative_exponent	ValueError
+power_int_wraps	[6048575297968530377]
+approx_power_float	[1.41421356237, 3.0, -512.0, 1.0, 0.25]
+approx_float_power	[1.41421356237, 0.333333333333, 1000.0]
+approx_pow_alias	[8.0, 3.0]
+maximum	[2.0, nan, nan, nan]
+minimum	[1.0, nan, nan, nan]
+maximum_int	[4, 5, 3]
+fmax	[2.0, 2.0, 3.0, nan]
+fmin	[1.0, 2.0, 3.0, nan]
+approx_hypot	[5.0, 13.0, 0.0, 1.41421356237e+200]
+approx_arctan2	[0.785398163397, -2.35619449019, 3.14159265359, 0.0, -3.14159265359]
+approx_atan2_alias	[0.785398163397, -0.785398163397]
+copysign	[-1.0, 2.0, -3.0, -0.0]
+heaviside	[0.0, 0.5, 1.0, nan]
+approx_logaddexp	[0.69314718056, 2.31326168752, -999.306852819, 1000.0, inf, -inf]
+approx_logaddexp2	[1.0, 2.58496250072, -999.0, 1000.0, inf]
+gcd	[6, 6, 5, 7, 0]
+lcm	[12, 12, 0, 7, 0]
+binary_mismatch	ValueError
+amax	[3, 4, 5]
+amin	0
+sum_free	[3, 12]
+prod_free	[4, 10, 18]
+cumsum_free	[[0, 1, 3], [3, 7, 12]]
+cumprod_free	[1, 2, 6, 24, 120, 720]
+clip_free	[[1, 1, 2], [3, 4, 4]]
+cumulative_sum	[1, 3, 6, 10]
+cumulative_sum_initial	[0, 1, 3, 6, 10]
+cumulative_sum_axis	[[0, 0, 1, 3], [0, 3, 7, 12]]
+cumulative_sum_needs_axis	ValueError
+cumulative_prod	[1, 2, 6, 24]
+cumulative_prod_initial	[1, 1, 2, 6, 24]
+diff	[3, 5, 7, 9]
+diff_n2	[2, 2, 2]
+diff_n_too_big	[]
+diff_n0	[1, 4, 9]
+diff_axis0	[[3, 3, 3]]
+diff_axis_last	(2, 3, 3)
+diff_float	[0.25, 1.25]
+diff_scalar	ValueError
+diff_single	[]
+ediff1d	[1, 2, 3]
+ediff1d_ends	[-1, -2, 1, 2, 3, 99]
+ediff1d_matrix	[1, 1, 1, 1, 1]
+gradient	[3.0, 4.0, 6.0, 8.0, 9.0]
+gradient_spacing	[1.5, 2.0, 3.0, 4.0, 4.5]
+gradient_edge2	[2.0, 4.0, 6.0, 8.0, 10.0]
+gradient_coords	[3.0, 2.8333333333333335, 5.499999999999999, 7.0]
+gradient_coords_edge2	[3.166666666666667, 2.8333333333333335, 5.499999999999999, 6.416666666666666, 2.916666666666668]
+gradient_2d	([[1.0, 2.0, 4.0], [1.5, 3.0, 6.0], [2.0, 4.0, 8.0]], [[1.0, 1.5, 2.0], [2.0, 3.0, 4.0], [4.0, 6.0, 8.0]])
+gradient_2d_axis	[[1.0, 1.5, 2.0], [2.0, 3.0, 4.0], [4.0, 6.0, 8.0]]
+gradient_2d_spacings	([[0.5, 1.0, 2.0], [0.75, 1.5, 3.0], [1.0, 2.0, 4.0]], [[2.0, 3.0, 4.0], [4.0, 6.0, 8.0], [8.0, 12.0, 16.0]])
+gradient_too_small	ValueError
+gradient_edge2_too_small	ValueError
+gradient_bad_coords	ValueError
+convolve_full	[0.0, 1.0, 2.5, 4.0, 1.5]
+convolve_same	[1.0, 2.5, 4.0]
+convolve_valid	[6, 9, 12]
+convolve_swapped	[6, 9, 12]
+convolve_same_even_kernel	[3, 6, 10, 14, 12]
+convolve_same_short_first	[3, 6, 10, 14, 12]
+convolve_int	[4, 13, 22, 15]
+convolve_empty	ValueError
+convolve_2d	ValueError
+cross	[-3, 6, -3]
+cross_batch	[[0, -1, 0], [1, 0, 0]]
+cross_two_dim	ValueError
+interp	[0.0, 5.0, 5.0, 0.0, 0.0]
+interp_left_right	[-9.0, 9.0]
+interp_nan	[nan, 2.5]
+interp_single_point	[7.0, 7.0, 7.0]
+interp_length_mismatch	ValueError
+interp_empty	ValueError
+trapezoid	7.5
+trapezoid_dx	3.75
+trapezoid_x	10.0
+trapezoid_axis	[2.5, 3.5, 4.5]
+trapezoid_axis1	[4.0, 10.0]
+trapezoid_single	0.0
+unwrap	[0.0, 3.0, 0.21681469282041377, 0.2, 3.2831853071795862]
+unwrap_period	[0.0, 100.0, 260.0, 370.0]
+unwrap_discont	[0.0, 2.0, 4.0, 6.0]
+unwrap_2d	[[0.0, 3.0, 0.21681469282041377], [0.0, -3.0, -0.21681469282041377]]
+unwrap_axis_out_of_range	AxisError
 str_vector	'[0 1 2 3 4]'
 str_matrix	'[[0 1 2]\n [3 4 5]]'
 str_matrix_widths	'[[  1 200]\n [ 30   4]]'

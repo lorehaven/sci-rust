@@ -117,6 +117,73 @@ fn bytes_list(bytes: &[u8]) -> String {
     )
 }
 
+fn f(items: &[f64]) -> NdArray<f64> {
+    NdArray::from_values(items.to_vec())
+}
+
+fn int(items: &[i64]) -> NdArray<i64> {
+    NdArray::from_values(items.to_vec())
+}
+
+/// Floats to 12 significant digits, as the Python side does for the `approx_` cases.
+fn sg(a: &NdArray<f64>) -> String {
+    rep(&a.map(|v| format!("{v:.11e}").parse::<f64>().unwrap_or(f64::NAN)))
+}
+
+fn sgr(r: Result<NdArray<f64>>) -> String {
+    r.map_or_else(|e| e.kind().name().to_string(), |a| sg(&a))
+}
+
+fn xs() -> NdArray<f64> {
+    f(&[-2.5, -0.5, 0.0, 0.5, 1.0, 2.5])
+}
+
+fn us() -> NdArray<f64> {
+    f(&[-1.0, -0.5, 0.0, 0.5, 1.0])
+}
+
+fn cs() -> NdArray<f64> {
+    f(&[1.0, 2.0, 10.0])
+}
+
+fn ls() -> NdArray<f64> {
+    f(&[0.0, -1.0, 0.5, 10.0])
+}
+
+fn es() -> NdArray<f64> {
+    f(&[-20.0, -1.0, 0.0, 1.0, 20.0, 700.0])
+}
+
+fn is() -> NdArray<i64> {
+    int(&[7, -7, 5, -5, 0])
+}
+
+fn pair2<T: PyRepr + Clone>(p: &(NdArray<T>, NdArray<T>)) -> String {
+    tupl(&[rep(&p.0), rep(&p.1)])
+}
+
+fn list_of(r: Result<Vec<NdArray<f64>>>) -> String {
+    r.map_or_else(
+        |e| e.kind().name().to_string(),
+        |v| {
+            if v.len() == 1 {
+                rep(&v[0])
+            } else {
+                tupl(&v.iter().map(rep).collect::<Vec<_>>())
+            }
+        },
+    )
+}
+
+fn grid() -> NdArray<f64> {
+    array2(vec![
+        vec![1.0, 2.0, 4.0],
+        vec![2.0, 4.0, 8.0],
+        vec![4.0, 8.0, 16.0],
+    ])
+    .unwrap()
+}
+
 fn b(x: bool) -> String {
     x.py_repr()
 }
@@ -157,7 +224,7 @@ macro_rules! cases {
 
 #[allow(clippy::too_many_lines)]
 fn all_cases() -> Vec<Case> {
-    cases![
+    let mut all = cases![
         // --- creation
         "zeros" => rep(&zeros::<f64>(&[2, 3])),
         "ones_int" => rep(&ones::<i64>(&[2, 2])),
@@ -904,6 +971,139 @@ fn all_cases() -> Vec<Case> {
         "getfield_too_far" => arr(array(vec![1_i32]).getfield::<i16>(3)),
         "getfield_too_big" => arr(array(vec![1_i16]).getfield::<i32>(0)),
 
+        // --- mathematical functions: unary, exact
+        "sqrt" => rep(&sqrt(&f(&[0.0, 1.0, 2.0, -1.0, 4.0]))),
+        "floor" => rep(&floor(&xs())),
+        "ceil" => rep(&ceil(&xs())),
+        "trunc" => rep(&trunc(&xs())),
+        "fix" => rep(&fix(&xs())),
+        "rint" => rep(&rint(&xs())),
+        "around" => rep(&around(&f(&[1.234, 2.345, -0.5, 0.5, 1.5]), 2)),
+        "fabs" => rep(&fabs(&xs())),
+        "absolute_float" => rep(&absolute(&f(&[-0.0, -2.5, 3.0]))),
+        "absolute_int" => rep(&absolute(&is())),
+        "absolute_int_min" => rep(&absolute(&array(vec![-128_i8]))),
+        "sign_int" => rep(&sign(&is())),
+        "sign_float" => rep(&sign(&f(&[-2.5, -0.0, 0.0, 3.0, f64::NAN, f64::INFINITY]))),
+        "negative" => rep(&negative(&xs())),
+        "positive_copies" => { let x = xs(); let y = positive(&x); y.set(&[0], 9.0).unwrap(); tupl(&[x.get(&[0]).unwrap().py_repr(), y.get(&[0]).unwrap().py_repr()]) },
+        "square" => rep(&square(&xs())),
+        "square_int" => rep(&square(&is())),
+        "reciprocal" => rep(&reciprocal(&f(&[2.0, -4.0, 0.0, 0.5]))),
+        "signbit" => rep(&signbit(&f(&[-1.0, -0.0, 0.0, 1.0, f64::NAN, -f64::NAN]))),
+        "nan_to_num" => rep(&nan_to_num(&f(&[f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1.5]), 0.0, None, None)),
+        "nan_to_num_values" => rep(&nan_to_num(&f(&[f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1.5]), -1.0, Some(99.0), Some(-99.0))),
+        "modf" => pair2(&modf(&f(&[-2.5, 0.0, 3.75, f64::INFINITY, f64::NEG_INFINITY]))),
+        "frexp" => { let (m, e) = frexp(&f(&[0.0, 1.0, 8.0, -3.0, 0.1, 5e-324, f64::INFINITY])); tupl(&[rep(&m), rep(&e)]) },
+        "ldexp" => arr(ldexp(&f(&[0.5, 1.0, -3.0]), &array(vec![3_i32, -2, 10]))),
+        "ldexp_broadcast" => arr(ldexp(&array2(vec![vec![0.5_f64], vec![1.0]]).unwrap(), &array(vec![1_i32, 2, 3]))),
+        "nextafter" => arr(nextafter(&f(&[1.0, 1.0, 0.0, -1.0, 5.0]), &f(&[2.0, 0.0, 1.0, 0.0, 5.0]))),
+        "spacing" => rep(&spacing(&f(&[1.0, 1e10, 0.0, -1.0, 1e-310]))),
+
+        // --- mathematical functions: binary
+        "add_broadcast" => arr(add(&array2(vec![vec![1_i64], vec![2]]).unwrap(), &int(&[10, 20, 30]))),
+        "subtract_arrays" => arr(subtract(&xs(), &f(&[1.0]))),
+        "multiply_arrays" => arr(multiply(&xs(), &xs())),
+        "divide_floats" => arr(divide(&f(&[1.0, -1.0, 0.0, 5.0]), &f(&[2.0, 0.0, 0.0, -4.0]))),
+        "true_divide" => arr(true_divide(&f(&[1.0, 2.0]), &f(&[4.0, 8.0]))),
+        "floor_divide_int" => arr(floor_divide(&int(&[7, -7, 7, -7, 5, 0]), &int(&[2, 2, -2, -2, 0, 3]))),
+        "floor_divide_float" => arr(floor_divide(&f(&[7.5, -7.5, 7.5, -7.5, 1.0, 0.0, -0.0]), &f(&[2.0, 2.0, -2.0, -2.0, 0.0, -1.0, 3.0]))),
+        "remainder_int" => arr(remainder(&int(&[7, -7, 7, -7, 5]), &int(&[3, 3, -3, -3, 0]))),
+        "remainder_float" => arr(remainder(&f(&[7.5, -7.5, 7.5, -7.5, 1.0, 6.0, -6.0]), &f(&[2.0, 2.0, -2.0, -2.0, 0.0, 3.0, 3.0]))),
+        "divmod_int" => divmod(&int(&[7, -7, 7, -7]), &int(&[2, 2, -2, -2])).map_or_else(|e| fail(&e), |p| pair2(&p)),
+        "divmod_float" => divmod(&f(&[7.5, -7.5, 0.3]), &f(&[2.0, 2.0, 0.1])).map_or_else(|e| fail(&e), |p| pair2(&p)),
+        "fmod" => arr(fmod(&f(&[7.5, -7.5, 7.5, -7.5, 1.0]), &f(&[2.0, 2.0, -2.0, -2.0, 0.0]))),
+        "power_int" => arr(power_int(&int(&[2, 3, -2, 5, 0]), &int(&[3, 0, 3, 2, 0]))),
+        "power_int_negative_exponent" => arr(power_int(&int(&[2, 3]), &int(&[-1, 2]))),
+        "power_int_wraps" => arr(power_int(&int(&[3]), &int(&[50]))),
+        "approx_power_float" => sgr(power(&f(&[2.0, 9.0, -8.0, 0.0, 2.0]), &f(&[0.5, 0.5, 3.0, 0.0, -2.0]))),
+        "approx_float_power" => sgr(float_power(&f(&[2.0, 9.0, 10.0]), &f(&[0.5, -0.5, 3.0]))),
+        "approx_pow_alias" => sgr(pow(&f(&[2.0, 9.0]), &f(&[3.0, 0.5]))),
+        "maximum" => arr(maximum(&f(&[1.0, f64::NAN, 3.0, f64::NAN]), &f(&[2.0, 2.0, f64::NAN, f64::NAN]))),
+        "minimum" => arr(minimum(&f(&[1.0, f64::NAN, 3.0, f64::NAN]), &f(&[2.0, 2.0, f64::NAN, f64::NAN]))),
+        "maximum_int" => arr(maximum(&int(&[1, 5, 3]), &int(&[4, 2, 3]))),
+        "fmax" => arr(fmax(&f(&[1.0, f64::NAN, 3.0, f64::NAN]), &f(&[2.0, 2.0, f64::NAN, f64::NAN]))),
+        "fmin" => arr(fmin(&f(&[1.0, f64::NAN, 3.0, f64::NAN]), &f(&[2.0, 2.0, f64::NAN, f64::NAN]))),
+        "approx_hypot" => sgr(hypot(&f(&[3.0, 5.0, 0.0, 1e200]), &f(&[4.0, 12.0, 0.0, 1e200]))),
+        "approx_arctan2" => sgr(arctan2(&f(&[1.0, -1.0, 0.0, 0.0, -0.0]), &f(&[1.0, -1.0, -1.0, 1.0, -1.0]))),
+        "approx_atan2_alias" => sgr(atan2(&f(&[1.0, -1.0]), &f(&[1.0, 1.0]))),
+        "copysign" => arr(copysign(&f(&[1.0, -2.0, 3.0, 0.0]), &f(&[-1.0, 1.0, -0.0, -5.0]))),
+        "heaviside" => arr(heaviside(&f(&[-2.0, 0.0, 3.0, f64::NAN]), &f(&[0.5, 0.5, 0.5, 0.5]))),
+        "approx_logaddexp" => sgr(logaddexp(&f(&[0.0, 1.0, -1000.0, 1000.0, f64::INFINITY, f64::NEG_INFINITY]), &f(&[0.0, 2.0, -1000.0, 0.0, f64::INFINITY, f64::NEG_INFINITY]))),
+        "approx_logaddexp2" => sgr(logaddexp2(&f(&[0.0, 1.0, -1000.0, 1000.0, f64::INFINITY]), &f(&[0.0, 2.0, -1000.0, 0.0, f64::INFINITY]))),
+        "gcd" => arr(gcd(&int(&[12, -12, 0, 7, 0]), &int(&[18, 18, 5, 0, 0]))),
+        "lcm" => arr(lcm(&int(&[4, -4, 0, 7, 3]), &int(&[6, 6, 5, 1, 0]))),
+        "binary_mismatch" => arr(add(&xs(), &f(&[0.5, 1.0, 2.0, 10.0]))),
+
+        // --- mathematical functions: reductions under other names, cumulative
+        "amax" => arr(amax(&a(), Some(0))),
+        "amin" => arr(amin(&a(), None)),
+        "sum_free" => arr(sum(&a(), Some(1))),
+        "prod_free" => arr(prod(&(&a() + 1_i64), Some(0))),
+        "cumsum_free" => arr(cumsum(&a(), Some(1))),
+        "cumprod_free" => arr(cumprod(&(&a() + 1_i64), None)),
+        "clip_free" => rep(&clip(&a(), &1, &4)),
+        "cumulative_sum" => arr(cumulative_sum(&arange(1_i64, 5, 1).unwrap(), None, false)),
+        "cumulative_sum_initial" => arr(cumulative_sum(&arange(1_i64, 5, 1).unwrap(), None, true)),
+        "cumulative_sum_axis" => arr(cumulative_sum(&a(), Some(1), true)),
+        "cumulative_sum_needs_axis" => arr(cumulative_sum(&a(), None, false)),
+        "cumulative_prod" => arr(cumulative_prod(&arange(1_i64, 5, 1).unwrap(), None, false)),
+        "cumulative_prod_initial" => arr(cumulative_prod(&arange(1_i64, 5, 1).unwrap(), None, true)),
+
+        // --- differences, gradients, integrals
+        "diff" => arr(diff(&int(&[1, 4, 9, 16, 25]), 1, -1)),
+        "diff_n2" => arr(diff(&int(&[1, 4, 9, 16, 25]), 2, -1)),
+        "diff_n_too_big" => arr(diff(&int(&[1, 4, 9]), 5, -1)),
+        "diff_n0" => arr(diff(&int(&[1, 4, 9]), 0, -1)),
+        "diff_axis0" => arr(diff(&a(), 1, 0)),
+        "diff_axis_last" => shape_of(diff(&cube(), 1, -1)),
+        "diff_float" => arr(diff(&f(&[0.5, 0.75, 2.0]), 1, -1)),
+        "diff_scalar" => arr(diff(&int(&[5]).reshape(&[]).unwrap(), 1, -1)),
+        "diff_single" => arr(diff(&int(&[5]), 1, -1)),
+        "ediff1d" => arr(ediff1d(&int(&[1, 2, 4, 7]), None, None)),
+        "ediff1d_ends" => arr(ediff1d(&int(&[1, 2, 4, 7]), Some(&[99]), Some(&[-1, -2]))),
+        "ediff1d_matrix" => arr(ediff1d(&a(), None, None)),
+        "gradient" => list_of(gradient(&f(&[1.0, 4.0, 9.0, 16.0, 25.0]), &[], &[], 1)),
+        "gradient_spacing" => list_of(gradient(&f(&[1.0, 4.0, 9.0, 16.0, 25.0]), &[Spacing::Uniform(2.0)], &[], 1)),
+        "gradient_edge2" => list_of(gradient(&f(&[1.0, 4.0, 9.0, 16.0, 25.0]), &[], &[], 2)),
+        "gradient_coords" => list_of(gradient(&f(&[1.0, 4.0, 9.0, 16.0]), &[Spacing::Coords(f(&[0.0, 1.0, 3.0, 4.0]))], &[], 1)),
+        "gradient_coords_edge2" => list_of(gradient(&f(&[1.0, 4.0, 9.0, 16.0, 30.0]), &[Spacing::Coords(f(&[0.0, 1.0, 3.0, 4.0, 7.0]))], &[], 2)),
+        "gradient_2d" => list_of(gradient(&grid(), &[], &[], 1)),
+        "gradient_2d_axis" => list_of(gradient(&grid(), &[], &[1], 1)),
+        "gradient_2d_spacings" => list_of(gradient(&grid(), &[Spacing::Uniform(2.0), Spacing::Uniform(0.5)], &[], 1)),
+        "gradient_too_small" => list_of(gradient(&f(&[1.0]), &[], &[], 1)),
+        "gradient_edge2_too_small" => list_of(gradient(&f(&[1.0, 2.0]), &[], &[], 2)),
+        "gradient_bad_coords" => list_of(gradient(&f(&[1.0, 2.0, 3.0]), &[Spacing::Coords(f(&[0.0, 1.0]))], &[], 1)),
+        "convolve_full" => arr(convolve(&f(&[1.0, 2.0, 3.0]), &f(&[0.0, 1.0, 0.5]), ConvolveMode::Full)),
+        "convolve_same" => arr(convolve(&f(&[1.0, 2.0, 3.0]), &f(&[0.0, 1.0, 0.5]), ConvolveMode::Same)),
+        "convolve_valid" => arr(convolve(&int(&[1, 2, 3, 4, 5]), &int(&[1, 1, 1]), ConvolveMode::Valid)),
+        "convolve_swapped" => arr(convolve(&int(&[1, 1, 1]), &int(&[1, 2, 3, 4, 5]), ConvolveMode::Valid)),
+        "convolve_same_even_kernel" => arr(convolve(&int(&[1, 2, 3, 4, 5]), &int(&[1, 1, 1, 1]), ConvolveMode::Same)),
+        "convolve_same_short_first" => arr(convolve(&int(&[1, 1, 1, 1]), &int(&[1, 2, 3, 4, 5]), ConvolveMode::Same)),
+        "convolve_int" => arr(convolve(&int(&[1, 2, 3]), &int(&[4, 5]), ConvolveMode::Full)),
+        "convolve_empty" => arr(convolve(&f(&[]), &f(&[1.0]), ConvolveMode::Full)),
+        "convolve_2d" => arr(convolve(&a(), &a(), ConvolveMode::Full)),
+        "cross" => arr(cross(&int(&[1, 2, 3]), &int(&[4, 5, 6]))),
+        "cross_batch" => arr(cross(&array2(vec![vec![1_i64, 0, 0], vec![0, 1, 0]]).unwrap(), &int(&[0, 0, 1]))),
+        "cross_two_dim" => arr(cross(&int(&[1, 2]), &int(&[3, 4]))),
+        "interp" => arr(interp(&f(&[0.0, 0.5, 1.5, 2.0, 3.0]), &f(&[0.0, 1.0, 2.0]), &f(&[0.0, 10.0, 0.0]), None, None)),
+        "interp_left_right" => arr(interp(&f(&[-1.0, 5.0]), &f(&[0.0, 1.0]), &f(&[2.0, 3.0]), Some(-9.0), Some(9.0))),
+        "interp_nan" => arr(interp(&f(&[f64::NAN, 0.5]), &f(&[0.0, 1.0]), &f(&[2.0, 3.0]), None, None)),
+        "interp_single_point" => arr(interp(&f(&[0.0, 1.0, 2.0]), &f(&[1.0]), &f(&[7.0]), None, None)),
+        "interp_length_mismatch" => arr(interp(&f(&[0.0]), &f(&[0.0, 1.0]), &f(&[1.0]), None, None)),
+        "interp_empty" => arr(interp(&f(&[0.0]), &f(&[]), &f(&[]), None, None)),
+        "trapezoid" => arr(trapezoid(&f(&[1.0, 2.0, 3.0, 4.0]), None, 1.0, -1)),
+        "trapezoid_dx" => arr(trapezoid(&f(&[1.0, 2.0, 3.0, 4.0]), None, 0.5, -1)),
+        "trapezoid_x" => arr(trapezoid(&f(&[1.0, 2.0, 3.0, 4.0]), Some(&f(&[0.0, 1.0, 3.0, 4.0])), 1.0, -1)),
+        "trapezoid_axis" => arr(trapezoid(&array2(vec![vec![1.0_f64, 2.0, 3.0], vec![4.0, 5.0, 6.0]]).unwrap(), None, 1.0, 0)),
+        "trapezoid_axis1" => arr(trapezoid(&array2(vec![vec![1.0_f64, 2.0, 3.0], vec![4.0, 5.0, 6.0]]).unwrap(), None, 1.0, 1)),
+        "trapezoid_single" => arr(trapezoid(&f(&[1.0]), None, 1.0, -1)),
+        "unwrap" => arr(unwrap(&f(&[0.0, 3.0, 6.5, 0.2, -3.0]), None, -1, std::f64::consts::TAU)),
+        "unwrap_period" => arr(unwrap(&f(&[0.0, 100.0, 260.0, 10.0]), None, -1, 360.0)),
+        "unwrap_discont" => arr(unwrap(&f(&[0.0, 2.0, 4.0, 6.0]), Some(1.0), -1, std::f64::consts::TAU)),
+        "unwrap_2d" => arr(unwrap(&array2(vec![vec![0.0_f64, 3.0, 6.5], vec![0.0, -3.0, -6.5]]).unwrap(), None, 1, std::f64::consts::TAU)),
+        "unwrap_axis_out_of_range" => arr(unwrap(&f(&[0.0, 1.0]), None, 2, std::f64::consts::TAU)),
+
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),
         "str_matrix" => a().to_string().py_repr(),
@@ -913,11 +1113,61 @@ fn all_cases() -> Vec<Case> {
         "str_bool" => NdArray::from_values(vec![true, false]).to_string().replace("true", "True").replace("false", "False").py_repr(),
         "str_scalar" => row(&[7]).reshape(&[]).unwrap().to_string().py_repr(),
         "str_transposed" => a().t().to_string().py_repr(),
-    ]
+    ];
+    all.extend(approx_unary());
+    all
 }
 
 fn resize_dsplit_shape() -> String {
     dsplit(&cube(), 2).map_or_else(|e| fail(&e), |v| tup(v[1].shape()))
+}
+
+type Unary = (
+    &'static str,
+    fn(&NdArray<f64>) -> NdArray<f64>,
+    fn() -> NdArray<f64>,
+);
+
+fn approx_unary() -> Vec<Case> {
+    let table: Vec<Unary> = vec![
+        ("approx_sin", sin, xs),
+        ("approx_cos", cos, xs),
+        ("approx_tan", tan, xs),
+        ("approx_arcsin", arcsin, us),
+        ("approx_arccos", arccos, us),
+        ("approx_arctan", arctan, xs),
+        ("approx_sinh", sinh, xs),
+        ("approx_cosh", cosh, xs),
+        ("approx_tanh", tanh, xs),
+        ("approx_arcsinh", arcsinh, xs),
+        ("approx_arccosh", arccosh, cs),
+        ("approx_arctanh", arctanh, us),
+        ("approx_asin_alias", asin, us),
+        ("approx_acosh_alias", acosh, cs),
+        ("approx_exp", exp, es),
+        ("approx_exp2", exp2, xs),
+        ("approx_expm1", expm1, xs),
+        ("approx_log", log, ls),
+        ("approx_log2", log2, ls),
+        ("approx_log10", log10, ls),
+        ("approx_log1p", log1p, || f(&[-1.0, -0.5, 0.0, 1e-10, 3.0])),
+        ("approx_cbrt", cbrt, xs),
+        ("approx_degrees", degrees, xs),
+        ("approx_radians", radians, xs),
+        ("approx_rad2deg", rad2deg, xs),
+        ("approx_deg2rad", deg2rad, xs),
+        ("approx_sinc", sinc, xs),
+        ("approx_i0", i0, || f(&[0.0, 0.5, 1.0, 5.0, -3.0, 20.0])),
+    ];
+    table
+        .into_iter()
+        .map(|(name, func, input)| {
+            (
+                name,
+                Box::new(move || sg(&func(&input()))) as Box<dyn Fn() -> String>,
+            )
+        })
+        .collect()
 }
 
 fn golden() -> BTreeMap<String, String> {

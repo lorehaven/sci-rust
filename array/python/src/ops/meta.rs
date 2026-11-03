@@ -1,166 +1,158 @@
 use crate::array::PythonArray;
-use base_array::prelude::*;
+use crate::error::{ListError, Result};
+use crate::index::{PyInt, clamp, position};
 
-impl<E: Element> PythonArray<E> {
-    /// append an element to the end of the array
-    pub fn append(&mut self, item: &E) {
-        self.data.push(item.clone());
+impl<T> PythonArray<T> {
+    /// `a.append(x)`.
+    pub fn append(&mut self, item: T) {
+        self.data.push(item);
     }
 
-    /// extends the array with the elements of another array
-    pub fn extend(&mut self, items: &Self) {
-        self.data.extend(items.data.iter().cloned());
+    /// `a.extend(iterable)`.
+    pub fn extend<I: IntoIterator<Item = T>>(&mut self, items: I) {
+        self.data.extend(items);
     }
 
-    /// insert an element at the given index
-    pub fn insert<I: Indexable>(&mut self, idx: I, item: &E) {
-        self.data.insert(idx.to_usize(), item.clone());
+    /// `a.insert(i, x)`: before position `i`. An index past the end appends; a negative one counts from the end and stops at
+    /// the beginning.
+    pub fn insert<N: PyInt>(&mut self, i: N, item: T) {
+        let at = clamp(self.len(), i.to_isize());
+        self.data.insert(at, item);
     }
 
-    /// remove an element at the given index
-    pub fn remove<I: Indexable>(&mut self, idx: I) {
-        self.data.remove(idx.to_usize());
+    /// `a.remove(x)`: removes the first element equal to `x`.
+    ///
+    /// # Errors
+    /// `ValueError: list.remove(x): x not in list`.
+    pub fn remove(&mut self, item: &T) -> Result<()>
+    where
+        T: PartialEq,
+    {
+        let at = self
+            .data
+            .iter()
+            .position(|x| x == item)
+            .ok_or_else(|| ListError::value("list.remove(x): x not in list"))?;
+        self.data.remove(at);
+        Ok(())
     }
 
-    /// delete an element at given index, similar to Python's `del list[i]`
-    pub fn del<I: Indexable>(&mut self, idx: I) {
-        let normalized_idx = if idx.to_isize() < 0 {
-            self.len().to_isize() + idx.to_isize()
-        } else {
-            idx.to_isize()
-        };
+    /// `a.pop()`: removes and returns the last element.
+    ///
+    /// # Errors
+    /// `IndexError: pop from empty list`.
+    pub fn pop(&mut self) -> Result<T> {
+        self.data
+            .pop()
+            .ok_or_else(|| ListError::index("pop from empty list"))
+    }
 
-        if normalized_idx >= 0 && normalized_idx < self.len().to_isize() {
-            self.remove(normalized_idx);
+    /// `a.pop(i)`: removes and returns the element at `i` (negative counts from the end).
+    ///
+    /// # Errors
+    /// `IndexError: pop from empty list`, or `IndexError: pop index out of range`.
+    pub fn pop_at<N: PyInt>(&mut self, i: N) -> Result<T> {
+        if self.is_empty() {
+            return Err(ListError::index("pop from empty list"));
         }
+        let at = position(self.len(), i.to_isize())
+            .ok_or_else(|| ListError::index("pop index out of range"))?;
+        Ok(self.data.remove(at))
     }
 
-    /// pop an element at the given index
-    pub fn pop(&mut self) -> Option<E> {
-        self.data.pop()
-    }
-
-    /// check if the array contains the element
-    pub fn contains(&self, item: &E) -> bool {
-        self.data.contains(item)
-    }
-
-    /// copy the array
-    #[must_use]
-    pub fn copy(&self) -> Self {
-        self.clone()
-    }
-
-    /// clear the array
+    /// `a.clear()`.
     pub fn clear(&mut self) {
         self.data.clear();
     }
 
-    /// clear the array
-    pub fn index<I: Indexable>(&mut self, idx: I) -> Option<E> {
-        if self.is_empty() {
-            return None;
-        }
-
-        let normalized_idx = if idx.to_isize() < 0 {
-            self.len().to_isize() + idx.to_isize()
-        } else {
-            idx.to_isize()
-        };
-
-        if normalized_idx >= 0 && normalized_idx < self.len().to_isize() {
-            Some(self[normalized_idx.to_usize()].clone())
-        } else {
-            None
-        }
+    /// `a.index(x)`: the position of the first element equal to `x`.
+    ///
+    /// # Errors
+    /// `ValueError: list.index(x): x not in list`.
+    pub fn index_of(&self, item: &T) -> Result<usize>
+    where
+        T: PartialEq,
+    {
+        self.index_in(item, 0, self.len())
     }
 
-    /// count the number of occurrences of the element in an array
-    pub fn count(&mut self, item: &E) -> usize {
-        self.data.iter().filter(|&x| x == item).count()
+    /// `a.index(x, start, stop)`: the position of the first element equal to `x` in `a[start:stop]`.
+    ///
+    /// # Errors
+    /// `ValueError: list.index(x): x not in list`.
+    pub fn index_in<S: PyInt, E: PyInt>(&self, item: &T, start: S, stop: E) -> Result<usize>
+    where
+        T: PartialEq,
+    {
+        let from = clamp(self.len(), start.to_isize());
+        let to = clamp(self.len(), stop.to_isize());
+        if let Some(p) = self
+            .data
+            .get(from..to)
+            .and_then(|s| s.iter().position(|x| x == item))
+        {
+            return Ok(from + p);
+        }
+        Err(ListError::value("list.index(x): x not in list"))
     }
 
-    /// reverse the array
+    /// `a.count(x)`.
+    #[must_use]
+    pub fn count(&self, item: &T) -> usize
+    where
+        T: PartialEq,
+    {
+        self.data.iter().filter(|x| *x == item).count()
+    }
+
+    /// `x in a`.
+    #[must_use]
+    pub fn contains(&self, item: &T) -> bool
+    where
+        T: PartialEq,
+    {
+        self.data.contains(item)
+    }
+
+    /// `a.reverse()`.
     pub fn reverse(&mut self) {
         self.data.reverse();
     }
 
-    /// Sort the array in-place
-    pub fn sort(&mut self, reverse: bool)
-    where
-        E: Ord,
-    {
-        self.data.sort();
-        if reverse {
-            self.reverse();
-        }
-    }
-
-    /// Sort the array in-place using a key function
-    pub fn sort_by<F, K>(&mut self, mut key_fn: F, reverse: bool)
-    where
-        F: FnMut(&E) -> K,
-        K: Ord,
-        E: Ord,
-    {
-        self.data.sort_by_key(|a| key_fn(a));
-        if reverse {
-            self.reverse();
-        }
-    }
-
-    /// Sort the array, returning a new sorted array
+    /// `a.copy()`: a new list with the same elements (cloned, where Python shares them).
     #[must_use]
-    pub fn sorted(&mut self, reverse: bool) -> Self
+    pub fn copy(&self) -> Self
     where
-        E: Ord,
+        T: Clone,
     {
-        let mut data = self.data.clone();
-        data.sort();
-        let mut array = Self::new(&data, self.get_shape());
-        if reverse {
-            array.reverse();
-        }
-        array
+        self.clone()
     }
 
-    /// Sort the array returning a new sorted array, using a key function
+    /// `a[i] = x`.
+    ///
+    /// # Errors
+    /// `IndexError: list assignment index out of range`.
+    pub fn set<N: PyInt>(&mut self, i: N, item: T) -> Result<()> {
+        let at = position(self.len(), i.to_isize())
+            .ok_or_else(|| ListError::index("list assignment index out of range"))?;
+        self.data[at] = item;
+        Ok(())
+    }
+
+    /// `del a[i]`.
+    ///
+    /// # Errors
+    /// `IndexError: list assignment index out of range`.
+    pub fn del<N: PyInt>(&mut self, i: N) -> Result<()> {
+        let at = position(self.len(), i.to_isize())
+            .ok_or_else(|| ListError::index("list assignment index out of range"))?;
+        self.data.remove(at);
+        Ok(())
+    }
+
+    /// Python's truth value of the list: `bool(a)` is `False` for an empty one.
     #[must_use]
-    pub fn sorted_by<F, K>(&mut self, mut key_fn: F, reverse: bool) -> Self
-    where
-        F: FnMut(&E) -> K,
-        K: Ord,
-        E: Ord,
-    {
-        let mut data = self.data.clone();
-        data.sort_by_key(|a| key_fn(a));
-        let mut array = Self::new(&data, self.get_shape());
-        if reverse {
-            array.reverse();
-        }
-        array
+    pub const fn truthy(&self) -> bool {
+        !self.is_empty()
     }
-}
-
-/// get the length of the array
-#[must_use]
-pub fn len<E: Element>(array: &PythonArray<E>) -> usize {
-    array.len()
-}
-
-/// Sort the array, returning a new sorted array
-#[must_use]
-pub fn sorted<E: Element + Ord>(array: &mut PythonArray<E>, reverse: bool) -> PythonArray<E> {
-    array.sorted(reverse)
-}
-
-/// Sort the array, returning a new sorted array
-#[must_use]
-pub fn sorted_by<F, K, E>(array: &mut PythonArray<E>, key_fn: F, reverse: bool) -> PythonArray<E>
-where
-    F: FnMut(&E) -> K,
-    K: Ord,
-    E: Element + Ord,
-{
-    array.sorted_by(key_fn, reverse)
 }

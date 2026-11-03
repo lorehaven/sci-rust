@@ -1,19 +1,17 @@
-/// iterator operations implementation
-pub mod iter;
-
-/// meta operations implementation
+/// The `list` methods.
 pub mod meta;
 
-/// operators implementation
+/// `+`, `*`, `+=`, `*=`.
 pub mod operators;
 
-/// zero and one implementations
-pub mod zero_one;
+/// Stable sorting with Python's rules.
+pub mod sort;
 
-/// prelude module
+/// Built-in functions that take a list: `len`, `sorted`, `min`, `sum`, `zip` ...
+pub mod builtins;
+
+/// The names a `use python_array::prelude::*` brings in.
 pub mod prelude {
-    pub use super::iter::*;
-    pub use super::meta::*;
-    pub use super::operators::*;
-    pub use super::zero_one;
+    pub use super::builtins::*;
+    pub use super::operators::In;
 }

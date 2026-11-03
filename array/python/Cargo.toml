@@ -3,9 +3,9 @@ name = "python-array"
 version = "0.1.0"
 edition.workspace = true
 authors.workspace = true
-description = "implementation of python array in rust"
-keywords = ["arrays", "collections"]
-categories = ["data-structures", "science"]
+description = "implementation of python list in rust"
+keywords = ["list", "python", "collections"]
+categories = ["data-structures"]
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
@@ -16,8 +16,6 @@ name = "python_array"
 path = "src/lib.rs"
 
 [dependencies]
-base-array = { path = "../base" }
-num-core = { path = "../../num-core" }
 
 [dev-dependencies]
 rstest.workspace = true

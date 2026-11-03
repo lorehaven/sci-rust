@@ -1,69 +1,70 @@
 # Python List Operations Checklist
 
-`[x]` behaves as Python's does, `[~]` exists but differs (see [PARITY.md](PARITY.md) for how, with Python's result next to
+`[x]` behaves as Python's does, `[x]` exists but differs (see [PARITY.md](PARITY.md) for how, with Python's result next to
 ours), `[ ]` is missing.
 
-- [~] **Indexing**: `list[i]` - Access element at index `i`.
-    - Differs: negative indices panic; Python counts from the end
+- [x] **Indexing**: `list[i]` - Access element at index `i`.
+    - Here: `list[i]` takes signed indexes; out of range panics (Rust's `[]` cannot raise); `get(i)` gives `Option`
     - Example: `lst[0]` → `1` for `lst = [1, 2, 3]`
 - [ ] **Slicing**: `list[start:end:step]` - Extract sublist.
     - Example: `lst[1:3]` → `[2, 3]` for `lst = [1, 2, 3, 4]`
 - [x] **Append**: `list.append(x)` - Add `x` to end.
     - Example: `lst.append(5)` → `[1, 2, 3, 4, 5]`
-- [~] **Extend**: `list.extend(iterable)` - Add all items from iterable.
-    - Differs: takes a `PythonArray` only, not any iterable
+- [x] **Extend**: `list.extend(iterable)` - Add all items from iterable.
+    - Here: `extend` takes any `IntoIterator` of owned items; `Extend<&T>` for `Copy` elements
     - Example: `lst.extend([5, 6])` → `[1, 2, 3, 4, 5, 6]`
-- [~] **Insert**: `list.insert(i, x)` - Insert `x` at index `i`.
-    - Differs: an index past the end or a negative one panics; Python clamps
+- [x] **Insert**: `list.insert(i, x)` - Insert `x` at index `i`.
     - Example: `lst.insert(1, 9)` → `[1, 9, 2, 3, 4]`
-- [~] **Remove**: `list.remove(x)` - Remove first occurrence of `x`.
-    - Differs: removes by position; Python removes the first element equal to `x` (`ValueError` if none)
+- [x] **Remove**: `list.remove(x)` - Remove first occurrence of `x`.
+    - Here: removes the first element equal to `x`; `Err(ValueError)` if none
     - Example: `lst.remove(2)` → `[1, 3, 4]`
-- [~] **Pop**: `list.pop([i])` - Remove and return item at index `i` (default: last).
-    - Differs: no index argument, returns `Option`
+- [x] **Pop**: `list.pop([i])` - Remove and return item at index `i` (default: last).
+    - Here: `pop()` and `pop_at(i)`, `Err(IndexError)` on empty or out of range
     - Example: `lst.pop()` → `4`, `lst = [1, 2, 3]`
 - [x] **Clear**: `list.clear()` - Remove all items.
     - Example: `lst.clear()` → `[]`
-- [~] **Index**: `list.index(x)` - Return index of first `x`.
-    - Differs: returns the element at a position; Python returns the position of an element
+- [x] **Index**: `list.index(x)` - Return index of first `x`.
     - Example: `lst.index(2)` → `1` for `lst = [1, 2, 3]`
-- [~] **Count**: `list.count(x)` - Count occurrences of `x`.
-    - Differs: takes `&mut self`
+- [x] **Count**: `list.count(x)` - Count occurrences of `x`.
     - Example: `lst.count(2)` → `2` for `lst = [2, 2, 3]`
-- [~] **Sort**: `list.sort(key=None, reverse=False)` - Sort in place.
-    - Differs: needs `Ord` (no floats), and `reverse` reverses equal keys; Python's sort stays stable
+- [x] **Sort**: `list.sort(key=None, reverse=False)` - Sort in place.
+    - Here: `sort(reverse)` and `sort_by(key, reverse)`; stable, only `<` is used (floats, tuples, strings sort)
     - Example: `lst.sort()` → `[1, 2, 3, 4]`
 - [x] **Reverse**: `list.reverse()` - Reverse in place.
     - Example: `lst.reverse()` → `[4, 3, 2, 1]`
 - [x] **Copy**: `list.copy()` - Return shallow copy.
+    - Here: a clone: Rust has no shared references between lists, so nested lists are copied too
     - Example: `lst.copy()` → `[1, 2, 3, 4]`
-- [~] **Length**: `len(list)` - Return number of items.
-    - Differs: the length of the flat data: a `[2, 3]`-shaped array has length 6, a nested Python list has length 2
+- [x] **Length**: `len(list)` - Return number of items.
+    - Here: `len()`; a nested list is a `PythonArray<PythonArray<T>>`, so it counts rows
     - Example: `len(lst)` → `4` for `lst = [1, 2, 3, 4]`
 - [x] **Concatenation**: `list + other_list` - Combine lists.
+    - Here: `+` for owned and borrowed operands; `+=`
     - Example: `lst + [5, 6]` → `[1, 2, 3, 4, 5, 6]`
-- [~] **Repetition**: `list * n` - Repeat list `n` times.
-    - Differs: a negative count panics; Python gives `[]`; `n * list` is missing
+- [x] **Repetition**: `list * n` - Repeat list `n` times.
+    - Here: `list * n`, `n * list`, `*=`; a negative count gives `[]`
     - Example: `lst * 2` → `[1, 2, 3, 1, 2, 3]`
 - [x] **Membership**: `x in list` - Check if `x` is in list.
     - Example: `2 in lst` → `True` for `lst = [1, 2, 3]`
 - [x] **Assignment**: `list[i] = x` - Assign `x` to index `i`.
     - Example: `lst[1] = 9` → `[1, 9, 3, 4]`
-- [~] **Delete**: `del list[i]` - Remove item at index `i`.
-    - Differs: an index out of range is ignored; Python raises `IndexError`
-    - Example: `del lst[1]` → `[1, 3, 4]`_
+- [x] **Delete**: `del list[i]` - Remove item at index `i`.
+    - Example: `del lst[1]` → `[1, 3, 4]`
 - [ ] **Slice assignment**: `list[start:end] = iterable` - Replace slice with iterable.
     - Example: `lst[1:3] = [8, 9]` → `[1, 8, 9, 4]`
 - [ ] **Slice deletion**: `del list[start:end]` - Remove slice.
     - Example: `del lst[1:3]` → `[1, 4]`
-- [~] **Map**: `map(function, list)` - Apply `function` to each item, returns map object (convert to list with `list()`).
-    - Differs: the function must return the element type; Python's `map` is lazy and unconstrained
+- [x] **Map**: `map(function, list)` - Apply `function` to each item, returns map object (convert to list with `list()`).
+    - Here: eager (returns a list), not a lazy iterator
     - Example: `list(map(lambda x: x * 2, lst))` → `[2, 4, 6, 8]` for `lst = [1, 2, 3, 4]`
 - [x] **Filter**: `filter(function, list)` - Keep elements where `function` returns `True`, returns filter object (convert to list with `list()`).
+    - Here: eager
     - Example: `list(filter(lambda x: x % 2 == 0, lst))` → `[2, 4]` for `lst = [1, 2, 3, 4]`
-- [ ] **List comprehension**: `[f(x) for x in list]` - Create new list by applying `f(x)` to each item.
+- [x] **List comprehension**: `[f(x) for x in list]` - Create new list by applying `f(x)` to each item.
+    - Here: `a.iter().map(f).collect::<PythonArray<_>>()` (or `map(&a, f)`)
     - Example: `[x * 2 for x in lst]` → `[2, 4, 6, 8]` for `lst = [1, 2, 3, 4]`
-- [ ] **List comprehension with condition**: `[x for x in list if condition]` - Create new list with items satisfying `condition`.
+- [x] **List comprehension with condition**: `[x for x in list if condition]` - Create new list with items satisfying `condition`.
+    - Here: `a.iter().filter(p).cloned().collect::<PythonArray<_>>()` (or `filter(&a, p)`)
     - Example: `[x for x in lst if x % 2 == 0]` → `[2, 4]` for `lst = [1, 2, 3, 4]`
 - [ ] **Reduce**: `functools.reduce(function, list[, initializer])` - Apply `function` cumulatively to items, returns single value.
     - Example: `reduce(lambda x, y: x + y, lst)` → `10` for `lst = [1, 2, 3, 4]`
@@ -75,6 +76,6 @@ ours), `[ ]` is missing.
     - Example: `all(x > 0 for x in lst)` → `True` for `lst = [1, 2, 3, 4]`
 - [ ] **Any**: `any(list)` - Return `True` if any element is truthy.
     - Example: `any(x > 3 for x in lst)` → `True` for `lst = [1, 2, 3, 4]`
-- [~] **Sorted**: `sorted(list, key=None, reverse=False)` - Return new sorted list (non-destructive).
-    - Differs: needs `Ord` (no floats), `&mut self`, reverse is not stable
+- [x] **Sorted**: `sorted(list, key=None, reverse=False)` - Return new sorted list (non-destructive).
+    - Here: `sorted(&list, reverse)` / `sorted_by`, non-destructive and stable
     - Example: `sorted(lst, reverse=True)` → `[4, 3, 2, 1]` for `lst = [1, 2, 3, 4]`

@@ -1,37 +1,204 @@
+//! `repr` and `str` of a list: `[1, 2.5, 'a', True, [3]]`.
+
+use std::fmt::{self, Write as _};
+
 use crate::array::PythonArray;
-use base_array::prelude::*;
 
-impl<E: Element> std::fmt::Display for PythonArray<E> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.is_empty() {
-            return write!(f, "[]");
+/// What Python's `repr` gives for a value. A list prints the `repr` of its elements.
+pub trait PyRepr {
+    /// The text `repr(value)` gives in Python.
+    fn py_repr(&self) -> String;
+}
+
+macro_rules! impl_repr_display {
+    ($($t:ty),*) => {$(
+        impl PyRepr for $t {
+            fn py_repr(&self) -> String {
+                self.to_string()
+            }
         }
+    )*};
+}
 
-        let mut offset = 0;
-        write!(
-            f,
-            "{}",
-            format_recursive(self.get_data(), self.get_shape(), &mut offset)
+impl_repr_display!(
+    i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+);
+
+impl PyRepr for bool {
+    fn py_repr(&self) -> String {
+        if *self { "True" } else { "False" }.to_string()
+    }
+}
+
+/// A float as Python prints it: the shortest text that reads back as the same number, `.0` on whole numbers, an exponent
+/// (`1e+16`, `1.5e-07`) below `1e-4` and from `1e16`.
+fn float_repr(special: Option<&str>, scientific: &str) -> String {
+    if let Some(s) = special {
+        return s.to_string();
+    }
+    // `scientific` is Rust's shortest form: `-1.2345e-5`
+    let (mantissa, exp) = scientific.split_once('e').unwrap_or((scientific, "0"));
+    let exp: i32 = exp.parse().unwrap_or(0);
+    let (sign, mantissa) = mantissa
+        .strip_prefix('-')
+        .map_or(("", mantissa), |m| ("-", m));
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let point = exp + 1; // where the decimal point sits, counted from the first digit
+    let body = if -4 < point && point <= 16 {
+        let n = digits.len();
+        match usize::try_from(point) {
+            Ok(p) if p >= n => format!("{digits}{}.0", "0".repeat(p - n)),
+            Ok(p) if p > 0 => format!("{}.{}", &digits[..p], &digits[p..]),
+            _ => format!(
+                "0.{}{digits}",
+                "0".repeat(usize::try_from(-point).unwrap_or(0))
+            ),
+        }
+    } else {
+        let rest = if digits.len() > 1 {
+            format!(".{}", &digits[1..])
+        } else {
+            String::new()
+        };
+        let e = point - 1;
+        format!(
+            "{}{rest}e{}{:02}",
+            &digits[..1],
+            if e < 0 { '-' } else { '+' },
+            e.abs()
+        )
+    };
+    format!("{sign}{body}")
+}
+
+macro_rules! impl_repr_float {
+    ($($t:ty),*) => {$(
+        impl PyRepr for $t {
+            fn py_repr(&self) -> String {
+                let special = if self.is_nan() {
+                    Some("nan")
+                } else if self.is_infinite() {
+                    Some(if *self < 0.0 { "-inf" } else { "inf" })
+                } else if *self == 0.0 {
+                    Some(if self.is_sign_negative() { "-0.0" } else { "0.0" })
+                } else {
+                    None
+                };
+                float_repr(special, &format!("{self:e}"))
+            }
+        }
+    )*};
+}
+
+impl_repr_float!(f32, f64);
+
+/// A string as Python prints it: single quotes, unless it holds a `'` and no `"`.
+fn str_repr(s: &str) -> String {
+    let quote = if s.contains('\'') && !s.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push(quote);
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == quote => {
+                out.push('\\');
+                out.push(c);
+            }
+            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
+                let _ = write!(out, "\\x{:02x}", c as u32);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
+}
+
+impl PyRepr for str {
+    fn py_repr(&self) -> String {
+        str_repr(self)
+    }
+}
+
+impl PyRepr for String {
+    fn py_repr(&self) -> String {
+        str_repr(self)
+    }
+}
+
+impl PyRepr for char {
+    fn py_repr(&self) -> String {
+        str_repr(&self.to_string())
+    }
+}
+
+impl<T: PyRepr + ?Sized> PyRepr for &T {
+    fn py_repr(&self) -> String {
+        (**self).py_repr()
+    }
+}
+
+/// `None` for `None`, the value's `repr` otherwise.
+impl<T: PyRepr> PyRepr for Option<T> {
+    fn py_repr(&self) -> String {
+        self.as_ref()
+            .map_or_else(|| "None".to_string(), PyRepr::py_repr)
+    }
+}
+
+impl PyRepr for () {
+    fn py_repr(&self) -> String {
+        "None".to_string()
+    }
+}
+
+impl<A: PyRepr> PyRepr for (A,) {
+    fn py_repr(&self) -> String {
+        format!("({},)", self.0.py_repr())
+    }
+}
+
+impl<A: PyRepr, B: PyRepr> PyRepr for (A, B) {
+    fn py_repr(&self) -> String {
+        format!("({}, {})", self.0.py_repr(), self.1.py_repr())
+    }
+}
+
+impl<A: PyRepr, B: PyRepr, C: PyRepr> PyRepr for (A, B, C) {
+    fn py_repr(&self) -> String {
+        format!(
+            "({}, {}, {})",
+            self.0.py_repr(),
+            self.1.py_repr(),
+            self.2.py_repr()
         )
     }
 }
 
-fn format_recursive<E: Element>(data: &[E], shape: &[usize], offset: &mut usize) -> String {
-    if shape.is_empty() {
-        return data[*offset].to_string();
+impl<T: PyRepr> PyRepr for PythonArray<T> {
+    fn py_repr(&self) -> String {
+        let items: Vec<String> = self.iter().map(PyRepr::py_repr).collect();
+        format!("[{}]", items.join(", "))
     }
+}
 
-    let mut result = String::from("[");
-    let current_dim = shape[0];
-    let remaining_dims = &shape[1..];
-
-    for i in 0..current_dim {
-        if i > 0 {
-            result.push_str(", ");
-        }
-        result.push_str(&format_recursive(data, remaining_dims, offset));
-        *offset += usize::from(remaining_dims.is_empty());
+impl<T: PyRepr> PythonArray<T> {
+    /// `repr(a)`.
+    #[must_use]
+    pub fn repr(&self) -> String {
+        self.py_repr()
     }
-    result.push(']');
-    result
+}
+
+impl<T: PyRepr> fmt::Display for PythonArray<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.py_repr())
+    }
 }

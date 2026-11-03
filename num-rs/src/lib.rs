@@ -14,7 +14,7 @@
 //! let a = arange(0.0, 6.0, 1.0).unwrap().reshape(&[2, 3]).unwrap();
 //! let t = a.t();                                    // a view
 //! assert_eq!(t.shape(), [3, 2]);
-//! a.slice(&[Idx::from(0), Idx::all()]).unwrap().fill(9.0);   // a[0, :] = 9
+//! a.slice(&[Idx::from(0), Idx::all()]).unwrap().fill(9.0).unwrap();   // a[0, :] = 9
 //! assert_eq!(t.get(&[2, 0]).unwrap(), 9.0);        // seen through the view
 //! assert_eq!(a.sum(None).unwrap().to_vec(), [9.0 + 9.0 + 9.0 + 3.0 + 4.0 + 5.0]);
 //! ```
@@ -27,6 +27,7 @@ mod creation;
 pub mod dtype;
 pub mod error;
 mod indexing;
+mod io;
 mod manipulation;
 pub mod ndarray;
 mod sorting;
@@ -37,6 +38,8 @@ pub use creation::*;
 #[doc(inline)]
 pub use indexing::*;
 #[doc(inline)]
+pub use io::*;
+#[doc(inline)]
 pub use manipulation::*;
 #[doc(inline)]
 pub use ndarray::broadcast_shapes;
@@ -46,9 +49,10 @@ pub use sorting::*;
 /// The names most programs want.
 pub mod prelude {
     pub use crate::creation::*;
-    pub use crate::dtype::DType;
+    pub use crate::dtype::{Bytes, DType};
     pub use crate::error::{ErrorKind, NumError, Result};
     pub use crate::indexing::*;
+    pub use crate::io::*;
     pub use crate::manipulation::*;
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};

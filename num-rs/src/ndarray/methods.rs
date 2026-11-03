@@ -20,6 +20,13 @@ impl<T: Clone> NdArray<T> {
         level(&self.shape, &self.to_vec(), &mut 0)
     }
 
+    /// `a.data`: the elements as the buffer holds them (the whole buffer, in storage order; use [`NdArray::to_vec`] for
+    /// this array's elements in C order).
+    #[must_use]
+    pub fn data(&self) -> Vec<T> {
+        self.buf.borrow().clone()
+    }
+
     /// `a.flags`.
     #[must_use]
     pub fn flags(&self) -> Flags {
@@ -29,7 +36,7 @@ impl<T: Clone> NdArray<T> {
             owndata: std::rc::Rc::strong_count(&self.buf) == 1
                 && self.offset == 0
                 && self.buf.borrow().len() == self.size(),
-            writeable: true,
+            writeable: self.writeable.get(),
         }
     }
 

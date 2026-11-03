@@ -9,7 +9,7 @@ use num_rs::prelude::*;
 
 let a = arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap();   // np.arange(6).reshape(2, 3)
 let t = a.t();                                                    // a view, as in NumPy
-a.slice(&[Idx::at(0), Idx::all()]).unwrap().fill(9);              // a[0, :] = 9
+a.slice(&[Idx::at(0), Idx::all()]).unwrap().fill(9).unwrap();      // a[0, :] = 9
 assert_eq!(t.get(&[2, 0]).unwrap(), 9);                           // seen through the view
 assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 ```
@@ -22,6 +22,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 | area | routines |
 |---|---|
+| input and output | `frombuffer`, `fromstring`, `fromfile`, `loadtxt` (path or text), `tobytes`, `tofile`, `byteswap`, `getfield`, `base`, `data`, `setflags` (read-only arrays) |
 | attributes | `shape`, `ndim`, `size`, `strides` (bytes), `itemsize`, `nbytes`, `dtype`, `T`, `len`, `flags`, `real`, `imag`, `tolist` |
 | creation | `array`, `zeros`, `ones`, `full`, `empty`, `*_like`, `eye`, `identity`, `arange`, `linspace`, `logspace`, `geomspace`, `diag`, `diagflat`, `tri`, `tril`, `triu`, `vander`, `meshgrid`, `fromfunction`, `fromiter`, `asfortranarray`, `asarray_chkfinite`, `require` |
 | shape | `reshape`, `ravel`, `flatten`, `transpose`, `swapaxes`, `moveaxis`, `squeeze`, `expand_dims`, `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `atleast_1d/2d/3d` |
@@ -39,11 +40,12 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
 - `diagonal` and the other views are writable (NumPy makes `diagonal` read-only); `partition` sorts, which satisfies its contract.
+- Not here: pickling (`dump`, `dumps`), `ctypes`, DLPack, record arrays (`numpy.rec`), `nditer` (`nested_iters`) and `iterable` (Rust knows at compile time what can be iterated).
 - `empty` gives zeros (safe Rust has no uninitialised memory); `a == b` compares whole arrays, `a.equal(&b)` is NumPy's `==`.
 
 ## Tests
 
-`tests/golden/generate.py` runs 514 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` runs about 590 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

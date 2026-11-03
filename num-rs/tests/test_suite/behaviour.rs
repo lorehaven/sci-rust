@@ -97,6 +97,61 @@ fn nested_lists() {
 #[test]
 fn diagonal_is_a_writable_view() {
     let m = arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap();
-    diagonal(&m, 0, 0, 1).unwrap().fill(0);
+    diagonal(&m, 0, 0, 1).unwrap().fill(0).unwrap();
     assert_eq!(m.to_vec(), [0, 1, 2, 3, 0, 5, 6, 7, 0]);
+}
+
+#[test]
+fn files_round_trip() {
+    let dir = std::env::temp_dir().join(format!("num-rs-io-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let a = array(vec![1.5_f64, -2.0, 3.25]);
+    let (bin, txt) = (dir.join("a.bin"), dir.join("a.txt"));
+    a.tofile(&bin, "").unwrap();
+    assert_eq!(
+        fromfile::<f64>(&bin, None, "", 0).unwrap().to_vec(),
+        a.to_vec()
+    );
+    assert_eq!(
+        fromfile::<f64>(&bin, Some(2), "", 8).unwrap().to_vec(),
+        [-2.0, 3.25]
+    );
+    a.tofile(&txt, ",").unwrap();
+    assert_eq!(std::fs::read_to_string(&txt).unwrap(), "1.5,-2,3.25");
+    assert_eq!(
+        fromfile::<f64>(&txt, None, ",", 0).unwrap().to_vec(),
+        a.to_vec()
+    );
+    std::fs::write(&txt, "1 2\n3 4\n").unwrap();
+    assert_eq!(
+        loadtxt::<i32>(&txt, &LoadTxt::default()).unwrap().shape(),
+        [2, 2]
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn missing_file_is_an_os_error() {
+    let e = fromfile::<f64>("/nonexistent/num-rs", None, "", 0).unwrap_err();
+    assert_eq!(e.kind().name(), "OSError");
+}
+
+#[test]
+fn complex_bytes_and_swap() {
+    let a = array(vec![z(1.0, -2.0)]);
+    let back = frombuffer::<Complex<f64>>(&a.tobytes(), None, 0).unwrap();
+    assert_eq!(back.to_vec(), a.to_vec());
+    assert_eq!(
+        a.byteswap(false).unwrap().byteswap(false).unwrap().to_vec(),
+        a.to_vec()
+    );
+}
+
+#[test]
+fn data_is_the_whole_buffer() {
+    let a = arange(0_i64, 6, 1).unwrap();
+    assert_eq!(
+        a.slice(&[Idx::range(2, 4)]).unwrap().data(),
+        [0, 1, 2, 3, 4, 5]
+    );
 }

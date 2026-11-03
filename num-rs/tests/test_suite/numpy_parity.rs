@@ -106,6 +106,17 @@ impl ListRepr for Vec<usize> {
     }
 }
 
+fn bytes_list(bytes: &[u8]) -> String {
+    format!(
+        "[{}]",
+        bytes
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
 fn b(x: bool) -> String {
     x.py_repr()
 }
@@ -239,12 +250,12 @@ fn all_cases() -> Vec<Case> {
         "slice_scalar_result" => arr(a().slice(&[Idx::at(1), Idx::at(2), Idx::ellipsis()])),
         "slice_diagonal" => arr(m3().diagonal(0)),
         "slice_diagonal_k" => arr(m3().diagonal(-1)),
-        "write_through_slice" => { let m = a(); m.slice(&[Idx::at(0), all()]).unwrap().fill(9); rep(&m) },
+        "write_through_slice" => { let m = a(); m.slice(&[Idx::at(0), all()]).unwrap().fill(9).unwrap(); rep(&m) },
         "write_through_transpose" => { let m = a(); let t = m.t(); m.set(&[0, 0], 7).unwrap(); rep(&t) },
         "write_through_reshape" => { let m = a(); let w = m.reshape(&[6]).unwrap(); w.set(&[5], 0).unwrap(); rep(&m) },
         "write_through_reversed" => { let x = v(); let w = x.slice(&[all().by(-1)]).unwrap(); w.set(&[0], 99).unwrap(); rep(&x) },
         "assign_broadcast" => { let m = a(); m.assign_at(&[all(), from(1)], &row(&[7, 8])).unwrap(); rep(&m) },
-        "assign_scalar" => { let m = a(); m.slice(&[Idx::at(1)]).unwrap().fill(5); rep(&m) },
+        "assign_scalar" => { let m = a(); m.slice(&[Idx::at(1)]).unwrap().fill(5).unwrap(); rep(&m) },
         "assign_mismatch" => { let m = a(); m.assign_at(&[all(), from(1)], &row(&[7, 8, 9])).map_or_else(|e| e.kind().name().to_string(), |()| rep(&m)) },
         "assign_overlap" => {
             let x = v();
@@ -253,7 +264,7 @@ fn all_cases() -> Vec<Case> {
             rep(&x)
         },
         "copy_is_independent" => { let m = a(); let c = m.copy(); c.set(&[0, 0], 99).unwrap(); format!("({}, {})", rep(&m), rep(&c)) },
-        "fill" => { let m = a(); m.slice(&[all(), Idx::at(0)]).unwrap().fill(4); rep(&m) },
+        "fill" => { let m = a(); m.slice(&[all(), Idx::at(0)]).unwrap().fill(4).unwrap(); rep(&m) },
         "shares_memory" => {
             let m = a();
             format!(
@@ -809,6 +820,89 @@ fn all_cases() -> Vec<Case> {
         "method_round_negative_decimals" => rep(&NdArray::from_values(vec![1234.5_f64, 1250.0, 1350.0]).round(-2)),
         "method_resize" => arr(a().resize(&[2, 4])),
         "method_T" => nested(&a().T().tolist()),
+
+        // --- buffers, text and files
+        "frombuffer" => arr(frombuffer::<i32>(&[1, 0, 0, 0, 2, 0, 0, 0], None, 0)),
+        "frombuffer_offset" => arr(frombuffer::<i32>(&[1, 0, 0, 0, 2, 0, 0, 0], None, 4)),
+        "frombuffer_count" => arr(frombuffer::<i32>(&[1, 0, 0, 0, 2, 0, 0, 0], Some(1), 0)),
+        "frombuffer_u8" => arr(frombuffer::<u8>(&[7, 8, 9], None, 0)),
+        "frombuffer_f64" => arr(frombuffer::<f64>(&NdArray::from_values(vec![1.5_f64, -2.0]).tobytes(), None, 0)),
+        "frombuffer_bool" => arr(frombuffer::<bool>(&[1, 0, 1], None, 0)),
+        "frombuffer_not_multiple" => arr(frombuffer::<i32>(&[1, 0, 0, 0, 2], None, 0)),
+        "frombuffer_bad_offset" => arr(frombuffer::<i32>(&[1, 0, 0, 0], None, 5)),
+        "frombuffer_count_too_large" => arr(frombuffer::<i32>(&[1, 0, 0, 0], Some(2), 0)),
+        "frombuffer_empty" => arr(frombuffer::<i32>(&[], None, 0)),
+        "frombuffer_offset_at_end" => arr(frombuffer::<i32>(&[1, 0, 0, 0], None, 4)),
+        "fromstring_floats" => arr(fromstring::<f64>("1 2 3", " ", None)),
+        "fromstring_whitespace" => arr(fromstring::<f64>("1   2\n3", " ", None)),
+        "fromstring_ints" => arr(fromstring::<i64>("1,2,3", ",", None)),
+        "fromstring_spaces_around" => arr(fromstring::<f64>("1 , 2 ,3", ",", None)),
+        "fromstring_count" => arr(fromstring::<f64>("1 2 3 4", " ", Some(2))),
+        "fromstring_special" => arr(fromstring::<f64>("nan inf -inf", " ", None)),
+        "fromstring_exponent" => arr(fromstring::<f64>("1e3 2.5E-2", " ", None)),
+        "fromstring_empty" => arr(fromstring::<f64>("", ",", None)),
+        "fromstring_binary_mode" => arr(fromstring::<u8>("abc", "", None)),
+        "loadtxt" => arr(loadtxt_str::<f64>("1 2\n3 4", &LoadTxt::default())),
+        "loadtxt_delimiter" => arr(loadtxt_str::<f64>("1,2\n3,4", &LoadTxt { delimiter: Some(','), ..LoadTxt::default() })),
+        "loadtxt_comments" => arr(loadtxt_str::<f64>("# c\n1 2 # x\n3 4", &LoadTxt::default())),
+        "loadtxt_skiprows" => arr(loadtxt_str::<f64>("h1 h2\n1 2\n3 4", &LoadTxt { skiprows: 1, ..LoadTxt::default() })),
+        "loadtxt_usecols" => arr(loadtxt_str::<f64>("1 2 3\n4 5 6", &LoadTxt { usecols: Some(vec![0, 2]), ..LoadTxt::default() })),
+        "loadtxt_usecols_single" => arr(loadtxt_str::<f64>("1 2 3\n4 5 6", &LoadTxt { usecols: Some(vec![1]), ..LoadTxt::default() })),
+        "loadtxt_unpack" => arr(loadtxt_str::<f64>("1 2\n3 4\n5 6", &LoadTxt { unpack: true, ..LoadTxt::default() })),
+        "loadtxt_single_row" => arr(loadtxt_str::<f64>("1 2 3", &LoadTxt::default())),
+        "loadtxt_single_row_ndmin2" => arr(loadtxt_str::<f64>("1 2 3", &LoadTxt { ndmin: 2, ..LoadTxt::default() })),
+        "loadtxt_single_column" => arr(loadtxt_str::<f64>("1\n2\n3", &LoadTxt::default())),
+        "loadtxt_single_column_ndmin2" => arr(loadtxt_str::<f64>("1\n2\n3", &LoadTxt { ndmin: 2, ..LoadTxt::default() })),
+        "loadtxt_scalar" => arr(loadtxt_str::<f64>("5", &LoadTxt::default())),
+        "loadtxt_scalar_ndmin1" => arr(loadtxt_str::<f64>("5", &LoadTxt { ndmin: 1, ..LoadTxt::default() })),
+        "loadtxt_max_rows" => arr(loadtxt_str::<f64>("1 2\n3 4\n5 6", &LoadTxt { max_rows: Some(2), ..LoadTxt::default() })),
+        "loadtxt_int" => arr(loadtxt_str::<i64>("1 2\n3 4", &LoadTxt::default())),
+        "loadtxt_int_rejects_float" => arr(loadtxt_str::<i64>("1.5 2", &LoadTxt::default())),
+        "loadtxt_bad_token" => arr(loadtxt_str::<f64>("1 x", &LoadTxt::default())),
+        "loadtxt_columns_change" => arr(loadtxt_str::<f64>("1 2 3\n4 5", &LoadTxt::default())),
+        "loadtxt_empty" => shape_of(loadtxt_str::<f64>("", &LoadTxt::default())),
+        "loadtxt_blank_lines" => arr(loadtxt_str::<f64>("1 2\n\n3 4\n", &LoadTxt::default())),
+        "tobytes_i32" => bytes_list(&arange(0_i32, 3, 1).unwrap().tobytes()),
+        "tobytes_f64" => bytes_list(&NdArray::from_values(vec![1.5_f64]).tobytes()),
+        "tobytes_bool" => bytes_list(&NdArray::from_values(vec![true, false]).tobytes()),
+        "tobytes_c_order_of_transposed" => bytes_list(&a().astype::<u8>().unwrap().t().tobytes()),
+        "tobytes_roundtrip" => arr(frombuffer::<f64>(&NdArray::from_values(vec![1.5_f64, -2.5, 1e300]).tobytes(), None, 0)),
+        "byteswap_i32" => arr(array(vec![1_i32, 256]).byteswap(false)),
+        "byteswap_i16" => arr(array(vec![1_i16, -2]).byteswap(false)),
+        "byteswap_u8" => arr(array(vec![1_u8, 2]).byteswap(false)),
+        "byteswap_f64_twice" => arr(array(vec![1.5_f64, -2.0]).byteswap(false).and_then(|x| x.byteswap(false))),
+        "byteswap_inplace" => {
+            let x = array(vec![1_i32, 256]);
+            let y = x.byteswap(true).unwrap();
+            tupl(&[rep(&x), b(x.shares_memory_with(&y))])
+        },
+        "byteswap_leaves_original" => {
+            let x = array(vec![1_i32, 256]);
+            let y = x.byteswap(false).unwrap();
+            tupl(&[rep(&x), rep(&y)])
+        },
+        "base_owner" => b(v().base().is_none()),
+        "base_slice" => b(v().slice(&[from(1)]).unwrap().base().is_some()),
+        "base_view" => b(v().view().base().is_some()),
+        "base_copy" => b(v().copy().base().is_none()),
+        "base_shares" => { let x = v(); b(x.slice(&[from(2)]).unwrap().base().unwrap().shares_memory_with(&x)) },
+        "setflags_write_false" => { let x = v(); x.setflags(Some(false)); x.set(&[0], 9).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "setflags_readonly_reads" => { let x = arange(0_i64, 3, 1).unwrap(); x.setflags(Some(false)); tupl(&[rep(&x), b(x.flags().writeable)]) },
+        "setflags_view_of_readonly" => { let x = v(); x.setflags(Some(false)); let y = x.slice(&[from(1)]).unwrap(); y.set(&[0], 9).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "setflags_view_taken_before" => { let x = arange(0_i64, 3, 1).unwrap(); let y = x.slice(&[from(1)]).unwrap(); x.setflags(Some(false)); y.set(&[0], 9).unwrap(); rep(&x) },
+        "setflags_fill" => { let x = v(); x.setflags(Some(false)); x.fill(1).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "setflags_sort" => { let x = arange(0_i64, 3, 1).unwrap().slice(&[all().by(-1)]).unwrap().copy(); x.setflags(Some(false)); x.sort(0).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "setflags_put" => { let x = v(); x.setflags(Some(false)); x.put(&[0], &[5]).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "setflags_restore" => { let x = arange(0_i64, 3, 1).unwrap(); x.setflags(Some(false)); x.setflags(Some(true)); x.set(&[0], 9).unwrap(); rep(&x) },
+        "setflags_copy_is_writeable" => { let x = arange(0_i64, 3, 1).unwrap(); x.setflags(Some(false)); let y = x.copy(); y.set(&[0], 9).unwrap(); rep(&y) },
+
+        "getfield_low_half" => arr(array(vec![1_i32, 65538]).getfield::<i16>(0)),
+        "getfield_high_half" => arr(array(vec![1_i32, 65538]).getfield::<i16>(2)),
+        "getfield_bytes" => arr(array(vec![258_i32]).getfield::<u8>(1)),
+        "getfield_float_parts" => shape_of(array(vec![1.5_f64]).getfield::<f32>(4)),
+        "getfield_2d_shape" => arr(a().astype::<i32>().unwrap().getfield::<i16>(0)),
+        "getfield_too_far" => arr(array(vec![1_i32]).getfield::<i16>(3)),
+        "getfield_too_big" => arr(array(vec![1_i16]).getfield::<i32>(0)),
 
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),

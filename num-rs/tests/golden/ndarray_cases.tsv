@@ -505,6 +505,78 @@ method_round_decimals	[2.57, 1.0, -3.14]
 method_round_negative_decimals	[1200.0, 1200.0, 1400.0]
 method_resize	[[0, 1, 2, 3], [4, 5, 0, 1]]
 method_T	[[0, 3], [1, 4], [2, 5]]
+frombuffer	[1, 2]
+frombuffer_offset	[2]
+frombuffer_count	[1]
+frombuffer_u8	[7, 8, 9]
+frombuffer_f64	[1.5, -2.0]
+frombuffer_bool	[True, False, True]
+frombuffer_not_multiple	ValueError
+frombuffer_bad_offset	ValueError
+frombuffer_count_too_large	ValueError
+frombuffer_empty	[]
+frombuffer_offset_at_end	[]
+fromstring_floats	[1.0, 2.0, 3.0]
+fromstring_whitespace	[1.0, 2.0, 3.0]
+fromstring_ints	[1, 2, 3]
+fromstring_spaces_around	[1.0, 2.0, 3.0]
+fromstring_count	[1.0, 2.0]
+fromstring_special	[nan, inf, -inf]
+fromstring_exponent	[1000.0, 0.025]
+fromstring_empty	[]
+fromstring_binary_mode	ValueError
+loadtxt	[[1.0, 2.0], [3.0, 4.0]]
+loadtxt_delimiter	[[1.0, 2.0], [3.0, 4.0]]
+loadtxt_comments	[[1.0, 2.0], [3.0, 4.0]]
+loadtxt_skiprows	[[1.0, 2.0], [3.0, 4.0]]
+loadtxt_usecols	[[1.0, 3.0], [4.0, 6.0]]
+loadtxt_usecols_single	[2.0, 5.0]
+loadtxt_unpack	[[1.0, 3.0, 5.0], [2.0, 4.0, 6.0]]
+loadtxt_single_row	[1.0, 2.0, 3.0]
+loadtxt_single_row_ndmin2	[[1.0, 2.0, 3.0]]
+loadtxt_single_column	[1.0, 2.0, 3.0]
+loadtxt_single_column_ndmin2	[[1.0], [2.0], [3.0]]
+loadtxt_scalar	5.0
+loadtxt_scalar_ndmin1	[5.0]
+loadtxt_max_rows	[[1.0, 2.0], [3.0, 4.0]]
+loadtxt_int	[[1, 2], [3, 4]]
+loadtxt_int_rejects_float	ValueError
+loadtxt_bad_token	ValueError
+loadtxt_columns_change	ValueError
+loadtxt_empty	(0,)
+loadtxt_blank_lines	[[1.0, 2.0], [3.0, 4.0]]
+tobytes_i32	[0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]
+tobytes_f64	[0, 0, 0, 0, 0, 0, 248, 63]
+tobytes_bool	[1, 0]
+tobytes_c_order_of_transposed	[0, 3, 1, 4, 2, 5]
+tobytes_roundtrip	[1.5, -2.5, 1e+300]
+byteswap_i32	[16777216, 65536]
+byteswap_i16	[256, -257]
+byteswap_u8	[1, 2]
+byteswap_f64_twice	[1.5, -2.0]
+byteswap_inplace	([16777216, 65536], True)
+byteswap_leaves_original	([1, 256], [16777216, 65536])
+base_owner	True
+base_slice	True
+base_view	True
+base_copy	True
+base_shares	True
+setflags_write_false	ValueError
+setflags_readonly_reads	([0, 1, 2], False)
+setflags_view_of_readonly	ValueError
+setflags_view_taken_before	[0, 9, 2]
+setflags_fill	ValueError
+setflags_sort	ValueError
+setflags_put	ValueError
+setflags_restore	[9, 1, 2]
+setflags_copy_is_writeable	[9, 1, 2]
+getfield_low_half	[1, 2]
+getfield_high_half	[0, 1]
+getfield_bytes	[1]
+getfield_float_parts	(1,)
+getfield_2d_shape	[[0, 1, 2], [3, 4, 5]]
+getfield_too_far	ValueError
+getfield_too_big	ValueError
 str_vector	'[0 1 2 3 4]'
 str_matrix	'[[0 1 2]\n [3 4 5]]'
 str_matrix_widths	'[[  1 200]\n [ 30   4]]'

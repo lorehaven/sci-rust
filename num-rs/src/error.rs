@@ -13,6 +13,8 @@ pub enum ErrorKind {
     Axis,
     /// `TypeError`: a value that cannot be converted.
     Type,
+    /// `OSError`: a file that cannot be read or written.
+    Os,
 }
 
 impl ErrorKind {
@@ -24,6 +26,7 @@ impl ErrorKind {
             Self::Index => "IndexError",
             Self::Axis => "AxisError",
             Self::Type => "TypeError",
+            Self::Os => "OSError",
         }
     }
 }

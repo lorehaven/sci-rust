@@ -1,6 +1,6 @@
 //! `numpy.ndarray`: a shape, strides and an offset over a buffer that views share.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::dtype::{DType, HasDType};
@@ -61,6 +61,7 @@ pub struct NdArray<T> {
     shape: Vec<usize>,
     strides: Vec<isize>,
     offset: usize,
+    writeable: Cell<bool>,
 }
 
 /// The strides, in elements, of a C-contiguous array of this shape.
@@ -132,6 +133,7 @@ impl<T> NdArray<T> {
             strides: c_strides(shape),
             shape: shape.to_vec(),
             offset: 0,
+            writeable: Cell::new(true),
         })
     }
 
@@ -172,6 +174,7 @@ impl<T> NdArray<T> {
             shape,
             strides,
             offset,
+            writeable: Cell::new(self.writeable.get()),
         }
     }
 
@@ -277,6 +280,39 @@ impl<T> NdArray<T> {
         offsets(&self.shape, &self.strides, self.offset)
     }
 
+    /// `ndarray.setflags(write=...)`: makes the array (not the views already taken from it) read-only or writeable.
+    pub fn setflags(&self, write: Option<bool>) {
+        if let Some(w) = write {
+            self.writeable.set(w);
+        }
+    }
+
+    pub(crate) fn ensure_writeable(&self) -> Result<()> {
+        if self.writeable.get() {
+            Ok(())
+        } else {
+            Err(NumError::value("assignment destination is read-only"))
+        }
+    }
+
+    /// `ndarray.base`: the whole buffer, as a one-dimensional array, if this array is a view of (part of) it; `None` for
+    /// an array that has a buffer to itself.
+    #[must_use]
+    pub fn base(&self) -> Option<Self> {
+        let whole = self.buf.borrow().len();
+        if Rc::strong_count(&self.buf) == 1 && self.offset == 0 && whole == self.size() {
+            None
+        } else {
+            Some(Self {
+                buf: Rc::clone(&self.buf),
+                shape: vec![whole],
+                strides: vec![1],
+                offset: 0,
+                writeable: Cell::new(self.writeable.get()),
+            })
+        }
+    }
+
     /// `ndarray.dtype`.
     #[must_use]
     pub fn dtype(&self) -> DType
@@ -314,15 +350,21 @@ impl<T: Clone> NdArray<T> {
             shape: self.shape.clone(),
             strides,
             offset: 0,
+            writeable: Cell::new(true),
         }
     }
 
     /// `ndarray.fill(value)`: every element of this array (or view) becomes `value`.
-    pub fn fill(&self, value: T) {
+    ///
+    /// # Errors
+    /// `ValueError` if the array is read-only (see [`NdArray::setflags`]).
+    pub fn fill(&self, value: T) -> Result<()> {
+        self.ensure_writeable()?;
         let mut buf = self.buf.borrow_mut();
         for o in self.offsets() {
             buf[o] = value.clone();
         }
+        Ok(())
     }
 
     /// `ndarray.item()`: the only element of a one-element array.

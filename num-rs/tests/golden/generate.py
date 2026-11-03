@@ -7,7 +7,9 @@ Each case is a name and a few statements that leave their result in `r`; the fil
 (arrays through `tolist()`, NumPy scalars through `item()`), or the name of the exception the statements raised. The same
 case, by name, is written out in Rust in numpy_parity.rs, and the test fails if the two do not agree.
 """
+import io
 import os
+import struct
 import sys
 
 import numpy as np
@@ -535,6 +537,79 @@ CASES = [
     ("method_round_negative_decimals", "r=np.array([1234.5,1250.0,1350.0]).round(-2)"),
     ("method_resize", PRE + "r=np.resize(a,(2,4))"),
     ("method_T", PRE + "r=a.T.tolist()"),
+    # --- buffers, text and files
+    ("frombuffer", "r=np.frombuffer(bytes([1,0,0,0,2,0,0,0]),dtype='<i4')"),
+    ("frombuffer_offset", "r=np.frombuffer(bytes([1,0,0,0,2,0,0,0]),dtype='<i4',offset=4)"),
+    ("frombuffer_count", "r=np.frombuffer(bytes([1,0,0,0,2,0,0,0]),dtype='<i4',count=1)"),
+    ("frombuffer_u8", "r=np.frombuffer(bytes([7,8,9]),dtype=np.uint8)"),
+    ("frombuffer_f64", "r=np.frombuffer(struct.pack('<2d',1.5,-2.0),dtype='<f8')"),
+    ("frombuffer_bool", "r=np.frombuffer(bytes([1,0,1]),dtype=bool)"),
+    ("frombuffer_not_multiple", "r=np.frombuffer(bytes([1,0,0,0,2]),dtype='<i4')"),
+    ("frombuffer_bad_offset", "r=np.frombuffer(bytes([1,0,0,0]),dtype='<i4',offset=5)"),
+    ("frombuffer_count_too_large", "r=np.frombuffer(bytes([1,0,0,0]),dtype='<i4',count=2)"),
+    ("frombuffer_empty", "r=np.frombuffer(bytes(),dtype='<i4')"),
+    ("frombuffer_offset_at_end", "r=np.frombuffer(bytes([1,0,0,0]),dtype='<i4',offset=4)"),
+    ("fromstring_floats", "r=np.fromstring('1 2 3',sep=' ')"),
+    ("fromstring_whitespace", "r=np.fromstring('1   2\\n3',sep=' ')"),
+    ("fromstring_ints", "r=np.fromstring('1,2,3',dtype=np.int64,sep=',')"),
+    ("fromstring_spaces_around", "r=np.fromstring('1 , 2 ,3',sep=',')"),
+    ("fromstring_count", "r=np.fromstring('1 2 3 4',sep=' ',count=2)"),
+    ("fromstring_special", "r=np.fromstring('nan inf -inf',sep=' ')"),
+    ("fromstring_exponent", "r=np.fromstring('1e3 2.5E-2',sep=' ')"),
+    ("fromstring_empty", "r=np.fromstring('',sep=',')"),
+    ("fromstring_binary_mode", "r=np.fromstring('abc',dtype=np.uint8)"),
+    ("loadtxt", "r=np.loadtxt(io.StringIO('1 2\\n3 4'))"),
+    ("loadtxt_delimiter", "r=np.loadtxt(io.StringIO('1,2\\n3,4'),delimiter=',')"),
+    ("loadtxt_comments", "r=np.loadtxt(io.StringIO('# c\\n1 2 # x\\n3 4'))"),
+    ("loadtxt_skiprows", "r=np.loadtxt(io.StringIO('h1 h2\\n1 2\\n3 4'),skiprows=1)"),
+    ("loadtxt_usecols", "r=np.loadtxt(io.StringIO('1 2 3\\n4 5 6'),usecols=(0,2))"),
+    ("loadtxt_usecols_single", "r=np.loadtxt(io.StringIO('1 2 3\\n4 5 6'),usecols=(1,))"),
+    ("loadtxt_unpack", "r=np.loadtxt(io.StringIO('1 2\\n3 4\\n5 6'),unpack=True)"),
+    ("loadtxt_single_row", "r=np.loadtxt(io.StringIO('1 2 3'))"),
+    ("loadtxt_single_row_ndmin2", "r=np.loadtxt(io.StringIO('1 2 3'),ndmin=2)"),
+    ("loadtxt_single_column", "r=np.loadtxt(io.StringIO('1\\n2\\n3'))"),
+    ("loadtxt_single_column_ndmin2", "r=np.loadtxt(io.StringIO('1\\n2\\n3'),ndmin=2)"),
+    ("loadtxt_scalar", "r=np.loadtxt(io.StringIO('5'))"),
+    ("loadtxt_scalar_ndmin1", "r=np.loadtxt(io.StringIO('5'),ndmin=1)"),
+    ("loadtxt_max_rows", "r=np.loadtxt(io.StringIO('1 2\\n3 4\\n5 6'),max_rows=2)"),
+    ("loadtxt_int", "r=np.loadtxt(io.StringIO('1 2\\n3 4'),dtype=np.int64)"),
+    ("loadtxt_int_rejects_float", "r=np.loadtxt(io.StringIO('1.5 2'),dtype=np.int64)"),
+    ("loadtxt_bad_token", "r=np.loadtxt(io.StringIO('1 x'))"),
+    ("loadtxt_columns_change", "r=np.loadtxt(io.StringIO('1 2 3\\n4 5'))"),
+    ("loadtxt_empty", "r=np.loadtxt(io.StringIO('')).shape"),
+    ("loadtxt_blank_lines", "r=np.loadtxt(io.StringIO('1 2\\n\\n3 4\\n'))"),
+    ("tobytes_i32", "r=list(np.arange(3,dtype=np.int32).tobytes())"),
+    ("tobytes_f64", "r=list(np.array([1.5]).tobytes())"),
+    ("tobytes_bool", "r=list(np.array([True,False]).tobytes())"),
+    ("tobytes_c_order_of_transposed", PRE + "r=list(a.astype(np.uint8).T.tobytes())"),
+    ("tobytes_roundtrip", "x=np.array([1.5,-2.5,1e300]); r=np.frombuffer(x.tobytes(),dtype=np.float64).tolist()"),
+    ("byteswap_i32", "r=np.array([1,256],dtype=np.int32).byteswap().tolist()"),
+    ("byteswap_i16", "r=np.array([1,-2],dtype=np.int16).byteswap().tolist()"),
+    ("byteswap_u8", "r=np.array([1,2],dtype=np.uint8).byteswap().tolist()"),
+    ("byteswap_f64_twice", "x=np.array([1.5,-2.0]); r=x.byteswap().byteswap().tolist()"),
+    ("byteswap_inplace", "x=np.array([1,256],dtype=np.int32); y=x.byteswap(inplace=True); r=(x.tolist(),np.shares_memory(x,y))"),
+    ("byteswap_leaves_original", "x=np.array([1,256],dtype=np.int32); y=x.byteswap(); r=(x.tolist(),y.tolist())"),
+    ("base_owner", "x=np.arange(6); r=x.base is None"),
+    ("base_slice", "x=np.arange(6); r=x[1:].base is not None"),
+    ("base_view", "x=np.arange(6); r=x.view().base is not None"),
+    ("base_copy", "x=np.arange(6); r=x.copy().base is None"),
+    ("base_shares", "x=np.arange(6); r=np.shares_memory(x[2:].base,x)"),
+    ("setflags_write_false", "x=np.arange(3); x.setflags(write=False); x[0]=9; r=x"),
+    ("setflags_readonly_reads", "x=np.arange(3); x.setflags(write=False); r=(x.tolist(),x.flags.writeable)"),
+    ("setflags_view_of_readonly", "x=np.arange(3); x.setflags(write=False); y=x[1:]; y[0]=9; r=x"),
+    ("setflags_view_taken_before", "x=np.arange(3); y=x[1:]; x.setflags(write=False); y[0]=9; r=x"),
+    ("setflags_fill", "x=np.arange(3); x.setflags(write=False); x.fill(1); r=x"),
+    ("setflags_sort", "x=np.arange(3)[::-1].copy(); x.setflags(write=False); x.sort(); r=x"),
+    ("setflags_put", "x=np.arange(3); x.setflags(write=False); np.put(x,[0],[5]); r=x"),
+    ("setflags_restore", "x=np.arange(3); x.setflags(write=False); x.setflags(write=True); x[0]=9; r=x"),
+    ("setflags_copy_is_writeable", "x=np.arange(3); x.setflags(write=False); y=x.copy(); y[0]=9; r=y"),
+    ("getfield_low_half", "r=np.array([1,65538],dtype=np.int32).getfield(np.int16,0).tolist()"),
+    ("getfield_high_half", "r=np.array([1,65538],dtype=np.int32).getfield(np.int16,2).tolist()"),
+    ("getfield_bytes", "r=np.array([258],dtype=np.int32).getfield(np.uint8,1).tolist()"),
+    ("getfield_float_parts", "r=np.array([1.5],dtype=np.float64).getfield(np.float32,4).shape"),
+    ("getfield_2d_shape", PRE + "r=a.astype(np.int32).getfield(np.int16,0).tolist()"),
+    ("getfield_too_far", "r=np.array([1],dtype=np.int32).getfield(np.int16,3)"),
+    ("getfield_too_big", "r=np.array([1],dtype=np.int16).getfield(np.int32,0)"),
     # --- str
     ("str_vector", "r=str(np.arange(5))"),
     ("str_matrix", "r=str(np.arange(6).reshape(2,3))"),
@@ -558,7 +633,7 @@ def plain(x):
 
 
 def run(code):
-    env = {"np": np}
+    env = {"np": np, "io": io, "struct": struct}
     try:
         exec(code, env)
         return repr(plain(env["r"]))

@@ -206,6 +206,7 @@ impl<T> NdArray<T> {
     /// # Errors
     /// `IndexError` if the index is out of bounds or has the wrong number of parts.
     pub fn set(&self, index: &[isize], value: T) -> Result<()> {
+        self.ensure_writeable()?;
         let at = self.locate(index)?;
         self.buf.borrow_mut()[at] = value;
         Ok(())
@@ -298,6 +299,7 @@ impl<T> NdArray<T> {
     where
         T: Clone,
     {
+        self.ensure_writeable()?;
         let values = other.broadcast_to(&self.shape)?.to_vec();
         let mut buf = self.buf.borrow_mut();
         for (o, v) in self.offsets().into_iter().zip(values) {
@@ -368,6 +370,7 @@ impl<T: Clone> NdArray<T> {
     /// # Errors
     /// `IndexError` for an index out of bounds; `ValueError` for no values.
     pub fn put(&self, indices: &[isize], values: &[T]) -> Result<()> {
+        self.ensure_writeable()?;
         if values.is_empty() && !indices.is_empty() {
             return Err(NumError::value("cannot replace elements of an empty array"));
         }
@@ -391,6 +394,7 @@ impl<T: Clone> NdArray<T> {
     /// # Errors
     /// `ValueError` if the mask has another shape or there are no values.
     pub fn putmask(&self, mask: &NdArray<bool>, values: &[T]) -> Result<()> {
+        self.ensure_writeable()?;
         if mask.shape() != self.shape() {
             return Err(NumError::value(
                 "putmask: mask and data must be the same size",
@@ -415,6 +419,7 @@ impl<T: Clone> NdArray<T> {
     /// # Errors
     /// `ValueError` for fewer than two dimensions, or more than two with unequal lengths.
     pub fn fill_diagonal(&self, value: T, wrap: bool) -> Result<()> {
+        self.ensure_writeable()?;
         let nd = self.ndim();
         if nd < 2 {
             return Err(NumError::value("array must be at least 2-d"));
@@ -454,6 +459,7 @@ impl<T: Clone> NdArray<T> {
     /// # Errors
     /// `ValueError` if the mask has another size, or there are no values to place.
     pub fn place(&self, mask: &NdArray<bool>, values: &[T]) -> Result<()> {
+        self.ensure_writeable()?;
         if mask.size() != self.size() {
             return Err(NumError::value(
                 "place: mask and data must be the same size",

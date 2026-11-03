@@ -59,3 +59,71 @@ has_dtype! {
     isize => "int64", 'i';
     usize => "uint64", 'u';
 }
+
+/// An element type with a byte representation (the machine's byte order): what `frombuffer`, `tobytes` and `byteswap` use.
+pub trait Bytes: Sized {
+    /// Bytes per element.
+    const SIZE: usize;
+
+    /// Bytes per part that a byte swap reverses (a complex number has two).
+    const PART: usize = Self::SIZE;
+
+    /// Appends the bytes of this value.
+    fn write_bytes(&self, out: &mut Vec<u8>);
+
+    /// The value in the first [`Bytes::SIZE`] bytes of `bytes`.
+    fn read_bytes(bytes: &[u8]) -> Self;
+}
+
+macro_rules! bytes_of_number {
+    ($($t:ty),*) => {$(
+        impl Bytes for $t {
+            const SIZE: usize = std::mem::size_of::<$t>();
+
+            fn write_bytes(&self, out: &mut Vec<u8>) {
+                out.extend_from_slice(&self.to_ne_bytes());
+            }
+
+            fn read_bytes(bytes: &[u8]) -> Self {
+                let mut raw = [0_u8; std::mem::size_of::<$t>()];
+                raw.copy_from_slice(&bytes[..Self::SIZE]);
+                Self::from_ne_bytes(raw)
+            }
+        }
+    )*};
+}
+
+bytes_of_number!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, f32, f64);
+
+impl Bytes for bool {
+    const SIZE: usize = 1;
+
+    fn write_bytes(&self, out: &mut Vec<u8>) {
+        out.push(u8::from(*self));
+    }
+
+    fn read_bytes(bytes: &[u8]) -> Self {
+        bytes[0] != 0
+    }
+}
+
+macro_rules! bytes_of_complex {
+    ($($t:ty),*) => {$(
+        impl Bytes for Complex<$t> {
+            const SIZE: usize = 2 * std::mem::size_of::<$t>();
+            const PART: usize = std::mem::size_of::<$t>();
+
+            fn write_bytes(&self, out: &mut Vec<u8>) {
+                self.re.write_bytes(out);
+                self.im.write_bytes(out);
+            }
+
+            fn read_bytes(bytes: &[u8]) -> Self {
+                let half = std::mem::size_of::<$t>();
+                Complex { re: <$t>::read_bytes(bytes), im: <$t>::read_bytes(&bytes[half..]) }
+            }
+        }
+    )*};
+}
+
+bytes_of_complex!(f32, f64);

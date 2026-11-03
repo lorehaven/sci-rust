@@ -302,3 +302,25 @@ fn empty_views_with_an_offset_can_be_read() {
         .unwrap();
     assert!(empty_columns.copy().to_vec().is_empty());
 }
+
+#[test]
+fn abstract_dtype_classes_say_which_dtypes_belong() {
+    use num_rs::dtype::DType;
+    use num_rs::dtypes::{
+        FloatingAbstractDType, IntegerAbstractDType, NumberAbstractDType,
+        UnsignedIntegerAbstractDType,
+    };
+    let (i8_, u32_, f32_, b) = (
+        DType::from_name("int8").unwrap(),
+        DType::from_name("uint32").unwrap(),
+        DType::from_name("float32").unwrap(),
+        DType::from_name("bool").unwrap(),
+    );
+    assert!(IntegerAbstractDType::contains(&i8_) && IntegerAbstractDType::contains(&u32_));
+    assert!(
+        UnsignedIntegerAbstractDType::contains(&u32_)
+            && !UnsignedIntegerAbstractDType::contains(&i8_)
+    );
+    assert!(FloatingAbstractDType::contains(&f32_) && !FloatingAbstractDType::contains(&i8_));
+    assert!(NumberAbstractDType::contains(&f32_) && !NumberAbstractDType::contains(&b));
+}

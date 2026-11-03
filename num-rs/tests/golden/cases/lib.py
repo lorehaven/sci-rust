@@ -1,0 +1,25 @@
+"""Cases of lib: (name, code); the result of the code is left in `r`."""
+
+CASES = [
+    ('lib_normalize_axis_index', 'au=np.lib.array_utils; r=[au.normalize_axis_index(-1,3), au.normalize_axis_index(0,3), au.normalize_axis_index(-3,3)]'),
+    ('lib_normalize_axis_index_error', 'np.lib.array_utils.normalize_axis_index(3,3)'),
+    ('lib_normalize_axis_index_error_text', "\ntry:\n    np.lib.array_utils.normalize_axis_index(5,2,'sum')\nexcept Exception as e:\n    r=str(e)\n"),
+    ('lib_normalize_axis_tuple', 'r=list(np.lib.array_utils.normalize_axis_tuple((0,-1),3))'),
+    ('lib_normalize_axis_tuple_repeated', 'np.lib.array_utils.normalize_axis_tuple((0,-3),3)'),
+    ('lib_normalize_axis_tuple_repeated_ok', 'r=list(np.lib.array_utils.normalize_axis_tuple((0,-3),3,allow_duplicate=True))'),
+    ('lib_sliding_window_1d', 'r=np.lib.stride_tricks.sliding_window_view(np.arange(6),3).tolist()'),
+    ('lib_sliding_window_2d', 'r=np.lib.stride_tricks.sliding_window_view(np.arange(12).reshape(3,4),(2,2)).tolist()'),
+    ('lib_sliding_window_axis', 'r=np.lib.stride_tricks.sliding_window_view(np.arange(12).reshape(3,4),2,axis=1).tolist()'),
+    ('lib_sliding_window_shape', 'r=list(np.lib.stride_tricks.sliding_window_view(np.zeros((5,6,7)),(2,3,4)).shape)'),
+    ('lib_sliding_window_too_big', 'np.lib.stride_tricks.sliding_window_view(np.arange(3),5)'),
+    ('lib_sliding_window_mismatch', 'np.lib.stride_tricks.sliding_window_view(np.arange(6).reshape(2,3),2)'),
+    ('lib_sliding_window_shares', 'a=np.arange(6); v=np.lib.stride_tricks.sliding_window_view(a,3); r=bool(np.shares_memory(a,v))'),
+    ('lib_as_strided', 'a=np.arange(6); r=np.lib.stride_tricks.as_strided(a,shape=(2,3),strides=(24,8)).tolist()'),
+    ('lib_as_strided_overlap', 'a=np.arange(5); r=np.lib.stride_tricks.as_strided(a,shape=(3,3),strides=(8,8)).tolist()'),
+    ('lib_as_strided_default', 'a=np.arange(4); r=np.lib.stride_tricks.as_strided(a).tolist()'),
+    ('lib_format_magic', 'r=np.lib.format.magic(1,0).hex()'),
+    ('lib_format_read_magic', 'import io\nb=io.BytesIO(); np.save(b,np.arange(3)); b.seek(0); r=list(np.lib.format.read_magic(b))'),
+    ('lib_format_roundtrip', 'import io\nb=io.BytesIO(); np.lib.format.write_array(b,np.arange(4.0).reshape(2,2)); b.seek(0); r=np.lib.format.read_array(b).tolist()'),
+    ('lib_format_bad_magic', "import io\nnp.lib.format.read_magic(io.BytesIO(b'hello world'))"),
+    ('lib_scimath_sqrt', 'r=np.lib.scimath.sqrt(-4.0).tolist() if False else [complex(np.lib.scimath.sqrt(-4.0)).real, complex(np.lib.scimath.sqrt(-4.0)).imag]'),
+]

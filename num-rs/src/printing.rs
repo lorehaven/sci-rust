@@ -714,6 +714,9 @@ where
         };
         let im = part(self.im);
         let sign = if im.starts_with('-') { "" } else { "+" };
+        if self.re.to_f64() == 0.0 && !self.re.to_f64().is_sign_negative() {
+            return format!("{im}j");
+        }
         format!("({}{sign}{im}j)", part(self.re))
     }
 }

@@ -196,6 +196,7 @@ pub struct PCG64 {
     inc: u128,
     has_uint32: bool,
     uinteger: u32,
+    seed_seq: Option<SeedSequence>,
 }
 
 impl PCG64 {
@@ -205,7 +206,9 @@ impl PCG64 {
         let val = seed.generate_state_u64(4);
         let s = (u128::from(val[0]) << 64) | u128::from(val[1]);
         let i = (u128::from(val[2]) << 64) | u128::from(val[3]);
-        Self::from_state_and_stream(s, i)
+        let mut rng = Self::from_state_and_stream(s, i);
+        rng.seed_seq = Some(seed.clone());
+        rng
     }
 
     /// `PCG64(int)`.
@@ -222,6 +225,7 @@ impl PCG64 {
             inc: (initseq << 1) | 1,
             has_uint32: false,
             uinteger: 0,
+            seed_seq: None,
         };
         rng.step();
         rng.state = rng.state.wrapping_add(initstate);
@@ -305,6 +309,7 @@ const MT_M: usize = 397;
 pub struct MT19937 {
     key: [u32; MT_N],
     pos: usize,
+    seed_seq: Option<SeedSequence>,
 }
 
 impl MT19937 {
@@ -315,7 +320,11 @@ impl MT19937 {
         let mut key = [0_u32; MT_N];
         key[0] = 0x8000_0000;
         key[1..].copy_from_slice(&val[1..]);
-        Self { key, pos: MT_N - 1 }
+        Self {
+            key,
+            pos: MT_N - 1,
+            seed_seq: Some(seed.clone()),
+        }
     }
 
     /// `MT19937(int)`.
@@ -340,7 +349,11 @@ impl MT19937 {
                 .wrapping_mul(s ^ (s >> 30))
                 .wrapping_add(pos as u32 + 1);
         }
-        Ok(Self { key, pos: MT_N })
+        Ok(Self {
+            key,
+            pos: MT_N,
+            seed_seq: None,
+        })
     }
 
     /// `RandomState(array)`'s seeding: `init_by_array`.
@@ -403,6 +416,78 @@ impl MT19937 {
         self.pos = 0;
     }
 
+    fn get_coef(poly: &[u32], deg: usize) -> bool {
+        poly[deg >> 5] & (1 << (deg & 31)) != 0
+    }
+
+    fn gen_next(&mut self) {
+        const UPPER: u32 = 0x8000_0000;
+        const LOWER: u32 = 0x7fff_ffff;
+        const MATRIX_A: u32 = 0x9908_b0df;
+        let num = self.pos;
+        let mag = |y: u32| if y & 1 == 1 { MATRIX_A } else { 0 };
+        let k = &mut self.key;
+        if num < MT_N - MT_M {
+            let y = (k[num] & UPPER) | (k[num + 1] & LOWER);
+            k[num] = k[num + MT_M] ^ (y >> 1) ^ mag(y);
+            self.pos += 1;
+        } else if num < MT_N - 1 {
+            let y = (k[num] & UPPER) | (k[num + 1] & LOWER);
+            k[num] = k[num + MT_M - MT_N] ^ (y >> 1) ^ mag(y);
+            self.pos += 1;
+        } else if num == MT_N - 1 {
+            let y = (k[MT_N - 1] & UPPER) | (k[0] & LOWER);
+            k[MT_N - 1] = k[MT_M - 1] ^ (y >> 1) ^ mag(y);
+            self.pos = 0;
+        }
+    }
+
+    fn add_state(&mut self, other: &Self) {
+        let (pt1, pt2) = (self.pos, other.pos);
+        let wrap = |i: usize, p: usize| (i + p) % MT_N;
+        for i in 0..MT_N {
+            // the element of the sequence `i` steps on from each position
+            self.key[wrap(i, pt1)] ^= other.key[wrap(i, pt2)];
+        }
+    }
+
+    fn jump_state(&mut self) {
+        let poly = &super::mt_poly::POLY_COEF;
+        if self.pos >= MT_N {
+            self.pos = 0;
+        }
+        let mut i = 19_936;
+        while !Self::get_coef(poly, i) {
+            i -= 1;
+        }
+        let mut temp = self.clone();
+        if i > 0 {
+            temp.gen_next();
+            i -= 1;
+            while i > 0 {
+                if Self::get_coef(poly, i) {
+                    temp.add_state(self);
+                }
+                temp.gen_next();
+                i -= 1;
+            }
+            if Self::get_coef(poly, 0) {
+                temp.add_state(self);
+            }
+        }
+        *self = temp;
+    }
+
+    /// `jumped(jumps)`: a copy advanced by `jumps` times 2^128 draws.
+    #[must_use]
+    pub fn jumped(&self, jumps: usize) -> Self {
+        let mut other = self.clone();
+        for _ in 0..jumps {
+            other.jump_state();
+        }
+        other
+    }
+
     /// `state`: the key and the position.
     #[must_use]
     pub fn state(&self) -> (&[u32], usize) {
@@ -463,6 +548,7 @@ pub struct PCG64DXSM {
     inc: u128,
     has_uint32: bool,
     uinteger: u32,
+    seed_seq: Option<SeedSequence>,
 }
 
 impl PCG64DXSM {
@@ -484,6 +570,7 @@ impl PCG64DXSM {
             inc,
             has_uint32: false,
             uinteger: 0,
+            seed_seq: Some(seed.clone()),
         }
     }
 
@@ -524,6 +611,12 @@ impl PCG64DXSM {
         other.advance(0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835_u128.wrapping_mul(jumps));
         other
     }
+
+    /// `state`: the state and the increment.
+    #[must_use]
+    pub const fn state(&self) -> (u128, u128) {
+        (self.state, self.inc)
+    }
 }
 
 impl BitGenerator for PCG64DXSM {
@@ -560,6 +653,7 @@ pub struct SFC64 {
     s: [u64; 4],
     has_uint32: bool,
     uinteger: u32,
+    seed_seq: Option<SeedSequence>,
 }
 
 impl SFC64 {
@@ -571,6 +665,7 @@ impl SFC64 {
             s: [val[0], val[1], val[2], 1],
             has_uint32: false,
             uinteger: 0,
+            seed_seq: Some(seed.clone()),
         };
         for _ in 0..12 {
             rng.next();
@@ -582,6 +677,12 @@ impl SFC64 {
     #[must_use]
     pub fn from_seed(seed: u128) -> Self {
         Self::new(&SeedSequence::new(seed))
+    }
+
+    /// `state`: the four words of the state.
+    #[must_use]
+    pub const fn state(&self) -> [u64; 4] {
+        self.s
     }
 
     fn next(&mut self) -> u64 {
@@ -624,6 +725,7 @@ pub struct Philox {
     buffer_pos: usize,
     has_uint32: bool,
     uinteger: u32,
+    seed_seq: Option<SeedSequence>,
 }
 
 impl Philox {
@@ -631,7 +733,9 @@ impl Philox {
     #[must_use]
     pub fn new(seed: &SeedSequence) -> Self {
         let key = seed.generate_state_u64(2);
-        Self::with_key_and_counter([key[0], key[1]], [0; 4])
+        let mut rng = Self::with_key_and_counter([key[0], key[1]], [0; 4]);
+        rng.seed_seq = Some(seed.clone());
+        rng
     }
 
     /// `Philox(int)`.
@@ -650,7 +754,14 @@ impl Philox {
             buffer_pos: 4,
             has_uint32: false,
             uinteger: 0,
+            seed_seq: None,
         }
+    }
+
+    /// `state`: the counter, the key, the buffer and the position in it.
+    #[must_use]
+    pub const fn state(&self) -> ([u64; 4], [u64; 2], [u64; 4], usize) {
+        (self.ctr, self.key, self.buffer, self.buffer_pos)
     }
 
     fn rounds(&self) -> [u64; 4] {
@@ -736,3 +847,37 @@ impl BitGenerator for Philox {
         (next & 0xFFFF_FFFF) as u32
     }
 }
+
+/// A bit generator that is made from a `SeedSequence`, and can make independent ones from its own (`spawn`).
+pub trait Spawnable: BitGenerator + Sized {
+    /// `Type(seed_seq)`.
+    fn from_seed_sequence(seed: &SeedSequence) -> Self;
+
+    /// `bit_generator.seed_seq`: the sequence it was made from (none when it was seeded another way).
+    fn seed_seq(&mut self) -> Option<&mut SeedSequence>;
+
+    /// `bit_generator.spawn(n_children)`: new generators with independent streams.
+    ///
+    /// # Errors
+    /// `TypeError` if the generator was not made from a `SeedSequence`.
+    fn spawn(&mut self, n_children: usize) -> Result<Vec<Self>> {
+        let children = self
+            .seed_seq()
+            .ok_or_else(|| {
+                NumError::new(
+                    crate::error::ErrorKind::Type,
+                    "The underlying SeedSequence does not implement spawn.",
+                )
+            })?
+            .spawn(n_children);
+        Ok(children.iter().map(Self::from_seed_sequence).collect())
+    }
+}
+
+macro_rules! spawnable {
+    ($($t:ty),*) => {$(impl Spawnable for $t {
+        fn from_seed_sequence(seed: &SeedSequence) -> Self { Self::new(seed) }
+        fn seed_seq(&mut self) -> Option<&mut SeedSequence> { self.seed_seq.as_mut() }
+    })*};
+}
+spawnable!(PCG64, PCG64DXSM, MT19937, Philox, SFC64);

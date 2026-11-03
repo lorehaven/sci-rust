@@ -92,12 +92,66 @@ impl<T> NdArray<T> {
         }
         let (a, b) = (self.broadcast_to(&shape)?, other.broadcast_to(&shape)?);
         let (abuf, bbuf) = (a.buf.borrow(), b.buf.borrow());
-        let data = a
-            .offsets()
-            .into_iter()
-            .zip(b.offsets())
-            .map(|(i, j)| f(&abuf[i], &bbuf[j]))
-            .collect();
+        let size: usize = shape.iter().product();
+        let nd = shape.len();
+        if size == 0 {
+            return NdArray::from_vec(Vec::new(), &shape);
+        }
+        let to_pos = |p: isize| usize::try_from(p).unwrap_or(0);
+        let mut pa = isize::try_from(a.offset).unwrap_or(0);
+        let mut pb = isize::try_from(b.offset).unwrap_or(0);
+        if nd == 0 {
+            return NdArray::from_vec(vec![f(&abuf[to_pos(pa)], &bbuf[to_pos(pb)])], &shape);
+        }
+        // walk the outer axes with an odometer and run each stretch along the last axis in a tight loop (the common cases
+        // of a stride of one or zero, a scalar or a row broadcast, over slices)
+        let inner = shape[nd - 1];
+        let (sa, sb) = (a.strides[nd - 1], b.strides[nd - 1]);
+        let mut data = Vec::with_capacity(size);
+        let mut index = vec![0_usize; nd - 1];
+        for _ in 0..size / inner {
+            let (ia, ib) = (to_pos(pa), to_pos(pb));
+            match (sa, sb) {
+                (1, 1) => data.extend(
+                    abuf[ia..ia + inner]
+                        .iter()
+                        .zip(&bbuf[ib..ib + inner])
+                        .map(|(x, y)| f(x, y)),
+                ),
+                (1, 0) => {
+                    let y = &bbuf[ib];
+                    data.extend(abuf[ia..ia + inner].iter().map(|x| f(x, y)));
+                }
+                (0, 1) => {
+                    let x = &abuf[ia];
+                    data.extend(bbuf[ib..ib + inner].iter().map(|y| f(x, y)));
+                }
+                (0, 0) => {
+                    let (x, y) = (&abuf[ia], &bbuf[ib]);
+                    data.extend((0..inner).map(|_| f(x, y)));
+                }
+                _ => {
+                    let (mut qa, mut qb) = (pa, pb);
+                    for _ in 0..inner {
+                        data.push(f(&abuf[to_pos(qa)], &bbuf[to_pos(qb)]));
+                        qa += sa;
+                        qb += sb;
+                    }
+                }
+            }
+            for axis in (0..nd - 1).rev() {
+                index[axis] += 1;
+                pa += a.strides[axis];
+                pb += b.strides[axis];
+                if index[axis] < shape[axis] {
+                    break;
+                }
+                let n = isize::try_from(shape[axis]).unwrap_or(0);
+                pa -= a.strides[axis] * n;
+                pb -= b.strides[axis] * n;
+                index[axis] = 0;
+            }
+        }
         NdArray::from_vec(data, &shape)
     }
 

@@ -367,6 +367,21 @@ pub enum Casting {
     Unsafe,
 }
 
+impl PartialOrd for DType {
+    /// `dtype1 < dtype2` and the others: `a <= b` when every value of `a` can be safely cast to `b` (`numpy.can_cast`).
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        if self == other {
+            Some(std::cmp::Ordering::Equal)
+        } else if can_cast(self.dt, other.dt, Casting::Safe) {
+            Some(std::cmp::Ordering::Less)
+        } else if can_cast(other.dt, self.dt, Casting::Safe) {
+            Some(std::cmp::Ordering::Greater)
+        } else {
+            None
+        }
+    }
+}
+
 /// `numpy.can_cast(from_, to, casting)`.
 #[must_use]
 pub fn can_cast(from: Dt, to: Dt, casting: Casting) -> bool {

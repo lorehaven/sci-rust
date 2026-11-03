@@ -144,6 +144,25 @@ macro_rules! impl_repr_float {
 
 impl_repr_float!(f32, f64);
 
+/// Whether Python's `str.isprintable()` is true of the character (a space is printable).
+fn is_printable(c: char) -> bool {
+    let cp = c as u32;
+    if cp == 0x20 {
+        return true;
+    }
+    super::printable::NOT_PRINTABLE
+        .binary_search_by(|&(lo, hi)| {
+            if cp < lo {
+                std::cmp::Ordering::Greater
+            } else if cp > hi {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_err()
+}
+
 /// A string as Python prints it: single quotes, unless it holds a `'` and no `"`.
 fn str_repr(s: &str) -> String {
     let quote = if s.contains('\'') && !s.contains('"') {
@@ -163,8 +182,15 @@ fn str_repr(s: &str) -> String {
                 out.push('\\');
                 out.push(c);
             }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                let _ = write!(out, "\\x{:02x}", c as u32);
+            c if !is_printable(c) => {
+                let cp = c as u32;
+                let _ = if cp < 0x100 {
+                    write!(out, "\\x{cp:02x}")
+                } else if cp < 0x1_0000 {
+                    write!(out, "\\u{cp:04x}")
+                } else {
+                    write!(out, "\\U{cp:08x}")
+                };
             }
             c => out.push(c),
         }

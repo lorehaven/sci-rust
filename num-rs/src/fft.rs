@@ -4,7 +4,10 @@
 //! recursively, and primes above 64 go through Bluestein's algorithm, so every length costs `O(n log n)`. Twiddle factors
 //! are taken from an eighth of the circle to keep them accurate. Results agree with NumPy's pocketfft to rounding error.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f64::consts::PI;
+use std::rc::Rc;
 
 use num_core::Complex;
 
@@ -148,6 +151,31 @@ fn smallest_factor(n: usize) -> usize {
     n
 }
 
+/// The twiddle tables by (length of the circle, entries).
+type TwiddleCache = HashMap<(usize, usize), Rc<Vec<C>>>;
+
+thread_local! {
+    /// The twiddle tables made so far, by (length of the circle, entries): the sines and cosines are the cost of a small
+    /// transform, and the same lengths come again and again.
+    static TWIDDLES: RefCell<TwiddleCache> = RefCell::new(HashMap::new());
+}
+
+/// `twiddle(j, n)` for `j` in `0..count`, from the cache.
+fn twiddles(n: usize, count: usize) -> Rc<Vec<C>> {
+    TWIDDLES.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(table) = cache.get(&(n, count)) {
+            return Rc::clone(table);
+        }
+        if cache.len() >= 32 {
+            cache.clear();
+        }
+        let table: Rc<Vec<C>> = Rc::new((0..count).map(|k| twiddle(k, n)).collect());
+        cache.insert((n, count), Rc::clone(&table));
+        table
+    })
+}
+
 /// The forward transform of a power-of-two length, in place.
 fn radix2(x: &mut [C]) {
     let n = x.len();
@@ -161,16 +189,27 @@ fn radix2(x: &mut [C]) {
             x.swap(i, j);
         }
     }
-    let table: Vec<C> = (0..n / 2).map(|k| twiddle(k, n)).collect();
+    let table = twiddles(n, n / 2);
+    let mut stage: Vec<C> = Vec::new();
     let mut len = 2;
     while len <= n {
+        let half = len / 2;
         let step = n / len;
-        for start in (0..n).step_by(len) {
-            for k in 0..len / 2 {
-                let w = table[k * step];
-                let (a, b) = (x[start + k], mul(x[start + k + len / 2], w));
-                x[start + k] = c(a.re + b.re, a.im + b.im);
-                x[start + k + len / 2] = c(a.re - b.re, a.im - b.im);
+        // the factors of this stage, side by side
+        let w: &[C] = if step == 1 {
+            &table[..half]
+        } else {
+            stage.clear();
+            stage.extend((0..half).map(|k| table[k * step]));
+            &stage
+        };
+        for block in x.chunks_exact_mut(len) {
+            let (lo, hi) = block.split_at_mut(half);
+            for ((a, b), &w) in lo.iter_mut().zip(hi.iter_mut()).zip(w) {
+                let t = mul(*b, w);
+                let u = *a;
+                *a = c(u.re + t.re, u.im + t.im);
+                *b = c(u.re - t.re, u.im - t.im);
             }
         }
         len *= 2;
@@ -200,7 +239,7 @@ fn dft(input: &[C]) -> Vec<C> {
     let subs: Vec<Vec<C>> = (0..p)
         .map(|r| dft(&(0..m).map(|j| input[j * p + r]).collect::<Vec<_>>()))
         .collect();
-    let w: Vec<C> = (0..n).map(|j| twiddle(j, n)).collect();
+    let w = twiddles(n, n);
     let mut out = vec![c(0.0, 0.0); n];
     for k in 0..m {
         let t: Vec<C> = (0..p).map(|r| mul(subs[r][k], w[(r * k) % n])).collect();
@@ -218,7 +257,7 @@ fn dft(input: &[C]) -> Vec<C> {
 
 fn naive(input: &[C]) -> Vec<C> {
     let n = input.len();
-    let w: Vec<C> = (0..n).map(|j| twiddle(j, n)).collect();
+    let w = twiddles(n, n);
     (0..n)
         .map(|k| {
             input.iter().enumerate().fold(c(0.0, 0.0), |acc, (j, &x)| {
@@ -376,13 +415,38 @@ pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Resu
         axis,
         |m| m / 2 + 1,
         |lane| {
-            let full = transform(lane, false);
-            scaled(
-                full[..lane.len() / 2 + 1].to_vec(),
-                norm.factor(lane.len(), false),
-            )
+            let n = lane.len();
+            let half = if n.is_multiple_of(2) && n >= 4 {
+                packed_rfft(lane)
+            } else {
+                transform(lane, false)[..n / 2 + 1].to_vec()
+            };
+            scaled(half, norm.factor(n, false))
         },
     )
+}
+
+/// The first `n / 2 + 1` frequencies of a real input of even length, from one complex transform of half the length: the
+/// even samples are the real parts and the odd ones the imaginary parts, and the two spectra are told apart afterwards.
+fn packed_rfft(lane: &[C]) -> Vec<C> {
+    let n = lane.len();
+    let m = n / 2;
+    let z: Vec<C> = (0..m)
+        .map(|k| c(lane[2 * k].re, lane[2 * k + 1].re))
+        .collect();
+    let zf = dft(&z);
+    let w = twiddles(n, m + 1);
+    let mut out = Vec::with_capacity(m + 1);
+    for k in 0..=m {
+        let a = zf[k % m];
+        let b = conj(zf[(m - k) % m]);
+        // even part (a + b) / 2, odd part (a - b) / 2i
+        let even = c((a.re + b.re) * 0.5, (a.im + b.im) * 0.5);
+        let odd = c((a.im - b.im) * 0.5, -(a.re - b.re) * 0.5);
+        let t = mul(odd, w[k]);
+        out.push(c(even.re + t.re, even.im + t.im));
+    }
+    out
 }
 
 /// The Hermitian-symmetric full spectrum of length `n` from its first `n / 2 + 1` entries.

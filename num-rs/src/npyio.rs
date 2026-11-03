@@ -2,7 +2,7 @@
 //!
 //! A `.npy` file holds one array: a magic string, a header with the dtype, the order and the shape, and the raw elements.
 //! A `.npz` file is a ZIP archive (stored, not compressed) of `.npy` files, one per name. The files are the ones NumPy
-//! writes, byte for byte, and it reads them.
+//! writes (the stored ones byte for byte), and it reads both the stored and the DEFLATE-compressed members.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -278,23 +278,44 @@ impl Npz {
         self.add(&name, a)
     }
 
-    /// The archive as bytes.
+    /// The archive as bytes, the members stored (`numpy.savez`).
     #[must_use]
     pub fn to_bytes(&self) -> Vec<u8> {
+        self.archive(false)
+    }
+
+    /// The archive as bytes, the members compressed with DEFLATE (`numpy.savez_compressed`).
+    #[must_use]
+    pub fn to_compressed_bytes(&self) -> Vec<u8> {
+        self.archive(true)
+    }
+
+    fn archive(&self, compress: bool) -> Vec<u8> {
         let mut out = Vec::new();
         let mut central = Vec::new();
-        for (name, data) in &self.files {
+        for (name, raw) in &self.files {
             let offset = u32::try_from(out.len()).unwrap_or(u32::MAX);
-            let crc = crc32(data);
+            let crc = crc32(raw);
+            let packed = if compress {
+                crate::deflate::deflate(raw)
+            } else {
+                Vec::new()
+            };
+            let (data, method) = if compress {
+                (&packed, 8_u8)
+            } else {
+                (raw, 0_u8)
+            };
+            let uncompressed = u32::try_from(raw.len()).unwrap_or(u32::MAX);
             let size = u32::try_from(data.len()).unwrap_or(u32::MAX);
             let name_len = u16::try_from(name.len()).unwrap_or(u16::MAX);
             // local file header: version 2.0, flags 0, method 0 (stored), DOS time and date of 1980-01-01
             out.extend_from_slice(&0x0403_4B50_u32.to_le_bytes());
             out.extend_from_slice(&20_u16.to_le_bytes());
-            out.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0x21, 0]);
+            out.extend_from_slice(&[0, 0, method, 0, 0, 0, 0x21, 0]);
             out.extend_from_slice(&crc.to_le_bytes());
             out.extend_from_slice(&size.to_le_bytes());
-            out.extend_from_slice(&size.to_le_bytes());
+            out.extend_from_slice(&uncompressed.to_le_bytes());
             out.extend_from_slice(&name_len.to_le_bytes());
             out.extend_from_slice(&0_u16.to_le_bytes());
             out.extend_from_slice(name.as_bytes());
@@ -302,10 +323,10 @@ impl Npz {
             central.extend_from_slice(&0x0201_4B50_u32.to_le_bytes());
             central.extend_from_slice(&20_u16.to_le_bytes());
             central.extend_from_slice(&20_u16.to_le_bytes());
-            central.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0x21, 0]);
+            central.extend_from_slice(&[0, 0, method, 0, 0, 0, 0x21, 0]);
             central.extend_from_slice(&crc.to_le_bytes());
             central.extend_from_slice(&size.to_le_bytes());
-            central.extend_from_slice(&size.to_le_bytes());
+            central.extend_from_slice(&uncompressed.to_le_bytes());
             central.extend_from_slice(&name_len.to_le_bytes());
             central.extend_from_slice(&[0; 12]);
             central.extend_from_slice(&offset.to_le_bytes());
@@ -339,6 +360,57 @@ impl Npz {
         }
         fs::write(path, self.to_bytes()).map_err(|e| os_error(&e))
     }
+
+    /// Writes the archive with its members compressed (`numpy.savez_compressed`).
+    ///
+    /// # Errors
+    /// `OSError` if the file cannot be written.
+    pub fn save_compressed(&self, file: impl AsRef<Path>) -> Result<()> {
+        let mut path = file.as_ref().to_path_buf();
+        if path.extension().is_none_or(|e| e != "npz") {
+            path.as_mut_os_string().push(".npz");
+        }
+        fs::write(path, self.to_compressed_bytes()).map_err(|e| os_error(&e))
+    }
+}
+
+/// `numpy.savez(file, *args, **kwds)` for arrays of one type: the unnamed arrays become `arr_0`, `arr_1`, ... and the named
+/// ones keep their names.
+///
+/// # Errors
+/// `OSError` if the file cannot be written.
+pub fn savez<T: Bytes + HasDType + Clone>(
+    file: impl AsRef<Path>,
+    args: &[&NdArray<T>],
+    kwds: &[(&str, &NdArray<T>)],
+) -> Result<()> {
+    let mut z = Npz::new();
+    for a in args {
+        z.push(a);
+    }
+    for (name, a) in kwds {
+        z.add(name, a);
+    }
+    z.save(file)
+}
+
+/// `numpy.savez_compressed(file, *args, **kwds)`: like [`savez`], the members compressed.
+///
+/// # Errors
+/// `OSError` if the file cannot be written.
+pub fn savez_compressed<T: Bytes + HasDType + Clone>(
+    file: impl AsRef<Path>,
+    args: &[&NdArray<T>],
+    kwds: &[(&str, &NdArray<T>)],
+) -> Result<()> {
+    let mut z = Npz::new();
+    for a in args {
+        z.push(a);
+    }
+    for (name, a) in kwds {
+        z.add(name, a);
+    }
+    z.save_compressed(file)
 }
 
 /// A `.npz` file that was read (`numpy.load` of an archive): the `.npy` files by name.
@@ -376,7 +448,7 @@ impl NpzFile {
                 return Err(bad("bad central directory"));
             }
             let method = u16_at(at + 10).ok_or_else(|| bad("truncated"))?;
-            let size = u32_at(at + 24).ok_or_else(|| bad("truncated"))?;
+            let size = u32_at(at + 20).ok_or_else(|| bad("truncated"))?;
             let name_len = u16_at(at + 28).ok_or_else(|| bad("truncated"))?;
             let extra = u16_at(at + 30).ok_or_else(|| bad("truncated"))?;
             let comment = u16_at(at + 32).ok_or_else(|| bad("truncated"))?;
@@ -387,10 +459,10 @@ impl NpzFile {
                     .ok_or_else(|| bad("truncated"))?,
             )
             .into_owned();
-            if method != 0 {
-                return Err(NumError::value(
-                    "compressed .npz members are not supported (use savez, not savez_compressed)",
-                ));
+            if method != 0 && method != 8 {
+                return Err(NumError::value(format!(
+                    "unsupported compression method {method} in the .npz file"
+                )));
             }
             let local_name = u16_at(local + 26).ok_or_else(|| bad("truncated"))?;
             let local_extra = u16_at(local + 28).ok_or_else(|| bad("truncated"))?;
@@ -398,7 +470,12 @@ impl NpzFile {
             let data = bytes
                 .get(start..start + size)
                 .ok_or_else(|| bad("truncated"))?;
-            files.insert(name, data.to_vec());
+            let data = if method == 8 {
+                crate::deflate::inflate(data)?
+            } else {
+                data.to_vec()
+            };
+            files.insert(name, data);
             at += 46 + name_len + extra + comment;
         }
         Ok(Self { files })

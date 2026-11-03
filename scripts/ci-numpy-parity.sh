@@ -15,6 +15,7 @@ if ! python3 -c 'import numpy' 2>/dev/null; then
 fi
 
 cp "$golden/generate.py" "$work/generate.py"
+cp -r "$golden/cases" "$work/cases"
 python3 "$work/generate.py"
 tail -n +2 "$golden/ndarray_cases.tsv" >"$work/committed.tsv"
 tail -n +2 "$work/ndarray_cases.tsv" >"$work/fresh.tsv"

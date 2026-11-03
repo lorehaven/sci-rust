@@ -42,6 +42,7 @@ pub mod array;
 
 /// `repr` and `str`.
 pub mod display;
+mod printable;
 
 /// The exceptions.
 pub mod error;

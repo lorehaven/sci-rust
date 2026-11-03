@@ -24,21 +24,33 @@
 #![deny(clippy::all)]
 
 mod bitwise;
+mod constants;
 mod creation;
+pub mod datetime;
+mod deflate;
 pub mod dtype;
+pub mod dtypes;
 mod einsum;
 pub mod emath;
 pub mod error;
 mod errstate;
+pub mod exceptions;
 pub mod fft;
 mod functional;
+mod index_tricks;
 mod indexing;
 mod io;
+mod iterators;
+#[path = "numpy_lib.rs"]
+pub mod lib;
 pub mod linalg;
 mod logic;
+pub mod ma;
 mod manipulation;
 mod math;
 pub mod matlib;
+mod matrix;
+mod nanfuncs;
 pub mod ndarray;
 mod npyio;
 mod poly;
@@ -47,18 +59,27 @@ pub mod printing;
 mod products;
 pub mod promotion;
 pub mod random;
+pub mod regex;
+mod scalars;
 mod sets;
 mod sorting;
 mod statistics;
+pub mod strings;
+pub mod testing;
 mod textio;
 pub mod ufunc;
+pub mod version;
 mod windows;
 
 // NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.
 #[doc(inline)]
 pub use bitwise::*;
 #[doc(inline)]
+pub use constants::*;
+#[doc(inline)]
 pub use creation::*;
+#[doc(inline)]
+pub use datetime::*;
 #[doc(inline)]
 pub use dtype::{
     can_cast, common_type, finfo, iinfo, isdtype, issubdtype, min_scalar_type, mintypecode,
@@ -71,15 +92,23 @@ pub use errstate::*;
 #[doc(inline)]
 pub use functional::*;
 #[doc(inline)]
+pub use index_tricks::*;
+#[doc(inline)]
 pub use indexing::*;
 #[doc(inline)]
 pub use io::*;
+#[doc(inline)]
+pub use iterators::*;
 #[doc(inline)]
 pub use logic::*;
 #[doc(inline)]
 pub use manipulation::*;
 #[doc(inline)]
 pub use math::*;
+#[doc(inline)]
+pub use matrix::*;
+#[doc(inline)]
+pub use nanfuncs::*;
 #[doc(inline)]
 pub use ndarray::broadcast_shapes;
 #[doc(inline)]
@@ -90,6 +119,8 @@ pub use poly::*;
 pub use printing::*;
 #[doc(inline)]
 pub use products::*;
+#[doc(inline)]
+pub use scalars::*;
 #[doc(inline)]
 pub use sets::*;
 #[doc(inline)]
@@ -114,11 +145,15 @@ pub mod prelude {
     pub use crate::error::{ErrorKind, NumError, Result};
     pub use crate::errstate::*;
     pub use crate::functional::*;
+    pub use crate::index_tricks::*;
     pub use crate::indexing::*;
     pub use crate::io::*;
+    pub use crate::iterators::*;
     pub use crate::logic::*;
     pub use crate::manipulation::*;
     pub use crate::math::*;
+    pub use crate::matrix::*;
+    pub use crate::nanfuncs::*;
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
     pub use crate::npyio::*;

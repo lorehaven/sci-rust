@@ -322,3 +322,60 @@ impl<T: Bytes + Clone> NdArray<T> {
         NdArray::from_vec(data, self.shape())
     }
 }
+
+/// `numpy.fromregex(file, regexp, dtype)` for a single group: the text of every match of the group, parsed as numbers.
+///
+/// # Errors
+/// `ValueError` for a pattern with other than one group, a bad pattern, or a match that does not parse.
+pub fn fromregex_str<T: FromStr>(content: &str, regexp: &str) -> Result<NdArray<T>> {
+    let re = crate::regex::Regex::new(regexp)?;
+    if re.groups() != 1 {
+        return Err(NumError::value(
+            "fromregex with one dtype needs a pattern with exactly one group",
+        ));
+    }
+    let values = re
+        .find_all(content)
+        .iter()
+        .map(|m| {
+            let text = m.groups[0].clone().unwrap_or_default();
+            text.trim().parse::<T>().map_err(|_| {
+                NumError::value(format!(
+                    "could not convert string '{text}' to the element type"
+                ))
+            })
+        })
+        .collect::<Result<Vec<T>>>()?;
+    Ok(NdArray::from_values(values))
+}
+
+/// `numpy.fromregex(file, regexp, dtype)` with several groups of one type: a matrix with a row per match and a column per group.
+///
+/// # Errors
+/// `ValueError` for a bad pattern or a group that does not parse (or did not take part in a match).
+pub fn fromregex_columns<T: FromStr + Clone>(content: &str, regexp: &str) -> Result<NdArray<T>> {
+    let re = crate::regex::Regex::new(regexp)?;
+    let matches = re.find_all(content);
+    let cols = re.groups();
+    let mut data = Vec::with_capacity(matches.len() * cols);
+    for m in &matches {
+        for g in &m.groups {
+            let text = g.clone().unwrap_or_default();
+            data.push(text.trim().parse::<T>().map_err(|_| {
+                NumError::value(format!(
+                    "could not convert string '{text}' to the element type"
+                ))
+            })?);
+        }
+    }
+    NdArray::from_vec(data, &[matches.len(), cols])
+}
+
+/// `numpy.fromregex(file, regexp, dtype)` from a file, with one group.
+///
+/// # Errors
+/// `OSError` if the file cannot be read; otherwise the errors of [`fromregex_str`].
+pub fn fromregex<T: FromStr>(file: impl AsRef<Path>, regexp: &str) -> Result<NdArray<T>> {
+    let text = fs::read_to_string(file).map_err(|e| os_error(&e))?;
+    fromregex_str(&text, regexp)
+}

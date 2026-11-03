@@ -9,6 +9,7 @@ use crate::error::{NumError, Result};
 mod display;
 mod index;
 mod methods;
+mod operators;
 mod ops;
 mod reduce;
 mod shape;
@@ -167,6 +168,26 @@ impl<T> NdArray<T> {
             }
         }
         Self::from_vec(data, shape).unwrap_or_else(|_| unreachable!("one element per index"))
+    }
+
+    /// A view with this shape and these strides (in elements, from the start of the array) over the same buffer; an error
+    /// if some element it would reach lies outside the buffer.
+    pub(crate) fn strided_view(&self, shape: Vec<usize>, strides: Vec<isize>) -> Result<Self> {
+        let len = isize::try_from(self.buf.borrow().len()).unwrap_or(isize::MAX);
+        let start = isize::try_from(self.offset).unwrap_or(0);
+        if shape.iter().all(|&n| n > 0) {
+            let (mut lo, mut hi) = (start, start);
+            for (&n, &st) in shape.iter().zip(&strides) {
+                let reach = isize::try_from(n - 1).unwrap_or(0) * st;
+                if reach < 0 { lo += reach } else { hi += reach }
+            }
+            if lo < 0 || hi >= len {
+                return Err(NumError::value(
+                    "the strided view would reach outside the array's buffer",
+                ));
+            }
+        }
+        Ok(self.with_layout(shape, strides, self.offset))
     }
 
     /// A view with this layout over the same buffer.
@@ -351,15 +372,22 @@ impl<T: Clone> NdArray<T> {
     /// `ndarray.tolist()` flattened: the elements in C order.
     #[must_use]
     pub fn to_vec(&self) -> Vec<T> {
+        let mut out = Vec::with_capacity(self.size());
+        self.append_to(&mut out);
+        out
+    }
+
+    /// The elements in C order, appended to `out`.
+    pub(crate) fn append_to(&self, out: &mut Vec<T>) {
         let buf = self.buf.borrow();
         let size = self.size();
         if size == 0 {
-            return Vec::new();
+            return;
         }
         if self.is_c_contiguous() {
-            return buf[self.offset..self.offset + size].to_vec();
+            out.extend_from_slice(&buf[self.offset..self.offset + size]);
+            return;
         }
-        let mut out = Vec::with_capacity(size);
         // walk the outer axes with an odometer and gather each run along the last axis in a tight loop
         let nd = self.ndim();
         let (inner_n, inner_stride) = (self.shape[nd - 1], self.strides[nd - 1]);
@@ -367,10 +395,17 @@ impl<T: Clone> NdArray<T> {
         let mut index = vec![0_usize; nd - 1];
         let mut position = isize::try_from(self.offset).unwrap_or(0);
         for _ in 0..outer {
-            let mut p = position;
-            for _ in 0..inner_n {
-                out.push(buf[usize::try_from(p).unwrap_or(0)].clone());
-                p += inner_stride;
+            let p = usize::try_from(position).unwrap_or(0);
+            match inner_stride {
+                1 => out.extend_from_slice(&buf[p..p + inner_n]),
+                -1 => out.extend(buf[p + 1 - inner_n..=p].iter().rev().cloned()),
+                stride => {
+                    let mut q = position;
+                    for _ in 0..inner_n {
+                        out.push(buf[usize::try_from(q).unwrap_or(0)].clone());
+                        q += stride;
+                    }
+                }
             }
             for axis in (0..nd - 1).rev() {
                 index[axis] += 1;
@@ -382,7 +417,6 @@ impl<T: Clone> NdArray<T> {
                 index[axis] = 0;
             }
         }
-        out
     }
 
     /// Runs `f` on the elements as they lie in the buffer when the array is C- or Fortran-contiguous (no copy), else `None`.

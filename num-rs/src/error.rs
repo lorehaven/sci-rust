@@ -27,6 +27,16 @@ pub enum ErrorKind {
     Key,
     /// `OverflowError`: a range that does not fit.
     Overflow,
+    /// `re.PatternError`: a regular expression that does not compile.
+    Pattern,
+    /// `AssertionError`: a failed `numpy.testing` assertion.
+    Assertion,
+    /// `UnicodeEncodeError`: a string that the codec cannot encode.
+    UnicodeEncode,
+    /// `UnicodeDecodeError`: bytes that the codec cannot decode.
+    UnicodeDecode,
+    /// `NotImplementedError`: an operation NumPy leaves out for the type.
+    NotImplemented,
 }
 
 impl ErrorKind {
@@ -45,6 +55,11 @@ impl ErrorKind {
             Self::FloatingPoint => "FloatingPointError",
             Self::Key => "KeyError",
             Self::Overflow => "OverflowError",
+            Self::Pattern => "PatternError",
+            Self::Assertion => "AssertionError",
+            Self::UnicodeEncode => "UnicodeEncodeError",
+            Self::UnicodeDecode => "UnicodeDecodeError",
+            Self::NotImplemented => "NotImplementedError",
         }
     }
 }

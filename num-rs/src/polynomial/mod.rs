@@ -10,7 +10,10 @@ mod families;
 mod series;
 
 pub use families::*;
-pub use series::{Series, getdomain, mapdomain, mapparms, trimcoef};
+pub use series::{
+    PrintStyle, Series, default_printstyle, format_float, getdomain, mapdomain, mapparms,
+    set_default_printstyle, trimcoef,
+};
 
 use num_core::Complex;
 
@@ -185,6 +188,32 @@ impl Kind {
             [0.0, 1.0]
         } else {
             [-1.0, 1.0]
+        }
+    }
+
+    /// The name of the class in NumPy (`Chebyshev`, `HermiteE`, ...).
+    #[must_use]
+    pub const fn class_name(self) -> &'static str {
+        match self {
+            Self::Polynomial => "Polynomial",
+            Self::Chebyshev => "Chebyshev",
+            Self::Legendre => "Legendre",
+            Self::Laguerre => "Laguerre",
+            Self::Hermite => "Hermite",
+            Self::HermiteE => "HermiteE",
+        }
+    }
+
+    /// The letter of the basis polynomials in the printed forms (`T`, `P`, `L`, `H`, `He`); none for powers.
+    #[must_use]
+    pub const fn basis_name(self) -> Option<&'static str> {
+        match self {
+            Self::Polynomial => None,
+            Self::Chebyshev => Some("T"),
+            Self::Legendre => Some("P"),
+            Self::Laguerre => Some("L"),
+            Self::Hermite => Some("H"),
+            Self::HermiteE => Some("He"),
         }
     }
 

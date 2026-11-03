@@ -1976,6 +1976,55 @@ CASES = [
     ('genfromtxt_comments', "r=np.genfromtxt(io.StringIO('1 2 # c\\n3 4 # d'))"),
     ('genfromtxt_scalar', "r=np.genfromtxt(io.StringIO('5'))"),
     ('genfromtxt_max_rows', "r=np.genfromtxt(io.StringIO('1\\n2\\n3'),max_rows=2)"),
+    ('rand_global_random_sample', 'np.random.seed(7); r=np.asarray(np.random.random_sample(4)).tolist()'),
+    ('rand_global_rand', 'np.random.seed(7); r=np.asarray(np.random.random(4)).tolist()'),
+    ('rand_global_randn', 'np.random.seed(7); r=np.asarray(np.random.randn(4)).tolist()'),
+    ('rand_global_ranf', 'np.random.seed(7); r=np.asarray(np.random.ranf(4)).tolist()'),
+    ('rand_global_sample', 'np.random.seed(7); r=np.asarray(np.random.sample(4)).tolist()'),
+    ('rand_global_standard_normal', 'np.random.seed(7); r=np.asarray(np.random.standard_normal(4)).tolist()'),
+    ('rand_global_standard_exponential', 'np.random.seed(7); r=np.asarray(np.random.standard_exponential(4)).tolist()'),
+    ('rand_global_standard_cauchy', 'np.random.seed(7); r=np.asarray(np.random.standard_cauchy(4)).tolist()'),
+    ('rand_global_normal', 'np.random.seed(7); r=np.asarray(np.random.normal(1.0,2.0,4)).tolist()'),
+    ('rand_global_uniform', 'np.random.seed(7); r=np.asarray(np.random.uniform(-1.0,3.0,4)).tolist()'),
+    ('rand_global_exponential', 'np.random.seed(7); r=np.asarray(np.random.exponential(2.0,4)).tolist()'),
+    ('rand_global_standard_gamma', 'np.random.seed(7); r=np.asarray(np.random.standard_gamma(2.5,4)).tolist()'),
+    ('rand_global_gamma', 'np.random.seed(7); r=np.asarray(np.random.gamma(2.5,1.5,4)).tolist()'),
+    ('rand_global_beta', 'np.random.seed(7); r=np.asarray(np.random.beta(2.0,3.0,4)).tolist()'),
+    ('rand_global_chisquare', 'np.random.seed(7); r=np.asarray(np.random.chisquare(3.0,4)).tolist()'),
+    ('rand_global_f', 'np.random.seed(7); r=np.asarray(np.random.f(3.0,5.0,4)).tolist()'),
+    ('rand_global_standard_t', 'np.random.seed(7); r=np.asarray(np.random.standard_t(4.0,4)).tolist()'),
+    ('rand_global_lognormal', 'np.random.seed(7); r=np.asarray(np.random.lognormal(0.5,0.25,4)).tolist()'),
+    ('rand_global_pareto', 'np.random.seed(7); r=np.asarray(np.random.pareto(3.0,4)).tolist()'),
+    ('rand_global_weibull', 'np.random.seed(7); r=np.asarray(np.random.weibull(1.5,4)).tolist()'),
+    ('rand_global_power', 'np.random.seed(7); r=np.asarray(np.random.power(2.0,4)).tolist()'),
+    ('rand_global_laplace', 'np.random.seed(7); r=np.asarray(np.random.laplace(0.0,1.5,4)).tolist()'),
+    ('rand_global_gumbel', 'np.random.seed(7); r=np.asarray(np.random.gumbel(0.0,1.5,4)).tolist()'),
+    ('rand_global_logistic', 'np.random.seed(7); r=np.asarray(np.random.logistic(0.0,1.5,4)).tolist()'),
+    ('rand_global_rayleigh', 'np.random.seed(7); r=np.asarray(np.random.rayleigh(2.0,4)).tolist()'),
+    ('rand_global_vonmises', 'np.random.seed(7); r=np.asarray(np.random.vonmises(0.5,2.0,4)).tolist()'),
+    ('rand_global_wald', 'np.random.seed(7); r=np.asarray(np.random.wald(1.0,2.0,4)).tolist()'),
+    ('rand_global_triangular', 'np.random.seed(7); r=np.asarray(np.random.triangular(0.0,1.0,3.0,4)).tolist()'),
+    ('rand_global_noncentral_chisquare', 'np.random.seed(7); r=np.asarray(np.random.noncentral_chisquare(3.0,2.0,4)).tolist()'),
+    ('rand_global_noncentral_f', 'np.random.seed(7); r=np.asarray(np.random.noncentral_f(3.0,5.0,2.0,4)).tolist()'),
+    ('rand_global_poisson', 'np.random.seed(7); r=np.asarray(np.random.poisson(4.5,4)).tolist()'),
+    ('rand_global_negative_binomial', 'np.random.seed(7); r=np.asarray(np.random.negative_binomial(5.0,0.4,4)).tolist()'),
+    ('rand_global_binomial', 'np.random.seed(7); r=np.asarray(np.random.binomial(10,0.3,4)).tolist()'),
+    ('rand_global_hypergeometric', 'np.random.seed(7); r=np.asarray(np.random.hypergeometric(7,5,6,4)).tolist()'),
+    ('rand_global_geometric', 'np.random.seed(7); r=np.asarray(np.random.geometric(0.3,4)).tolist()'),
+    ('rand_global_logseries', 'np.random.seed(7); r=np.asarray(np.random.logseries(0.6,4)).tolist()'),
+    ('rand_global_zipf', 'np.random.seed(7); r=np.asarray(np.random.zipf(2.5,4)).tolist()'),
+    ('rand_global_multinomial', 'np.random.seed(7); r=np.asarray(np.random.multinomial(10,[0.2,0.3,0.5],2)).tolist()'),
+    ('rand_global_dirichlet', 'np.random.seed(7); r=np.asarray(np.random.dirichlet([1.0,2.0,3.0],2)).tolist()'),
+    ('rand_global_multivariate_normal', 'np.random.seed(7); r=np.asarray(np.random.multivariate_normal([0.0,1.0],[[1.0,0.5],[0.5,2.0]],3)).tolist()'),
+    ('rand_global_random_integers', 'np.random.seed(7); r=np.asarray(np.random.random_integers(1,6,4)).tolist()'),
+    ('rand_global_randint', 'np.random.seed(7); r=np.asarray(np.random.randint(0,10,4)).tolist()'),
+    ('rand_global_permutation', 'np.random.seed(7); r=np.random.permutation(6).tolist()'),
+    ('rand_global_choice', 'np.random.seed(7); r=np.asarray(np.random.choice(5,4,replace=False)).tolist()'),
+    ('rand_global_choice_p', 'np.random.seed(7); r=np.asarray(np.random.choice(4,5,p=[0.1,0.2,0.3,0.4])).tolist()'),
+    ('rand_global_bytes', 'np.random.seed(7); r=np.random.bytes(6).hex()'),
+    ('rand_global_shuffle', 'np.random.seed(7); a=np.arange(8); np.random.shuffle(a); r=a.tolist()'),
+    ('rand_global_get_state', 'np.random.seed(7); st=np.random.get_state(); r=[st[0], st[1][:3].tolist(), st[2], st[3], st[4]]'),
+    ('rand_global_set_state', 'np.random.seed(7); np.random.randn(3); st=np.random.get_state(); a=np.random.randn(4); np.random.set_state(st); b=np.random.randn(4); r=(a==b).all().item()'),
     ('matlib_zeros', 'r=np.matlib.zeros((2,3)).tolist()'),
     ('matlib_zeros_1d', 'r=np.matlib.zeros(3).tolist()'),
     ('matlib_zeros_3d', 'r=np.matlib.zeros((2,2,2))'),
@@ -2680,6 +2729,15 @@ CASES = [
     ('approx_ps_HermiteE_convert_HermiteE', 'P=np.polynomial.HermiteE; Q=np.polynomial.HermiteE; r=P([1.0,2,3],domain=[0,2]).convert(kind=Q).coef.tolist()'),
     ('approx_ps_HermiteE_convert_HermiteE_domain', 'P=np.polynomial.HermiteE; Q=np.polynomial.HermiteE; r=P([1.0,2,3,-1.0],domain=[0,2]).convert(kind=Q,domain=[-2,3]).coef.tolist()'),
 ]
+
+# More cases live in cases/<area>.py, each defining a list CASES of (name, code) like this one.
+import runpy  # noqa: E402
+
+for _file in sorted(os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cases"))):
+    if _file.endswith(".py"):
+        CASES += runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cases", _file),
+                                init_globals={"np": np, "io": io, "os": os, "struct": struct})["CASES"]
+
 
 
 def plain(x):

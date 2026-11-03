@@ -45,6 +45,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 | windows | `bartlett blackman hamming hanning kaiser` |
 | `emath` | `sqrt log log2 log10 logn power arccos arcsin arctanh` (results turn complex where the real function would give NaN) |
 | `random` | `SeedSequence` (`generate_state`, `spawn`), the bit generators `PCG64`, `PCG64DXSM`, `MT19937`, `Philox` and `SFC64` (`advance`, `jumped`), `Generator` / `default_rng` (`random`, `uniform`, `integers` for every integer type and bool, `standard_normal`, `normal`, the exponential, gamma, beta, chi-square, F, t, Cauchy, Pareto, Weibull, power, Laplace, Gumbel, logistic, log-normal, Rayleigh, von Mises, Wald, triangular and non-central families, `binomial`, `hypergeometric`, `poisson`, `negative_binomial`, `geometric`, `logseries`, `zipf`, `multinomial`, `multivariate_hypergeometric`, `multivariate_normal` (svd, eigh, cholesky), `dirichlet`, `shuffle`, `permutation`, `permuted`, `choice`, `bytes`) and the legacy `RandomState` with its own algorithms (`random_sample`, `randn`, `randint`, `random_integers`, `binomial`, `choice`, `get_state` / `set_state`, ...). The streams are NumPy's bit for bit |
+| `ma` | `MaskedArray` (data, mask or `nomask`, fill value, hard mask) for floats, with integer and bool arrays for logic and bit operations. Construction (`masked_where`, `masked_equal`, `masked_values`, `masked_inside`, `masked_outside`, `masked_invalid`, `fix_invalid`, `masked_all`), the masked ufuncs with NumPy's domains (`sqrt log divide remainder arcsin ...`: masked where the domain fails, the data kept), comparisons and logic, the operators (`+ - * / %` with scalars on either side, in-place `iadd ...`, `pow`, `divmod`), reductions (`sum prod mean var std min max ptp median average anom cumsum cumprod`, with NumPy's pairwise sums), shape functions, `sort`/`argsort` with `endwith`, the set functions (`unique union1d intersect1d setdiff1d setxor1d in1d isin`), `convolve`/`correlate` with `propagate_mask`, `cov`/`corrcoef`/`polyfit`, `clump_*`/`notmasked_*`/`flatnotmasked_*`, `compress_*`/`mask_*` rows and columns, `repr`/`str` |
 | `polynomial` | the six bases (`polynomial`, `chebyshev`, `legendre`, `laguerre`, `hermite`, `hermite_e`) under NumPy's function names (`chebadd`, `legval`, `hermfit`, `lagroots`, `hermegauss`, ...: line, add, sub, mulx, mul, div, pow, val, vander, der, int, fromroots, companion, roots, fit, weight, gauss, conversions, `chebpts1/2`, `chebinterpolate`) and the `Series` class with domain and window (`call`, arithmetic, `deriv`, `integ`, `roots`, `convert`, `fit`, `fromroots`, `identity`, `basis`, `trim`, `truncate`); real coefficients, one-dimensional |
 | polynomials | `poly1d`, `polyval polyadd polysub polymul polydiv polyder polyint polyfit polyroots roots poly` |
 | functional | `apply_along_axis`, `apply_over_axes`, `piecewise`, `vectorize`, `frompyfunc` |
@@ -64,7 +65,8 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
 - `diagonal` and the other views are writable (NumPy makes `diagonal` read-only); `partition` sorts, which satisfies its contract.
-- Not here: pickling (`dump`, `dumps`), `ctypes`, DLPack, record arrays (`numpy.rec`), `nditer` (`nested_iters`) and `iterable` (Rust knows at compile time what can be iterated).
+- Not here: pickling (`dump`, `dumps`), `ctypes`, DLPack, structured dtypes and everything built on them (`numpy.rec`, `numpy.void`, `numpy.lib.recfunctions`, masked structured arrays: a Rust struct plays that part, checked at compile time), `nditer` (`nested_iters`) and `iterable` (Rust knows at compile time what can be iterated). The tracker lists each such name as not applicable, with the reason.
+- `numpy.ma` here is `MaskedArray<F>` for `f32`/`f64` (the element types `MaElem`: also bool and the integers, for the parts that need no arithmetic on floats) and not a class that wraps any ndarray; `a % b`, `divmod` and the bit operators are the ufuncs, so the data under the mask is computed, as in NumPy, while `ma.remainder` and `ma.bitwise_and` keep the first operand's data there.
 - `empty` gives zeros (safe Rust has no uninitialised memory); `a == b` compares whole arrays, `a.equal(&b)` is NumPy's `==`.
 
 ## Speed
@@ -97,9 +99,23 @@ on the same machine). Microseconds, median; NumPy over num-rs is the factor (abo
 The decompositions are `lapack-rs` (pure Rust) against OpenBLAS; matrix products use a blocked kernel split over threads
 for large sizes. Sorting is the one place NumPy is clearly ahead (it sorts floats with vectorised kernels).
 
+### The catalog
+
+`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 125 cases in num-rs
+and in NumPy on the same inputs: element-wise functions, broadcasting, reductions, sorting, linear algebra, FFTs, array
+manipulation, statistics, random numbers, polynomials, NaN functions, masked arrays and strings. `scripts/ci-numpy-bench.sh`
+runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.csv`) and `tools/perf_compare.py` compares a run
+with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The factor is NumPy's time over
+num-rs's, so above 1 num-rs is faster.
+
+Where num-rs is behind (geometric mean 0.75 on a Ryzen 9 9950X): NumPy's transcendental functions (`exp`, `sin`, `power`),
+sorting, and the simplest reductions (`min`, `max`, `argmax`) run on AVX2/AVX-512 kernels chosen at run time, which safe Rust
+without `-C target-cpu` does not reach; the remaining gaps are in `take`/`repeat`/`astype`, Unicode string functions and
+`einsum` of a single operand. Matrix products, solves, decompositions, random numbers, broadcasting and masked arrays are on par or faster.
+
 ## Tests
 
-`tests/golden/generate.py` runs about 1,900 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` (with the files in `tests/golden/cases/`) runs about 3,800 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

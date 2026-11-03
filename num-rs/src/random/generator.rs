@@ -1,6 +1,6 @@
 //! `numpy.random.Generator`.
 
-use super::bitgen::{BitGenerator, PCG64, SeedSequence};
+use super::bitgen::{BitGenerator, PCG64, SeedSequence, Spawnable};
 use super::bounded::{self, interval};
 use super::dist;
 use crate::error::{ErrorKind, NumError, Result};
@@ -136,6 +136,21 @@ fn check(ok: bool, message: &str) -> Result<()> {
         Ok(())
     } else {
         Err(NumError::value(message))
+    }
+}
+
+impl<B: Spawnable> Generator<B> {
+    /// `spawn(n_children)`: new generators with independent streams (from the seed sequence of this one's bit generator).
+    ///
+    /// # Errors
+    /// `TypeError` if the bit generator was not made from a `SeedSequence`.
+    pub fn spawn(&mut self, n_children: usize) -> Result<Vec<Self>> {
+        Ok(self
+            .bitgen
+            .spawn(n_children)?
+            .into_iter()
+            .map(Self::new)
+            .collect())
     }
 }
 

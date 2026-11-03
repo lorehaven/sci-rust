@@ -145,6 +145,29 @@ pub fn atleast_3d<T>(a: &NdArray<T>) -> NdArray<T> {
     )
 }
 
+/// The slices `picks` (positions along `ax`) of an array, in that order: whole runs of the elements after the axis are
+/// copied at once.
+fn gather_axis<T: Clone>(source: &NdArray<T>, ax: usize, picks: &[usize]) -> Result<NdArray<T>> {
+    let n = source.shape()[ax];
+    let inner: usize = source.shape()[ax + 1..].iter().product();
+    let outer: usize = source.shape()[..ax].iter().product();
+    let values = source.to_vec();
+    let mut data = Vec::with_capacity(outer * picks.len() * inner);
+    for o in 0..outer {
+        if inner == 1 {
+            data.extend(picks.iter().map(|&p| values[o * n + p].clone()));
+            continue;
+        }
+        for &p in picks {
+            let at = (o * n + p) * inner;
+            data.extend_from_slice(&values[at..at + inner]);
+        }
+    }
+    let mut shape = source.shape().to_vec();
+    shape[ax] = picks.len();
+    NdArray::from_vec(data, &shape)
+}
+
 /// `numpy.concatenate(arrays, axis)`.
 ///
 /// # Errors
@@ -180,14 +203,20 @@ pub fn concatenate<T: Clone>(arrays: &[&NdArray<T>], axis: isize) -> Result<NdAr
     shape[axis] = arrays.iter().map(|a| a.shape()[axis]).sum();
     let outer: usize = shape[..axis].iter().product();
     let inner: usize = shape[axis + 1..].iter().product();
-    let parts: Vec<(Vec<T>, usize)> = arrays
-        .iter()
-        .map(|a| (a.to_vec(), a.shape()[axis] * inner))
-        .collect();
     let mut data = Vec::with_capacity(shape.iter().product());
-    for o in 0..outer {
-        for (values, chunk) in &parts {
-            data.extend_from_slice(&values[o * chunk..(o + 1) * chunk]);
+    if outer == 1 {
+        for a in arrays {
+            a.append_to(&mut data);
+        }
+    } else {
+        let parts: Vec<(Vec<T>, usize)> = arrays
+            .iter()
+            .map(|a| (a.to_vec(), a.shape()[axis] * inner))
+            .collect();
+        for o in 0..outer {
+            for (values, chunk) in &parts {
+                data.extend_from_slice(&values[o * chunk..(o + 1) * chunk]);
+            }
         }
     }
     NdArray::from_vec(data, &shape)
@@ -355,18 +384,28 @@ pub fn tile<T: Clone>(a: &NdArray<T>, reps: &[usize]) -> NdArray<T> {
     shape.extend_from_slice(a.shape());
     let mut times = vec![1_usize; nd - reps.len()];
     times.extend_from_slice(reps);
-    let source = a.to_vec();
-    let strides = crate::ndarray::c_strides_of(&shape);
-    let out: Vec<usize> = shape.iter().zip(&times).map(|(s, r)| s * r).collect();
-    NdArray::from_fn(&out, |ix| {
-        let at: usize = ix
-            .iter()
-            .zip(&shape)
-            .zip(&strides)
-            .map(|((&i, &n), &s)| (i % n) * usize::try_from(s).unwrap_or(0))
-            .sum();
-        source[at].clone()
-    })
+    let mut cur = NdArray::from_vec(a.to_vec(), &shape).unwrap_or_else(|_| a.copy());
+    for (ax, &times) in times.iter().enumerate() {
+        if times == 1 {
+            continue;
+        }
+        // along this axis every block of `n * inner` elements is written `times` times in a row
+        let n = cur.shape()[ax];
+        let inner: usize = cur.shape()[ax + 1..].iter().product();
+        let outer: usize = cur.shape()[..ax].iter().product();
+        let values = cur.to_vec();
+        let mut data = Vec::with_capacity(values.len() * times);
+        for o in 0..outer {
+            let block = &values[o * n * inner..(o + 1) * n * inner];
+            for _ in 0..times {
+                data.extend_from_slice(block);
+            }
+        }
+        let mut next = cur.shape().to_vec();
+        next[ax] *= times;
+        cur = NdArray::from_vec(data, &next).unwrap_or(cur);
+    }
+    cur
 }
 
 /// `numpy.repeat(a, repeats, axis)`: each element repeated; `None` works on the flattened array.
@@ -378,20 +417,10 @@ pub fn repeat<T: Clone>(a: &NdArray<T>, repeats: usize, axis: Option<isize>) -> 
         None => (a.flatten(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
-    let mut shape = source.shape().to_vec();
-    shape[ax] *= repeats;
-    let values = source.to_vec();
-    let strides = crate::ndarray::c_strides_of(source.shape());
-    Ok(NdArray::from_fn(&shape, |ix| {
-        let at: usize = ix
-            .iter()
-            .enumerate()
-            .map(|(d, &i)| {
-                (if d == ax { i / repeats } else { i }) * usize::try_from(strides[d]).unwrap_or(0)
-            })
-            .sum();
-        values[at].clone()
-    }))
+    let picks: Vec<usize> = (0..source.shape()[ax] * repeats)
+        .map(|i| i / repeats)
+        .collect();
+    gather_axis(&source, ax, &picks)
 }
 
 /// `numpy.flip(a, axis)`: reversed along `axis` (all axes for `None`), a view.
@@ -441,24 +470,31 @@ pub fn roll<T: Clone>(a: &NdArray<T>, shift: isize, axis: Option<isize>) -> Resu
     let n = isize::try_from(source.shape().first().map_or(1, |_| source.shape()[ax]))
         .unwrap_or(1)
         .max(1);
-    let values = source.to_vec();
-    let strides = crate::ndarray::c_strides_of(source.shape());
-    let rolled = NdArray::from_fn(source.shape(), |ix| {
-        let at: usize = ix
-            .iter()
-            .enumerate()
-            .map(|(d, &i)| {
-                let j = if d == ax {
-                    usize::try_from((isize::try_from(i).unwrap_or(0) - shift).rem_euclid(n))
-                        .unwrap_or(0)
-                } else {
-                    i
-                };
-                j * usize::try_from(strides[d]).unwrap_or(0)
-            })
-            .sum();
-        values[at].clone()
-    });
+    if source.ndim() == 1 {
+        let mut values = source.to_vec();
+        if !values.is_empty() {
+            let by = usize::try_from(shift.rem_euclid(n)).unwrap_or(0);
+            values.rotate_right(by);
+        }
+        let rolled = NdArray::from_vec(values, source.shape())?;
+        return if axis.is_none() {
+            rolled.reshape(
+                &a.shape()
+                    .iter()
+                    .map(|&n| isize::try_from(n).unwrap_or(0))
+                    .collect::<Vec<_>>(),
+            )
+        } else {
+            Ok(rolled)
+        };
+    }
+    let len = source.shape()[ax];
+    let picks: Vec<usize> = (0..len)
+        .map(|i| {
+            usize::try_from((isize::try_from(i).unwrap_or(0) - shift).rem_euclid(n)).unwrap_or(0)
+        })
+        .collect();
+    let rolled = gather_axis(&source, ax, &picks)?;
     if axis.is_none() {
         rolled.reshape(
             &a.shape()
@@ -513,20 +549,7 @@ pub fn take<T: Clone>(
             }
         })
         .collect::<Result<Vec<_>>>()?;
-    let mut shape = source.shape().to_vec();
-    shape[ax] = picks.len();
-    let values = source.to_vec();
-    let strides = crate::ndarray::c_strides_of(source.shape());
-    Ok(NdArray::from_fn(&shape, |ix| {
-        let at: usize = ix
-            .iter()
-            .enumerate()
-            .map(|(d, &i)| {
-                (if d == ax { picks[i] } else { i }) * usize::try_from(strides[d]).unwrap_or(0)
-            })
-            .sum();
-        values[at].clone()
-    }))
+    gather_axis(&source, ax, &picks)
 }
 
 /// `numpy.delete(a, indices, axis)`: without the entries at `indices` (of the flattened array for `None`).
@@ -953,4 +976,59 @@ pub fn block<T: Clone>(arrays: &Block<'_, T>) -> Result<NdArray<T>> {
     let total = depth(arrays)?;
     let ndim = max_ndim(arrays).max(total);
     assemble(arrays, 0, ndim, total)
+}
+
+/// What `numpy.iterable` can say about a value: whether one can loop over it.
+pub trait MaybeIterable {
+    /// Whether the value is something to iterate over.
+    fn is_iterable(&self) -> bool;
+}
+
+macro_rules! not_iterable {
+    ($($t:ty),*) => {$(impl MaybeIterable for $t { fn is_iterable(&self) -> bool { false } })*};
+}
+not_iterable!(
+    bool, i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, f32, f64, char
+);
+
+impl<T> MaybeIterable for Vec<T> {
+    fn is_iterable(&self) -> bool {
+        true
+    }
+}
+impl<T> MaybeIterable for NdArray<T> {
+    fn is_iterable(&self) -> bool {
+        self.ndim() > 0
+    }
+}
+impl<T> MaybeIterable for &[T] {
+    fn is_iterable(&self) -> bool {
+        true
+    }
+}
+impl<T> MaybeIterable for std::ops::Range<T> {
+    fn is_iterable(&self) -> bool {
+        true
+    }
+}
+impl<A, B> MaybeIterable for (A, B) {
+    fn is_iterable(&self) -> bool {
+        true
+    }
+}
+impl MaybeIterable for &str {
+    fn is_iterable(&self) -> bool {
+        true
+    }
+}
+impl MaybeIterable for String {
+    fn is_iterable(&self) -> bool {
+        true
+    }
+}
+
+/// `numpy.iterable(y)`: whether `y` can be iterated over (arrays, sequences, strings; not numbers).
+#[must_use]
+pub fn iterable<T: MaybeIterable>(y: &T) -> bool {
+    y.is_iterable()
 }

@@ -104,7 +104,7 @@ fn unordered<F: Float>(v: F) -> bool {
     v.partial_cmp(&v).is_none()
 }
 
-fn sort_floats<F: Float>(lane: &[F]) -> Vec<F> {
+pub(crate) fn sort_floats<F: Float>(lane: &[F]) -> Vec<F> {
     let mut v = lane.to_vec();
     v.sort_by(|a, b| match (unordered(*a), unordered(*b)) {
         (true, true) => Ordering::Equal,
@@ -174,7 +174,7 @@ fn virtual_index(n: f64, q: f64, alpha: f64, beta: f64) -> f64 {
     n * q + (alpha + q * (1.0 - alpha - beta)) - 1.0
 }
 
-fn quantile_of(sorted: &[f64], q: f64, method: QuantileMethod) -> f64 {
+pub(crate) fn quantile_of(sorted: &[f64], q: f64, method: QuantileMethod) -> f64 {
     let count = sorted.len();
     if count == 0 || sorted[count - 1].is_nan() {
         return f64::NAN;

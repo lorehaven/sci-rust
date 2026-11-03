@@ -4,7 +4,84 @@ use crate::error::{ErrorKind, NumError, Result};
 use crate::math::RealOrComplex;
 use crate::ndarray::NdArray;
 
+use std::cell::Cell;
+use std::fmt;
+
 use super::{FitStatus, Kind, series, trimseq};
+
+/// The default printing style of series: `numpy.polynomial.set_default_printstyle`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrintStyle {
+    /// `"ascii"`: `1.0 + 2.0 x**1`.
+    Ascii,
+    /// `"unicode"`: `1.0 + 2.0·x¹` (the default off Windows).
+    Unicode,
+}
+
+thread_local! {
+    static STYLE: Cell<PrintStyle> = const { Cell::new(PrintStyle::Unicode) };
+}
+
+/// `numpy.polynomial.set_default_printstyle(style)`.
+///
+/// # Errors
+/// `ValueError` unless `style` is `"ascii"` or `"unicode"`.
+pub fn set_default_printstyle(style: &str) -> Result<()> {
+    let style = match style {
+        "ascii" => PrintStyle::Ascii,
+        "unicode" => PrintStyle::Unicode,
+        _ => {
+            return Err(NumError::value(
+                "Unsupported format string 'ascii' or 'unicode' expected",
+            ));
+        }
+    };
+    STYLE.with(|s| s.set(style));
+    Ok(())
+}
+
+/// The style [`set_default_printstyle`] set (`Unicode` at first).
+#[must_use]
+pub fn default_printstyle() -> PrintStyle {
+    STYLE.with(Cell::get)
+}
+
+/// `numpy.polynomial.polyutils.format_float(x, parens)`: a coefficient as the polynomial printers write it.
+#[must_use]
+pub fn format_float(x: f64, parens: bool) -> String {
+    use crate::printing::{
+        FloatMode, FloatStyle, Sign, Trim, format_float_positional, format_float_scientific,
+        get_printoptions,
+    };
+    let o = get_printoptions();
+    if x.is_nan() {
+        return o.nanstr;
+    }
+    if x.is_infinite() {
+        return o.infstr;
+    }
+    let precision = i64::try_from(o.precision).unwrap_or(8);
+    let limit = 10.0_f64.powi(
+        i32::try_from((-(precision - 1)).div_euclid(2))
+            .unwrap_or(0)
+            .min(0),
+    );
+    let exp_format = x != 0.0 && (x.abs() >= 1e8 || x.abs() < limit);
+    let fixed = o.floatmode == FloatMode::Fixed;
+    let style = FloatStyle {
+        precision: Some(o.precision),
+        unique: !fixed,
+        trim: if fixed { Trim::Keep } else { Trim::Zero },
+        sign_plus: o.sign == Sign::Plus,
+        ..FloatStyle::default()
+    };
+    if exp_format {
+        let s = format_float_scientific(x, &style);
+        if parens { format!("({s})") } else { s }
+    } else {
+        format_float_positional(x, &style)
+    }
+}
 
 /// `numpy.polynomial.polyutils.getdomain(x)`: the smallest interval that holds the points.
 #[must_use]
@@ -54,6 +131,7 @@ pub struct Series {
     coef: Vec<f64>,
     domain: [f64; 2],
     window: [f64; 2],
+    symbol: String,
 }
 
 fn window_of(kind: Kind) -> [f64; 2] {
@@ -82,6 +160,7 @@ impl Series {
             coef: coef.to_vec(),
             domain,
             window,
+            symbol: "x".to_string(),
         })
     }
 
@@ -91,6 +170,7 @@ impl Series {
             coef,
             domain: self.domain,
             window: self.window,
+            symbol: self.symbol.clone(),
         }
     }
 
@@ -129,6 +209,102 @@ impl Series {
     #[must_use]
     pub const fn window(&self) -> [f64; 2] {
         self.window
+    }
+
+    /// `symbol`: the name of the variable in the printed forms (`"x"`).
+    #[must_use]
+    pub fn symbol(&self) -> &str {
+        &self.symbol
+    }
+
+    /// The same series with another `symbol`.
+    #[must_use]
+    pub fn with_symbol(mut self, symbol: &str) -> Self {
+        self.symbol = symbol.to_string();
+        self
+    }
+
+    /// `repr(p)`: `Chebyshev([1., 2.], domain=[-1.,  1.], window=[-1.,  1.], symbol='x')`.
+    #[must_use]
+    pub fn repr(&self) -> String {
+        let inner = |a: &[f64]| {
+            let text = crate::printing::array_repr(&NdArray::from_values(a.to_vec()));
+            text.strip_prefix("array(")
+                .and_then(|t| t.strip_suffix(')'))
+                .unwrap_or(&text)
+                .to_string()
+        };
+        format!(
+            "{}({}, domain={}, window={}, symbol='{}')",
+            self.kind.class_name(),
+            inner(&self.coef),
+            inner(&self.domain),
+            inner(&self.window),
+            self.symbol
+        )
+    }
+
+    /// `str(p)` in the given style.
+    #[must_use]
+    pub fn to_string_styled(&self, style: PrintStyle) -> String {
+        const SUPERSCRIPT: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+        const SUBSCRIPT: [char; 10] = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+        let digits = |text: &str, table: &[char; 10]| -> String {
+            text.chars()
+                .map(|c| c.to_digit(10).map_or(c, |d| table[d as usize]))
+                .collect()
+        };
+        let term = |power: &str, arg: &str| -> String {
+            match (self.kind.basis_name(), style) {
+                (None, PrintStyle::Unicode) if power == "1" => format!("·{arg}"),
+                (None, PrintStyle::Ascii) if power == "1" => format!(" {arg}"),
+                (None, PrintStyle::Unicode) => format!("·{arg}{}", digits(power, &SUPERSCRIPT)),
+                (None, PrintStyle::Ascii) => format!(" {arg}**{power}"),
+                (Some(b), PrintStyle::Unicode) => {
+                    format!("·{b}{}({arg})", digits(power, &SUBSCRIPT))
+                }
+                (Some(b), PrintStyle::Ascii) => format!(" {b}_{power}({arg})"),
+            }
+        };
+        let linewidth = crate::printing::get_printoptions().linewidth.max(1);
+        let (off, scale) = self.mapparms();
+        let f = |x: f64| format_float(x, false);
+        let (mut scaled_symbol, needs_parens) = if off == 0.0 && scale == 1.0 {
+            (self.symbol.clone(), false)
+        } else if scale == 1.0 {
+            (format!("{} + {}", f(off), self.symbol), true)
+        } else if off == 0.0 {
+            (format!("{}{}", f(scale), self.symbol), true)
+        } else {
+            (format!("{} + {}{}", f(off), f(scale), self.symbol), true)
+        };
+        if needs_parens {
+            scaled_symbol = format!("({scaled_symbol})");
+        }
+        let mut out = format_float(self.coef[0], false);
+        let rest = &self.coef[1..];
+        for (i, &coef) in rest.iter().enumerate() {
+            out.push(' ');
+            let sign_and_value = if coef >= 0.0 {
+                format!("+ {}", format_float(coef, true))
+            } else {
+                format!("- {}", format_float(-coef, true))
+            };
+            let mut next_term = format!(
+                "{sign_and_value}{}",
+                term(&(i + 1).to_string(), &scaled_symbol)
+            );
+            let mut line_len =
+                out.rsplit('\n').next().unwrap_or("").chars().count() + next_term.chars().count();
+            if i < rest.len() - 1 {
+                line_len += 2;
+            }
+            if line_len >= linewidth {
+                next_term = next_term.replacen(' ', "\n", 1);
+            }
+            out.push_str(&next_term);
+        }
+        out
     }
 
     /// `degree()`.
@@ -337,6 +513,7 @@ impl Series {
                 coef: scaled,
                 domain: x.domain,
                 window: x.window,
+                symbol: "x".to_string(),
             };
             s.coef = trimseq(super::add(&s.coef, &[off])?);
             s
@@ -347,6 +524,7 @@ impl Series {
             coef: vec![0.0],
             domain: arg.domain,
             window: arg.window,
+            symbol: "x".to_string(),
         };
         let own = self.kind;
         let ops = Ops { kind, arg: &arg };
@@ -488,5 +666,12 @@ impl Ops<'_> {
             Kind::Hermite => super::add(&c0, &times(&c1, &scale(x, 2.0))?),
             _ => super::add(&c0, &times(&c1, x)?),
         }
+    }
+}
+
+impl fmt::Display for Series {
+    /// `str(p)` in the default style (see [`set_default_printstyle`]).
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.to_string_styled(default_printstyle()))
     }
 }

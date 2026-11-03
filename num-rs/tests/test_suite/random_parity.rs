@@ -2,6 +2,7 @@
 #![allow(unused_variables)]
 
 use num_rs::prelude::*;
+use num_rs::random;
 use num_rs::random::{
     BitGenerator, CovMethod, Generator, MT19937, PCG64, PCG64DXSM, Philox, RandomState, SFC64,
     SeedSequence, default_rng,
@@ -1373,6 +1374,385 @@ pub fn cases() -> Vec<Case> {
                 s.standard_normal(&[3]);
                 let (_, pos, h, g) = s.get_state();
                 format!("[{pos}, {}, {}]", i32::from(h), g.py_repr())
+            }),
+        ),
+        (
+            "rand_global_random_sample",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(Ok(random::random_sample(&[4])))
+            }),
+        ),
+        (
+            "rand_global_rand",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::rand(&[4]))
+            }),
+        ),
+        (
+            "rand_global_randn",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::randn(&[4]))
+            }),
+        ),
+        (
+            "rand_global_ranf",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::ranf(&[4]))
+            }),
+        ),
+        (
+            "rand_global_sample",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::sample(&[4]))
+            }),
+        ),
+        (
+            "rand_global_standard_normal",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::standard_normal(&[4]))
+            }),
+        ),
+        (
+            "rand_global_standard_exponential",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::standard_exponential(&[4]))
+            }),
+        ),
+        (
+            "rand_global_standard_cauchy",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                rep(&random::standard_cauchy(&[4]))
+            }),
+        ),
+        (
+            "rand_global_normal",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::normal(1.0, 2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_uniform",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::uniform(-1.0, 3.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_exponential",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::exponential(2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_standard_gamma",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::standard_gamma(2.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_gamma",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::gamma(2.5, 1.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_beta",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::beta(2.0, 3.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_chisquare",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::chisquare(3.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_f",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::f(3.0, 5.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_standard_t",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::standard_t(4.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_lognormal",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::lognormal(0.5, 0.25, &[4]))
+            }),
+        ),
+        (
+            "rand_global_pareto",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::pareto(3.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_weibull",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::weibull(1.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_power",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::power(2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_laplace",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::laplace(0.0, 1.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_gumbel",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::gumbel(0.0, 1.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_logistic",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::logistic(0.0, 1.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_rayleigh",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::rayleigh(2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_vonmises",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::vonmises(0.5, 2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_wald",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::wald(1.0, 2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_triangular",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::triangular(0.0, 1.0, 3.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_noncentral_chisquare",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::noncentral_chisquare(3.0, 2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_noncentral_f",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::noncentral_f(3.0, 5.0, 2.0, &[4]))
+            }),
+        ),
+        (
+            "rand_global_poisson",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::poisson(4.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_negative_binomial",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::negative_binomial(5.0, 0.4, &[4]))
+            }),
+        ),
+        (
+            "rand_global_binomial",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::binomial(10, 0.3, &[4]))
+            }),
+        ),
+        (
+            "rand_global_hypergeometric",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::hypergeometric(7, 5, 6, &[4]))
+            }),
+        ),
+        (
+            "rand_global_geometric",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::geometric(0.3, &[4]))
+            }),
+        ),
+        (
+            "rand_global_logseries",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::logseries(0.6, &[4]))
+            }),
+        ),
+        (
+            "rand_global_zipf",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::zipf(2.5, &[4]))
+            }),
+        ),
+        (
+            "rand_global_multinomial",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::multinomial(10, &[0.2, 0.3, 0.5], &[2]))
+            }),
+        ),
+        (
+            "rand_global_dirichlet",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::dirichlet(&[1.0, 2.0, 3.0], &[2]))
+            }),
+        ),
+        (
+            "rand_global_multivariate_normal",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::multivariate_normal(
+                    &[0.0, 1.0],
+                    &NdArray::from_vec(vec![1.0, 0.5, 0.5, 2.0], &[2, 2]).unwrap(),
+                    &[3],
+                ))
+            }),
+        ),
+        (
+            "rand_global_random_integers",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::random_integers(1, 6, &[4]))
+            }),
+        ),
+        (
+            "rand_global_randint",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::randint::<i64>(0, 10, &[4]))
+            }),
+        ),
+        (
+            "rand_global_permutation",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                format!(
+                    "[{}]",
+                    random::permutation(6)
+                        .iter()
+                        .map(|v| v.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            }),
+        ),
+        (
+            "rand_global_choice",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::choice(5, &[4], false, None))
+            }),
+        ),
+        (
+            "rand_global_choice_p",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                arr(random::choice(4, &[5], true, Some(&[0.1, 0.2, 0.3, 0.4])))
+            }),
+        ),
+        (
+            "rand_global_bytes",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                random::bytes(6)
+                    .iter()
+                    .map(|b| format!("{b:02x}"))
+                    .collect::<String>()
+                    .py_repr()
+            }),
+        ),
+        (
+            "rand_global_shuffle",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                {
+                    let mut v: Vec<i64> = (0..8).collect();
+                    random::shuffle(&mut v);
+                    format!(
+                        "[{}]",
+                        v.iter()
+                            .map(|x| x.to_string())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                }
+            }),
+        ),
+        (
+            "rand_global_get_state",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                let (k, pos, h, g) = random::get_state();
+                format!(
+                    "['MT19937', {:?}, {pos}, {}, {}]",
+                    &k[..3],
+                    i32::from(h),
+                    g.py_repr()
+                )
+            }),
+        ),
+        (
+            "rand_global_set_state",
+            Box::new(|| {
+                random::seed(7).unwrap();
+                random::randn(&[3]);
+                let (k, pos, h, g) = random::get_state();
+                let a = random::randn(&[4]).to_vec();
+                random::set_state(&k, pos, h, g).unwrap();
+                let b = random::randn(&[4]).to_vec();
+                (a == b).py_repr()
             }),
         ),
     ]

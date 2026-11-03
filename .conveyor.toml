@@ -1,6 +1,6 @@
 # Every push to master, every pull request, and - at two o'clock Warsaw time, through summer and winter time alike -
 # the nightly run. The scheduled run is the `coverage` stage and the parity and bench stages of each service (`lapack-parity`,
-# `lapack-bench`; `numpy-*` and `scipy-*` follow when num-rs and the SciPy port are there) alone: the stages of a push and a
+# `lapack-bench`; `numpy-parity`, `numpy-bench`; `scipy-*` follows when the SciPy port is there) alone: the stages of a push and a
 # pull request opt out with `event != 'schedule'`, so pushes and pull requests are what they were.
 #
 # The stages are the unit of "run with parameters" (the UI) and of `--stage` (the CLI): naming a stage runs it whatever
@@ -24,10 +24,11 @@
 # lapack-bench    by name  by name           yes       target/perf/lapack/ (timings, report, comparison, machine)
 # python-parity   by name  by name           yes       target/ci/python-parity.log
 # numpy-parity    by name  by name           yes       target/ci/numpy-parity.log
+# numpy-bench     by name  by name           yes       target/perf/numpy/ (timings, report, comparison, machine)
 #
 # A service is a library with a Rust port checked against the original: its parity stage runs the port against the original's
 # results bit for bit, its bench stage times the two side by side. They are named `<service>-parity` and `<service>-bench`, so
-# that one service can be run alone; `numpy` and `scipy` get theirs when num-rs and the SciPy port have something to check.
+# that one service can be run alone; `scipy` gets its own when the SciPy port has something to check.
 
 on = { push = ["master"], pull_request = ["*"], schedule = ["0 2 * * *"], timezone = "Europe/Warsaw" }
 
@@ -196,4 +197,31 @@ artifacts = [
   "target/perf/lapack/perf-diff.md",
   "target/perf/lapack/not-compared.txt",
   "target/perf/lapack/machine.txt",
+]
+
+# ---------------------------------------------------------------- numpy-bench (nightly)
+# The performance run of num-rs: the catalog of 125 cases, num-rs against NumPy on the same inputs (num-rs/benches/catalog.rs
+# and catalog.py), then its report and a comparison with the baseline committed in num-rs/perf. After `numpy-parity` and
+# `coverage`, as `lapack-bench` is after `lapack-parity`, so that the numbers are of code that is right and the builds and
+# test runs do not share a node's cores with the timing. The comparison with the baseline reports; put PERF_FAIL_BELOW (a
+# fraction, e.g. 0.90) in the job's `env` to make a slower geometric mean fail the night. About ten minutes with the build.
+[[stage]]
+name  = "numpy-bench"
+when  = "event == 'schedule'"
+needs = ["numpy-parity", "coverage"]
+
+[[stage.job]]
+name      = "catalog"
+image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
+timeout   = 3600
+steps     = [{ run = "sh scripts/ci-numpy-bench.sh" }]
+artifacts = [
+  "target/perf/numpy/catalog_rust.tsv",
+  "target/perf/numpy/catalog_numpy.tsv",
+  "target/perf/numpy/report/report.md",
+  "target/perf/numpy/report/report.html",
+  "target/perf/numpy/report/results.csv",
+  "target/perf/numpy/perf-diff.md",
+  "target/perf/numpy/not-compared.txt",
+  "target/perf/numpy/machine.txt",
 ]

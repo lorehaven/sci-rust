@@ -695,3 +695,64 @@ impl RandomState {
         out
     }
 }
+
+impl RandomState {
+    /// `RandomState(None)`: seeded from the operating system's entropy.
+    #[must_use]
+    pub fn from_os_entropy() -> Self {
+        let words = super::bitgen::SeedSequence::from_os_entropy().generate_state_u32(1);
+        Self::new(u64::from(words[0])).unwrap_or_else(|_| unreachable!("a 32-bit seed is in range"))
+    }
+
+    /// `rand(*shape)`: the same as [`RandomState::random_sample`].
+    pub fn rand(&mut self, shape: &[usize]) -> NdArray<f64> {
+        self.random_sample(shape)
+    }
+
+    /// `randn(*shape)`: the same as [`RandomState::standard_normal`].
+    pub fn randn(&mut self, shape: &[usize]) -> NdArray<f64> {
+        self.standard_normal(shape)
+    }
+
+    /// `ranf(size)` and `sample(size)`: the same as [`RandomState::random_sample`].
+    pub fn ranf(&mut self, shape: &[usize]) -> NdArray<f64> {
+        self.random_sample(shape)
+    }
+
+    /// `multivariate_normal(mean, cov, size)`: standard normals times `sqrt(s) * v` of the SVD of `cov`, plus the mean.
+    ///
+    /// # Errors
+    /// `ValueError` for shapes that do not fit, `LinAlgError` if the SVD fails.
+    pub fn multivariate_normal(
+        &mut self,
+        mean: &[f64],
+        cov: &NdArray<f64>,
+        shape: &[usize],
+    ) -> Result<NdArray<f64>> {
+        check(
+            cov.ndim() == 2 && cov.shape()[0] == cov.shape()[1],
+            "cov must be 2 dimensional and square",
+        )?;
+        check(
+            mean.len() == cov.shape()[0],
+            "mean and cov must have same length",
+        )?;
+        let d = mean.len();
+        let mut full = shape.to_vec();
+        full.push(d);
+        let x = self
+            .standard_normal(&full)
+            .reshape(&[count(shape) as isize, d as isize])?;
+        let s = crate::linalg::svd(cov, true, true, false)?;
+        let sv = s.s.to_vec();
+        let vh =
+            s.vh.ok_or_else(|| NumError::value("svd gave no vh"))?
+                .to_vec();
+        let factor = NdArray::from_fn(&[d, d], |ix| sv[ix[0]].sqrt() * vh[ix[0] * d + ix[1]]);
+        let prod = crate::matmul(&x, &factor)?.to_vec();
+        let out = NdArray::from_fn(&[count(shape), d], |ix| {
+            prod[ix[0] * d + ix[1]] + mean[ix[1]]
+        });
+        out.reshape(&full.iter().map(|&v| v as isize).collect::<Vec<_>>())
+    }
+}

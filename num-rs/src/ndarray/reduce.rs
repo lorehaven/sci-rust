@@ -73,6 +73,36 @@ pub(crate) fn pairwise_sum<T: Clone + Zero + Add<Output = T>>(a: &[T]) -> T {
     pairwise_sum(&a[..n2]) + pairwise_sum(&a[n2..])
 }
 
+/// Whether a value is unordered against itself (NaN), for any `PartialOrd` type.
+fn is_nan_like<T: PartialOrd>(x: &T) -> bool {
+    x.partial_cmp(x).is_none()
+}
+
+/// The extreme of a lane by `better(x, acc)` (`<` for the minimum): NaN wins, as in NumPy. Eight running extremes over blocks
+/// of eight keep the loop free of a dependency chain, so that it vectorises.
+fn extremum<T: PartialOrd + Clone>(r: &[T], better: impl Fn(&T, &T) -> bool) -> Option<T> {
+    let step = |acc: &T, x: &T| {
+        if better(x, acc) || is_nan_like(x) {
+            x.clone()
+        } else {
+            acc.clone()
+        }
+    };
+    if r.len() < 16 {
+        let (first, rest) = r.split_first()?;
+        return Some(rest.iter().fold(first.clone(), |acc, x| step(&acc, x)));
+    }
+    let (blocks, tail) = r.as_chunks::<8>();
+    let mut acc: [T; 8] = std::array::from_fn(|j| blocks[0][j].clone());
+    for block in &blocks[1..] {
+        for (slot, x) in acc.iter_mut().zip(block) {
+            *slot = step(slot, x);
+        }
+    }
+    let folded = acc[1..].iter().fold(acc[0].clone(), |m, x| step(&m, x));
+    Some(tail.iter().fold(folded, |m, x| step(&m, x)))
+}
+
 impl<T: Clone> NdArray<T> {
     /// The array as rows along `axis` (`None`: one row of everything) and the shape that is left.
     pub(crate) fn lanes(&self, axis: Option<isize>) -> Result<(Vec<usize>, Vec<Vec<T>>)> {
@@ -104,9 +134,72 @@ impl<T: Clone> NdArray<T> {
         axis: Option<isize>,
         mut f: impl FnMut(&[T]) -> Result<U>,
     ) -> Result<NdArray<U>> {
+        // a contiguous array reduced over everything or over its last axis is cut into slices, with no copy
+        if self.is_c_contiguous() {
+            let last = self.ndim().saturating_sub(1);
+            let along_last = match axis {
+                None => Some(0),
+                Some(a) => normalize_axis(a, self.ndim())
+                    .ok()
+                    .filter(|&ax| ax == last && self.shape[ax] > 0),
+            };
+            if let Some(ax) = along_last {
+                let done = self.with_contiguous(|v| -> Result<NdArray<U>> {
+                    if axis.is_none() {
+                        return NdArray::from_vec(vec![f(v)?], &[]);
+                    }
+                    let data = v
+                        .chunks(self.shape[ax])
+                        .map(&mut f)
+                        .collect::<Result<Vec<U>>>()?;
+                    let mut left = self.shape.clone();
+                    left.remove(ax);
+                    NdArray::from_vec(data, &left)
+                });
+                if let Some(done) = done {
+                    return done;
+                }
+            }
+        }
         let (left, rows) = self.lanes(axis)?;
         let data = rows.iter().map(|r| f(r)).collect::<Result<Vec<U>>>()?;
         NdArray::from_vec(data, &left)
+    }
+
+    /// The elements combined along an outer axis of a contiguous array by `combine`, whole rows at a time (the rows are
+    /// contiguous, so the loop over a row vectorises); `None` if the array or the axis does not suit that.
+    fn reduce_rows(
+        &self,
+        axis: Option<isize>,
+        combine: impl Fn(&T, &T) -> T,
+    ) -> Option<NdArray<T>> {
+        let ax = normalize_axis(axis?, self.ndim()).ok()?;
+        if !self.is_c_contiguous() || ax + 1 >= self.ndim() || self.shape[ax] == 0 {
+            return None;
+        }
+        let (outer, len, inner) = (
+            self.shape[..ax].iter().product::<usize>(),
+            self.shape[ax],
+            self.shape[ax + 1..].iter().product::<usize>(),
+        );
+        let data = self.with_contiguous(|v| {
+            let mut out = Vec::with_capacity(outer * inner);
+            for o in 0..outer {
+                let base = o * len * inner;
+                let mut acc: Vec<T> = v[base..base + inner].to_vec();
+                for l in 1..len {
+                    let row = &v[base + l * inner..base + (l + 1) * inner];
+                    for (a, x) in acc.iter_mut().zip(row) {
+                        *a = combine(a, x);
+                    }
+                }
+                out.extend(acc);
+            }
+            out
+        })?;
+        let mut shape = self.shape.clone();
+        shape.remove(ax);
+        NdArray::from_vec(data, &shape).ok()
     }
 
     /// The lanes along `axis` folded with `f` from `init`.
@@ -167,6 +260,21 @@ impl<T: Clone> NdArray<T> {
                 }
             }
         }
+        if let Some(ax) = axis.and_then(|a| normalize_axis(a, self.ndim()).ok())
+            && self.is_c_contiguous()
+            && ax + 1 == self.ndim()
+            && self.shape[ax] > 0
+        {
+            // the last axis of a contiguous array: each lane is a slice, added pairwise
+            let len = self.shape[ax];
+            if let Some(data) =
+                self.with_contiguous(|v| v.chunks(len).map(pairwise_sum).collect::<Vec<T>>())
+            {
+                let mut shape = self.shape.clone();
+                shape.remove(ax);
+                return NdArray::from_vec(data, &shape);
+            }
+        }
         let (shape, rows, pairwise) = self.sum_lanes(axis)?;
         let data = rows
             .iter()
@@ -203,6 +311,9 @@ impl<T: Clone> NdArray<T> {
     where
         T: One + Mul<Output = T>,
     {
+        if let Some(done) = self.reduce_rows(axis, |a, b| a.clone() * b.clone()) {
+            return Ok(done);
+        }
         self.reduce(axis, |r| Ok(r.iter().cloned().fold(T::one(), |a, b| a * b)))
     }
 
@@ -214,15 +325,21 @@ impl<T: Clone> NdArray<T> {
     where
         T: PartialOrd,
     {
+        if let Some(done) = self.reduce_rows(axis, |a, b| {
+            if b < a || is_nan_like(b) {
+                b.clone()
+            } else {
+                a.clone()
+            }
+        }) {
+            return Ok(done);
+        }
         self.reduce(axis, |r| {
-            r.iter()
-                .cloned()
-                .reduce(|a, b| if b < a { b } else { a })
-                .ok_or_else(|| {
-                    NumError::value(
-                        "zero-size array to reduction operation minimum which has no identity",
-                    )
-                })
+            extremum(r, |x, acc| x < acc).ok_or_else(|| {
+                NumError::value(
+                    "zero-size array to reduction operation minimum which has no identity",
+                )
+            })
         })
     }
 
@@ -234,15 +351,21 @@ impl<T: Clone> NdArray<T> {
     where
         T: PartialOrd,
     {
+        if let Some(done) = self.reduce_rows(axis, |a, b| {
+            if b > a || is_nan_like(b) {
+                b.clone()
+            } else {
+                a.clone()
+            }
+        }) {
+            return Ok(done);
+        }
         self.reduce(axis, |r| {
-            r.iter()
-                .cloned()
-                .reduce(|a, b| if b > a { b } else { a })
-                .ok_or_else(|| {
-                    NumError::value(
-                        "zero-size array to reduction operation maximum which has no identity",
-                    )
-                })
+            extremum(r, |x, acc| x > acc).ok_or_else(|| {
+                NumError::value(
+                    "zero-size array to reduction operation maximum which has no identity",
+                )
+            })
         })
     }
 
@@ -255,9 +378,12 @@ impl<T: Clone> NdArray<T> {
         T: PartialOrd,
     {
         self.reduce(axis, |r| {
-            (0..r.len())
-                .reduce(|a, b| if r[b] < r[a] { b } else { a })
-                .ok_or_else(|| NumError::value("attempt to get argmin of an empty sequence"))
+            let m = extremum(r, |x, acc| x < acc)
+                .ok_or_else(|| NumError::value("attempt to get argmin of an empty sequence"))?;
+            // the first position of the extremum, or of the first NaN
+            Ok(r.iter()
+                .position(|x| *x == m || is_nan_like(x))
+                .unwrap_or(0))
         })
     }
 
@@ -270,9 +396,11 @@ impl<T: Clone> NdArray<T> {
         T: PartialOrd,
     {
         self.reduce(axis, |r| {
-            (0..r.len())
-                .reduce(|a, b| if r[b] > r[a] { b } else { a })
-                .ok_or_else(|| NumError::value("attempt to get argmax of an empty sequence"))
+            let m = extremum(r, |x, acc| x > acc)
+                .ok_or_else(|| NumError::value("attempt to get argmax of an empty sequence"))?;
+            Ok(r.iter()
+                .position(|x| *x == m || is_nan_like(x))
+                .unwrap_or(0))
         })
     }
 
@@ -291,20 +419,14 @@ impl<T: Clone> NdArray<T> {
         {
             return NdArray::from_vec(vec![m], &[]);
         }
-        let (shape, rows, pairwise) = self.sum_lanes(axis)?;
-        let data = rows
-            .iter()
-            .map(|r| {
-                let xs: Vec<f64> = r.iter().map(|x| x.to_f64().unwrap_or(f64::NAN)).collect();
-                let total = if pairwise {
-                    pairwise_sum(&xs)
-                } else {
-                    xs.iter().fold(0.0, |a, b| a + b)
-                };
-                total / xs.len() as f64
-            })
-            .collect();
-        NdArray::from_vec(data, &shape)
+        // the sum of the floats (pairwise along the fastest axis, row by row along an outer one), over the count
+        let floats = self.map(|x| x.to_f64().unwrap_or(f64::NAN));
+        let totals = floats.sum(axis)?;
+        let count = match axis {
+            None => self.size(),
+            Some(a) => self.shape[normalize_axis(a, self.ndim())?],
+        };
+        Ok(totals.map(|&t| t / count as f64))
     }
 
     /// `a.any(axis)`: whether any element is non-zero.
@@ -452,25 +574,22 @@ impl<T: Clone> NdArray<T> {
     where
         T: num_core::ToPrimitive,
     {
-        let (shape, rows, pairwise) = self.sum_lanes(axis)?;
-        let total = |xs: &[f64]| {
-            if pairwise {
-                pairwise_sum(xs)
-            } else {
-                xs.iter().fold(0.0, |a, b| a + b)
+        let floats = self.map(|x| x.to_f64().unwrap_or(f64::NAN));
+        let (count, ax) = match axis {
+            None => (self.size(), None),
+            Some(a) => {
+                let ax = normalize_axis(a, self.ndim())?;
+                (self.shape[ax], Some(ax))
             }
         };
-        let data = rows
-            .iter()
-            .map(|r| {
-                let xs: Vec<f64> = r.iter().map(|x| x.to_f64().unwrap_or(f64::NAN)).collect();
-                let n = xs.len() as f64;
-                let mean = total(&xs) / n;
-                let squares: Vec<f64> = xs.iter().map(|x| (x - mean) * (x - mean)).collect();
-                total(&squares) / n
-            })
-            .collect();
-        NdArray::from_vec(data, &shape)
+        let n = count as f64;
+        let mut mean = floats.sum(axis)?.map(|&t| t / n);
+        if let Some(ax) = ax {
+            mean = mean.expand_dims(isize::try_from(ax).unwrap_or(0))?;
+        }
+        // the squares of the deviations, added the way sum adds
+        let squares = floats.zip_with(&mean, |x, m| (x - m) * (x - m))?;
+        Ok(squares.sum(axis)?.map(|&t| t / n))
     }
 
     /// `a.std(axis)`: the standard deviation (`ddof = 0`), as `f64`.

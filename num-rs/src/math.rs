@@ -85,7 +85,7 @@ where
     let source = x.c_data();
     let src: &[T] = &source;
     let mut done = vec![0.0_f64; src.len()];
-    crate::parallel::fill_parallel(&mut done, 65_536, |start, part| {
+    crate::parallel::fill_parallel(&mut done, usize::MAX, |start, part| {
         for (b, db) in part.chunks_mut(256).enumerate() {
             let at = start + b * 256;
             let mut tmp = [0.0_f64; 256];
@@ -842,9 +842,8 @@ where
     T::Out: PartialOrd,
 {
     mixed(x1, x2, |a, b| {
-        if a.partial_cmp(&a).is_none() {
-            a
-        } else if b.partial_cmp(&b).is_none() || b > a {
+        // `b` wins when it is larger or a NaN; `a` stays when it is a NaN (nothing is larger than it) - one select
+        if b > a || b.partial_cmp(&b).is_none() {
             b
         } else {
             a
@@ -866,9 +865,7 @@ where
     T::Out: PartialOrd,
 {
     mixed(x1, x2, |a, b| {
-        if a.partial_cmp(&a).is_none() {
-            a
-        } else if b.partial_cmp(&b).is_none() || b < a {
+        if b < a || b.partial_cmp(&b).is_none() {
             b
         } else {
             a

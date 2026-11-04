@@ -73,6 +73,22 @@ pub(crate) fn pairwise_sum<T: Clone + Zero + Add<Output = T>>(a: &[T]) -> T {
     pairwise_sum(&a[..n2]) + pairwise_sum(&a[n2..])
 }
 
+/// [`pairwise_sum`] of the slice converted to `f64`, with the same splits and so the same bits: the leaves of up to 128
+/// elements are converted into a small buffer and added there.
+pub(crate) fn pairwise_sum_f64<T: num_core::ToPrimitive>(a: &[T]) -> f64 {
+    let n = a.len();
+    if n <= 128 {
+        let mut buf = [0.0_f64; 128];
+        for (slot, x) in buf.iter_mut().zip(a) {
+            *slot = x.to_f64().unwrap_or(f64::NAN);
+        }
+        return pairwise_sum(&buf[..n]);
+    }
+    let mut n2 = n / 2;
+    n2 -= n2 % 8;
+    pairwise_sum_f64(&a[..n2]) + pairwise_sum_f64(&a[n2..])
+}
+
 /// Whether a value is unordered against itself (NaN), for any `PartialOrd` type.
 fn is_nan_like<T: PartialOrd>(x: &T) -> bool {
     x.partial_cmp(x).is_none()
@@ -498,12 +514,16 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range.
     pub fn mean(&self, axis: Option<isize>) -> Result<NdArray<f64>>
     where
-        T: num_core::ToPrimitive,
+        T: num_core::ToPrimitive + 'static,
     {
         if axis.is_none()
-            && let Some(m) = self.with_contiguous(|v| {
-                pairwise_by(v.len(), &|i| v[i].to_f64().unwrap_or(f64::NAN)) / v.len() as f64
-            })
+            && let Some(plain) = (self as &dyn std::any::Any).downcast_ref::<NdArray<f64>>()
+            && let Some(m) = plain.with_contiguous(|v| pairwise_sum(v) / v.len() as f64)
+        {
+            return NdArray::from_vec(vec![m], &[]);
+        }
+        if axis.is_none()
+            && let Some(m) = self.with_contiguous(|v| pairwise_sum_f64(v) / v.len() as f64)
         {
             return NdArray::from_vec(vec![m], &[]);
         }
@@ -794,8 +814,7 @@ impl<T: Clone> NdArray<T> {
     {
         use std::any::Any;
         let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
-        let mut v = floats.to_vec();
-        crate::radix::sort_f64(&mut v);
+        let v = crate::radix::sorted_copy(&floats.c_data());
         let boxed: Box<dyn Any> = Box::new(v);
         let data = *boxed.downcast::<Vec<T>>().ok()?;
         NdArray::from_vec(data, &self.shape).ok()

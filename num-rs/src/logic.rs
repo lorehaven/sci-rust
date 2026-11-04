@@ -150,6 +150,17 @@ pub fn logical_not<T: Truthy>(x: &NdArray<T>) -> NdArray<bool> {
 /// `numpy.isnan(x)`.
 #[must_use]
 pub fn isnan<T: FloatClass>(x: &NdArray<T>) -> NdArray<bool> {
+    if x.is_c_contiguous() {
+        // blocks of simple loops, which the compiler turns into packed compares and narrowing stores
+        let src = x.c_data();
+        let mut out = vec![false; src.len()];
+        for (o, s) in out.chunks_mut(512).zip(src.chunks(512)) {
+            for (flag, &v) in o.iter_mut().zip(s) {
+                *flag = v.is_nan_();
+            }
+        }
+        return NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"));
+    }
     x.map(|&a| a.is_nan_())
 }
 

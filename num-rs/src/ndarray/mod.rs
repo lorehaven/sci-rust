@@ -571,8 +571,8 @@ impl<T: Clone> NdArray<T> {
                 if std::any::TypeId::of::<T>() == std::any::TypeId::of::<$from>()
                     && std::any::TypeId::of::<U>() == std::any::TypeId::of::<$to>()
                 {
-                    let src: Box<dyn Any> = Box::new(self.to_vec());
-                    let src = src.downcast::<Vec<$from>>().ok()?;
+                    let typed = (self as &dyn Any).downcast_ref::<NdArray<$from>>()?;
+                    let src = typed.c_data();
                     let out: Vec<$to> = src.iter().map(|&x| x as $to).collect();
                     let out: Box<dyn Any> = Box::new(out);
                     return out.downcast::<Vec<U>>().ok().map(|b| *b);

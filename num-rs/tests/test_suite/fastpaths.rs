@@ -691,3 +691,104 @@ fn transposed_copies_match_plain_indexing() {
     let r = m.t().reshape(&[50, 80]).unwrap().to_vec();
     assert_eq!(r, m.t().to_vec());
 }
+
+fn masked(d: Vec<f64>, m: Vec<bool>) -> num_rs::ma::MaskedArray<f64> {
+    let n = d.len();
+    num_rs::ma::MaskedArray::new(
+        NdArray::from_vec(d, &[n]).unwrap(),
+        Some(NdArray::from_vec(m, &[n]).unwrap()),
+    )
+    .unwrap()
+}
+
+#[test]
+fn masked_division_and_square_root_in_one_pass_agree_with_the_rules() {
+    use num_rs::ma;
+    let n = 1000;
+    let a: Vec<f64> = (0..n).map(|i| i as f64 - 300.0).collect();
+    let b: Vec<f64> = (0..n).map(|i| ((i % 5) as f64 - 2.0) * 0.5).collect();
+    let ma_a = masked(a.clone(), (0..n).map(|i| i % 11 == 0).collect());
+    let ma_b = masked(b.clone(), (0..n).map(|i| i % 13 == 0).collect());
+    let q = ma::divide(&ma_a, &ma_b).unwrap();
+    let (qd, qm) = (q.data().to_vec(), q.mask().unwrap().to_vec());
+    for i in 0..n {
+        let zero = b[i] == 0.0;
+        let masked_in = i % 11 == 0 || i % 13 == 0;
+        assert_eq!(qm[i], zero || masked_in, "mask {i}");
+        // masked places keep the first operand's data; the others hold the quotient
+        let want = if qm[i] { a[i] } else { a[i] / b[i] };
+        assert_eq!(qd[i], want, "data {i}");
+    }
+    let r = ma::sqrt(&ma_a).unwrap();
+    let (rd, rm) = (r.data().to_vec(), r.mask().unwrap().to_vec());
+    for i in 0..n {
+        let want_mask = a[i] < 0.0 || i % 11 == 0;
+        assert_eq!(rm[i], want_mask, "sqrt mask {i}");
+        assert_eq!(
+            rd[i],
+            if want_mask { a[i] } else { a[i].sqrt() },
+            "sqrt {i}"
+        );
+    }
+    // a function with no domain keeps "no mask" when the argument had none
+    let plain = num_rs::ma::MaskedArray::new(vec1(vec![1.0, 2.0]), None).unwrap();
+    assert!(ma::exp(&plain).unwrap().mask().is_none());
+    // shapes that need broadcasting take the general path
+    let row = masked(vec![2.0, 0.0, 4.0], vec![false; 3]);
+    let col =
+        num_rs::ma::MaskedArray::new(NdArray::from_vec(vec![8.0, 16.0], &[2, 1]).unwrap(), None)
+            .unwrap();
+    let wide = ma::divide(&col, &row).unwrap();
+    assert_eq!(
+        wide.mask().unwrap().to_vec(),
+        [false, true, false, false, true, false]
+    );
+}
+
+#[test]
+fn isnan_mean_astype_and_maximum_on_awkward_inputs() {
+    // isnan on a block boundary and on a transposed view
+    let mut v = data(1031);
+    v[0] = f64::NAN;
+    v[511] = f64::NAN;
+    v[512] = f64::NAN;
+    v[1030] = f64::NAN;
+    let flags = isnan(&vec1(v.clone())).to_vec();
+    assert!(flags.iter().zip(&v).all(|(&f, x)| f == x.is_nan()));
+    let m = NdArray::from_vec(v.clone()[..1024].to_vec(), &[32, 32]).unwrap();
+    let t = isnan(&m.t()).to_vec();
+    let want: Vec<bool> = (0..32)
+        .flat_map(|i| (0..32).map(move |j| (i, j)))
+        .map(|(i, j)| v[j * 32 + i].is_nan())
+        .collect();
+    assert_eq!(t, want);
+    // the mean of floats, of integers and of a long array agree with a plain sum
+    for n in [1, 7, 128, 129, 1000, 100_000] {
+        let d = data(n);
+        let got = vec1(d.clone()).mean(None).unwrap().to_vec()[0];
+        let sum = vec1(d.clone()).sum(None).unwrap().to_vec()[0];
+        assert_eq!(got, sum / n as f64, "mean {n}");
+    }
+    let ints = NdArray::from_values((1..=200_i64).collect::<Vec<_>>());
+    assert_eq!(ints.mean(None).unwrap().to_vec(), [100.5]);
+    // astype of a contiguous, a transposed and a sliced array
+    let f = NdArray::from_vec(data(12), &[3, 4]).unwrap();
+    assert_eq!(
+        f.t().astype::<f32>().unwrap().to_vec(),
+        f.t().to_vec().iter().map(|&x| x as f32).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        f.astype::<f32>().unwrap().to_vec(),
+        f.to_vec().iter().map(|&x| x as f32).collect::<Vec<_>>()
+    );
+    // maximum and minimum: a NaN in either place wins, as in NumPy
+    let a = vec1(vec![1.0, f64::NAN, 3.0, f64::NAN, -0.0]);
+    let b = vec1(vec![2.0, 5.0, f64::NAN, f64::NAN, 0.0]);
+    let hi = maximum(&a, &b).unwrap().to_vec();
+    let lo = minimum(&a, &b).unwrap().to_vec();
+    assert_eq!(&hi[..1], [2.0]);
+    assert!(hi[1].is_nan() && hi[2].is_nan() && hi[3].is_nan());
+    assert_eq!(lo[0], 1.0);
+    assert!(lo[1].is_nan() && lo[2].is_nan() && lo[3].is_nan());
+    assert_eq!(hi[4], 0.0);
+}

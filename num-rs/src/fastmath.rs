@@ -311,7 +311,8 @@ fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
             0.5,
         );
     let j = (n & 31) as usize;
-    let scale = f64::from_bits((((n >> 5) + 1023) as u64) << 52);
+    // 2^(n >> 5) as bits, with no arithmetic shift (which 64-bit lanes lack before AVX-512): (n - j) << 47 is (n >> 5) << 52
+    let scale = f64::from_bits((((n - (j as i64)) << 47) + (1023_i64 << 52)) as u64);
     let table = EXP_TABLE[j];
     if PRECISE {
         // one rounding: the table's two parts and the polynomial are summed before they are (the cost is a second gather)
@@ -334,34 +335,22 @@ pub(crate) fn exp_into(xs: &[f64], out: &mut [f64]) {
     }
     #[cfg(not(portable_simd_available))]
     {
-        // blocks of a few hundred values: the clamp and the series are two plain loops over a block, each of which the
-        // compiler vectorises (a single loop with the flag and the series together it leaves scalar)
+        // blocks of a few hundred values: a first loop looks for an argument the series cannot take (outside +-700, or a NaN),
+        // a second runs the series alone, with no clamping and no fix-ups - each a plain loop the compiler vectorises. A
+        // block that does hold such a value is left to the C library, which sets the overflow and underflow exactly.
         const BLOCK: usize = 256;
-        let mut outside = false;
         for (xb, ob) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
-            let mut arg = [0.0_f64; BLOCK];
-            let arg = &mut arg[..xb.len()];
-            let mut band = false;
-            for (a, &x) in arg.iter_mut().zip(xb) {
-                // `min`/`max` as selects are the instructions' own rule (a NaN becomes the bound, and is put back below)
-                let hi = if x < 700.0 { x } else { 700.0 };
-                *a = if hi > -700.0 { hi } else { -700.0 };
-                let m = x.abs();
-                band |= (700.0..746.0).contains(&m);
+            let mut special = false;
+            for &x in xb {
+                special |= (x.abs() >= 700.0) | x.is_nan();
             }
-            for ((o, &a), &x) in ob.iter_mut().zip(arg.iter()).zip(xb) {
-                let e = exp_core_table::<false>(a);
-                // beyond +-746 the answer is infinity or zero (and a NaN stays one); in between, only the C library knows
-                let far = if x > 0.0 { f64::INFINITY } else { 0.0 };
-                let e = if x.abs() >= 746.0 { far } else { e };
-                *o = if x.is_nan() { x } else { e };
-            }
-            outside |= band;
-        }
-        if outside {
-            for (o, &x) in out.iter_mut().zip(xs) {
-                if (700.0..746.0).contains(&x.abs()) {
+            if special {
+                for (o, &x) in ob.iter_mut().zip(xb) {
                     *o = x.exp();
+                }
+            } else {
+                for (o, &x) in ob.iter_mut().zip(xb) {
+                    *o = exp_core_table::<false>(x);
                 }
             }
         }

@@ -240,7 +240,7 @@ impl<T: Clone + PartialOrd + 'static> Matrix<T> {
     }
 }
 
-impl<T: Clone + num_core::ToPrimitive> Matrix<T> {
+impl<T: Clone + num_core::ToPrimitive + 'static> Matrix<T> {
     /// `matrix.mean(axis)`.
     ///
     /// # Errors

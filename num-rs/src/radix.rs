@@ -90,18 +90,177 @@ fn sample_distinct(sources: &[&[u64]]) -> Vec<u64> {
     let per_source = (256 / sources.len().max(1)).max(8);
     let mut sample = Vec::with_capacity(256 + per_source);
     for s in sources {
+        // one key from each of `per_source` equal stretches, at a pseudo-random place in it: a fixed stride would see only one
+        // value of data that repeats with a period that divides it
         let step = (s.len() / per_source).max(1);
-        sample.extend(s.iter().step_by(step).take(per_source).copied());
+        let mut state = 0x2545_F491_4F6C_DD1D_u64 ^ s.len() as u64;
+        for j in 0..per_source.min(s.len()) {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let at = (j * step + ((state >> 33) as usize) % step).min(s.len() - 1);
+            sample.push(s[at]);
+        }
     }
     sample.sort_unstable();
     sample.dedup();
     sample
 }
 
+/// A table of at most a hundred distinct keys with a multiplier under which no two keys share a slot of 1024, so that finding a
+/// key is one load and one compare, the same for every key. Slot `s` holds the index of its key in the table plus one.
+struct Perfect {
+    multiplier: u64,
+    slots: [u8; 1 << 10],
+    /// the keys by that index (index 0 holds a key that matches nothing)
+    keys: [u64; 128],
+}
+
+impl Perfect {
+    fn new(table: &[u64]) -> Option<Self> {
+        if table.len() > 100 {
+            return None;
+        }
+        let mut keys = [0_u64; 128];
+        keys[1..=table.len()].copy_from_slice(table);
+        let mut slots = [0_u8; 1 << 10];
+        'search: for attempt in 0..32_u64 {
+            let multiplier = 0x9E37_79B9_7F4A_7C15_u64
+                .wrapping_add(attempt.wrapping_mul(0x2545_F491_4F6C_DD1D))
+                | 1;
+            slots.fill(0);
+            for (i, &k) in table.iter().enumerate() {
+                let h = (k.wrapping_mul(multiplier) >> 54) as usize;
+                if slots[h] != 0 {
+                    continue 'search;
+                }
+                slots[h] = (i + 1) as u8;
+            }
+            return Some(Self {
+                multiplier,
+                slots,
+                keys,
+            });
+        }
+        None
+    }
+
+    /// Adds the keys to `counts` (four sets, dealt out in turn, so that a run of equal keys does not wait on one counter;
+    /// index 0 is where a key that is not in the table lands). Returns `false`, early, if there was such a key.
+    fn count(&self, keys: &[u64], counts: &mut [[u64; 128]; 4]) -> bool {
+        let slot =
+            |k: u64| usize::from(self.slots[(k.wrapping_mul(self.multiplier) >> 54) as usize]);
+        // a stretch at a time, so that a stranger ends the count early
+        for stretch in keys.chunks(4096) {
+            let mut stranger = false;
+            let (quads, rest) = stretch.as_chunks::<4>();
+            for quad in quads {
+                for (c, &k) in counts.iter_mut().zip(quad) {
+                    let t = slot(k);
+                    stranger |= (t == 0) | (self.keys[t] != k);
+                    c[t] += 1;
+                }
+            }
+            for &k in rest {
+                let t = slot(k);
+                stranger |= (t == 0) | (self.keys[t] != k);
+                counts[0][t] += 1;
+            }
+            if stranger {
+                return false;
+            }
+        }
+        true
+    }
+}
+
 /// Counts the keys, if they take only the values of `table` (sorted, distinct): writes `out` and returns `true`; returns
-/// `false`, having written nothing, as soon as a key is not in the table.
+/// `false` as soon as a key is not in the table.
 fn counting_sort(sources: &[&[u64]], table: &[u64], out: &mut [f64]) -> bool {
-    // an open-addressing table of 1024 slots; the slot holds the index of the key in `table`, one more than it
+    let Some(perfect) = Perfect::new(table) else {
+        return counting_sort_probing(sources, table, out);
+    };
+    let mut counts = [[0_u64; 128]; 4];
+    if !sources.iter().all(|s| perfect.count(s, &mut counts)) {
+        return false;
+    }
+    let mut at = 0;
+    for (i, &k) in table.iter().enumerate() {
+        let c = counts.iter().map(|c| c[i + 1]).sum::<u64>() as usize;
+        out[at..at + c].fill(unkey(k));
+        at += c;
+    }
+    true
+}
+
+/// The distinct values of `values` and how many times each occurs, if there are only a handful (at most a hundred, seen on a
+/// sample first); `None` otherwise, or for a short array. Large arrays are counted by several threads.
+pub(crate) fn few_distinct(values: &[f64]) -> Option<Vec<(f64, usize)>> {
+    let n = values.len();
+    if !(4096..u32::MAX as usize).contains(&n) {
+        return None;
+    }
+    // keys from pseudo-random places (a fixed stride would see only one value of data that repeats with a period that divides it)
+    let (per, mut state) = (512, 0x2545_F491_4F6C_DD1D_u64 ^ n as u64);
+    let step = n / per;
+    let mut table: Vec<u64> = (0..per)
+        .map(|j| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            key(values[j * step + ((state >> 33) as usize) % step])
+        })
+        .collect();
+    table.sort_unstable();
+    table.dedup();
+    let perfect = Perfect::new(&table)?;
+    let count_part = |part: &[f64]| -> Option<[[u64; 128]; 4]> {
+        let mut counts = [[0_u64; 128]; 4];
+        let mut keys = [0_u64; 4096];
+        for block in part.chunks(4096) {
+            for (k, &x) in keys.iter_mut().zip(block) {
+                *k = key(x);
+            }
+            if !perfect.count(&keys[..block.len()], &mut counts) {
+                return None;
+            }
+        }
+        Some(counts)
+    };
+    let threads = crate::parallel::cores().min(n / 100_000);
+    let parts: Vec<Option<[[u64; 128]; 4]>> = if threads < 2 {
+        vec![count_part(values)]
+    } else {
+        let share = n.div_ceil(threads);
+        let count_part = &count_part;
+        std::thread::scope(|scope| {
+            let mut chunks = values.chunks(share);
+            let own = chunks.next();
+            let handles: Vec<_> = chunks.map(|c| scope.spawn(move || count_part(c))).collect();
+            let mut parts = vec![own.and_then(count_part)];
+            parts.extend(handles.into_iter().map(|h| h.join().ok().flatten()));
+            parts
+        })
+    };
+    let mut totals = vec![0_usize; table.len()];
+    for part in parts {
+        let counts = part?;
+        for (i, t) in totals.iter_mut().enumerate() {
+            *t += counts.iter().map(|c| c[i + 1] as usize).sum::<usize>();
+        }
+    }
+    Some(
+        table
+            .iter()
+            .zip(totals)
+            .filter(|&(_, c)| c > 0)
+            .map(|(&k, c)| (unkey(k), c))
+            .collect(),
+    )
+}
+
+/// [`counting_sort`] for a table whose keys collide under every multiplier tried: open addressing.
+fn counting_sort_probing(sources: &[&[u64]], table: &[u64], out: &mut [f64]) -> bool {
     const SLOTS: usize = 1 << 10;
     let slot_of = |k: u64| (k.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (64 - 10)) as usize;
     let mut slots = [0_u16; SLOTS];
@@ -234,8 +393,17 @@ fn sort_range(sources: &[&[u64]], out: &mut [f64], a: &mut Vec<u64>, b: &mut Vec
 /// Sorts `values` on several threads, ascending, NaNs last (see the head of this file).
 fn sort_values_parallel(values: &mut [f64], threads: usize) {
     let n = values.len();
-    let step = (n / 2048).max(1);
-    let mut sample: Vec<u64> = values.iter().step_by(step).map(|&x| key(x)).collect();
+    // keys from pseudo-random places (a fixed stride would see only one value of data that repeats with a period that divides it)
+    let (per, mut state) = (2048, 0x2545_F491_4F6C_DD1D_u64 ^ n as u64);
+    let step = (n / per).max(1);
+    let mut sample: Vec<u64> = (0..per)
+        .map(|j| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            key(values[(j * step + ((state >> 33) as usize) % step).min(n - 1)])
+        })
+        .collect();
     sample.sort_unstable();
     sample.dedup();
     let ranges = threads.min(sample.len());
@@ -325,6 +493,34 @@ fn sort_values_parallel(values: &mut [f64], threads: usize) {
 
 /// Sorts `values` ascending, NaNs last.
 pub(crate) fn sort_f64(values: &mut [f64]) {
+    // a handful of different values: counted, and written out in order
+    if let Some(runs) = few_distinct(values) {
+        let mut at = 0;
+        for (v, c) in runs {
+            values[at..at + c].fill(v);
+            at += c;
+        }
+        return;
+    }
+    sort_general(values);
+}
+
+/// A sorted copy of `values`: counted straight into the new array if there are few distinct values, with no copy first.
+pub(crate) fn sorted_copy(values: &[f64]) -> Vec<f64> {
+    if let Some(runs) = few_distinct(values) {
+        let mut out = Vec::with_capacity(values.len());
+        for (v, c) in runs {
+            out.extend(std::iter::repeat_n(v, c));
+        }
+        return out;
+    }
+    let mut out = values.to_vec();
+    sort_general(&mut out);
+    out
+}
+
+/// [`sort_f64`] for values that are known not to be a handful of different ones.
+fn sort_general(values: &mut [f64]) {
     // a thread needs a good few thousand values to repay its start
     let threads = crate::parallel::cores()
         .min(MAX_THREADS)
@@ -448,5 +644,41 @@ mod tests {
                     .collect(),
             );
         }
+    }
+
+    #[test]
+    fn few_distinct_values_are_found_however_they_repeat() {
+        // a period that divides any stride a sample would use
+        for period in [2_usize, 3, 7, 13, 64, 100] {
+            let v: Vec<f64> = (0..300_000)
+                .map(|i| ((i * 7) % period) as f64 - 3.0)
+                .collect();
+            check(v);
+        }
+        // a stranger that the sample cannot have seen, at the very end and in the middle
+        let mut v: Vec<f64> = (0..250_000).map(|i| (i % 5) as f64).collect();
+        v[249_999] = 0.5;
+        check(v.clone());
+        v[125_000] = -7.0;
+        check(v);
+        // zeros of both signs, infinities and NaNs among a few values
+        let v: Vec<f64> = (0..50_000)
+            .map(|i| match i % 6 {
+                0 => 0.0,
+                1 => -0.0,
+                2 => f64::INFINITY,
+                3 => f64::NEG_INFINITY,
+                4 => f64::NAN,
+                _ => 1.5,
+            })
+            .collect();
+        check(v);
+        // the counted copy is what the in-place sort gives
+        let v: Vec<f64> = (0..300_000).map(|i| ((i * 31) % 17) as f64).collect();
+        let copy = sorted_copy(&v);
+        let mut want = v;
+        want.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert_eq!(copy, want);
+        assert_eq!(sorted_copy(&[3.0, 1.0, 2.0]), [1.0, 2.0, 3.0]);
     }
 }

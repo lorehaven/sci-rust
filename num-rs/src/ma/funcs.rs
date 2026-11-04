@@ -383,6 +383,27 @@ fn domained<F: MaFloat>(
     f: impl Fn(F, F) -> F,
     bad: impl Fn(F, F) -> bool,
 ) -> Result<MaskedArray<F>> {
+    let shape = a.data().shape();
+    let plain_masks = [a.mask(), b.mask()]
+        .into_iter()
+        .flatten()
+        .all(|m| m.shape() == shape);
+    if shape == b.data().shape() && plain_masks {
+        // equal shapes: one pass writing the data and the mask once; masked places keep `a`'s value
+        let (ad, bd) = (a.data().c_data(), b.data().c_data());
+        let (am, bm) = (a.mask().map(NdArray::c_data), b.mask().map(NdArray::c_data));
+        let mut data = Vec::with_capacity(ad.len());
+        let mut flags = Vec::with_capacity(ad.len());
+        for (i, (&x, &y)) in ad.iter().zip(bd.iter()).enumerate() {
+            let r = f(x, y);
+            let inherited = am.as_ref().is_some_and(|m| m[i]) || bm.as_ref().is_some_and(|m| m[i]);
+            let masked = inherited || bad(x, y) || !r.is_finite();
+            data.push(if masked { x } else { r });
+            flags.push(masked);
+        }
+        let m = NdArray::from_vec(flags, shape)?;
+        return Ok(a.rebuilt(NdArray::from_vec(data, shape)?, Some(m)));
+    }
     let result = a.data().zip_with(b.data(), |&x, &y| f(x, y))?;
     let domain = a.data().zip_with(b.data(), |&x, &y| bad(x, y))?;
     let finite = result.map(|v| !v.is_finite());
@@ -459,8 +480,39 @@ pub fn remainder<F: MaFloat>(a: &MaskedArray<F>, b: &MaskedArray<F>) -> Result<M
 fn unary<F: MaFloat>(
     a: &MaskedArray<F>,
     f: impl Fn(F) -> F,
-    outside: Option<&dyn Fn(F) -> bool>,
+    outside: Option<impl Fn(F) -> bool>,
 ) -> Result<MaskedArray<F>> {
+    let shape = a.data().shape();
+    if a.mask().is_none_or(|m| m.shape() == shape) {
+        // one pass over the data (and the mask) instead of a result array plus temporaries
+        let ad = a.data().c_data();
+        let am = a.mask().map(NdArray::c_data);
+        let mut data = Vec::with_capacity(ad.len());
+        let mut flags: Vec<bool> = Vec::new();
+        let tracked = outside.is_some() || am.is_some();
+        if tracked {
+            flags.reserve(ad.len());
+        }
+        for (i, &x) in ad.iter().enumerate() {
+            let r = f(x);
+            let inherited = am.as_ref().is_some_and(|m| m[i]);
+            let masked = match &outside {
+                Some(out) => inherited | out(x) | !r.is_finite(),
+                None => inherited,
+            };
+            data.push(if masked { x } else { r });
+            if tracked {
+                flags.push(masked);
+            }
+        }
+        let data = NdArray::from_vec(data, shape)?;
+        let mask = if tracked {
+            Some(NdArray::from_vec(flags, shape)?)
+        } else {
+            None
+        };
+        return Ok(a.rebuilt(data, mask));
+    }
     let result = a.data().map(|&v| f(v));
     let Some(outside) = outside else {
         let data = match a.mask() {
@@ -498,51 +550,51 @@ macro_rules! unary_op {
 
 unary_op! {
     /// `numpy.ma.sqrt(a)`: masked where negative.
-    sqrt => |x: F| x.sqrt(), Some(&|x: F| x < F::zero());
+    sqrt => |x: F| x.sqrt(), Some(|x: F| x < F::zero());
     /// `numpy.ma.log(a)`: masked where not positive.
-    log => |x: F| x.ln(), Some(&|x: F| x <= F::zero());
+    log => |x: F| x.ln(), Some(|x: F| x <= F::zero());
     /// `numpy.ma.log2(a)`.
-    log2 => |x: F| x.log2(), Some(&|x: F| x <= F::zero());
+    log2 => |x: F| x.log2(), Some(|x: F| x <= F::zero());
     /// `numpy.ma.log10(a)`.
-    log10 => |x: F| x.log10(), Some(&|x: F| x <= F::zero());
+    log10 => |x: F| x.log10(), Some(|x: F| x <= F::zero());
     /// `numpy.ma.exp(a)`.
-    exp => |x: F| x.exp(), None;
+    exp => |x: F| x.exp(), None::<fn(F) -> bool>;
     /// `numpy.ma.sin(a)`.
-    sin => |x: F| x.sin(), None;
+    sin => |x: F| x.sin(), None::<fn(F) -> bool>;
     /// `numpy.ma.cos(a)`.
-    cos => |x: F| x.cos(), None;
+    cos => |x: F| x.cos(), None::<fn(F) -> bool>;
     /// `numpy.ma.tan(a)`: masked where `|cos x|` is tiny.
-    tan => |x: F| x.tan(), Some(&|x: F| x.cos().abs() < F::from(1e-35).unwrap_or_else(F::epsilon));
+    tan => |x: F| x.tan(), Some(|x: F| x.cos().abs() < F::from(1e-35).unwrap_or_else(F::epsilon));
     /// `numpy.ma.arcsin(a)`: masked outside `[-1, 1]`.
-    arcsin => |x: F| x.asin(), Some(&|x: F| x > F::one() || x < -F::one());
+    arcsin => |x: F| x.asin(), Some(|x: F| x > F::one() || x < -F::one());
     /// `numpy.ma.arccos(a)`: masked outside `[-1, 1]`.
-    arccos => |x: F| x.acos(), Some(&|x: F| x > F::one() || x < -F::one());
+    arccos => |x: F| x.acos(), Some(|x: F| x > F::one() || x < -F::one());
     /// `numpy.ma.arctan(a)`.
-    arctan => |x: F| x.atan(), None;
+    arctan => |x: F| x.atan(), None::<fn(F) -> bool>;
     /// `numpy.ma.sinh(a)`.
-    sinh => |x: F| x.sinh(), None;
+    sinh => |x: F| x.sinh(), None::<fn(F) -> bool>;
     /// `numpy.ma.cosh(a)`.
-    cosh => |x: F| x.cosh(), None;
+    cosh => |x: F| x.cosh(), None::<fn(F) -> bool>;
     /// `numpy.ma.tanh(a)`.
-    tanh => |x: F| x.tanh(), None;
+    tanh => |x: F| x.tanh(), None::<fn(F) -> bool>;
     /// `numpy.ma.arcsinh(a)`.
-    arcsinh => |x: F| x.asinh(), None;
+    arcsinh => |x: F| x.asinh(), None::<fn(F) -> bool>;
     /// `numpy.ma.arccosh(a)`: masked below 1.
-    arccosh => |x: F| x.acosh(), Some(&|x: F| x < F::one());
+    arccosh => |x: F| x.acosh(), Some(|x: F| x < F::one());
     /// `numpy.ma.arctanh(a)`: masked where `|x| >= 1`.
-    arctanh => |x: F| x.atanh(), Some(&|x: F| x > F::one() - F::from(1e-15).unwrap_or_else(F::epsilon) || x < -F::one() + F::from(1e-15).unwrap_or_else(F::epsilon));
+    arctanh => |x: F| x.atanh(), Some(|x: F| x > F::one() - F::from(1e-15).unwrap_or_else(F::epsilon) || x < -F::one() + F::from(1e-15).unwrap_or_else(F::epsilon));
     /// `numpy.ma.absolute(a)`.
-    absolute => |x: F| x.abs(), None;
+    absolute => |x: F| x.abs(), None::<fn(F) -> bool>;
     /// `numpy.ma.negative(a)`.
-    negative => |x: F| -x, None;
+    negative => |x: F| -x, None::<fn(F) -> bool>;
     /// `numpy.ma.floor(a)`.
-    floor => |x: F| x.floor(), None;
+    floor => |x: F| x.floor(), None::<fn(F) -> bool>;
     /// `numpy.ma.ceil(a)`.
-    ceil => |x: F| x.ceil(), None;
+    ceil => |x: F| x.ceil(), None::<fn(F) -> bool>;
     /// `numpy.ma.fabs(a)`.
-    fabs => |x: F| x.abs(), None;
+    fabs => |x: F| x.abs(), None::<fn(F) -> bool>;
     /// `numpy.ma.conjugate(a)`.
-    conjugate => |x: F| x, None;
+    conjugate => |x: F| x, None::<fn(F) -> bool>;
 }
 
 #[cfg(test)]

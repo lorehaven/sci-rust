@@ -220,6 +220,9 @@ fn matches_scipy() {
 
 /// The cases of this file (the other `la.` files check their own).
 fn is_decomp(name: &str) -> bool {
+    if name.contains("banded") || name.contains("tridiagonal") {
+        return false;
+    }
     [
         "svd",
         "svdvals",

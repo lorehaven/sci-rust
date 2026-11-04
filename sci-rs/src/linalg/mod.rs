@@ -1,20 +1,35 @@
 //! `scipy.linalg`.
 
+/// `scipy.linalg.LinAlgError` (`numpy.linalg.LinAlgError`): an error with kind [`crate::ErrorKind::LinAlg`].
+pub type LinAlgError = crate::NumError;
+
+mod balance;
+mod banded;
 mod basic;
 mod decomp;
 mod decomp2;
+mod frechet;
 mod glue;
+mod logm;
 mod matfuncs;
 mod matfuncs2;
+mod qz;
+mod riccati;
 mod solvers;
 mod special_matrices;
 mod toeplitz;
 
+pub use balance::*;
+pub use banded::*;
 pub use basic::*;
 pub use decomp::*;
 pub use decomp2::*;
+pub use frechet::*;
+pub use logm::*;
 pub use matfuncs::*;
 pub use matfuncs2::*;
+pub use qz::*;
+pub use riccati::*;
 pub use solvers::*;
 pub use special_matrices::*;
 pub use toeplitz::*;

@@ -26,7 +26,7 @@ fn czero() -> C {
 }
 
 /// The complex Schur form of a real matrix: `T` and `Z` as row-major vectors, and the order.
-fn complex_schur(a: &NdArray<f64>) -> Result<(Vec<C>, Vec<C>, usize)> {
+pub(super) fn complex_schur(a: &NdArray<f64>) -> Result<(Vec<C>, Vec<C>, usize)> {
     let n = square(a)?;
     finite(a)?;
     let (t, z) = schur(a)?;
@@ -35,7 +35,7 @@ fn complex_schur(a: &NdArray<f64>) -> Result<(Vec<C>, Vec<C>, usize)> {
 }
 
 /// `Z M Z^H` for row-major complex matrices.
-fn conjugate_by(z: &[C], m: &[C], n: usize) -> Vec<C> {
+pub(super) fn conjugate_by(z: &[C], m: &[C], n: usize) -> Vec<C> {
     let mut zm = vec![czero(); n * n];
     for i in 0..n {
         for k in 0..n {
@@ -59,7 +59,7 @@ fn conjugate_by(z: &[C], m: &[C], n: usize) -> Vec<C> {
 }
 
 /// A complex result as real if the argument was real and the imaginary part is zero within SciPy's `_maybe_real` tolerance.
-fn maybe_real(data: Vec<C>, n: usize) -> Result<MatrixValue> {
+pub(super) fn maybe_real(data: Vec<C>, n: usize) -> Result<MatrixValue> {
     let tol = f64::EPSILON * 1e6;
     if data.iter().all(|z| z.im.abs() <= tol) {
         Ok(MatrixValue::Real(NdArray::from_vec(

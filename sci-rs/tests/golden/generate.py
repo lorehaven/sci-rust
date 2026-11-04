@@ -277,6 +277,129 @@ case("la.subspace_angles_rows", SUB + "r=sl.subspace_angles(A2,np.ones((3,1)))")
 case("la.subspace_angles_1d", SUB + "r=sl.subspace_angles(np.ones(3),np.ones((3,1)))")
 
 
+BAND = (
+    "T3=np.array([[0.0,1.0,1.0,1.0],[4.0,4.0,4.0,4.0],[1.0,1.0,1.0,0.0]]); "
+    "B21=np.array([[0.0,1.0,2.0,1.0,3.0],[5.0,6.0,7.0,8.0,9.0],[1.0,2.0,1.0,2.0,0.0],[1.0,1.0,1.0,0.0,0.0]]); "
+    "B12=np.array([[0.0,0.0,1.0,2.0,1.0],[0.0,2.0,1.0,1.0,3.0],[7.0,8.0,9.0,6.0,5.0],[1.0,2.0,3.0,1.0,0.0]]); "
+    "B00=np.array([[2.0,3.0,4.0]]); bt=np.array([1.0,2.0,3.0,4.0]); b5=np.array([1.0,2.0,3.0,4.0,5.0]); b3=np.array([1.0,2.0,3.0]); "
+    "bt2=np.array([[1.0,0.0],[2.0,1.0],[3.0,4.0],[4.0,2.0]]); "
+    "SU=np.array([[0.0,0.5,0.2,0.1],[4.0,5.0,6.0,7.0]]); SL=np.array([[4.0,5.0,6.0,7.0],[0.5,0.2,0.1,0.0]]); "
+    "PU=np.array([[0.0,0.0,0.4,0.3,0.2],[0.0,0.5,0.3,0.2,0.1],[5.0,6.0,7.0,8.0,9.0]]); PL=np.array([[5.0,6.0,7.0,8.0,9.0],[0.5,0.3,0.2,0.1,0.0],[0.4,0.3,0.2,0.0,0.0]]); "
+    "PN=np.array([[0.0,3.0,3.0],[1.0,1.0,1.0]]); EU=np.array([[0.0,1.0,0.5,0.2],[2.0,3.0,4.0,5.0]]); EL=np.array([[2.0,3.0,4.0,5.0],[1.0,0.5,0.2,0.0]]); "
+    "E3U=np.array([[0.0,0.0,0.3,0.2,0.1],[0.0,1.0,0.5,0.2,0.4],[2.0,3.0,4.0,5.0,6.0]]); "
+    "dd=np.array([2.0,3.0,4.0,5.0]); ee=np.array([1.0,0.5,0.2]); "
+)
+for _nm, _lu, _ab, _b in [("tri", "(1,1)", "T3", "bt"), ("tri_mat", "(1,1)", "T3", "bt2"), ("b21", "(2,1)", "B21", "b5"), ("b12", "(1,2)", "B12", "b5"), ("diag", "(0,0)", "B00", "b3")]:
+    case(f"la.solve_banded_{_nm}", BAND + f"r=sl.solve_banded({_lu},{_ab},{_b})")
+case("la.solve_banded_1x1", BAND + "r=sl.solve_banded((1,1),np.array([[0.0],[2.0],[0.0]]),np.array([4.0]))")
+case("la.solve_banded_singular", BAND + "r=sl.solve_banded((1,1),np.zeros((3,2)),np.array([1.0,2.0]))")
+case("la.solve_banded_shape", BAND + "r=sl.solve_banded((1,1),T3,b3)")
+case("la.solve_banded_bad_lu", BAND + "r=sl.solve_banded((1,2),T3,bt)")
+for _nm, _ab, _lo, _b in [("tri_u", "SU", "False", "bt"), ("tri_l", "SL", "True", "bt"), ("pent_u", "PU", "False", "b5"), ("pent_l", "PL", "True", "b5"), ("pent_mat", "PU", "False", "np.ones((5,2))*np.arange(1,6)[:,None]")]:
+    case(f"la.solveh_banded_{_nm}", BAND + f"r=sl.solveh_banded({_ab},{_b},lower={_lo})")
+case("la.solveh_banded_notpd", BAND + "r=sl.solveh_banded(PN,np.array([1.0,2.0,3.0]))")
+case("la.solveh_banded_shape", BAND + "r=sl.solveh_banded(PU,bt)")
+for _lo, _ab in [("False", "PU"), ("True", "PL")]:
+    case(f"la.cholesky_banded_{_lo}", BAND + f"r=sl.cholesky_banded({_ab},lower={_lo})")
+    case(f"la.cho_solve_banded_{_lo}", BAND + f"r=sl.cho_solve_banded((sl.cholesky_banded({_ab},lower={_lo}),{_lo}),b5)")
+case("la.cholesky_banded_notpd", BAND + "r=sl.cholesky_banded(PN)")
+for _lo, _ab in [("False", "EU"), ("True", "EL"), ("False", "E3U")]:
+    case(f"la.eig_banded_{_lo}_{_ab}", BAND + f"r=sl.eig_banded({_ab},lower={_lo})")
+    case(f"la.eigvals_banded_{_lo}_{_ab}", BAND + f"r=sl.eigvals_banded({_ab},lower={_lo})")
+case("la.eigh_tridiagonal", BAND + "r=sl.eigh_tridiagonal(dd,ee)")
+case("la.eigvalsh_tridiagonal", BAND + "r=sl.eigvalsh_tridiagonal(dd,ee)")
+case("la.eigh_tridiagonal_index", BAND + "r=sl.eigh_tridiagonal(dd,ee,select='i',select_range=(1,2))")
+case("la.eigh_tridiagonal_value", BAND + "r=sl.eigh_tridiagonal(dd,ee,select='v',select_range=(1.5,4.5))")
+case("la.eigvalsh_tridiagonal_index", BAND + "r=sl.eigvalsh_tridiagonal(dd,ee,select='i',select_range=(0,1))")
+case("la.eigvalsh_tridiagonal_value", BAND + "r=sl.eigvalsh_tridiagonal(dd,ee,select='v',select_range=(1.5,4.5))")
+case("la.eigh_tridiagonal_n1", "r=sl.eigh_tridiagonal(np.array([3.0]),np.array([]))")
+case("la.eigh_tridiagonal_length", BAND + "r=sl.eigh_tridiagonal(dd,np.array([1.0,2.0]))")
+
+
+BAL = (
+    "BA=np.array([[1.0,2.0,0.0],[9.0,84.0,0.0],[0.0,0.0,1.0]]); BB=np.array([[1.0,500.0,0.0],[0.002,1.0,100.0],[0.0,0.01,1.0]]); "
+    "BP=np.array([[1.0,0.0,0.0,0.0],[2.0,3.0,0.0,0.0],[4.0,5.0,6.0,7.0],[8.0,9.0,0.0,1.0]]); BC=np.array([[1.0,1e4],[1e-4,1.0]]); "
+    "I1=np.array([[2.0,1.0,0.0,1.0],[1.0,0.0,3.0,2.0],[0.0,3.0,1.0,1.0],[1.0,2.0,1.0,0.0]]); I2=np.array([[0.0,1.0,2.0],[1.0,0.0,3.0],[2.0,3.0,0.0]]); "
+    "I3=np.array([[1.0,2.0,3.0,4.0],[2.0,-5.0,6.0,7.0],[3.0,6.0,9.0,-1.0],[4.0,7.0,-1.0,2.0]]); ID=np.diag([1.0,-2.0,3.0]); "
+)
+for _m in ["BA", "BB", "BP", "BC", "I1"]:
+    for _p, _s in [("True", "True"), ("True", "False"), ("False", "True"), ("False", "False")]:
+        case(f"la.matrix_balance_{_m}_{_p}_{_s}", BAL + f"r=sl.matrix_balance({_m},permute={_p},scale={_s})")
+        case(f"la.matrix_balance_sep_{_m}_{_p}_{_s}", BAL + f"r=sl.matrix_balance({_m},permute={_p},scale={_s},separate=True)")
+case("la.matrix_balance_notsquare", BAL + "r=sl.matrix_balance(np.ones((2,3)))")
+for _m in ["I1", "I2", "I3", "ID", "S", "SP", "N1", "M3"]:
+    for _lo in ["True", "False"]:
+        case(f"la.ldl_{_m}_{_lo}", BAL + MATS + f"r=sl.ldl({_m} + {_m}.T if '{_m}' in ('M3',) else {_m},lower={_lo})")
+case("la.ldl_notsquare", BAL + "r=sl.ldl(np.ones((2,3)))")
+TOEP = "tc=np.array([1.0,2.0,3.0,4.0]); tr=np.array([1.0,5.0,6.0]); tx=np.array([1.0,2.0,3.0]); txm=np.array([[1.0,0.0],[2.0,1.0],[3.0,4.0]]); "
+case("la.matmul_toeplitz_c", TOEP + "r=sl.matmul_toeplitz(tc,np.array([1.0,2.0,3.0,4.0]))")
+case("la.matmul_toeplitz_cr", TOEP + "r=sl.matmul_toeplitz((tc,tr),tx)")
+case("la.matmul_toeplitz_mat", TOEP + "r=sl.matmul_toeplitz((tc,tr),txm)")
+case("la.matmul_toeplitz_shape", TOEP + "r=sl.matmul_toeplitz((tc,tr),np.array([1.0,2.0]))")
+
+
+for _m in ["A", "S", "M3", "ROT", "DEF", "B4", "NEGD", "N1", "SM", "HALF", "BIGM", "DG", "SP", "NEG1"]:
+    case(f"la.logm_{_m}", MATS4 + _ANY + f"r=any(sl.logm({_m}))")
+case("la.logm_upper", MATS4 + _ANY + "r=any(sl.logm(np.array([[2.0,1.0,0.5],[0.0,3.0,1.0],[0.0,0.0,4.0]])))")
+case("la.logm_singular", MATS4 + _ANY + "r=any(sl.logm(K))")
+case("la.logm_notsquare", MATS4 + "r=sl.logm(T)")
+for _p in ["0.5", "-0.5", "1.5", "0.25", "2", "-1", "0.3333333333333333", "-2.5"]:
+    for _m in ["A", "S", "M3", "ROT", "DEF", "SM", "NEGD", "B4"]:
+        case(f"la.fractional_matrix_power_{_p}_{_m}", MATS4 + _ANY + f"r=any(sl.fractional_matrix_power({_m},{_p}))")
+case("la.fractional_matrix_power_singular", MATS4 + _ANY + "r=any(sl.fractional_matrix_power(K,0.5))")
+case("la.fractional_matrix_power_singular_neg", MATS4 + _ANY + "r=any(sl.fractional_matrix_power(K,-0.5))")
+
+
+for _a, _e in [("A", "S"), ("M3", "SP"), ("ROT", "A"), ("BIGM", "A"), ("DG", "SM"), ("N1", "N1")]:
+    case(f"la.expm_frechet_{_a}_{_e}", MATS4 + f"r=sl.expm_frechet({_a},{_e})")
+case("la.expm_frechet_shape", MATS4 + "r=sl.expm_frechet(A,M3)")
+for _m in ["A", "S", "M3", "ROT", "HALF", "SM", "N1", "DG"]:
+    case(f"la.expm_frechet_kronform_{_m}", MATS4 + f"r=sl.expm_frechet_kronform({_m}) if hasattr(sl,'expm_frechet_kronform') else __import__('scipy.linalg._expm_frechet',fromlist=['x']).expm_frechet_kronform({_m})")
+    case(f"la.expm_cond_{_m}", MATS4 + f"r=sl.expm_cond({_m})")
+
+
+Q4 = "Q4=np.array([[4.0,1.0,0.0,0.0],[1.0,3.0,1.0,0.0],[0.0,1.0,2.0,1.0],[0.0,0.0,1.0,5.0]]); "
+QZP = [("A", "S"), ("M3", "SP"), ("ROT", "A"), ("B4", "Q4"), ("DG", "SM"), ("N1", "N1"), ("LY", "M3")]
+for _a, _b in QZP:
+    case(f"la.qz_{_a}_{_b}", MATS4 + Q4 + f"r=sl.qz({_a},{_b})")
+    for _s in ["lhp", "rhp", "iuc", "ouc"]:
+        case(f"la.ordqz_{_s}_{_a}_{_b}", MATS4 + Q4 + f"AA,BB,al,be,Q,Z=sl.ordqz({_a},{_b},sort={_s!r}); r=(AA,BB,c2(al),be,Q,Z)")
+case("la.qz_shape", MATS4 + "r=sl.qz(A,M3)")
+case("la.ordqz_bad_sort", MATS4 + "r=sl.ordqz(A,S,sort='x')")
+
+
+ARE = (
+    "ca=np.array([[4.0,3.0],[-4.5,-3.5]]); cb=np.array([[1.0],[-1.0]]); cq=np.array([[9.0,6.0],[6.0,4.0]]); cr=np.array([[1.0]]); "
+    "da=np.array([[0.0,1.0],[0.0,-1.0]]); db=np.array([[1.0,0.0],[2.0,1.0]]); dq=np.array([[-4.0,-4.0],[-4.0,7.0]])*(1.0/11.0); dr=np.array([[9.0,3.0],[3.0,1.0]]); "
+    "ga=np.array([[0.0,1.0,0.0],[0.0,0.0,1.0],[-1.0,-2.0,-3.0]]); gb=np.array([[0.0],[0.0],[1.0]]); gq=np.diag([10.0,1.0,0.1]); gr=np.array([[2.0]]); "
+    "ge=np.array([[2.0,0.0],[0.0,1.0]]); cs=np.array([[0.1],[0.2]]); ds=np.array([[0.1,0.0],[0.0,0.2]]); "
+)
+for _kw in ["", ",balanced=False", ",e=ge", ",s=cs", ",e=ge,s=cs"]:
+    _nm = _kw.replace(",", "_").replace("=", "")
+    case(f"la.solve_continuous_are_small{_nm}", MATS4 + ARE + f"r=sl.solve_continuous_are(ca,cb,cq,cr{_kw})")
+case("la.solve_continuous_are_3", MATS4 + ARE + "r=sl.solve_continuous_are(ga,gb,gq,gr)")
+case("la.solve_continuous_are_3_unbalanced", MATS4 + ARE + "r=sl.solve_continuous_are(ga,gb,gq,gr,balanced=False)")
+case("la.solve_continuous_are_singular_r", MATS4 + ARE + "r=sl.solve_continuous_are(ca,cb,cq,np.array([[0.0]]))")
+case("la.solve_continuous_are_nonsym_q", MATS4 + ARE + "r=sl.solve_continuous_are(ca,cb,np.array([[1.0,2.0],[0.0,1.0]]),cr)")
+case("la.solve_continuous_are_shape", MATS4 + ARE + "r=sl.solve_continuous_are(ca,gb,cq,cr)")
+for _kw in ["", ",balanced=False", ",e=ge", ",s=ds", ",e=ge,s=ds"]:
+    _nm = _kw.replace(",", "_").replace("=", "")
+    case(f"la.solve_discrete_are_small{_nm}", MATS4 + ARE + f"r=sl.solve_discrete_are(da,db,dq,dr{_kw})")
+case("la.solve_discrete_are_3", MATS4 + ARE + "r=sl.solve_discrete_are(ga*0.5,gb,gq,gr)")
+case("la.solve_discrete_are_shape", MATS4 + ARE + "r=sl.solve_discrete_are(da,gb,dq,dr)")
+
+
+for _m in ["S", "SP", "K", "A", "N1", "ID", "R3"]:
+    for _lo in ["True", "False"]:
+        case(f"la.pinvh_{_m}_{_lo}", MATS4 + BAL + f"S2=({_m}+{_m}.T)/2 if '{_m}' in ('A','R3') else {_m}; r=sl.pinvh(S2,lower={_lo},return_rank=True)")
+    case(f"la.ishermitian_{_m}", MATS4 + BAL + f"r=sl.ishermitian({_m})")
+case("la.pinvh_tol", MATS4 + "r=sl.pinvh(K,atol=1e-3,rtol=0.5,return_rank=True)")
+case("la.pinvh_negtol", MATS4 + "r=sl.pinvh(S,atol=-1.0)")
+for _m in ["A", "M3", "ROT", "B4", "DG"]:
+    case(f"la.cdf2rdf_{_m}", MATS4 + f"w,v=np.linalg.eig({_m}); r=sl.cdf2rdf(w,v)")
+case("la.cdf2rdf_odd", "r=sl.cdf2rdf(np.array([1j,2.0,3.0]),np.eye(3,dtype=complex))")
+
+
 def c2(x):
     x = np.asarray(x)
     return (x.real.tolist(), x.imag.tolist())

@@ -119,6 +119,9 @@ fn matches_scipy() {
 }
 
 fn is_mine(name: &str) -> bool {
+    if name.starts_with("la.expm_frechet") || name.starts_with("la.expm_cond") {
+        return false;
+    }
     [
         "expm",
         "cosm",

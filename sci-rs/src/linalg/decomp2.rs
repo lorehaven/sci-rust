@@ -283,3 +283,118 @@ pub fn orthogonal_procrustes(a: &NdArray<f64>, b: &NdArray<f64>) -> Result<(NdAr
     }
     Ok((NdArray::from_vec(rot, &[n, n])?, s.iter().sum()))
 }
+
+/// `scipy.linalg.ishermitian(a, atol, rtol)`: whether a real square matrix is symmetric (the Hermitian test of a real matrix).
+///
+/// # Errors
+/// `ValueError` if `a` is not a square matrix.
+pub fn ishermitian(a: &NdArray<f64>, atol: Option<f64>, rtol: Option<f64>) -> Result<bool> {
+    issymmetric(a, atol, rtol)
+}
+
+/// `scipy.linalg.pinvh(a, atol, rtol, lower)`: the pseudo-inverse of a symmetric matrix from its eigendecomposition, and the rank.
+///
+/// # Errors
+/// `ValueError` for negative tolerances, a matrix that is not square, or infinities; `LinAlgError` if the eigenproblem fails.
+pub fn pinvh(
+    a: &NdArray<f64>,
+    atol: Option<f64>,
+    rtol: Option<f64>,
+    lower: bool,
+) -> Result<(NdArray<f64>, usize)> {
+    finite(a)?;
+    let (m, n) = dims(a)?;
+    let (atol, rtol) = (
+        atol.unwrap_or(0.0),
+        rtol.unwrap_or(m.max(n) as f64 * f64::EPSILON),
+    );
+    if atol < 0.0 || rtol < 0.0 {
+        return Err(value_error("atol and rtol values must be positive."));
+    }
+    let (w, u) = super::decomp::eigh(a, lower)?;
+    let (s, ud) = (w.to_vec(), u.to_vec());
+    let max_s = s.iter().map(|v| v.abs()).fold(0.0, f64::max);
+    let val = atol + max_s * rtol;
+    let psigma: Vec<f64> = s
+        .iter()
+        .map(|&v| if v.abs() > val { 1.0 / v } else { 0.0 })
+        .collect();
+    let rank = s.iter().filter(|v| v.abs() > val).count();
+    let mut b = vec![0.0; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            b[i * n + j] = (0..n)
+                .map(|q| ud[i * n + q] * psigma[q] * ud[j * n + q])
+                .sum();
+        }
+    }
+    Ok((NdArray::from_vec(b, &[n, n])?, rank))
+}
+
+/// `scipy.linalg.cdf2rdf(w, v)`: the complex eigendecomposition of a real matrix (`w` in conjugate pairs, adjacent) as the real
+/// block-diagonal form `wr` and the real vectors `vr`.
+///
+/// # Errors
+/// `ValueError` unless `w` is a vector, `v` a square matrix of the same order, and the complex eigenvalues come in pairs.
+pub fn cdf2rdf(
+    w: &NdArray<num_core::Complex<f64>>,
+    v: &NdArray<num_core::Complex<f64>>,
+) -> Result<(NdArray<f64>, NdArray<f64>)> {
+    use num_core::Complex;
+    if w.ndim() != 1 {
+        return Err(value_error("expected w to be at least 1D"));
+    }
+    if v.ndim() != 2 {
+        return Err(value_error(
+            "expected eigenvectors array to have exactly one dimension more than eigenvalues array",
+        ));
+    }
+    let n = w.shape()[0];
+    if v.shape()[0] != v.shape()[1] {
+        return Err(value_error(
+            "expected v to be a square matrix or stacked square matrices: v.shape[-2] = v.shape[-1]",
+        ));
+    }
+    if v.shape()[1] != n {
+        return Err(value_error(
+            "expected the same number of eigenvalues as eigenvectors",
+        ));
+    }
+    let wv = w.to_vec();
+    let complex_idx: Vec<usize> = (0..n).filter(|&i| wv[i].im != 0.0).collect();
+    if !complex_idx.len().is_multiple_of(2) {
+        return Err(value_error(
+            "expected complex-conjugate pairs of eigenvalues",
+        ));
+    }
+    let mut wr = vec![0.0; n * n];
+    let mut u = vec![Complex::new(0.0, 0.0); n * n];
+    for i in 0..n {
+        wr[i * n + i] = wv[i].re;
+        u[i * n + i] = Complex::new(1.0, 0.0);
+    }
+    for pair in complex_idx.chunks(2) {
+        let (j, k) = (pair[0], pair[1]);
+        wr[j * n + k] = wv[j].im;
+        wr[k * n + j] = wv[k].im;
+        u[j * n + j] = Complex::new(0.0, 0.5);
+        u[j * n + k] = Complex::new(0.5, 0.0);
+        u[k * n + j] = Complex::new(0.0, -0.5);
+        u[k * n + k] = Complex::new(0.5, 0.0);
+    }
+    let vd = v.to_vec();
+    let mut vr = vec![0.0; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            let mut acc = Complex::new(0.0, 0.0);
+            for q in 0..n {
+                acc += vd[i * n + q] * u[q * n + j];
+            }
+            vr[i * n + j] = acc.re;
+        }
+    }
+    Ok((
+        NdArray::from_vec(wr, &[n, n])?,
+        NdArray::from_vec(vr, &[n, n])?,
+    ))
+}

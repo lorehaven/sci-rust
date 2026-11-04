@@ -273,7 +273,13 @@ fn is_basic(name: &str) -> bool {
         "la.solve_sylvester",
         "la.solve_continuous",
         "la.solve_discrete",
+        "la.solve_continuous_are",
+        "la.solve_discrete_are",
         "la.solve_toeplitz",
+        "la.solve_banded",
+        "la.solveh_banded",
+        "la.cho_solve_banded",
+        "la.cholesky_banded",
         "la.solve_circulant",
     ]
     .iter()

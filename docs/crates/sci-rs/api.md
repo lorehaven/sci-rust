@@ -12,4 +12,4 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | Module | Items |
 |---|---:|
 | [constants](api-constants.md) | 167 |
-| [linalg](api-linalg.md) | 84 |
+| [linalg](api-linalg.md) | 114 |

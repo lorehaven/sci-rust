@@ -1,0 +1,435 @@
+//! `scipy.linalg`'s banded and tridiagonal solvers and eigenvalue routines.
+//!
+//! A banded matrix is stored as SciPy stores it: `ab[u + i - j, j] = a[i, j]` for the matrix with `u` upper and `l` lower
+//! diagonals (`ab` has `l + u + 1` rows), and for the symmetric or Hermitian forms only the upper (`ab[u + i - j, j]`) or lower
+//! (`ab[i - j, j]`) triangle.
+
+use fortran_array::prelude::*;
+use lapack_rs::options::{EigJob, EigOrder, EigRange, Uplo};
+use num_rs::ndarray::NdArray;
+
+use super::glue::{
+    as_matrix, back, dim, dims, finite, from_fortran, from_lapack, ints, lin_alg, to_fortran,
+    value_error, work, zeros2,
+};
+use crate::Result;
+
+fn rhs_for(ab: &NdArray<f64>, b: &NdArray<f64>) -> Result<(NdArray<f64>, bool, usize, usize)> {
+    finite(ab)?;
+    finite(b)?;
+    let (rows, m) = dims(ab)?;
+    let (bm, vector) = as_matrix(b)?;
+    if m != bm.shape()[0] {
+        return Err(value_error("shapes of ab and b are not compatible."));
+    }
+    Ok((bm, vector, rows, m))
+}
+
+/// `scipy.linalg.solve_banded((l, u), ab, b)`: `x` with `a x = b` for the banded `a`.
+///
+/// # Errors
+/// `LinAlgError` for a singular matrix; `ValueError` for shapes that do not fit, or `l + u + 1` not equal to the rows of `ab`.
+pub fn solve_banded(
+    l_and_u: (usize, usize),
+    ab: &NdArray<f64>,
+    b: &NdArray<f64>,
+) -> Result<NdArray<f64>> {
+    let (nl, nu) = l_and_u;
+    let (bm, vector, rows, m) = rhs_for(ab, b)?;
+    if nl + nu + 1 != rows {
+        return Err(value_error(format!(
+            "invalid values for the number of lower and upper diagonals: l+u+1 ({}) does not equal ab.shape[0] ({rows})",
+            nl + nu + 1
+        )));
+    }
+    let nrhs = bm.shape()[1];
+    if m == 0 || nrhs == 0 {
+        return back(bm, vector);
+    }
+    if m == 1 {
+        let d = ab.to_vec()[nu];
+        return back(bm.map(|&v| v / d), vector);
+    }
+    // the factorisation needs `l` more rows above the band
+    let ldab = 2 * nl + nu + 1;
+    let abd = ab.to_vec();
+    let mut big = vec![0.0; ldab * m];
+    for r in 0..rows {
+        big[(nl + r) * m..(nl + r + 1) * m].copy_from_slice(&abd[r * m..(r + 1) * m]);
+    }
+    let mut fab = to_fortran(&NdArray::from_vec(big, &[ldab, m])?)?;
+    let mut fb = to_fortran(&bm)?;
+    let mut piv = ints(m);
+    let info = lapack_rs::gbsv::dgbsv(
+        dim(m),
+        dim(nl),
+        dim(nu),
+        dim(nrhs),
+        &mut fab,
+        dim(ldab),
+        &mut piv,
+        &mut fb,
+        dim(m),
+    )
+    .map_err(|e| from_lapack(&e))?;
+    if info > 0 {
+        return Err(lin_alg("singular matrix"));
+    }
+    back(from_fortran(&fb, m, m, nrhs)?, vector)
+}
+
+/// `scipy.linalg.solveh_banded(ab, b, lower)`: `x` with `a x = b` for the symmetric positive definite banded `a`.
+///
+/// # Errors
+/// `LinAlgError` if `a` is not positive definite; `ValueError` for shapes that do not fit.
+pub fn solveh_banded(ab: &NdArray<f64>, b: &NdArray<f64>, lower: bool) -> Result<NdArray<f64>> {
+    let (bm, vector, rows, m) = rhs_for(ab, b)?;
+    let nrhs = bm.shape()[1];
+    if m == 0 || nrhs == 0 {
+        return back(bm, vector);
+    }
+    let abd = ab.to_vec();
+    let mut fb = to_fortran(&bm)?;
+    let not_pd = |info: i32| lin_alg(format!("{info}th leading minor not positive definite"));
+    if rows == 2 {
+        // a tridiagonal matrix: the diagonal and one off-diagonal
+        let (d, e): (Vec<f64>, Vec<f64>) = if lower {
+            (abd[..m].to_vec(), abd[m..m + m - 1].to_vec())
+        } else {
+            (abd[m..2 * m].to_vec(), abd[1..m].to_vec())
+        };
+        let mut fd = work(m);
+        fd.get_data_mut()[..m].copy_from_slice(&d);
+        let mut fe = work(m.saturating_sub(1));
+        fe.get_data_mut()[..m - 1].copy_from_slice(&e);
+        let info = lapack_rs::ptsv::dptsv(dim(m), dim(nrhs), &mut fd, &mut fe, &mut fb, dim(m))
+            .map_err(|e| from_lapack(&e))?;
+        if info > 0 {
+            return Err(not_pd(info));
+        }
+    } else {
+        let mut fab = to_fortran(ab)?;
+        let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+        let info = lapack_rs::pbsv::dpbsv(
+            uplo,
+            dim(m),
+            dim(rows - 1),
+            dim(nrhs),
+            &mut fab,
+            dim(rows),
+            &mut fb,
+            dim(m),
+        )
+        .map_err(|e| from_lapack(&e))?;
+        if info > 0 {
+            return Err(not_pd(info));
+        }
+    }
+    back(from_fortran(&fb, m, m, nrhs)?, vector)
+}
+
+/// `scipy.linalg.cholesky_banded(ab, lower)`: the Cholesky factor of a symmetric positive definite banded matrix, in the same
+/// banded storage (the corner of `ab` the factorisation does not touch keeps its input values).
+///
+/// # Errors
+/// `LinAlgError` if the matrix is not positive definite; `ValueError` for infinities or NaNs.
+pub fn cholesky_banded(ab: &NdArray<f64>, lower: bool) -> Result<NdArray<f64>> {
+    finite(ab)?;
+    let (rows, m) = dims(ab)?;
+    if m == 0 {
+        return Ok(ab.copy());
+    }
+    let mut fab = to_fortran(ab)?;
+    let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+    let info = lapack_rs::pbtrf::dpbtrf(uplo, dim(m), dim(rows - 1), &mut fab, dim(rows))
+        .map_err(|e| from_lapack(&e))?;
+    if info > 0 {
+        return Err(lin_alg(format!(
+            "{info}-th leading minor not positive definite"
+        )));
+    }
+    from_fortran(&fab, rows, rows, m)
+}
+
+/// `scipy.linalg.cho_solve_banded((cb, lower), b)`: solves `a x = b` from the factor of [`cholesky_banded`].
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit, infinities or NaNs.
+pub fn cho_solve_banded(factor: &(NdArray<f64>, bool), b: &NdArray<f64>) -> Result<NdArray<f64>> {
+    let (cb, lower) = factor;
+    let (bm, vector, rows, m) = rhs_for(cb, b)?;
+    let nrhs = bm.shape()[1];
+    if m == 0 || nrhs == 0 {
+        return back(bm, vector);
+    }
+    let fc = to_fortran(cb)?;
+    let mut fb = to_fortran(&bm)?;
+    let uplo = if *lower { Uplo::Lower } else { Uplo::Upper };
+    lapack_rs::pbtrs::dpbtrs(
+        uplo,
+        dim(m),
+        dim(rows - 1),
+        dim(nrhs),
+        &fc,
+        dim(rows),
+        &mut fb,
+        dim(m),
+    )
+    .map_err(|e| from_lapack(&e))?;
+    back(from_fortran(&fb, m, m, nrhs)?, vector)
+}
+
+/// `scipy.linalg.eig_banded(a_band, lower)`: all eigenvalues (ascending) and, if asked, eigenvectors of a symmetric banded matrix,
+/// by `sbevd`.
+///
+/// # Errors
+/// `LinAlgError` if the algorithm does not converge; `ValueError` for a matrix that is not two-dimensional, or has infinities.
+pub fn eig_banded(
+    a_band: &NdArray<f64>,
+    lower: bool,
+    vectors: bool,
+) -> Result<(NdArray<f64>, Option<NdArray<f64>>)> {
+    finite(a_band)?;
+    let (rows, n) = dims(a_band)?;
+    if n == 0 {
+        return Ok((
+            NdArray::from_vec(Vec::new(), &[0])?,
+            vectors.then(|| a_band.copy()),
+        ));
+    }
+    let mut fab = to_fortran(a_band)?;
+    let job = if vectors {
+        EigJob::Vectors
+    } else {
+        EigJob::NoVectors
+    };
+    let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+    let (lw, liw) = lapack_rs::sbev::dsbevd_work_size(job, dim(n));
+    let mut w = work(n);
+    let mut z = zeros2(n, n);
+    let mut wk = work(usize::try_from(lw).unwrap_or(1));
+    let mut iwk = ints(usize::try_from(liw).unwrap_or(1));
+    let info = lapack_rs::sbev::dsbevd(
+        job,
+        uplo,
+        dim(n),
+        dim(rows - 1),
+        &mut fab,
+        dim(rows),
+        &mut w,
+        &mut z,
+        dim(n),
+        &mut wk,
+        &mut iwk,
+    )
+    .map_err(|e| from_lapack(&e))?;
+    if info > 0 {
+        return Err(lin_alg("sbevd did not converge"));
+    }
+    let values = NdArray::from_vec(w.get_data()[..n].to_vec(), &[n])?;
+    Ok((
+        values,
+        if vectors {
+            Some(from_fortran(&z, n, n, n)?)
+        } else {
+            None
+        },
+    ))
+}
+
+/// `scipy.linalg.eigvals_banded(a_band, lower)`: the eigenvalues of a symmetric banded matrix, ascending.
+///
+/// # Errors
+/// As [`eig_banded`].
+pub fn eigvals_banded(a_band: &NdArray<f64>, lower: bool) -> Result<NdArray<f64>> {
+    Ok(eig_banded(a_band, lower, false)?.0)
+}
+
+/// Which eigenvalues of a tridiagonal matrix to find.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Select {
+    /// `'a'`: all of them.
+    All,
+    /// `'v'`: those in the half-open interval `(vl, vu]`.
+    Value(f64, f64),
+    /// `'i'`: those with the indices `il` to `iu` (0-based, inclusive).
+    Index(usize, usize),
+}
+
+/// `scipy.linalg.eigh_tridiagonal(d, e, select)`: the eigenvalues (ascending) and, if asked, the eigenvectors of the symmetric
+/// tridiagonal matrix with diagonal `d` and off-diagonal `e`. All of them by `stevd`, a selection by `stebz` and `stein`.
+///
+/// # Errors
+/// `LinAlgError` if the algorithm does not converge; `ValueError` for lengths that do not fit, infinities or NaNs.
+pub fn eigh_tridiagonal(
+    d: &NdArray<f64>,
+    e: &NdArray<f64>,
+    vectors: bool,
+    select: Select,
+    tol: f64,
+) -> Result<(NdArray<f64>, Option<NdArray<f64>>)> {
+    finite(d)?;
+    finite(e)?;
+    if d.ndim() != 1 || e.ndim() != 1 {
+        return Err(value_error("expected a 1-D array"));
+    }
+    let n = d.size();
+    if n != e.size() + 1 {
+        return Err(value_error(format!(
+            "d ({n}) must have one more element than e ({})",
+            e.size()
+        )));
+    }
+    if n == 1 {
+        let x = d.to_vec()[0];
+        let keep = match select {
+            Select::Value(vl, vu) => vl < x && x <= vu,
+            _ => true,
+        };
+        let w = if keep { vec![x] } else { Vec::new() };
+        let cols = w.len();
+        return Ok((
+            NdArray::from_vec(w, &[cols])?,
+            vectors
+                .then(|| NdArray::from_vec(vec![1.0; cols], &[1, cols]))
+                .transpose()?,
+        ));
+    }
+    let (dv, ev) = (d.to_vec(), e.to_vec());
+    if select == Select::All {
+        let mut fd = work(n);
+        fd.get_data_mut()[..n].copy_from_slice(&dv);
+        let mut fe = work(n);
+        fe.get_data_mut()[..n - 1].copy_from_slice(&ev);
+        let job = if vectors {
+            EigJob::Vectors
+        } else {
+            EigJob::NoVectors
+        };
+        let (lw, liw) = lapack_rs::stev::dstevd_work_size(job, dim(n));
+        let mut z = zeros2(n, n);
+        let mut wk = work(usize::try_from(lw).unwrap_or(1));
+        let mut iwk = ints(usize::try_from(liw).unwrap_or(1));
+        let info = lapack_rs::stev::dstevd(
+            job,
+            dim(n),
+            &mut fd,
+            &mut fe,
+            &mut z,
+            dim(n),
+            &mut wk,
+            &mut iwk,
+        )
+        .map_err(|e| from_lapack(&e))?;
+        if info > 0 {
+            return Err(lin_alg("stevd (eigh_tridiagonal) did not converge"));
+        }
+        let w = NdArray::from_vec(fd.get_data()[..n].to_vec(), &[n])?;
+        return Ok((
+            w,
+            if vectors {
+                Some(from_fortran(&z, n, n, n)?)
+            } else {
+                None
+            },
+        ));
+    }
+    let (range, vl, vu, il, iu) = match select {
+        Select::Value(vl, vu) => (EigRange::Value, vl, vu, 0, 0),
+        Select::Index(il, iu) => (EigRange::Index, 0.0, 0.0, dim(il + 1), dim(iu + 1)),
+        Select::All => (EigRange::All, 0.0, 0.0, 0, 0),
+    };
+    let mut fd = work(n);
+    fd.get_data_mut()[..n].copy_from_slice(&dv);
+    let mut fe = work(n);
+    fe.get_data_mut()[..n - 1].copy_from_slice(&ev);
+    let (mut m, mut nsplit) = (0, 0);
+    let mut w = work(n);
+    let (mut iblock, mut isplit) = (ints(n), ints(n));
+    let mut wk = work(4 * n);
+    let mut iwk = ints(3 * n);
+    let order = if vectors {
+        EigOrder::Block
+    } else {
+        EigOrder::Entire
+    };
+    let info = lapack_rs::stebz::dstebz(
+        range,
+        order,
+        dim(n),
+        vl,
+        vu,
+        il,
+        iu,
+        tol,
+        &fd,
+        &fe,
+        &mut m,
+        &mut nsplit,
+        &mut w,
+        &mut iblock,
+        &mut isplit,
+        &mut wk,
+        &mut iwk,
+    )
+    .map_err(|e| from_lapack(&e))?;
+    if info > 0 {
+        return Err(lin_alg("stebz (eigh_tridiagonal) did not converge"));
+    }
+    let count = usize::try_from(m).unwrap_or(0);
+    let wvals = w.get_data()[..count].to_vec();
+    if !vectors {
+        return Ok((NdArray::from_vec(wvals, &[count])?, None));
+    }
+    let mut z = zeros2(n, count);
+    let (mut swk, mut siwk, mut ifail) = (work(5 * n), ints(n), ints(count));
+    let info = lapack_rs::stein::dstein(
+        dim(n),
+        &fd,
+        &fe,
+        m,
+        &w,
+        &iblock,
+        &isplit,
+        &mut z,
+        dim(n),
+        &mut swk,
+        &mut siwk,
+        &mut ifail,
+    )
+    .map_err(|e| from_lapack(&e))?;
+    if info > 0 {
+        return Err(lin_alg(format!("{info} eigenvectors failed to converge")));
+    }
+    let zv = from_fortran(&z, n, n, count)?.to_vec();
+    let mut order: Vec<usize> = (0..count).collect();
+    order.sort_by(|&a, &b| {
+        wvals[a]
+            .partial_cmp(&wvals[b])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let sorted_w: Vec<f64> = order.iter().map(|&i| wvals[i]).collect();
+    let mut sorted_z = vec![0.0; n * count];
+    for (new, &old) in order.iter().enumerate() {
+        for r in 0..n {
+            sorted_z[r * count + new] = zv[r * count + old];
+        }
+    }
+    Ok((
+        NdArray::from_vec(sorted_w, &[count])?,
+        Some(NdArray::from_vec(sorted_z, &[n, count])?),
+    ))
+}
+
+/// `scipy.linalg.eigvalsh_tridiagonal(d, e, select)`: the eigenvalues of a symmetric tridiagonal matrix.
+///
+/// # Errors
+/// As [`eigh_tridiagonal`].
+pub fn eigvalsh_tridiagonal(
+    d: &NdArray<f64>,
+    e: &NdArray<f64>,
+    select: Select,
+    tol: f64,
+) -> Result<NdArray<f64>> {
+    Ok(eigh_tridiagonal(d, e, false, select, tol)?.0)
+}

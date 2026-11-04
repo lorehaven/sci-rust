@@ -32,7 +32,7 @@ fn m(rows: &[&[f64]]) -> NdArray<f64> {
     .unwrap()
 }
 
-fn more(name: &str) -> NdArray<f64> {
+pub fn more(name: &str) -> NdArray<f64> {
     match name {
         "NEGD" => m(&[&[-1.0, 0.0], &[0.0, -4.0]]),
         "NEG1" => m(&[&[-9.0]]),
@@ -147,6 +147,9 @@ fn matches_scipy() {
 }
 
 fn is_mine(name: &str) -> bool {
+    if name.starts_with("la.solve_continuous_are") || name.starts_with("la.solve_discrete_are") {
+        return false;
+    }
     [
         "sqrtm",
         "funm",

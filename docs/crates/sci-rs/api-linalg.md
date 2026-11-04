@@ -11,6 +11,21 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `Balance` | struct | What `matrix_balance` returns with `separate`: the scaling and the permutation. |
+| `matrix_balance_separate` | fn | `scipy.linalg.matrix_balance(A, permute, scale, separate=True)`: the balanced matrix, the scaling factors and the permutation. |
+| `matrix_balance` | fn | `scipy.linalg.matrix_balance(A, permute, scale)`: the balanced matrix `B` and the similarity transformation `T` with `B = T^-1 A T`. |
+| `Ldl` | struct | What `ldl` returns: the (permuted) triangular factor, the block diagonal and the permutation. |
+| `ldl` | fn | `scipy.linalg.ldl(A, lower)`: `A = lu d lu^T` for a real symmetric matrix, by Bunch-Kaufman pivoting. |
+| `matmul_toeplitz` | fn | `scipy.linalg.matmul_toeplitz((c, r), x)`: the product of the Toeplitz matrix with first column `c` and first row `r` (`c` for both if `None`) and `x`, a vector or matrix. |
+| `solve_banded` | fn | `scipy.linalg.solve_banded((l, u), ab, b)`: `x` with `a x = b` for the banded `a`. |
+| `solveh_banded` | fn | `scipy.linalg.solveh_banded(ab, b, lower)`: `x` with `a x = b` for the symmetric positive definite banded `a`. |
+| `cholesky_banded` | fn | `scipy.linalg.cholesky_banded(ab, lower)`: the Cholesky factor of a symmetric positive definite banded matrix, in the same banded storage (the corner of `ab` the factorisation does not touch keeps its input values). |
+| `cho_solve_banded` | fn | `scipy.linalg.cho_solve_banded((cb, lower), b)`: solves `a x = b` from the factor of `cholesky_banded`. |
+| `eig_banded` | fn | `scipy.linalg.eig_banded(a_band, lower)`: all eigenvalues (ascending) and, if asked, eigenvectors of a symmetric banded matrix, by `sbevd`. |
+| `eigvals_banded` | fn | `scipy.linalg.eigvals_banded(a_band, lower)`: the eigenvalues of a symmetric banded matrix, ascending. |
+| `Select` | enum | Which eigenvalues of a tridiagonal matrix to find. |
+| `eigh_tridiagonal` | fn | `scipy.linalg.eigh_tridiagonal(d, e, select)`: the eigenvalues (ascending) and, if asked, the eigenvectors of the symmetric tridiagonal matrix with diagonal `d` and off-diagonal `e`. |
+| `eigvalsh_tridiagonal` | fn | `scipy.linalg.eigvalsh_tridiagonal(d, e, select)`: the eigenvalues of a symmetric tridiagonal matrix. |
 | `LuFactor` | struct | What `lu_factor` returns: the packed LU factors and the pivots (0-based, as SciPy gives them). |
 | `lu_factor` | fn | `scipy.linalg.lu_factor(a)`: the LU factorisation with partial pivoting, packed. |
 | `lu_solve` | fn | `scipy.linalg.lu_solve((lu, piv), b, trans)`: solves `a x = b` (`trans` 0), `a^T x = b` (1) or `a^H x = b` (2) from the factors of `lu_factor`. |
@@ -49,6 +64,14 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 | `issymmetric` | fn | `scipy.linalg.issymmetric(a, atol, rtol)`: whether a square matrix equals its transpose (within the tolerances if given). |
 | `bandwidth` | fn | `scipy.linalg.bandwidth(a)`: the lower and upper bandwidth of a matrix. |
 | `orthogonal_procrustes` | fn | `scipy.linalg.orthogonal_procrustes(A, B)`: the orthogonal `R` that makes `A R` closest to `B`, and the sum of the singular values of `B^T A` (the scale). |
+| `ishermitian` | fn | `scipy.linalg.ishermitian(a, atol, rtol)`: whether a real square matrix is symmetric (the Hermitian test of a real matrix). |
+| `pinvh` | fn | `scipy.linalg.pinvh(a, atol, rtol, lower)`: the pseudo-inverse of a symmetric matrix from its eigendecomposition, and the rank. |
+| `cdf2rdf` | fn | `scipy.linalg.cdf2rdf(w, v)`: the complex eigendecomposition of a real matrix (`w` in conjugate pairs, adjacent) as the real block-diagonal form `wr` and the real vectors `vr`. |
+| `expm_frechet` | fn | `scipy.linalg.expm_frechet(A, E)`: the matrix exponential `expm(A)` and its Fréchet derivative at `A` in the direction `E`. |
+| `expm_frechet_kronform` | fn | `scipy.linalg._expm_frechet.expm_frechet_kronform(A)` (the part of `expm_cond`): the `n^2` by `n^2` matrix `K` with `vec(L(A, E)) = K vec(E)`, `vec` stacking columns. |
+| `expm_cond` | fn | `scipy.linalg.expm_cond(A)`: the relative condition number of the matrix exponential in the Frobenius norm. |
+| `logm` | fn | `scipy.linalg.logm(A)`: the principal matrix logarithm of a real matrix; real when the result's imaginary part is zero within SciPy's tolerance. |
+| `fractional_matrix_power` | fn | `scipy.linalg.fractional_matrix_power(A, t)`: `A` to the power `t`, by the Schur form and inverse scaling and squaring. |
 | `expm` | fn | `scipy.linalg.expm(A)`: the matrix exponential. |
 | `cosm` | fn | `scipy.linalg.cosm(A)`: the matrix cosine, `Re exp(i A)`. |
 | `sinm` | fn | `scipy.linalg.sinm(A)`: the matrix sine, `Im exp(i A)`. |
@@ -65,6 +88,13 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 | `sqrtm` | fn | `scipy.linalg.sqrtm(A)`: the principal square root, by the Schur method (Björck and Hammarling). |
 | `funm` | fn | `scipy.linalg.funm(A, func, disp=False)`: `func` of a matrix, by the Schur form and Parlett's recurrence; `func` is applied to each eigenvalue. |
 | `signm` | fn | `scipy.linalg.signm(A)`: the matrix sign function of a real matrix. |
+| `LinAlgError` | type | `scipy.linalg.LinAlgError` (`numpy.linalg.LinAlgError`): an error with kind `ErrorKind::LinAlg`. |
+| `Qz` | struct | What `qz` and `ordqz` return: `A = Q AA Z^T`, `B = Q BB Z^T`. |
+| `qz` | fn | `scipy.linalg.qz(A, B)` (real output): the generalised Schur form of the pair. |
+| `QzSort` | enum | How `ordqz` selects the eigenvalues it moves to the top left. |
+| `ordqz` | fn | `scipy.linalg.ordqz(A, B, sort)` (real output): the generalised Schur form with the selected eigenvalues in the leading block. |
+| `solve_continuous_are` | fn | `scipy.linalg.solve_continuous_are(a, b, q, r, e, s, balanced)`: `X` with `a^T X + X a - (X b + s) r^-1 (b^T X + s^T) + q = 0` (generalised with `e` and `s`). |
+| `solve_discrete_are` | fn | `scipy.linalg.solve_discrete_are(a, b, q, r, e, s, balanced)`: `X` with `a^T X a - X - (a^T X b + s)(b^T X b + r)^-1 (b^T X a + s^T) + q = 0` (generalised with `e` and `s`). |
 | `solve_sylvester` | fn | `scipy.linalg.solve_sylvester(a, b, q)`: `X` with `a X + X b = q`. |
 | `solve_continuous_lyapunov` | fn | `scipy.linalg.solve_continuous_lyapunov(a, q)`: `X` with `a X + X a^H = q`. |
 | `LyapunovMethod` | enum | The method of `solve_discrete_lyapunov`. |
@@ -95,6 +125,365 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 | `solve_toeplitz` | fn | `scipy.linalg.solve_toeplitz((c, r), b)`: `x` with `T x = b`, `T` the Toeplitz matrix with first column `c` and first row `r` (`r = c` conjugated, here `c` itself, if `None`), by Levinson recursion. |
 | `solve_circulant` | fn | `scipy.linalg.solve_circulant(c, b, singular, tol)`: `x` with `C x = b`, `C` the circulant matrix with first column `c`, by division in Fourier space. |
 | `subspace_angles` | fn | `scipy.linalg.subspace_angles(A, B)`: the principal angles between the column spaces of `A` and `B`, largest first. |
+
+## `Balance`
+
+`sci_rs::linalg::Balance`
+
+```rust
+pub struct Balance {
+    pub b: NdArray<f64>,
+    pub scaling: Vec<f64>,
+    pub perm: Vec<usize>,
+}
+```
+
+What `matrix_balance` returns with `separate`: the scaling and the permutation.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `b` | `NdArray<f64>` | The balanced matrix. |
+| `scaling` | `Vec<f64>` | The scaling factors (one for the rows and columns between the permuted ends, else one). |
+| `perm` | `Vec<usize>` | The permutation. |
+
+### Trait implementations
+
+```rust
+impl Clone for Balance
+impl Debug for Balance
+impl PartialEq for Balance
+impl StructuralPartialEq for Balance
+```
+
+## `matrix_balance_separate`
+
+`sci_rs::linalg::matrix_balance_separate`
+
+```rust
+pub fn matrix_balance_separate(a: &NdArray<f64>, permute: bool, scale: bool) -> Result<Balance>
+```
+
+`scipy.linalg.matrix_balance(A, permute, scale, separate=True)`: the balanced matrix, the scaling factors and the permutation.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `permute` | `bool` |
+| `scale` | `bool` |
+
+Returns `Result<Balance>`.
+
+### Errors
+`ValueError` for a matrix that is not square, or has infinities or NaNs.
+
+## `matrix_balance`
+
+`sci_rs::linalg::matrix_balance`
+
+```rust
+pub fn matrix_balance(a: &NdArray<f64>, permute: bool, scale: bool) -> Result<(NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.matrix_balance(A, permute, scale)`: the balanced matrix `B` and the similarity transformation `T` with
+`B = T^-1 A T`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `permute` | `bool` |
+| `scale` | `bool` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+As `matrix_balance_separate`.
+
+## `Ldl`
+
+`sci_rs::linalg::Ldl`
+
+```rust
+pub struct Ldl {
+    pub lu: NdArray<f64>,
+    pub d: NdArray<f64>,
+    pub perm: Vec<usize>,
+}
+```
+
+What `ldl` returns: the (permuted) triangular factor, the block diagonal and the permutation.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lu` | `NdArray<f64>` | The triangular factor, with the permutation applied to its rows (`lu[perm]` is triangular). |
+| `d` | `NdArray<f64>` | The block diagonal matrix (blocks of order 1 and 2). |
+| `perm` | `Vec<usize>` | The permutation. |
+
+### Trait implementations
+
+```rust
+impl Clone for Ldl
+impl Debug for Ldl
+impl PartialEq for Ldl
+impl StructuralPartialEq for Ldl
+```
+
+## `ldl`
+
+`sci_rs::linalg::ldl`
+
+```rust
+pub fn ldl(a: &NdArray<f64>, lower: bool) -> Result<Ldl>
+```
+
+`scipy.linalg.ldl(A, lower)`: `A = lu d lu^T` for a real symmetric matrix, by Bunch-Kaufman pivoting (`sytrf`).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `lower` | `bool` |
+
+Returns `Result<Ldl>`.
+
+### Errors
+`ValueError` for a matrix that is not square, or has infinities or NaNs.
+
+## `matmul_toeplitz`
+
+`sci_rs::linalg::matmul_toeplitz`
+
+```rust
+pub fn matmul_toeplitz(c: &NdArray<f64>, r: Option<&NdArray<f64>>, x: &NdArray<f64>) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.matmul_toeplitz((c, r), x)`: the product of the Toeplitz matrix with first column `c` and first row `r` (`c` for
+both if `None`) and `x`, a vector or matrix.
+
+| Parameter | Type |
+|---|---|
+| `c` | `&NdArray<f64>` |
+| `r` | `Option<&NdArray<f64>>` |
+| `x` | `&NdArray<f64>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `solve_banded`
+
+`sci_rs::linalg::solve_banded`
+
+```rust
+pub fn solve_banded(l_and_u: (usize, usize), ab: &NdArray<f64>, b: &NdArray<f64>) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.solve_banded((l, u), ab, b)`: `x` with `a x = b` for the banded `a`.
+
+| Parameter | Type |
+|---|---|
+| `l_and_u` | `(usize, usize)` |
+| `ab` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`LinAlgError` for a singular matrix; `ValueError` for shapes that do not fit, or `l + u + 1` not equal to the rows of `ab`.
+
+## `solveh_banded`
+
+`sci_rs::linalg::solveh_banded`
+
+```rust
+pub fn solveh_banded(ab: &NdArray<f64>, b: &NdArray<f64>, lower: bool) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.solveh_banded(ab, b, lower)`: `x` with `a x = b` for the symmetric positive definite banded `a`.
+
+| Parameter | Type |
+|---|---|
+| `ab` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+| `lower` | `bool` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`LinAlgError` if `a` is not positive definite; `ValueError` for shapes that do not fit.
+
+## `cholesky_banded`
+
+`sci_rs::linalg::cholesky_banded`
+
+```rust
+pub fn cholesky_banded(ab: &NdArray<f64>, lower: bool) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.cholesky_banded(ab, lower)`: the Cholesky factor of a symmetric positive definite banded matrix, in the same
+banded storage (the corner of `ab` the factorisation does not touch keeps its input values).
+
+| Parameter | Type |
+|---|---|
+| `ab` | `&NdArray<f64>` |
+| `lower` | `bool` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`LinAlgError` if the matrix is not positive definite; `ValueError` for infinities or NaNs.
+
+## `cho_solve_banded`
+
+`sci_rs::linalg::cho_solve_banded`
+
+```rust
+pub fn cho_solve_banded(factor: &(NdArray<f64>, bool), b: &NdArray<f64>) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.cho_solve_banded((cb, lower), b)`: solves `a x = b` from the factor of `cholesky_banded`.
+
+| Parameter | Type |
+|---|---|
+| `factor` | `&(NdArray<f64>, bool)` |
+| `b` | `&NdArray<f64>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for shapes that do not fit, infinities or NaNs.
+
+## `eig_banded`
+
+`sci_rs::linalg::eig_banded`
+
+```rust
+pub fn eig_banded(
+    a_band: &NdArray<f64>,
+    lower: bool,
+    vectors: bool,
+) -> Result<(NdArray<f64>, Option<NdArray<f64>>)>
+```
+
+`scipy.linalg.eig_banded(a_band, lower)`: all eigenvalues (ascending) and, if asked, eigenvectors of a symmetric banded matrix,
+by `sbevd`.
+
+| Parameter | Type |
+|---|---|
+| `a_band` | `&NdArray<f64>` |
+| `lower` | `bool` |
+| `vectors` | `bool` |
+
+Returns `Result<(NdArray<f64>, Option<NdArray<f64>>)>`.
+
+### Errors
+`LinAlgError` if the algorithm does not converge; `ValueError` for a matrix that is not two-dimensional, or has infinities.
+
+## `eigvals_banded`
+
+`sci_rs::linalg::eigvals_banded`
+
+```rust
+pub fn eigvals_banded(a_band: &NdArray<f64>, lower: bool) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.eigvals_banded(a_band, lower)`: the eigenvalues of a symmetric banded matrix, ascending.
+
+| Parameter | Type |
+|---|---|
+| `a_band` | `&NdArray<f64>` |
+| `lower` | `bool` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `eig_banded`.
+
+## `Select`
+
+`sci_rs::linalg::Select`
+
+```rust
+pub enum Select {
+    All,
+    Value(f64, f64),
+    Index(usize, usize),
+}
+```
+
+Which eigenvalues of a tridiagonal matrix to find.
+
+| Variant | Meaning |
+|---|---|
+| `All` | `'a'`: all of them. |
+| `Value` | `'v'`: those in the half-open interval `(vl, vu]`. |
+| `Index` | `'i'`: those with the indices `il` to `iu` (0-based, inclusive). |
+
+### Trait implementations
+
+```rust
+impl Clone for Select
+impl Copy for Select
+impl Debug for Select
+impl PartialEq for Select
+impl StructuralPartialEq for Select
+```
+
+## `eigh_tridiagonal`
+
+`sci_rs::linalg::eigh_tridiagonal`
+
+```rust
+pub fn eigh_tridiagonal(
+    d: &NdArray<f64>,
+    e: &NdArray<f64>,
+    vectors: bool,
+    select: Select,
+    tol: f64,
+) -> Result<(NdArray<f64>, Option<NdArray<f64>>)>
+```
+
+`scipy.linalg.eigh_tridiagonal(d, e, select)`: the eigenvalues (ascending) and, if asked, the eigenvectors of the symmetric
+tridiagonal matrix with diagonal `d` and off-diagonal `e`. All of them by `stevd`, a selection by `stebz` and `stein`.
+
+| Parameter | Type |
+|---|---|
+| `d` | `&NdArray<f64>` |
+| `e` | `&NdArray<f64>` |
+| `vectors` | `bool` |
+| `select` | `Select` |
+| `tol` | `f64` |
+
+Returns `Result<(NdArray<f64>, Option<NdArray<f64>>)>`.
+
+### Errors
+`LinAlgError` if the algorithm does not converge; `ValueError` for lengths that do not fit, infinities or NaNs.
+
+## `eigvalsh_tridiagonal`
+
+`sci_rs::linalg::eigvalsh_tridiagonal`
+
+```rust
+pub fn eigvalsh_tridiagonal(
+    d: &NdArray<f64>,
+    e: &NdArray<f64>,
+    select: Select,
+    tol: f64,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.eigvalsh_tridiagonal(d, e, select)`: the eigenvalues of a symmetric tridiagonal matrix.
+
+| Parameter | Type |
+|---|---|
+| `d` | `&NdArray<f64>` |
+| `e` | `&NdArray<f64>` |
+| `select` | `Select` |
+| `tol` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `eigh_tridiagonal`.
 
 ## `LuFactor`
 
@@ -951,6 +1340,176 @@ Returns `Result<(NdArray<f64>, f64)>`.
 ### Errors
 `ValueError` if the shapes differ; as `svd`.
 
+## `ishermitian`
+
+`sci_rs::linalg::ishermitian`
+
+```rust
+pub fn ishermitian(a: &NdArray<f64>, atol: Option<f64>, rtol: Option<f64>) -> Result<bool>
+```
+
+`scipy.linalg.ishermitian(a, atol, rtol)`: whether a real square matrix is symmetric (the Hermitian test of a real matrix).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `atol` | `Option<f64>` |
+| `rtol` | `Option<f64>` |
+
+Returns `Result<bool>`.
+
+### Errors
+`ValueError` if `a` is not a square matrix.
+
+## `pinvh`
+
+`sci_rs::linalg::pinvh`
+
+```rust
+pub fn pinvh(
+    a: &NdArray<f64>,
+    atol: Option<f64>,
+    rtol: Option<f64>,
+    lower: bool,
+) -> Result<(NdArray<f64>, usize)>
+```
+
+`scipy.linalg.pinvh(a, atol, rtol, lower)`: the pseudo-inverse of a symmetric matrix from its eigendecomposition, and the rank.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `atol` | `Option<f64>` |
+| `rtol` | `Option<f64>` |
+| `lower` | `bool` |
+
+Returns `Result<(NdArray<f64>, usize)>`.
+
+### Errors
+`ValueError` for negative tolerances, a matrix that is not square, or infinities; `LinAlgError` if the eigenproblem fails.
+
+## `cdf2rdf`
+
+`sci_rs::linalg::cdf2rdf`
+
+```rust
+pub fn cdf2rdf(w: &NdArray<Complex<f64>>, v: &NdArray<Complex<f64>>) -> Result<(NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.cdf2rdf(w, v)`: the complex eigendecomposition of a real matrix (`w` in conjugate pairs, adjacent) as the real
+block-diagonal form `wr` and the real vectors `vr`.
+
+| Parameter | Type |
+|---|---|
+| `w` | `&NdArray<Complex<f64>>` |
+| `v` | `&NdArray<Complex<f64>>` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+`ValueError` unless `w` is a vector, `v` a square matrix of the same order, and the complex eigenvalues come in pairs.
+
+## `expm_frechet`
+
+`sci_rs::linalg::expm_frechet`
+
+```rust
+pub fn expm_frechet(a: &NdArray<f64>, e: &NdArray<f64>) -> Result<(NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.expm_frechet(A, E)`: the matrix exponential `expm(A)` and its Fréchet derivative at `A` in the direction `E`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `e` | `&NdArray<f64>` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+`ValueError` unless `A` and `E` are square and of one shape, or have infinities or NaNs.
+
+## `expm_frechet_kronform`
+
+`sci_rs::linalg::expm_frechet_kronform`
+
+```rust
+pub fn expm_frechet_kronform(a: &NdArray<f64>) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg._expm_frechet.expm_frechet_kronform(A)` (the part of `expm_cond`): the `n^2` by `n^2` matrix `K` with
+`vec(L(A, E)) = K vec(E)`, `vec` stacking columns.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `expm_frechet`.
+
+## `expm_cond`
+
+`sci_rs::linalg::expm_cond`
+
+```rust
+pub fn expm_cond(a: &NdArray<f64>) -> Result<f64>
+```
+
+`scipy.linalg.expm_cond(A)`: the relative condition number of the matrix exponential in the Frobenius norm.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for a matrix that is not square, or has infinities or NaNs.
+
+## `logm`
+
+`sci_rs::linalg::logm`
+
+```rust
+pub fn logm(a: &NdArray<f64>) -> Result<MatrixValue>
+```
+
+`scipy.linalg.logm(A)`: the principal matrix logarithm of a real matrix; real when the result's imaginary part is zero within
+SciPy's tolerance. A matrix with no logarithm gives NaNs, as in SciPy.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+
+Returns `Result<MatrixValue>`.
+
+### Errors
+`ValueError` for a matrix that is not square, or has infinities or NaNs.
+
+## `fractional_matrix_power`
+
+`sci_rs::linalg::fractional_matrix_power`
+
+```rust
+pub fn fractional_matrix_power(a: &NdArray<f64>, p: f64) -> Result<MatrixValue>
+```
+
+`scipy.linalg.fractional_matrix_power(A, t)`: `A` to the power `t`, by the Schur form and inverse scaling and squaring. The
+result is complex when the Schur form is, or an eigenvalue is negative.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `p` | `f64` |
+
+Returns `Result<MatrixValue>`.
+
+### Errors
+`ValueError` for a matrix that is not square, or has infinities or NaNs; `LinAlgError` for a singular matrix and a negative
+non-integer power.
+
 ## `expm`
 
 `sci_rs::linalg::expm`
@@ -1261,6 +1820,213 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 As `sqrtm`; `LinAlgError` if the iteration meets a singular matrix.
+
+## `LinAlgError`
+
+`sci_rs::linalg::LinAlgError`
+
+```rust
+pub type LinAlgError = NumError;
+```
+
+`scipy.linalg.LinAlgError` (`numpy.linalg.LinAlgError`): an error with kind `ErrorKind::LinAlg`.
+
+## `Qz`
+
+`sci_rs::linalg::Qz`
+
+```rust
+pub struct Qz {
+    pub aa: NdArray<f64>,
+    pub bb: NdArray<f64>,
+    pub alpha: Vec<Complex<f64>>,
+    pub beta: Vec<f64>,
+    pub q: NdArray<f64>,
+    pub z: NdArray<f64>,
+}
+```
+
+What `qz` and `ordqz` return: `A = Q AA Z^T`, `B = Q BB Z^T`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `aa` | `NdArray<f64>` | The quasi-upper triangular form of `A`. |
+| `bb` | `NdArray<f64>` | The upper triangular form of `B`. |
+| `alpha` | `Vec<Complex<f64>>` | The generalised eigenvalues are `alpha / beta`. |
+| `beta` | `Vec<f64>` | See `alpha`. |
+| `q` | `NdArray<f64>` | The left Schur vectors. |
+| `z` | `NdArray<f64>` | The right Schur vectors. |
+
+### Trait implementations
+
+```rust
+impl Clone for Qz
+impl Debug for Qz
+impl PartialEq for Qz
+impl StructuralPartialEq for Qz
+```
+
+## `qz`
+
+`sci_rs::linalg::qz`
+
+```rust
+pub fn qz(a: &NdArray<f64>, b: &NdArray<f64>) -> Result<Qz>
+```
+
+`scipy.linalg.qz(A, B)` (real output): the generalised Schur form of the pair.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+
+Returns `Result<Qz>`.
+
+### Errors
+`LinAlgError` if the QZ iteration fails; `ValueError` unless the matrices are square and of one order, or have infinities.
+
+## `QzSort`
+
+`sci_rs::linalg::QzSort`
+
+```rust
+pub enum QzSort {
+    LeftHalfPlane,
+    RightHalfPlane,
+    InsideUnitCircle,
+    OutsideUnitCircle,
+}
+```
+
+How `ordqz` selects the eigenvalues it moves to the top left.
+
+| Variant | Meaning |
+|---|---|
+| `LeftHalfPlane` | `'lhp'`: real part of `alpha / beta` negative. |
+| `RightHalfPlane` | `'rhp'`: real part positive. |
+| `InsideUnitCircle` | `'iuc'`: inside the unit circle. |
+| `OutsideUnitCircle` | `'ouc'`: outside the unit circle (infinite eigenvalues included). |
+
+### `impl QzSort`
+
+#### `parse`
+
+```rust
+pub fn parse(name: &str) -> Result<Self>
+```
+
+Parses SciPy's `sort`.
+
+| Parameter | Type |
+|---|---|
+| `name` | `&str` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for another name.
+
+### Trait implementations
+
+```rust
+impl Clone for QzSort
+impl Copy for QzSort
+impl Debug for QzSort
+impl Eq for QzSort
+impl PartialEq for QzSort
+impl StructuralPartialEq for QzSort
+```
+
+## `ordqz`
+
+`sci_rs::linalg::ordqz`
+
+```rust
+pub fn ordqz(a: &NdArray<f64>, b: &NdArray<f64>, sort: QzSort) -> Result<Qz>
+```
+
+`scipy.linalg.ordqz(A, B, sort)` (real output): the generalised Schur form with the selected eigenvalues in the leading block.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+| `sort` | `QzSort` |
+
+Returns `Result<Qz>`.
+
+### Errors
+As `qz`; `ValueError` if the reordering fails.
+
+## `solve_continuous_are`
+
+`sci_rs::linalg::solve_continuous_are`
+
+```rust
+pub fn solve_continuous_are(
+    a: &NdArray<f64>,
+    b: &NdArray<f64>,
+    q: &NdArray<f64>,
+    r: &NdArray<f64>,
+    e: Option<&NdArray<f64>>,
+    s: Option<&NdArray<f64>>,
+    balanced: bool,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.solve_continuous_are(a, b, q, r, e, s, balanced)`: `X` with `a^T X + X a - (X b + s) r^-1 (b^T X + s^T) + q = 0`
+(generalised with `e` and `s`).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+| `q` | `&NdArray<f64>` |
+| `r` | `&NdArray<f64>` |
+| `e` | `Option<&NdArray<f64>>` |
+| `s` | `Option<&NdArray<f64>>` |
+| `balanced` | `bool` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for matrices that do not fit (or `q`, `r` not symmetric, `r`, `e` singular); `LinAlgError` if there is no finite
+solution or the Hamiltonian pencil has eigenvalues too close to the imaginary axis.
+
+## `solve_discrete_are`
+
+`sci_rs::linalg::solve_discrete_are`
+
+```rust
+pub fn solve_discrete_are(
+    a: &NdArray<f64>,
+    b: &NdArray<f64>,
+    q: &NdArray<f64>,
+    r: &NdArray<f64>,
+    e: Option<&NdArray<f64>>,
+    s: Option<&NdArray<f64>>,
+    balanced: bool,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.solve_discrete_are(a, b, q, r, e, s, balanced)`: `X` with `a^T X a - X - (a^T X b + s)(b^T X b + r)^-1 (b^T X a +
+s^T) + q = 0` (generalised with `e` and `s`).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+| `q` | `&NdArray<f64>` |
+| `r` | `&NdArray<f64>` |
+| `e` | `Option<&NdArray<f64>>` |
+| `s` | `Option<&NdArray<f64>>` |
+| `balanced` | `bool` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `solve_continuous_are`.
 
 ## `solve_sylvester`
 

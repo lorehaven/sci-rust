@@ -142,6 +142,17 @@ fn label_sizes(inputs: &[Vec<char>], shapes: &[&[usize]]) -> Result<BTreeMap<cha
     Ok(size)
 }
 
+/// `len` elements of `d` from `start`, `stride` apart, added in order. Not inlined: inside `contract_loops` the compiler
+/// turns this loop into code six times slower (2.2 µs against 0.4 µs for the 1000 elements of a trace).
+#[inline(never)]
+fn strided_sum<T: Copy + Arith + Zero>(d: &[T], start: usize, len: usize, stride: usize) -> T {
+    let mut acc = T::zero();
+    for k in 0..len {
+        acc = acc.add_(d[start + k * stride]);
+    }
+    acc
+}
+
 /// One loop nest over the labels: for every output position, the sum over the other labels of the product of the operands.
 fn contract_loops<T: Copy + Arith + Zero>(
     inputs: &[Vec<char>],
@@ -195,10 +206,7 @@ fn contract_loops<T: Copy + Arith + Zero>(
         let mut acc = T::zero();
         if nops == 1 && sum_dims.len() == 1 {
             // one operand, one summed label (a trace, a row sum): a strided loop, in the same order of additions
-            let (len, st) = (sum_dims[0].0, sum_dims[0].1[0]);
-            for k in 0..len {
-                acc = acc.add_(data[0][out_off[0] + k * st]);
-            }
+            acc = strided_sum(&data[0], out_off[0], sum_dims[0].0, sum_dims[0].1[0]);
         } else {
             let mut sum_idx = vec![0_usize; sum_dims.len()];
             let mut off = out_off.clone();

@@ -427,8 +427,39 @@ impl<T: Clone> NdArray<T> {
             out.extend_from_slice(&buf[self.offset..self.offset + size]);
             return;
         }
-        // walk the outer axes with an odometer and gather each run along the last axis in a tight loop
         let nd = self.ndim();
+        // a transposed matrix: the last axis is not the one that is close together in memory, so a row of the result reads one
+        // element from each of many lines of the source. In tiles of 32 by 32 those lines are read again by the next rows of the
+        // tile while they are still in the cache.
+        if nd == 2
+            && size >= 4096
+            && self.strides[1].unsigned_abs() > self.strides[0].unsigned_abs()
+            && self.strides[0] != 0
+        {
+            const TILE: usize = 32;
+            let (n0, n1) = (self.shape[0], self.shape[1]);
+            let (s0, s1) = (self.strides[0], self.strides[1]);
+            let start = out.len();
+            out.resize(start + size, buf[self.offset].clone());
+            let dst = &mut out[start..];
+            let origin = isize::try_from(self.offset).unwrap_or(0);
+            for i0 in (0..n0).step_by(TILE) {
+                for j0 in (0..n1).step_by(TILE) {
+                    let j1 = (j0 + TILE).min(n1);
+                    for i in i0..(i0 + TILE).min(n0) {
+                        let mut q = origin
+                            + isize::try_from(i).unwrap_or(0) * s0
+                            + isize::try_from(j0).unwrap_or(0) * s1;
+                        for r in &mut dst[i * n1 + j0..i * n1 + j1] {
+                            *r = buf[usize::try_from(q).unwrap_or(0)].clone();
+                            q += s1;
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        // walk the outer axes with an odometer and gather each run along the last axis in a tight loop
         let (inner_n, inner_stride) = (self.shape[nd - 1], self.strides[nd - 1]);
         let outer = size / inner_n;
         let mut index = vec![0_usize; nd - 1];

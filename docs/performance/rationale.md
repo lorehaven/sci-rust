@@ -36,13 +36,12 @@ Explicit `std::simd` kernels (nightly only) exist for loops the auto-vectoriser 
 | `power` | 0.34 to 0.6 | the same structure: the logarithm as two doubles (a division in it), then the exponential, in two vectorised loops over blocks. Its accuracy target (a few ulps from the C library's `pow`) costs more arithmetic than NumPy's |
 | `sort`, `partition` | 0.4 to 0.5 | NumPy dispatches to a vectorised sort (about 0.75 ms for a million values). `num-rs` sorts `f64` by radix sort on the bits, dealt to up to 8 threads in ranges cut at sampled quantiles; thread start and the two copies of the keys cost about half a millisecond at this size. `partition` is a full sort |
 | strings: `count`, `find`, `isalpha`, `strip`, `center` | 0.45 to 0.57 | per-element work in `StringArray` is already one buffer, but the predicates and searches are scalar loops |
-| copies: `transpose`, `reshape` of 1000×1000 | 0.55 | a strided copy; NumPy blocks it for the cache |
 | FFT of a length that is not a power of two | 0.54 | lengths that are not a power of two go through the recursive mixed-radix transform (primes above 64 through Bluestein); only powers of two use the Stockham autosort FFT, and those are level with NumPy or ahead |
 | `polyfit` | 0.51 | a least squares solve through `linalg::lstsq` and so `lapack-rs`; the copies into and out of Fortran layout count at this size |
 
-Since the first baseline of this book: `min`, `max` and `argmax`/`argmin` on `f64` went from 0.33 to about 1.0 and 1.3 (a loop of sixteen independent lanes that compiles to `vminpd`/`vmaxpd` with an unordered compare for NaN); `searchsorted` from 0.38 to 1.3 (eight searches advanced level by level, so their cache misses overlap); `take` from 0.31 to 0.95 (the indices are checked in one pass, the copy in a second); `exp` from 0.21 to 0.63; `sort` of a million values from 0.40 to 0.42–0.5.
+Since the first baseline of this book: `min`, `max` and `argmax`/`argmin` on `f64` went from 0.33 to about 1.0 and 1.3 (a loop of sixteen independent lanes that compiles to `vminpd`/`vmaxpd` with an unordered compare for NaN); `searchsorted` from 0.38 to 1.3 (eight searches advanced level by level, so their cache misses overlap); `take` from 0.31 to 0.95 (the indices are checked in one pass, the copy in a second); `exp` from 0.21 to 0.63; `sort` of a million values from 0.40 to 0.42–0.5; the copy of a transposed or reshaped-after-transposed 1000×1000 matrix from 0.55 to about 1.1 (it is done in tiles of 32×32, so that the source lines one row of the result touches are still in the cache for the next row).
 
-The honest reading is "ahead on average (1.24), ahead on dense linear algebra, broadcasting and masked arrays, behind on a short list of kernels where NumPy has dedicated SIMD code".
+The honest reading is "ahead on average (1.27), ahead on dense linear algebra, broadcasting and masked arrays, behind on a short list of kernels where NumPy has dedicated SIMD code".
 
 ## Threads
 

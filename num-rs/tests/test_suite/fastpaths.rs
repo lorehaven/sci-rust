@@ -650,3 +650,44 @@ fn take_one_dimensional_and_flattened_fast_path() {
     let m = a.reshape(&[5, 10]).unwrap();
     assert_eq!(m.take(&[11, -1], None).unwrap().to_vec(), [11.0, 49.0]);
 }
+
+#[test]
+fn transposed_copies_match_plain_indexing() {
+    // sizes that are not multiples of the tile of 32, a tall and a wide matrix, reversed axes, and a type that is not Copy
+    for (rows, cols) in [
+        (65, 70),
+        (100, 41),
+        (41, 100),
+        (1, 5000),
+        (5000, 1),
+        (64, 64),
+    ] {
+        let v: Vec<f64> = (0..rows * cols).map(|i| i as f64).collect();
+        let m = NdArray::from_vec(v.clone(), &[rows, cols]).unwrap();
+        let t = m.t().to_vec();
+        for i in 0..cols {
+            for j in 0..rows {
+                assert_eq!(t[i * rows + j], v[j * cols + i], "{rows}x{cols} at {i},{j}");
+            }
+        }
+        let flipped = m.slice(&[Idx::all().by(-1), Idx::all().by(-2)]).unwrap();
+        let ft = flipped.t().to_vec();
+        let fs = flipped.shape().to_vec();
+        for i in 0..fs[1] {
+            for j in 0..fs[0] {
+                assert_eq!(
+                    ft[i * fs[0] + j],
+                    flipped.get(&[j as isize, i as isize]).unwrap()
+                );
+            }
+        }
+    }
+    let words: Vec<String> = (0..6000).map(|i| format!("w{i}")).collect();
+    let s = NdArray::from_vec(words.clone(), &[60, 100]).unwrap();
+    let st = s.t().to_vec();
+    assert_eq!(st[3 * 60 + 7], words[7 * 100 + 3]);
+    // a reshape of a transposed matrix copies in the same way
+    let m = NdArray::from_vec((0..4000).map(f64::from).collect(), &[40, 100]).unwrap();
+    let r = m.t().reshape(&[50, 80]).unwrap().to_vec();
+    assert_eq!(r, m.t().to_vec());
+}

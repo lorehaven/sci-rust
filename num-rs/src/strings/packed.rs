@@ -110,7 +110,12 @@ impl StringArray {
 
     /// The elements in C order.
     pub fn iter(&self) -> impl Iterator<Item = &str> + '_ {
-        (0..self.len()).map(|i| self.get(i).unwrap_or_default())
+        let mut start = 0;
+        self.ends.iter().map(move |&end| {
+            let s = &self.text[start..end];
+            start = end;
+            s
+        })
     }
 
     /// `numpy.strings.str_len(a)`: the number of characters of each element.
@@ -191,6 +196,36 @@ impl StringArray {
     /// # Errors
     /// `ValueError` if the shapes differ.
     pub fn add(&self, other: &Self) -> Result<Self> {
+        if self.shape == other.shape && self.text.is_ascii() && other.text.is_ascii() {
+            // ASCII text of equal shapes (the common case): bytes, checked once at the end
+            let (x, y) = (self.text.as_bytes(), other.text.as_bytes());
+            let mut out = Vec::with_capacity(x.len() + y.len());
+            let mut ends = Vec::with_capacity(self.len());
+            let (mut sx, mut sy) = (0, 0);
+            for (&ex, &ey) in self.ends.iter().zip(&other.ends) {
+                out.extend_from_slice(&x[sx..ex]);
+                out.extend_from_slice(&y[sy..ey]);
+                ends.push(out.len());
+                (sx, sy) = (ex, ey);
+            }
+            if let Ok(text) = String::from_utf8(out) {
+                return Ok(Self {
+                    shape: self.shape.clone(),
+                    ends,
+                    text,
+                });
+            }
+        }
+        if self.shape == other.shape {
+            // the common case, with no list of pairs made first
+            let mut b = Builder::new(self.len(), self.text.len() + other.text.len());
+            for (x, y) in self.iter().zip(other.iter()) {
+                b.text.push_str(x);
+                b.text.push_str(y);
+                b.finish_element();
+            }
+            return Ok(Self::from_builder(&self.shape, b));
+        }
         let pairs = self.pairs(other)?;
         let mut b = Builder::new(pairs.len(), self.text.len() + other.text.len());
         for (x, y) in pairs {
@@ -260,6 +295,30 @@ impl StringArray {
         Self::from_builder(&self.shape, b)
     }
 
+    /// [`Self::rebuilt`] on bytes, for an array of ASCII text and a function that makes ASCII text: no check of where characters
+    /// begin for each element, and one check of the whole result at the end. `None` if the text is not ASCII (or the function
+    /// made something that is not), and the caller then does it by characters.
+    fn rebuilt_ascii(&self, mut f: impl FnMut(&[u8], &mut Vec<u8>)) -> Option<Self> {
+        if !self.text.is_ascii() {
+            return None;
+        }
+        let bytes = self.text.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut ends = Vec::with_capacity(self.ends.len());
+        let mut start = 0;
+        for &end in &self.ends {
+            f(&bytes[start..end], &mut out);
+            ends.push(out.len());
+            start = end;
+        }
+        let text = String::from_utf8(out).ok()?;
+        Some(Self {
+            shape: self.shape.clone(),
+            ends,
+            text,
+        })
+    }
+
     /// `numpy.strings.capitalize(a)`.
     #[must_use]
     pub fn capitalize(&self) -> Self {
@@ -303,18 +362,36 @@ impl StringArray {
     /// `numpy.strings.strip(a, chars)`: white space, or the given characters, off both ends.
     #[must_use]
     pub fn strip(&self, chars: Option<&str>) -> Self {
+        if chars.is_none()
+            && let Some(done) =
+                self.rebuilt_ascii(|s, out| out.extend_from_slice(trim_space(s, true, true)))
+        {
+            return done;
+        }
         self.rebuilt(|s, out| out.push_str(trimmed(s, chars, true, true)))
     }
 
     /// `numpy.strings.lstrip(a, chars)`.
     #[must_use]
     pub fn lstrip(&self, chars: Option<&str>) -> Self {
+        if chars.is_none()
+            && let Some(done) =
+                self.rebuilt_ascii(|s, out| out.extend_from_slice(trim_space(s, true, false)))
+        {
+            return done;
+        }
         self.rebuilt(|s, out| out.push_str(trimmed(s, chars, true, false)))
     }
 
     /// `numpy.strings.rstrip(a, chars)`.
     #[must_use]
     pub fn rstrip(&self, chars: Option<&str>) -> Self {
+        if chars.is_none()
+            && let Some(done) =
+                self.rebuilt_ascii(|s, out| out.extend_from_slice(trim_space(s, false, true)))
+        {
+            return done;
+        }
         self.rebuilt(|s, out| out.push_str(trimmed(s, chars, false, true)))
     }
 
@@ -357,8 +434,48 @@ impl StringArray {
                 "The fill character must be exactly one character long",
             ));
         };
+        // `fill` repeated, to push the padding of an element with one copy of a slice of it
+        const BLOCK: usize = 64;
+        let block: String = std::iter::repeat_n(f, BLOCK).collect();
+        let push_fill = |out: &mut String, n: usize| {
+            let mut left = n;
+            while left > 0 {
+                let k = left.min(BLOCK);
+                out.push_str(&block[..k * f.len_utf8()]);
+                left -= k;
+            }
+        };
+        let place = move |len: i64| {
+            if width <= len {
+                return None;
+            }
+            let pad = (width - len) as usize;
+            let left = match mode {
+                Just::Left => 0,
+                Just::Right => pad,
+                Just::Center => pad / 2 + (pad & (width as usize) & 1),
+            };
+            Some((left, pad - left))
+        };
+        if f.is_ascii()
+            && let Some(done) = self.rebuilt_ascii(|s, out| {
+                if let Some((before, after)) = place(s.len() as i64) {
+                    out.resize(out.len() + before, f as u8);
+                    out.extend_from_slice(s);
+                    out.resize(out.len() + after, f as u8);
+                } else {
+                    out.extend_from_slice(s);
+                }
+            })
+        {
+            return Ok(done);
+        }
         Ok(self.rebuilt(|s, out| {
-            let len = s.chars().count() as i64;
+            let len = if s.is_ascii() {
+                s.len()
+            } else {
+                s.chars().count()
+            } as i64;
             if width <= len {
                 out.push_str(s);
                 return;
@@ -369,9 +486,9 @@ impl StringArray {
                 Just::Right => pad,
                 Just::Center => pad / 2 + (pad & (width as usize) & 1),
             };
-            out.extend(std::iter::repeat_n(f, left));
+            push_fill(out, left);
             out.push_str(s);
-            out.extend(std::iter::repeat_n(f, pad - left));
+            push_fill(out, pad - left);
         }))
     }
 
@@ -402,9 +519,24 @@ impl StringArray {
     /// `numpy.strings.replace(a, old, new, count)`: at most `count` replacements (all when negative).
     #[must_use]
     pub fn replace(&self, old: &str, new: &str, count: i64) -> Self {
-        self.rebuilt(|s, out| match usize::try_from(count) {
-            Err(_) => out.push_str(&s.replace(old, new)),
-            Ok(n) => out.push_str(&s.replacen(old, new, n)),
+        let limit = usize::try_from(count).unwrap_or(usize::MAX);
+        self.rebuilt(|s, out| {
+            if old.is_empty() {
+                // the library's rule for an empty pattern (between every character)
+                out.push_str(&s.replacen(old, new, limit));
+                return;
+            }
+            // the pieces between the matches go straight into the result, with no string made for each element
+            let mut done = 0;
+            for (n, (at, _)) in s.match_indices(old).enumerate() {
+                if n == limit {
+                    break;
+                }
+                out.push_str(&s[done..at]);
+                out.push_str(new);
+                done = at + old.len();
+            }
+            out.push_str(&s[done..]);
         })
     }
 
@@ -417,7 +549,7 @@ impl StringArray {
             .map(|s| {
                 if !sub.is_empty() && start == 0 && end.is_none() {
                     // the whole string: the standard library counts non-overlapping matches, in bytes or characters alike
-                    s.matches(sub).count()
+                    count_whole(s, sub)
                 } else if s.is_ascii() && sub.is_ascii() {
                     count_in(s.as_bytes(), sub.as_bytes(), start, end)
                 } else {
@@ -561,7 +693,33 @@ enum Just {
 }
 
 /// `s` with white space (or the characters of `set`) cut off the ends, as a slice of `s`.
+/// `s` without the white space at the ends asked for (ASCII bytes: Python's set, as `strings::is_space` for ASCII).
+fn trim_space(s: &[u8], left: bool, right: bool) -> &[u8] {
+    let space = |c: u8| matches!(c, b' ' | b'\t'..=b'\r' | 0x1c..=0x1f);
+    let (mut from, mut to) = (0, s.len());
+    while left && from < to && space(s[from]) {
+        from += 1;
+    }
+    while right && to > from && space(s[to - 1]) {
+        to -= 1;
+    }
+    &s[from..to]
+}
+
 fn trimmed<'a>(s: &'a str, set: Option<&str>, left: bool, right: bool) -> &'a str {
+    if set.is_none() && s.is_ascii() {
+        // white space only: a byte loop (a character test for each end costs more than the string)
+        let b = s.as_bytes();
+        let (mut from, mut to) = (0, b.len());
+        let space = |c: u8| matches!(c, b' ' | b'\t'..=b'\r' | 0x1c..=0x1f);
+        while left && from < to && space(b[from]) {
+            from += 1;
+        }
+        while right && to > from && space(b[to - 1]) {
+            to -= 1;
+        }
+        return &s[from..to];
+    }
     let drop = |c: char| set.map_or_else(|| super::is_space(c), |set| set.contains(c));
     let mut t = s;
     if left {
@@ -571,6 +729,25 @@ fn trimmed<'a>(s: &'a str, set: Option<&str>, left: bool, right: bool) -> &'a st
         t = t.trim_end_matches(drop);
     }
     t
+}
+
+/// Non-overlapping occurrences of the non-empty `sub` in `s`, left to right. A short ASCII string is scanned by a plain loop (the
+/// library's searcher costs more to set up than the whole scan); anything else by the library.
+fn count_whole(s: &str, sub: &str) -> usize {
+    let (h, n) = (s.as_bytes(), sub.as_bytes());
+    if h.len() > 256 || !s.is_ascii() || !sub.is_ascii() {
+        return s.matches(sub).count();
+    }
+    let (mut i, mut found) = (0, 0);
+    while i + n.len() <= h.len() {
+        if h[i] == n[0] && h[i..i + n.len()] == *n {
+            found += 1;
+            i += n.len();
+        } else {
+            i += 1;
+        }
+    }
+    found
 }
 
 /// Non-overlapping occurrences of `n` in `h[start..end]`, positions counted in elements (Python's `count`).
@@ -819,6 +996,152 @@ mod tests {
             p.greater_equal(&q).unwrap().to_vec(),
             strings::greater_equal(&a, q.to_array()).unwrap().to_vec()
         );
+    }
+
+    #[test]
+    fn ascii_text_takes_the_byte_paths_and_agrees() {
+        let long = "xab".repeat(200);
+        let items = vec![
+            "",
+            "a",
+            "ab",
+            "abc",
+            " ",
+            "  x  ",
+            "\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f",
+            "Hello World",
+            "x\x0b",
+            "\x1fy",
+            "abcabcabc",
+            "aaaa",
+            "MiXeD 123",
+            "UPPER",
+            "lower",
+            "Title Case",
+            "12",
+            "a1",
+            "ab ab",
+            "ba",
+            &long,
+        ];
+        let a = str_array(&items);
+        let p = StringArray::from_array(&a);
+        let same = |packed: StringArray, array: NdArray<String>, what: &str| {
+            assert_eq!(packed.to_array().to_vec(), array.to_vec(), "{what}");
+        };
+        same(p.strip(None), strings::strip(&a, None).unwrap(), "strip");
+        same(p.lstrip(None), strings::lstrip(&a, None).unwrap(), "lstrip");
+        same(p.rstrip(None), strings::rstrip(&a, None).unwrap(), "rstrip");
+        for w in [0, 1, 2, 5, 9, 300] {
+            same(
+                p.center(w, "*").unwrap(),
+                strings::center(&a, w, "*").unwrap(),
+                "center",
+            );
+            same(
+                p.ljust(w, " ").unwrap(),
+                strings::ljust(&a, w, " ").unwrap(),
+                "ljust",
+            );
+            same(
+                p.rjust(w, "é").unwrap(),
+                strings::rjust(&a, w, "é").unwrap(),
+                "rjust with a wide fill",
+            );
+        }
+        for (o, n, c) in [
+            ("a", "XY", -1),
+            ("ab", "", -1),
+            ("", "-", 3),
+            ("aa", "b", 1),
+            ("x", "yy", 0),
+            ("abc", "abc", -1),
+        ] {
+            same(
+                p.replace(o, n, c),
+                strings::replace(&a, o, n, c).unwrap(),
+                "replace",
+            );
+        }
+        for sub in ["", "a", "ab", "aa", "abc", "xab", "zz", " ", "xabx"] {
+            for (s, e) in [
+                (0, None),
+                (1, None),
+                (-3, None),
+                (0, Some(2)),
+                (2, Some(100)),
+                (7, Some(3)),
+            ] {
+                assert_eq!(
+                    p.count(sub, s, e).to_vec(),
+                    strings::count(&a, sub, s, e).unwrap().to_vec(),
+                    "count {sub:?} {s} {e:?}"
+                );
+                assert_eq!(
+                    p.find(sub, s, e).to_vec(),
+                    strings::find(&a, sub, s, e).unwrap().to_vec(),
+                    "find {sub:?} {s} {e:?}"
+                );
+                assert_eq!(
+                    p.rfind(sub, s, e).to_vec(),
+                    strings::rfind(&a, sub, s, e).unwrap().to_vec(),
+                    "rfind {sub:?} {s} {e:?}"
+                );
+            }
+        }
+        assert_eq!(
+            p.add(&p).unwrap().to_array().to_vec(),
+            strings::add(&a, &a).unwrap().to_vec()
+        );
+        for (what, got, want) in [
+            ("isalpha", p.isalpha(), strings::isalpha(&a)),
+            ("isalnum", p.isalnum(), strings::isalnum(&a)),
+            ("isdigit", p.isdigit(), strings::isdigit(&a)),
+            ("isdecimal", p.isdecimal(), strings::isdecimal(&a)),
+            ("isnumeric", p.isnumeric(), strings::isnumeric(&a)),
+            ("isspace", p.isspace(), strings::isspace(&a)),
+            ("islower", p.islower(), strings::islower(&a)),
+            ("isupper", p.isupper(), strings::isupper(&a)),
+        ] {
+            assert_eq!(got.to_vec(), want.to_vec(), "{what}");
+        }
+    }
+
+    #[test]
+    fn the_ascii_shortcuts_of_the_character_classes_equal_the_tables() {
+        use super::super::{in_table, tables};
+        for c in (0..128_u32).filter_map(char::from_u32) {
+            assert_eq!(
+                super::super::is_alpha(c),
+                in_table(&tables::ALPHA, c),
+                "alpha {c:?}"
+            );
+            assert_eq!(
+                super::super::is_decimal(c),
+                in_table(&tables::DECIMAL, c),
+                "decimal {c:?}"
+            );
+            assert_eq!(
+                super::super::is_digit(c),
+                in_table(&tables::DIGIT, c),
+                "digit {c:?}"
+            );
+            assert_eq!(
+                super::super::is_numeric(c),
+                in_table(&tables::NUMERIC, c),
+                "numeric {c:?}"
+            );
+            assert_eq!(
+                super::super::is_space(c),
+                in_table(&tables::SPACE, c),
+                "space {c:?}"
+            );
+            assert_eq!(
+                super::super::is_cased(c),
+                in_table(&tables::CASED, c),
+                "cased {c:?}"
+            );
+        }
     }
 
     #[test]

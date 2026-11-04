@@ -122,6 +122,18 @@ fn unordered<F: Float>(v: F) -> bool {
 }
 
 pub(crate) fn sort_floats<F: Float>(lane: &[F]) -> Vec<F> {
+    // a long lane: through `f64` (exact for `f32`) and the radix sort, which puts NaN last as this does
+    if lane.len() >= 4096 {
+        let mut wide: Vec<f64> = lane
+            .iter()
+            .map(|x| num_core::ToPrimitive::to_f64(x).unwrap_or(f64::NAN))
+            .collect();
+        crate::radix::sort_f64(&mut wide);
+        return wide
+            .into_iter()
+            .map(|x| <F as num_core::NumCast>::from(x).unwrap_or_else(F::nan))
+            .collect();
+    }
     let mut v = lane.to_vec();
     v.sort_by(|a, b| match (unordered(*a), unordered(*b)) {
         (true, true) => Ordering::Equal,
@@ -137,6 +149,29 @@ pub(crate) fn sort_floats<F: Float>(lane: &[F]) -> Vec<F> {
 /// # Errors
 /// `AxisError` if the axis is out of range.
 pub fn median<T: Promote>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T::Float>> {
+    // everything of a long array: one conversion into the array that is sorted, with the NaN test in the same pass
+    if axis.is_none() && a.size() >= 4096 {
+        let mut wide: Vec<f64> = a
+            .c_data()
+            .iter()
+            .map(|&v| num_core::ToPrimitive::to_f64(&v.promote()).unwrap_or(f64::NAN))
+            .collect();
+        // (a second pass, but a plain one: a loop that only collects and folds is vectorised)
+        let nan = wide.iter().fold(false, |any, x| any | x.is_nan());
+        let n = wide.len();
+        let middle = if nan {
+            T::Float::nan()
+        } else {
+            crate::radix::sort_f64(&mut wide);
+            let at = |i: usize| from_f64::<T::Float>(wide[i]);
+            if n % 2 == 1 {
+                at(n / 2)
+            } else {
+                (at(n / 2 - 1) + at(n / 2)) / from_f64(2.0)
+            }
+        };
+        return NdArray::from_vec(vec![middle], &[]);
+    }
     let (shape, rows) = float_lanes(a, axis)?;
     let data = rows
         .iter()

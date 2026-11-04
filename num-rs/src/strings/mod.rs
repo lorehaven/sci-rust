@@ -106,24 +106,43 @@ fn in_table(table: &[(u32, u32)], c: char) -> bool {
 }
 
 fn is_alpha(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphabetic();
+    }
     in_table(&tables::ALPHA, c)
 }
 fn is_decimal(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_digit();
+    }
     in_table(&tables::DECIMAL, c)
 }
 fn is_digit(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_digit();
+    }
     in_table(&tables::DIGIT, c)
 }
 fn is_numeric(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_digit();
+    }
     in_table(&tables::NUMERIC, c)
 }
 fn is_space(c: char) -> bool {
+    if c.is_ascii() {
+        // Python's: space, \t \n \x0b \x0c \r and the separators \x1c to \x1f
+        return matches!(c, ' ' | '\t'..='\r' | '\x1c'..='\x1f');
+    }
     in_table(&tables::SPACE, c)
 }
 fn is_titlecase_char(c: char) -> bool {
     in_table(&tables::TITLECASE, c)
 }
 fn is_cased(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphabetic();
+    }
     in_table(&tables::CASED, c)
 }
 fn is_case_ignorable(c: char) -> bool {
@@ -461,6 +480,28 @@ pub fn find(
 }
 
 /// [`find_in`] on text: ASCII is searched as bytes with the standard library's substring search, anything else by characters.
+/// Where `n` is in `h` (the last place if `last`), for ASCII text. Short haystacks are searched by a plain loop: the library's
+/// searcher is built for long ones and its set-up costs more than the whole search of a few characters.
+pub(super) fn find_ascii(h: &str, n: &str, last: bool) -> Option<usize> {
+    let (hb, nb) = (h.as_bytes(), n.as_bytes());
+    if hb.len() > 256 {
+        return if last { h.rfind(n) } else { h.find(n) };
+    }
+    if nb.is_empty() {
+        return Some(if last { hb.len() } else { 0 });
+    }
+    if hb.len() < nb.len() {
+        return None;
+    }
+    let fits = |i: &usize| hb[*i] == nb[0] && hb[*i..*i + nb.len()] == *nb;
+    let starts = 0..=hb.len() - nb.len();
+    if last {
+        starts.rev().find(fits)
+    } else {
+        starts.into_iter().find(fits)
+    }
+}
+
 fn find_text(h: &str, n: &str, start: i64, end: Option<i64>, last: bool) -> i64 {
     if !(h.is_ascii() && n.is_ascii()) {
         return find_in(&chars(h), &chars(n), start, end, last);
@@ -472,12 +513,7 @@ fn find_text(h: &str, n: &str, start: i64, end: Option<i64>, last: bool) -> i64 
         return -1;
     }
     let window = &h[s as usize..e as usize];
-    let at = if last {
-        window.rfind(n)
-    } else {
-        window.find(n)
-    };
-    at.map_or(-1, |i| i as i64 + s)
+    find_ascii(window, n, last).map_or(-1, |i| i as i64 + s)
 }
 
 /// `numpy.strings.rfind(a, sub, start, end)`: the highest index where `sub` is found, -1 if not.

@@ -441,7 +441,7 @@ mod tests {
 
     #[test]
     fn the_pool_survives_sorts_of_different_sizes() {
-        for n in [300_000, 5_000, 1_000_000, 70_000, 250_000, 1_000_000] {
+        for n in [300_000_u64, 5_000, 1_000_000, 70_000, 250_000, 1_000_000] {
             check(
                 (0..n)
                     .map(|i| ((i * 7919) % 100_003) as f64 * 1e-3)

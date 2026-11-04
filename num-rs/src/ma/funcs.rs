@@ -312,8 +312,28 @@ fn binary<F: MaFloat>(
     b: &MaskedArray<F>,
     f: impl Fn(F, F) -> F,
 ) -> Result<MaskedArray<F>> {
-    let result = a.data().zip_with(b.data(), |&x, &y| f(x, y))?;
     let mask = combined_mask(a, b)?;
+    // equal shapes (the common case): one pass over the two data arrays and the mask, writing the result once. Masked places
+    // keep `a`'s value and are not computed, which is what the general path below ends with too.
+    let fast = match &mask {
+        Some(m) if a.data().shape() == b.data().shape() && m.shape() == a.data().shape() => {
+            let (ad, bd, md) = (a.data().c_data(), b.data().c_data(), m.c_data());
+            let data: Vec<F> = ad
+                .iter()
+                .zip(bd.iter())
+                .zip(md.iter())
+                .map(|((&x, &y), &masked)| if masked { x } else { f(x, y) })
+                .collect();
+            Some(NdArray::from_vec(data, a.data().shape())?)
+        }
+        _ => None,
+    };
+    if let Some(data) = fast {
+        let mut out = a.rebuilt(data, mask);
+        out.hardmask = a.hardmask();
+        return Ok(out);
+    }
+    let result = a.data().zip_with(b.data(), |&x, &y| f(x, y))?;
     let data = match &mask {
         None => result,
         Some(m) => {

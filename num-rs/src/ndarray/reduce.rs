@@ -357,6 +357,28 @@ impl<T: Clone> NdArray<T> {
         NdArray::from_vec(vec![at], &[]).ok()
     }
 
+    /// The minimum or maximum along the last axis of a C-contiguous `f64` array, one row at a time from the vector kernel.
+    fn last_axis_extremum_f64(&self, axis: Option<isize>, max: bool) -> Option<NdArray<T>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        let ax = normalize_axis(axis?, self.ndim()).ok()?;
+        if ax + 1 != self.ndim() || self.shape[ax] == 0 || !self.is_c_contiguous() {
+            return None;
+        }
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+        let len = self.shape[ax];
+        let best: Vec<f64> = floats.with_contiguous(|v| {
+            v.chunks_exact(len)
+                .map(|row| crate::vector::extremum(row, max).unwrap_or(f64::NAN))
+                .collect()
+        })?;
+        let boxed: Box<dyn Any> = Box::new(best);
+        let data = *boxed.downcast::<Vec<T>>().ok()?;
+        NdArray::from_vec(data, &self.shape[..ax]).ok()
+    }
+
     /// `a.min(axis)`.
     ///
     /// # Errors
@@ -368,6 +390,9 @@ impl<T: Clone> NdArray<T> {
         if axis.is_none()
             && let Some(done) = self.extremum_f64(false)
         {
+            return Ok(done);
+        }
+        if let Some(done) = self.last_axis_extremum_f64(axis, false) {
             return Ok(done);
         }
         if let Some(done) = self.reduce_rows(axis, |a, b| {
@@ -399,6 +424,9 @@ impl<T: Clone> NdArray<T> {
         if axis.is_none()
             && let Some(done) = self.extremum_f64(true)
         {
+            return Ok(done);
+        }
+        if let Some(done) = self.last_axis_extremum_f64(axis, true) {
             return Ok(done);
         }
         if let Some(done) = self.reduce_rows(axis, |a, b| {

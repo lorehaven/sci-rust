@@ -425,11 +425,15 @@ pub fn repeat<T: Clone>(a: &NdArray<T>, repeats: usize, axis: Option<isize>) -> 
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
     if source.ndim() == 1 {
-        let data: Vec<T> = source
-            .c_data()
-            .iter()
-            .flat_map(|x| std::iter::repeat_n(x.clone(), repeats))
-            .collect();
+        let src = source.c_data();
+        // sized once, then each element written over its `repeats` places
+        let mut data: Vec<T> = Vec::new();
+        if let (Some(first), true) = (src.first(), repeats > 0) {
+            data.resize(src.len() * repeats, first.clone());
+            for (part, x) in data.chunks_exact_mut(repeats).zip(src.iter()) {
+                part.fill(x.clone());
+            }
+        }
         return NdArray::from_vec(data, &shape_of_repeat(source.shape(), repeats));
     }
     let picks: Vec<usize> = (0..source.shape()[ax] * repeats)

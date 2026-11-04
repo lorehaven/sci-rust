@@ -11,7 +11,7 @@ SciPy in Rust.
 
 ## What and why
 
-The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.linalg.toeplitz` is `sci_rs::linalg::toeplitz`, so a SciPy name is found under the same name. The crate is built on `num-rs` (the arrays) and `lapack-rs` (the linear algebra), with no C and no Fortran. It is the newest crate and the smallest: the SciPy tracker lists 2404 names, and what is ported so far is `scipy.constants` and the special matrices of `scipy.linalg`; the order for the rest is `linalg`, `special`, `fft`, `integrate`, `optimize`, `interpolate`.
+The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.linalg.toeplitz` is `sci_rs::linalg::toeplitz`, so a SciPy name is found under the same name. The crate is built on `num-rs` (the arrays) and `lapack-rs` (the linear algebra), with no C and no Fortran. It is the newest crate and the smallest: the SciPy tracker lists 2404 names, and what is ported so far is `scipy.constants` and the larger part of `scipy.linalg` (factorisations, solvers, decompositions, matrix functions and equations, special matrices); the order for the rest is the remainder of `linalg` (banded and tridiagonal solvers, `logm`, `qz`, `ldl`), then `special`, `fft`, `integrate`, `optimize`, `interpolate`.
 
 ## Facts
 
@@ -20,7 +20,7 @@ The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.lin
 | Version | 0.1.0, edition 2024, MIT |
 | Dependencies | `lapack-rs`, `num-core`, `num-rs` (dev: `python-array`) |
 | Unsafe | forbidden |
-| Checked against | SciPy 1.18.1: 2145 cases, equal bit for bit, signed zeros included |
+| Checked against | SciPy 1.18.1: 2697 cases; construction-only routines equal bit for bit (signed zeros included), LAPACK-backed ones to ten significant digits |
 
 ## Example
 

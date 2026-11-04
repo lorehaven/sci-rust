@@ -16,12 +16,12 @@ assert_eq!(constants::value("Boltzmann constant").unwrap(), 1.380649e-23);
 | module | routines |
 |---|---|
 | `constants` | every constant of `scipy.constants` (the same doubles, derived with SciPy's arithmetic), `physical_constants` with all 445 entries of CODATA 2002 to 2022, `value`, `unit`, `precision`, `find`, `convert_temperature`, `lambda2nu`, `nu2lambda` |
-| `linalg` | the special matrices: `toeplitz`, `circulant`, `hankel`, `hadamard`, `leslie`, `block_diag`, `companion`, `helmert`, `hilbert`, `invhilbert`, `pascal`, `invpascal`, `dft`, `fiedler`, `fiedler_companion`, `convolution_matrix` |
+| `linalg` | the special matrices (`toeplitz`, `circulant`, `hankel`, `hadamard`, `leslie`, `block_diag`, `companion`, `helmert`, `hilbert`, `invhilbert`, `pascal`, `invpascal`, `dft`, `fiedler`, `fiedler_companion`, `convolution_matrix`); LU and Cholesky (`lu`, `lu_factor`, `lu_solve`, `cholesky`, `cho_factor`, `cho_solve`), `solve` (general, symmetric, positive definite), `solve_triangular`, `inv`, `det`; `svd`, `svdvals`, `diagsvd`, `orth`, `null_space`, `pinv`, `lstsq`, `eig`, `eigvals`, `eigh`, `eigvalsh`, `qr` (also with pivoting), `rq`, `polar`, `norm`; `schur`, `rsf2csf`, `hessenberg`; the matrix functions `expm`, `cosm`, `sinm`, `tanm`, `coshm`, `sinhm`, `tanhm`, `sqrtm`, `funm`, `signm`; `solve_sylvester`, `solve_continuous_lyapunov`, `solve_discrete_lyapunov`, `solve_toeplitz`, `solve_circulant`, `subspace_angles`, `orthogonal_procrustes`, `khatri_rao`, `issymmetric`, `bandwidth` |
 
 Each routine is checked against SciPy by `tests/golden/generate.py` (SciPy's results for each case, as Python prints them) and
-`tests/test_suite/*_parity.rs` (the same case in Rust): the doubles must be the same bit for bit, signed zeros included.
+`tests/test_suite/*_parity.rs` (the same case in Rust): the construction-only routines (constants, special matrices) must give the same doubles bit for bit, signed zeros included; the LAPACK-backed ones are compared to ten significant digits, as `num-rs` does for `linalg` (the last digits depend on the BLAS).
 `python3 tests/golden/generate.py` rewrites `scipy_cases.tsv` (with the SciPy named in its first line);
 `tools/gen_codata.py` rewrites `src/constants/codata.rs` from SciPy's table. The nightly stage `scipy-parity` regenerates the cases
 and runs the tests.
 
-No `unsafe`, no C or Fortran: the linear algebra will run on `lapack-rs`.
+No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.

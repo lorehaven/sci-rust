@@ -16,6 +16,8 @@ name = "sci_rs"
 path = "src/lib.rs"
 
 [dependencies]
+fortran-array = { path = "../array/fortran" }
+lapack-rs = { path = "../lapack-rs" }
 num-core = { path = "../num-core" }
 num-rs = { path = "../num-rs" }
 

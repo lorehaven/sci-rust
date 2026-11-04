@@ -116,9 +116,179 @@ case("linalg.convolution_matrix_bad_n", "r=sl.convolution_matrix(np.array([1.0])
 case("linalg.convolution_matrix_empty", "r=sl.convolution_matrix(np.array([]),2)")
 
 
+# --- linalg: LU, Cholesky, solvers (la.*: floats to 10 significant digits, as num-rs's la_ cases) ---------------------------
+MATS = (
+    "A=np.array([[4.0,1.0],[2.0,3.0]]); S=np.array([[4.0,1.0],[1.0,3.0]]); M3=np.array([[2.0,0.0,1.0],[1.0,3.0,2.0],[0.0,1.0,4.0]]); "
+    "T=np.array([[1.0,2.0],[3.0,4.0],[5.0,7.0]]); W=np.array([[1.0,2.0,3.0],[4.0,5.0,7.0]]); K=np.array([[1.0,2.0],[2.0,4.0]]); "
+    "B4=np.array([[1.0,2.0,3.0,4.0],[8.0,7.0,6.0,5.0],[2.0,9.0,1.0,3.0],[5.0,1.0,8.0,2.0]]); "
+    "SP=np.array([[4.0,1.0,0.5],[1.0,3.0,0.2],[0.5,0.2,2.0]]); SI=np.array([[1.0,2.0],[2.0,1.0]]); "
+    "N1=np.array([[5.0]]); U3=np.array([[2.0,1.0,3.0],[0.0,4.0,5.0],[0.0,0.0,6.0]]); L3=U3.T.copy(); b2=np.array([1.0,2.0]); "
+    "b3=np.array([1.0,2.0,3.0]); B23=np.array([[1.0,0.0],[2.0,1.0],[3.0,4.0]]); b4=np.array([1.0,0.0,2.0,1.0]); "
+)
+for _m in ["A", "M3", "T", "W", "K", "B4", "N1"]:
+    case(f"la.lu_{_m}", MATS + f"r=sl.lu({_m})")
+    case(f"la.lu_permuted_{_m}", MATS + f"r=sl.lu({_m},permute_l=True)")
+    case(f"la.lu_indices_{_m}", MATS + f"r=sl.lu({_m},p_indices=True)")
+    case(f"la.lu_factor_{_m}", MATS + f"r=sl.lu_factor({_m})")
+for _m, _b in [("A", "b2"), ("M3", "b3"), ("B4", "b4"), ("M3", "B23")]:
+    for _t in [0, 1, 2]:
+        case(f"la.lu_solve_{_m}_{_b}_t{_t}", MATS + f"r=sl.lu_solve(sl.lu_factor({_m}),{_b},trans={_t})")
+case("la.lu_solve_shape", MATS + "r=sl.lu_solve(sl.lu_factor(A),b3)")
+case("la.lu_nan", "r=sl.lu(np.array([[1.0,np.nan],[0.0,1.0]]))")
+case("la.lu_1d", "r=sl.lu(np.array([1.0,2.0]))")
+for _m in ["A", "M3", "K", "B4", "N1", "T", "SI"]:
+    case(f"la.det_{_m}", MATS + f"r=sl.det({_m})")
+    case(f"la.inv_{_m}", MATS + f"r=sl.inv({_m})")
+for _m, _b in [("A", "b2"), ("M3", "b3"), ("B4", "b4"), ("M3", "B23"), ("K", "b2"), ("A", "b3")]:
+    for _kw in ["", ",assume_a='sym'", ",assume_a='pos'", ",transposed=True", ",assume_a='general'"]:
+        case(f"la.solve_{_m}_{_b}{_kw.replace(',', '_').replace('=', '').replace(chr(39), '')}", MATS + f"r=sl.solve({_m},{_b}{_kw})")
+case("la.solve_sym_SP", MATS + "r=sl.solve(SP,b3,assume_a='sym')")
+case("la.solve_pos_SP", MATS + "r=sl.solve(SP,b3,assume_a='pos')")
+case("la.solve_pos_notpd", MATS + "r=sl.solve(SI,b2,assume_a='pos')")
+case("la.solve_sym_SI", MATS + "r=sl.solve(SI,b2,assume_a='sym')")
+for _m in ["U3", "L3"]:
+    for _b in ["b3", "B23"]:
+        for _kw in ["", ",trans=1", ",unit_diagonal=True", ",trans=1,unit_diagonal=True"]:
+            for _lo in ["False", "True"]:
+                case(f"la.solve_triangular_{_m}_{_b}_{_lo}{_kw.replace(',', '_').replace('=', '')}", MATS + f"r=sl.solve_triangular({_m},{_b},lower={_lo}{_kw})")
+case("la.solve_triangular_singular", MATS + "r=sl.solve_triangular(np.array([[1.0,2.0],[0.0,0.0]]),b2)")
+for _m in ["S", "SP", "SI", "A", "N1"]:
+    for _lo in ["False", "True"]:
+        case(f"la.cholesky_{_m}_{_lo}", MATS + f"r=sl.cholesky({_m},lower={_lo})")
+        case(f"la.cho_factor_{_m}_{_lo}", MATS + f"r=sl.cho_factor({_m},lower={_lo})")
+for _lo in ["False", "True"]:
+    case(f"la.cho_solve_SP_{_lo}", MATS + f"r=sl.cho_solve(sl.cho_factor(SP,lower={_lo}),b3)")
+    case(f"la.cho_solve_S_mat_{_lo}", MATS + f"r=sl.cho_solve(sl.cho_factor(S,lower={_lo}),np.array([[1.0,2.0],[3.0,4.0]]))")
+
+
+MATS2 = MATS + "R3=np.array([[1.0,2.0,3.0],[2.0,4.0,6.0],[1.0,0.0,1.0]]); ROT=np.array([[0.0,-1.0],[1.0,0.0]]); DEF=np.array([[2.0,1.0,0.0],[0.0,2.0,1.0],[0.0,0.0,2.0]]); b5=np.array([1.0,2.0,3.0,4.0]); "
+for _m in ["A", "M3", "T", "W", "B4", "K"]:
+    case(f"la.svd_{_m}", MATS2 + f"r=sl.svd({_m})")
+    case(f"la.svd_econ_{_m}", MATS2 + f"r=sl.svd({_m},full_matrices=False)")
+    case(f"la.svd_novec_{_m}", MATS2 + f"r=sl.svd({_m},compute_uv=False)")
+    case(f"la.svdvals_{_m}", MATS2 + f"r=sl.svdvals({_m})")
+    case(f"la.orth_{_m}", MATS2 + f"r=sl.orth({_m})")
+    case(f"la.null_space_{_m}", MATS2 + f"r=sl.null_space({_m})")
+    case(f"la.pinv_{_m}", MATS2 + f"r=sl.pinv({_m},return_rank=True)")
+for _m in ["R3", "DEF"]:
+    case(f"la.svdvals_{_m}", MATS2 + f"r=sl.svdvals({_m})")
+    case(f"la.orth_{_m}", MATS2 + f"r=sl.orth({_m})")
+    case(f"la.null_space_{_m}", MATS2 + f"r=sl.null_space({_m})")
+    case(f"la.pinv_{_m}", MATS2 + f"r=sl.pinv({_m},return_rank=True)")
+case("la.pinv_atol", MATS2 + "r=sl.pinv(K,atol=1e-3,rtol=0.5,return_rank=True)")
+case("la.orth_rcond", MATS2 + "r=sl.orth(B4,rcond=0.3)")
+case("la.null_space_rcond", MATS2 + "r=sl.null_space(B4,rcond=0.3)")
+for _m, _p, _q in [(3, 3, 3), (2, 4, 4), (4, 2, 4), (3, 3, 2)]:
+    case(f"la.diagsvd_{_m}x{_p}_{_q}", f"r=sl.diagsvd(np.array([3.0,2.0,1.0][:{min(_m, _p)}]),{_m},{_p})")
+for _a, _b in [("T", "b3"), ("W", "b2"), ("A", "b2"), ("M3", "B23"), ("K", "b2"), ("T", "B23"), ("B4", "b4")]:
+    case(f"la.lstsq_{_a}_{_b}", MATS2 + f"r=sl.lstsq({_a},{_b})")
+case("la.lstsq_cond", MATS2 + "r=sl.lstsq(K,b2,cond=1e-3)")
+case("la.lstsq_shape", MATS2 + "r=sl.lstsq(T,b2)")
+for _m in ["A", "M3", "ROT", "B4", "DEF", "K", "N1"]:
+    case(f"la.eig_{_m}", MATS2 + f"w,v=sl.eig({_m}); r=(c2(w),c2(v))")
+    case(f"la.eigvals_{_m}", MATS2 + f"r=c2(sl.eigvals({_m}))")
+case("la.eig_notsquare", MATS2 + "r=sl.eig(T)")
+for _m in ["S", "SP", "SI", "A", "B4", "N1"]:
+    for _lo in ["True", "False"]:
+        case(f"la.eigh_{_m}_{_lo}", MATS2 + f"w,v=sl.eigh({_m},lower={_lo}); r=(w,v)")
+        case(f"la.eigvalsh_{_m}_{_lo}", MATS2 + f"r=sl.eigvalsh({_m},lower={_lo})")
+for _m in ["A", "M3", "T", "W", "B4", "K"]:
+    for _mode in ["full", "economic", "r"]:
+        case(f"la.qr_{_m}_{_mode}", MATS2 + f"r=sl.qr({_m},mode={_mode!r})")
+for _o in [None, "'fro'", "'nuc'", "1", "-1", "2", "-2", "np.inf", "-np.inf"]:
+    for _m in ["A", "T", "B4"]:
+        case(f"la.norm_{_m}_{_o}", MATS2 + f"r=sl.norm({_m},ord={_o})")
+case("la.norm_vec", MATS2 + "r=sl.norm(b3)")
+case("la.norm_vec_1", MATS2 + "r=sl.norm(b3,1)")
+case("la.norm_vec_inf", MATS2 + "r=sl.norm(b3,np.inf)")
+
+
+MATS3 = MATS2 + "HALF=np.array([[0.1,0.2],[0.0,0.1]]); BIGM=np.array([[1.0,2.0],[3.0,4.0]])*10.0; NIL=np.array([[0.0,1.0,0.0],[0.0,0.0,1.0],[0.0,0.0,0.0]]); DG=np.diag([1.0,-2.0,0.5]); SM=np.array([[0.3,0.1,0.0],[0.1,0.2,0.1],[0.0,0.1,0.4]]); "
+for _m in ["A", "M3", "ROT", "B4", "DEF", "K", "N1", "HALF", "BIGM", "NIL", "DG", "SM", "S", "SP"]:
+    case(f"la.expm_{_m}", MATS3 + f"r=sl.expm({_m})")
+for _f in ["cosm", "sinm", "tanm", "coshm", "sinhm", "tanhm"]:
+    for _m in ["A", "SM", "HALF", "DG", "ROT", "N1"]:
+        case(f"la.{_f}_{_m}", MATS3 + f"r=sl.{_f}({_m})")
+case("la.expm_notsquare", MATS3 + "r=sl.expm(T)")
+for _m in ["A", "M3", "ROT", "B4", "DEF", "S", "N1", "SP"]:
+    case(f"la.schur_{_m}", MATS3 + f"r=sl.schur({_m})")
+    case(f"la.rsf2csf_{_m}", MATS3 + f"t,z=sl.schur({_m}); T,Z=sl.rsf2csf(t,z); r=(c2(T),c2(Z))")
+    case(f"la.hessenberg_{_m}", MATS3 + f"r=sl.hessenberg({_m},calc_q=True)")
+    case(f"la.hessenberg_noq_{_m}", MATS3 + f"r=sl.hessenberg({_m})")
+case("la.khatri_rao", "r=sl.khatri_rao(np.array([[1.0,2.0],[3.0,4.0]]),np.array([[5.0,6.0],[7.0,8.0],[9.0,1.0]]))")
+case("la.khatri_rao_cols", "r=sl.khatri_rao(np.ones((2,2)),np.ones((2,3)))")
+case("la.khatri_rao_1d", "r=sl.khatri_rao(np.ones(2),np.ones((2,3)))")
+
+
+for _m in ["A", "M3", "T", "W", "B4", "K", "R3"]:
+    for _mode in ["full", "economic", "r"]:
+        case(f"la.qrp_{_m}_{_mode}", MATS3 + f"r=sl.qr({_m},mode={_mode!r},pivoting=True)")
+        case(f"la.rq_{_m}_{_mode}", MATS3 + f"r=sl.rq({_m},mode={_mode!r})")
+    for _side in ["right", "left"]:
+        case(f"la.polar_{_m}_{_side}", MATS3 + f"r=sl.polar({_m},side={_side!r})")
+    case(f"la.bandwidth_{_m}", MATS3 + f"r=sl.bandwidth({_m})")
+    case(f"la.issymmetric_{_m}", MATS3 + f"r=sl.issymmetric({_m})")
+case("la.polar_bad_side", MATS3 + "r=sl.polar(A,side='up')")
+case("la.issymmetric_tol", MATS3 + "r=sl.issymmetric(np.array([[1.0,2.0],[2.0000001,1.0]]),atol=1e-6)")
+case("la.issymmetric_tol_no", MATS3 + "r=sl.issymmetric(np.array([[1.0,2.0],[2.1,1.0]]),atol=1e-6)")
+case("la.bandwidth_tri", "r=sl.bandwidth(np.array([[1.0,2.0,0.0],[3.0,4.0,5.0],[0.0,6.0,7.0]]))")
+case("la.orthogonal_procrustes_A_S", MATS3 + "r=sl.orthogonal_procrustes(A,S*2.0)")
+case("la.orthogonal_procrustes_M3_SP", MATS3 + "r=sl.orthogonal_procrustes(M3,np.array([[4.0,1.0,0.5],[1.0,3.0,0.2],[0.5,0.2,2.0]])*2.0)")
+case("la.orthogonal_procrustes_T_T", MATS3 + "r=sl.orthogonal_procrustes(T,T[::-1])")
+case("la.orthogonal_procrustes_shape", MATS3 + "r=sl.orthogonal_procrustes(A,M3)")
+
+
+MATS4 = MATS3 + "NEGD=np.diag([-1.0,-4.0]); NEG1=np.array([[-9.0]]); LY=np.array([[-3.0,-2.0,0.0],[-1.0,-1.0,3.0],[3.0,-5.0,-1.0]]); LYB=np.array([[1.0]]); LYQ=np.array([[1.0],[2.0],[3.0]]); AS=np.array([[-1.0,2.0],[0.0,-3.0]]); QS=np.array([[1.0,0.5],[0.5,2.0]]); AD=np.array([[0.2,0.5],[-0.3,0.4]]); AD3=np.array([[0.1,0.2,0.0],[0.3,0.1,0.1],[0.0,0.2,0.3]]); "
+_ANY = "any=lambda x: c2(x) if np.iscomplexobj(x) else x; "
+for _m in ["A", "S", "ROT", "M3", "K", "DEF", "DG", "NEGD", "B4", "SM", "N1", "NEG1", "R3"]:
+    case(f"la.sqrtm_{_m}", MATS4 + _ANY + f"r=any(sl.sqrtm({_m}))")
+for _f in ["np.exp", "np.sin", "np.cos", "lambda x: x**2", "np.sqrt"]:
+    for _m in ["A", "SM", "ROT", "M3", "DEF", "S"]:
+        case(f"la.funm_{_f.replace(' ', '_').replace(':', '').replace('*', 'p')}_{_m}", MATS4 + _ANY + f"r=any(sl.funm({_m},{_f},disp=False)[0])")
+for _m in ["A", "S", "M3", "DG", "SM", "ROT", "B4"]:
+    case(f"la.signm_{_m}", MATS4 + f"r=sl.signm({_m})")
+case("la.solve_sylvester", MATS4 + "r=sl.solve_sylvester(LY,LYB,LYQ)")
+case("la.solve_sylvester_2", MATS4 + "r=sl.solve_sylvester(AS,A,QS)")
+case("la.solve_sylvester_shape", MATS4 + "r=sl.solve_sylvester(AS,A,LYQ)")
+for _a, _q in [("AS", "QS"), ("LY", "np.eye(3)"), ("A", "S"), ("M3", "SP"), ("ROT", "S")]:
+    case(f"la.solve_continuous_lyapunov_{_a}", MATS4 + f"r=sl.solve_continuous_lyapunov({_a},{_q})")
+case("la.solve_continuous_lyapunov_shape", MATS4 + "r=sl.solve_continuous_lyapunov(A,M3)")
+for _a, _q in [("AD", "S"), ("AD3", "SP"), ("AD", "np.eye(2)")]:
+    for _meth in ["None", "'direct'", "'bilinear'"]:
+        case(f"la.solve_discrete_lyapunov_{_a}_{_q.replace('.', '').replace('(', '').replace(')', '').replace(chr(39), '')}_{_meth.replace(chr(39), '')}", MATS4 + f"r=sl.solve_discrete_lyapunov({_a},{_q},method={_meth})")
+case("la.solve_discrete_lyapunov_bad_method", MATS4 + "r=sl.solve_discrete_lyapunov(AD,S,method='x')")
+
+
+TOE = "c=np.array([4.0,1.0,0.5,0.2]); rr=np.array([4.0,2.0,0.3,0.1]); bv=np.array([1.0,2.0,3.0,4.0]); bm=np.array([[1.0,0.0],[2.0,1.0],[3.0,4.0],[4.0,2.0]]); "
+case("la.solve_toeplitz_c", TOE + "r=sl.solve_toeplitz(c,bv)")
+case("la.solve_toeplitz_cr", TOE + "r=sl.solve_toeplitz((c,rr),bv)")
+case("la.solve_toeplitz_mat", TOE + "r=sl.solve_toeplitz((c,rr),bm)")
+case("la.solve_toeplitz_n1", "r=sl.solve_toeplitz(np.array([2.0]),np.array([4.0]))")
+case("la.solve_toeplitz_singular", "r=sl.solve_toeplitz(np.array([0.0,1.0]),np.array([1.0,1.0]))")
+case("la.solve_toeplitz_shape", TOE + "r=sl.solve_toeplitz(c,np.array([1.0,2.0]))")
+case("la.solve_circulant", TOE + "r=sl.solve_circulant(c,bv)")
+case("la.solve_circulant_singular", "r=sl.solve_circulant(np.array([1.0,1.0,1.0]),np.array([1.0,2.0,3.0]))")
+case("la.solve_circulant_ignore", "r=sl.solve_circulant(np.array([1.0,1.0,1.0]),np.array([1.0,2.0,3.0]),singular='nowarn')")
+case("la.solve_circulant_shape", TOE + "r=sl.solve_circulant(c,np.array([1.0,2.0]))")
+SUB = "A2=np.array([[1.0,0.0],[0.0,1.0],[0.0,0.0],[0.0,0.0]]); B2=np.array([[1.0,0.0],[0.0,0.5],[0.0,0.5],[0.0,0.0]]); B1=np.array([[1.0],[1.0],[0.0],[0.0]]); C1=np.array([[0.0],[0.0],[1.0],[0.0]]); "
+for _a, _b in [("A2", "B2"), ("A2", "B1"), ("B1", "A2"), ("A2", "C1"), ("B2", "B2"), ("B1", "C1")]:
+    case(f"la.subspace_angles_{_a}_{_b}", SUB + f"r=sl.subspace_angles({_a},{_b})")
+case("la.subspace_angles_rows", SUB + "r=sl.subspace_angles(A2,np.ones((3,1)))")
+case("la.subspace_angles_1d", SUB + "r=sl.subspace_angles(np.ones(3),np.ones((3,1)))")
+
+
 def c2(x):
     x = np.asarray(x)
     return (x.real.tolist(), x.imag.tolist())
+
+
+def sig(x, digits=12, tiny=0.0):
+    """Floats to `digits` significant digits (tiny ones to zero): the last digits of a LAPACK result depend on the BLAS."""
+    if isinstance(x, float):
+        return 0.0 if abs(x) < tiny else float(f"{x:.{digits - 1}e}")
+    if isinstance(x, (list, tuple)):
+        return type(x)(sig(i, digits, tiny) for i in x)
+    return x
 
 
 def plain(x):
@@ -133,11 +303,12 @@ def plain(x):
     return x
 
 
-def run(code):
+def run(code, name=''):
     env = {"np": np, "sc": sc, "sl": sl, "io": io, "c2": c2}
     try:
         exec(code, env)
-        return repr(plain(env["r"]))
+        value = plain(env["r"])
+        return repr(sig(value, 10, 1e-12) if name.startswith("la.") else value)
     except Exception as e:  # noqa: BLE001 - the exception's name is the result
         return type(e).__name__
 
@@ -150,7 +321,7 @@ def main():
     with open(out, "w") as f:
         f.write(f"# generated by generate.py with Python {sys.version.split()[0]}, NumPy {np.__version__} and SciPy {scipy.__version__}; do not edit\n")
         for name, code in CASES:
-            result = run(code)
+            result = run(code, name)
             assert "\t" not in result and "\n" not in result, name
             assert "\t" not in name and "\n" not in name, name
             f.write(f"{name}\t{result}\n")

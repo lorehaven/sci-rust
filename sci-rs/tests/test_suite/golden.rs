@@ -61,11 +61,16 @@ pub fn strings(v: &[&str]) -> String {
 
 /// Runs the cases against the golden file: every case of the file whose name starts with `prefix` must be run, and agree.
 pub fn check(prefix: &str, cases: &[Case]) {
+    check_by(|name| name.starts_with(prefix), cases);
+}
+
+/// As [`check`], for the cases of the golden file that `mine` says belong to these.
+pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
     let golden = golden();
     let ours: Vec<&str> = cases.iter().map(|(n, _)| n.as_str()).collect();
     let missing_here: Vec<_> = golden
         .keys()
-        .filter(|k| k.starts_with(prefix) && !ours.contains(&k.as_str()))
+        .filter(|k| mine(k) && !ours.contains(&k.as_str()))
         .collect();
     let missing_there: Vec<_> = ours.iter().filter(|n| !golden.contains_key(**n)).collect();
     assert!(

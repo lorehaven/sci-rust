@@ -17,9 +17,9 @@ cp -r "$golden/cases" "$work/cases"
 python3 "$work/generate.py"
 tail -n +2 "$golden/ndarray_cases.tsv" >"$work/committed.tsv"
 tail -n +2 "$work/ndarray_cases.tsv" >"$work/fresh.tsv"
-if ! cmp -s "$work/committed.tsv" "$work/fresh.tsv"; then
+# Exact in everything but the last digits of floating point results, which depend on the machine's BLAS and CPU (see the script)
+if ! python3 scripts/golden_compare.py "$work/committed.tsv" "$work/fresh.tsv"; then
   echo "ci-numpy-parity: NumPy $(python3 -c 'import numpy; print(numpy.__version__)') gives other results than tests/golden/ndarray_cases.tsv" >&2
-  diff "$work/committed.tsv" "$work/fresh.tsv" | head -20 >&2 || true
   exit 1
 fi
 cargo test -p num-rs --no-fail-fast 2>&1 | tee target/ci/numpy-parity.log

@@ -1,0 +1,7 @@
+# `anvil docs check|build`: the documentation book (a Jekyll site of Markdown files), as in Quench and Forge.
+[docs]
+out = "target/docs"
+
+[docs.books.sci-rust]
+dir = "docs"
+title = "Sci-rust"

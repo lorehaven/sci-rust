@@ -1,0 +1,27 @@
+title: Sci-rust
+description: Scientific computing in pure Rust - LAPACK, NumPy and the arrays they stand on
+remote_theme: just-the-docs/just-the-docs
+plugins:
+  - jekyll-remote-theme
+  - jekyll-relative-links
+  - jekyll-seo-tag
+relative_links:
+  enabled: true
+  collections: false
+search_enabled: true
+heading_anchors: true
+color_scheme: dark
+back_to_top: true
+back_to_top_text: "Back to top"
+exclude:
+  - _reports/
+  - _tools/
+  - Gemfile
+  - Gemfile.lock
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+      render_with_liquid: false
+# the pages show Rust, format strings and NumPy repr text: `{{` and `{%` in them are text, so Liquid is off for every page

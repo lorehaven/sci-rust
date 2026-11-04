@@ -12,3 +12,13 @@ lcov.info
 coverage.txt
 # Python bytecode (the golden-file generators)
 __pycache__/
+
+# Per-tool application tokens (anvil login, riveter login)
+.*.secret.toml
+.*/secret.toml
+
+# docs (Jekyll)
+docs/_site/
+docs/.jekyll-cache/
+docs/Gemfile.lock
+

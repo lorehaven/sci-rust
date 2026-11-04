@@ -1,6 +1,10 @@
-# `anvil docs check|build`: the documentation book (a Jekyll site of Markdown files), as in Quench and Forge.
+# `anvil docs check|build|release`: the documentation book (a Jekyll site of Markdown files), as in Quench and Forge.
 [docs]
 out = "target/docs"
+# The warehouse files storage the books are kept in: <book>/<version>/ and <book>/latest.json. It is a static
+# storage declared in homecloud (`FILE_STORAGES` of the warehouse deployment: `docs=/docs`); writing needs `warehouse:write`.
+storage = "docs"
+warehouse_url = "https://ennor.ddns.net/warehouse"
 
 [docs.books.sci-rust]
 dir = "docs"

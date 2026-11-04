@@ -23,5 +23,21 @@ defaults:
       path: ""
     values:
       layout: default
+  - scope:
+      path: "crates"
+    values:
       render_with_liquid: false
-# the pages show Rust, format strings and NumPy repr text: `{{` and `{%` in them are text, so Liquid is off for every page
+  - scope:
+      path: "guides"
+    values:
+      render_with_liquid: false
+  - scope:
+      path: "performance"
+    values:
+      render_with_liquid: false
+  - scope:
+      path: "index.md"
+    values:
+      render_with_liquid: false
+# the pages show Rust, format strings and NumPy repr text: `{{` and `{%` in them are text, so Liquid is off for them (not for the
+# theme's stylesheets, which are Liquid)

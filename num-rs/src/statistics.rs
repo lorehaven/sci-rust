@@ -588,10 +588,30 @@ pub fn histogram<T: Promote<Float = f64>>(
         None => data,
     };
     let edges = edges_for(&data, bins, range)?;
-    let mut counts = vec![0_usize; edges.len() - 1];
-    for x in data {
-        if let Some(i) = bin_of(&edges, x) {
+    let nb = edges.len() - 1;
+    let mut counts = vec![0_usize; nb];
+    if matches!(bins, Bins::Count(_)) && nb > 0 && edges[nb] > edges[0] {
+        // equal bins: the bin is computed, then settled against the edges themselves, so the answer is the search's
+        let (first, last) = (edges[0], edges[nb]);
+        let scale = nb as f64 / (last - first);
+        for x in data {
+            if !(x >= first && x <= last) {
+                continue;
+            }
+            let mut i = (((x - first) * scale) as usize).min(nb - 1);
+            while i > 0 && x < edges[i] {
+                i -= 1;
+            }
+            while i + 1 < nb && x >= edges[i + 1] {
+                i += 1;
+            }
             counts[i] += 1;
+        }
+    } else {
+        for x in data {
+            if let Some(i) = bin_of(&edges, x) {
+                counts[i] += 1;
+            }
         }
     }
     Ok((NdArray::from_values(counts), NdArray::from_values(edges)))

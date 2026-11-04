@@ -218,6 +218,40 @@ fn scale(a: C, k: f64) -> C {
     c(a.re * k, a.im * k)
 }
 
+/// The transform of three values.
+#[inline(always)]
+fn dft3(a: C, b: C, cc: C) -> [C; 3] {
+    let (t, d) = (add(b, cc), sub(b, cc));
+    let half = sub(a, scale(t, 0.5));
+    let rot = scale(times_minus_i(d), 3.0_f64.sqrt() / 2.0);
+    [add(a, t), add(half, rot), sub(half, rot)]
+}
+
+/// The transform of five values.
+#[inline(always)]
+fn dft5(a: C, b: C, cc: C, d: C, e: C) -> [C; 5] {
+    let (c1, c2) = (
+        (2.0 * std::f64::consts::PI / 5.0).cos(),
+        (4.0 * std::f64::consts::PI / 5.0).cos(),
+    );
+    let (s1, s2) = (
+        (2.0 * std::f64::consts::PI / 5.0).sin(),
+        (4.0 * std::f64::consts::PI / 5.0).sin(),
+    );
+    let (t1, t2, d1, d2) = (add(b, e), add(cc, d), sub(b, e), sub(cc, d));
+    let a1 = add(a, add(scale(t1, c1), scale(t2, c2)));
+    let a2 = add(a, add(scale(t1, c2), scale(t2, c1)));
+    let b1 = times_minus_i(add(scale(d1, s1), scale(d2, s2)));
+    let b2 = times_minus_i(sub(scale(d1, s2), scale(d2, s1)));
+    [
+        add(a, add(t1, t2)),
+        add(a1, b1),
+        add(a2, b2),
+        sub(a2, b2),
+        sub(a1, b1),
+    ]
+}
+
 /// The forward transform of `v` (the length of the radix), in place, for the radices 2 to 5.
 fn small_dft(v: &mut [C]) {
     match *v {
@@ -232,34 +266,8 @@ fn small_dft(v: &mut [C]) {
             v[2] = sub(apc, bpd);
             v[3] = add(amc, jbmd);
         }
-        [a, b, cc] => {
-            let (t, d) = (add(b, cc), sub(b, cc));
-            let half = sub(a, scale(t, 0.5));
-            let rot = scale(times_minus_i(d), 3.0_f64.sqrt() / 2.0);
-            v[0] = add(a, t);
-            v[1] = add(half, rot);
-            v[2] = sub(half, rot);
-        }
-        [a, b, cc, d, e] => {
-            let (c1, c2) = (
-                (2.0 * std::f64::consts::PI / 5.0).cos(),
-                (4.0 * std::f64::consts::PI / 5.0).cos(),
-            );
-            let (s1, s2) = (
-                (2.0 * std::f64::consts::PI / 5.0).sin(),
-                (4.0 * std::f64::consts::PI / 5.0).sin(),
-            );
-            let (t1, t2, d1, d2) = (add(b, e), add(cc, d), sub(b, e), sub(cc, d));
-            let a1 = add(a, add(scale(t1, c1), scale(t2, c2)));
-            let a2 = add(a, add(scale(t1, c2), scale(t2, c1)));
-            let b1 = times_minus_i(add(scale(d1, s1), scale(d2, s2)));
-            let b2 = times_minus_i(sub(scale(d1, s2), scale(d2, s1)));
-            v[0] = add(a, add(t1, t2));
-            v[1] = add(a1, b1);
-            v[4] = sub(a1, b1);
-            v[2] = add(a2, b2);
-            v[3] = sub(a2, b2);
-        }
+        [a, b, cc] => v.copy_from_slice(&dft3(a, b, cc)),
+        [a, b, cc, d, e] => v.copy_from_slice(&dft5(a, b, cc, d, e)),
         _ => {}
     }
 }
@@ -298,6 +306,52 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
                     o1[q] = mul(sub(amc, jbmd), w1);
                     o2[q] = mul(sub(apc, bpd), w2);
                     o3[q] = mul(add(amc, jbmd), w3);
+                }
+            }
+        } else if radix <= 5 {
+            // the small radices on whole runs of `s` values, like the radix four above, with no gather
+            for p in 0..m {
+                let mut w = [c(1.0, 0.0); 5];
+                for (k, slot) in w.iter_mut().enumerate().take(radix).skip(1) {
+                    *slot = table[p * k * s];
+                }
+                let out = &mut dst[radix * p * s..(radix * p + radix) * s];
+                let at = |r: usize| &src[(p + r * m) * s..(p + r * m + 1) * s];
+                match radix {
+                    2 => {
+                        let (a, b) = (at(0), at(1));
+                        let (o0, o1) = out.split_at_mut(s);
+                        for q in 0..s {
+                            o0[q] = add(a[q], b[q]);
+                            o1[q] = mul(sub(a[q], b[q]), w[1]);
+                        }
+                    }
+                    3 => {
+                        let (a, b, cc) = (at(0), at(1), at(2));
+                        let (o0, rest) = out.split_at_mut(s);
+                        let (o1, o2) = rest.split_at_mut(s);
+                        for q in 0..s {
+                            let r = dft3(a[q], b[q], cc[q]);
+                            o0[q] = r[0];
+                            o1[q] = mul(r[1], w[1]);
+                            o2[q] = mul(r[2], w[2]);
+                        }
+                    }
+                    _ => {
+                        let (a, b, cc, d, e) = (at(0), at(1), at(2), at(3), at(4));
+                        let (o0, rest) = out.split_at_mut(s);
+                        let (o1, rest) = rest.split_at_mut(s);
+                        let (o2, rest) = rest.split_at_mut(s);
+                        let (o3, o4) = rest.split_at_mut(s);
+                        for q in 0..s {
+                            let r = dft5(a[q], b[q], cc[q], d[q], e[q]);
+                            o0[q] = r[0];
+                            o1[q] = mul(r[1], w[1]);
+                            o2[q] = mul(r[2], w[2]);
+                            o3[q] = mul(r[3], w[3]);
+                            o4[q] = mul(r[4], w[4]);
+                        }
+                    }
                 }
             }
         } else {

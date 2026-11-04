@@ -792,3 +792,41 @@ fn isnan_mean_astype_and_maximum_on_awkward_inputs() {
     assert!(lo[1].is_nan() && lo[2].is_nan() && lo[3].is_nan());
     assert_eq!(hi[4], 0.0);
 }
+
+#[test]
+fn fft_of_lengths_with_radix_two_three_and_five_stages_matches_the_definition() {
+    use num_core::Complex;
+    for n in [64, 72, 75, 96, 100, 125, 128, 135, 192, 243, 250, 1000] {
+        let x: Vec<f64> = (0..n).map(|i| ((i * 37 + 11) % 29) as f64 - 14.0).collect();
+        let got = fft::fft(&vec1(x.clone()), None, -1, Norm::Backward)
+            .unwrap()
+            .to_vec();
+        for k in (0..n).step_by(7) {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (j, &v) in x.iter().enumerate() {
+                let a = -2.0 * std::f64::consts::PI * ((j * k) % n) as f64 / n as f64;
+                re += v * a.cos();
+                im += v * a.sin();
+            }
+            let g: Complex<f64> = got[k];
+            assert!(
+                (g.re - re).abs() < 1e-9 * n as f64 && (g.im - im).abs() < 1e-9 * n as f64,
+                "n {n} k {k}: {g:?} against {re} {im}"
+            );
+        }
+    }
+}
+
+#[test]
+fn histogram_of_equal_bins_agrees_with_the_search_over_the_edges() {
+    // values exactly on the edges, at both ends, and spread in between
+    for bins in [1_usize, 3, 10, 37, 100] {
+        let edges = histogram_bin_edges(&vec1(vec![-3.0, 7.5]), &Bins::Count(bins), None).unwrap();
+        let mut v = edges.to_vec();
+        v.extend((0..5000).map(|i| -3.0 + 10.5 * ((i * 7919) % 5003) as f64 / 5002.0));
+        let a = vec1(v);
+        let (fast, _) = histogram(&a, &Bins::Count(bins), Some((-3.0, 7.5))).unwrap();
+        let (slow, _) = histogram(&a, &Bins::Edges(edges), None).unwrap();
+        assert_eq!(fast.to_vec(), slow.to_vec(), "{bins} bins");
+    }
+}

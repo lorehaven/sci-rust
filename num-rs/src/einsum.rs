@@ -193,26 +193,34 @@ fn contract_loops<T: Copy + Arith + Zero>(
     let mut out_off = vec![0_usize; nops];
     for _ in 0..total_out {
         let mut acc = T::zero();
-        let mut sum_idx = vec![0_usize; sum_dims.len()];
-        let mut off = out_off.clone();
-        for _ in 0..total_sum {
-            let mut product = data[0][off[0]];
-            for t in 1..nops {
-                product = product.mul_(data[t][off[t]]);
+        if nops == 1 && sum_dims.len() == 1 {
+            // one operand, one summed label (a trace, a row sum): a strided loop, in the same order of additions
+            let (len, st) = (sum_dims[0].0, sum_dims[0].1[0]);
+            for k in 0..len {
+                acc = acc.add_(data[0][out_off[0] + k * st]);
             }
-            acc = acc.add_(product);
-            for d in (0..sum_dims.len()).rev() {
-                sum_idx[d] += 1;
-                for (o, st) in off.iter_mut().zip(&sum_dims[d].1) {
-                    *o += st;
+        } else {
+            let mut sum_idx = vec![0_usize; sum_dims.len()];
+            let mut off = out_off.clone();
+            for _ in 0..total_sum {
+                let mut product = data[0][off[0]];
+                for t in 1..nops {
+                    product = product.mul_(data[t][off[t]]);
                 }
-                if sum_idx[d] < sum_dims[d].0 {
-                    break;
+                acc = acc.add_(product);
+                for d in (0..sum_dims.len()).rev() {
+                    sum_idx[d] += 1;
+                    for (o, st) in off.iter_mut().zip(&sum_dims[d].1) {
+                        *o += st;
+                    }
+                    if sum_idx[d] < sum_dims[d].0 {
+                        break;
+                    }
+                    for (o, st) in off.iter_mut().zip(&sum_dims[d].1) {
+                        *o -= st * sum_dims[d].0;
+                    }
+                    sum_idx[d] = 0;
                 }
-                for (o, st) in off.iter_mut().zip(&sum_dims[d].1) {
-                    *o -= st * sum_dims[d].0;
-                }
-                sum_idx[d] = 0;
             }
         }
         result.push(acc);

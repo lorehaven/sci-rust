@@ -305,9 +305,14 @@ pub fn polyfit(
     let n = x.shape()[0];
     let rcond = rcond.unwrap_or(n as f64 * f64::EPSILON);
     let xs = x.to_vec();
-    let mut lhs = NdArray::from_fn(&[n, order], |ix| {
-        xs[ix[0]].powi(i32::try_from(order - 1 - ix[1]).unwrap_or(0))
-    });
+    // the Vandermonde matrix row by row, each power from the one before (as NumPy's `vander` does)
+    let mut lhs = vec![0.0_f64; n * order];
+    for (row, &xv) in lhs.chunks_exact_mut(order).zip(&xs) {
+        row[order - 1] = 1.0;
+        for j in (0..order - 1).rev() {
+            row[j] = row[j + 1] * xv;
+        }
+    }
     let mut rhs = y.copy();
     if let Some(w) = w {
         if w.ndim() != 1 || w.shape()[0] != n {
@@ -317,9 +322,9 @@ pub fn polyfit(
             ));
         }
         let wv = w.to_vec();
-        lhs = NdArray::from_fn(&[n, order], |ix| {
-            lhs.get(&[ix[0] as isize, ix[1] as isize]).unwrap_or(0.0) * wv[ix[0]]
-        });
+        for (row, &wi) in lhs.chunks_exact_mut(order).zip(&wv) {
+            row.iter_mut().for_each(|v| *v *= wi);
+        }
         rhs = if rhs.ndim() == 2 {
             NdArray::from_fn(rhs.shape(), |ix| {
                 rhs.get(&[ix[0] as isize, ix[1] as isize]).unwrap_or(0.0) * wv[ix[0]]
@@ -330,17 +335,19 @@ pub fn polyfit(
             })
         };
     }
-    let scale: Vec<f64> = (0..order)
-        .map(|j| {
-            (0..n)
-                .map(|i| lhs.get(&[i as isize, j as isize]).unwrap_or(0.0).powi(2))
-                .sum::<f64>()
-                .sqrt()
-        })
-        .collect();
-    let scaled = NdArray::from_fn(&[n, order], |ix| {
-        lhs.get(&[ix[0] as isize, ix[1] as isize]).unwrap_or(0.0) / scale[ix[1]]
-    });
+    let mut sums = vec![0.0_f64; order];
+    for row in lhs.chunks_exact(order) {
+        for (acc, &v) in sums.iter_mut().zip(row) {
+            *acc += v * v;
+        }
+    }
+    let scale: Vec<f64> = sums.iter().map(|s| s.sqrt()).collect();
+    for row in lhs.chunks_exact_mut(order) {
+        for (v, &sc) in row.iter_mut().zip(&scale) {
+            *v /= sc;
+        }
+    }
+    let scaled = NdArray::from_vec(lhs, &[n, order])?;
     let fit = linalg::lstsq(&scaled, &rhs, Some(rcond))?;
     let coefficients = if fit.solution.ndim() == 1 {
         NdArray::from_fn(&[order], |ix| {

@@ -550,6 +550,23 @@ pub fn take<T: Clone>(
     indices: &[isize],
     axis: Option<isize>,
 ) -> Result<NdArray<T>> {
+    // the flattened array, or a one-dimensional one: one pass that checks the indices (a plain loop, which vectorises) and
+    // one that copies the elements
+    if (axis.is_none() || a.ndim() == 1) && a.is_c_contiguous() {
+        let data = a.c_data();
+        let n = isize::try_from(data.len()).unwrap_or(0);
+        let mut bad = false;
+        for &i in indices {
+            bad |= i >= n || i < -n;
+        }
+        if !bad {
+            let out: Vec<T> = indices
+                .iter()
+                .map(|&i| data[usize::try_from(if i < 0 { i + n } else { i }).unwrap_or(0)].clone())
+                .collect();
+            return NdArray::from_vec(out, &[indices.len()]);
+        }
+    }
     let (source, ax) = match axis {
         None => (a.ravel(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),

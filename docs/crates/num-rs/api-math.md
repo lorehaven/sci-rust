@@ -501,7 +501,8 @@ where
     T::Float: 'static,
 ```
 
-`numpy.exp(x)`: elementwise; integers become floats (see `Promote`). With the `simd` feature, four values at a time.
+`numpy.exp(x)`: elementwise; integers become floats (see `Promote`). The values are computed in `f64` by
+`fastmath::exp_into` (vectorised; an `f32` result is that rounded).
 
 | Parameter | Type |
 |---|---|

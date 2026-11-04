@@ -15,7 +15,7 @@ Two questions, two catalogs, both committed with their raw results so any change
 
 ## Result in one paragraph
 
-Across 133 compared cases `num-rs` is, by geometric mean, 1.13 times as fast as NumPy (faster in 84 cases). It is well ahead on matrix products, broadcasting, strings and masked arrays, level with NumPy on FFT, and behind on sorting, transcendental functions (`exp`, `power`), `min`/`max` and `take`. `lapack-rs` is, over 2284 cases, 1.13 times Fortran's time by geometric mean: 509 are faster than Fortran, 339 within 5%, and none is more than four times slower. The numbers, and what was done and not done for each group, are in the pages below; [Rationale](rationale.md) says why.
+Across 133 compared cases `num-rs` is, by geometric mean, 1.24 times as fast as NumPy (faster in 87 cases). It is well ahead on matrix products, broadcasting and masked arrays, level with NumPy on `min`/`max`, `argmax`, `take`, `searchsorted` and FFTs of powers of two, and behind on sorting (0.4 to 0.5), `exp` and `power` (0.3 to 0.6) and some string and copy operations. `lapack-rs` is, over 2284 cases, 1.13 times Fortran's time by geometric mean: 509 are faster than Fortran, 339 within 5%, and none is more than four times slower. The numbers, and what was done and not done for each group, are in the pages below; [Rationale](rationale.md) says why.
 
 ## Pages
 

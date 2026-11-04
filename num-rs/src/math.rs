@@ -71,43 +71,41 @@ pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
     x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cos))
 }
 
-/// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). With the `simd` feature, four values at a time.
+/// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). The values are computed in `f64` by
+/// [`crate::fastmath::exp_into`] (vectorised; an `f32` result is that rounded).
 #[must_use]
 pub fn exp<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float>
 where
     T::Float: 'static,
 {
-    #[cfg(not(portable_simd_available))]
-    {
-        x.map(|&v| Float::exp(v.promote()))
+    use num_core::{NumCast, ToPrimitive};
+    use std::any::Any;
+    // converted a block at a time, so that the only array of the size of the input is the result
+    let source = x.c_data();
+    let mut done = vec![0.0_f64; source.len()];
+    for (sb, db) in source.chunks(256).zip(done.chunks_mut(256)) {
+        let mut tmp = [0.0_f64; 256];
+        for (t, &v) in tmp.iter_mut().zip(sb) {
+            *t = v.promote().to_f64().unwrap_or(f64::NAN);
+        }
+        crate::fastmath::exp_into(&tmp[..sb.len()], db);
     }
-    #[cfg(portable_simd_available)]
-    {
-        use num_core::{NumCast, ToPrimitive};
-        use std::any::Any;
-        let mut values: Vec<f64> = x
-            .to_vec()
-            .iter()
-            .map(|&v| v.promote().to_f64().unwrap_or(f64::NAN))
-            .collect();
-        crate::vector::exp_slice(&mut values);
-        // for f64 the vector is the answer; for f32 it is rounded
-        let boxed: Box<dyn Any> = Box::new(values);
-        let out: Vec<T::Float> = match boxed.downcast::<Vec<T::Float>>() {
-            Ok(same) => *same,
-            Err(other) => other
-                .downcast::<Vec<f64>>()
-                .map(|v| {
-                    v.into_iter()
-                        .map(|f| {
-                            <T::Float as NumCast>::from(f).unwrap_or_else(<T::Float as Float>::nan)
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
-        };
-        NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"))
-    }
+    // for f64 the vector is the answer; for f32 it is rounded
+    let boxed: Box<dyn Any> = Box::new(done);
+    let out: Vec<T::Float> = match boxed.downcast::<Vec<T::Float>>() {
+        Ok(same) => *same,
+        Err(other) => other
+            .downcast::<Vec<f64>>()
+            .map(|v| {
+                v.into_iter()
+                    .map(|f| {
+                        <T::Float as NumCast>::from(f).unwrap_or_else(<T::Float as Float>::nan)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"))
 }
 
 float_alias! {
@@ -730,21 +728,30 @@ where
         return None;
     }
     // a value that does not convert becomes NaN, which the kernel refuses (and the C library's `pow` then runs)
-    let xs: Vec<f64> = x1
-        .c_data()
-        .iter()
-        .map(|&v| T::left(v).to_f64().unwrap_or(f64::NAN))
-        .collect();
-    let ys: Vec<f64> = x2
-        .c_data()
-        .iter()
-        .map(|&v| T::right(v).to_f64().unwrap_or(f64::NAN))
-        .collect();
-    let out = crate::fastmath::pow_slices(&xs, &ys)?;
-    let data: Vec<T::Out> = out
-        .into_iter()
-        .map(|v| <T::Out as NumCast>::from(v).unwrap_or_else(<T::Out as Float>::nan))
-        .collect();
+    let (xd, yd) = (x1.c_data(), x2.c_data());
+    let scalar_y = yd.len() == 1;
+    let mut data: Vec<T::Out> = Vec::with_capacity(xd.len());
+    crate::fastmath::pow_streamed(
+        xd.len(),
+        scalar_y,
+        |start, buf| {
+            for (b, &v) in buf.iter_mut().zip(&xd[start..]) {
+                *b = T::left(v).to_f64().unwrap_or(f64::NAN);
+            }
+        },
+        |start, buf| {
+            for (b, &v) in buf.iter_mut().zip(&yd[start..]) {
+                *b = T::right(v).to_f64().unwrap_or(f64::NAN);
+            }
+        },
+        |block| {
+            data.extend(
+                block
+                    .iter()
+                    .map(|&v| <T::Out as NumCast>::from(v).unwrap_or_else(<T::Out as Float>::nan)),
+            );
+        },
+    )?;
     NdArray::from_vec(data, x1.shape()).ok()
 }
 

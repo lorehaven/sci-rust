@@ -340,6 +340,23 @@ impl<T: Clone> NdArray<T> {
         NdArray::from_vec(data, &[]).ok()
     }
 
+    /// The position of the first minimum or maximum (or of the first NaN) of a C-contiguous `f64` array, from the vector kernel.
+    fn arg_extremum_f64(&self, max: bool) -> Option<NdArray<usize>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        if !self.is_c_contiguous() {
+            return None;
+        }
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+        let at = floats.with_contiguous(|v| {
+            let best = crate::vector::extremum(v, max)?;
+            Some(crate::vector::first_position(v, best))
+        })??;
+        NdArray::from_vec(vec![at], &[]).ok()
+    }
+
     /// `a.min(axis)`.
     ///
     /// # Errors
@@ -408,8 +425,13 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range; `ValueError` for an empty lane.
     pub fn argmin(&self, axis: Option<isize>) -> Result<NdArray<usize>>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
+        if axis.is_none()
+            && let Some(done) = self.arg_extremum_f64(false)
+        {
+            return Ok(done);
+        }
         self.reduce(axis, |r| {
             let m = extremum(r, |x, acc| x < acc)
                 .ok_or_else(|| NumError::value("attempt to get argmin of an empty sequence"))?;
@@ -426,8 +448,13 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range; `ValueError` for an empty lane.
     pub fn argmax(&self, axis: Option<isize>) -> Result<NdArray<usize>>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
+        if axis.is_none()
+            && let Some(done) = self.arg_extremum_f64(true)
+        {
+            return Ok(done);
+        }
         self.reduce(axis, |r| {
             let m = extremum(r, |x, acc| x > acc)
                 .ok_or_else(|| NumError::value("attempt to get argmax of an empty sequence"))?;
@@ -769,6 +796,33 @@ impl<T: Clone> NdArray<T> {
             return Err(NumError::value("object too deep for desired array"));
         }
         let a = self.c_data();
-        Ok(values.map(|v| a.partition_point(|x| if right { x <= v } else { x < v })))
+        let queries = values.c_data();
+        let mut found = Vec::with_capacity(queries.len());
+        // eight searches at a time, level by level: they all take the same number of steps, and the eight loads of a level are
+        // independent, so a cache miss of one is waited for together with the others'
+        for group in queries.chunks(8) {
+            let mut base = [0_usize; 8];
+            let mut len = a.len();
+            while len > 1 {
+                let half = len / 2;
+                for (b, v) in base.iter_mut().zip(group) {
+                    let x = &a[*b + half - 1];
+                    *b += if if right { x <= v } else { x < v } {
+                        half
+                    } else {
+                        0
+                    };
+                }
+                len -= half;
+            }
+            for (b, v) in base.iter().zip(group) {
+                let last = len == 1 && {
+                    let x = &a[*b];
+                    if right { x <= v } else { x < v }
+                };
+                found.push(*b + usize::from(last));
+            }
+        }
+        NdArray::from_vec(found, values.shape())
     }
 }

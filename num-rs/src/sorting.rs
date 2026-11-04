@@ -10,7 +10,7 @@ use num_core::{Complex, Zero};
 ///
 /// # Errors
 /// See [`NdArray::argmax`].
-pub fn argmax<T: Clone + PartialOrd>(
+pub fn argmax<T: Clone + PartialOrd + 'static>(
     a: &NdArray<T>,
     axis: Option<isize>,
 ) -> Result<NdArray<usize>> {
@@ -21,7 +21,7 @@ pub fn argmax<T: Clone + PartialOrd>(
 ///
 /// # Errors
 /// See [`NdArray::argmin`].
-pub fn argmin<T: Clone + PartialOrd>(
+pub fn argmin<T: Clone + PartialOrd + 'static>(
     a: &NdArray<T>,
     axis: Option<isize>,
 ) -> Result<NdArray<usize>> {

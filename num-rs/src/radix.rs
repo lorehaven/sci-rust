@@ -76,39 +76,52 @@ fn sort_keys(keys: &mut Vec<u64>) {
 
 /// From this many keys on, the sort is shared among threads.
 const PARALLEL_LEN: usize = 200_000;
+/// Values per thread, at least.
+const PER_THREAD: usize = 12_000;
+/// The most threads one sort uses.
+const MAX_THREADS: usize = 8;
 
-/// Sorts the keys on several threads: the keys are dealt into ranges (cut at sampled quantiles), each thread deals its share
-/// of the input into one list per range, and then each thread gathers one range from all the lists and sorts it into its own
-/// part of the output. No two threads write to the same place, so it needs no `unsafe`.
-fn sort_keys_parallel(keys: &mut [u64], threads: usize) {
-    let n = keys.len();
+/// Sorts `values` on several threads, ascending, NaNs last. The values are dealt into ranges (cut at sampled quantiles of their
+/// keys); each thread deals its share of the input into one list of keys per range, and then each thread gathers one range from
+/// all the lists, sorts it and writes it, as numbers, into its own part of `values`. No two threads write to the same place, so
+/// it needs no `unsafe`, and the conversions between numbers and keys happen inside the threads, not around them.
+fn sort_values_parallel(values: &mut [f64], threads: usize) {
+    let n = values.len();
     let step = (n / 2048).max(1);
-    let mut sample: Vec<u64> = keys.iter().step_by(step).copied().collect();
+    let mut sample: Vec<u64> = values.iter().step_by(step).map(|&x| key(x)).collect();
     sample.sort_unstable();
     sample.dedup();
     let ranges = threads.min(sample.len());
     if ranges < 2 {
+        let mut keys: Vec<u64> = values.iter().map(|&x| key(x)).collect();
         keys.sort_unstable();
+        for (v, &k) in values.iter_mut().zip(&keys) {
+            *v = unkey(k);
+        }
         return;
     }
     // range r holds the keys k with splitters[r - 1] < k <= splitters[r] (the first and last are open)
-    let splitters: Vec<u64> = (1..ranges)
+    let mut splitters: Vec<u64> = (1..ranges)
         .map(|r| sample[r * sample.len() / ranges - 1])
         .collect();
-    let mut splitters = splitters;
     splitters.dedup();
     let ranges = splitters.len() + 1;
     let share = n.div_ceil(threads);
     // phase 1: each thread splits its slice of the input into one list per range
     let lists: Vec<Vec<Vec<u64>>> = std::thread::scope(|scope| {
         let splitters = &splitters;
-        let handles: Vec<_> = keys
+        let handles: Vec<_> = values
             .chunks(share)
             .map(|chunk| {
                 scope.spawn(move || {
-                    let mut lists: Vec<Vec<u64>> =
-                        vec![Vec::with_capacity(chunk.len() / ranges + 16); ranges];
-                    for &k in chunk {
+                    let mut lists: Vec<Vec<u64>> = vec![
+                        Vec::with_capacity(
+                            chunk.len() / ranges + chunk.len() / (4 * ranges) + 16
+                        );
+                        ranges
+                    ];
+                    for &x in chunk {
+                        let k = key(x);
                         lists[splitters.partition_point(|&s| s < k)].push(k);
                     }
                     lists
@@ -120,12 +133,12 @@ fn sort_keys_parallel(keys: &mut [u64], threads: usize) {
             .map(|h| h.join().unwrap_or_default())
             .collect()
     });
-    // phase 2: each thread gathers one range and sorts it into its own part of the output
+    // phase 2: each thread gathers one range, sorts it and writes it into its own part of the output
     let sizes: Vec<usize> = (0..ranges)
         .map(|r| lists.iter().map(|l| l[r].len()).sum())
         .collect();
-    let mut rest = &mut keys[..];
-    let mut parts: Vec<&mut [u64]> = Vec::with_capacity(ranges);
+    let mut rest = &mut values[..];
+    let mut parts: Vec<&mut [f64]> = Vec::with_capacity(ranges);
     for &size in &sizes {
         let (head, tail) = rest.split_at_mut(size);
         parts.push(head);
@@ -140,7 +153,9 @@ fn sort_keys_parallel(keys: &mut [u64], threads: usize) {
                     own.extend_from_slice(&l[r]);
                 }
                 sort_keys(&mut own);
-                part.copy_from_slice(&own);
+                for (v, &k) in part.iter_mut().zip(&own) {
+                    *v = unkey(k);
+                }
             });
         }
     });
@@ -148,15 +163,17 @@ fn sort_keys_parallel(keys: &mut [u64], threads: usize) {
 
 /// Sorts `values` ascending, NaNs last.
 pub(crate) fn sort_f64(values: &mut [f64]) {
-    let mut keys: Vec<u64> = values.iter().map(|&x| key(x)).collect();
+    // a thread needs a good few thousand values to repay its start
     let threads = std::thread::available_parallelism()
         .map_or(1, usize::from)
-        .min(8);
-    if keys.len() >= PARALLEL_LEN && threads > 1 && many_distinct(&keys) {
-        sort_keys_parallel(&mut keys, threads);
-    } else {
-        sort_keys(&mut keys);
+        .min(MAX_THREADS)
+        .min(values.len() / PER_THREAD);
+    if values.len() >= PARALLEL_LEN && threads > 1 {
+        sort_values_parallel(values, threads);
+        return;
     }
+    let mut keys: Vec<u64> = values.iter().map(|&x| key(x)).collect();
+    sort_keys(&mut keys);
     for (v, &k) in values.iter_mut().zip(&keys) {
         *v = unkey(k);
     }

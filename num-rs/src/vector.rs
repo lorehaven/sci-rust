@@ -190,9 +190,45 @@ mod imp {
 
 #[cfg(not(portable_simd_available))]
 mod imp {
-    /// Without the feature there is no kernel: the caller's own loop runs.
-    pub fn extremum(_values: &[f64], _max: bool) -> Option<f64> {
-        None
+    /// Lanes of the plain-loop kernel: sixteen values per step, two 256-bit vectors' worth for each of the two operations.
+    const LANES: usize = 16;
+
+    /// The smallest or largest element (NaN if any is NaN), in a loop of independent lanes that the compiler turns into
+    /// `vminpd`/`vmaxpd` and an unordered compare. `x < a` selecting `x` is the instruction's own rule, so the select costs
+    /// nothing; `f64::min`, which must also skip a NaN, would add a compare and a blend to every step.
+    pub fn extremum(values: &[f64], max: bool) -> Option<f64> {
+        let first = *values.first()?;
+        let mut acc = [first; LANES];
+        let mut nan = [false; LANES];
+        let (chunks, tail) = values.as_chunks::<LANES>();
+        if max {
+            for chunk in chunks {
+                for ((a, n), &x) in acc.iter_mut().zip(&mut nan).zip(chunk) {
+                    *n |= x.is_nan();
+                    *a = if x > *a { x } else { *a };
+                }
+            }
+        } else {
+            for chunk in chunks {
+                for ((a, n), &x) in acc.iter_mut().zip(&mut nan).zip(chunk) {
+                    *n |= x.is_nan();
+                    *a = if x < *a { x } else { *a };
+                }
+            }
+        }
+        if nan.iter().any(|&n| n) || tail.iter().any(|v| v.is_nan()) {
+            return Some(f64::NAN);
+        }
+        let best = acc.iter().chain(tail).copied().fold(first, |m, x| {
+            if max {
+                if x > m { x } else { m }
+            } else if x < m {
+                x
+            } else {
+                m
+            }
+        });
+        Some(best)
     }
 }
 
@@ -213,7 +249,34 @@ pub(crate) fn exp_slice(values: &mut [f64]) {
     imp::exp_slice(values);
 }
 
-/// The smallest or largest element (NaN if any is NaN); `None` for an empty slice, and without the `simd` feature.
+/// The first position holding `best` or a NaN (0 if there is none): sixteen values are compared at a time, and only the
+/// block that holds it is searched for the position.
+pub(crate) fn first_position(values: &[f64], best: f64) -> usize {
+    const LANES: usize = 16;
+    let (chunks, tail) = values.as_chunks::<LANES>();
+    let mut start = 0;
+    for chunk in chunks {
+        let mut hit = false;
+        for &x in chunk {
+            hit |= x == best || x.is_nan();
+        }
+        if hit {
+            return start
+                + chunk
+                    .iter()
+                    .position(|&x| x == best || x.is_nan())
+                    .unwrap_or(0);
+        }
+        start += LANES;
+    }
+    start
+        + tail
+            .iter()
+            .position(|&x| x == best || x.is_nan())
+            .unwrap_or(0)
+}
+
+/// The smallest or largest element (NaN if any is NaN); `None` for an empty slice.
 pub(crate) fn extremum(values: &[f64], max: bool) -> Option<f64> {
     imp::extremum(values, max)
 }
@@ -251,10 +314,15 @@ mod tests {
             }
         }
     }
+}
+
+#[cfg(test)]
+mod extremum_tests {
+    use super::*;
 
     #[test]
     fn extremum_sees_every_position_and_nan() {
-        for n in [1, 3, 4, 15, 16, 17, 64, 100, 1001] {
+        for n in [1, 3, 4, 15, 16, 17, 31, 32, 33, 64, 100, 1001] {
             let v: Vec<f64> = (0..n)
                 .map(|i| ((i * 7919 + 13) % 101) as f64 - 50.0)
                 .collect();

@@ -145,7 +145,15 @@ pub(crate) fn pow_scalar(x: f64, y: f64) -> f64 {
 /// (`|y ln x| < 700`); the second value is that check. The logarithm is carried as a sum of two doubles, so that the product
 /// with `y` keeps its accuracy, and the exponential is taken of the rounded product and corrected by the rest.
 #[inline(always)]
+#[cfg_attr(not(portable_simd_available), allow(dead_code))] // the stable loops run its two halves apart
 fn pow_in_domain(x: f64, y: f64) -> f64 {
+    let (hi, lo) = ln_parts(x);
+    pow_finish(y, hi, lo)
+}
+
+/// `ln x` as the sum of two doubles `(hi, lo)`, for a normal positive finite `x`.
+#[inline(always)]
+fn ln_parts(x: f64) -> (f64, f64) {
     const MANT: u64 = (1 << 52) - 1;
     const TWO52: f64 = 4_503_599_627_370_496.0;
     let bits = x.to_bits();
@@ -177,42 +185,188 @@ fn pow_in_domain(x: f64, y: f64) -> f64 {
     let tail = 2.0 * s_hi * s2 * p;
     let (hi, lo1) = two_sum(ef * LN2_HI, 2.0 * s_hi);
     let lo = lo1 + (ef * LN2_LO + 2.0 * s_lo + tail);
+    (hi, lo)
+}
+
+/// `e^(y (hi + lo))` for the two-double logarithm of [`ln_parts`].
+#[inline(always)]
+fn pow_finish(y: f64, hi: f64, lo: f64) -> f64 {
     // y * log x as a sum of two doubles
     let ph = y * hi;
     let pl = y.mul_add(hi, -ph) + y * lo;
     let (arg, arg_lo) = two_sum(ph, pl);
-    // e^arg by the series of `exp_core`, and the part that did not fit in `arg`; beyond +-700 the argument is clamped and the
+    // e^arg by the table series of `exp_core_table`, and the part that did not fit in `arg`; beyond +-700 the argument is clamped and the
     // caller finds the result outside the range it accepts
-    let big = exp_core(arg.clamp(-700.0, 700.0));
+    let hi_arg = if arg < 700.0 { arg } else { 700.0 };
+    let big = exp_core_table::<true>(if hi_arg > -700.0 { hi_arg } else { -700.0 });
     big + big * arg_lo
 }
 
-/// `e^x` for `|x| < 708` as straight-line code (see [`exp`]).
+/// `a * b + c`: one fused instruction where the build has them (x86-64-v3), the two operations where it has not (where
+/// `mul_add` would be a call into the C library).
 #[inline(always)]
-fn exp_core(x: f64) -> f64 {
-    let t = x * std::f64::consts::LOG2_E + 6_755_399_441_055_744.0;
-    let k = t - 6_755_399_441_055_744.0;
-    let n = t
-        .to_bits()
-        .wrapping_sub(6_755_399_441_055_744.0_f64.to_bits()) as i64;
-    let r = (x - k * 6.931_471_803_691_238_164_90e-1) - k * 1.908_214_929_270_587_700_02e-10;
-    let r2 = r * r;
-    let r4 = r2 * r2;
-    let r8 = r4 * r4;
-    let a0 = 1.0 + r;
-    let a1 = 0.5 + r * (1.0 / 6.0);
-    let a2 = 1.0 / 24.0 + r * (1.0 / 120.0);
-    let a3 = 1.0 / 720.0 + r * (1.0 / 5_040.0);
-    let a4 = 1.0 / 40_320.0 + r * (1.0 / 362_880.0);
-    let a5 = 1.0 / 3_628_800.0 + r * (1.0 / 39_916_800.0);
-    let a6 = 1.0 / 479_001_600.0 + r * (1.0 / 6_227_020_800.0);
-    let p = (a0 + r2 * a1) + r4 * (a2 + r2 * a3) + r8 * ((a4 + r2 * a5) + r4 * a6);
-    p * f64::from_bits(((n + 1023) as u64) << 52)
+fn fma(a: f64, b: f64, c: f64) -> f64 {
+    if cfg!(target_feature = "fma") {
+        a.mul_add(b, c)
+    } else {
+        a * b + c
+    }
+}
+
+/// `2^(j/32)` for `j` in `0..32`, each rounded to the nearest double.
+const EXP_TABLE: [f64; 32] = [
+    1.0,
+    1.0218971486541166,
+    1.0442737824274138,
+    1.0671404006768237,
+    1.0905077326652577,
+    1.1143867425958924,
+    1.1387886347566916,
+    1.1637248587775775,
+    1.189207115002721,
+    1.215247359980469,
+    1.241857812073484,
+    1.2690509571917332,
+    1.2968395546510096,
+    1.3252366431597413,
+    1.3542555469368927,
+    1.383909881963832,
+    std::f64::consts::SQRT_2,
+    1.4451808069770467,
+    1.4768261459394993,
+    1.5091644275934228,
+    1.5422108254079407,
+    1.5759808451078865,
+    1.6104903319492543,
+    1.645755478153965,
+    1.681792830507429,
+    1.718619298122478,
+    1.7562521603732995,
+    1.7947090750031072,
+    1.8340080864093424,
+    1.8741676341103,
+    1.9152065613971474,
+    1.9571441241754002,
+];
+
+/// `2^(j/32)` minus [`EXP_TABLE`]`[j]`: the part of the value that the double does not hold.
+const EXP_TABLE_LO: [f64; 32] = [
+    0.0,
+    5.109225028973444e-17,
+    8.551889705537965e-17,
+    -7.899853966841582e-17,
+    -3.046782079812471e-17,
+    1.0410278456845571e-16,
+    8.912812676025408e-17,
+    3.8292048369240935e-17,
+    3.982015231465646e-17,
+    -7.712630692681488e-17,
+    4.658027591836937e-17,
+    2.667932131342186e-18,
+    2.5382502794888315e-17,
+    -2.8587312100388614e-17,
+    7.70094837980299e-17,
+    -6.770511658794786e-17,
+    -9.667293313452913e-17,
+    -3.0237581349939873e-17,
+    -3.483994556892796e-17,
+    -1.016455327754295e-16,
+    7.949834809697621e-17,
+    -1.0136916471278304e-17,
+    2.4707192569797888e-17,
+    -1.0125679913674773e-16,
+    8.199010020581497e-17,
+    -1.851380418263111e-17,
+    2.960140695448873e-17,
+    1.8227458427912087e-17,
+    3.283107224245627e-17,
+    -6.122763413004143e-17,
+    -1.0619946056195963e-16,
+    8.960767791036668e-17,
+];
+
+/// `e^x` for `|x| <= 700` by a table (`PRECISE`: the table's value as two doubles, which `pow` needs to give exact results
+/// where the answer is exact; about 1.5 ulp without): `x = (32 m + j) ln2 / 32 + r` with `|r| <= ln2 / 64`, so that `e^x = 2^m 2^(j/32) e^r` and
+/// `e^r` needs only a polynomial of degree six (the truncated term is below 4e-18).  the
+/// lookup is a gather where the build has one (AVX2). `ln2 / 32` is carried as two doubles, the first with 27 significant bits,
+/// so that the product with the integer is exact.
+#[inline(always)]
+fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
+    const LN2_32_HI: f64 = 0.021_660_849_219_188_094;
+    const LN2_32_LO: f64 = 1.733_101_967_801_894e-10;
+    const MAGIC: f64 = 6_755_399_441_055_744.0; // 1.5 * 2^52
+    let t = x * 46.166_241_308_446_83 + MAGIC;
+    let k = t - MAGIC;
+    let n = t.to_bits().wrapping_sub(MAGIC.to_bits()) as i64;
+    let r = fma(-k, LN2_32_LO, fma(-k, LN2_32_HI, x));
+    let p = r + r
+        * r
+        * fma(
+            r,
+            fma(
+                r,
+                fma(r, fma(r, 1.0 / 720.0, 1.0 / 120.0), 1.0 / 24.0),
+                1.0 / 6.0,
+            ),
+            0.5,
+        );
+    let j = (n & 31) as usize;
+    let scale = f64::from_bits((((n >> 5) + 1023) as u64) << 52);
+    let table = EXP_TABLE[j];
+    if PRECISE {
+        // one rounding: the table's two parts and the polynomial are summed before they are (the cost is a second gather)
+        (table + fma(table, p, EXP_TABLE_LO[j])) * scale
+    } else {
+        fma(table, p, table) * scale
+    }
+}
+
+/// `out[i] = e^xs[i]`, in the same straight-line steps for every element so that the compiler vectorises the loop (with the
+/// `simd` feature, four at a time by `std::simd`). Accurate to about one unit in the last place, as the C library's is, though
+/// not bit for bit the same. A value outside `|x| < 700` (and a NaN) is left to the C library, which sets the overflow and
+/// underflow exactly: the loop computes every element with the argument clamped, and a second pass runs only if one was clamped.
+pub(crate) fn exp_into(xs: &[f64], out: &mut [f64]) {
+    debug_assert_eq!(xs.len(), out.len());
+    #[cfg(portable_simd_available)]
+    {
+        out.copy_from_slice(xs);
+        crate::vector::exp_slice(out);
+    }
+    #[cfg(not(portable_simd_available))]
+    {
+        // blocks of a few hundred values: the clamp and the series are two plain loops over a block, each of which the
+        // compiler vectorises (a single loop with the flag and the series together it leaves scalar)
+        const BLOCK: usize = 256;
+        let mut outside = false;
+        for (xb, ob) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
+            let mut arg = [0.0_f64; BLOCK];
+            let arg = &mut arg[..xb.len()];
+            let mut any = false;
+            for (a, &x) in arg.iter_mut().zip(xb) {
+                // `min`/`max` as selects are the instructions' own rule (a NaN becomes the bound, and is redone below)
+                let hi = if x < 700.0 { x } else { 700.0 };
+                *a = if hi > -700.0 { hi } else { -700.0 };
+                any |= x.is_nan() || x.abs() >= 700.0;
+            }
+            for (o, &a) in ob.iter_mut().zip(arg.iter()) {
+                *o = exp_core_table::<false>(a);
+            }
+            outside |= any;
+        }
+        if outside {
+            for (o, &x) in out.iter_mut().zip(xs) {
+                if x.is_nan() || x.abs() >= 700.0 {
+                    *o = x.exp();
+                }
+            }
+        }
+    }
 }
 
 /// `xs[i]^ys[i]` (`ys` of one element is used for all), or `None` if some pair is outside what the fast path covers (a
 /// non-positive, subnormal, infinite or NaN base, a non-finite exponent, a result near overflow or underflow): then the C
 /// library's `pow` has to do it.
+#[cfg_attr(not(portable_simd_available), allow(dead_code))] // the stable build streams (`pow_streamed`); the tests use this
 pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
     if ys.len() != 1 && ys.len() != xs.len() {
         return None;
@@ -227,13 +381,25 @@ pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
     #[cfg(portable_simd_available)]
     crate::vector::pow_into(xs, ys, &mut out);
     #[cfg(not(portable_simd_available))]
-    if let [y] = ys {
-        for (o, &x) in out.iter_mut().zip(xs) {
-            *o = pow_in_domain(x, *y);
-        }
-    } else {
-        for ((o, &x), &y) in out.iter_mut().zip(xs).zip(ys) {
-            *o = pow_in_domain(x, y);
+    {
+        // the logarithm and the exponential in two plain loops over a block, each of which the compiler vectorises
+        const BLOCK: usize = 256;
+        for (b, (xb, ob)) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)).enumerate() {
+            let mut hi = [0.0_f64; BLOCK];
+            let mut lo = [0.0_f64; BLOCK];
+            for ((h, l), &x) in hi.iter_mut().zip(lo.iter_mut()).zip(xb) {
+                (*h, *l) = ln_parts(x);
+            }
+            if let [y] = ys {
+                for ((o, &h), &l) in ob.iter_mut().zip(hi.iter()).zip(lo.iter()) {
+                    *o = pow_finish(*y, h, l);
+                }
+            } else {
+                let yb = &ys[b * BLOCK..];
+                for (((o, &h), &l), &y) in ob.iter_mut().zip(hi.iter()).zip(lo.iter()).zip(yb) {
+                    *o = pow_finish(y, h, l);
+                }
+            }
         }
     }
     // the clamped argument shows as a result at the edge of the range
@@ -241,6 +407,87 @@ pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
         .iter()
         .fold(true, |ok, &v| ok & (v > 1e-300 && v < 1e300));
     inside.then_some(out)
+}
+
+/// [`pow_slices`] without the inputs and the output as whole arrays: `fill_x(start, buf)` writes `x[start..]` into `buf` (and
+/// `fill_y` the same for the exponents; for `scalar_y` it is called once, for a buffer of one), and `sink` takes the results
+/// block by block, so that the only array of the size of the input that exists is the caller's own output. `None` as
+/// [`pow_slices`] gives it (the caller then throws away what `sink` was given).
+pub(crate) fn pow_streamed(
+    n: usize,
+    scalar_y: bool,
+    mut fill_x: impl FnMut(usize, &mut [f64]),
+    mut fill_y: impl FnMut(usize, &mut [f64]),
+    mut sink: impl FnMut(&[f64]),
+) -> Option<()> {
+    #[cfg(portable_simd_available)]
+    {
+        let mut xs = vec![0.0; n];
+        fill_x(0, &mut xs);
+        let mut ys = vec![0.0; if scalar_y { 1 } else { n }];
+        fill_y(0, &mut ys);
+        sink(&pow_slices(&xs, &ys)?);
+        Some(())
+    }
+    #[cfg(not(portable_simd_available))]
+    {
+        const BLOCK: usize = 256;
+        let mut y_scalar = [0.0_f64; 1];
+        if scalar_y {
+            fill_y(0, &mut y_scalar);
+            if !y_scalar[0].is_finite() {
+                return None;
+            }
+        }
+        let mut inside = true;
+        let mut start = 0;
+        while start < n {
+            let len = BLOCK.min(n - start);
+            let mut xb = [0.0_f64; BLOCK];
+            let mut yb = [0.0_f64; BLOCK];
+            let mut hi = [0.0_f64; BLOCK];
+            let mut lo = [0.0_f64; BLOCK];
+            let mut ob = [0.0_f64; BLOCK];
+            fill_x(start, &mut xb[..len]);
+            let mut ok = true;
+            for &x in &xb[..len] {
+                ok &= (f64::MIN_POSITIVE..=f64::MAX).contains(&x);
+            }
+            if !scalar_y {
+                fill_y(start, &mut yb[..len]);
+                for &y in &yb[..len] {
+                    ok &= y.is_finite();
+                }
+            }
+            if !ok {
+                return None;
+            }
+            for ((h, l), &x) in hi.iter_mut().zip(lo.iter_mut()).zip(&xb[..len]) {
+                (*h, *l) = ln_parts(x);
+            }
+            if scalar_y {
+                let y = y_scalar[0];
+                for ((o, &h), &l) in ob[..len].iter_mut().zip(hi.iter()).zip(lo.iter()) {
+                    *o = pow_finish(y, h, l);
+                }
+            } else {
+                for (((o, &h), &l), &y) in ob[..len]
+                    .iter_mut()
+                    .zip(hi.iter())
+                    .zip(lo.iter())
+                    .zip(yb.iter())
+                {
+                    *o = pow_finish(y, h, l);
+                }
+            }
+            for &v in &ob[..len] {
+                inside &= v > 1e-300 && v < 1e300;
+            }
+            sink(&ob[..len]);
+            start += len;
+        }
+        inside.then_some(())
+    }
 }
 
 #[cfg(test)]

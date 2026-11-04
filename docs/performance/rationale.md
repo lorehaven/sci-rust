@@ -16,6 +16,8 @@ The default Rust target is baseline x86-64: 128-bit SSE2 vectors and no `lzcnt`/
 
 Explicit `std::simd` kernels (nightly only) exist for loops the auto-vectoriser leaves alone, mostly those with a data-dependent pattern. They are behind a feature, and compiled out on stable by `build.rs`, because the committed baseline must be reproducible on the stable compiler CI uses. They change only speed, never results; `tests/test_suite/fastpaths.rs` asserts that.
 
+**Status.** Measured on the same machine, the feature builds and passes every test, but it is no faster than the stable build any more: the plain loops of the stable kernels (`min`/`max`, the table `exp`, `power` in two loops, the batched `searchsorted`) compile to the same 256-bit code, and the older explicit kernels for `exp`, `pow` and `min`/`max` measured the same or slightly slower (`min`/`max` 0.85 against 1.0, `take` and `power` of two arrays within noise). It is kept for kernels that the auto-vectoriser cannot produce, such as a vectorised sort, and is not part of the committed baseline.
+
 ## Where num-rs wins, and why
 
 | Group | Factor | Reason |
@@ -30,14 +32,17 @@ Explicit `std::simd` kernels (nightly only) exist for loops the auto-vectoriser 
 
 | Case | Factor | Reason |
 |---|---:|---|
-| `exp`, `power` | 0.2 to 0.4 | NumPy ships hand-vectorised, runtime-dispatched kernels for these. `num-rs` calls the platform `exp`/`pow` per element, apart from the fast `pow`/`sin`/`cos` in `fastmath.rs`; a vectorised `exp` in safe Rust is the open item |
-| `sort`, `partition`, `searchsorted` | 0.3 to 0.4 | NumPy dispatches to a vectorised sort. `num-rs` sorts `f64` by radix sort on the bits (about twice a comparison sort on varied data, threaded for large inputs), with the standard comparison sort when there are few distinct values; both stay behind a vectorised sort, and `partition` and `searchsorted` have no radix path |
-| `min`, `max` | 0.33 | NumPy's `min`/`max` reductions are hand-vectorised. NaN must propagate, and the loop that tests it in each element is not turned by the auto-vectoriser into code as tight |
-| `take` | 0.31 | a gather through an index array with a bounds check per element |
-| FFT of a non-power-of-two length | 0.55 | lengths that are not a power of two go through the recursive mixed-radix transform (primes above 64 through Bluestein); only powers of two use the Stockham autosort FFT, and those are level with NumPy or ahead |
-| `polyfit` | 0.52 | a least squares solve through `linalg::lstsq` and so `lapack-rs`; the copies into and out of Fortran layout count at this size |
+| `exp` | 0.56 to 0.66 | NumPy ships a hand-vectorised, runtime-dispatched kernel. `num-rs` has a table kernel (`fastmath::exp_into`: reduction to 1/32 of an octave, a lookup of 2^(j/32), a polynomial of degree six, fused multiply-adds where the build has them) that the compiler vectorises over blocks of 256 values with AVX2 gathers, and converts the input block by block so that the result is the only large allocation. `exp` from 0.21 to 0.63 came from this, the block-wise conversion and the removal of two copies of the input |
+| `power` | 0.34 to 0.6 | the same structure: the logarithm as two doubles (a division in it), then the exponential, in two vectorised loops over blocks. Its accuracy target (a few ulps from the C library's `pow`) costs more arithmetic than NumPy's |
+| `sort`, `partition` | 0.4 to 0.5 | NumPy dispatches to a vectorised sort (about 0.75 ms for a million values). `num-rs` sorts `f64` by radix sort on the bits, dealt to up to 8 threads in ranges cut at sampled quantiles; thread start and the two copies of the keys cost about half a millisecond at this size. `partition` is a full sort |
+| strings: `count`, `find`, `isalpha`, `strip`, `center` | 0.45 to 0.57 | per-element work in `StringArray` is already one buffer, but the predicates and searches are scalar loops |
+| copies: `transpose`, `reshape` of 1000×1000 | 0.55 | a strided copy; NumPy blocks it for the cache |
+| FFT of a length that is not a power of two | 0.54 | lengths that are not a power of two go through the recursive mixed-radix transform (primes above 64 through Bluestein); only powers of two use the Stockham autosort FFT, and those are level with NumPy or ahead |
+| `polyfit` | 0.51 | a least squares solve through `linalg::lstsq` and so `lapack-rs`; the copies into and out of Fortran layout count at this size |
 
-The honest reading is "level on average, ahead on dense linear algebra and strings, behind on a short list of kernels where NumPy has dedicated SIMD code".
+Since the first baseline of this book: `min`, `max` and `argmax`/`argmin` on `f64` went from 0.33 to about 1.0 and 1.3 (a loop of sixteen independent lanes that compiles to `vminpd`/`vmaxpd` with an unordered compare for NaN); `searchsorted` from 0.38 to 1.3 (eight searches advanced level by level, so their cache misses overlap); `take` from 0.31 to 0.95 (the indices are checked in one pass, the copy in a second); `exp` from 0.21 to 0.63; `sort` of a million values from 0.40 to 0.42–0.5.
+
+The honest reading is "ahead on average (1.24), ahead on dense linear algebra, broadcasting and masked arrays, behind on a short list of kernels where NumPy has dedicated SIMD code".
 
 ## Threads
 

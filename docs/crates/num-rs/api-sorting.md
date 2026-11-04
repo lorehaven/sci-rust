@@ -30,7 +30,7 @@ Public items defined in `num-rs/src/sorting`, in source order.
 `num_rs::argmax`; also `num_rs::prelude::argmax`
 
 ```rust
-pub fn argmax<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<usize>>
+pub fn argmax<T: Clone + PartialOrd + 'static>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<usize>>
 ```
 
 `numpy.argmax(a, axis)`.
@@ -50,7 +50,7 @@ See `NdArray::argmax`.
 `num_rs::argmin`; also `num_rs::prelude::argmin`
 
 ```rust
-pub fn argmin<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<usize>>
+pub fn argmin<T: Clone + PartialOrd + 'static>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<usize>>
 ```
 
 `numpy.argmin(a, axis)`.

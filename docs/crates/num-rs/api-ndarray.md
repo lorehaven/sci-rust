@@ -1513,7 +1513,7 @@ Returns `Result<NdArray<T>>`.
 ```rust
 pub fn argmin(&self, axis: Option<isize>) -> Result<NdArray<usize>>
 where
-    T: PartialOrd,
+    T: PartialOrd + 'static,
 ```
 
 `a.argmin(axis)`: the first position of the smallest element.
@@ -1532,7 +1532,7 @@ Returns `Result<NdArray<usize>>`.
 ```rust
 pub fn argmax(&self, axis: Option<isize>) -> Result<NdArray<usize>>
 where
-    T: PartialOrd,
+    T: PartialOrd + 'static,
 ```
 
 `a.argmax(axis)`: the first position of the largest element.

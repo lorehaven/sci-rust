@@ -563,3 +563,90 @@ fn fft2_and_ifft2_are_the_transforms_along_each_axis() {
         }
     }
 }
+
+#[test]
+fn exp_of_arrays_agrees_with_the_library_everywhere() {
+    // more than one block of 256, a tail, the edges of the fast range, the overflow and underflow, NaN and the infinities
+    let mut v: Vec<f64> = (0..777).map(|i| (i as f64 - 388.0) * 1.9).collect();
+    v.extend([
+        0.0,
+        -0.0,
+        699.9,
+        700.0,
+        709.7,
+        710.0,
+        -700.0,
+        -745.0,
+        -746.0,
+        1e-300,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ]);
+    let got = exp(&vec1(v.clone())).to_vec();
+    for (g, x) in got.iter().zip(&v) {
+        let want = x.exp();
+        assert!(
+            (g.is_nan() && want.is_nan())
+                || g == &want
+                || ((g - want) / want).abs() <= 4.0 * f64::EPSILON,
+            "exp({x}) = {g}, library {want}"
+        );
+    }
+    // integers and single precision go through the same kernel
+    let ints = exp(&NdArray::from_values(vec![0_i32, 1, 2])).to_vec();
+    for (g, x) in ints.iter().zip([0.0_f64, 1.0, 2.0]) {
+        assert!(((g - x.exp()) / x.exp()).abs() <= 4.0 * f64::EPSILON);
+    }
+    let f = exp(&NdArray::from_values(vec![0.5_f32; 300])).to_vec();
+    assert!(
+        f.iter()
+            .all(|&x| (x - 0.5_f32.exp()).abs() <= f32::EPSILON * 2.0)
+    );
+}
+
+#[test]
+fn power_of_arrays_streams_in_blocks_and_falls_back() {
+    let n = 1000;
+    let x: Vec<f64> = (0..n).map(|i| 0.5 + (i % 97) as f64 * 0.1).collect();
+    let y: Vec<f64> = (0..n).map(|i| ((i % 13) as f64 - 6.0) * 0.75).collect();
+    let got = power(&vec1(x.clone()), &vec1(y.clone())).unwrap().to_vec();
+    for ((g, a), b) in got.iter().zip(&x).zip(&y) {
+        let want = a.powf(*b);
+        assert!(
+            ((g - want) / want).abs() <= 8.0 * f64::EPSILON,
+            "{a}^{b}: {g} {want}"
+        );
+    }
+    // one pair outside the fast path (a negative base, a zero, a NaN) sends the whole call to the library's pow
+    for bad in [-2.0, 0.0, f64::NAN] {
+        let mut xs = x.clone();
+        xs[700] = bad;
+        let got = power(&vec1(xs.clone()), &vec1(y.clone())).unwrap().to_vec();
+        for ((g, a), b) in got.iter().zip(&xs).zip(&y) {
+            let want = a.powf(*b);
+            assert!(
+                g == &want
+                    || (g.is_nan() && want.is_nan())
+                    || ((g - want) / want).abs() <= 8.0 * f64::EPSILON
+            );
+        }
+    }
+}
+
+#[test]
+fn take_one_dimensional_and_flattened_fast_path() {
+    let v: Vec<f64> = (0..50).map(f64::from).collect();
+    let a = vec1(v);
+    assert_eq!(
+        a.take(&[0, -1, 49, -50, 7], None).unwrap().to_vec(),
+        [0.0, 49.0, 49.0, 0.0, 7.0]
+    );
+    assert!(a.take(&[50], None).is_err());
+    assert!(a.take(&[-51], None).is_err());
+    assert!(a.take(&[3, 4, 100], Some(0)).is_err());
+    assert_eq!(a.take(&[], None).unwrap().shape(), [0]);
+    // a matrix is taken from flattened
+    let m = a.reshape(&[5, 10]).unwrap();
+    assert_eq!(m.take(&[11, -1], None).unwrap().to_vec(), [11.0, 49.0]);
+}

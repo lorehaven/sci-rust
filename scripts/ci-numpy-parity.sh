@@ -10,9 +10,7 @@ work=target/ci/numpy-golden
 rm -rf "$work"
 mkdir -p "$work"
 
-if ! python3 -c 'import numpy' 2>/dev/null; then
-  python3 -m pip install --quiet --user numpy
-fi
+sh scripts/ci-numpy-install.sh
 
 cp "$golden/generate.py" "$work/generate.py"
 cp -r "$golden/cases" "$work/cases"

@@ -17,12 +17,10 @@
 #   NUMPY_BENCH_SIMD        1: build with the nightly compiler and the `simd` feature (explicit std::simd kernels)
 #   CATALOG_FILTER          only the cases whose name or group contains one of these (a/b/c), for a trial run
 #
-# NumPy is installed with pip if the image has none. About ten minutes with the build.
+# NumPy is installed by scripts/ci-numpy-install.sh if the image has none. About ten minutes with the build.
 set -eu
 
-if ! python3 -c 'import numpy' 2>/dev/null; then
-  python3 -m pip install --quiet --user numpy
-fi
+sh scripts/ci-numpy-install.sh
 
 out="$PWD/target/perf/numpy"
 mkdir -p "$out"

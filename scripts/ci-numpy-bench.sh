@@ -20,7 +20,7 @@
 # NumPy is installed by scripts/ci-numpy-install.sh if the image has none. About ten minutes with the build.
 set -eu
 
-sh scripts/ci-numpy-install.sh
+sh scripts/ci-numpy-install.sh any
 
 out="$PWD/target/perf/numpy"
 mkdir -p "$out"

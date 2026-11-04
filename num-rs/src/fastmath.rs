@@ -322,37 +322,36 @@ fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
     }
 }
 
-/// `out[i] = e^xs[i]`, in the same straight-line steps for every element so that the compiler vectorises the loop (with the
-/// `simd` feature, four at a time by `std::simd`). Accurate to about one unit in the last place, as the C library's is, though
-/// not bit for bit the same. A value outside `|x| < 700` (and a NaN) is left to the C library, which sets the overflow and
-/// underflow exactly: the loop computes every element with the argument clamped, and a second pass runs only if one was clamped.
-pub(crate) fn exp_into(xs: &[f64], out: &mut [f64]) {
-    debug_assert_eq!(xs.len(), out.len());
+/// Appends `e^x` for every `x` of `xs` to `out`: [`exp_into`] without an array to fill first, so that each result is written
+/// once, straight into the new memory. A block with an argument the series cannot take is left to the C library.
+pub(crate) fn exp_extend(xs: &[f64], out: &mut Vec<f64>) {
     #[cfg(portable_simd_available)]
     {
-        out.copy_from_slice(xs);
-        crate::vector::exp_slice(out);
+        let at = out.len();
+        out.extend_from_slice(xs);
+        crate::vector::exp_slice(&mut out[at..]);
     }
     #[cfg(not(portable_simd_available))]
     {
-        // blocks of a few hundred values: a first loop looks for an argument the series cannot take (outside +-700, or a NaN),
-        // a second runs the series alone, with no clamping and no fix-ups - each a plain loop the compiler vectorises. A
-        // block that does hold such a value is left to the C library, which sets the overflow and underflow exactly.
         const BLOCK: usize = 256;
-        for (xb, ob) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
+        for xb in xs.chunks(BLOCK) {
             let mut special = false;
             for &x in xb {
                 special |= (x.abs() >= 700.0) | x.is_nan();
             }
+            // the block is computed in an array on the stack (a loop over slices, which the compiler vectorises) and appended
+            let mut res = [0.0_f64; BLOCK];
+            let res = &mut res[..xb.len()];
             if special {
-                for (o, &x) in ob.iter_mut().zip(xb) {
+                for (o, &x) in res.iter_mut().zip(xb) {
                     *o = x.exp();
                 }
             } else {
-                for (o, &x) in ob.iter_mut().zip(xb) {
+                for (o, &x) in res.iter_mut().zip(xb) {
                     *o = exp_core_table::<false>(x);
                 }
             }
+            out.extend_from_slice(res);
         }
     }
 }

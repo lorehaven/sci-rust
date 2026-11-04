@@ -74,7 +74,7 @@ pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
 /// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). The values are computed in `f64` by
 /// [`crate::fastmath::exp_into`] (vectorised; an `f32` result is that rounded).
 #[must_use]
-pub fn exp<T: Promote + Sync>(x: &NdArray<T>) -> NdArray<T::Float>
+pub fn exp<T: Promote + Sync + 'static>(x: &NdArray<T>) -> NdArray<T::Float>
 where
     T::Float: 'static,
 {
@@ -84,17 +84,19 @@ where
     // thread
     let source = x.c_data();
     let src: &[T] = &source;
-    let mut done = vec![0.0_f64; src.len()];
-    crate::parallel::fill_parallel(&mut done, usize::MAX, |start, part| {
-        for (b, db) in part.chunks_mut(256).enumerate() {
-            let at = start + b * 256;
-            let mut tmp = [0.0_f64; 256];
-            for (t, &v) in tmp.iter_mut().zip(&src[at..]) {
+    // written once, block by block: a zero-filled array first would be a pass over as much memory again
+    let mut done: Vec<f64> = Vec::with_capacity(src.len());
+    if let Some(plain) = (x as &dyn Any).downcast_ref::<NdArray<f64>>() {
+        crate::fastmath::exp_extend(&plain.c_data(), &mut done);
+    } else {
+        let mut tmp = [0.0_f64; 256];
+        for block in src.chunks(256) {
+            for (t, &v) in tmp.iter_mut().zip(block) {
                 *t = v.promote().to_f64().unwrap_or(f64::NAN);
             }
-            crate::fastmath::exp_into(&tmp[..db.len()], db);
+            crate::fastmath::exp_extend(&tmp[..block.len()], &mut done);
         }
-    });
+    }
     // for f64 the vector is the answer; for f32 it is rounded
     let boxed: Box<dyn Any> = Box::new(done);
     let out: Vec<T::Float> = match boxed.downcast::<Vec<T::Float>>() {

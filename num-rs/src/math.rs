@@ -74,22 +74,27 @@ pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
 /// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). The values are computed in `f64` by
 /// [`crate::fastmath::exp_into`] (vectorised; an `f32` result is that rounded).
 #[must_use]
-pub fn exp<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float>
+pub fn exp<T: Promote + Sync>(x: &NdArray<T>) -> NdArray<T::Float>
 where
     T::Float: 'static,
 {
     use num_core::{NumCast, ToPrimitive};
     use std::any::Any;
-    // converted a block at a time, so that the only array of the size of the input is the result
+    // converted a block at a time, so that the only array of the size of the input is the result; large arrays in parts, one per
+    // thread
     let source = x.c_data();
-    let mut done = vec![0.0_f64; source.len()];
-    for (sb, db) in source.chunks(256).zip(done.chunks_mut(256)) {
-        let mut tmp = [0.0_f64; 256];
-        for (t, &v) in tmp.iter_mut().zip(sb) {
-            *t = v.promote().to_f64().unwrap_or(f64::NAN);
+    let src: &[T] = &source;
+    let mut done = vec![0.0_f64; src.len()];
+    crate::parallel::fill_parallel(&mut done, 65_536, |start, part| {
+        for (b, db) in part.chunks_mut(256).enumerate() {
+            let at = start + b * 256;
+            let mut tmp = [0.0_f64; 256];
+            for (t, &v) in tmp.iter_mut().zip(&src[at..]) {
+                *t = v.promote().to_f64().unwrap_or(f64::NAN);
+            }
+            crate::fastmath::exp_into(&tmp[..db.len()], db);
         }
-        crate::fastmath::exp_into(&tmp[..sb.len()], db);
-    }
+    });
     // for f64 the vector is the answer; for f32 it is rounded
     let boxed: Box<dyn Any> = Box::new(done);
     let out: Vec<T::Float> = match boxed.downcast::<Vec<T::Float>>() {
@@ -687,9 +692,12 @@ where
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn power<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+pub fn power<T: ResultType<U> + Sync, U: Copy + Sync>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
 where
-    T::Out: Float,
+    T::Out: Float + 'static,
 {
     // NumPy's fast paths for a scalar exponent: 2 squares, 0.5 takes the root, -1 divides, 1 and 0 need no power at all
     if x2.size() == 1 && x2.ndim() == 0 {
@@ -716,12 +724,12 @@ where
 }
 
 /// [`power`] by the fast kernel; `None` when it does not apply (the shapes need broadcasting, or some pair is not ordinary).
-fn power_fast<T: ResultType<U>, U: Copy>(
+fn power_fast<T: ResultType<U> + Sync, U: Copy + Sync>(
     x1: &NdArray<T>,
     x2: &NdArray<U>,
 ) -> Option<NdArray<T::Out>>
 where
-    T::Out: Float,
+    T::Out: Float + 'static,
 {
     use num_core::{NumCast, ToPrimitive};
     if x2.size() != 1 && x2.shape() != x1.shape() {
@@ -729,29 +737,42 @@ where
     }
     // a value that does not convert becomes NaN, which the kernel refuses (and the C library's `pow` then runs)
     let (xd, yd) = (x1.c_data(), x2.c_data());
-    let scalar_y = yd.len() == 1;
-    let mut data: Vec<T::Out> = Vec::with_capacity(xd.len());
-    crate::fastmath::pow_streamed(
-        xd.len(),
-        scalar_y,
-        |start, buf| {
-            for (b, &v) in buf.iter_mut().zip(&xd[start..]) {
+    let (xs, ys): (&[T], &[U]) = (&xd, &yd);
+    let scalar_y = (ys.len() == 1).then(|| T::right(ys[0]).to_f64().unwrap_or(f64::NAN));
+    if scalar_y.is_some_and(|y| !y.is_finite()) {
+        return None;
+    }
+    let ok = std::sync::atomic::AtomicBool::new(true);
+    let mut done = vec![0.0_f64; xs.len()];
+    crate::parallel::fill_parallel(&mut done, 16_384, |start, part| {
+        let fill_x = |at: usize, buf: &mut [f64]| {
+            for (b, &v) in buf.iter_mut().zip(&xs[at..]) {
                 *b = T::left(v).to_f64().unwrap_or(f64::NAN);
             }
-        },
-        |start, buf| {
-            for (b, &v) in buf.iter_mut().zip(&yd[start..]) {
+        };
+        let fill_y = |at: usize, buf: &mut [f64]| {
+            for (b, &v) in buf.iter_mut().zip(&ys[at..]) {
                 *b = T::right(v).to_f64().unwrap_or(f64::NAN);
             }
-        },
-        |block| {
-            data.extend(
-                block
-                    .iter()
-                    .map(|&v| <T::Out as NumCast>::from(v).unwrap_or_else(<T::Out as Float>::nan)),
-            );
-        },
-    )?;
+        };
+        if !crate::fastmath::pow_chunk(start, part, scalar_y, &fill_x, &fill_y) {
+            ok.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
+    if !ok.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    // for an f64 result the array is the answer; for another type it is converted
+    let boxed: Box<dyn std::any::Any> = Box::new(done);
+    let data: Vec<T::Out> = match boxed.downcast::<Vec<T::Out>>() {
+        Ok(same) => *same,
+        Err(other) => other
+            .downcast::<Vec<f64>>()
+            .ok()?
+            .into_iter()
+            .map(|v| <T::Out as NumCast>::from(v).unwrap_or_else(<T::Out as Float>::nan))
+            .collect(),
+    };
     NdArray::from_vec(data, x1.shape()).ok()
 }
 
@@ -761,9 +782,12 @@ where
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn pow<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+pub fn pow<T: ResultType<U> + Sync, U: Copy + Sync>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
 where
-    T::Out: Float,
+    T::Out: Float + 'static,
 {
     power(x1, x2)
 }

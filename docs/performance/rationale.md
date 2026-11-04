@@ -33,15 +33,22 @@ Explicit `std::simd` kernels (nightly only) exist for loops the auto-vectoriser 
 | Case | Factor | Reason |
 |---|---:|---|
 | `exp` | 0.56 to 0.66 | NumPy ships a hand-vectorised, runtime-dispatched kernel. `num-rs` has a table kernel (`fastmath::exp_into`: reduction to 1/32 of an octave, a lookup of 2^(j/32), a polynomial of degree six, fused multiply-adds where the build has them) that the compiler vectorises over blocks of 256 values with AVX2 gathers, and converts the input block by block so that the result is the only large allocation. `exp` from 0.21 to 0.63 came from this, the block-wise conversion and the removal of two copies of the input |
-| `power` | 0.34 to 0.6 | the same structure: the logarithm as two doubles (a division in it), then the exponential, in two vectorised loops over blocks. Its accuracy target (a few ulps from the C library's `pow`) costs more arithmetic than NumPy's |
-| `sort`, `partition` | 0.4 to 0.5 | NumPy dispatches to a vectorised sort (about 0.75 ms for a million values). `num-rs` sorts `f64` by radix sort on the bits, dealt to up to 8 threads in ranges cut at sampled quantiles; thread start and the two copies of the keys cost about half a millisecond at this size. `partition` is a full sort |
+| `power` of 1000 or 100,000 values | 0.69 to 0.97 | the logarithm as two doubles (a division in it), then the exponential by table, in two vectorised loops over blocks, on the calling thread: the arithmetic costs more than NumPy's hand-vectorised kernel, and a thread does not pay for itself on so little work |
+| `sort`, `partition` | 0.5 to 0.66 | NumPy dispatches to a vectorised sort (about 0.75 ms for a million values, with the copy). `num-rs` sorts `f64` by three radix passes on the top 33 bits and a short sort of the runs that tie, dealt to up to 16 threads in ranges cut at sampled quantiles, with the scratch arrays kept in a pool; data with a handful of distinct values are counted. The threads are the limit, see below. `partition` is a full sort |
 | strings: `count`, `find`, `isalpha`, `strip`, `center` | 0.45 to 0.57 | per-element work in `StringArray` is already one buffer, but the predicates and searches are scalar loops |
 | FFT of a length that is not a power of two | 0.54 | lengths that are not a power of two go through the recursive mixed-radix transform (primes above 64 through Bluestein); only powers of two use the Stockham autosort FFT, and those are level with NumPy or ahead |
 | `polyfit` | 0.51 | a least squares solve through `linalg::lstsq` and so `lapack-rs`; the copies into and out of Fortran layout count at this size |
 
+## Where threads help, and where they cannot
+
+The kernels whose arithmetic is heavy are split among threads (`parallel::fill_parallel`; the output is cut into disjoint parts, so no `unsafe`): `power` of a million values goes from 2.8 ms on one thread to 0.85 ms on sixteen, which is where it passes NumPy (1.6 ms). Two things keep the same trick from helping the lighter kernels, and from taking sorting further:
+
+- **Fresh memory.** The first touch of every page of a new 8 MB array costs about 0.3 ms on one thread and about 0.5 to 0.6 ms when several threads fault at once (measured: filling a new array takes 325 µs on one thread, 644 µs on eight). `exp` of a million values is at that floor, and NumPy's own result array pays the same.
+- **Starting threads.** A scoped thread costs about ten microseconds to start, 135 µs for sixteen, and the cores of a machine that is not busy are idle and slow to reach full clock, so a burst of 100 µs to 1 ms of work on many cores does not run at the speed of one core that is already warm. A sort has two such bursts (deal, then sort). A pool of waiting threads would remove the starts, but it needs `unsafe` to lend borrowed slices to threads that outlive the call.
+
 Since the first baseline of this book: `min`, `max` and `argmax`/`argmin` on `f64` went from 0.33 to about 1.0 and 1.3 (a loop of sixteen independent lanes that compiles to `vminpd`/`vmaxpd` with an unordered compare for NaN); `searchsorted` from 0.38 to 1.3 (eight searches advanced level by level, so their cache misses overlap); `take` from 0.31 to 0.95 (the indices are checked in one pass, the copy in a second); `exp` from 0.21 to 0.63; `sort` of a million values from 0.40 to 0.42–0.5; the copy of a transposed or reshaped-after-transposed 1000×1000 matrix from 0.55 to about 1.1 (it is done in tiles of 32×32, so that the source lines one row of the result touches are still in the cache for the next row).
 
-The honest reading is "ahead on average (1.27), ahead on dense linear algebra, broadcasting and masked arrays, behind on a short list of kernels where NumPy has dedicated SIMD code".
+The honest reading is "ahead on average (1.28), ahead on dense linear algebra, broadcasting and masked arrays, behind on a short list of kernels where NumPy has dedicated SIMD code".
 
 ## Threads
 

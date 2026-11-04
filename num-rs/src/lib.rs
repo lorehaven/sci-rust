@@ -55,6 +55,7 @@ mod matrix;
 mod nanfuncs;
 pub mod ndarray;
 mod npyio;
+mod parallel;
 mod poly;
 pub mod polynomial;
 pub mod printing;

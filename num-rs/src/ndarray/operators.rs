@@ -239,13 +239,13 @@ impl<T: Copy> NdArray<T> {
     ///
     /// # Errors
     /// `ValueError` if the shapes do not broadcast.
-    pub fn power<U: Copy>(
+    pub fn power<U: Copy + Sync>(
         &self,
         other: &NdArray<U>,
     ) -> Result<NdArray<<T as crate::promotion::ResultType<U>>::Out>>
     where
-        T: crate::promotion::ResultType<U>,
-        <T as crate::promotion::ResultType<U>>::Out: num_core::Float,
+        T: crate::promotion::ResultType<U> + Sync,
+        <T as crate::promotion::ResultType<U>>::Out: num_core::Float + 'static,
     {
         crate::power(self, other)
     }

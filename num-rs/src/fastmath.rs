@@ -341,21 +341,26 @@ pub(crate) fn exp_into(xs: &[f64], out: &mut [f64]) {
         for (xb, ob) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
             let mut arg = [0.0_f64; BLOCK];
             let arg = &mut arg[..xb.len()];
-            let mut any = false;
+            let mut band = false;
             for (a, &x) in arg.iter_mut().zip(xb) {
-                // `min`/`max` as selects are the instructions' own rule (a NaN becomes the bound, and is redone below)
+                // `min`/`max` as selects are the instructions' own rule (a NaN becomes the bound, and is put back below)
                 let hi = if x < 700.0 { x } else { 700.0 };
                 *a = if hi > -700.0 { hi } else { -700.0 };
-                any |= x.is_nan() || x.abs() >= 700.0;
+                let m = x.abs();
+                band |= (700.0..746.0).contains(&m);
             }
-            for (o, &a) in ob.iter_mut().zip(arg.iter()) {
-                *o = exp_core_table::<false>(a);
+            for ((o, &a), &x) in ob.iter_mut().zip(arg.iter()).zip(xb) {
+                let e = exp_core_table::<false>(a);
+                // beyond +-746 the answer is infinity or zero (and a NaN stays one); in between, only the C library knows
+                let far = if x > 0.0 { f64::INFINITY } else { 0.0 };
+                let e = if x.abs() >= 746.0 { far } else { e };
+                *o = if x.is_nan() { x } else { e };
             }
-            outside |= any;
+            outside |= band;
         }
         if outside {
             for (o, &x) in out.iter_mut().zip(xs) {
-                if x.is_nan() || x.abs() >= 700.0 {
+                if (700.0..746.0).contains(&x.abs()) {
                     *o = x.exp();
                 }
             }
@@ -409,85 +414,60 @@ pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
     inside.then_some(out)
 }
 
-/// [`pow_slices`] without the inputs and the output as whole arrays: `fill_x(start, buf)` writes `x[start..]` into `buf` (and
-/// `fill_y` the same for the exponents; for `scalar_y` it is called once, for a buffer of one), and `sink` takes the results
-/// block by block, so that the only array of the size of the input that exists is the caller's own output. `None` as
-/// [`pow_slices`] gives it (the caller then throws away what `sink` was given).
-pub(crate) fn pow_streamed(
-    n: usize,
-    scalar_y: bool,
-    mut fill_x: impl FnMut(usize, &mut [f64]),
-    mut fill_y: impl FnMut(usize, &mut [f64]),
-    mut sink: impl FnMut(&[f64]),
-) -> Option<()> {
-    #[cfg(portable_simd_available)]
-    {
-        let mut xs = vec![0.0; n];
-        fill_x(0, &mut xs);
-        let mut ys = vec![0.0; if scalar_y { 1 } else { n }];
-        fill_y(0, &mut ys);
-        sink(&pow_slices(&xs, &ys)?);
-        Some(())
-    }
-    #[cfg(not(portable_simd_available))]
-    {
-        const BLOCK: usize = 256;
-        let mut y_scalar = [0.0_f64; 1];
-        if scalar_y {
-            fill_y(0, &mut y_scalar);
-            if !y_scalar[0].is_finite() {
-                return None;
-            }
+/// `out[i] = x[start + i]^y[start + i]` for one part of an array: `fill_x(start, buf)` writes `x[start..]` into `buf`, and
+/// `fill_y` the same for the exponents (`scalar_y` is the one exponent, if there is only one). The inputs are converted a block
+/// at a time, so no array of the size of the input exists besides the caller's own output. `false` as [`pow_slices`] gives
+/// `None`: some pair is outside what the fast path covers, or the result is near overflow or underflow (the caller then
+/// discards `out` and lets the C library's `pow` do it).
+pub(crate) fn pow_chunk(
+    start: usize,
+    out: &mut [f64],
+    scalar_y: Option<f64>,
+    fill_x: &(dyn Fn(usize, &mut [f64]) + Sync),
+    fill_y: &(dyn Fn(usize, &mut [f64]) + Sync),
+) -> bool {
+    const BLOCK: usize = 256;
+    let mut inside = true;
+    for (b, ob) in out.chunks_mut(BLOCK).enumerate() {
+        let at = start + b * BLOCK;
+        let len = ob.len();
+        let mut xb = [0.0_f64; BLOCK];
+        let mut yb = [0.0_f64; BLOCK];
+        fill_x(at, &mut xb[..len]);
+        let mut ok = true;
+        for &x in &xb[..len] {
+            ok &= (f64::MIN_POSITIVE..=f64::MAX).contains(&x);
         }
-        let mut inside = true;
-        let mut start = 0;
-        while start < n {
-            let len = BLOCK.min(n - start);
-            let mut xb = [0.0_f64; BLOCK];
-            let mut yb = [0.0_f64; BLOCK];
-            let mut hi = [0.0_f64; BLOCK];
-            let mut lo = [0.0_f64; BLOCK];
-            let mut ob = [0.0_f64; BLOCK];
-            fill_x(start, &mut xb[..len]);
-            let mut ok = true;
-            for &x in &xb[..len] {
-                ok &= (f64::MIN_POSITIVE..=f64::MAX).contains(&x);
-            }
-            if !scalar_y {
-                fill_y(start, &mut yb[..len]);
+        match scalar_y {
+            Some(y) => yb[..len].fill(y),
+            None => {
+                fill_y(at, &mut yb[..len]);
                 for &y in &yb[..len] {
                     ok &= y.is_finite();
                 }
             }
-            if !ok {
-                return None;
-            }
+        }
+        if !ok {
+            return false;
+        }
+        #[cfg(portable_simd_available)]
+        crate::vector::pow_into(&xb[..len], &yb[..len], ob);
+        #[cfg(not(portable_simd_available))]
+        {
+            let mut hi = [0.0_f64; BLOCK];
+            let mut lo = [0.0_f64; BLOCK];
             for ((h, l), &x) in hi.iter_mut().zip(lo.iter_mut()).zip(&xb[..len]) {
                 (*h, *l) = ln_parts(x);
             }
-            if scalar_y {
-                let y = y_scalar[0];
-                for ((o, &h), &l) in ob[..len].iter_mut().zip(hi.iter()).zip(lo.iter()) {
-                    *o = pow_finish(y, h, l);
-                }
-            } else {
-                for (((o, &h), &l), &y) in ob[..len]
-                    .iter_mut()
-                    .zip(hi.iter())
-                    .zip(lo.iter())
-                    .zip(yb.iter())
-                {
-                    *o = pow_finish(y, h, l);
-                }
+            for (((o, &h), &l), &y) in ob.iter_mut().zip(hi.iter()).zip(lo.iter()).zip(yb.iter()) {
+                *o = pow_finish(y, h, l);
             }
-            for &v in &ob[..len] {
-                inside &= v > 1e-300 && v < 1e300;
-            }
-            sink(&ob[..len]);
-            start += len;
         }
-        inside.then_some(())
+        for &v in ob.iter() {
+            inside &= v > 1e-300 && v < 1e300;
+        }
     }
+    inside
 }
 
 #[cfg(test)]

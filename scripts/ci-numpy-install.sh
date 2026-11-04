@@ -8,7 +8,8 @@
 #   sh scripts/ci-numpy-install.sh any    any NumPy will do (the bench: the times are compared, not the results)
 #
 # pip is looked for, then brought by ensurepip, then by the package manager (as root). A pip that cannot install the version
-# (the Python is older than that NumPy supports) ends the job with the reason; the fix is an image with a newer Python.
+# (the Python is older than that NumPy supports) ends the job with the reason. The CI image (forge's images/rust-builder) ships
+# a venv with Python 3.14 and the pinned NumPy first on PATH, so on it this script finds the version and does nothing.
 set -eu
 
 golden=num-rs/tests/golden/ndarray_cases.tsv

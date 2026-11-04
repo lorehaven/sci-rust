@@ -30,6 +30,7 @@ CRATES = [
     ("array/python", "python-array", "python_array", 4),
     ("lapack-rs", "lapack-rs", "lapack_rs", 5),
     ("num-rs", "num-rs", "num_rs", 6),
+    ("sci-rs", "sci-rs", "sci_rs", 7),
 ]
 
 

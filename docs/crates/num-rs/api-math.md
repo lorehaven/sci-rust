@@ -496,7 +496,7 @@ Returns `NdArray<T::Float>`.
 `num_rs::exp`; also `num_rs::prelude::exp`
 
 ```rust
-pub fn exp<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float>
+pub fn exp<T: Promote + Sync + 'static>(x: &NdArray<T>) -> NdArray<T::Float>
 where
     T::Float: 'static,
 ```
@@ -1321,9 +1321,12 @@ Returns `Result<NdArray<T::Out>>`.
 `num_rs::power`; also `num_rs::prelude::power`
 
 ```rust
-pub fn power<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+pub fn power<T: ResultType<U> + Sync, U: Copy + Sync>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
 where
-    T::Out: Float,
+    T::Out: Float + 'static,
 ```
 
 `numpy.power(x1, x2)` for floats.
@@ -1345,9 +1348,12 @@ Returns `Result<NdArray<T::Out>>`.
 `num_rs::pow`; also `num_rs::prelude::pow`
 
 ```rust
-pub fn pow<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+pub fn pow<T: ResultType<U> + Sync, U: Copy + Sync>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
 where
-    T::Out: Float,
+    T::Out: Float + 'static,
 ```
 
 `numpy.pow(x1, x2)`: the same as `power`.

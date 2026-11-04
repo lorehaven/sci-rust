@@ -281,7 +281,7 @@ Returns `Result<Reduced<usize>>`.
 ##### Errors
 `AxisError` if the axis is out of range.
 
-### `impl<T: Clone + ToPrimitive> Matrix<T>`
+### `impl<T: Clone + ToPrimitive + 'static> Matrix<T>`
 
 #### `mean`
 

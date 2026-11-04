@@ -1,0 +1,23 @@
+[package]
+name = "sci-rs"
+version = "0.1.0"
+edition.workspace = true
+authors.workspace = true
+description = "reimplementation of scipy functions in rust"
+keywords = ["scipy", "scientific", "numerical", "computation", "mathematics"]
+categories = ["mathematics", "algorithms", "science"]
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+
+[lib]
+name = "sci_rs"
+path = "src/lib.rs"
+
+[dependencies]
+num-core = { path = "../num-core" }
+num-rs = { path = "../num-rs" }
+
+[dev-dependencies]
+python-array = { path = "../array/python" }

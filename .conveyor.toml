@@ -1,6 +1,6 @@
 # Every push to master, every pull request, and - at two o'clock Warsaw time, through summer and winter time alike -
 # the nightly run. The scheduled run is the `coverage` stage and the parity and bench stages of each service (`lapack-parity`,
-# `lapack-bench`; `numpy-parity`, `numpy-bench`; `scipy-*` follows when the SciPy port is there) alone: the stages of a push and a
+# `lapack-bench`; `numpy-parity`, `numpy-bench`; `scipy-parity`) alone: the stages of a push and a
 # pull request opt out with `event != 'schedule'`, so pushes and pull requests are what they were.
 #
 # The stages are the unit of "run with parameters" (the UI) and of `--stage` (the CLI): naming a stage runs it whatever
@@ -25,10 +25,11 @@
 # python-parity   by name  by name           yes       target/ci/python-parity.log
 # numpy-parity    by name  by name           yes       target/ci/numpy-parity.log
 # numpy-bench     by name  by name           yes       target/perf/numpy/ (timings, report, comparison, machine)
+# scipy-parity    by name  by name           yes       target/ci/scipy-parity.log
 #
 # A service is a library with a Rust port checked against the original: its parity stage runs the port against the original's
 # results bit for bit, its bench stage times the two side by side. They are named `<service>-parity` and `<service>-bench`, so
-# that one service can be run alone; `scipy` gets its own when the SciPy port has something to check.
+# that one service can be run alone.
 
 on = { push = ["master"], pull_request = ["*"], schedule = ["0 2 * * *"], timezone = "Europe/Warsaw" }
 
@@ -169,6 +170,20 @@ timeout   = 1800
 env       = { RUST_BACKTRACE = "1" }
 steps     = [{ run = "sh scripts/ci-numpy-parity.sh" }]
 artifacts = ["target/ci/numpy-parity.log"]
+
+# ---------------------------------------------------------------- scipy-parity (nightly)
+# sci-rs against SciPy: as numpy-parity, with sci-rs/tests/golden/generate.py and scipy_cases.tsv.
+[[stage]]
+name = "scipy-parity"
+when = "event == 'schedule'"
+
+[[stage.job]]
+name      = "parity"
+image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
+timeout   = 1800
+env       = { RUST_BACKTRACE = "1" }
+steps     = [{ run = "sh scripts/ci-scipy-parity.sh" }]
+artifacts = ["target/ci/scipy-parity.log"]
 
 # ---------------------------------------------------------------- lapack-bench (nightly)
 # The full performance run of lapack-rs: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3,

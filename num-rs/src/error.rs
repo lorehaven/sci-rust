@@ -72,7 +72,8 @@ pub struct NumError {
 }
 
 impl NumError {
-    pub(crate) fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
+    /// An error of the given kind with a message: for the crates built on `num-rs` (`sci-rs` raises NumPy's exceptions too).
+    pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
         Self {
             kind,
             message: message.into(),

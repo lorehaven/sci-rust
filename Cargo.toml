@@ -5,7 +5,8 @@ members = [
     "array/python",
     "lapack-rs",
     "num-core",
-    "num-rs"
+    "num-rs",
+    "sci-rs"
 ]
 
 resolver = "2"

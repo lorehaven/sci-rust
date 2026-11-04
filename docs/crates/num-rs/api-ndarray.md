@@ -1207,10 +1207,10 @@ Returns `Result<(NdArray<T>, NdArray<T>)>`.
 #### `power`
 
 ```rust
-pub fn power<U: Copy>(&self, other: &NdArray<U>) -> Result<NdArray<T::Out>>
+pub fn power<U: Copy + Sync>(&self, other: &NdArray<U>) -> Result<NdArray<T::Out>>
 where
-    T: ResultType<U>,
-    T::Out: Float,
+    T: ResultType<U> + Sync,
+    T::Out: Float + 'static,
 ```
 
 `a ** b` (`ndarray.__pow__`) for floats.
@@ -1551,7 +1551,7 @@ Returns `Result<NdArray<usize>>`.
 ```rust
 pub fn mean(&self, axis: Option<isize>) -> Result<NdArray<f64>>
 where
-    T: ToPrimitive,
+    T: ToPrimitive + 'static,
 ```
 
 `a.mean(axis)`, as `f64`.

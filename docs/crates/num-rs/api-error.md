@@ -98,6 +98,21 @@ An exception of NumPy, with its message.
 
 ### `impl NumError`
 
+#### `new`
+
+```rust
+pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self
+```
+
+An error of the given kind with a message: for the crates built on `num-rs` (`sci-rs` raises NumPy's exceptions too).
+
+| Parameter | Type |
+|---|---|
+| `kind` | `ErrorKind` |
+| `message` | `impl Into<String>` |
+
+Returns `Self`.
+
 #### `kind`
 
 ```rust

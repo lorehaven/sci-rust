@@ -157,6 +157,54 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `directional_stats` | fn | `scipy.stats.directional_stats(samples)`: the mean direction (a unit vector) and the mean resultant length of the rows (each normalised first). |
 | `EntropyMethod` | enum | The estimator of `differential_entropy`. |
 | `differential_entropy` | fn | `scipy.stats.differential_entropy(values, window_length, base, method)` for the Vasicek and Van Es estimators; a `window_length` of `None` takes `floor(sqrt(n) + 0.5)`. |
+| `gmean` | fn | `mstats.gmean(a)`. |
+| `hmean` | fn | `mstats.hmean(a)`. |
+| `skew` | fn | `mstats.skew(a, bias)`. |
+| `kurtosis` | fn | `mstats.kurtosis(a, fisher, bias)`. |
+| `moment` | fn | `mstats.moment(a, moment)`: the central moment. |
+| `variation` | fn | `mstats.variation(a)`. |
+| `sem` | fn | `mstats.sem(a, ddof)`. |
+| `tmean` | fn | `mstats.tmean(a, limits, inclusive)`. |
+| `tvar` | fn | `mstats.tvar(a, limits, inclusive, ddof)`. |
+| `tsem` | fn | `mstats.tsem(a, limits, inclusive, ddof)`. |
+| `tmin` | fn | `mstats.tmin(a, lowerlimit, inclusive)`. |
+| `tmax` | fn | `mstats.tmax(a, upperlimit, inclusive)`. |
+| `pearsonr` | fn | `mstats.pearsonr(x, y)`. |
+| `linregress` | fn | `mstats.linregress(x, y)`. |
+| `pointbiserialr` | fn | `mstats.pointbiserialr(x, y)`. |
+| `ttest_1samp` | fn | `mstats.ttest_1samp(a, popmean, alternative)` (also `ttest_onesamp`). |
+| `ttest_ind` | fn | `mstats.ttest_ind(a, b, equal_var, alternative)`. |
+| `ttest_rel` | fn | `mstats.ttest_rel(a, b, alternative)`. |
+| `skewtest` | fn | `mstats.skewtest(a)`. |
+| `kurtosistest` | fn | `mstats.kurtosistest(a)`. |
+| `normaltest` | fn | `mstats.normaltest(a)`. |
+| `kruskal` | fn | `mstats.kruskal(*args)` (also `kruskalwallis`). |
+| `f_oneway` | fn | `mstats.f_oneway(*args)`. |
+| `trima` | fn | `mstats.trima(a, limits, inclusive)`: masks the values outside the limits. |
+| `trimr` | fn | `mstats.trimr(a, limits, inclusive)`: masks the given proportions of the smallest and largest values. |
+| `trimtail` | fn | `mstats.trimtail(data, proportiontocut, tail, inclusive)`; `left` selects the lower tail. |
+| `trimboth` | fn | `mstats.trimboth(data, proportiontocut, inclusive)`. |
+| `trim` | fn | `mstats.trim(a, limits, inclusive, relative)`. |
+| `trimmed_mean` | fn | `mstats.trimmed_mean(a, limits, inclusive, relative)`. |
+| `trimmed_var` | fn | `mstats.trimmed_var(a, limits, inclusive, relative, ddof)`. |
+| `trimmed_std` | fn | `mstats.trimmed_std(a, limits, inclusive, relative, ddof)`. |
+| `winsorize` | fn | `mstats.winsorize(a, limits, inclusive)`. |
+| `trimmed_stde` | fn | `mstats.trimmed_stde(a, limits, inclusive)`: the standard error of the trimmed mean. |
+| `trimmed_mean_ci` | fn | `mstats.trimmed_mean_ci(data, limits, inclusive, alpha)`: the confidence limits of the trimmed mean. |
+| `msign` | fn | `mstats.msign(x)`: the sign, with masked values as 0. |
+| `idealfourths` | fn | `mstats.idealfourths(data)`: the lower and upper quartiles by the ideal fourths. |
+| `plotting_positions` | fn | `mstats.plotting_positions(data, alpha, beta)` (also `meppf`): the plotting position of each value, masked where the data are. |
+| `mquantiles` | fn | `mstats.mquantiles(a, prob, alphap, betap)`. |
+| `hdquantiles` | fn | `mstats.hdquantiles(data, prob)`: the Harrell-Davis quantile estimates. |
+| `hdquantiles_var` | fn | `mstats.hdquantiles(data, prob, var=True)`: the estimates and their variances. |
+| `hdmedian` | fn | `mstats.hdmedian(data)`: the Harrell-Davis median. |
+| `hdquantiles_sd` | fn | `mstats.hdquantiles_sd(data, prob)`: the jackknife standard errors of the Harrell-Davis estimates. |
+| `mjci` | fn | `mstats.mjci(data, prob)`: the Maritz-Jarrett estimate of the standard error of the quantiles. |
+| `median_cihs` | fn | `mstats.median_cihs(data, alpha)`: the Hettmansperger-Sheather confidence interval of the median. |
+| `find_repeats` | fn | `mstats.find_repeats(arr)`: the repeated values (ascending) and how many times each occurs. |
+| `count_tied_groups` | fn | `mstats.count_tied_groups(x, use_missing)`: for each size of a group of ties, how many groups there are (ascending by size). |
+| `zscore` | fn | `mstats.zscore(a, ddof)`: the standard scores, masked where the data are. |
+| `zmap` | fn | `mstats.zmap(scores, compare, ddof)`. |
 | `halton` | fn | `qmc.Halton(d, scramble=False).random(n)` after skipping `start` points: `n` points of the Halton sequence in `d` dimensions. |
 | `scale` | fn | `qmc.scale(sample, l_bounds, u_bounds, reverse)`: maps the unit hypercube to the bounds (or back with `reverse`). |
 | `Discrepancy` | enum | The measure of `discrepancy`. |
@@ -4153,6 +4201,993 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` unless `2 <= 2 * window_length < n`, or for a non-positive `base`.
+
+## `gmean`
+
+`sci_rs::stats::mstats::gmean`
+
+```rust
+pub fn gmean(a: &MaskedArray<f64>) -> f64
+```
+
+`mstats.gmean(a)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+
+Returns `f64`.
+
+## `hmean`
+
+`sci_rs::stats::mstats::hmean`
+
+```rust
+pub fn hmean(a: &MaskedArray<f64>) -> f64
+```
+
+`mstats.hmean(a)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+
+Returns `f64`.
+
+## `skew`
+
+`sci_rs::stats::mstats::skew`
+
+```rust
+pub fn skew(a: &MaskedArray<f64>, bias: bool) -> f64
+```
+
+`mstats.skew(a, bias)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `bias` | `bool` |
+
+Returns `f64`.
+
+## `kurtosis`
+
+`sci_rs::stats::mstats::kurtosis`
+
+```rust
+pub fn kurtosis(a: &MaskedArray<f64>, fisher: bool, bias: bool) -> f64
+```
+
+`mstats.kurtosis(a, fisher, bias)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `fisher` | `bool` |
+| `bias` | `bool` |
+
+Returns `f64`.
+
+## `moment`
+
+`sci_rs::stats::mstats::moment`
+
+```rust
+pub fn moment(a: &MaskedArray<f64>, order: u32) -> f64
+```
+
+`mstats.moment(a, moment)`: the central moment.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `order` | `u32` |
+
+Returns `f64`.
+
+## `variation`
+
+`sci_rs::stats::mstats::variation`
+
+```rust
+pub fn variation(a: &MaskedArray<f64>, ddof: usize) -> f64
+```
+
+`mstats.variation(a)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `ddof` | `usize` |
+
+Returns `f64`.
+
+## `sem`
+
+`sci_rs::stats::mstats::sem`
+
+```rust
+pub fn sem(a: &MaskedArray<f64>, ddof: usize) -> f64
+```
+
+`mstats.sem(a, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `ddof` | `usize` |
+
+Returns `f64`.
+
+## `tmean`
+
+`sci_rs::stats::mstats::tmean`
+
+```rust
+pub fn tmean(a: &MaskedArray<f64>, limits: (Option<f64>, Option<f64>), inclusive: (bool, bool)) -> Result<f64>
+```
+
+`mstats.tmean(a, limits, inclusive)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` if no value is within the limits.
+
+## `tvar`
+
+`sci_rs::stats::mstats::tvar`
+
+```rust
+pub fn tvar(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+    ddof: usize,
+) -> Result<f64>
+```
+
+`mstats.tvar(a, limits, inclusive, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+| `ddof` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` if no value is within the limits.
+
+## `tsem`
+
+`sci_rs::stats::mstats::tsem`
+
+```rust
+pub fn tsem(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+    ddof: usize,
+) -> Result<f64>
+```
+
+`mstats.tsem(a, limits, inclusive, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+| `ddof` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` if no value is within the limits.
+
+## `tmin`
+
+`sci_rs::stats::mstats::tmin`
+
+```rust
+pub fn tmin(a: &MaskedArray<f64>, lowerlimit: Option<f64>, inclusive: bool) -> f64
+```
+
+`mstats.tmin(a, lowerlimit, inclusive)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `lowerlimit` | `Option<f64>` |
+| `inclusive` | `bool` |
+
+Returns `f64`.
+
+## `tmax`
+
+`sci_rs::stats::mstats::tmax`
+
+```rust
+pub fn tmax(a: &MaskedArray<f64>, upperlimit: Option<f64>, inclusive: bool) -> f64
+```
+
+`mstats.tmax(a, upperlimit, inclusive)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `upperlimit` | `Option<f64>` |
+| `inclusive` | `bool` |
+
+Returns `f64`.
+
+## `pearsonr`
+
+`sci_rs::stats::mstats::pearsonr`
+
+```rust
+pub fn pearsonr(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.pearsonr(x, y)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::pearsonr`.
+
+## `linregress`
+
+`sci_rs::stats::mstats::linregress`
+
+```rust
+pub fn linregress(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<LinregressResult>
+```
+
+`mstats.linregress(x, y)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+
+Returns `Result<LinregressResult>`.
+
+### Errors
+As `t::linregress`.
+
+## `pointbiserialr`
+
+`sci_rs::stats::mstats::pointbiserialr`
+
+```rust
+pub fn pointbiserialr(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.pointbiserialr(x, y)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::pointbiserialr`.
+
+## `ttest_1samp`
+
+`sci_rs::stats::mstats::ttest_1samp`
+
+```rust
+pub fn ttest_1samp(a: &MaskedArray<f64>, popmean: f64, alternative: Alternative) -> Result<TTest>
+```
+
+`mstats.ttest_1samp(a, popmean, alternative)` (also `ttest_onesamp`).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `popmean` | `f64` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TTest>`.
+
+### Errors
+As `t::ttest_1samp`.
+
+## `ttest_ind`
+
+`sci_rs::stats::mstats::ttest_ind`
+
+```rust
+pub fn ttest_ind(
+    a: &MaskedArray<f64>,
+    b: &MaskedArray<f64>,
+    equal_var: bool,
+    alternative: Alternative,
+) -> Result<TTest>
+```
+
+`mstats.ttest_ind(a, b, equal_var, alternative)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `b` | `&MaskedArray<f64>` |
+| `equal_var` | `bool` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TTest>`.
+
+### Errors
+As `t::ttest_ind`.
+
+## `ttest_rel`
+
+`sci_rs::stats::mstats::ttest_rel`
+
+```rust
+pub fn ttest_rel(a: &MaskedArray<f64>, b: &MaskedArray<f64>, alternative: Alternative) -> Result<TTest>
+```
+
+`mstats.ttest_rel(a, b, alternative)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `b` | `&MaskedArray<f64>` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TTest>`.
+
+### Errors
+As `t::ttest_rel`.
+
+## `skewtest`
+
+`sci_rs::stats::mstats::skewtest`
+
+```rust
+pub fn skewtest(a: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.skewtest(a)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::skewtest`.
+
+## `kurtosistest`
+
+`sci_rs::stats::mstats::kurtosistest`
+
+```rust
+pub fn kurtosistest(a: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.kurtosistest(a)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::kurtosistest`.
+
+## `normaltest`
+
+`sci_rs::stats::mstats::normaltest`
+
+```rust
+pub fn normaltest(a: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.normaltest(a)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::normaltest`.
+
+## `kruskal`
+
+`sci_rs::stats::mstats::kruskal`
+
+```rust
+pub fn kruskal(groups: &[&MaskedArray<f64>]) -> Result<TestResult>
+```
+
+`mstats.kruskal(*args)` (also `kruskalwallis`).
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&MaskedArray<f64>]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::kruskal`.
+
+## `f_oneway`
+
+`sci_rs::stats::mstats::f_oneway`
+
+```rust
+pub fn f_oneway(groups: &[&MaskedArray<f64>]) -> Result<TestResult>
+```
+
+`mstats.f_oneway(*args)`.
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&MaskedArray<f64>]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::f_oneway`.
+
+## `trima`
+
+`sci_rs::stats::mstats::trima`
+
+```rust
+pub fn trima(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+) -> Result<MaskedArray<f64>>
+```
+
+`mstats.trima(a, limits, inclusive)`: masks the values outside the limits.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+None for valid input.
+
+## `trimr`
+
+`sci_rs::stats::mstats::trimr`
+
+```rust
+pub fn trimr(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+) -> Result<MaskedArray<f64>>
+```
+
+`mstats.trimr(a, limits, inclusive)`: masks the given proportions of the smallest and largest values.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+`ValueError` for a proportion outside `[0, 1]`.
+
+## `trimtail`
+
+`sci_rs::stats::mstats::trimtail`
+
+```rust
+pub fn trimtail(
+    a: &MaskedArray<f64>,
+    proportiontocut: f64,
+    left: bool,
+    inclusive: (bool, bool),
+) -> Result<MaskedArray<f64>>
+```
+
+`mstats.trimtail(data, proportiontocut, tail, inclusive)`; `left` selects the lower tail.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `proportiontocut` | `f64` |
+| `left` | `bool` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+As `trimr`.
+
+## `trimboth`
+
+`sci_rs::stats::mstats::trimboth`
+
+```rust
+pub fn trimboth(
+    a: &MaskedArray<f64>,
+    proportiontocut: f64,
+    inclusive: (bool, bool),
+) -> Result<MaskedArray<f64>>
+```
+
+`mstats.trimboth(data, proportiontocut, inclusive)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `proportiontocut` | `f64` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+As `trimr`.
+
+## `trim`
+
+`sci_rs::stats::mstats::trim`
+
+```rust
+pub fn trim(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+    relative: bool,
+) -> Result<MaskedArray<f64>>
+```
+
+`mstats.trim(a, limits, inclusive, relative)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+| `relative` | `bool` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+As `trimr` or `trima`.
+
+## `trimmed_mean`
+
+`sci_rs::stats::mstats::trimmed_mean`
+
+```rust
+pub fn trimmed_mean(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+    relative: bool,
+) -> Result<f64>
+```
+
+`mstats.trimmed_mean(a, limits, inclusive, relative)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+| `relative` | `bool` |
+
+Returns `Result<f64>`.
+
+### Errors
+As `trim`.
+
+## `trimmed_var`
+
+`sci_rs::stats::mstats::trimmed_var`
+
+```rust
+pub fn trimmed_var(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+    relative: bool,
+    ddof: usize,
+) -> Result<f64>
+```
+
+`mstats.trimmed_var(a, limits, inclusive, relative, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+| `relative` | `bool` |
+| `ddof` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+As `trim`.
+
+## `trimmed_std`
+
+`sci_rs::stats::mstats::trimmed_std`
+
+```rust
+pub fn trimmed_std(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+    relative: bool,
+    ddof: usize,
+) -> Result<f64>
+```
+
+`mstats.trimmed_std(a, limits, inclusive, relative, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+| `relative` | `bool` |
+| `ddof` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+As `trim`.
+
+## `winsorize`
+
+`sci_rs::stats::mstats::winsorize`
+
+```rust
+pub fn winsorize(
+    a: &MaskedArray<f64>,
+    limits: (Option<f64>, Option<f64>),
+    inclusive: (bool, bool),
+) -> Result<MaskedArray<f64>>
+```
+
+`mstats.winsorize(a, limits, inclusive)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(Option<f64>, Option<f64>)` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+`ValueError` for a proportion outside `[0, 1]`.
+
+## `trimmed_stde`
+
+`sci_rs::stats::mstats::trimmed_stde`
+
+```rust
+pub fn trimmed_stde(a: &MaskedArray<f64>, limits: (f64, f64), inclusive: (bool, bool)) -> Result<f64>
+```
+
+`mstats.trimmed_stde(a, limits, inclusive)`: the standard error of the trimmed mean.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(f64, f64)` |
+| `inclusive` | `(bool, bool)` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for a proportion outside `[0, 1]`.
+
+## `trimmed_mean_ci`
+
+`sci_rs::stats::mstats::trimmed_mean_ci`
+
+```rust
+pub fn trimmed_mean_ci(
+    a: &MaskedArray<f64>,
+    limits: (f64, f64),
+    inclusive: (bool, bool),
+    alpha: f64,
+) -> Result<(f64, f64)>
+```
+
+`mstats.trimmed_mean_ci(data, limits, inclusive, alpha)`: the confidence limits of the trimmed mean.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `limits` | `(f64, f64)` |
+| `inclusive` | `(bool, bool)` |
+| `alpha` | `f64` |
+
+Returns `Result<(f64, f64)>`.
+
+### Errors
+As `trimr`.
+
+## `msign`
+
+`sci_rs::stats::mstats::msign`
+
+```rust
+pub fn msign(x: &MaskedArray<f64>) -> Vec<f64>
+```
+
+`mstats.msign(x)`: the sign, with masked values as 0.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+
+Returns `Vec<f64>`.
+
+## `idealfourths`
+
+`sci_rs::stats::mstats::idealfourths`
+
+```rust
+pub fn idealfourths(data: &MaskedArray<f64>) -> (f64, f64)
+```
+
+`mstats.idealfourths(data)`: the lower and upper quartiles by the ideal fourths.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+
+Returns `(f64, f64)`.
+
+## `plotting_positions`
+
+`sci_rs::stats::mstats::plotting_positions`
+
+```rust
+pub fn plotting_positions(data: &MaskedArray<f64>, alpha: f64, beta: f64) -> Result<MaskedArray<f64>>
+```
+
+`mstats.plotting_positions(data, alpha, beta)` (also `meppf`): the plotting position of each value, masked where the data are.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `alpha` | `f64` |
+| `beta` | `f64` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+None for valid input.
+
+## `mquantiles`
+
+`sci_rs::stats::mstats::mquantiles`
+
+```rust
+pub fn mquantiles(a: &MaskedArray<f64>, prob: &[f64], alphap: f64, betap: f64) -> Vec<f64>
+```
+
+`mstats.mquantiles(a, prob, alphap, betap)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `prob` | `&[f64]` |
+| `alphap` | `f64` |
+| `betap` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `hdquantiles`
+
+`sci_rs::stats::mstats::hdquantiles`
+
+```rust
+pub fn hdquantiles(data: &MaskedArray<f64>, prob: &[f64]) -> Vec<f64>
+```
+
+`mstats.hdquantiles(data, prob)`: the Harrell-Davis quantile estimates.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `prob` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+## `hdquantiles_var`
+
+`sci_rs::stats::mstats::hdquantiles_var`
+
+```rust
+pub fn hdquantiles_var(data: &MaskedArray<f64>, prob: &[f64]) -> (Vec<f64>, Vec<f64>)
+```
+
+`mstats.hdquantiles(data, prob, var=True)`: the estimates and their variances.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `prob` | `&[f64]` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `hdmedian`
+
+`sci_rs::stats::mstats::hdmedian`
+
+```rust
+pub fn hdmedian(data: &MaskedArray<f64>) -> f64
+```
+
+`mstats.hdmedian(data)`: the Harrell-Davis median.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+
+Returns `f64`.
+
+## `hdquantiles_sd`
+
+`sci_rs::stats::mstats::hdquantiles_sd`
+
+```rust
+pub fn hdquantiles_sd(data: &MaskedArray<f64>, prob: &[f64]) -> Vec<f64>
+```
+
+`mstats.hdquantiles_sd(data, prob)`: the jackknife standard errors of the Harrell-Davis estimates.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `prob` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+## `mjci`
+
+`sci_rs::stats::mstats::mjci`
+
+```rust
+pub fn mjci(data: &MaskedArray<f64>, prob: &[f64]) -> Vec<f64>
+```
+
+`mstats.mjci(data, prob)`: the Maritz-Jarrett estimate of the standard error of the quantiles.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `prob` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+## `median_cihs`
+
+`sci_rs::stats::mstats::median_cihs`
+
+```rust
+pub fn median_cihs(data: &MaskedArray<f64>, alpha: f64) -> (f64, f64)
+```
+
+`mstats.median_cihs(data, alpha)`: the Hettmansperger-Sheather confidence interval of the median.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `alpha` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `find_repeats`
+
+`sci_rs::stats::mstats::find_repeats`
+
+```rust
+pub fn find_repeats(arr: &MaskedArray<f64>) -> (Vec<f64>, Vec<usize>)
+```
+
+`mstats.find_repeats(arr)`: the repeated values (ascending) and how many times each occurs.
+
+| Parameter | Type |
+|---|---|
+| `arr` | `&MaskedArray<f64>` |
+
+Returns `(Vec<f64>, Vec<usize>)`.
+
+## `count_tied_groups`
+
+`sci_rs::stats::mstats::count_tied_groups`
+
+```rust
+pub fn count_tied_groups(x: &MaskedArray<f64>, use_missing: bool) -> Vec<(usize, usize)>
+```
+
+`mstats.count_tied_groups(x, use_missing)`: for each size of a group of ties, how many groups there are (ascending by size).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `use_missing` | `bool` |
+
+Returns `Vec<(usize, usize)>`.
+
+## `zscore`
+
+`sci_rs::stats::mstats::zscore`
+
+```rust
+pub fn zscore(a: &MaskedArray<f64>, ddof: usize) -> Result<MaskedArray<f64>>
+```
+
+`mstats.zscore(a, ddof)`: the standard scores, masked where the data are.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `ddof` | `usize` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+None for valid input.
+
+## `zmap`
+
+`sci_rs::stats::mstats::zmap`
+
+```rust
+pub fn zmap(scores: &MaskedArray<f64>, compare: &MaskedArray<f64>, ddof: usize) -> Result<MaskedArray<f64>>
+```
+
+`mstats.zmap(scores, compare, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `scores` | `&MaskedArray<f64>` |
+| `compare` | `&MaskedArray<f64>` |
+| `ddof` | `usize` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+None for valid input.
 
 ## `halton`
 

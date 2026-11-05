@@ -851,11 +851,195 @@ fn more_tests(cases: &mut Vec<Case>) {
     }));
 }
 
+fn ma(data: &[f64], mask: &[u8]) -> num_rs::ma::MaskedArray<f64> {
+    use num_rs::ndarray::NdArray;
+    let n = data.len();
+    num_rs::ma::MaskedArray::new(
+        NdArray::from_vec(data.to_vec(), &[n]).unwrap(),
+        Some(NdArray::from_vec(mask.iter().map(|m| *m != 0).collect(), &[n]).unwrap()),
+    )
+    .unwrap()
+}
+
+fn ol(v: &num_rs::ma::MaskedArray<f64>) -> String {
+    format!(
+        "[{}]",
+        v.tolist()
+            .iter()
+            .map(|x| x.map_or("None".to_string(), |v| v.py_repr()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn ttl(r: st::TTest) -> String {
+    list(&[r.statistic, r.pvalue])
+}
+
+fn mstats_cases(cases: &mut Vec<Case>) {
+    use st::mstats as ms;
+    const M12: [u8; 12] = [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0];
+    cases.push(case("st.t_ms_stats", || {
+        let a = ma(&SA, &M12);
+        let tl = |lo: Option<f64>, hi: Option<f64>| (lo, hi);
+        nested(&[
+            f(ms::gmean(&a)),
+            f(ms::hmean(&a)),
+            list(&[ms::skew(&a, true), ms::skew(&a, false)]),
+            list(&[
+                ms::kurtosis(&a, true, true),
+                ms::kurtosis(&a, true, false),
+                ms::kurtosis(&a, false, true),
+                ms::kurtosis(&a, false, false),
+            ]),
+            list(&[ms::moment(&a, 2), ms::moment(&a, 3), ms::moment(&a, 4)]),
+            f(ms::variation(&a, 0)),
+            f(ms::sem(&a, 1)),
+            f(ms::sem(&a, 0)),
+            f(ms::tmean(&a, tl(Some(2.5), Some(5.5)), (true, true)).unwrap()),
+            f(ms::tmean(&a, tl(Some(2.5), Some(5.5)), (false, true)).unwrap()),
+            f(ms::tmean(&a, tl(None, Some(5.0)), (true, true)).unwrap()),
+            f(ms::tvar(&a, tl(Some(2.5), Some(5.5)), (true, true), 1).unwrap()),
+            f(ms::tvar(&a, tl(Some(2.5), Some(5.5)), (true, true), 0).unwrap()),
+            f(ms::tsem(&a, tl(Some(2.5), Some(5.5)), (true, true), 1).unwrap()),
+            f(ms::tmin(&a, Some(2.5), true)),
+            f(ms::tmin(&a, Some(2.7), false)),
+            f(ms::tmax(&a, Some(5.0), true)),
+            f(ms::tmax(&a, Some(4.9), false)),
+        ])
+    }));
+    cases.push(case("st.t_ms_tests", || {
+        let a = ma(&SA, &M12);
+        let b = ma(&SC, &[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]);
+        let mut lmask = [0u8; 25];
+        lmask[0] = 1;
+        lmask[15] = 1;
+        let l = ma(&SL, &lmask);
+        let g = ma(&SB, &[0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+        let bin = ma(
+            &[0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0],
+            &[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+        );
+        let r = ms::linregress(&a, &b).unwrap();
+        nested(&[
+            pair(ms::pearsonr(&a, &b).unwrap()),
+            list(&[r.slope, r.intercept, r.rvalue, r.pvalue, r.stderr]),
+            pair(ms::pointbiserialr(&bin, &a).unwrap()),
+            ttl(ms::ttest_1samp(&a, 3.0, Alternative::TwoSided).unwrap()),
+            nested(
+                &[true, false]
+                    .map(|e| ttl(ms::ttest_ind(&a, &g, e, Alternative::TwoSided).unwrap())),
+            ),
+            ttl(ms::ttest_rel(&a, &b, Alternative::TwoSided).unwrap()),
+            pair(ms::skewtest(&l).unwrap()),
+            pair(ms::kurtosistest(&l).unwrap()),
+            pair(ms::normaltest(&l).unwrap()),
+            pair(ms::kruskal(&[&a, &g]).unwrap()),
+            pair(ms::f_oneway(&[&a, &g, &b]).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_ms_trim", || {
+        let a = ma(&SA, &M12);
+        let t = (true, true);
+        let ff = (false, false);
+        nested(&[
+            ol(&ms::trima(&a, (Some(2.5), Some(5.5)), t).unwrap()),
+            ol(&ms::trima(&a, (Some(2.5), Some(5.5)), ff).unwrap()),
+            ol(&ms::trima(&a, (None, Some(4.0)), t).unwrap()),
+            ol(&ms::trimr(&a, (Some(0.2), Some(0.1)), t).unwrap()),
+            ol(&ms::trimr(&a, (Some(0.2), Some(0.1)), ff).unwrap()),
+            ol(&ms::trimr(&a, (None, Some(0.3)), t).unwrap()),
+            ol(&ms::trimtail(&a, 0.25, true, t).unwrap()),
+            ol(&ms::trimtail(&a, 0.25, false, t).unwrap()),
+            ol(&ms::trimboth(&a, 0.15, t).unwrap()),
+            ol(&ms::trim(&a, (Some(2.5), Some(5.5)), t, false).unwrap()),
+            ol(&ms::trim(&a, (Some(0.1), Some(0.2)), t, true).unwrap()),
+            ol(&ms::winsorize(&a, (Some(0.2), Some(0.1)), t).unwrap()),
+            ol(&ms::winsorize(&a, (Some(0.15), Some(0.15)), ff).unwrap()),
+            ol(&ms::winsorize(&a, (None, Some(0.25)), t).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_ms_trimmed", || {
+        let a = ma(&SA, &M12);
+        let t = (true, true);
+        let c1 = ms::trimmed_mean_ci(&a, (0.2, 0.2), t, 0.05).unwrap();
+        let c2 = ms::trimmed_mean_ci(&a, (0.1, 0.3), t, 0.1).unwrap();
+        nested(&[
+            f(ms::trimmed_mean(&a, (Some(0.1), Some(0.1)), t, true).unwrap()),
+            f(ms::trimmed_mean(&a, (Some(0.2), Some(0.1)), t, true).unwrap()),
+            f(ms::trimmed_mean(&a, (Some(2.5), Some(5.5)), t, false).unwrap()),
+            f(ms::trimmed_var(&a, (Some(0.2), Some(0.2)), t, true, 0).unwrap()),
+            f(ms::trimmed_var(&a, (Some(0.2), Some(0.2)), t, true, 1).unwrap()),
+            f(ms::trimmed_std(&a, (Some(0.1), Some(0.2)), t, true, 0).unwrap()),
+            f(ms::trimmed_stde(&a, (0.2, 0.2), t).unwrap()),
+            list(&[c1.0, c1.1]),
+            list(&[c2.0, c2.1]),
+        ])
+    }));
+    cases.push(case("st.t_ms_quant", || {
+        let a = ma(&SA, &M12);
+        let p = [0.1, 0.25, 0.5, 0.9];
+        let (hm, hv) = ms::hdquantiles_var(&a, &p);
+        let (lo, hi) = ms::idealfourths(&a);
+        let (c1, c2) = ms::median_cihs(&a, 0.05);
+        let (d1, d2) = ms::median_cihs(&a, 0.1);
+        nested(&[
+            list(&ms::mquantiles(&a, &[0.25, 0.5, 0.75], 0.4, 0.4)),
+            list(&ms::mquantiles(&a, &p, 0.0, 0.0)),
+            list(&ms::mquantiles(&a, &p, 0.5, 0.5)),
+            list(&ms::hdquantiles(&a, &p)),
+            nested(&[list(&hm), list(&hv)]),
+            f(ms::hdmedian(&a)),
+            list(&ms::hdquantiles_sd(&a, &p)),
+            list(&ms::mjci(&a, &p)),
+            list(&[c1, c2]),
+            list(&[d1, d2]),
+            list(&[lo, hi]),
+            ol(&ms::plotting_positions(&a, 0.4, 0.4).unwrap()),
+            ol(&ms::plotting_positions(&a, 0.3, 0.3).unwrap()),
+            list(&ms::msign(&ma(&[-2.0, 0.0, 3.0, 1.0], &[0, 0, 0, 1]))),
+        ])
+    }));
+    cases.push(case("st.t_ms_ties", || {
+        let t = ma(
+            &[1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 5.0, 7.0, 7.0, 9.0],
+            &[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        );
+        let (vals, counts) = ms::find_repeats(&t);
+        let tied = |m: bool| {
+            nested(
+                &ms::count_tied_groups(&t, m)
+                    .iter()
+                    .map(|(k, v)| format!("[{k}, {v}]"))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        nested(&[
+            nested(&[
+                list(&vals),
+                format!(
+                    "[{}]",
+                    counts
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ]),
+            tied(false),
+            tied(true),
+            ol(&ms::zscore(&t, 0).unwrap()),
+            ol(&ms::zmap(&ma(&[1.0, 4.0, 6.0], &[0, 1, 0]), &t, 1).unwrap()),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     descriptive(&mut cases);
     tests(&mut cases);
     more_tests(&mut cases);
+    mstats_cases(&mut cases);
     cases
 }
 

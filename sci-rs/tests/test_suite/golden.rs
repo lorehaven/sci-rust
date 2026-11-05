@@ -89,6 +89,13 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             let same = if name == "la.interp_norm" {
                 // SciPy's is a few steps of randomised power iteration, good to about 1e-7
                 close(want, &got, 1e-6, 1e-12)
+            } else if ["sg.buttord", "sg.cheb1ord", "sg.cheb2ord", "sg.ellipord"]
+                .iter()
+                .any(|p| name.starts_with(p))
+            {
+                // the edge frequencies come from `fminbound` with its tolerance of 1e-5, so their last digits follow the rounding of the
+                // platform's maths library
+                close(want, &got, 1e-6, 1e-9)
             } else if name.starts_with("la.interp_") {
                 // printed to ten digits on both sides: compare the numbers, not the last digit of the text
                 close(want, &got, 1e-8, 1e-10)
@@ -207,13 +214,6 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("it.ivp_") || name.starts_with("it.odeint_") {
                 // the steps are the same; the values agree to the tolerances of the solver, not to the last digits
                 close(want, &got, 1e-6, 1e-8)
-            } else if ["sg.buttord", "sg.cheb1ord", "sg.cheb2ord", "sg.ellipord"]
-                .iter()
-                .any(|p| name.starts_with(p))
-            {
-                // the edge frequencies come from `fminbound` with its tolerance of 1e-5, so their last digits follow the rounding of the
-                // platform's maths library
-                close(want, &got, 1e-6, 1e-9)
             } else if name.starts_with("it.q_") {
                 // adaptive quadrature and tail sums reach the same value by their own schedules
                 close(want, &got, 1e-7, 1e-9)

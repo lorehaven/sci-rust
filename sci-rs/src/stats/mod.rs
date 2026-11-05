@@ -6,6 +6,7 @@ mod dist;
 mod dist2;
 mod ks;
 mod more;
+pub mod mstats;
 pub mod qmc;
 mod tests;
 mod transforms;

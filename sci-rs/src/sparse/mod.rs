@@ -3,6 +3,7 @@
 
 pub mod csgraph;
 mod extras;
+mod formats;
 mod linalg;
 mod matrix;
 
@@ -11,6 +12,7 @@ pub use extras::{
     inv, is_sptriangular, kronsum, lsqr, matrix_power, minres, norm, spbandwidth, spdiags, splu,
     spsolve_triangular,
 };
+pub use formats::{BsrMatrix, DiaMatrix, DokMatrix, LilMatrix};
 pub use linalg::{
     EigshResult, IterativeResult, Which, WhichEigs, bicgstab, cg, eigs, eigsh, gmres, norm_fro,
     norm_one, spsolve, svds,

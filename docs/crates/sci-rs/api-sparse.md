@@ -53,6 +53,10 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `cgs` | fn | `scipy.sparse.linalg.cgs(A, b, x0, rtol, atol, maxiter)`: conjugate gradients squared. |
 | `minres` | fn | `scipy.sparse.linalg.minres(A, b, x0, rtol, maxiter)`: MINRES for a symmetric, possibly indefinite, matrix. |
 | `lsqr` | fn | `scipy.sparse.linalg.lsqr(A, b, atol, btol, iter_lim)`: the least-squares solution of `A x = b` by Golub-Kahan bidiagonalisation. |
+| `DiaMatrix` | struct | `scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal `offsets[k]` (that is `A[j - offsets[k], j]`). |
+| `LilMatrix` | struct | `scipy.sparse.lil_matrix`: for each row the sorted column indices and the values. |
+| `DokMatrix` | struct | `scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value. |
+| `BsrMatrix` | struct | `scipy.sparse.bsr_matrix`: dense blocks of `blocksize = (R, C)` at the block coordinates of a CSR pattern. |
 | `spsolve` | fn | `scipy.sparse.linalg.spsolve(A, b)`: solves `A x = b` for a square sparse matrix by sparse LU (with partial pivoting). |
 | `IterativeResult` | struct | The outcome of an iterative solver. |
 | `cg` | fn | `scipy.sparse.linalg.cg(A, b, x0, rtol, atol, maxiter)`: conjugate gradients for a symmetric positive definite matrix. |
@@ -1027,6 +1031,421 @@ Returns `Result<IterativeResult>`.
 
 ### Errors
 `ValueError` for a `b` of the wrong length.
+
+## `DiaMatrix`
+
+`sci_rs::sparse::DiaMatrix`
+
+```rust
+pub struct DiaMatrix {
+    pub nrows: usize,
+    pub ncols: usize,
+    pub offsets: Vec<isize>,
+    pub data: Vec<Vec<f64>>,
+}
+```
+
+`scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal
+`offsets[k]` (that is `A[j - offsets[k], j]`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nrows` | `usize` | Number of rows. |
+| `ncols` | `usize` | Number of columns. |
+| `offsets` | `Vec<isize>` | The stored diagonals (`column - row`), ascending. |
+| `data` | `Vec<Vec<f64>>` | One row of values per diagonal, indexed by column. |
+
+### `impl DiaMatrix`
+
+#### `from_dense`
+
+```rust
+pub fn from_dense(dense: &[Vec<f64>]) -> Self
+```
+
+The diagonal form of a dense matrix, as `dia_matrix(dense)` gives it: the diagonals with a non-zero element, and as many
+columns as the last non-zero column needs.
+
+| Parameter | Type |
+|---|---|
+| `dense` | `&[Vec<f64>]` |
+
+Returns `Self`.
+
+#### `nnz`
+
+```rust
+pub fn nnz(&self) -> usize
+```
+
+The number of stored elements: every in-bounds position of every stored diagonal, zeros included (as SciPy counts).
+
+Returns `usize`.
+
+#### `to_dense`
+
+```rust
+pub fn to_dense(&self) -> Vec<Vec<f64>>
+```
+
+The dense matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `tocsr`
+
+```rust
+pub fn tocsr(&self) -> CsrMatrix
+```
+
+`A.tocsr()`.
+
+Returns `CsrMatrix`.
+
+#### `tocoo`
+
+```rust
+pub fn tocoo(&self) -> CooMatrix
+```
+
+`A.tocoo()` in row-major order.
+
+Returns `CooMatrix`.
+
+### Trait implementations
+
+```rust
+impl Clone for DiaMatrix
+impl Debug for DiaMatrix
+impl PartialEq for DiaMatrix
+impl StructuralPartialEq for DiaMatrix
+```
+
+## `LilMatrix`
+
+`sci_rs::sparse::LilMatrix`
+
+```rust
+pub struct LilMatrix {
+    pub nrows: usize,
+    pub ncols: usize,
+    pub rows: Vec<Vec<usize>>,
+    pub data: Vec<Vec<f64>>,
+}
+```
+
+`scipy.sparse.lil_matrix`: for each row the sorted column indices and the values.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nrows` | `usize` | Number of rows. |
+| `ncols` | `usize` | Number of columns. |
+| `rows` | `Vec<Vec<usize>>` | The column indices of each row, ascending. |
+| `data` | `Vec<Vec<f64>>` | The values of each row. |
+
+### `impl LilMatrix`
+
+#### `from_dense`
+
+```rust
+pub fn from_dense(dense: &[Vec<f64>]) -> Self
+```
+
+The list-of-lists form of a dense matrix.
+
+| Parameter | Type |
+|---|---|
+| `dense` | `&[Vec<f64>]` |
+
+Returns `Self`.
+
+#### `nnz`
+
+```rust
+pub fn nnz(&self) -> usize
+```
+
+The number of stored elements.
+
+Returns `usize`.
+
+#### `get`
+
+```rust
+pub fn get(&self, i: usize, j: usize) -> Result<f64>
+```
+
+The element `(i, j)`.
+
+| Parameter | Type |
+|---|---|
+| `i` | `usize` |
+| `j` | `usize` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`IndexError`-like `ValueError` outside the matrix.
+
+#### `set`
+
+```rust
+pub fn set(&mut self, i: usize, j: usize, value: f64) -> Result<()>
+```
+
+Sets the element `(i, j)`; a zero removes it.
+
+| Parameter | Type |
+|---|---|
+| `i` | `usize` |
+| `j` | `usize` |
+| `value` | `f64` |
+
+Returns `Result<()>`.
+
+##### Errors
+`ValueError` outside the matrix.
+
+#### `to_dense`
+
+```rust
+pub fn to_dense(&self) -> Vec<Vec<f64>>
+```
+
+The dense matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `tocsr`
+
+```rust
+pub fn tocsr(&self) -> CsrMatrix
+```
+
+`A.tocsr()`.
+
+Returns `CsrMatrix`.
+
+### Trait implementations
+
+```rust
+impl Clone for LilMatrix
+impl Debug for LilMatrix
+impl PartialEq for LilMatrix
+impl StructuralPartialEq for LilMatrix
+```
+
+## `DokMatrix`
+
+`sci_rs::sparse::DokMatrix`
+
+```rust
+pub struct DokMatrix {
+    pub nrows: usize,
+    pub ncols: usize,
+    pub items: BTreeMap<(usize, usize), f64>,
+}
+```
+
+`scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nrows` | `usize` | Number of rows. |
+| `ncols` | `usize` | Number of columns. |
+| `items` | `BTreeMap<(usize, usize), f64>` | The stored elements, ordered by row then column. |
+
+### `impl DokMatrix`
+
+#### `new`
+
+```rust
+pub fn new(nrows: usize, ncols: usize) -> Self
+```
+
+An empty matrix.
+
+| Parameter | Type |
+|---|---|
+| `nrows` | `usize` |
+| `ncols` | `usize` |
+
+Returns `Self`.
+
+#### `from_dense`
+
+```rust
+pub fn from_dense(dense: &[Vec<f64>]) -> Self
+```
+
+The dictionary form of a dense matrix.
+
+| Parameter | Type |
+|---|---|
+| `dense` | `&[Vec<f64>]` |
+
+Returns `Self`.
+
+#### `nnz`
+
+```rust
+pub fn nnz(&self) -> usize
+```
+
+The number of stored elements.
+
+Returns `usize`.
+
+#### `get`
+
+```rust
+pub fn get(&self, i: usize, j: usize) -> Result<f64>
+```
+
+The element `(i, j)`.
+
+| Parameter | Type |
+|---|---|
+| `i` | `usize` |
+| `j` | `usize` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` outside the matrix.
+
+#### `set`
+
+```rust
+pub fn set(&mut self, i: usize, j: usize, value: f64) -> Result<()>
+```
+
+Sets the element `(i, j)`; a zero removes it.
+
+| Parameter | Type |
+|---|---|
+| `i` | `usize` |
+| `j` | `usize` |
+| `value` | `f64` |
+
+Returns `Result<()>`.
+
+##### Errors
+`ValueError` outside the matrix.
+
+#### `to_dense`
+
+```rust
+pub fn to_dense(&self) -> Vec<Vec<f64>>
+```
+
+The dense matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `tocsr`
+
+```rust
+pub fn tocsr(&self) -> CsrMatrix
+```
+
+`A.tocsr()`.
+
+Returns `CsrMatrix`.
+
+### Trait implementations
+
+```rust
+impl Clone for DokMatrix
+impl Debug for DokMatrix
+impl PartialEq for DokMatrix
+impl StructuralPartialEq for DokMatrix
+```
+
+## `BsrMatrix`
+
+`sci_rs::sparse::BsrMatrix`
+
+```rust
+pub struct BsrMatrix {
+    pub nrows: usize,
+    pub ncols: usize,
+    pub blocksize: (usize, usize),
+    pub indptr: Vec<usize>,
+    pub indices: Vec<usize>,
+    pub data: Vec<Vec<Vec<f64>>>,
+}
+```
+
+`scipy.sparse.bsr_matrix`: dense blocks of `blocksize = (R, C)` at the block coordinates of a CSR pattern.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nrows` | `usize` | Number of rows. |
+| `ncols` | `usize` | Number of columns. |
+| `blocksize` | `(usize, usize)` | The block size. |
+| `indptr` | `Vec<usize>` | Block-row pointers. |
+| `indices` | `Vec<usize>` | Block-column indices, ascending within a block row. |
+| `data` | `Vec<Vec<Vec<f64>>>` | The blocks, row-major within each block. |
+
+### `impl BsrMatrix`
+
+#### `from_dense`
+
+```rust
+pub fn from_dense(dense: &[Vec<f64>], blocksize: (usize, usize)) -> Result<Self>
+```
+
+The block form of a dense matrix; a block is stored when any of its elements is non-zero.
+
+| Parameter | Type |
+|---|---|
+| `dense` | `&[Vec<f64>]` |
+| `blocksize` | `(usize, usize)` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless the block size divides the shape.
+
+#### `nnz`
+
+```rust
+pub fn nnz(&self) -> usize
+```
+
+The number of stored elements: every element of every stored block, zeros included (as SciPy counts).
+
+Returns `usize`.
+
+#### `to_dense`
+
+```rust
+pub fn to_dense(&self) -> Vec<Vec<f64>>
+```
+
+The dense matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `tocsr`
+
+```rust
+pub fn tocsr(&self) -> CsrMatrix
+```
+
+`A.tocsr()`.
+
+Returns `CsrMatrix`.
+
+### Trait implementations
+
+```rust
+impl Clone for BsrMatrix
+impl Debug for BsrMatrix
+impl PartialEq for BsrMatrix
+impl StructuralPartialEq for BsrMatrix
+```
 
 ## `spsolve`
 

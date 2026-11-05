@@ -508,9 +508,145 @@ fn extras_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+fn mats() -> Vec<Vec<Vec<f64>>> {
+    let bsp = vec![
+        vec![1.0, 2.0, 0.0, 0.0, 0.0, 0.0],
+        vec![3.0, 4.0, 0.0, 0.0, 0.0, 0.0],
+        vec![0.0, 0.0, 0.0, 0.0, 5.0, 0.0],
+        vec![0.0, 0.0, 0.0, 0.0, 0.0, 6.0],
+        vec![0.0; 6],
+        vec![0.0; 6],
+    ];
+    vec![spd(), general(), rect(), bsp]
+}
+
+fn int_rows(rows: &[Vec<usize>]) -> String {
+    nested(&rows.iter().map(|r| ints(r)).collect::<Vec<_>>())
+}
+
+type Dense = Vec<Vec<f64>>;
+
+fn formats_cases(cases: &mut Vec<Case>) {
+    use sx::{BsrMatrix, DiaMatrix, DokMatrix, LilMatrix};
+    cases.push(case("sx.dia", || {
+        nested(&[nested(
+            &mats()
+                .iter()
+                .map(|a| {
+                    let d = DiaMatrix::from_dense(a);
+                    nested(&[
+                        format!(
+                            "[{}]",
+                            d.offsets
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ),
+                        matrix(&d.data),
+                        d.nnz().to_string(),
+                        matrix(&d.to_dense()),
+                        matrix(&d.tocsr().to_dense()),
+                    ])
+                })
+                .collect::<Vec<_>>(),
+        )])
+    }));
+    cases.push(case("sx.lil", || {
+        let mut out: Vec<String> = mats()
+            .iter()
+            .map(|a| {
+                let l = LilMatrix::from_dense(a);
+                nested(&[
+                    int_rows(&l.rows),
+                    matrix(&l.data),
+                    l.nnz().to_string(),
+                    matrix(&l.to_dense()),
+                ])
+            })
+            .collect();
+        let mut l = LilMatrix::from_dense(&general());
+        l.set(0, 1, 7.5).unwrap();
+        l.set(2, 2, 0.0).unwrap();
+        l.set(5, 0, -1.0).unwrap();
+        l.set(3, 3, 0.0).unwrap();
+        out.push(nested(&[
+            int_rows(&l.rows),
+            matrix(&l.data),
+            l.nnz().to_string(),
+            list(&[
+                l.get(0, 1).unwrap(),
+                l.get(2, 2).unwrap(),
+                l.get(5, 5).unwrap(),
+                l.get(1, 0).unwrap(),
+            ]),
+        ]));
+        nested(&out)
+    }));
+    cases.push(case("sx.dok", || {
+        let triples = |k: &DokMatrix| {
+            nested(
+                &k.items
+                    .iter()
+                    .map(|(&(i, j), v)| format!("[{i}, {j}, {}]", v.py_repr()))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let mut out: Vec<String> = mats()
+            .iter()
+            .map(|a| {
+                let k = DokMatrix::from_dense(a);
+                nested(&[triples(&k), k.nnz().to_string(), matrix(&k.to_dense())])
+            })
+            .collect();
+        let mut k = DokMatrix::from_dense(&general());
+        k.set(0, 1, 7.5).unwrap();
+        k.set(2, 2, 0.0).unwrap();
+        k.set(5, 0, -1.0).unwrap();
+        out.push(nested(&[
+            triples(&k),
+            k.nnz().to_string(),
+            list(&[
+                k.get(0, 1).unwrap(),
+                k.get(2, 2).unwrap(),
+                k.get(5, 5).unwrap(),
+                k.get(1, 0).unwrap(),
+            ]),
+        ]));
+        nested(&out)
+    }));
+    cases.push(case("sx.bsr", || {
+        let m = mats();
+        let jobs: [(&Dense, (usize, usize)); 6] = [
+            (&m[1], (2, 3)),
+            (&m[1], (3, 3)),
+            (&m[0], (1, 1)),
+            (&m[2], (3, 2)),
+            (&m[3], (2, 2)),
+            (&m[3], (3, 2)),
+        ];
+        nested(&[nested(
+            &jobs
+                .iter()
+                .map(|(a, bs)| {
+                    let b = BsrMatrix::from_dense(a, *bs).unwrap();
+                    nested(&[
+                        ints(&b.indptr),
+                        ints(&b.indices),
+                        nested(&b.data.iter().map(|blk| matrix(blk)).collect::<Vec<_>>()),
+                        b.nnz().to_string(),
+                        matrix(&b.to_dense()),
+                    ])
+                })
+                .collect::<Vec<_>>(),
+        )])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     extras_cases(&mut cases);
+    formats_cases(&mut cases);
     cases.push(case("sx.csr_arrays", || {
         let m = csr(&general());
         let c = m.tocsc();

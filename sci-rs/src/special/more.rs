@@ -337,35 +337,51 @@ macro_rules! kelvin_zeros {
 
 kelvin_zeros!(
     /// `scipy.special.ber_zeros(nt)`.
-    ber_zeros, ber, 0.1
+    ber_zeros,
+    ber,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.bei_zeros(nt)`.
-    bei_zeros, bei, 0.1
+    bei_zeros,
+    bei,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.ker_zeros(nt)`.
-    ker_zeros, ker, 0.1
+    ker_zeros,
+    ker,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.kei_zeros(nt)`.
-    kei_zeros, kei, 0.1
+    kei_zeros,
+    kei,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.berp_zeros(nt)`.
-    berp_zeros, berp, 0.1
+    berp_zeros,
+    berp,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.beip_zeros(nt)`.
-    beip_zeros, beip, 0.1
+    beip_zeros,
+    beip,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.kerp_zeros(nt)`.
-    kerp_zeros, kerp, 0.1
+    kerp_zeros,
+    kerp,
+    0.1
 );
 kelvin_zeros!(
     /// `scipy.special.keip_zeros(nt)`.
-    keip_zeros, keip, 0.1
+    keip_zeros,
+    keip,
+    0.1
 );
 
 // ---------------------------------------------------------------------------------------------------------------------

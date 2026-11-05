@@ -360,19 +360,23 @@ macro_rules! solver {
 
 solver!(
     /// `scipy.optimize.broyden1(F, xin)`.
-    broyden1, NonlinMethod::Broyden1
+    broyden1,
+    NonlinMethod::Broyden1
 );
 solver!(
     /// `scipy.optimize.broyden2(F, xin)`.
-    broyden2, NonlinMethod::Broyden2
+    broyden2,
+    NonlinMethod::Broyden2
 );
 solver!(
     /// `scipy.optimize.diagbroyden(F, xin)`.
-    diagbroyden, NonlinMethod::DiagBroyden
+    diagbroyden,
+    NonlinMethod::DiagBroyden
 );
 solver!(
     /// `scipy.optimize.linearmixing(F, xin)`.
-    linearmixing, NonlinMethod::LinearMixing
+    linearmixing,
+    NonlinMethod::LinearMixing
 );
 
 /// `scipy.optimize.anderson(F, xin, M, w0)`.

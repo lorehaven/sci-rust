@@ -2944,3 +2944,93 @@ impl ContinuousDist for RelBreitWigner {
         num_entropy(self)
     }
 }
+
+dist!(
+    /// `scipy.stats.kappa4`.
+    Kappa4 {
+        /// The first shape.
+        h,
+        /// The second shape.
+        k
+    }
+);
+
+impl Kappa4 {
+    /// The highest raw moment order (exclusive) that exists, as SciPy decides it.
+    fn max_order(&self) -> i64 {
+        let (h, k) = (self.h, self.k);
+        if h < 0.0 && k >= 0.0 {
+            (-1.0 / h * k).trunc() as i64
+        } else if k < 0.0 {
+            (-1.0 / k).trunc() as i64
+        } else {
+            5
+        }
+    }
+}
+
+impl ContinuousDist for Kappa4 {
+    fn support(&self) -> (f64, f64) {
+        let (h, k) = (self.h, self.k);
+        let lower = if h > 0.0 && k > 0.0 || h > 0.0 && k < 0.0 {
+            (1.0 - h.powf(-k)) / k
+        } else if h > 0.0 {
+            h.ln()
+        } else if k < 0.0 {
+            1.0 / k
+        } else {
+            f64::NEG_INFINITY
+        };
+        let upper = if k > 0.0 { 1.0 / k } else { f64::INFINITY };
+        (lower, upper)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.logpdf0(x).exp()
+    }
+    fn logpdf0(&self, x: f64) -> f64 {
+        let (h, k) = (self.h, self.k);
+        let xlog1py = |a: f64, b: f64| if a == 0.0 { 0.0 } else { a * b.ln_1p() };
+        match (h != 0.0, k != 0.0) {
+            (true, true) => {
+                xlog1py(1.0 / k - 1.0, -k * x)
+                    + xlog1py(1.0 / h - 1.0, -h * (1.0 - k * x).powf(1.0 / k))
+            }
+            (false, true) => xlog1py(1.0 / k - 1.0, -k * x) - (1.0 - k * x).powf(1.0 / k),
+            (true, false) => -x + xlog1py(1.0 / h - 1.0, -h * (-x).exp()),
+            (false, false) => -x - (-x).exp(),
+        }
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let (h, k) = (self.h, self.k);
+        let log = match (h != 0.0, k != 0.0) {
+            (true, true) => (1.0 / h) * (-h * (1.0 - k * x).powf(1.0 / k)).ln_1p(),
+            (false, true) => -(1.0 - k * x).powf(1.0 / k),
+            (true, false) => (1.0 / h) * (-h * (-x).exp()).ln_1p(),
+            (false, false) => -(-x).exp(),
+        };
+        log.exp()
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let (h, k) = (self.h, self.k);
+        match (h != 0.0, k != 0.0) {
+            (true, true) => 1.0 / k * (1.0 - ((1.0 - q.powf(h)) / h).powf(k)),
+            (false, true) => 1.0 / k * (1.0 - (-q.ln()).powf(k)),
+            (true, false) => -(-q.powf(h)).ln_1p() + h.ln(),
+            (false, false) => -(-q.ln()).ln(),
+        }
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let maxr = self.max_order();
+        let raw = |m: i64| {
+            if m >= maxr {
+                f64::NAN
+            } else {
+                quad_with(|q| self.ppf0(q).powi(m as i32), 0.0, 1.0, 1e-13, 1e-12, 400).value
+            }
+        };
+        stats_from_raw([raw(1), raw(2), raw(3), raw(4)])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}

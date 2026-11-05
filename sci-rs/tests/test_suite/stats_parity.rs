@@ -18,8 +18,8 @@ use sci_rs::stats::{
 
 use super::golden::{Case, check_by};
 use sci_rs::stats::{
-    BetaNegBinom, CrystalBall, GenInvGauss, IrwinHall, KsTwoBign, NHypergeom, Nct, NormInvGauss,
-    Pearson3, RelBreitWigner,
+    BetaNegBinom, CrystalBall, GenInvGauss, IrwinHall, Kappa4, KsTwoBign, NHypergeom, Nct,
+    NormInvGauss, Pearson3, RelBreitWigner,
 };
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
@@ -261,6 +261,9 @@ fn all_cases() -> Vec<Case> {
         row!("nct", Nct { df: 14.0, nc: 0.24 }, "real"),
         row!("kstwobign", KsTwoBign, "pos"),
         row!("irwinhall", IrwinHall { n: 5.0 }, "pos"),
+        row!("kappa4", Kappa4 { h: 0.5, k: -0.3 }, "real"),
+        row!("kappa4_b", Kappa4 { h: 0.7, k: 0.5 }, "real"),
+        row!("kappa4_c", Kappa4 { h: -0.4, k: 0.6 }, "real"),
         row!("geninvgauss", GenInvGauss { p: 0.7, b: 1.3 }, "pos"),
         row!("geninvgauss_neg", GenInvGauss { p: -1.4, b: 2.2 }, "pos"),
         row!("rel_breitwigner", RelBreitWigner { rho: 36.5 }, "pos"),

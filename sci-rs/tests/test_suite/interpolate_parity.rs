@@ -171,6 +171,85 @@ fn bspline_cases(cases: &mut Vec<Case>) {
         let t = vec![0.0, 0.0, 0.0, 0.0, 1.5, 3.0, 5.0, 5.0, 5.0, 5.0];
         (x, y, t)
     };
+    cases.push(case("ip.splrep_repro", || {
+        let mut g = num_rs::random::default_rng(Some(4));
+        let normal = |g: &mut num_rs::random::Generator<num_rs::random::PCG64>, n: usize| {
+            g.standard_normal(&[n]).to_vec()
+        };
+        let uniform = |g: &mut num_rs::random::Generator<num_rs::random::PCG64>, n: usize| {
+            g.random(&[n]).to_vec()
+        };
+        let x: Vec<f64> = (0..25).map(|i| 3.0 * f64::from(i) / 24.0).collect();
+        let noise = normal(&mut g, 25);
+        let y: Vec<f64> = x
+            .iter()
+            .zip(&noise)
+            .map(|(a, n)| a.sin() + 0.05 * n)
+            .collect();
+        let mut x2 = uniform(&mut g, 40);
+        x2.sort_by(f64::total_cmp);
+        let x2: Vec<f64> = x2.iter().map(|v| v * 5.0).collect();
+        let noise2 = normal(&mut g, 40);
+        let y2: Vec<f64> = x2
+            .iter()
+            .zip(&noise2)
+            .map(|(a, n)| a.cos() * (-a / 4.0).exp() + 0.03 * n)
+            .collect();
+        let w2: Vec<f64> = uniform(&mut g, 40).iter().map(|v| 0.5 + v).collect();
+        let none = (None, None);
+        let mut rows = Vec::new();
+        type Run<'a> = (&'a [f64], &'a [f64], Option<&'a [f64]>, usize, f64);
+        let runs: [Run<'_>; 9] = [
+            (&x, &y, None, 3, 0.05),
+            (&x, &y, None, 3, 0.01),
+            (&x, &y, None, 3, 0.2),
+            (&x2, &y2, None, 3, 0.02),
+            (&x2, &y2, Some(&w2), 3, 0.5),
+            (&x2, &y2, None, 2, 0.03),
+            (&x2, &y2, None, 4, 0.02),
+            (&x2, &y2, None, 1, 0.05),
+            (&x, &y, None, 3, 0.0),
+        ];
+        for (xx, yy, ww, k, s) in runs {
+            let b = ip::make_splrep(xx, yy, ww, none, k, s, None, None).expect("splrep");
+            let knots = ip::generate_knots(xx, yy, ww, none, k, s, None).expect("knots");
+            rows.push(format!(
+                "[{}, {}, [{}]]",
+                list(&b.t),
+                list(&b.c),
+                knots.iter().map(|t| list(t)).collect::<Vec<_>>().join(", ")
+            ));
+        }
+        let th: Vec<f64> = (0..30)
+            .map(|i| 2.0 * std::f64::consts::PI * f64::from(i) / 29.0)
+            .collect();
+        let n1 = normal(&mut g, 30);
+        let n2 = normal(&mut g, 30);
+        let pts: Vec<Vec<f64>> = th
+            .iter()
+            .enumerate()
+            .map(|(i, t)| vec![t.cos() + 0.05 * n1[i], t.sin() * 1.5 + 0.05 * n2[i]])
+            .collect();
+        for s in [0.0, 0.1, 0.5] {
+            let (sp, u) =
+                ip::make_splprep(&pts, None, None, none, 3, s, None, None).expect("splprep");
+            let grid: Vec<f64> = (0..7).map(|i| f64::from(i) / 6.0).collect();
+            let vals: Vec<Vec<f64>> = grid.iter().map(|&v| sp.eval(v).expect("eval")).collect();
+            let curve = (0..2)
+                .map(|d| list(&vals.iter().map(|r| r[d]).collect::<Vec<_>>()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let c = sp.c.iter().map(|r| list(r)).collect::<Vec<_>>().join(", ");
+            rows.push(format!(
+                "[{}, [{}], {}, [{}]]",
+                list(&sp.t),
+                c,
+                list(&u),
+                curve
+            ));
+        }
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("ip.bs_lsq", move || {
         let (x, y, t) = lsq_data();
         let b = ip::make_lsq_spline(&x, &y, &t, 3, None).expect("lsq");

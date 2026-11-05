@@ -1,0 +1,633 @@
+//! `generate_knots`, `make_splrep` and `make_splprep`: SciPy's Python re-implementation of FITPACK's smoothing
+//! splines (`scipy/interpolate/_fitpack_repro.py`), for the default (not-a-knot, non-periodic) case.
+//!
+//! The knots are chosen as FITPACK does (a knot is added at the middle data point of the knot interval with the
+//! largest residual sum) and the smoothing parameter `p` is found by FITPACK's rational-interpolation iteration.
+//! SciPy factors the least-squares problems with banded Givens rotations; here they are solved with a dense
+//! SVD least-squares routine, so coefficients agree to rounding of the conditioning, not bit for bit.
+
+use num_rs::ndarray::NdArray;
+
+use super::bspline::{BSpline, SplineBc, design_matrix, make_interp_spline};
+use super::ppoly::Extrapolate;
+use crate::linalg::{QrMode, lstsq, qr};
+use crate::{ErrorKind, NumError, Result};
+
+const TOL: f64 = 0.001;
+const MAXIT: usize = 20;
+
+fn value_error(message: impl Into<String>) -> NumError {
+    NumError::new(ErrorKind::Value, message)
+}
+
+/// A vector-valued B-spline curve: the common knots and one coefficient vector per output (`c[i][d]`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CurveSpline {
+    /// The knots.
+    pub t: Vec<f64>,
+    /// The coefficients, `len(t) - k - 1` rows of one value per coordinate.
+    pub c: Vec<Vec<f64>>,
+    /// The degree.
+    pub k: usize,
+}
+
+impl CurveSpline {
+    /// The point of the curve at the parameter `u`.
+    ///
+    /// # Errors
+    /// `ValueError` for inconsistent knots.
+    pub fn eval(&self, u: f64) -> Result<Vec<f64>> {
+        let d = self.c.first().map_or(0, Vec::len);
+        (0..d)
+            .map(|j| {
+                let col: Vec<f64> = self.c.iter().map(|row| row[j]).collect();
+                Ok(BSpline::new(self.t.clone(), col, self.k, Extrapolate::Yes)?.eval(u))
+            })
+            .collect()
+    }
+}
+
+/// The solution of a weighted least-squares spline problem.
+struct Lsq {
+    /// `c[i][d]`
+    c: Vec<Vec<f64>>,
+    /// The weighted squared residual of every data point, summed over the columns.
+    residuals: Vec<f64>,
+    fp: f64,
+}
+
+fn dense(rows: &[Vec<f64>], cols: usize) -> Result<NdArray<f64>> {
+    let flat: Vec<f64> = rows.iter().flat_map(|r| r.iter().copied()).collect();
+    NdArray::from_vec(flat, &[rows.len(), cols])
+}
+
+/// Least-squares spline coefficients for `x`, `y[i][d]`, weights `w` and knots `t`.
+fn lsq_solve(x: &[f64], y: &[Vec<f64>], t: &[f64], k: usize, w: &[f64]) -> Result<Lsq> {
+    let nc = t.len() - k - 1;
+    let d = y[0].len();
+    let basis = design_matrix(x, t, k)?;
+    let aw: Vec<Vec<f64>> = basis
+        .iter()
+        .zip(w)
+        .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
+        .collect();
+    let yw: Vec<Vec<f64>> = y
+        .iter()
+        .zip(w)
+        .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
+        .collect();
+    let sol = lstsq(&dense(&aw, nc)?, &dense(&yw, d)?, None)?
+        .solution
+        .to_vec();
+    let c: Vec<Vec<f64>> = (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect();
+    let mut residuals = Vec::with_capacity(x.len());
+    for (i, row) in aw.iter().enumerate() {
+        let mut r = 0.0;
+        for j in 0..d {
+            let fit: f64 = row.iter().zip(&c).map(|(a, cc)| a * cc[j]).sum();
+            r += (yw[i][j] - fit).powi(2);
+        }
+        residuals.push(r);
+    }
+    let fp = residuals.iter().sum();
+    Ok(Lsq { c, residuals, fp })
+}
+
+/// FITPACK's `fpknot`: the data point in the middle of the knot interval with the largest residual sum.
+///
+/// As in `fpcurf`, the residual of the data point that opens a knot interval is shared half and half with the
+/// previous interval, the first and last data points do not count towards the number of points of an interval,
+/// and the new knot is `x[left + points / 2 + 1]` where `left` is the data point that closes the previous knot.
+fn fpknot(x: &[f64], t: &[f64], k: usize, residuals: &[f64]) -> f64 {
+    let (n, m) = (t.len(), x.len());
+    let mut fp: Vec<f64> = Vec::new();
+    let mut bounds: Vec<usize> = Vec::new(); // index of the data point that opens every interval after the first
+    let mut l = k + 1;
+    let mut fpart = 0.0;
+    for (i, (&xi, &r)) in x.iter().zip(residuals).enumerate() {
+        if l < n - k - 1 && xi >= t[l] {
+            fpart += r;
+            let half = r * 0.5;
+            fp.push(fpart - half);
+            fpart = half;
+            bounds.push(i);
+            l += 1;
+        } else {
+            fpart += r;
+        }
+    }
+    fp.push(fpart);
+    let nrint = fp.len();
+    let (mut best, mut fm, mut best_left, mut best_pts) = (0, 0.0, 0, 0);
+    for j in 0..nrint {
+        let left = if j == 0 { 0 } else { bounds[j - 1] };
+        let right = if j + 1 < nrint { bounds[j] } else { m - 1 };
+        let pts = right.saturating_sub(left + 1);
+        if pts != 0 && fp[j] > fm {
+            fm = fp[j];
+            best = j;
+            best_left = left;
+            best_pts = pts;
+        }
+    }
+    let _ = best;
+    x[(best_left + best_pts / 2 + 1).min(m - 1)]
+}
+
+fn add_knot(x: &[f64], t: &[f64], k: usize, residuals: &[f64]) -> Vec<f64> {
+    let new = fpknot(x, t, k, residuals);
+    let idx = t.partition_point(|&v| v < new);
+    let mut out = t[..idx].to_vec();
+    out.push(new);
+    out.extend_from_slice(&t[idx..]);
+    out
+}
+
+fn not_a_knot(x: &[f64], k: usize) -> Vec<f64> {
+    let (k2, base): (usize, Vec<f64>) = if k % 2 == 1 {
+        (k.div_ceil(2), x.to_vec())
+    } else {
+        (k / 2, x.windows(2).map(|w| (w[0] + w[1]) / 2.0).collect())
+    };
+    let mut t = vec![x[0]; k + 1];
+    t.extend_from_slice(&base[k2..base.len() - k2]);
+    t.extend(std::iter::repeat_n(x[x.len() - 1], k + 1));
+    t
+}
+
+struct Problem<'a> {
+    x: &'a [f64],
+    y: Vec<Vec<f64>>,
+    w: Vec<f64>,
+    xb: f64,
+    xe: f64,
+    k: usize,
+    s: f64,
+}
+
+fn generate_impl(p: &Problem<'_>, nest: Option<usize>) -> Result<Vec<Vec<f64>>> {
+    let (x, k, s) = (p.x, p.k, p.s);
+    let acc = s * TOL;
+    let m = x.len();
+    let nest = match nest {
+        None => (m + k + 1).max(2 * k + 3),
+        Some(v) if v < 2 * (k + 1) => {
+            return Err(value_error(format!(
+                "`nest` too small: nest = {v} < 2*(k+1) = {}.",
+                2 * (k + 1)
+            )));
+        }
+        Some(v) => v,
+    };
+    let (nmin, nmax) = (2 * (k + 1), m + k + 1);
+    let mut out = Vec::new();
+    let mut fp = 0.0;
+    let mut t: Vec<f64> = std::iter::repeat_n(p.xb, k + 1)
+        .chain(std::iter::repeat_n(p.xe, k + 1))
+        .collect();
+    let mut n = t.len();
+    let mut nplus = 1_usize;
+    for _ in 0..m {
+        out.push(t.clone());
+        let fpold = fp;
+        let sol = lsq_solve(x, &p.y, &t, k, &p.w)?;
+        if sol.residuals.iter().sum::<f64>().is_nan() {
+            return Err(value_error(
+                "A theoretically impossible result when finding a smoothing spline with fixed knots.",
+            ));
+        }
+        fp = sol.fp;
+        let fpms = fp - s;
+        if fpms.abs() < acc || fpms < 0.0 {
+            return Ok(out);
+        }
+        if n == nmin {
+            nplus = 1;
+        } else {
+            let delta = fpold - fp;
+            let npl1 = if delta > acc {
+                (nplus as f64 * fpms / delta) as usize
+            } else {
+                nplus * 2
+            };
+            nplus = (nplus * 2).min(npl1.max(nplus / 2).max(1));
+        }
+        let mut residuals = sol.residuals;
+        for j in 0..nplus {
+            t = add_knot(x, &t, k, &residuals);
+            n = t.len();
+            if n >= nmax {
+                out.push(not_a_knot(x, k));
+                return Ok(out);
+            }
+            if n >= nest {
+                out.push(t.clone());
+                return Ok(out);
+            }
+            if j < nplus - 1 {
+                residuals = lsq_solve(x, &p.y, &t, k, &p.w)?.residuals;
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn prodd(t: &[f64], i: usize, j: usize, k: usize) -> f64 {
+    (0..k + 2)
+        .filter(|&s| i + s != j)
+        .map(|s| t[j] - t[i + s])
+        .product()
+}
+
+/// The discontinuity jumps of the `k`-th derivative of the B-splines at the interior knots (`(nrint - 1) x (k + 2)`).
+fn disc(t: &[f64], k: usize) -> Vec<Vec<f64>> {
+    let n = t.len();
+    let delta = t[n - k - 1] - t[k];
+    let nrint = n - 2 * k - 1;
+    let scale = (delta / nrint as f64).powi(k as i32);
+    (0..nrint - 1)
+        .map(|jj| {
+            let j = jj + k + 1;
+            (0..k + 2)
+                .map(|ii| {
+                    let i = jj + ii;
+                    (t[i + k + 1] - t[i]) / prodd(t, i, j, k) * scale
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// FITPACK's `fprati`: the next iterate of the rational interpolation of `f(p)`.
+fn fprati(p1: f64, f1: f64, p2: f64, f2: f64, p3: f64, f3: f64) -> f64 {
+    let h1 = f1 * (f2 - f3);
+    let h2 = f2 * (f3 - f1);
+    let h3 = f3 * (f1 - f2);
+    if p3.is_infinite() {
+        return -(p2 * h1 + p1 * h2) / h3;
+    }
+    -(p1 * p2 * h3 + p2 * p3 * h1 + p1 * p3 * h2) / (p1 * h1 + p2 * h2 + p3 * h3)
+}
+
+fn fpcheck(x: &[f64], t: &[f64], k: usize) -> Result<()> {
+    let (m, n) = (x.len(), t.len());
+    if n < 2 * k + 2 || !(k < n - k - 1 && n - k - 1 <= m) {
+        return Err(value_error(format!(
+            "Need k+1 <= n-k-1 <= m. Got m = {m}, n = {n}, k = {k}."
+        )));
+    }
+    let nk1 = n - k - 1;
+    if t[..=k].windows(2).any(|w| w[0] > w[1]) || t[nk1..].windows(2).any(|w| w[0] > w[1]) {
+        return Err(value_error("The first and last k knots must be ordered."));
+    }
+    if t[k + 1..n - k].windows(2).any(|w| w[1] <= w[0])
+        || t[k + 1] <= t[k]
+        || t[n - k - 1] <= t[n - k - 2]
+    {
+        return Err(value_error("Internal knots must be distinct."));
+    }
+    if x[0] < t[k] || x[m - 1] > t[n - k - 1] {
+        return Err(value_error("Out of bounds: x outside the knot interval."));
+    }
+    let mesg = "Schoenberg-Whitney condition is violated.";
+    if x[0] >= t[k + 1] || x[m - 1] <= t[n - k - 2] {
+        return Err(value_error(mesg));
+    }
+    if n < k + 3 + 2 {
+        return Ok(());
+    }
+    let nk3 = n - k - 3;
+    let mut l = k + 1;
+    for j in 1..=nk3 {
+        let tj = t[j];
+        l += 1;
+        let tl = t[l];
+        let i = x.iter().position(|&v| v > tj).unwrap_or(0);
+        if i >= m - 1 || x[i] >= tl {
+            return Err(value_error(mesg));
+        }
+    }
+    Ok(())
+}
+
+fn make_impl(p: &Problem<'_>, t: Option<&[f64]>, nest: Option<usize>) -> Result<CurveSpline> {
+    let (x, k, s) = (p.x, p.k, p.s);
+    let acc = s * TOL;
+    let t: Vec<f64> = match t {
+        None => generate_impl(p, nest)?
+            .pop()
+            .ok_or_else(|| value_error("no knots were generated"))?,
+        Some(t) => {
+            if nest.is_some() {
+                return Err(value_error("Either supply `t` or `nest`."));
+            }
+            fpcheck(x, t, k)?;
+            t.to_vec()
+        }
+    };
+    let finish = |t: Vec<f64>, c: Vec<Vec<f64>>| CurveSpline { t, c, k };
+    if t.len() == 2 * (k + 1) {
+        let sol = lsq_solve(x, &p.y, &t, k, &p.w)?;
+        return Ok(finish(t, sol.c));
+    }
+    let nc = t.len() - k - 1;
+    // the initial p: nc over the sum of the diagonal of the triangular factor of the data matrix
+    let basis = design_matrix(x, &t, k)?;
+    let aw: Vec<Vec<f64>> = basis
+        .iter()
+        .zip(&p.w)
+        .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
+        .collect();
+    let (_, r) = qr(&dense(&aw, nc)?, QrMode::R)?;
+    let rv = r.to_vec();
+    let cols = r.shape()[1];
+    let diag_sum: f64 = (0..nc).map(|i| rv[i * cols + i].abs()).sum();
+    let p0 = nc as f64 / diag_sum;
+
+    let fpinf = lsq_solve(x, &p.y, &t, k, &p.w)?.fp - s;
+    let t0: Vec<f64> = std::iter::repeat_n(p.xb, k + 1)
+        .chain(std::iter::repeat_n(p.xe, k + 1))
+        .collect();
+    let fp0 = lsq_solve(x, &p.y, &t0, k, &p.w)?.fp - s;
+
+    let jumps = disc(&t, k);
+    let d = p.y[0].len();
+    let mut last_c: Vec<Vec<f64>> = Vec::new();
+    let mut f = |pp: f64| -> Result<f64> {
+        // augmented least squares: the rows of the jump matrix scaled by 1/p are appended with zero right-hand side
+        let mut rows = aw.clone();
+        let mut rhs: Vec<Vec<f64>> =
+            p.y.iter()
+                .zip(&p.w)
+                .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
+                .collect();
+        for (jj, jr) in jumps.iter().enumerate() {
+            let mut row = vec![0.0; nc];
+            for (ii, v) in jr.iter().enumerate() {
+                row[jj + ii] = v / pp;
+            }
+            rows.push(row);
+            rhs.push(vec![0.0; d]);
+        }
+        let sol = lstsq(&dense(&rows, nc)?, &dense(&rhs, d)?, None)?
+            .solution
+            .to_vec();
+        let c: Vec<Vec<f64>> = (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect();
+        let mut fp = 0.0;
+        for (i, row) in aw.iter().enumerate() {
+            for j in 0..d {
+                let fit: f64 = row.iter().zip(&c).map(|(a, cc)| a * cc[j]).sum();
+                fp += (rhs[i][j] - fit).powi(2);
+            }
+        }
+        last_c = c;
+        Ok(fp - s)
+    };
+    // root_rati
+    let (con1, con9, con4) = (0.1, 0.9, 0.04);
+    let (mut ich1, mut ich3) = (0, 0);
+    let (mut p1, mut f1) = (0.0, fp0);
+    let (mut p3, mut f3) = (f64::INFINITY, fpinf);
+    let mut pcur = p0;
+    for _ in 0..MAXIT {
+        let (p2, f2) = (pcur, f(pcur)?);
+        if f2.abs() < acc {
+            break;
+        }
+        if ich3 == 0 {
+            if f2 - f3 <= acc {
+                p3 = p2;
+                f3 = f2;
+                pcur *= con4;
+                if pcur <= p1 {
+                    pcur = p1 * con9 + p2 * con1;
+                }
+                continue;
+            } else if f2 < 0.0 {
+                ich3 = 1;
+            }
+        }
+        if ich1 == 0 {
+            if f1 - f2 <= acc {
+                p1 = p2;
+                f1 = f2;
+                pcur /= con4;
+                if p3.is_finite() && pcur <= p3 {
+                    pcur = p2 * con1 + p3 * con9;
+                }
+                continue;
+            } else if f2 > 0.0 {
+                ich1 = 1;
+            }
+        }
+        if f1 <= f2 || f2 <= f3 {
+            break;
+        }
+        pcur = fprati(p1, f1, p2, f2, p3, f3);
+        if f2 < 0.0 {
+            p3 = p2;
+            f3 = f2;
+        } else {
+            p1 = p2;
+            f1 = f2;
+        }
+    }
+    Ok(finish(t, last_c))
+}
+
+fn check_inputs(x: &[f64], w: Option<&[f64]>, s: f64, m_y: usize) -> Result<Vec<f64>> {
+    let w = w.map_or_else(|| vec![1.0; x.len()], <[f64]>::to_vec);
+    if w.iter().any(|&v| v < 0.0) {
+        return Err(value_error("Weights must be non-negative"));
+    }
+    if w.iter().sum::<f64>() == 0.0 {
+        return Err(value_error("All weights are zero."));
+    }
+    if w.len() != x.len() || x.len() != m_y {
+        return Err(value_error(
+            "Data is incompatible: x, y and w must have the same length.",
+        ));
+    }
+    if x.windows(2).any(|v| v[1] < v[0]) {
+        return Err(value_error("Expect `x` to be an ordered 1D sequence."));
+    }
+    if s < 0.0 {
+        return Err(value_error(format!(
+            "`s` must be non-negative. Got s = {s}"
+        )));
+    }
+    Ok(w)
+}
+
+/// `scipy.interpolate.generate_knots(x, y, w=w, xb=xb, xe=xe, k=k, s=s, nest=nest)`: the successive knot vectors tried on
+/// the way to the smoothing spline.
+///
+/// # Errors
+/// `ValueError` for inconsistent inputs, a negative `s`, or `nest` below `2 (k + 1)`.
+pub fn generate_knots(
+    x: &[f64],
+    y: &[f64],
+    w: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: f64,
+    nest: Option<usize>,
+) -> Result<Vec<Vec<f64>>> {
+    if s == 0.0 {
+        if nest.is_some() || w.is_some() {
+            return Err(value_error("s == 0 is interpolation only"));
+        }
+        return Ok(vec![not_a_knot(x, k)]);
+    }
+    let w = check_inputs(x, w, s, y.len())?;
+    let xb = bounds
+        .0
+        .unwrap_or_else(|| x.iter().copied().fold(f64::INFINITY, f64::min));
+    let xe = bounds
+        .1
+        .unwrap_or_else(|| x.iter().copied().fold(f64::NEG_INFINITY, f64::max));
+    let p = Problem {
+        x,
+        y: y.iter().map(|&v| vec![v]).collect(),
+        w,
+        xb,
+        xe,
+        k,
+        s,
+    };
+    generate_impl(&p, nest)
+}
+
+/// `scipy.interpolate.make_splrep(x, y, w=w, xb=xb, xe=xe, k=k, s=s, t=t, nest=nest)` with the default (not-a-knot)
+/// boundary condition: `s = 0` interpolates, otherwise FITPACK's smoothing spline with `sum (w (y - spl(x)))^2 <= s`.
+///
+/// # Errors
+/// `ValueError` for inconsistent inputs, `s = 0` together with `t`, `w` or `nest`, or knots that violate the
+/// Schoenberg-Whitney conditions.
+#[allow(clippy::too_many_arguments)]
+pub fn make_splrep(
+    x: &[f64],
+    y: &[f64],
+    w: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: f64,
+    t: Option<&[f64]>,
+    nest: Option<usize>,
+) -> Result<BSpline> {
+    if s == 0.0 {
+        if t.is_some() || w.is_some() || nest.is_some() {
+            return Err(value_error("s==0 is for interpolation only"));
+        }
+        return make_interp_spline(x, y, k, None, (&SplineBc::NotAKnot, &SplineBc::NotAKnot));
+    }
+    let w = check_inputs(x, w, s, y.len())?;
+    let xb = bounds
+        .0
+        .unwrap_or_else(|| x.iter().copied().fold(f64::INFINITY, f64::min));
+    let xe = bounds
+        .1
+        .unwrap_or_else(|| x.iter().copied().fold(f64::NEG_INFINITY, f64::max));
+    let p = Problem {
+        x,
+        y: y.iter().map(|&v| vec![v]).collect(),
+        w,
+        xb,
+        xe,
+        k,
+        s,
+    };
+    let spl = make_impl(&p, t, nest)?;
+    BSpline::new(
+        spl.t,
+        spl.c.iter().map(|r| r[0]).collect(),
+        k,
+        Extrapolate::Yes,
+    )
+}
+
+/// `scipy.interpolate.make_splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, t=t, nest=nest)` with the default boundary
+/// condition: a smoothing spline curve through the points `x[i][d]`, and the parameter values `u` used.
+///
+/// # Errors
+/// As [`make_splrep`].
+#[allow(clippy::too_many_arguments)]
+pub fn make_splprep(
+    x: &[Vec<f64>],
+    w: Option<&[f64]>,
+    u: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: f64,
+    t: Option<&[f64]>,
+    nest: Option<usize>,
+) -> Result<(CurveSpline, Vec<f64>)> {
+    if x.len() < 2 || x.iter().any(|r| r.len() != x[0].len()) {
+        return Err(value_error(
+            "`x` must hold at least two points of equal dimension.",
+        ));
+    }
+    let u: Vec<f64> = if let Some(u) = u {
+        u.to_vec()
+    } else {
+        let mut acc = 0.0;
+        let mut cum = vec![0.0];
+        for pair in x.windows(2) {
+            acc += pair[0]
+                .iter()
+                .zip(&pair[1])
+                .map(|(a, b)| (b - a).powi(2))
+                .sum::<f64>()
+                .sqrt();
+            cum.push(acc);
+        }
+        cum.iter().map(|v| v / acc).collect()
+    };
+    if s == 0.0 {
+        if t.is_some() || w.is_some() || nest.is_some() {
+            return Err(value_error("s==0 is for interpolation only"));
+        }
+        let d = x[0].len();
+        let cols: Vec<BSpline> = (0..d)
+            .map(|j| {
+                let col: Vec<f64> = x.iter().map(|r| r[j]).collect();
+                make_interp_spline(
+                    &u,
+                    &col,
+                    k,
+                    None,
+                    (&SplineBc::NotAKnot, &SplineBc::NotAKnot),
+                )
+            })
+            .collect::<Result<_>>()?;
+        let c = (0..cols[0].c.len())
+            .map(|i| cols.iter().map(|b| b.c[i]).collect())
+            .collect();
+        return Ok((
+            CurveSpline {
+                t: cols[0].t.clone(),
+                c,
+                k,
+            },
+            u,
+        ));
+    }
+    let w = check_inputs(&u, w, s, x.len())?;
+    let ub = bounds
+        .0
+        .unwrap_or_else(|| u.iter().copied().fold(f64::INFINITY, f64::min));
+    let ue = bounds
+        .1
+        .unwrap_or_else(|| u.iter().copied().fold(f64::NEG_INFINITY, f64::max));
+    let p = Problem {
+        x: &u,
+        y: x.to_vec(),
+        w,
+        xb: ub,
+        xe: ue,
+        k,
+        s,
+    };
+    let spl = make_impl(&p, t, nest)?;
+    Ok((spl, u))
+}

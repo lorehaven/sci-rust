@@ -10,6 +10,7 @@ mod interp1d;
 mod nd;
 mod ppoly;
 mod rational;
+mod repro;
 mod scatter;
 mod smoothing;
 
@@ -25,5 +26,6 @@ pub use interp1d::{BarycentricInterpolator, Fill, Interp1d, Kind, KroghInterpola
 pub use nd::{NdBSpline, NdPPoly};
 pub use ppoly::{Extrapolate, PPoly};
 pub use rational::{Aaa, BarycentricRational, Rbf, RbfFunction, aaa, floater_hormann, insert};
+pub use repro::{CurveSpline, generate_knots, make_splprep, make_splrep};
 pub use scatter::{GridDataMethod, RectBivariateSpline, griddata};
 pub use smoothing::{BPoly, make_smoothing_spline};

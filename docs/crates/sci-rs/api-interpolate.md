@@ -57,6 +57,10 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `RbfFunction` | enum | The radial function of `Rbf`. |
 | `Rbf` | struct | `scipy.interpolate.Rbf(*args, function, epsilon, smooth)` in its `1-D` mode (scalar values), with the Euclidean norm. |
 | `insert` | fn | `scipy.interpolate.insert(x, tck, m)`: inserts the knot `x` `m` times. |
+| `CurveSpline` | struct | A vector-valued B-spline curve: the common knots and one coefficient vector per output (`c[i][d]`). |
+| `generate_knots` | fn | `scipy.interpolate.generate_knots(x, y, w=w, xb=xb, xe=xe, k=k, s=s, nest=nest)`: the successive knot vectors tried on the way to the smoothing spline. |
+| `make_splrep` | fn | `scipy.interpolate.make_splrep(x, y, w=w, xb=xb, xe=xe, k=k, s=s, t=t, nest=nest)` with the default (not-a-knot) boundary condition: `s = 0` interpolates, otherwise FITPACK's smoothing spline with `sum (w (y - spl(x)))^2 <= s`. |
+| `make_splprep` | fn | `scipy.interpolate.make_splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, t=t, nest=nest)` with the default boundary condition: a smoothing spline curve through the points `x[i][d]`, and the parameter values `u` used. |
 | `RectBivariateSpline` | struct | `scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid. |
 | `GridDataMethod` | enum | The method of `griddata`. |
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
@@ -2020,6 +2024,161 @@ Returns `Result<Tck>`.
 
 ### Errors
 `ValueError` if `x` lies outside the base interval.
+
+## `CurveSpline`
+
+`sci_rs::interpolate::CurveSpline`
+
+```rust
+pub struct CurveSpline {
+    pub t: Vec<f64>,
+    pub c: Vec<Vec<f64>>,
+    pub k: usize,
+}
+```
+
+A vector-valued B-spline curve: the common knots and one coefficient vector per output (`c[i][d]`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `t` | `Vec<f64>` | The knots. |
+| `c` | `Vec<Vec<f64>>` | The coefficients, `len(t) - k - 1` rows of one value per coordinate. |
+| `k` | `usize` | The degree. |
+
+### `impl CurveSpline`
+
+#### `eval`
+
+```rust
+pub fn eval(&self, u: f64) -> Result<Vec<f64>>
+```
+
+The point of the curve at the parameter `u`.
+
+| Parameter | Type |
+|---|---|
+| `u` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` for inconsistent knots.
+
+### Trait implementations
+
+```rust
+impl Clone for CurveSpline
+impl Debug for CurveSpline
+impl PartialEq for CurveSpline
+impl StructuralPartialEq for CurveSpline
+```
+
+## `generate_knots`
+
+`sci_rs::interpolate::generate_knots`
+
+```rust
+pub fn generate_knots(
+    x: &[f64],
+    y: &[f64],
+    w: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: f64,
+    nest: Option<usize>,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.interpolate.generate_knots(x, y, w=w, xb=xb, xe=xe, k=k, s=s, nest=nest)`: the successive knot vectors tried on
+the way to the smoothing spline.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bounds` | `(Option<f64>, Option<f64>)` |
+| `k` | `usize` |
+| `s` | `f64` |
+| `nest` | `Option<usize>` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for inconsistent inputs, a negative `s`, or `nest` below `2 (k + 1)`.
+
+## `make_splrep`
+
+`sci_rs::interpolate::make_splrep`
+
+```rust
+pub fn make_splrep(
+    x: &[f64],
+    y: &[f64],
+    w: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: f64,
+    t: Option<&[f64]>,
+    nest: Option<usize>,
+) -> Result<BSpline>
+```
+
+`scipy.interpolate.make_splrep(x, y, w=w, xb=xb, xe=xe, k=k, s=s, t=t, nest=nest)` with the default (not-a-knot)
+boundary condition: `s = 0` interpolates, otherwise FITPACK's smoothing spline with `sum (w (y - spl(x)))^2 <= s`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bounds` | `(Option<f64>, Option<f64>)` |
+| `k` | `usize` |
+| `s` | `f64` |
+| `t` | `Option<&[f64]>` |
+| `nest` | `Option<usize>` |
+
+Returns `Result<BSpline>`.
+
+### Errors
+`ValueError` for inconsistent inputs, `s = 0` together with `t`, `w` or `nest`, or knots that violate the
+Schoenberg-Whitney conditions.
+
+## `make_splprep`
+
+`sci_rs::interpolate::make_splprep`
+
+```rust
+pub fn make_splprep(
+    x: &[Vec<f64>],
+    w: Option<&[f64]>,
+    u: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: f64,
+    t: Option<&[f64]>,
+    nest: Option<usize>,
+) -> Result<(CurveSpline, Vec<f64>)>
+```
+
+`scipy.interpolate.make_splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, t=t, nest=nest)` with the default boundary
+condition: a smoothing spline curve through the points `x[i][d]`, and the parameter values `u` used.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `w` | `Option<&[f64]>` |
+| `u` | `Option<&[f64]>` |
+| `bounds` | `(Option<f64>, Option<f64>)` |
+| `k` | `usize` |
+| `s` | `f64` |
+| `t` | `Option<&[f64]>` |
+| `nest` | `Option<usize>` |
+
+Returns `Result<(CurveSpline, Vec<f64>)>`.
+
+### Errors
+As `make_splrep`.
 
 ## `RectBivariateSpline`
 

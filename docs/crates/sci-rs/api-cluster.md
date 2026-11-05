@@ -47,6 +47,7 @@ Public items defined in `sci-rs/src/cluster`, in source order.
 | `LinkOrder` | enum | How `dendrogram` orders the two children of a node. |
 | `Dendrogram` | struct | The layout computed by `dendrogram` (`no_plot=True`). |
 | `dendrogram` | fn | `scipy.cluster.hierarchy.dendrogram(Z, no_plot=True, count_sort, distance_sort)` without truncation or colours. |
+| `optimal_leaf_ordering` | fn | `optimal_leaf_ordering(Z, y)`: the linkage with its children swapped so that the sum of the distances between neighbouring leaves is minimal (Bar-Joseph, Gifford and Jaakkola). |
 | `whiten` | fn | `scipy.cluster.vq.whiten(obs)`: divides every column by its standard deviation. |
 | `vq` | fn | `scipy.cluster.vq.vq(obs, code_book)`: the index of the nearest code and its distance for every observation. |
 | `kmeans` | fn | `scipy.cluster.vq.kmeans(obs, k_or_guess, thresh)` starting from the given codebook: Lloyd's iteration until the mean distortion changes by no more than `thresh`. |
@@ -907,6 +908,30 @@ pub fn dendrogram(z: &[[f64; 4]], order: LinkOrder) -> Dendrogram
 | `order` | `LinkOrder` |
 
 Returns `Dendrogram`.
+
+## `optimal_leaf_ordering`
+
+`sci_rs::cluster::optimal_leaf_ordering`
+
+```rust
+pub fn optimal_leaf_ordering(z: &[[f64; 4]], y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`optimal_leaf_ordering(Z, y)`: the linkage with its children swapped so that the sum of the
+distances between neighbouring leaves is minimal (Bar-Joseph, Gifford and Jaakkola).
+
+The ordering returned is the true optimum. SciPy 1.18.1 returns the same one for single linkage but
+not always for complete, average or Ward trees, where its ordering can cost more.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+`ValueError` if `y` does not match `Z` or holds a non-finite value.
 
 ## `whiten`
 

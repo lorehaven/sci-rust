@@ -325,6 +325,23 @@ fn clusters(cases: &mut Vec<Case>) {
             ])
         }));
     }
+    cases.push(case("sc.optimal_order", || {
+        let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
+        // SciPy 1.18.1 returns orderings that are not minimal for many complete, average and Ward
+        // trees, so only single linkage (where it attains the optimum) is compared
+        let rows: Vec<String> = [Linkage::Single]
+            .iter()
+            .map(|&m| {
+                let z = sc::linkage(&y, m).expect("linkage");
+                let o = sc::optimal_leaf_ordering(&z, &y).expect("olo");
+                nested(&[
+                    nested(&o.iter().map(|r| list(r)).collect::<Vec<_>>()),
+                    ints(&sc::leaves_list(&o)),
+                ])
+            })
+            .collect();
+        nested(&rows)
+    }));
     cases.push(case("sc.dendro", || {
         let mut out = Vec::new();
         for m in [

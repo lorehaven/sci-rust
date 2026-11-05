@@ -11,7 +11,7 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 
 | Module | Items |
 |---|---:|
-| [cluster](api-cluster.md) | 40 |
+| [cluster](api-cluster.md) | 41 |
 | [constants](api-constants.md) | 167 |
 | [differentiate](api-differentiate.md) | 5 |
 | [fft](api-fft.md) | 17 |

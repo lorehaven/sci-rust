@@ -1,6 +1,7 @@
 //! `scipy.optimize`: scalar root finding and minimisation, multivariate minimisation, least squares, linear programming.
 
 mod constrained;
+mod frontends;
 mod function;
 mod global;
 mod linesearch;
@@ -10,6 +11,10 @@ mod minimize;
 mod scalar;
 
 pub use constrained::{ConstrainedOptions, Constraint, ConstraintKind, minimize_constrained};
+pub use frontends::{
+    MinimizeMethod, RootMethod, ScalarMethod, minimize, minimize_scalar, minimize_with_constraints,
+    root, root_scalar,
+};
 pub use global::{DeOptions, differential_evolution};
 pub use lp::{
     LinearProgram, LinprogResult, isotonic_regression, linear_sum_assignment, linprog, rosen,

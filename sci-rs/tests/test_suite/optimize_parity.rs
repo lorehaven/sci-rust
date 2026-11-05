@@ -391,6 +391,137 @@ fn minimize_cases(cases: &mut Vec<Case>) {
             )
         }));
     }
+    {
+        use so::{MinimizeMethod, RootMethod, ScalarMethod};
+        for (name, m, tol) in [
+            ("Nelder-Mead", MinimizeMethod::NelderMead, 1e-8),
+            ("Powell", MinimizeMethod::Powell, 1e-9),
+            ("CG", MinimizeMethod::Cg, 1e-7),
+            ("BFGS", MinimizeMethod::Bfgs, 1e-8),
+        ] {
+            cases.push(case(format!("op.fe_min_{name}"), move || {
+                let mut g = rosen_der;
+                let jac = Some(&mut g as &mut dyn FnMut(&[f64]) -> Vec<f64>);
+                let jac = if matches!(m, MinimizeMethod::Cg | MinimizeMethod::Bfgs) {
+                    None
+                } else {
+                    jac
+                };
+                let r =
+                    so::minimize(rosen, &[-1.2, 1.0], m, jac, None, Some(tol)).expect("minimize");
+                format!(
+                    "[{}, {}, {}, {}]",
+                    list(&r.x),
+                    r.fun.py_repr(),
+                    r.nit,
+                    r.nfev
+                )
+            }));
+        }
+        cases.push(case("op.lbfgsb_fe_min", || {
+            let mut g = rosen_der;
+            let r = so::minimize(
+                rosen,
+                &[-1.2, 1.0],
+                MinimizeMethod::Lbfgsb,
+                Some(&mut g as &mut dyn FnMut(&[f64]) -> Vec<f64>),
+                Some(Bounds {
+                    lb: vec![-2.0, -1.0],
+                    ub: vec![0.5, 2.0],
+                }),
+                Some(1e-10),
+            )
+            .expect("minimize");
+            format!("[{}, {}]", list(&r.x), r.fun.py_repr())
+        }));
+        cases.push(case("op.fe_scalar", || {
+            let pair = |r: so::ScalarMin| list(&[r.x, r.fun]);
+            let a = so::minimize_scalar(
+                |x| (x - 1.3).powi(2) * (x + 2.0).powi(2) + x,
+                ScalarMethod::Brent(so::Brack::Pair(0.0, 2.0)),
+                None,
+            )
+            .expect("brent");
+            let b = so::minimize_scalar(
+                |x| x.sin() + 0.1 * x * x,
+                ScalarMethod::Bounded(-4.0, 1.0),
+                None,
+            )
+            .expect("bounded");
+            let c = so::minimize_scalar(
+                |x| (x - 0.7).powi(4) + x,
+                ScalarMethod::Golden(so::Brack::Pair(-1.0, 2.0)),
+                None,
+            )
+            .expect("golden");
+            format!("[{}, {}, {}]", pair(a), pair(b), pair(c))
+        }));
+        cases.push(case("op.fe_root_scalar", || {
+            let one = |r: so::RootResults| format!("[{}, {}]", r.root.py_repr(), r.iterations);
+            let mut d = |x: f64| 3.0 * x * x;
+            let parts = [
+                so::root_scalar(
+                    |x| x.powi(3) - 2.0 * x - 5.0,
+                    RootMethod::Brentq(2.0, 3.0),
+                    None,
+                    None,
+                    None,
+                ),
+                so::root_scalar(
+                    |x| x.cos() - x,
+                    RootMethod::Bisect(0.0, 1.0),
+                    None,
+                    None,
+                    None,
+                ),
+                so::root_scalar(
+                    |x| x.exp() - 3.0,
+                    RootMethod::Ridder(0.0, 2.0),
+                    Some(1e-10),
+                    None,
+                    None,
+                ),
+                so::root_scalar(
+                    |x| x * x - 2.0,
+                    RootMethod::Brenth(0.0, 3.0),
+                    None,
+                    None,
+                    None,
+                ),
+                so::root_scalar(
+                    |x| x.powi(3) - 2.0,
+                    RootMethod::Newton(1.0, Some(&mut d)),
+                    None,
+                    None,
+                    None,
+                ),
+                so::root_scalar(
+                    |x| x.powi(3) - 2.0,
+                    RootMethod::Secant(1.0, 2.0),
+                    None,
+                    None,
+                    None,
+                ),
+            ];
+            format!(
+                "[{}]",
+                parts.map(|r| one(r.expect("root_scalar"))).join(", ")
+            )
+        }));
+        cases.push(case("op.fe_root", || {
+            let r = so::root(
+                |x| vec![x[0] * x[0] + x[1] * x[1] - 4.0, x[0] - x[1] - 1.0],
+                &[2.0, 0.5],
+                None,
+            )
+            .expect("root");
+            format!(
+                "[{}, {}]",
+                list(&r.x),
+                if r.success { "True" } else { "False" }
+            )
+        }));
+    }
     let lb = |f: Objective, d: Option<Gradient>, x0: &'static [f64], bounds: Option<Bounds>| {
         move || {
             let o = LbfgsbOptions {

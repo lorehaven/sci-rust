@@ -15,6 +15,14 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `Constraint` | struct | A constraint: a vector function and what it must satisfy. |
 | `ConstrainedOptions` | struct | The options of `minimize_constrained`. |
 | `minimize_constrained` | fn | Minimises `fun(x)` subject to the constraints and bounds, by an augmented Lagrangian. |
+| `MinimizeMethod` | enum | The method of `minimize`. |
+| `minimize` | fn | `scipy.optimize.minimize(fun, x0, method, jac, bounds, tol)` for the unconstrained and bound-constrained methods. |
+| `minimize_with_constraints` | fn | `scipy.optimize.minimize` with constraints (equality and `>= 0` inequalities) and bounds: an augmented Lagrangian that finds the minimiser SLSQP finds. |
+| `ScalarMethod` | enum | The method of `minimize_scalar`. |
+| `minimize_scalar` | fn | `scipy.optimize.minimize_scalar(fun, bracket/bounds, method, tol)`. |
+| `RootMethod` | enum | The method of `root_scalar`. |
+| `root_scalar` | fn | `scipy.optimize.root_scalar(f, method, xtol, rtol, maxiter)`; the defaults are SciPy's (`xtol = 2e-12`, `rtol` four machine epsilons, `maxiter = 100`). |
+| `root` | fn | `scipy.optimize.root(fun, x0, method='hybr')`: a root of a system of as many equations as unknowns. |
 | `DeOptions` | struct | The options of `differential_evolution`. |
 | `differential_evolution` | fn | `scipy.optimize.differential_evolution(fun, bounds)` with the `best1bin` strategy. |
 | `LinprogResult` | struct | The result of `linprog`. |
@@ -172,6 +180,236 @@ Returns `Result<OptimizeResult>`.
 
 ### Errors
 `ValueError` for reversed bounds.
+
+## `MinimizeMethod`
+
+`sci_rs::optimize::MinimizeMethod`
+
+```rust
+pub enum MinimizeMethod {
+    NelderMead,
+    Powell,
+    Cg,
+    Bfgs,
+    Lbfgsb,
+}
+```
+
+The method of `minimize`.
+
+| Variant | Meaning |
+|---|---|
+| `NelderMead` | `Nelder-Mead`. |
+| `Powell` | `Powell`. |
+| `Cg` | `CG`. |
+| `Bfgs` | `BFGS`. |
+| `Lbfgsb` | `L-BFGS-B`. |
+
+### Trait implementations
+
+```rust
+impl Clone for MinimizeMethod
+impl Copy for MinimizeMethod
+impl Debug for MinimizeMethod
+impl Eq for MinimizeMethod
+impl PartialEq for MinimizeMethod
+impl StructuralPartialEq for MinimizeMethod
+```
+
+## `minimize`
+
+`sci_rs::optimize::minimize`
+
+```rust
+pub fn minimize(
+    fun: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    method: MinimizeMethod,
+    jac: Gradient,
+    bounds: Option<Bounds>,
+    tol: Option<f64>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.minimize(fun, x0, method, jac, bounds, tol)` for the unconstrained and bound-constrained methods. `tol`, when
+given, sets the tolerances the way SciPy does (`xatol` and `fatol` for Nelder-Mead, `xtol` and `ftol` for Powell, `gtol` for BFGS
+and CG, `ftol` and `gtol` for L-BFGS-B). `CG` and `BFGS` ignore the bounds; the others use them.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `method` | `MinimizeMethod` |
+| `jac` | `Gradient` |
+| `bounds` | `Option<Bounds>` |
+| `tol` | `Option<f64>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As the method called.
+
+## `minimize_with_constraints`
+
+`sci_rs::optimize::minimize_with_constraints`
+
+```rust
+pub fn minimize_with_constraints(
+    fun: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    constraints: &mut [Constraint],
+    bounds: Option<Bounds>,
+    tol: Option<f64>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.minimize` with constraints (equality and `>= 0` inequalities) and bounds: an augmented Lagrangian that finds the
+minimiser SLSQP finds.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `constraints` | `&mut [Constraint]` |
+| `bounds` | `Option<Bounds>` |
+| `tol` | `Option<f64>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `minimize_constrained`.
+
+## `ScalarMethod`
+
+`sci_rs::optimize::ScalarMethod`
+
+```rust
+pub enum ScalarMethod {
+    Brent(Brack),
+    Golden(Brack),
+    Bounded(f64, f64),
+}
+```
+
+The method of `minimize_scalar`.
+
+| Variant | Meaning |
+|---|---|
+| `Brent` | `brent`, from a bracket. |
+| `Golden` | `golden`, from a bracket. |
+| `Bounded` | `bounded`, on an interval. |
+
+### Trait implementations
+
+```rust
+impl Clone for ScalarMethod
+impl Copy for ScalarMethod
+impl Debug for ScalarMethod
+impl PartialEq for ScalarMethod
+impl StructuralPartialEq for ScalarMethod
+```
+
+## `minimize_scalar`
+
+`sci_rs::optimize::minimize_scalar`
+
+```rust
+pub fn minimize_scalar(
+    fun: impl FnMut(f64) -> f64,
+    method: ScalarMethod,
+    tol: Option<f64>,
+) -> Result<ScalarMin>
+```
+
+`scipy.optimize.minimize_scalar(fun, bracket/bounds, method, tol)`.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(f64) -> f64` |
+| `method` | `ScalarMethod` |
+| `tol` | `Option<f64>` |
+
+Returns `Result<ScalarMin>`.
+
+### Errors
+As the method called.
+
+## `RootMethod`
+
+`sci_rs::optimize::RootMethod`
+
+```rust
+pub enum RootMethod<'a> {
+    Bisect(f64, f64),
+    Ridder(f64, f64),
+    Brentq(f64, f64),
+    Brenth(f64, f64),
+    Newton(f64, Option<&'a mut dyn FnMut(f64) -> f64>),
+    Secant(f64, f64),
+}
+```
+
+The method of `root_scalar`.
+
+| Variant | Meaning |
+|---|---|
+| `Bisect` | `bisect` on a bracket. |
+| `Ridder` | `ridder` on a bracket. |
+| `Brentq` | `brentq` on a bracket. |
+| `Brenth` | `brenth` on a bracket. |
+| `Newton` | `newton` from a starting point, with the derivative if given (the secant method otherwise). |
+| `Secant` | The secant method from two points. |
+
+## `root_scalar`
+
+`sci_rs::optimize::root_scalar`
+
+```rust
+pub fn root_scalar(
+    f: impl FnMut(f64) -> f64,
+    method: RootMethod,
+    xtol: Option<f64>,
+    rtol: Option<f64>,
+    maxiter: Option<usize>,
+) -> Result<RootResults>
+```
+
+`scipy.optimize.root_scalar(f, method, xtol, rtol, maxiter)`; the defaults are SciPy's (`xtol = 2e-12`, `rtol` four machine
+epsilons, `maxiter = 100`).
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `method` | `RootMethod` |
+| `xtol` | `Option<f64>` |
+| `rtol` | `Option<f64>` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<RootResults>`.
+
+### Errors
+As the method called.
+
+## `root`
+
+`sci_rs::optimize::root`
+
+```rust
+pub fn root(fun: impl FnMut(&[f64]) -> Vec<f64>, x0: &[f64], tol: Option<f64>) -> Result<RootResult>
+```
+
+`scipy.optimize.root(fun, x0, method='hybr')`: a root of a system of as many equations as unknowns.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `x0` | `&[f64]` |
+| `tol` | `Option<f64>` |
+
+Returns `Result<RootResult>`.
+
+### Errors
+As `fsolve`.
 
 ## `DeOptions`
 

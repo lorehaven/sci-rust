@@ -245,6 +245,98 @@ fn csgraph(cases: &mut Vec<Case>) {
             cg::maximum_flow(&g, 1, 3).expect("flow") as i64
         )
     }));
+    cases.push(case("sx.cg_wrappers", || {
+        let g = graph(&GE, 10);
+        let pair = |r: (Vec<Vec<f64>>, Vec<Vec<Option<usize>>>)| (matrix_text(&r.0), preds(&r.1));
+        let (d, p) = pair(cg::dijkstra(&g, true, Some(&[0, 3]), false, f64::INFINITY).expect("d"));
+        let (d2, p2) = pair(cg::dijkstra(&g, false, None, false, f64::INFINITY).expect("d"));
+        let (d3, p3) = pair(cg::bellman_ford(&g, true, Some(&[1]), false).expect("b"));
+        let (d4, _p4) = pair(cg::floyd_warshall(&g, false, false).expect("f"));
+        let d5 = matrix_text(&cg::johnson(&g, true, Some(&[2, 6]), false).expect("j").0);
+        nested(&[
+            d,
+            p,
+            d2,
+            p2,
+            d3,
+            p3,
+            d4,
+            d5,
+            list(&cg::dijkstra(&g, true, Some(&[0]), false, 4.0).expect("d").0[0]),
+            matrix_text(
+                &cg::dijkstra(&g, true, Some(&[0]), true, f64::INFINITY)
+                    .expect("d")
+                    .0,
+            ),
+        ])
+    }));
+    cases.push(case("sx.cg_trees", || {
+        let g = graph(&GE, 10);
+        let mut parts = Vec::new();
+        for s in [0, 6] {
+            for d in [true, false] {
+                parts.push(matrix_text(
+                    &cg::breadth_first_tree(&g, s, d).expect("t").to_dense(),
+                ));
+            }
+        }
+        for s in [0, 6] {
+            for d in [true, false] {
+                parts.push(matrix_text(
+                    &cg::depth_first_tree(&g, s, d).expect("t").to_dense(),
+                ));
+            }
+        }
+        nested(&parts)
+    }));
+    cases.push(case("sx.cg_dense", || {
+        let g = graph(&GE, 10);
+        let (_, p) = cg::shortest_path(&g, cg::PathMethod::Dijkstra, true, false).expect("sp");
+        let inf = f64::INFINITY;
+        nested(&[
+            matrix_text(&cg::csgraph_to_dense(&g, inf)),
+            matrix_text(&cg::csgraph_to_dense(&g, 0.0)),
+            matrix_text(
+                &cg::csgraph_from_dense(
+                    &[
+                        vec![0.0, 2.0, inf],
+                        vec![f64::NAN, 0.0, 1.0],
+                        vec![3.0, 0.0, 0.0],
+                    ],
+                    0.0,
+                    true,
+                    true,
+                )
+                .to_dense(),
+            ),
+            matrix_text(
+                &cg::csgraph_from_dense(&[vec![inf, 2.0], vec![5.0, 0.0]], inf, true, false)
+                    .to_dense(),
+            ),
+            matrix_text(&cg::construct_dist_matrix(&g, &p, true, inf).expect("c")),
+            matrix_text(&cg::construct_dist_matrix(&g, &p, true, -1.0).expect("c")),
+            matrix_text(&cg::reconstruct_path(&g, &p[0], true).expect("r").to_dense()),
+            matrix_text(
+                &cg::reconstruct_path(&g, &p[6], false)
+                    .expect("r")
+                    .to_dense(),
+            ),
+        ])
+    }));
+    cases.push(case("sx.cg_rank", || {
+        let ones: Vec<Vec<f64>> = vec![vec![1.0; 5]; 3];
+        format!(
+            "[{}, {}, {}, {}]",
+            cg::structural_rank(&graph(&GE, 10)),
+            cg::structural_rank(&graph(&GS, 5)),
+            cg::structural_rank(&CsrMatrix::from_dense(&[
+                vec![1.0, 1.0, 0.0],
+                vec![1.0, 1.0, 0.0],
+                vec![0.0, 0.0, 0.0]
+            ])),
+            cg::structural_rank(&CsrMatrix::from_dense(&ones))
+        )
+    }));
     cases.push(case("sx.cg_orders", || {
         let g = graph(&GE, 10);
         let s = graph(&GS, 5);

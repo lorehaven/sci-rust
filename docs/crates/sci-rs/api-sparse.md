@@ -20,6 +20,17 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `maximum_flow` | fn | `maximum_flow(csgraph, source, sink).flow_value` for integer capacities (Edmonds-Karp). |
 | `breadth_first_order` | fn | `breadth_first_order(csgraph, i_start, directed)`: the nodes in the order a breadth-first search reaches them, and each node's predecessor (`None` for the start and the unreached). |
 | `depth_first_order` | fn | `depth_first_order(csgraph, i_start, directed)`: the nodes in the order a depth-first search (visiting neighbours in index order) reaches them, and the predecessors. |
+| `dijkstra` | fn | `scipy.sparse.csgraph.dijkstra(csgraph, directed, indices, unweighted, limit)`: distances and predecessors from the given sources (all nodes if `None`); distances beyond `limit` are infinite. |
+| `bellman_ford` | fn | `scipy.sparse.csgraph.bellman_ford(csgraph, directed, indices, unweighted)`. |
+| `johnson` | fn | `scipy.sparse.csgraph.johnson(csgraph, directed, indices, unweighted)`. |
+| `floyd_warshall` | fn | `scipy.sparse.csgraph.floyd_warshall(csgraph, directed, unweighted)`. |
+| `breadth_first_tree` | fn | `scipy.sparse.csgraph.breadth_first_tree(csgraph, i_start, directed)`: the edges the breadth-first search used, as a graph. |
+| `depth_first_tree` | fn | `scipy.sparse.csgraph.depth_first_tree(csgraph, i_start, directed)`. |
+| `reconstruct_path` | fn | `scipy.sparse.csgraph.reconstruct_path(csgraph, predecessors, directed)`: the tree given by a predecessor row. |
+| `construct_dist_matrix` | fn | `scipy.sparse.csgraph.construct_dist_matrix(graph, predecessors, directed, null_value)`: the distances implied by predecessor rows (`null_value` where there is no path). |
+| `csgraph_from_dense` | fn | `scipy.sparse.csgraph.csgraph_from_dense(graph, null_value, nan_null, infinity_null)`. |
+| `csgraph_to_dense` | fn | `scipy.sparse.csgraph.csgraph_to_dense(csgraph, null_value)`. |
+| `structural_rank` | fn | `scipy.sparse.csgraph.structural_rank(A)`: the size of a maximum matching of the rows to the columns of the sparsity pattern. |
 | `spsolve` | fn | `scipy.sparse.linalg.spsolve(A, b)`: solves `A x = b` for a square sparse matrix by sparse LU (with partial pivoting). |
 | `IterativeResult` | struct | The outcome of an iterative solver. |
 | `cg` | fn | `scipy.sparse.linalg.cg(A, b, x0, rtol, atol, maxiter)`: conjugate gradients for a symmetric positive definite matrix. |
@@ -245,6 +256,254 @@ Returns `Result<(Vec<usize>, Vec<Option<usize>>)>`.
 
 ### Errors
 As `breadth_first_order`.
+
+## `dijkstra`
+
+`sci_rs::sparse::csgraph::dijkstra`
+
+```rust
+pub fn dijkstra(
+    g: &CsrMatrix,
+    directed: bool,
+    indices: Option<&[usize]>,
+    unweighted: bool,
+    limit: f64,
+) -> Result<Paths>
+```
+
+`scipy.sparse.csgraph.dijkstra(csgraph, directed, indices, unweighted, limit)`: distances and predecessors from the given
+sources (all nodes if `None`); distances beyond `limit` are infinite.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `directed` | `bool` |
+| `indices` | `Option<&[usize]>` |
+| `unweighted` | `bool` |
+| `limit` | `f64` |
+
+Returns `Result<Paths>`.
+
+### Errors
+As `shortest_path`.
+
+## `bellman_ford`
+
+`sci_rs::sparse::csgraph::bellman_ford`
+
+```rust
+pub fn bellman_ford(
+    g: &CsrMatrix,
+    directed: bool,
+    indices: Option<&[usize]>,
+    unweighted: bool,
+) -> Result<Paths>
+```
+
+`scipy.sparse.csgraph.bellman_ford(csgraph, directed, indices, unweighted)`.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `directed` | `bool` |
+| `indices` | `Option<&[usize]>` |
+| `unweighted` | `bool` |
+
+Returns `Result<Paths>`.
+
+### Errors
+As `shortest_path`.
+
+## `johnson`
+
+`sci_rs::sparse::csgraph::johnson`
+
+```rust
+pub fn johnson(g: &CsrMatrix, directed: bool, indices: Option<&[usize]>, unweighted: bool) -> Result<Paths>
+```
+
+`scipy.sparse.csgraph.johnson(csgraph, directed, indices, unweighted)`.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `directed` | `bool` |
+| `indices` | `Option<&[usize]>` |
+| `unweighted` | `bool` |
+
+Returns `Result<Paths>`.
+
+### Errors
+As `shortest_path`.
+
+## `floyd_warshall`
+
+`sci_rs::sparse::csgraph::floyd_warshall`
+
+```rust
+pub fn floyd_warshall(g: &CsrMatrix, directed: bool, unweighted: bool) -> Result<Paths>
+```
+
+`scipy.sparse.csgraph.floyd_warshall(csgraph, directed, unweighted)`.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `directed` | `bool` |
+| `unweighted` | `bool` |
+
+Returns `Result<Paths>`.
+
+### Errors
+As `shortest_path`.
+
+## `breadth_first_tree`
+
+`sci_rs::sparse::csgraph::breadth_first_tree`
+
+```rust
+pub fn breadth_first_tree(g: &CsrMatrix, start: usize, directed: bool) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.csgraph.breadth_first_tree(csgraph, i_start, directed)`: the edges the breadth-first search used, as a graph.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `start` | `usize` |
+| `directed` | `bool` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+As `breadth_first_order`.
+
+## `depth_first_tree`
+
+`sci_rs::sparse::csgraph::depth_first_tree`
+
+```rust
+pub fn depth_first_tree(g: &CsrMatrix, start: usize, directed: bool) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.csgraph.depth_first_tree(csgraph, i_start, directed)`.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `start` | `usize` |
+| `directed` | `bool` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+As `depth_first_order`.
+
+## `reconstruct_path`
+
+`sci_rs::sparse::csgraph::reconstruct_path`
+
+```rust
+pub fn reconstruct_path(g: &CsrMatrix, predecessors: &[Option<usize>], directed: bool) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.csgraph.reconstruct_path(csgraph, predecessors, directed)`: the tree given by a predecessor row.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `predecessors` | `&[Option<usize>]` |
+| `directed` | `bool` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` if the predecessors do not fit the graph.
+
+## `construct_dist_matrix`
+
+`sci_rs::sparse::csgraph::construct_dist_matrix`
+
+```rust
+pub fn construct_dist_matrix(
+    g: &CsrMatrix,
+    predecessors: &[Vec<Option<usize>>],
+    directed: bool,
+    null_value: f64,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.sparse.csgraph.construct_dist_matrix(graph, predecessors, directed, null_value)`: the distances implied by predecessor
+rows (`null_value` where there is no path).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `predecessors` | `&[Vec<Option<usize>>]` |
+| `directed` | `bool` |
+| `null_value` | `f64` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` if the predecessors do not fit the graph.
+
+## `csgraph_from_dense`
+
+`sci_rs::sparse::csgraph::csgraph_from_dense`
+
+```rust
+pub fn csgraph_from_dense(
+    dense: &[Vec<f64>],
+    null_value: f64,
+    nan_null: bool,
+    infinity_null: bool,
+) -> CsrMatrix
+```
+
+`scipy.sparse.csgraph.csgraph_from_dense(graph, null_value, nan_null, infinity_null)`.
+
+| Parameter | Type |
+|---|---|
+| `dense` | `&[Vec<f64>]` |
+| `null_value` | `f64` |
+| `nan_null` | `bool` |
+| `infinity_null` | `bool` |
+
+Returns `CsrMatrix`.
+
+## `csgraph_to_dense`
+
+`sci_rs::sparse::csgraph::csgraph_to_dense`
+
+```rust
+pub fn csgraph_to_dense(g: &CsrMatrix, null_value: f64) -> Vec<Vec<f64>>
+```
+
+`scipy.sparse.csgraph.csgraph_to_dense(csgraph, null_value)`.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `null_value` | `f64` |
+
+Returns `Vec<Vec<f64>>`.
+
+## `structural_rank`
+
+`sci_rs::sparse::csgraph::structural_rank`
+
+```rust
+pub fn structural_rank(a: &CsrMatrix) -> usize
+```
+
+`scipy.sparse.csgraph.structural_rank(A)`: the size of a maximum matching of the rows to the columns of the sparsity pattern.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `usize`.
 
 ## `spsolve`
 

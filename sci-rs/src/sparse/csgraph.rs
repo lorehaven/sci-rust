@@ -507,3 +507,264 @@ pub fn depth_first_order(
     }
     Ok((order, pred))
 }
+
+fn edge_weight(g: &CsrMatrix, i: usize, j: usize) -> Option<f64> {
+    let row = &g.indices[g.indptr[i]..g.indptr[i + 1]];
+    row.binary_search(&j).ok().map(|k| g.data[g.indptr[i] + k])
+}
+
+fn pick_rows(paths: Paths, indices: Option<&[usize]>) -> Result<Paths> {
+    let Some(idx) = indices else { return Ok(paths) };
+    let n = paths.0.len();
+    if idx.iter().any(|&i| i >= n) {
+        return Err(value_error("indices out of range"));
+    }
+    Ok((
+        idx.iter().map(|&i| paths.0[i].clone()).collect(),
+        idx.iter().map(|&i| paths.1[i].clone()).collect(),
+    ))
+}
+
+/// `scipy.sparse.csgraph.dijkstra(csgraph, directed, indices, unweighted, limit)`: distances and predecessors from the given
+/// sources (all nodes if `None`); distances beyond `limit` are infinite.
+///
+/// # Errors
+/// As [`shortest_path`].
+pub fn dijkstra(
+    g: &CsrMatrix,
+    directed: bool,
+    indices: Option<&[usize]>,
+    unweighted: bool,
+    limit: f64,
+) -> Result<Paths> {
+    let (mut d, p) = pick_rows(
+        shortest_path(g, PathMethod::Dijkstra, directed, unweighted)?,
+        indices,
+    )?;
+    let mut p = p;
+    for (row, prow) in d.iter_mut().zip(p.iter_mut()) {
+        for (v, pv) in row.iter_mut().zip(prow.iter_mut()) {
+            if *v > limit {
+                *v = f64::INFINITY;
+                *pv = None;
+            }
+        }
+    }
+    Ok((d, p))
+}
+
+/// `scipy.sparse.csgraph.bellman_ford(csgraph, directed, indices, unweighted)`.
+///
+/// # Errors
+/// As [`shortest_path`].
+pub fn bellman_ford(
+    g: &CsrMatrix,
+    directed: bool,
+    indices: Option<&[usize]>,
+    unweighted: bool,
+) -> Result<Paths> {
+    pick_rows(
+        shortest_path(g, PathMethod::BellmanFord, directed, unweighted)?,
+        indices,
+    )
+}
+
+/// `scipy.sparse.csgraph.johnson(csgraph, directed, indices, unweighted)`.
+///
+/// # Errors
+/// As [`shortest_path`].
+pub fn johnson(
+    g: &CsrMatrix,
+    directed: bool,
+    indices: Option<&[usize]>,
+    unweighted: bool,
+) -> Result<Paths> {
+    pick_rows(
+        shortest_path(g, PathMethod::Johnson, directed, unweighted)?,
+        indices,
+    )
+}
+
+/// `scipy.sparse.csgraph.floyd_warshall(csgraph, directed, unweighted)`.
+///
+/// # Errors
+/// As [`shortest_path`].
+pub fn floyd_warshall(g: &CsrMatrix, directed: bool, unweighted: bool) -> Result<Paths> {
+    shortest_path(g, PathMethod::FloydWarshall, directed, unweighted)
+}
+
+fn tree_from(g: &CsrMatrix, pred: &[Option<usize>], directed: bool) -> CsrMatrix {
+    let n = g.nrows;
+    let mut dense = vec![vec![0.0; n]; n];
+    for (child, p) in pred.iter().enumerate() {
+        if let Some(parent) = *p {
+            let w = edge_weight(g, parent, child).or_else(|| {
+                if directed {
+                    None
+                } else {
+                    edge_weight(g, child, parent)
+                }
+            });
+            dense[parent][child] = w.unwrap_or(0.0);
+        }
+    }
+    CsrMatrix::from_dense(&dense)
+}
+
+/// `scipy.sparse.csgraph.breadth_first_tree(csgraph, i_start, directed)`: the edges the breadth-first search used, as a graph.
+///
+/// # Errors
+/// As [`breadth_first_order`].
+pub fn breadth_first_tree(g: &CsrMatrix, start: usize, directed: bool) -> Result<CsrMatrix> {
+    let (_, pred) = breadth_first_order(g, start, directed)?;
+    Ok(tree_from(g, &pred, directed))
+}
+
+/// `scipy.sparse.csgraph.depth_first_tree(csgraph, i_start, directed)`.
+///
+/// # Errors
+/// As [`depth_first_order`].
+pub fn depth_first_tree(g: &CsrMatrix, start: usize, directed: bool) -> Result<CsrMatrix> {
+    let (_, pred) = depth_first_order(g, start, directed)?;
+    Ok(tree_from(g, &pred, directed))
+}
+
+/// `scipy.sparse.csgraph.reconstruct_path(csgraph, predecessors, directed)`: the tree given by a predecessor row.
+///
+/// # Errors
+/// `ValueError` if the predecessors do not fit the graph.
+pub fn reconstruct_path(
+    g: &CsrMatrix,
+    predecessors: &[Option<usize>],
+    directed: bool,
+) -> Result<CsrMatrix> {
+    if predecessors.len() != square(g)? {
+        return Err(value_error(
+            "Graph and predecessors must have the same size",
+        ));
+    }
+    Ok(tree_from(g, predecessors, directed))
+}
+
+/// `scipy.sparse.csgraph.construct_dist_matrix(graph, predecessors, directed, null_value)`: the distances implied by predecessor
+/// rows (`null_value` where there is no path).
+///
+/// # Errors
+/// `ValueError` if the predecessors do not fit the graph.
+pub fn construct_dist_matrix(
+    g: &CsrMatrix,
+    predecessors: &[Vec<Option<usize>>],
+    directed: bool,
+    null_value: f64,
+) -> Result<Vec<Vec<f64>>> {
+    let n = square(g)?;
+    if predecessors.iter().any(|r| r.len() != n) || predecessors.is_empty() {
+        return Err(value_error(
+            "Graph and predecessors must have the same size",
+        ));
+    }
+    let mut out = vec![vec![null_value; n]; predecessors.len()];
+    for (i, prow) in predecessors.iter().enumerate() {
+        for j in 0..n {
+            if j == i {
+                out[i][j] = 0.0;
+                continue;
+            }
+            let (mut total, mut node, mut ok) = (0.0, j, true);
+            let mut steps = 0;
+            while node != i {
+                let Some(p) = prow[node] else {
+                    ok = false;
+                    break;
+                };
+                let w = edge_weight(g, p, node).or_else(|| {
+                    if directed {
+                        None
+                    } else {
+                        edge_weight(g, node, p)
+                    }
+                });
+                let Some(w) = w else {
+                    ok = false;
+                    break;
+                };
+                total += w;
+                node = p;
+                steps += 1;
+                if steps > n {
+                    ok = false;
+                    break;
+                }
+            }
+            if ok {
+                out[i][j] = total;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// `scipy.sparse.csgraph.csgraph_from_dense(graph, null_value, nan_null, infinity_null)`.
+#[must_use]
+pub fn csgraph_from_dense(
+    dense: &[Vec<f64>],
+    null_value: f64,
+    nan_null: bool,
+    infinity_null: bool,
+) -> CsrMatrix {
+    let kept: Vec<Vec<f64>> = dense
+        .iter()
+        .map(|r| {
+            r.iter()
+                .map(|&v| {
+                    let null = v == null_value
+                        || (nan_null && v.is_nan())
+                        || (infinity_null && v.is_infinite());
+                    if null { 0.0 } else { v }
+                })
+                .collect()
+        })
+        .collect();
+    CsrMatrix::from_dense(&kept)
+}
+
+/// `scipy.sparse.csgraph.csgraph_to_dense(csgraph, null_value)`.
+#[must_use]
+pub fn csgraph_to_dense(g: &CsrMatrix, null_value: f64) -> Vec<Vec<f64>> {
+    let mut out = vec![vec![null_value; g.ncols]; g.nrows];
+    for (i, j, w) in edges(g) {
+        out[i][j] = w;
+    }
+    out
+}
+
+/// `scipy.sparse.csgraph.structural_rank(A)`: the size of a maximum matching of the rows to the columns of the sparsity pattern.
+#[must_use]
+pub fn structural_rank(a: &CsrMatrix) -> usize {
+    let mut match_col: Vec<Option<usize>> = vec![None; a.ncols];
+    fn augment(
+        a: &CsrMatrix,
+        row: usize,
+        seen: &mut [bool],
+        match_col: &mut [Option<usize>],
+    ) -> bool {
+        for k in a.indptr[row]..a.indptr[row + 1] {
+            let c = a.indices[k];
+            if seen[c] {
+                continue;
+            }
+            seen[c] = true;
+            if match_col[c].is_none_or(|r| augment(a, r, seen, match_col)) {
+                match_col[c] = Some(row);
+                return true;
+            }
+        }
+        false
+    }
+    (0..a.nrows)
+        .filter(|&r| {
+            let mut seen = vec![false; a.ncols];
+            augment(a, r, &mut seen, &mut match_col)
+        })
+        .count()
+}

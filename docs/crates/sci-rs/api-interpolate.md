@@ -21,6 +21,14 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `cubic_spline` | fn | `scipy.interpolate.CubicSpline(x, y, bc_type)`. |
 | `pchip` | fn | `scipy.interpolate.PchipInterpolator(x, y)`: the monotone piecewise cubic Hermite interpolant (Fritsch-Carlson). |
 | `akima` | fn | `scipy.interpolate.Akima1DInterpolator(x, y, method)`: Akima's (or the modified "makima") piecewise cubic Hermite interpolant. |
+| `InterpolatedUnivariateSpline` | struct | `scipy.interpolate.InterpolatedUnivariateSpline(x, y, k)`: the interpolating spline of degree `k`. |
+| `spalde` | fn | `scipy.interpolate.spalde(x, tck)`: the value and all derivatives (orders `0..=k`) at the point `x`. |
+| `interpn` | fn | `scipy.interpolate.interpn(points, values, xi, method, bounds_error, fill_value)`. |
+| `pchip_interpolate` | fn | `scipy.interpolate.pchip_interpolate(xi, yi, x, der)`: the PCHIP interpolant (or its `der`-th derivative) at `x`. |
+| `barycentric_interpolate` | fn | `scipy.interpolate.barycentric_interpolate(xi, yi, x)`. |
+| `krogh_interpolate` | fn | `scipy.interpolate.krogh_interpolate(xi, yi, x)` (values only). |
+| `LinearNDInterpolator` | struct | `scipy.interpolate.LinearNDInterpolator(points, values, fill_value)` for two-dimensional points. |
+| `NearestNDInterpolator` | struct | `scipy.interpolate.NearestNDInterpolator(points, values)` for two-dimensional points. |
 | `Tck` | struct | A spline as FITPACK holds it: knots, coefficients (padded with zeros to the length of the knots) and the degree. |
 | `splrep` | fn | `scipy.interpolate.splrep(x, y, k, s=0)`: the interpolating spline of degree `k`. |
 | `splev` | fn | `scipy.interpolate.splev(x, tck, der, ext=0)`: the `der`-th derivative at each `x`, extrapolating. |
@@ -418,6 +426,396 @@ Returns `Result<PPoly>`.
 
 ### Errors
 `ValueError` for bad shapes or a non-increasing `x`.
+
+## `InterpolatedUnivariateSpline`
+
+`sci_rs::interpolate::InterpolatedUnivariateSpline`
+
+```rust
+pub struct InterpolatedUnivariateSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.InterpolatedUnivariateSpline(x, y, k)`: the interpolating spline of degree `k`.
+
+### `impl InterpolatedUnivariateSpline`
+
+#### `new`
+
+```rust
+pub fn new(x: &[f64], y: &[f64], k: usize) -> Result<Self>
+```
+
+Fits the spline.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `k` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+As `splrep`.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, x: &[f64]) -> Result<Vec<f64>>
+```
+
+The values at `x` (extrapolating).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+None for a valid spline.
+
+#### `eval_nu`
+
+```rust
+pub fn eval_nu(&self, x: &[f64], nu: usize) -> Result<Vec<f64>>
+```
+
+The `nu`-th derivative at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `nu` | `usize` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` if `nu` exceeds the degree.
+
+#### `derivative`
+
+```rust
+pub fn derivative(&self, n: usize) -> Result<Self>
+```
+
+The spline of the `n`-th derivative.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` if `n` exceeds the degree.
+
+#### `antiderivative`
+
+```rust
+pub fn antiderivative(&self, n: usize) -> Result<Self>
+```
+
+The spline of the `n`-fold antiderivative.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+As `splantider`.
+
+#### `integral`
+
+```rust
+pub fn integral(&self, a: f64, b: f64) -> Result<f64>
+```
+
+The integral from `a` to `b`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `splint`.
+
+#### `roots`
+
+```rust
+pub fn roots(&self) -> Result<Vec<f64>>
+```
+
+The zeros of a cubic spline.
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` unless the degree is 3.
+
+#### `get_knots`
+
+```rust
+pub fn get_knots(&self) -> Vec<f64>
+```
+
+The distinct knots, the ends of the interval included.
+
+Returns `Vec<f64>`.
+
+#### `get_coeffs`
+
+```rust
+pub fn get_coeffs(&self) -> Vec<f64>
+```
+
+The B-spline coefficients.
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for InterpolatedUnivariateSpline
+impl Debug for InterpolatedUnivariateSpline
+impl PartialEq for InterpolatedUnivariateSpline
+impl StructuralPartialEq for InterpolatedUnivariateSpline
+```
+
+## `spalde`
+
+`sci_rs::interpolate::spalde`
+
+```rust
+pub fn spalde(x: f64, tck: &Tck) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.spalde(x, tck)`: the value and all derivatives (orders `0..=k`) at the point `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `tck` | `&Tck` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `splev`.
+
+## `interpn`
+
+`sci_rs::interpolate::interpn`
+
+```rust
+pub fn interpn(
+    points: Vec<Vec<f64>>,
+    values: NdArray<f64>,
+    xi: &[Vec<f64>],
+    method: GridMethod,
+    bounds_error: bool,
+    fill_value: Option<f64>,
+) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.interpn(points, values, xi, method, bounds_error, fill_value)`.
+
+| Parameter | Type |
+|---|---|
+| `points` | `Vec<Vec<f64>>` |
+| `values` | `NdArray<f64>` |
+| `xi` | `&[Vec<f64>]` |
+| `method` | `GridMethod` |
+| `bounds_error` | `bool` |
+| `fill_value` | `Option<f64>` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `RegularGridInterpolator`.
+
+## `pchip_interpolate`
+
+`sci_rs::interpolate::pchip_interpolate`
+
+```rust
+pub fn pchip_interpolate(xi: &[f64], yi: &[f64], x: &[f64], der: usize) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.pchip_interpolate(xi, yi, x, der)`: the PCHIP interpolant (or its `der`-th derivative) at `x`.
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[f64]` |
+| `yi` | `&[f64]` |
+| `x` | `&[f64]` |
+| `der` | `usize` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `pchip`.
+
+## `barycentric_interpolate`
+
+`sci_rs::interpolate::barycentric_interpolate`
+
+```rust
+pub fn barycentric_interpolate(xi: &[f64], yi: &[f64], x: &[f64]) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.barycentric_interpolate(xi, yi, x)`.
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[f64]` |
+| `yi` | `&[f64]` |
+| `x` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `BarycentricInterpolator::new`.
+
+## `krogh_interpolate`
+
+`sci_rs::interpolate::krogh_interpolate`
+
+```rust
+pub fn krogh_interpolate(xi: &[f64], yi: &[f64], x: &[f64]) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.krogh_interpolate(xi, yi, x)` (values only).
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[f64]` |
+| `yi` | `&[f64]` |
+| `x` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `KroghInterpolator::new`.
+
+## `LinearNDInterpolator`
+
+`sci_rs::interpolate::LinearNDInterpolator`
+
+```rust
+pub struct LinearNDInterpolator {
+    // private fields
+}
+```
+
+`scipy.interpolate.LinearNDInterpolator(points, values, fill_value)` for two-dimensional points.
+
+### `impl LinearNDInterpolator`
+
+#### `new`
+
+```rust
+pub fn new(points: Vec<Vec<f64>>, values: Vec<f64>, fill_value: f64) -> Result<Self>
+```
+
+Stores the data.
+
+| Parameter | Type |
+|---|---|
+| `points` | `Vec<Vec<f64>>` |
+| `values` | `Vec<f64>` |
+| `fill_value` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for points that are not two-dimensional or values that do not match.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, xi: &[Vec<f64>]) -> Result<Vec<f64>>
+```
+
+The interpolated values at `xi`.
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[Vec<f64>]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `griddata`.
+
+### Trait implementations
+
+```rust
+impl Clone for LinearNDInterpolator
+impl Debug for LinearNDInterpolator
+```
+
+## `NearestNDInterpolator`
+
+`sci_rs::interpolate::NearestNDInterpolator`
+
+```rust
+pub struct NearestNDInterpolator {
+    // private fields
+}
+```
+
+`scipy.interpolate.NearestNDInterpolator(points, values)` for two-dimensional points.
+
+### `impl NearestNDInterpolator`
+
+#### `new`
+
+```rust
+pub fn new(points: Vec<Vec<f64>>, values: Vec<f64>) -> Result<Self>
+```
+
+Stores the data.
+
+| Parameter | Type |
+|---|---|
+| `points` | `Vec<Vec<f64>>` |
+| `values` | `Vec<f64>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for points that are not two-dimensional or values that do not match.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, xi: &[Vec<f64>]) -> Result<Vec<f64>>
+```
+
+The value of the nearest data point to each of `xi`.
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[Vec<f64>]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `griddata`.
+
+### Trait implementations
+
+```rust
+impl Clone for NearestNDInterpolator
+impl Debug for NearestNDInterpolator
+```
 
 ## `Tck`
 

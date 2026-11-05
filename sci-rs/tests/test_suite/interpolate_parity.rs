@@ -432,6 +432,139 @@ fn fitpack(cases: &mut Vec<Case>) {
             )
         }));
     }
+    cases.push(case("ip.ius", || {
+        use sci_rs::interpolate::InterpolatedUnivariateSpline as Ius;
+        let q = [-0.5, 0.0, 0.3, 1.1, 2.5, 4.4, 5.6, 6.1];
+        let one = |k: usize| {
+            let f = Ius::new(&SPX, &SPY, k).expect("ius");
+            let roots = if k == 3 {
+                f.roots().expect("roots")
+            } else {
+                Vec::new()
+            };
+            format!(
+                "[{}, {}, {}, {}, {}, {}, {}, {}]",
+                list(&f.eval(&q).expect("e")),
+                list(&f.get_knots()),
+                list(&f.get_coeffs()),
+                list(&f.derivative(1).expect("d").eval(&q).expect("e")),
+                if k >= 2 {
+                    list(&f.derivative(2).expect("d").eval(&q).expect("e"))
+                } else {
+                    "[]".to_string()
+                },
+                f.integral(0.3, 4.9).expect("i").py_repr(),
+                list(&f.antiderivative(1).expect("a").eval(&q).expect("e")),
+                list(&roots)
+            )
+        };
+        format!("[[{}]]", (1..=5).map(one).collect::<Vec<_>>().join(", "))
+    }));
+    cases.push(case("ip.spalde", || {
+        let tck = ip::splrep(&SPX, &SPY, 3, 0.0).expect("splrep");
+        format!(
+            "[{}]",
+            [0.0, 1.0, 2.5, 5.6]
+                .iter()
+                .map(|&x| list(&ip::spalde(x, &tck).expect("spalde")))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("ip.interp_misc", || {
+        let q = [-0.5, 0.0, 0.3, 1.1, 2.5, 4.4, 5.6, 6.1];
+        let rx = [0.0, 0.5, 1.2, 2.0, 2.6, 3.5, 4.0];
+        let ry = [0.0, 1.0, 1.5, 2.7, 3.0, 4.4];
+        let z: Vec<f64> = rx
+            .iter()
+            .flat_map(|x: &f64| {
+                ry.iter()
+                    .map(move |y: &f64| x.sin() * (0.7 * y).cos() + 0.1 * x * y)
+            })
+            .collect();
+        let zv = NdArray::from_vec(z, &[7, 6]).expect("z");
+        let pts = vec![rx.to_vec(), ry.to_vec()];
+        let xi = |n: usize| -> Vec<Vec<f64>> {
+            [
+                vec![0.3, 0.2],
+                vec![1.7, 2.2],
+                vec![3.9, 4.0],
+                vec![5.0, 1.0],
+            ][..n]
+                .to_vec()
+        };
+        format!(
+            "[{}, {}, {}, {}, {}, {}]",
+            list(&ip::pchip_interpolate(&SPX, &SPY, &q, 0).expect("p")),
+            list(&ip::pchip_interpolate(&SPX, &SPY, &q, 1).expect("p")),
+            list(&ip::barycentric_interpolate(&SPX[..6], &SPY[..6], &q).expect("b")),
+            list(&ip::krogh_interpolate(&SPX[..6], &SPY[..6], &q).expect("k")),
+            list(
+                &ip::interpn(
+                    pts.clone(),
+                    zv.clone(),
+                    &xi(4),
+                    ip::GridMethod::Linear,
+                    false,
+                    Some(f64::NAN)
+                )
+                .expect("i")
+            ),
+            list(&ip::interpn(pts, zv, &xi(3), ip::GridMethod::Nearest, true, None).expect("i"))
+        )
+    }));
+    cases.push(case("ip.nd_interp", || {
+        let pts: Vec<Vec<f64>> = [
+            [0.12, 0.83],
+            [0.91, 0.27],
+            [0.38, 0.52],
+            [0.77, 0.94],
+            [0.05, 0.14],
+            [0.62, 0.41],
+            [0.29, 0.68],
+            [0.84, 0.05],
+            [0.47, 0.36],
+            [0.96, 0.79],
+            [0.21, 0.97],
+            [0.58, 0.11],
+            [0.33, 0.21],
+            [0.71, 0.63],
+            [0.52, 0.88],
+            [0.15, 0.49],
+        ]
+        .iter()
+        .map(|p| p.to_vec())
+        .collect();
+        let vals: Vec<f64> = pts
+            .iter()
+            .map(|p| (3.0 * p[0]).sin() + (2.0 * p[1]).cos() + p[0] * p[1])
+            .collect();
+        let q: Vec<Vec<f64>> = [
+            [0.5, 0.5],
+            [0.2, 0.2],
+            [0.8, 0.7],
+            [0.45, 0.9],
+            [0.99, 0.99],
+            [0.02, 0.5],
+            [0.6, 0.3],
+        ]
+        .iter()
+        .map(|p| p.to_vec())
+        .collect();
+        let a = ip::LinearNDInterpolator::new(pts.clone(), vals.clone(), f64::NAN)
+            .expect("l")
+            .eval(&q)
+            .expect("e");
+        let b = ip::LinearNDInterpolator::new(pts.clone(), vals.clone(), -1.0)
+            .expect("l")
+            .eval(&q)
+            .expect("e");
+        let c = ip::NearestNDInterpolator::new(pts, vals)
+            .expect("n")
+            .eval(&q)
+            .expect("e");
+        format!("[{}, {}, {}]", list(&a), list(&b), list(&c))
+    }));
     cases.push(case("ip.sproot", || {
         let tck = splrep(&SPX, &SPY, 3, 0.0).expect("splrep");
         list(&sproot(&tck).expect("sproot"))

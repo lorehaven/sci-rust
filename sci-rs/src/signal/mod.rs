@@ -1,11 +1,14 @@
 //! `scipy.signal`: window functions, linear filtering, convolution.
 
+mod design;
 mod filter;
 mod iir;
 mod misc;
 mod peaks;
+mod spectral;
 mod windows;
 
+pub use design::{StateSpace, firwin2, freqs, kaiser_atten, kaiser_beta, kaiserord, ss2tf, tf2ss};
 pub use filter::{
     Filtered, Mode, Sos, convolve, correlate, deconvolve, fftconvolve, filtfilt, freqz, lfilter,
     lfilter_zi, sosfilt, sosfilt_zi, sosfiltfilt,
@@ -24,6 +27,7 @@ pub use misc::{
 pub use peaks::{
     Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, peak_prominences, peak_widths,
 };
+pub use spectral::{SpectralOptions, coherence, csd, lombscargle, spectrogram};
 pub use windows::{
     Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, cosine, exponential,
     flattop, gaussian, general_cosine, general_gaussian, general_hamming, get_window, hamming,

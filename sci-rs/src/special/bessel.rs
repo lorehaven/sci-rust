@@ -1020,3 +1020,61 @@ pub fn airye(x: f64) -> (f64, f64, f64, f64) {
 pub fn gamma_1p(v: f64) -> f64 {
     gamma(1.0 + v)
 }
+
+fn zeros_of(f: impl Fn(f64) -> f64, start: f64, count: usize) -> Vec<f64> {
+    let step = 0.05;
+    let mut out = Vec::with_capacity(count);
+    let (mut a, mut fa) = (start, f(start));
+    while out.len() < count {
+        let b = a + step;
+        let fb = f(b);
+        if fa == 0.0 {
+            out.push(a);
+        } else if fa * fb < 0.0 {
+            let (mut lo, mut hi, mut flo) = (a, b, fa);
+            for _ in 0..100 {
+                let mid = 0.5 * (lo + hi);
+                let fm = f(mid);
+                if fm == 0.0 {
+                    lo = mid;
+                    hi = mid;
+                    break;
+                }
+                if flo * fm < 0.0 {
+                    hi = mid;
+                } else {
+                    lo = mid;
+                    flo = fm;
+                }
+            }
+            out.push(0.5 * (lo + hi));
+        }
+        a = b;
+        fa = fb;
+    }
+    out
+}
+
+/// `jn_zeros(n, nt)`: the first `nt` positive zeros of `J_n`.
+#[must_use]
+pub fn jn_zeros(n: i32, nt: usize) -> Vec<f64> {
+    zeros_of(|x| jn(n, x), f64::from(n.abs()) + 0.01, nt)
+}
+
+/// `jnp_zeros(n, nt)`: the first `nt` positive zeros of `J_n'`.
+#[must_use]
+pub fn jnp_zeros(n: i32, nt: usize) -> Vec<f64> {
+    zeros_of(|x| jvp(f64::from(n), x, 1), 0.01, nt)
+}
+
+/// `yn_zeros(n, nt)`: the first `nt` positive zeros of `Y_n`.
+#[must_use]
+pub fn yn_zeros(n: i32, nt: usize) -> Vec<f64> {
+    zeros_of(|x| yn(n, x), 0.01, nt)
+}
+
+/// `ynp_zeros(n, nt)`: the first `nt` positive zeros of `Y_n'`.
+#[must_use]
+pub fn ynp_zeros(n: i32, nt: usize) -> Vec<f64> {
+    zeros_of(|x| yvp(f64::from(n), x, 1), 0.01, nt)
+}

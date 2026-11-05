@@ -400,6 +400,28 @@ fn all_cases() -> Vec<Case> {
             )
         }));
     }
+    for x in [0.4, 1.7, -0.5, 0.0, 5.0] {
+        cases.push(case(format!("sp.x_lqn_{x:?}"), move || {
+            let (q, d) = sp::lqn(5, x);
+            format!("[{}, {}]", list(q), list(d))
+        }));
+    }
+    cases.push(case("sp.x_zeros", || {
+        let mut parts: Vec<String> = Vec::new();
+        for n in [0, 1, 3, 7] {
+            parts.push(list(sp::jn_zeros(n, 4)));
+        }
+        for n in [0, 2] {
+            parts.push(list(sp::yn_zeros(n, 3)));
+        }
+        for n in [0, 1, 4] {
+            parts.push(list(sp::jnp_zeros(n, 3)));
+        }
+        for n in [0, 1] {
+            parts.push(list(sp::ynp_zeros(n, 3)));
+        }
+        format!("[{}]", parts.join(", "))
+    }));
     let g_sig = || {
         vec![
             -800.0, -40.0, -5.0, -1.0, -1e-10, 0.0, 1e-10, 1.0, 5.0, 40.0, 800.0, INF, -INF, NAN,

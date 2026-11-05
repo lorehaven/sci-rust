@@ -446,6 +446,9 @@ for _f in ["ber", "bei", "ker", "kei"]:
 _SV = [(0.0, 0.5), (1.0, 1.0), (0.5, 2.5), (2.0, 3.0), (-0.5, 1.5), (3.0, 6.0), (1.5, 0.0), (0.0, 8.0)]
 case("sp.x_struve", f"r=sp.struve(np.array({[v for v, x in _SV]!r}),np.array({[x for v, x in _SV]!r}))")
 case("sp.x_modstruve", f"r=sp.modstruve(np.array({[v for v, x in _SV]!r}),np.array({[x for v, x in _SV]!r}))")
+for _x in [0.4, 1.7, -0.5, 0.0, 5.0]:
+    case(f"sp.x_lqn_{_x}", f"_q,_d=sp.lqn(5, {_x}); r=[_q.tolist(), _d.tolist()]")
+case("sp.x_zeros", "r=[sp.jn_zeros(n, 4).tolist() for n in (0, 1, 3, 7)] + [sp.yn_zeros(n, 3).tolist() for n in (0, 2)] + [sp.jnp_zeros(n, 3).tolist() for n in (0, 1, 4)] + [sp.ynp_zeros(n, 3).tolist() for n in (0, 1)]")
 G_ERF = [-30.0, -10.0, -5.0, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, -0.1, -1e-10, 0.0, 1e-10, 0.1, 0.5, 1.0, 1.5, 1.9999, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 27.0, 30.0, INF, -INF, NAN]
 for _f in ["erf", "erfc", "erfcx", "erfi", "dawsn"]:
     case(f"sp.{_f}", f"r=sp.{_f}(np.array({G_ERF!r}))")
@@ -1089,6 +1092,7 @@ _TESTS = {
     "pointbiserial": "r=[float(v) for v in st.pointbiserialr([0, 1, 0, 1, 1, 0, 1, 0, 1, 1], _SB)]",
     "siegel": "r=[[float(v) for v in st.siegelslopes(_SA)], [float(v) for v in st.siegelslopes(_SC, _SA)], [float(v) for v in st.siegelslopes([1.0, 3.0, 2.0, 5.0, 4.0, 4.0], [1.0, 1.0, 2.0, 3.0, 3.0, 4.0])]]",
     "distances": "r=[float(st.wasserstein_distance(_SA, _SB)), float(st.energy_distance(_SA, _SB)), float(st.wasserstein_distance(_ST, _SC)), float(st.energy_distance(_ST, _SC)), float(st.wasserstein_distance([1, 2, 3.5], [2, 4, 4.5, 0]))]",
+    "qmc": "import scipy.stats.qmc as _q; _h=_q.Halton(4, scramble=False); _a=_h.random(12); _b=_q.Halton(2, scramble=False).random(9); r=[_a.tolist(), _q.Halton(3, scramble=False).fast_forward(7).random(4).tolist(), [float(_q.discrepancy(_a, method=m)) for m in ('CD', 'WD', 'MD', 'L2-star')], [float(_q.discrepancy(_b, method=m)) for m in ('CD', 'WD', 'MD', 'L2-star')], _q.scale([[0.1, 0.9], [0.5, 0.25]], [1.0, -2.0], [3.0, 6.0]).tolist(), _q.scale([[1.5, 3.0], [2.0, 1.0]], [1.0, -2.0], [3.0, 6.0], reverse=True).tolist()]",
     "binomtest": "r=[[float(st.binomtest(k, n, p, alternative=a).pvalue) for a in ('two-sided', 'less', 'greater')] for k, n, p in ((7, 20, 0.5), (3, 20, 0.5), (10, 20, 0.5), (0, 10, 0.3), (10, 10, 0.9), (55, 100, 0.4))]",
     "ks": "_n=st.norm(loc=2.0, scale=1.0).cdf; r=[[float(v) for v in f] for f in (st.ks_1samp(_SL, _n, method='asymp'), st.ks_1samp(_SL, _n), st.ks_1samp(_SA, _n, method='exact'), st.ks_2samp(_SA, _SB, method='asymp'), st.ks_2samp(_SA, _SL, method='asymp'), st.ks_2samp(_SA, _SB), st.ks_2samp(_SA, _SL), st.ks_2samp(_SL[:7], _SA), st.ks_2samp(_SB, _SB[::-1]))]",
     "kolmogorov": "import scipy.special as _sp; r=[[float(_sp.kolmogorov(y)) for y in (0.0, 0.1, 0.3, 0.5, 0.8, 1.0, 1.3, 2.0, 3.0, 5.0)], [float(_sp.kolmogi(p)) for p in (0.99, 0.5, 0.1, 0.05, 0.001)]]",
@@ -1188,6 +1192,17 @@ for _w in ("hann", "boxcar", "hamming", "blackman"):
     for _sc in ("density", "spectrum"):
         case(f"sg.welch_{_w}_{_sc}", f"_f,_p=ss.welch(_SPX, fs=2.5, window='{_w}', nperseg=64, scaling='{_sc}'); r=[_f.tolist(), _p.tolist()]")
         case(f"sg.periodogram_{_w}_{_sc}", f"_f,_p=ss.periodogram(_SPX, fs=2.5, window='{_w}', scaling='{_sc}'); r=[_f.tolist(), _p.tolist()]")
+_SPY2 = [v * 0.7 + (0.3 if i % 5 == 0 else -0.1) + (0.5 if i % 11 == 3 else 0.0) for i, v in enumerate(list(_SPX)[::-1])]
+_MENV["_SPY2"] = _SPY2
+case("sg.csd", f"_f,_p=ss.csd(_SPX, _SPY2, fs=2.5, nperseg=64); _f2,_p2=ss.csd(_SPX, _SPY2, nperseg=50, noverlap=10, nfft=128, detrend='linear', scaling='spectrum'); r=[_f.tolist(), _p.real.tolist(), _p.imag.tolist(), _f2.tolist(), _p2.real.tolist(), _p2.imag.tolist()]")
+case("sg.coherence", "_f,_c=ss.coherence(np.array(_SPX), np.array(_SPY2), fs=2.5, nperseg=64); _f2,_c2=ss.coherence(np.array(_SPX), np.array(_SPY2), nperseg=33, noverlap=20); r=[_f.tolist(), _c.tolist(), _f2.tolist(), _c2.tolist()]")
+case("sg.spectrogram", "_f,_t,_S=ss.spectrogram(_SPX, fs=2.5, window='hann', nperseg=40, noverlap=20); _f2,_t2,_S2=ss.spectrogram(_SPX, window=('tukey', 0.25), nperseg=32, nfft=64, scaling='spectrum'); r=[_f.tolist(), _t.tolist(), _S.tolist(), _f2.tolist(), _t2.tolist(), _S2.tolist()]")
+case("sg.lombscargle", "_t=np.array([0.1, 0.5, 1.1, 1.9, 2.3, 3.7, 4.0, 5.2, 6.1, 7.7]); _y=np.sin(2.0*_t)+0.3*np.cos(5.0*_t); r=ss.lombscargle(_t, _y, np.array([0.5, 1.0, 2.0, 3.3, 5.0, 8.0]), precenter=False, normalize=False).tolist()")
+case("sg.kaiser", "r=[ss.kaiserord(60, 0.1)[0], ss.kaiserord(60, 0.1)[1], ss.kaiserord(30, 0.05)[0], ss.kaiserord(30, 0.05)[1], ss.kaiserord(15, 0.2)[0], ss.kaiserord(15, 0.2)[1], ss.kaiser_atten(21, 0.1), ss.kaiser_atten(65, 0.02), [ss.kaiser_beta(a) for a in (10.0, 21.0, 30.0, 50.0, 60.0, 90.0)]]")
+case("sg.freqs", "_w,_h=ss.freqs([1.0, 2.0], [1.0, 3.0, 5.0], [0.5, 1.0, 2.0, 10.0]); _w2,_h2=ss.freqs([2.0, 0.0, 1.0], [1.0, 0.5, 4.0, 1.0], [0.1, 3.0]); r=[_h.real.tolist(), _h.imag.tolist(), _h2.real.tolist(), _h2.imag.tolist()]")
+case("sg.firwin2", "r=[ss.firwin2(11, [0, 0.3, 0.5, 1], [1, 1, 0, 0]).tolist(), ss.firwin2(12, [0, 0.4, 0.6, 1], [0, 1, 1, 0], window='blackman').tolist(), ss.firwin2(21, [0, 0.25, 0.25, 0.75, 0.75, 1], [0, 0, 1, 1, 0, 0], nfreqs=129, window=('kaiser', 5.0)).tolist(), ss.firwin2(9, [0, 1], [1, 1]).tolist()]")
+case("sg.tf2ss", "r=[[x.tolist() for x in ss.tf2ss(n, d)] for n, d in (([1.0, 2.0], [1.0, 3.0, 5.0]), ([2.0, 1.0, 4.0], [1.0, 3.0, 5.0]), ([3.0], [2.0, 1.0]), ([1.0, 0.5, 2.0], [2.0, 1.0, 3.0, 4.0]))]")
+case("sg.ss2tf", "r=[[x.tolist() for x in ss.ss2tf(*ss.tf2ss(n, d))] for n, d in (([1.0, 2.0], [1.0, 3.0, 5.0]), ([2.0, 1.0, 4.0], [1.0, 3.0, 5.0]), ([1.0, 0.5, 2.0], [2.0, 1.0, 3.0, 4.0]))] + [[x.tolist() for x in ss.ss2tf([[0.0, 1.0], [-2.0, -3.0]], [[0.0], [1.0]], [[1.0, 0.0]], [[0.5]])]]")
 case("sg.welch_options", "r=[[v.tolist() for v in ss.welch(_SPX, nperseg=50, noverlap=10, nfft=128, detrend='linear')], [v.tolist() for v in ss.welch(_SPX, nperseg=33, detrend=False)], [v.tolist() for v in ss.welch(_SPX[:100], nperseg=256)]]")
 case("sg.periodogram_nfft", "r=[[v.tolist() for v in ss.periodogram(_SPX[:51], nfft=64)], [v.tolist() for v in ss.periodogram(_SPX[:50], detrend='linear')]]")
 _TT = [i * 0.37 for i in range(40)]

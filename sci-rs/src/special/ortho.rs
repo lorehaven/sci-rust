@@ -492,3 +492,46 @@ pub fn roots_gegenbauer(n: usize, alpha: f64) -> Result<Quadrature> {
     }
     roots_jacobi(n, alpha - 0.5, alpha - 0.5)
 }
+
+/// `lqn(n, x)`: the Legendre functions of the second kind `Q_0..Q_n` and their derivatives at real `x` (`|x| != 1`).
+#[must_use]
+pub fn lqn(n: usize, x: f64) -> (Vec<f64>, Vec<f64>) {
+    let mut q = vec![0.0; n + 1];
+    let mut dq = vec![0.0; n + 1];
+    if x.abs() == 1.0 || x.is_nan() {
+        return (vec![f64::NAN; n + 1], vec![f64::NAN; n + 1]);
+    }
+    q[0] = 0.5 * ((1.0 + x) / (1.0 - x)).abs().ln();
+    if n >= 1 {
+        q[1] = x * q[0] - 1.0;
+    }
+    if x.abs() < 1.0 {
+        for k in 1..n {
+            let kf = k as f64;
+            q[k + 1] = ((2.0 * kf + 1.0) * x * q[k] - kf * q[k - 1]) / (kf + 1.0);
+        }
+    } else if n >= 1 {
+        // beyond 1 the upward recurrence is unstable (Q_n is the minimal solution): recur downwards and scale to Q_0
+        let top = n + 80;
+        let (mut hi, mut cur) = (0.0, 1e-250);
+        let mut vals = vec![0.0; top + 1];
+        vals[top] = cur;
+        for k in (1..=top).rev() {
+            let kf = k as f64;
+            let below = ((2.0 * kf + 1.0) * x * cur - (kf + 1.0) * hi) / kf;
+            hi = cur;
+            cur = below;
+            vals[k - 1] = cur;
+        }
+        let scale = q[0] / vals[0];
+        for k in 0..=n {
+            q[k] = vals[k] * scale;
+        }
+    }
+    dq[0] = 1.0 / (1.0 - x * x);
+    for k in 1..=n {
+        let kf = k as f64;
+        dq[k] = kf * (q[k - 1] - x * q[k]) / (1.0 - x * x);
+    }
+    (q, dq)
+}

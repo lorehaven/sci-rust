@@ -87,6 +87,10 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
 | `ks_1samp` | fn | `scipy.stats.ks_1samp(x, cdf, method)` for a continuous `cdf`, two-sided. |
 | `ks_2samp` | fn | `scipy.stats.ks_2samp(data1, data2, method)`, two-sided. |
+| `halton` | fn | `qmc.Halton(d, scramble=False).random(n)` after skipping `start` points: `n` points of the Halton sequence in `d` dimensions. |
+| `scale` | fn | `qmc.scale(sample, l_bounds, u_bounds, reverse)`: maps the unit hypercube to the bounds (or back with `reverse`). |
+| `Discrepancy` | enum | The measure of `discrepancy`. |
+| `discrepancy` | fn | `qmc.discrepancy(sample, method)` for a sample in the unit hypercube. |
 | `Alternative` | enum | The alternative hypothesis of a test. |
 | `TestResult` | struct | A test statistic and its p-value. |
 | `TTest` | struct | A t statistic, its p-value and degrees of freedom. |
@@ -2379,6 +2383,102 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for an empty sample.
+
+## `halton`
+
+`sci_rs::stats::qmc::halton`
+
+```rust
+pub fn halton(d: usize, n: usize, start: usize) -> Result<Vec<Vec<f64>>>
+```
+
+`qmc.Halton(d, scramble=False).random(n)` after skipping `start` points: `n` points of the Halton sequence in `d` dimensions.
+
+| Parameter | Type |
+|---|---|
+| `d` | `usize` |
+| `n` | `usize` |
+| `start` | `usize` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for `d` outside 1 to 25.
+
+## `scale`
+
+`sci_rs::stats::qmc::scale`
+
+```rust
+pub fn scale(sample: &[Vec<f64>], lower: &[f64], upper: &[f64], reverse: bool) -> Result<Vec<Vec<f64>>>
+```
+
+`qmc.scale(sample, l_bounds, u_bounds, reverse)`: maps the unit hypercube to the bounds (or back with `reverse`).
+
+| Parameter | Type |
+|---|---|
+| `sample` | `&[Vec<f64>]` |
+| `lower` | `&[f64]` |
+| `upper` | `&[f64]` |
+| `reverse` | `bool` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` if the bounds do not fit the dimension or are not ordered.
+
+## `Discrepancy`
+
+`sci_rs::stats::qmc::Discrepancy`
+
+```rust
+pub enum Discrepancy {
+    Cd,
+    Wd,
+    Md,
+    L2Star,
+}
+```
+
+The measure of `discrepancy`.
+
+| Variant | Meaning |
+|---|---|
+| `Cd` | Centered. |
+| `Wd` | Wrap-around. |
+| `Md` | Mixture. |
+| `L2Star` | L2-star. |
+
+### Trait implementations
+
+```rust
+impl Clone for Discrepancy
+impl Copy for Discrepancy
+impl Debug for Discrepancy
+impl Eq for Discrepancy
+impl PartialEq for Discrepancy
+impl StructuralPartialEq for Discrepancy
+```
+
+## `discrepancy`
+
+`sci_rs::stats::qmc::discrepancy`
+
+```rust
+pub fn discrepancy(sample: &[Vec<f64>], method: Discrepancy) -> Result<f64>
+```
+
+`qmc.discrepancy(sample, method)` for a sample in the unit hypercube.
+
+| Parameter | Type |
+|---|---|
+| `sample` | `&[Vec<f64>]` |
+| `method` | `Discrepancy` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for an empty sample, ragged rows, or points outside `[0, 1]`.
 
 ## `Alternative`
 

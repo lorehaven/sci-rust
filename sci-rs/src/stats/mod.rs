@@ -4,6 +4,7 @@ mod describe;
 mod discrete;
 mod dist;
 mod ks;
+pub mod qmc;
 mod tests;
 
 pub use describe::{

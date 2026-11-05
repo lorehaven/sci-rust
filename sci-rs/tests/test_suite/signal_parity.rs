@@ -640,6 +640,179 @@ fn misc(cases: &mut Vec<Case>) {
             }));
         }
     }
+    let spy2 = || -> Vec<f64> {
+        spx()
+            .iter()
+            .rev()
+            .enumerate()
+            .map(|(i, v)| {
+                v * 0.7 + if i % 5 == 0 { 0.3 } else { -0.1 } + if i % 11 == 3 { 0.5 } else { 0.0 }
+            })
+            .collect()
+    };
+    cases.push(case("sg.csd", move || {
+        let a = ss::SpectralOptions {
+            fs: 2.5,
+            nperseg: Some(64),
+            ..ss::SpectralOptions::default()
+        };
+        let b = ss::SpectralOptions {
+            nperseg: Some(50),
+            noverlap: Some(10),
+            nfft: Some(128),
+            detrend: ss::SegmentDetrend::Linear,
+            scaling: ss::Scaling::Spectrum,
+            ..ss::SpectralOptions::default()
+        };
+        let (f, pr, pi) = ss::csd(&spx(), &spy2(), &a).expect("csd");
+        let (f2, pr2, pi2) = ss::csd(&spx(), &spy2(), &b).expect("csd");
+        nested(&[
+            list(&f),
+            list(&pr),
+            list(&pi),
+            list(&f2),
+            list(&pr2),
+            list(&pi2),
+        ])
+    }));
+    cases.push(case("sg.coherence", move || {
+        let a = ss::SpectralOptions {
+            fs: 2.5,
+            nperseg: Some(64),
+            ..ss::SpectralOptions::default()
+        };
+        let b = ss::SpectralOptions {
+            nperseg: Some(33),
+            noverlap: Some(20),
+            ..ss::SpectralOptions::default()
+        };
+        let (f, c) = ss::coherence(&spx(), &spy2(), &a).expect("coherence");
+        let (f2, c2) = ss::coherence(&spx(), &spy2(), &b).expect("coherence");
+        nested(&[list(&f), list(&c), list(&f2), list(&c2)])
+    }));
+    cases.push(case("sg.spectrogram", || {
+        let a = ss::SpectralOptions {
+            fs: 2.5,
+            nperseg: Some(40),
+            noverlap: Some(20),
+            ..ss::SpectralOptions::default()
+        };
+        let b = ss::SpectralOptions {
+            window: Window::Tukey(0.25),
+            nperseg: Some(32),
+            nfft: Some(64),
+            scaling: ss::Scaling::Spectrum,
+            ..ss::SpectralOptions::default()
+        };
+        let (f, t, s) = ss::spectrogram(&spx(), &a).expect("spectrogram");
+        let (f2, t2, s2) = ss::spectrogram(&spx(), &b).expect("spectrogram");
+        let rows = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        nested(&[
+            list(&f),
+            list(&t),
+            rows(&s),
+            list(&f2),
+            list(&t2),
+            rows(&s2),
+        ])
+    }));
+    cases.push(case("sg.lombscargle", || {
+        let t = [0.1, 0.5, 1.1, 1.9, 2.3, 3.7, 4.0, 5.2, 6.1, 7.7];
+        let y: Vec<f64> = t
+            .iter()
+            .map(|v: &f64| (2.0 * v).sin() + 0.3 * (5.0 * v).cos())
+            .collect();
+        list(&ss::lombscargle(&t, &y, &[0.5, 1.0, 2.0, 3.3, 5.0, 8.0]).expect("ls"))
+    }));
+    cases.push(case("sg.kaiser", || {
+        let k1 = ss::kaiserord(60.0, 0.1).expect("k");
+        let k2 = ss::kaiserord(30.0, 0.05).expect("k");
+        let k3 = ss::kaiserord(15.0, 0.2).expect("k");
+        let betas: Vec<f64> = [10.0, 21.0, 30.0, 50.0, 60.0, 90.0]
+            .map(ss::kaiser_beta)
+            .to_vec();
+        format!(
+            "[{}, {}, {}, {}, {}, {}, {}, {}, {}]",
+            k1.0,
+            k1.1.py_repr(),
+            k2.0,
+            k2.1.py_repr(),
+            k3.0,
+            k3.1.py_repr(),
+            ss::kaiser_atten(21, 0.1).py_repr(),
+            ss::kaiser_atten(65, 0.02).py_repr(),
+            list(&betas)
+        )
+    }));
+    cases.push(case("sg.freqs", || {
+        let a = ss::freqs(&[1.0, 2.0], &[1.0, 3.0, 5.0], &[0.5, 1.0, 2.0, 10.0]);
+        let b = ss::freqs(&[2.0, 0.0, 1.0], &[1.0, 0.5, 4.0, 1.0], &[0.1, 3.0]);
+        let re = |v: &[(f64, f64)]| list(&v.iter().map(|p| p.0).collect::<Vec<_>>());
+        let im = |v: &[(f64, f64)]| list(&v.iter().map(|p| p.1).collect::<Vec<_>>());
+        nested(&[re(&a), im(&a), re(&b), im(&b)])
+    }));
+    cases.push(case("sg.firwin2", || {
+        let f =
+            |n, fr: &[f64], g: &[f64], nf, w| list(&ss::firwin2(n, fr, g, nf, w).expect("firwin2"));
+        nested(&[
+            f(
+                11,
+                &[0.0, 0.3, 0.5, 1.0],
+                &[1.0, 1.0, 0.0, 0.0],
+                None,
+                Window::Hamming,
+            ),
+            f(
+                12,
+                &[0.0, 0.4, 0.6, 1.0],
+                &[0.0, 1.0, 1.0, 0.0],
+                None,
+                Window::Blackman,
+            ),
+            f(
+                21,
+                &[0.0, 0.25, 0.25, 0.75, 0.75, 1.0],
+                &[0.0, 0.0, 1.0, 1.0, 0.0, 0.0],
+                Some(129),
+                Window::Kaiser(5.0),
+            ),
+            f(9, &[0.0, 1.0], &[1.0, 1.0], None, Window::Hamming),
+        ])
+    }));
+    let state = |s: &ss::StateSpace| {
+        nested(&[
+            nested(&s.a.iter().map(|r| list(r)).collect::<Vec<_>>()),
+            nested(&s.b.iter().map(|v| list(&[*v])).collect::<Vec<_>>()),
+            nested(&[list(&s.c)]),
+            nested(&[list(&[s.d])]),
+        ])
+    };
+    let tfs: [(&[f64], &[f64]); 4] = [
+        (&[1.0, 2.0], &[1.0, 3.0, 5.0]),
+        (&[2.0, 1.0, 4.0], &[1.0, 3.0, 5.0]),
+        (&[3.0], &[2.0, 1.0]),
+        (&[1.0, 0.5, 2.0], &[2.0, 1.0, 3.0, 4.0]),
+    ];
+    cases.push(case("sg.tf2ss", move || {
+        nested(&tfs.map(|(n, d)| state(&ss::tf2ss(n, d).expect("tf2ss"))))
+    }));
+    cases.push(case("sg.ss2tf", move || {
+        let one = |s: &ss::StateSpace| {
+            let (n, d) = ss::ss2tf(s).expect("ss2tf");
+            nested(&[nested(&[list(&n)]), list(&d)])
+        };
+        let mut parts: Vec<String> = [tfs[0], tfs[1], tfs[3]]
+            .iter()
+            .map(|(n, d)| one(&ss::tf2ss(n, d).expect("tf2ss")))
+            .collect();
+        parts.push(one(&ss::StateSpace {
+            a: vec![vec![0.0, 1.0], vec![-2.0, -3.0]],
+            b: vec![0.0, 1.0],
+            c: vec![1.0, 0.0],
+            d: 0.5,
+        }));
+        nested(&parts)
+    }));
     cases.push(case("sg.welch_options", || {
         let a = ss::welch(
             &spx(),

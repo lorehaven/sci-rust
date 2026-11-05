@@ -11,6 +11,14 @@ Public items defined in `sci-rs/src/signal`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `kaiser_beta` | fn | `scipy.signal.kaiser_beta(a)`: the Kaiser window parameter for an attenuation of `a` dB. |
+| `kaiser_atten` | fn | `scipy.signal.kaiser_atten(numtaps, width)`: the attenuation in dB of a Kaiser-window FIR filter. |
+| `kaiserord` | fn | `scipy.signal.kaiserord(ripple, width)`: the number of taps and the Kaiser `beta` for a ripple in dB and a transition width (as a fraction of the Nyquist frequency). |
+| `freqs` | fn | `scipy.signal.freqs(b, a, worN)`: the frequency response of an analog filter at the angular frequencies `w`, as `(re, im)`. |
+| `firwin2` | fn | `scipy.signal.firwin2(numtaps, freq, gain, nfreqs, window)` for a symmetric (type I or II) filter; `freq` runs from 0 to 1 (the Nyquist frequency). |
+| `StateSpace` | struct | The state-space form of a single-input single-output system. |
+| `tf2ss` | fn | `scipy.signal.tf2ss(num, den)` for one input and one output (controller canonical form). |
+| `ss2tf` | fn | `scipy.signal.ss2tf(A, B, C, D)` for one input and one output: `(num, den)`, with `num` as long as `den`. |
 | `Filtered` | struct | The output of [`lfilter`]: the filtered signal and the final filter state. |
 | `lfilter` | fn | `scipy.signal.lfilter(b, a, x, zi)`: the IIR or FIR filter `a y = b x` in transposed direct form II. |
 | `lfilter_zi` | fn | `scipy.signal.lfilter_zi(b, a)`: the initial state for a step response of steady state. |
@@ -82,6 +90,11 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `PeakConditions` | struct | The conditions of `find_peaks`. |
 | `Peaks` | struct | The peaks found and their properties (as far as the conditions asked for them). |
 | `find_peaks` | fn | `scipy.signal.find_peaks(x, height, threshold, distance, prominence, width, wlen, rel_height, plateau_size)`. |
+| `SpectralOptions` | struct | The parameters shared by the segment-based estimates. |
+| `csd` | fn | `scipy.signal.csd(x, y, ...)`: the cross power spectral density `conj(X) Y`, averaged over segments; returns `(frequencies, real part, imaginary part)`. |
+| `coherence` | fn | `scipy.signal.coherence(x, y, ...)`: `\|Pxy\|^2 / (Pxx Pyy)`. |
+| `spectrogram` | fn | `scipy.signal.spectrogram(x, ...)` (mode `psd`): `(frequencies, segment times, power[frequency][time])`. |
+| `lombscargle` | fn | `scipy.signal.lombscargle(x, y, freqs)`: the unnormalised Lomb-Scargle periodogram at the angular frequencies `freqs`. |
 | `general_cosine` | fn | `scipy.signal.windows.general_cosine(M, a, sym)`. |
 | `boxcar` | fn | `boxcar(M)`: the rectangular window. |
 | `triang` | fn | `triang(M)`. |
@@ -105,6 +118,178 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `barthann` | fn | `barthann(M)`: the modified Bartlett-Hann window. |
 | `Window` | enum | A window by name with its parameters, for `get_window`. |
 | `get_window` | fn | `scipy.signal.get_window(window, Nx, fftbins)`: a periodic window if `fftbins`, a symmetric one otherwise. |
+
+## `kaiser_beta`
+
+`sci_rs::signal::kaiser_beta`
+
+```rust
+pub fn kaiser_beta(a: f64) -> f64
+```
+
+`scipy.signal.kaiser_beta(a)`: the Kaiser window parameter for an attenuation of `a` dB.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+
+Returns `f64`.
+
+## `kaiser_atten`
+
+`sci_rs::signal::kaiser_atten`
+
+```rust
+pub fn kaiser_atten(numtaps: usize, width: f64) -> f64
+```
+
+`scipy.signal.kaiser_atten(numtaps, width)`: the attenuation in dB of a Kaiser-window FIR filter.
+
+| Parameter | Type |
+|---|---|
+| `numtaps` | `usize` |
+| `width` | `f64` |
+
+Returns `f64`.
+
+## `kaiserord`
+
+`sci_rs::signal::kaiserord`
+
+```rust
+pub fn kaiserord(ripple: f64, width: f64) -> Result<(usize, f64)>
+```
+
+`scipy.signal.kaiserord(ripple, width)`: the number of taps and the Kaiser `beta` for a ripple in dB and a transition width
+(as a fraction of the Nyquist frequency).
+
+| Parameter | Type |
+|---|---|
+| `ripple` | `f64` |
+| `width` | `f64` |
+
+Returns `Result<(usize, f64)>`.
+
+### Errors
+`ValueError` for a ripple below 8 dB in magnitude.
+
+## `freqs`
+
+`sci_rs::signal::freqs`
+
+```rust
+pub fn freqs(b: &[f64], a: &[f64], w: &[f64]) -> Vec<(f64, f64)>
+```
+
+`scipy.signal.freqs(b, a, worN)`: the frequency response of an analog filter at the angular frequencies `w`, as `(re, im)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `w` | `&[f64]` |
+
+Returns `Vec<(f64, f64)>`.
+
+## `firwin2`
+
+`sci_rs::signal::firwin2`
+
+```rust
+pub fn firwin2(
+    numtaps: usize,
+    freq: &[f64],
+    gain: &[f64],
+    nfreqs: Option<usize>,
+    window: Window,
+) -> Result<Vec<f64>>
+```
+
+`scipy.signal.firwin2(numtaps, freq, gain, nfreqs, window)` for a symmetric (type I or II) filter; `freq` runs from 0 to 1
+(the Nyquist frequency).
+
+| Parameter | Type |
+|---|---|
+| `numtaps` | `usize` |
+| `freq` | `&[f64]` |
+| `gain` | `&[f64]` |
+| `nfreqs` | `Option<usize>` |
+| `window` | `Window` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for bad `freq` or `gain`, or an even `numtaps` with a non-zero gain at the Nyquist frequency.
+
+## `StateSpace`
+
+`sci_rs::signal::StateSpace`
+
+```rust
+pub struct StateSpace {
+    pub a: Vec<Vec<f64>>,
+    pub b: Vec<f64>,
+    pub c: Vec<f64>,
+    pub d: f64,
+}
+```
+
+The state-space form of a single-input single-output system.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `Vec<Vec<f64>>` | The state matrix, `n x n`. |
+| `b` | `Vec<f64>` | The input column, `n`. |
+| `c` | `Vec<f64>` | The output row, `n`. |
+| `d` | `f64` | The feed-through. |
+
+### Trait implementations
+
+```rust
+impl Clone for StateSpace
+impl Debug for StateSpace
+impl PartialEq for StateSpace
+impl StructuralPartialEq for StateSpace
+```
+
+## `tf2ss`
+
+`sci_rs::signal::tf2ss`
+
+```rust
+pub fn tf2ss(num: &[f64], den: &[f64]) -> Result<StateSpace>
+```
+
+`scipy.signal.tf2ss(num, den)` for one input and one output (controller canonical form).
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+
+Returns `Result<StateSpace>`.
+
+### Errors
+`ValueError` for an improper transfer function or a zero leading denominator coefficient.
+
+## `ss2tf`
+
+`sci_rs::signal::ss2tf`
+
+```rust
+pub fn ss2tf(s: &StateSpace) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.ss2tf(A, B, C, D)` for one input and one output: `(num, den)`, with `num` as long as `den`.
+
+| Parameter | Type |
+|---|---|
+| `s` | `&StateSpace` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
 
 ## `Filtered`
 
@@ -1847,6 +2032,128 @@ Returns `Result<Peaks>`.
 
 ### Errors
 `ValueError` for a negative `distance` below 1 or invalid conditions.
+
+## `SpectralOptions`
+
+`sci_rs::signal::SpectralOptions`
+
+```rust
+pub struct SpectralOptions {
+    pub fs: f64,
+    pub window: Window,
+    pub nperseg: Option<usize>,
+    pub noverlap: Option<usize>,
+    pub nfft: Option<usize>,
+    pub detrend: SegmentDetrend,
+    pub scaling: Scaling,
+}
+```
+
+The parameters shared by the segment-based estimates.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `fs` | `f64` | The sampling frequency. |
+| `window` | `Window` | The window (`Hann`; the spectrogram's own default is `Tukey(0.25)`). |
+| `nperseg` | `Option<usize>` | The segment length (`256`, or the signal length if shorter). |
+| `noverlap` | `Option<usize>` | The overlap (half a segment; an eighth for the spectrogram). |
+| `nfft` | `Option<usize>` | The length of the transform (the segment length). |
+| `detrend` | `SegmentDetrend` | What is removed from each segment. |
+| `scaling` | `Scaling` | Density or spectrum. |
+
+### Trait implementations
+
+```rust
+impl Clone for SpectralOptions
+impl Copy for SpectralOptions
+impl Debug for SpectralOptions
+impl Default for SpectralOptions
+```
+
+## `csd`
+
+`sci_rs::signal::csd`
+
+```rust
+pub fn csd(x: &[f64], y: &[f64], o: &SpectralOptions) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.csd(x, y, ...)`: the cross power spectral density `conj(X) Y`, averaged over segments; returns
+`(frequencies, real part, imaginary part)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `o` | `&SpectralOptions` |
+
+Returns `Result<(Vec<f64>, Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for different lengths or bad segment parameters.
+
+## `coherence`
+
+`sci_rs::signal::coherence`
+
+```rust
+pub fn coherence(x: &[f64], y: &[f64], o: &SpectralOptions) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.coherence(x, y, ...)`: `|Pxy|^2 / (Pxx Pyy)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `o` | `&SpectralOptions` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `csd`.
+
+## `spectrogram`
+
+`sci_rs::signal::spectrogram`
+
+```rust
+pub fn spectrogram(x: &[f64], o: &SpectralOptions) -> Result<(Vec<f64>, Vec<f64>, Vec<Vec<f64>>)>
+```
+
+`scipy.signal.spectrogram(x, ...)` (mode `psd`): `(frequencies, segment times, power[frequency][time])`. The default overlap
+is an eighth of a segment.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `o` | `&SpectralOptions` |
+
+Returns `Result<(Vec<f64>, Vec<f64>, Vec<Vec<f64>>)>`.
+
+### Errors
+`ValueError` for bad segment parameters.
+
+## `lombscargle`
+
+`sci_rs::signal::lombscargle`
+
+```rust
+pub fn lombscargle(x: &[f64], y: &[f64], freqs: &[f64]) -> Result<Vec<f64>>
+```
+
+`scipy.signal.lombscargle(x, y, freqs)`: the unnormalised Lomb-Scargle periodogram at the angular frequencies `freqs`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `freqs` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for different lengths.
 
 ## `general_cosine`
 

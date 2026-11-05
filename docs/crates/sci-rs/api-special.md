@@ -44,6 +44,10 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `airy` | fn | `airy(x)`: the Airy functions and their derivatives `(Ai, Ai', Bi, Bi')`. |
 | `airye` | fn | `airye(x)`: the exponentially scaled Airy functions: `Ai` and `Ai'` times `exp(2/3 x^(3/2))`, `Bi` and `Bi'` times `exp(-\|2/3 x^(3/2)\|)`. |
 | `gamma_1p` | fn | `gamma` re-exported for the callers that need `Gamma(1 + v)` next to the Bessel functions. |
+| `jn_zeros` | fn | `jn_zeros(n, nt)`: the first `nt` positive zeros of `J_n`. |
+| `jnp_zeros` | fn | `jnp_zeros(n, nt)`: the first `nt` positive zeros of `J_n'`. |
+| `yn_zeros` | fn | `yn_zeros(n, nt)`: the first `nt` positive zeros of `Y_n`. |
+| `ynp_zeros` | fn | `ynp_zeros(n, nt)`: the first `nt` positive zeros of `Y_n'`. |
 | `bdtr` | fn | `bdtr(k, n, p)`: the binomial distribution function, the probability of at most `k` successes in `n` trials of probability `p`. |
 | `bdtrc` | fn | `bdtrc(k, n, p)`: the probability of more than `k` successes. |
 | `bdtri` | fn | `bdtri(k, n, y)`: the `p` with `bdtr(k, n, p) = y`. |
@@ -190,6 +194,7 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `roots_laguerre` | fn | `roots_laguerre(n)`: the Gauss-Laguerre nodes and weights for the weight `e^-x`. |
 | `roots_jacobi` | fn | `roots_jacobi(n, alpha, beta)`: the Gauss-Jacobi nodes and weights for the weight `(1 - x)^alpha (1 + x)^beta`. |
 | `roots_gegenbauer` | fn | `roots_gegenbauer(n, alpha)`: the Gauss-Gegenbauer nodes and weights for the weight `(1 - x^2)^(alpha - 1/2)`. |
+| `lqn` | fn | `lqn(n, x)`: the Legendre functions of the second kind `Q_0..Q_n` and their derivatives at real `x` (`\|x\| != 1`). |
 
 ## `jv`
 
@@ -741,6 +746,74 @@ pub fn gamma_1p(v: f64) -> f64
 | `v` | `f64` |
 
 Returns `f64`.
+
+## `jn_zeros`
+
+`sci_rs::special::jn_zeros`
+
+```rust
+pub fn jn_zeros(n: i32, nt: usize) -> Vec<f64>
+```
+
+`jn_zeros(n, nt)`: the first `nt` positive zeros of `J_n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `jnp_zeros`
+
+`sci_rs::special::jnp_zeros`
+
+```rust
+pub fn jnp_zeros(n: i32, nt: usize) -> Vec<f64>
+```
+
+`jnp_zeros(n, nt)`: the first `nt` positive zeros of `J_n'`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `yn_zeros`
+
+`sci_rs::special::yn_zeros`
+
+```rust
+pub fn yn_zeros(n: i32, nt: usize) -> Vec<f64>
+```
+
+`yn_zeros(n, nt)`: the first `nt` positive zeros of `Y_n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `ynp_zeros`
+
+`sci_rs::special::ynp_zeros`
+
+```rust
+pub fn ynp_zeros(n: i32, nt: usize) -> Vec<f64>
+```
+
+`ynp_zeros(n, nt)`: the first `nt` positive zeros of `Y_n'`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
 
 ## `bdtr`
 
@@ -3257,4 +3330,21 @@ Returns `Result<Quadrature>`.
 
 ### Errors
 `ValueError` for `n < 1` or `alpha <= -1/2`.
+
+## `lqn`
+
+`sci_rs::special::lqn`
+
+```rust
+pub fn lqn(n: usize, x: f64) -> (Vec<f64>, Vec<f64>)
+```
+
+`lqn(n, x)`: the Legendre functions of the second kind `Q_0..Q_n` and their derivatives at real `x` (`|x| != 1`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `x` | `f64` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
 

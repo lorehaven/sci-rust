@@ -579,6 +579,47 @@ fn tests(cases: &mut Vec<Case>) {
             st::wasserstein_distance(&[1.0, 2.0, 3.5], &[2.0, 4.0, 4.5, 0.0]).expect("w"),
         ])
     }));
+    cases.push(case("st.t_qmc", || {
+        use sci_rs::stats::qmc;
+        let rows = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let a = qmc::halton(4, 12, 0).expect("halton");
+        let b = qmc::halton(2, 9, 0).expect("halton");
+        let all = |s: &[Vec<f64>]| {
+            list(
+                &[
+                    qmc::Discrepancy::Cd,
+                    qmc::Discrepancy::Wd,
+                    qmc::Discrepancy::Md,
+                    qmc::Discrepancy::L2Star,
+                ]
+                .map(|m| qmc::discrepancy(s, m).expect("disc")),
+            )
+        };
+        nested(&[
+            rows(&a),
+            rows(&qmc::halton(3, 4, 7).expect("halton")),
+            all(&a),
+            all(&b),
+            rows(
+                &qmc::scale(
+                    &[vec![0.1, 0.9], vec![0.5, 0.25]],
+                    &[1.0, -2.0],
+                    &[3.0, 6.0],
+                    false,
+                )
+                .expect("scale"),
+            ),
+            rows(
+                &qmc::scale(
+                    &[vec![1.5, 3.0], vec![2.0, 1.0]],
+                    &[1.0, -2.0],
+                    &[3.0, 6.0],
+                    true,
+                )
+                .expect("scale"),
+            ),
+        ])
+    }));
     cases.push(case("st.t_binomtest", || {
         let cfg = [
             (7, 20, 0.5),

@@ -10,6 +10,16 @@ fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
     (name.into(), Box::new(run))
 }
 
+fn ints(v: &[usize]) -> String {
+    format!(
+        "[{}]",
+        v.iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
 fn nested(parts: &[String]) -> String {
     format!("[{}]", parts.join(", "))
 }
@@ -323,11 +333,71 @@ fn interpolation(cases: &mut Vec<Case>) {
     }));
 }
 
+fn extras(cases: &mut Vec<Case>) {
+    let modes = [
+        ("reflect", BoundaryMode::Reflect),
+        ("constant", BoundaryMode::Constant),
+        ("nearest", BoundaryMode::Nearest),
+        ("mirror", BoundaryMode::Mirror),
+        ("wrap", BoundaryMode::Wrap),
+    ];
+    for (name, m) in modes {
+        cases.push(case(format!("nd.grey_{name}"), move || {
+            let a = image();
+            let c = 1.0;
+            nested(&[
+                ok(nd::grey_erosion(&a, &[3, 3], m, c)),
+                ok(nd::grey_dilation(&a, &[3, 5], m, c)),
+                ok(nd::grey_opening(&a, &[3, 3], m, c)),
+                ok(nd::grey_closing(&a, &[3, 3], m, c)),
+                ok(nd::morphological_gradient(&a, &[3, 3], m, c)),
+                ok(nd::morphological_laplace(&a, &[3, 3], m, c)),
+                ok(nd::white_tophat(&a, &[3, 3], m, c)),
+                ok(nd::black_tophat(&a, &[5, 3], m, c)),
+            ])
+        }));
+        cases.push(case(format!("nd.gaussderiv_{name}"), move || {
+            nested(&[
+                ok(nd::gaussian_laplace(&image(), 1.2, m, 1.0, 4.0)),
+                ok(nd::gaussian_gradient_magnitude(&image(), 0.9, m, 1.0, 4.0)),
+            ])
+        }));
+    }
+    cases.push(case("nd.measure2", || {
+        let (l, n) = nd::label(&binary(), 1).expect("label");
+        let a2 = NdArray::from_vec(
+            (0..7)
+                .flat_map(|i| (0..8).map(move |j| f64::from((i * 3 + j * 5) % 7) + 1.0))
+                .collect(),
+            &[7, 8],
+        )
+        .expect("values");
+        let idx: Vec<usize> = (1..=n).collect();
+        let ex = nd::extrema(&a2, &l, &idx).expect("extrema");
+        let ex_text: Vec<String> = ex
+            .iter()
+            .map(|(lo, hi, p, q)| nested(&[lo.py_repr(), hi.py_repr(), ints(p), ints(q)]))
+            .collect();
+        let hist: Vec<String> = nd::histogram_labels(&a2, 1.0, 7.0, 4, &l, &idx)
+            .expect("hist")
+            .iter()
+            .map(|h| ints(h))
+            .collect();
+        nested(&[
+            list(&nd::standard_deviation(&a2, &l, &idx).expect("std")),
+            list(&nd::median_labels(&a2, &l, &idx).expect("median")),
+            nested(&ex_text),
+            nested(&hist),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     filters(&mut cases);
     morphology(&mut cases);
     interpolation(&mut cases);
+    extras(&mut cases);
     cases
 }
 

@@ -11,6 +11,21 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `grey_erosion` | fn | `grey_erosion(input, size)` over a flat footprint of odd `size`. |
+| `grey_dilation` | fn | `grey_dilation(input, size)` over a flat footprint of odd `size`. |
+| `grey_opening` | fn | `grey_opening`: erosion then dilation. |
+| `grey_closing` | fn | `grey_closing`: dilation then erosion. |
+| `morphological_gradient` | fn | `morphological_gradient`: dilation minus erosion. |
+| `morphological_laplace` | fn | `morphological_laplace`: dilation plus erosion minus twice the input. |
+| `white_tophat` | fn | `white_tophat`: the input minus its opening. |
+| `black_tophat` | fn | `black_tophat`: the closing minus the input. |
+| `gaussian_laplace` | fn | `gaussian_laplace(input, sigma)`: the sum of the second derivatives of the Gaussian-smoothed input along every axis. |
+| `gaussian_gradient_magnitude` | fn | `gaussian_gradient_magnitude(input, sigma)`. |
+| `standard_deviation` | fn | `scipy.ndimage.standard_deviation(input, labels, index)`. |
+| `median_labels` | fn | `scipy.ndimage.median(input, labels, index)`. |
+| `Extrema` | type | The minimum, maximum and the positions (multi-indices, first in C order) of each of them for one region. |
+| `extrema` | fn | `scipy.ndimage.extrema(input, labels, index)`: for each region the minimum, the maximum and their positions. |
+| `histogram_labels` | fn | `scipy.ndimage.histogram(input, min, max, bins, labels, index)`: the counts per bin for each region. |
 | `BoundaryMode` | enum | How the input is extended beyond its edges. |
 | `correlate1d` | fn | `scipy.ndimage.correlate1d(input, weights, axis, mode, cval, origin)`. |
 | `convolve1d` | fn | `scipy.ndimage.convolve1d(input, weights, axis, mode, cval, origin)`. |
@@ -51,6 +66,384 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 | `maximum_labels` | fn | `scipy.ndimage.maximum(input, labels, index)`. |
 | `center_of_mass` | fn | `scipy.ndimage.center_of_mass(input, labels, index)`. |
 | `find_objects` | fn | `scipy.ndimage.find_objects(input)`: the bounding slices `(start, stop)` per axis of each label. |
+
+## `grey_erosion`
+
+`sci_rs::ndimage::grey_erosion`
+
+```rust
+pub fn grey_erosion(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`grey_erosion(input, size)` over a flat footprint of odd `size`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for an even or mismatched size.
+
+## `grey_dilation`
+
+`sci_rs::ndimage::grey_dilation`
+
+```rust
+pub fn grey_dilation(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`grey_dilation(input, size)` over a flat footprint of odd `size`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `grey_opening`
+
+`sci_rs::ndimage::grey_opening`
+
+```rust
+pub fn grey_opening(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`grey_opening`: erosion then dilation.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `grey_closing`
+
+`sci_rs::ndimage::grey_closing`
+
+```rust
+pub fn grey_closing(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`grey_closing`: dilation then erosion.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `morphological_gradient`
+
+`sci_rs::ndimage::morphological_gradient`
+
+```rust
+pub fn morphological_gradient(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`morphological_gradient`: dilation minus erosion.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `morphological_laplace`
+
+`sci_rs::ndimage::morphological_laplace`
+
+```rust
+pub fn morphological_laplace(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`morphological_laplace`: dilation plus erosion minus twice the input.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `white_tophat`
+
+`sci_rs::ndimage::white_tophat`
+
+```rust
+pub fn white_tophat(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`white_tophat`: the input minus its opening.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `black_tophat`
+
+`sci_rs::ndimage::black_tophat`
+
+```rust
+pub fn black_tophat(
+    input: &NdArray<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`black_tophat`: the closing minus the input.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `grey_erosion`.
+
+## `gaussian_laplace`
+
+`sci_rs::ndimage::gaussian_laplace`
+
+```rust
+pub fn gaussian_laplace(
+    input: &NdArray<f64>,
+    sigma: f64,
+    mode: BoundaryMode,
+    cval: f64,
+    truncate: f64,
+) -> Result<NdArray<f64>>
+```
+
+`gaussian_laplace(input, sigma)`: the sum of the second derivatives of the Gaussian-smoothed input along every axis.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `sigma` | `f64` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+| `truncate` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `gaussian_filter1d`.
+
+## `gaussian_gradient_magnitude`
+
+`sci_rs::ndimage::gaussian_gradient_magnitude`
+
+```rust
+pub fn gaussian_gradient_magnitude(
+    input: &NdArray<f64>,
+    sigma: f64,
+    mode: BoundaryMode,
+    cval: f64,
+    truncate: f64,
+) -> Result<NdArray<f64>>
+```
+
+`gaussian_gradient_magnitude(input, sigma)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `sigma` | `f64` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+| `truncate` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `gaussian_filter1d`.
+
+## `standard_deviation`
+
+`sci_rs::ndimage::standard_deviation`
+
+```rust
+pub fn standard_deviation(input: &NdArray<f64>, labels: &NdArray<f64>, index: &[usize]) -> Result<Vec<f64>>
+```
+
+`scipy.ndimage.standard_deviation(input, labels, index)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for shapes that differ.
+
+## `median_labels`
+
+`sci_rs::ndimage::median_labels`
+
+```rust
+pub fn median_labels(input: &NdArray<f64>, labels: &NdArray<f64>, index: &[usize]) -> Result<Vec<f64>>
+```
+
+`scipy.ndimage.median(input, labels, index)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for shapes that differ.
+
+## `Extrema`
+
+`sci_rs::ndimage::Extrema`
+
+```rust
+pub type Extrema = (f64, f64, Vec<usize>, Vec<usize>);
+```
+
+The minimum, maximum and the positions (multi-indices, first in C order) of each of them for one region.
+
+## `extrema`
+
+`sci_rs::ndimage::extrema`
+
+```rust
+pub fn extrema(input: &NdArray<f64>, labels: &NdArray<f64>, index: &[usize]) -> Result<Vec<Extrema>>
+```
+
+`scipy.ndimage.extrema(input, labels, index)`: for each region the minimum, the maximum and their positions.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+
+Returns `Result<Vec<Extrema>>`.
+
+### Errors
+`ValueError` for shapes that differ.
+
+## `histogram_labels`
+
+`sci_rs::ndimage::histogram_labels`
+
+```rust
+pub fn histogram_labels(
+    input: &NdArray<f64>,
+    min: f64,
+    max: f64,
+    bins: usize,
+    labels: &NdArray<f64>,
+    index: &[usize],
+) -> Result<Vec<Vec<usize>>>
+```
+
+`scipy.ndimage.histogram(input, min, max, bins, labels, index)`: the counts per bin for each region.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `min` | `f64` |
+| `max` | `f64` |
+| `bins` | `usize` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+
+Returns `Result<Vec<Vec<usize>>>`.
+
+### Errors
+`ValueError` for shapes that differ or no bins.
 
 ## `BoundaryMode`
 

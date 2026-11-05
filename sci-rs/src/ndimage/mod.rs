@@ -1,9 +1,15 @@
 //! `scipy.ndimage`: n-dimensional filters, morphology, labelling and measurements.
 
+mod extras;
 mod filters;
 mod interpolation;
 mod measurements;
 
+pub use extras::{
+    Extrema, black_tophat, extrema, gaussian_gradient_magnitude, gaussian_laplace, grey_closing,
+    grey_dilation, grey_erosion, grey_opening, histogram_labels, median_labels,
+    morphological_gradient, morphological_laplace, standard_deviation, white_tophat,
+};
 pub use filters::{
     BoundaryMode, convolve, convolve1d, correlate, correlate_origin, correlate1d, gaussian_filter,
     gaussian_filter1d, laplace, maximum_filter, median_filter, minimum_filter, percentile_filter,

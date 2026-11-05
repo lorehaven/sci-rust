@@ -185,6 +185,8 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                     "ncf",
                     "tukeylambda",
                     "argus",
+                    "irwinhall",
+                    "irwinhall_small",
                     "pearson3",
                     "norminvgauss",
                     "crystalball",

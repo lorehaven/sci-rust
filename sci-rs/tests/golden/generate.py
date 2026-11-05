@@ -1188,6 +1188,8 @@ _CONT = [
     ("crystalball", "crystalball", "2.0, 3.0", "real"),
     ("nct", "nct", "14, 0.24", "real"),
     ("kstwobign", "kstwobign", "", "pos"),
+    ("irwinhall", "irwinhall", "5", "pos"),
+    ("irwinhall_small", "irwinhall", "2", "mid"),
 ]
 for _label, _sc, _shape, _grid in _CONT:
     for _suffix, _loc, _scale in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)]:
@@ -1218,6 +1220,9 @@ _DISC = [
     ("zipfian", "zipfian", "1.25, 10", [0.0, 1.0, 2.0, 5.0, 10.0, 11.0]),
     ("skellam", "skellam", "15, 8", [-12.0, -5.0, -1.0, 0.0, 3.0, 8.0, 20.0]),
     ("poisson_binom", "poisson_binom", "[0.1, 0.4, 0.7, 0.2, 0.9]", [-1.0, 0.0, 1.0, 2.0, 3.0, 5.0, 6.0]),
+    ("betanbinom", "betanbinom", "5, 5.5, 3.0", [-1.0, 0.0, 1.0, 3.0, 6.0, 12.0, 30.0]),
+    ("betanbinom_b", "betanbinom", "4, 4.5, 2.0", [0.0, 1.0, 2.0, 5.0, 10.0, 25.0]),
+    ("nhypergeom", "nhypergeom", "30, 12, 4", [-1.0, 0.0, 1.0, 3.0, 5.0, 9.0, 12.0, 13.0]),
 ]
 _QD = [0.0, 0.001, 0.05, 0.3, 0.5, 0.8, 0.99, 0.9999, 1.0, 1.5]
 for _label, _sc, _args, _ks in _DISC:

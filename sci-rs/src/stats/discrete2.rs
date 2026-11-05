@@ -296,3 +296,114 @@ impl DiscreteDist for PoissonBinom {
         (mean, var, m3 / var.powf(1.5), m4 / (var * var))
     }
 }
+
+/// `scipy.stats.betanbinom(n, a, b)`: the beta-negative-binomial distribution on `0, 1, ...`.
+#[derive(Clone, Copy, Debug)]
+pub struct BetaNegBinom {
+    /// The (integer) number of successes.
+    pub n: f64,
+    /// The first beta shape.
+    pub a: f64,
+    /// The second beta shape.
+    pub b: f64,
+}
+
+impl DiscreteDist for BetaNegBinom {
+    fn args_ok(&self) -> bool {
+        self.n >= 0.0 && self.n == self.n.floor() && self.a > 0.0 && self.b > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        self.logpmf0(k).exp()
+    }
+    fn logpmf0(&self, k: f64) -> f64 {
+        let (n, a, b) = (self.n, self.a, self.b);
+        -(n + k).ln() - sp::betaln(n, k + 1.0) + sp::betaln(a + n, b + k) - sp::betaln(a, b)
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        cumulative(self, k)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (n, a, b) = (self.n, self.a, self.b);
+        let mu = if a > 1.0 {
+            n * b / (a - 1.0)
+        } else {
+            f64::INFINITY
+        };
+        let var = if a > 2.0 {
+            n * b * (n + a - 1.0) * (a + b - 1.0) / ((a - 2.0) * (a - 1.0).powi(2))
+        } else {
+            f64::INFINITY
+        };
+        let g1 = if a > 3.0 {
+            (2.0 * n + a - 1.0) * (2.0 * b + a - 1.0)
+                / (a - 3.0)
+                / (n * b * (n + a - 1.0) * (b + a - 1.0) / (a - 2.0)).sqrt()
+        } else {
+            f64::INFINITY
+        };
+        let g2 = if a > 4.0 {
+            let term_2 = (a - 1.0).powi(2) * (a * a + a * (6.0 * b - 1.0) + 6.0 * (b - 1.0) * b)
+                + 3.0
+                    * n
+                    * n
+                    * ((a + 5.0) * b * b + (a + 5.0) * (a - 1.0) * b + 2.0 * (a - 1.0).powi(2))
+                + 3.0
+                    * (a - 1.0)
+                    * n
+                    * ((a + 5.0) * b * b + (a + 5.0) * (a - 1.0) * b + 2.0 * (a - 1.0).powi(2));
+            let denominator = (a - 4.0) * (a - 3.0) * b * n * (a + b - 1.0) * (a + n - 1.0);
+            (a - 2.0) * term_2 / denominator - 3.0
+        } else {
+            f64::INFINITY
+        };
+        (mu, var, g1, g2)
+    }
+}
+
+/// `scipy.stats.nhypergeom(M, n, r)`: the negative hypergeometric distribution (failures before the `r`-th success).
+#[derive(Clone, Copy, Debug)]
+pub struct NHypergeom {
+    /// The population size.
+    pub big_m: f64,
+    /// The number of successes in the population... of the type being counted before `r`.
+    pub n: f64,
+    /// The number of draws of the other type to stop at.
+    pub r: f64,
+}
+
+impl DiscreteDist for NHypergeom {
+    fn args_ok(&self) -> bool {
+        let (m, n, r) = (self.big_m, self.n, self.r);
+        n >= 0.0 && n <= m && r >= 0.0 && r <= m - n && [m, n, r].iter().all(|v| *v == v.floor())
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, self.n)
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        self.logpmf0(k).exp()
+    }
+    fn logpmf0(&self, k: f64) -> f64 {
+        let (m, n, r) = (self.big_m, self.n, self.r);
+        if r == 0.0 && k == 0.0 {
+            return 0.0;
+        }
+        -sp::betaln(k + 1.0, r) + sp::betaln(k + r, 1.0) - sp::betaln(n - k + 1.0, m - r - n + 1.0)
+            + sp::betaln(m - r - k + 1.0, 1.0)
+            + sp::betaln(n + 1.0, m - n + 1.0)
+            - sp::betaln(m + 1.0, 1.0)
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        cumulative(self, k)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (m, n, r) = (self.big_m, self.n, self.r);
+        let mu = r * n / (m - n + 1.0);
+        let var = r * (m + 1.0) * n / ((m - n + 1.0) * (m - n + 2.0)) * (1.0 - r / (m - n + 1.0));
+        // SciPy leaves the higher moments to the generic sums over the support
+        let (_, _, g1, g2) = sum_stats(self);
+        (mu, var, g1, g2)
+    }
+}

@@ -70,6 +70,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Zipfian` | struct | `scipy.stats.zipfian(a, n)`: the Zipf distribution truncated to `1..=n`. |
 | `Skellam` | struct | `scipy.stats.skellam(mu1, mu2)`: the difference of two Poisson variables. |
 | `PoissonBinom` | struct | `scipy.stats.poisson_binom(p)`: the number of successes among independent trials with probabilities `p`. |
+| `BetaNegBinom` | struct | `scipy.stats.betanbinom(n, a, b)`: the beta-negative-binomial distribution on `0, 1, ...`. |
+| `NHypergeom` | struct | `scipy.stats.nhypergeom(M, n, r)`: the negative hypergeometric distribution (failures before the `r`-th success). |
 | `ContinuousDist` | trait | A continuous distribution in standard form (location 0, scale 1). |
 | `Frozen` | struct | A continuous distribution with a location and a scale. |
 | `Norm` | struct | The normal distribution. |
@@ -166,6 +168,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `CrystalBall` | struct | `scipy.stats.crystalball`. |
 | `Nct` | struct | `scipy.stats.nct` (non-central Student t). |
 | `KsTwoBign` | struct | `scipy.stats.kstwobign`: the limiting Kolmogorov-Smirnov distribution of `sqrt(n) * D_n`. |
+| `IrwinHall` | struct | `scipy.stats.irwinhall`: the sum of `n` independent uniforms on `[0, 1]`. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -1205,7 +1208,7 @@ Mean, variance, skewness and excess kurtosis.
 
 ### Implemented for
 
-`Bernoulli`, `BetaBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
+`Bernoulli`, `BetaBinom`, `BetaNegBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `NHypergeom`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
 
 ## `FrozenDiscrete`
 
@@ -1896,6 +1899,64 @@ impl Debug for PoissonBinom
 impl DiscreteDist for PoissonBinom
 ```
 
+## `BetaNegBinom`
+
+`sci_rs::stats::BetaNegBinom`
+
+```rust
+pub struct BetaNegBinom {
+    pub n: f64,
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.betanbinom(n, a, b)`: the beta-negative-binomial distribution on `0, 1, ...`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n` | `f64` | The (integer) number of successes. |
+| `a` | `f64` | The first beta shape. |
+| `b` | `f64` | The second beta shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for BetaNegBinom
+impl Copy for BetaNegBinom
+impl Debug for BetaNegBinom
+impl DiscreteDist for BetaNegBinom
+```
+
+## `NHypergeom`
+
+`sci_rs::stats::NHypergeom`
+
+```rust
+pub struct NHypergeom {
+    pub big_m: f64,
+    pub n: f64,
+    pub r: f64,
+}
+```
+
+`scipy.stats.nhypergeom(M, n, r)`: the negative hypergeometric distribution (failures before the `r`-th success).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `big_m` | `f64` | The population size. |
+| `n` | `f64` | The number of successes in the population... |
+| `r` | `f64` | The number of draws of the other type to stop at. |
+
+### Trait implementations
+
+```rust
+impl Clone for NHypergeom
+impl Copy for NHypergeom
+impl Debug for NHypergeom
+impl DiscreteDist for NHypergeom
+```
+
 ## `ContinuousDist`
 
 `sci_rs::stats::ContinuousDist`
@@ -2020,7 +2081,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax` and more
 
 ## `Frozen`
 
@@ -4550,6 +4611,31 @@ impl Clone for KsTwoBign
 impl ContinuousDist for KsTwoBign
 impl Copy for KsTwoBign
 impl Debug for KsTwoBign
+```
+
+## `IrwinHall`
+
+`sci_rs::stats::IrwinHall`
+
+```rust
+pub struct IrwinHall {
+    pub n: f64,
+}
+```
+
+`scipy.stats.irwinhall`: the sum of `n` independent uniforms on `[0, 1]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n` | `f64` | The (integer) number of terms. |
+
+### Trait implementations
+
+```rust
+impl Clone for IrwinHall
+impl ContinuousDist for IrwinHall
+impl Copy for IrwinHall
+impl Debug for IrwinHall
 ```
 
 ## `AndersonDist`

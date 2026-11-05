@@ -2765,3 +2765,55 @@ impl ContinuousDist for KsTwoBign {
     }
     numeric!();
 }
+
+dist!(
+    /// `scipy.stats.irwinhall`: the sum of `n` independent uniforms on `[0, 1]`.
+    IrwinHall {
+        /// The (integer) number of terms.
+        n
+    }
+);
+
+impl IrwinHall {
+    /// `(1/m!) sum_k (-1)^k C(n, k) (x - k)_+^m`.
+    fn spline(&self, x: f64, m: i32) -> f64 {
+        let n = self.n as i64;
+        let mut total = 0.0;
+        for k in 0..=n {
+            let t = x - k as f64;
+            if t <= 0.0 {
+                break;
+            }
+            let sign = if k % 2 == 0 { 1.0 } else { -1.0 };
+            total += sign * sp::binom(self.n, k as f64) * t.powi(m);
+        }
+        total / sp::gamma(f64::from(m) + 1.0)
+    }
+}
+
+impl ContinuousDist for IrwinHall {
+    fn args_ok(&self) -> bool {
+        self.n >= 1.0 && self.n == self.n.floor()
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, self.n)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.spline(x, self.n as i32 - 1)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        self.spline(x, self.n as i32)
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        self.spline(self.n - x, self.n as i32)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        (self.n / 2.0, self.n / 12.0, 0.0, -6.0 / (5.0 * self.n))
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}

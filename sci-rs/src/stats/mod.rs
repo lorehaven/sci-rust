@@ -24,7 +24,9 @@ pub use discrete::{
     Bernoulli, BetaBinom, Binom, DiscreteDist, FrozenDiscrete, Geom, Hypergeom, Logser, NBinom,
     Planck, Poisson, Randint, Zipf,
 };
-pub use discrete2::{Boltzmann, DLaplace, PoissonBinom, Skellam, YuleSimon, Zipfian};
+pub use discrete2::{
+    BetaNegBinom, Boltzmann, DLaplace, NHypergeom, PoissonBinom, Skellam, YuleSimon, Zipfian,
+};
 pub use dist::{
     Arcsine, Beta, Cauchy, Chi, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL,
     GumbelR, HalfNorm, InvGamma, Laplace, Logistic, Lognorm, Lomax, Maxwell, Norm, Pareto,
@@ -34,9 +36,9 @@ pub use dist2::{
     Alpha, Anglit, Argus, BetaPrime, Bradford, Burr, Burr12, Cosine, CrystalBall, DGamma, DWeibull,
     ExponNorm, ExponPow, ExponWeib, FatigueLife, Fisk, FoldCauchy, FoldNorm, GenExpon, GenExtreme,
     GenGamma, GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz, HalfCauchy,
-    HalfGenNorm, HalfLogistic, HypSecant, InvGauss, InvWeibull, JohnsonSb, JohnsonSu, Kappa3,
-    KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform, Mielke, Moyal,
-    Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm, RDist,
+    HalfGenNorm, HalfLogistic, HypSecant, InvGauss, InvWeibull, IrwinHall, JohnsonSb, JohnsonSu,
+    Kappa3, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform, Mielke,
+    Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm, RDist,
     RecipInvGauss, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid, TruncExpon, TruncNorm,
     TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, Wald, WrapCauchy,
 };

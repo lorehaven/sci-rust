@@ -17,7 +17,9 @@ use sci_rs::stats::{
 };
 
 use super::golden::{Case, check_by};
-use sci_rs::stats::{CrystalBall, KsTwoBign, Nct, NormInvGauss, Pearson3};
+use sci_rs::stats::{
+    BetaNegBinom, CrystalBall, IrwinHall, KsTwoBign, NHypergeom, Nct, NormInvGauss, Pearson3,
+};
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
     (name.into(), Box::new(run))
@@ -257,6 +259,8 @@ fn all_cases() -> Vec<Case> {
         row!("crystalball", CrystalBall { beta: 2.0, m: 3.0 }, "real"),
         row!("nct", Nct { df: 14.0, nc: 0.24 }, "real"),
         row!("kstwobign", KsTwoBign, "pos"),
+        row!("irwinhall", IrwinHall { n: 5.0 }, "pos"),
+        row!("irwinhall_small", IrwinHall { n: 2.0 }, "mid"),
     ];
     for (label, make) in table {
         for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {
@@ -418,6 +422,51 @@ fn all_cases() -> Vec<Case> {
                 )
             },
             vec![-1.0, 0.0, 1.0, 2.0, 3.0, 5.0, 6.0],
+        ),
+        (
+            "betanbinom",
+            |l, k| {
+                discrete(
+                    BetaNegBinom {
+                        n: 5.0,
+                        a: 5.5,
+                        b: 3.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-1.0, 0.0, 1.0, 3.0, 6.0, 12.0, 30.0],
+        ),
+        (
+            "betanbinom_b",
+            |l, k| {
+                discrete(
+                    BetaNegBinom {
+                        n: 4.0,
+                        a: 4.5,
+                        b: 2.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![0.0, 1.0, 2.0, 5.0, 10.0, 25.0],
+        ),
+        (
+            "nhypergeom",
+            |l, k| {
+                discrete(
+                    NHypergeom {
+                        big_m: 30.0,
+                        n: 12.0,
+                        r: 4.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-1.0, 0.0, 1.0, 3.0, 5.0, 9.0, 12.0, 13.0],
         ),
     ];
     for (label, make, ks) in discrete_table {

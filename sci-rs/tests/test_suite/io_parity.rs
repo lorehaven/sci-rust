@@ -218,6 +218,7 @@ fn all_cases() -> Vec<Case> {
     let (a2, s2, k2, r2, s3, k3) = (a.clone(), s.clone(), k.clone(), r, s, k);
     let mut cases = vec![
         case("io.formats", formats_case),
+        case("io.readsav", readsav_case),
         case("io.mmwrite_coo", move || {
             format!(
                 "[{}, {}, {}, {}]",
@@ -387,6 +388,285 @@ fn netcdf_case() -> String {
         read(&b1),
         read(&b3)
     )
+}
+
+const IDL_FILES: &[(&str, &[u8])] = &[
+    (
+        "array_float32_1d.sav",
+        include_bytes!("../golden/idl/array_float32_1d.sav"),
+    ),
+    (
+        "array_float32_2d.sav",
+        include_bytes!("../golden/idl/array_float32_2d.sav"),
+    ),
+    (
+        "array_float32_3d.sav",
+        include_bytes!("../golden/idl/array_float32_3d.sav"),
+    ),
+    (
+        "array_float32_4d.sav",
+        include_bytes!("../golden/idl/array_float32_4d.sav"),
+    ),
+    (
+        "array_float32_5d.sav",
+        include_bytes!("../golden/idl/array_float32_5d.sav"),
+    ),
+    (
+        "array_float32_6d.sav",
+        include_bytes!("../golden/idl/array_float32_6d.sav"),
+    ),
+    (
+        "array_float32_7d.sav",
+        include_bytes!("../golden/idl/array_float32_7d.sav"),
+    ),
+    (
+        "array_float32_8d.sav",
+        include_bytes!("../golden/idl/array_float32_8d.sav"),
+    ),
+    (
+        "array_float32_pointer_1d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_1d.sav"),
+    ),
+    (
+        "array_float32_pointer_2d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_2d.sav"),
+    ),
+    (
+        "array_float32_pointer_3d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_3d.sav"),
+    ),
+    (
+        "array_float32_pointer_4d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_4d.sav"),
+    ),
+    (
+        "array_float32_pointer_5d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_5d.sav"),
+    ),
+    (
+        "array_float32_pointer_6d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_6d.sav"),
+    ),
+    (
+        "array_float32_pointer_7d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_7d.sav"),
+    ),
+    (
+        "array_float32_pointer_8d.sav",
+        include_bytes!("../golden/idl/array_float32_pointer_8d.sav"),
+    ),
+    (
+        "identification.sav",
+        include_bytes!("../golden/idl/identification.sav"),
+    ),
+    (
+        "invalid_pointer.sav",
+        include_bytes!("../golden/idl/invalid_pointer.sav"),
+    ),
+    (
+        "null_pointer.sav",
+        include_bytes!("../golden/idl/null_pointer.sav"),
+    ),
+    (
+        "scalar_byte.sav",
+        include_bytes!("../golden/idl/scalar_byte.sav"),
+    ),
+    (
+        "scalar_byte_descr.sav",
+        include_bytes!("../golden/idl/scalar_byte_descr.sav"),
+    ),
+    (
+        "scalar_complex32.sav",
+        include_bytes!("../golden/idl/scalar_complex32.sav"),
+    ),
+    (
+        "scalar_complex64.sav",
+        include_bytes!("../golden/idl/scalar_complex64.sav"),
+    ),
+    (
+        "scalar_float32.sav",
+        include_bytes!("../golden/idl/scalar_float32.sav"),
+    ),
+    (
+        "scalar_float64.sav",
+        include_bytes!("../golden/idl/scalar_float64.sav"),
+    ),
+    (
+        "scalar_heap_pointer.sav",
+        include_bytes!("../golden/idl/scalar_heap_pointer.sav"),
+    ),
+    (
+        "scalar_int16.sav",
+        include_bytes!("../golden/idl/scalar_int16.sav"),
+    ),
+    (
+        "scalar_int32.sav",
+        include_bytes!("../golden/idl/scalar_int32.sav"),
+    ),
+    (
+        "scalar_int64.sav",
+        include_bytes!("../golden/idl/scalar_int64.sav"),
+    ),
+    (
+        "scalar_string.sav",
+        include_bytes!("../golden/idl/scalar_string.sav"),
+    ),
+    (
+        "scalar_uint16.sav",
+        include_bytes!("../golden/idl/scalar_uint16.sav"),
+    ),
+    (
+        "scalar_uint32.sav",
+        include_bytes!("../golden/idl/scalar_uint32.sav"),
+    ),
+    (
+        "scalar_uint64.sav",
+        include_bytes!("../golden/idl/scalar_uint64.sav"),
+    ),
+    (
+        "struct_arrays.sav",
+        include_bytes!("../golden/idl/struct_arrays.sav"),
+    ),
+    (
+        "struct_arrays_byte_idl80.sav",
+        include_bytes!("../golden/idl/struct_arrays_byte_idl80.sav"),
+    ),
+    (
+        "struct_arrays_replicated.sav",
+        include_bytes!("../golden/idl/struct_arrays_replicated.sav"),
+    ),
+    (
+        "struct_arrays_replicated_3d.sav",
+        include_bytes!("../golden/idl/struct_arrays_replicated_3d.sav"),
+    ),
+    (
+        "struct_inherit.sav",
+        include_bytes!("../golden/idl/struct_inherit.sav"),
+    ),
+    (
+        "struct_pointer_arrays.sav",
+        include_bytes!("../golden/idl/struct_pointer_arrays.sav"),
+    ),
+    (
+        "struct_pointer_arrays_replicated.sav",
+        include_bytes!("../golden/idl/struct_pointer_arrays_replicated.sav"),
+    ),
+    (
+        "struct_pointer_arrays_replicated_3d.sav",
+        include_bytes!("../golden/idl/struct_pointer_arrays_replicated_3d.sav"),
+    ),
+    (
+        "struct_pointers.sav",
+        include_bytes!("../golden/idl/struct_pointers.sav"),
+    ),
+    (
+        "struct_pointers_replicated.sav",
+        include_bytes!("../golden/idl/struct_pointers_replicated.sav"),
+    ),
+    (
+        "struct_pointers_replicated_3d.sav",
+        include_bytes!("../golden/idl/struct_pointers_replicated_3d.sav"),
+    ),
+    (
+        "struct_scalars.sav",
+        include_bytes!("../golden/idl/struct_scalars.sav"),
+    ),
+    (
+        "struct_scalars_replicated.sav",
+        include_bytes!("../golden/idl/struct_scalars_replicated.sav"),
+    ),
+    (
+        "struct_scalars_replicated_3d.sav",
+        include_bytes!("../golden/idl/struct_scalars_replicated_3d.sav"),
+    ),
+    (
+        "various_compressed.sav",
+        include_bytes!("../golden/idl/various_compressed.sav"),
+    ),
+];
+
+fn idl_text(v: &io::IdlValue) -> String {
+    use io::IdlValue as V;
+    let ints = |b: &[u8]| {
+        format!(
+            "[{}]",
+            b.iter().map(u8::to_string).collect::<Vec<_>>().join(", ")
+        )
+    };
+    match v {
+        V::Null | V::Pointer(_) => "None".to_string(),
+        V::Byte(x) => x.to_string(),
+        V::Int16(x) => x.to_string(),
+        V::Int32(x) => x.to_string(),
+        V::Int64(x) => x.to_string(),
+        V::UInt16(x) => x.to_string(),
+        V::UInt32(x) => x.to_string(),
+        V::UInt64(x) => x.to_string(),
+        V::Float32(x) => f64::from(*x).py_repr(),
+        V::Float64(x) => x.py_repr(),
+        V::Complex64(re, im) => format!(
+            "['c', {}, {}]",
+            f64::from(*re).py_repr(),
+            f64::from(*im).py_repr()
+        ),
+        V::Complex128(re, im) => format!("['c', {}, {}]", re.py_repr(), im.py_repr()),
+        V::EmptyString => "['s', []]".to_string(),
+        V::Bytes(b) => format!("['b', {}]", ints(b)),
+        V::Array { shape, data } => format!(
+            "['A', {}, [{}]]",
+            dims(shape),
+            data.iter().map(idl_text).collect::<Vec<_>>().join(", ")
+        ),
+        V::Struct {
+            shape,
+            names,
+            records,
+        } => format!(
+            "['S', {}, [{}], [{}]]",
+            dims(shape),
+            names
+                .iter()
+                .map(|n| format!("'{n}'"))
+                .collect::<Vec<_>>()
+                .join(", "),
+            records
+                .iter()
+                .map(|r| format!(
+                    "[{}]",
+                    r.iter().map(idl_text).collect::<Vec<_>>().join(", ")
+                ))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+fn dims(shape: &[usize]) -> String {
+    format!(
+        "[{}]",
+        shape
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn readsav_case() -> String {
+    let files: Vec<String> = IDL_FILES
+        .iter()
+        .map(|(name, bytes)| {
+            let vars = io::readsav(bytes).expect("readsav");
+            format!(
+                "['{name}', [{}]]",
+                vars.iter()
+                    .map(|(k, v)| format!("['{k}', {}]", idl_text(v)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect();
+    format!("[{}]", files.join(", "))
 }
 
 const MAT_FIXTURE: &[u8] = include_bytes!("../golden/matlab_fixture.mat");

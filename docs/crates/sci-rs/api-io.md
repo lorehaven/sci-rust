@@ -20,6 +20,8 @@ Public items defined in `sci-rs/src/io`, in source order.
 | `loadarff` | fn | `scipy.io.arff.loadarff(f)` of ARFF text with numeric, nominal and date attributes. |
 | `FortranFile` | struct | `scipy.io.FortranFile`: Fortran unformatted sequential records (each framed by a 4-byte length) held in memory. |
 | `hb_write` | fn | `scipy.io.hb_write(path, m)`: a real unsymmetric (`RUA`) Harwell-Boeing text with SciPy's default title and key. |
+| `IdlValue` | enum | A value read from an IDL save file. |
+| `readsav` | fn | `scipy.io.readsav(file)`: the variables of an IDL save file (compressed ones included), with the names in lower case, in file order. |
 | `MatClass` | enum | The element class of a numeric MATLAB array. |
 | `MatNumeric` | struct | A numeric MATLAB array (column-major). |
 | `MatStruct` | struct | A MATLAB structure array (`scipy.io.matlab.mat_struct` for the 1x1 case). |
@@ -385,6 +387,83 @@ pub fn hb_write(m: &CscMatrix) -> String
 | `m` | `&CscMatrix` |
 
 Returns `String`.
+
+## `IdlValue`
+
+`sci_rs::io::IdlValue`; also `sci_rs::io::idl::IdlValue`
+
+```rust
+pub enum IdlValue {
+    Null,
+    Byte(u8),
+    Int16(i16),
+    Int32(i32),
+    Int64(i64),
+    UInt16(u16),
+    UInt32(u32),
+    UInt64(u64),
+    Float32(f32),
+    Float64(f64),
+    Complex64(f32, f32),
+    Complex128(f64, f64),
+    EmptyString,
+    Bytes(Vec<u8>),
+    Pointer(i32),
+    Array { shape: Vec<usize>, data: Vec<IdlValue> },
+    Struct { shape: Vec<usize>, names: Vec<String>, records: Vec<Vec<IdlValue>> },
+}
+```
+
+A value read from an IDL save file.
+
+| Variant | Meaning |
+|---|---|
+| `Null` | A NULL pointer or an unresolved heap reference. |
+| `Byte` | `BYTE`. |
+| `Int16` | `INT`. |
+| `Int32` | `LONG`. |
+| `Int64` | `LONG64`. |
+| `UInt16` | `UINT`. |
+| `UInt32` | `ULONG`. |
+| `UInt64` | `ULONG64`. |
+| `Float32` | `FLOAT`. |
+| `Float64` | `DOUBLE`. |
+| `Complex64` | `COMPLEX`. |
+| `Complex128` | `DCOMPLEX`. |
+| `EmptyString` | An empty `STRING` (SciPy returns a Python `str`). |
+| `Bytes` | A non-empty `STRING` (SciPy returns `bytes`). |
+| `Pointer` | A pointer (`object` pointers included) that was not resolved, as `index`. |
+| `Array` | An array, in NumPy (C) order. |
+| `Struct` | An array of structures (`numpy.recarray`). |
+
+### Trait implementations
+
+```rust
+impl Clone for IdlValue
+impl Debug for IdlValue
+impl PartialEq for IdlValue
+impl StructuralPartialEq for IdlValue
+```
+
+## `readsav`
+
+`sci_rs::io::readsav`; also `sci_rs::io::idl::readsav`
+
+```rust
+pub fn readsav(bytes: &[u8]) -> Result<Vec<(String, IdlValue)>>
+```
+
+`scipy.io.readsav(file)`: the variables of an IDL save file (compressed ones included), with the names in
+lower case, in file order. Pointers are replaced by the heap values they refer to, as SciPy does.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<Vec<(String, IdlValue)>>`.
+
+### Errors
+`ValueError` for a file that is not an IDL save file, or for records SciPy does not support.
 
 ## `MatClass`
 

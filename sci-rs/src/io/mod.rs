@@ -5,6 +5,7 @@
 #![allow(clippy::needless_range_loop)]
 
 mod formats;
+pub mod idl;
 pub mod matlab;
 pub mod netcdf;
 pub mod wavfile;
@@ -12,6 +13,7 @@ pub mod wavfile;
 pub use formats::{
     ArffMeta, ArffType, ArffValue, FortranFile, MmInfo, hb_read, hb_write, loadarff, mminfo,
 };
+pub use idl::{IdlValue, readsav};
 pub use matlab::{loadmat, savemat, whosmat};
 
 use crate::{ErrorKind, NumError, Result};

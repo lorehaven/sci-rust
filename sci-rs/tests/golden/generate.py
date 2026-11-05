@@ -1248,6 +1248,13 @@ _DER = [("sin", "np.sin", 1.0, ""), ("exp", "np.exp", 0.5, ""), ("cube0", "lambd
 for _n, _f, _x, _kw in _DER:
     case(f"di.derivative_{_n}", f"_r=sdf_.derivative({_f}, {_x!r}{_kw}); r=[float(_r.df), int(_r.status), int(_r.nit), int(_r.nfev)]")
 case("di.jacobian", "_r=sdf_.jacobian(lambda x: np.stack([x[0]*x[1], np.sin(x[0])+x[1]**2, np.exp(x[0]*x[1])]), np.array([0.5, 1.2])); r=_r.df.tolist()")
+_ORD = [([0.2], [0.3], 3, 40, False, None), ([0.3], [0.2], 1, 30, False, None), ([0.2, 0.5], [0.1, 0.6], 2, 35, False, None), ([0.1, 0.6], [0.2, 0.5], 1.5, 40, False, None),
+        ([100.0], [200.0], 3, 30, True, None), ([40.0, 60.0], [20.0, 80.0], 2, 40, True, None), ([100.0], [150.0], 2, 50, False, 1000.0), ([20.0, 30.0], [10.0, 40.0], 1, 20, False, 200.0)]
+for _f in ["buttord", "cheb1ord", "cheb2ord", "ellipord"]:
+    case(f"sg.{_f}", "r=[[int(o), np.atleast_1d(w).tolist()] for o, w in (ss.%s(wp if len(wp) > 1 else wp[0], ws if len(ws) > 1 else ws[0], gp, gs, analog=an, fs=fs) for wp, ws, gp, gs, an, fs in %r)]" % (_f, _ORD))
+case("sg.upfirdn", "r=[ss.upfirdn([1.0, 2.0, 3.0], [1.0, 2.0, 3.0, 4.0, 5.0], up, down).tolist() for up, down in ((1, 1), (2, 1), (1, 2), (3, 2), (2, 3), (4, 5))]")
+case("sg.resample_poly", f"_x=np.sin(0.3*np.arange(40))+0.2*np.cos(1.7*np.arange(40)); r=[ss.resample_poly(_x, up, down).tolist() for up, down in ((2, 1), (1, 2), (3, 2), (2, 3), (5, 4), (4, 6))]")
+case("sg.lfiltic", "r=[ss.lfiltic([1.0, 0.5, 0.25], [1.0, -0.3, 0.2], [0.4, 0.1], [0.5, 0.3]).tolist(), ss.lfiltic([1.0, 0.5], [2.0, -0.6, 0.4, 0.1], [0.4, 0.1, -0.2]).tolist(), ss.lfiltic([0.3, 0.2, 0.1, 0.05], [1.0, -0.5], [0.7], [0.2, 0.4, 0.6]).tolist()]")
 case("sg.welch_options", "r=[[v.tolist() for v in ss.welch(_SPX, nperseg=50, noverlap=10, nfft=128, detrend='linear')], [v.tolist() for v in ss.welch(_SPX, nperseg=33, detrend=False)], [v.tolist() for v in ss.welch(_SPX[:100], nperseg=256)]]")
 case("sg.periodogram_nfft", "r=[[v.tolist() for v in ss.periodogram(_SPX[:51], nfft=64)], [v.tolist() for v in ss.periodogram(_SPX[:50], detrend='linear')]]")
 _TT = [i * 0.37 for i in range(40)]

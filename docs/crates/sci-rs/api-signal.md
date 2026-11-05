@@ -82,6 +82,13 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `unit_impulse` | fn | `scipy.signal.unit_impulse(shape, idx)` in one dimension: a one at `idx` (the first sample for `None`). |
 | `decimate` | fn | `scipy.signal.decimate(x, q)` with the default order-8 Chebyshev type I filter and zero-phase filtering. |
 | `full_convolve` | fn | `numpy.convolve(a, v, 'full')`, exposed for the callers that want the plain convolution. |
+| `buttord` | fn | `scipy.signal.buttord(wp, ws, gpass, gstop, analog, fs)`: the order and natural frequencies of the Butterworth filter that meets the specification. |
+| `cheb1ord` | fn | `scipy.signal.cheb1ord(wp, ws, gpass, gstop, analog, fs)`. |
+| `cheb2ord` | fn | `scipy.signal.cheb2ord(wp, ws, gpass, gstop, analog, fs)`. |
+| `ellipord` | fn | `scipy.signal.ellipord(wp, ws, gpass, gstop, analog, fs)`. |
+| `upfirdn` | fn | `scipy.signal.upfirdn(h, x, up, down)`: upsample by `up`, filter with `h`, downsample by `down`. |
+| `resample_poly` | fn | `scipy.signal.resample_poly(x, up, down)` with the default Kaiser window (`beta = 5`). |
+| `lfiltic` | fn | `scipy.signal.lfiltic(b, a, y, x)`: the initial state of `lfilter` for past outputs `y` and inputs `x` (most recent first). |
 | `Prominences` | struct | The result of `peak_prominences`. |
 | `peak_prominences` | fn | `scipy.signal.peak_prominences(x, peaks, wlen)`. |
 | `Widths` | struct | The result of `peak_widths`. |
@@ -1802,6 +1809,196 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for an empty input.
+
+## `buttord`
+
+`sci_rs::signal::buttord`
+
+```rust
+pub fn buttord(
+    wp: &[f64],
+    ws: &[f64],
+    gpass: f64,
+    gstop: f64,
+    analog: bool,
+    fs: Option<f64>,
+) -> Result<(usize, Vec<f64>)>
+```
+
+`scipy.signal.buttord(wp, ws, gpass, gstop, analog, fs)`: the order and natural frequencies of the Butterworth filter that
+meets the specification.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `&[f64]` |
+| `ws` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `analog` | `bool` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<(usize, Vec<f64>)>`.
+
+### Errors
+`ValueError` for inconsistent arguments.
+
+## `cheb1ord`
+
+`sci_rs::signal::cheb1ord`
+
+```rust
+pub fn cheb1ord(
+    wp: &[f64],
+    ws: &[f64],
+    gpass: f64,
+    gstop: f64,
+    analog: bool,
+    fs: Option<f64>,
+) -> Result<(usize, Vec<f64>)>
+```
+
+`scipy.signal.cheb1ord(wp, ws, gpass, gstop, analog, fs)`.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `&[f64]` |
+| `ws` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `analog` | `bool` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<(usize, Vec<f64>)>`.
+
+### Errors
+As `buttord`.
+
+## `cheb2ord`
+
+`sci_rs::signal::cheb2ord`
+
+```rust
+pub fn cheb2ord(
+    wp: &[f64],
+    ws: &[f64],
+    gpass: f64,
+    gstop: f64,
+    analog: bool,
+    fs: Option<f64>,
+) -> Result<(usize, Vec<f64>)>
+```
+
+`scipy.signal.cheb2ord(wp, ws, gpass, gstop, analog, fs)`.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `&[f64]` |
+| `ws` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `analog` | `bool` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<(usize, Vec<f64>)>`.
+
+### Errors
+As `buttord`.
+
+## `ellipord`
+
+`sci_rs::signal::ellipord`
+
+```rust
+pub fn ellipord(
+    wp: &[f64],
+    ws: &[f64],
+    gpass: f64,
+    gstop: f64,
+    analog: bool,
+    fs: Option<f64>,
+) -> Result<(usize, Vec<f64>)>
+```
+
+`scipy.signal.ellipord(wp, ws, gpass, gstop, analog, fs)`.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `&[f64]` |
+| `ws` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `analog` | `bool` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<(usize, Vec<f64>)>`.
+
+### Errors
+As `buttord`.
+
+## `upfirdn`
+
+`sci_rs::signal::upfirdn`
+
+```rust
+pub fn upfirdn(h: &[f64], x: &[f64], up: usize, down: usize) -> Result<Vec<f64>>
+```
+
+`scipy.signal.upfirdn(h, x, up, down)`: upsample by `up`, filter with `h`, downsample by `down`.
+
+| Parameter | Type |
+|---|---|
+| `h` | `&[f64]` |
+| `x` | `&[f64]` |
+| `up` | `usize` |
+| `down` | `usize` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for `up` or `down` below one, or an empty `h`.
+
+## `resample_poly`
+
+`sci_rs::signal::resample_poly`
+
+```rust
+pub fn resample_poly(x: &[f64], up: usize, down: usize) -> Result<Vec<f64>>
+```
+
+`scipy.signal.resample_poly(x, up, down)` with the default Kaiser window (`beta = 5`).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `up` | `usize` |
+| `down` | `usize` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for `up` or `down` below one.
+
+## `lfiltic`
+
+`sci_rs::signal::lfiltic`
+
+```rust
+pub fn lfiltic(b: &[f64], a: &[f64], y: &[f64], x: Option<&[f64]>) -> Result<Vec<f64>>
+```
+
+`scipy.signal.lfiltic(b, a, y, x)`: the initial state of `lfilter` for past outputs `y` and inputs `x` (most recent first).
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `y` | `&[f64]` |
+| `x` | `Option<&[f64]>` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a zero leading `a`.
 
 ## `Prominences`
 

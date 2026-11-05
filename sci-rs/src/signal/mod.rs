@@ -4,6 +4,7 @@ mod design;
 mod filter;
 mod iir;
 mod misc;
+mod order;
 mod peaks;
 mod spectral;
 mod windows;
@@ -24,6 +25,7 @@ pub use misc::{
     full_convolve, hilbert, medfilt, periodogram, resample, savgol_coeffs, savgol_filter, sawtooth,
     square, unit_impulse, welch,
 };
+pub use order::{buttord, cheb1ord, cheb2ord, ellipord, lfiltic, resample_poly, upfirdn};
 pub use peaks::{
     Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, peak_prominences, peak_widths,
 };

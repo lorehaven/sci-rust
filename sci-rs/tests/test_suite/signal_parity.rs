@@ -813,6 +813,88 @@ fn misc(cases: &mut Vec<Case>) {
         }));
         nested(&parts)
     }));
+    type OrdFn =
+        fn(&[f64], &[f64], f64, f64, bool, Option<f64>) -> sci_rs::Result<(usize, Vec<f64>)>;
+    type OrdCase = (&'static [f64], &'static [f64], f64, f64, bool, Option<f64>);
+    let specs: [OrdCase; 8] = [
+        (&[0.2], &[0.3], 3.0, 40.0, false, None),
+        (&[0.3], &[0.2], 1.0, 30.0, false, None),
+        (&[0.2, 0.5], &[0.1, 0.6], 2.0, 35.0, false, None),
+        (&[0.1, 0.6], &[0.2, 0.5], 1.5, 40.0, false, None),
+        (&[100.0], &[200.0], 3.0, 30.0, true, None),
+        (&[40.0, 60.0], &[20.0, 80.0], 2.0, 40.0, true, None),
+        (&[100.0], &[150.0], 2.0, 50.0, false, Some(1000.0)),
+        (&[20.0, 30.0], &[10.0, 40.0], 1.0, 20.0, false, Some(200.0)),
+    ];
+    let fns: [(&str, OrdFn); 4] = [
+        ("buttord", ss::buttord),
+        ("cheb1ord", ss::cheb1ord),
+        ("cheb2ord", ss::cheb2ord),
+        ("ellipord", ss::ellipord),
+    ];
+    for (name, f) in fns {
+        cases.push(case(format!("sg.{name}"), move || {
+            nested(
+                &specs
+                    .iter()
+                    .map(|&(wp, ws, gp, gs, an, fs)| {
+                        let (o, w) = f(wp, ws, gp, gs, an, fs).expect("ord");
+                        format!("[{o}, {}]", list(&w))
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        }));
+    }
+    cases.push(case("sg.upfirdn", || {
+        nested(
+            &[(1, 1), (2, 1), (1, 2), (3, 2), (2, 3), (4, 5)]
+                .iter()
+                .map(|&(u, d)| {
+                    list(
+                        &ss::upfirdn(&[1.0, 2.0, 3.0], &[1.0, 2.0, 3.0, 4.0, 5.0], u, d)
+                            .expect("upfirdn"),
+                    )
+                })
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sg.resample_poly", || {
+        let x: Vec<f64> = (0..40)
+            .map(|i| (0.3 * f64::from(i)).sin() + 0.2 * (1.7 * f64::from(i)).cos())
+            .collect();
+        nested(
+            &[(2, 1), (1, 2), (3, 2), (2, 3), (5, 4), (4, 6)]
+                .iter()
+                .map(|&(u, d)| list(&ss::resample_poly(&x, u, d).expect("resample_poly")))
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sg.lfiltic", || {
+        nested(&[
+            list(
+                &ss::lfiltic(
+                    &[1.0, 0.5, 0.25],
+                    &[1.0, -0.3, 0.2],
+                    &[0.4, 0.1],
+                    Some(&[0.5, 0.3]),
+                )
+                .expect("l"),
+            ),
+            list(
+                &ss::lfiltic(&[1.0, 0.5], &[2.0, -0.6, 0.4, 0.1], &[0.4, 0.1, -0.2], None)
+                    .expect("l"),
+            ),
+            list(
+                &ss::lfiltic(
+                    &[0.3, 0.2, 0.1, 0.05],
+                    &[1.0, -0.5],
+                    &[0.7],
+                    Some(&[0.2, 0.4, 0.6]),
+                )
+                .expect("l"),
+            ),
+        ])
+    }));
     cases.push(case("sg.welch_options", || {
         let a = ss::welch(
             &spx(),

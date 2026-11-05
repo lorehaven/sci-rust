@@ -1189,6 +1189,10 @@ _CONT = [
     ("nct", "nct", "14, 0.24", "real"),
     ("kstwobign", "kstwobign", "", "pos"),
     ("irwinhall", "irwinhall", "5", "pos"),
+    ("geninvgauss", "geninvgauss", "0.7, 1.3", "pos"),
+    ("geninvgauss_neg", "geninvgauss", "-1.4, 2.2", "pos"),
+    ("rel_breitwigner", "rel_breitwigner", "36.5", "pos"),
+    ("rel_breitwigner_small", "rel_breitwigner", "0.8", "pos"),
     ("irwinhall_small", "irwinhall", "2", "mid"),
 ]
 for _label, _sc, _shape, _grid in _CONT:

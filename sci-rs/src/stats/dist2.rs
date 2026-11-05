@@ -2817,3 +2817,130 @@ impl ContinuousDist for IrwinHall {
         num_entropy(self)
     }
 }
+
+dist!(
+    /// `scipy.stats.geninvgauss`.
+    GenInvGauss {
+        /// The order.
+        p,
+        /// The shape, positive.
+        b
+    }
+);
+
+impl ContinuousDist for GenInvGauss {
+    fn args_ok(&self) -> bool {
+        self.b > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.logpdf0(x).exp()
+    }
+    fn logpdf0(&self, x: f64) -> f64 {
+        let (p, b) = (self.p, self.b);
+        (p - 1.0) * x.ln() - 0.5 * b * (x + 1.0 / x) - std::f64::consts::LN_2 - sp::kve(p, b).ln()
+            + b
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        quad_with(|t| self.pdf0(t), 0.0, x, 1e-15, 1e-13, 400).value
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        quad_with(|t| self.pdf0(t), x, f64::INFINITY, 1e-15, 1e-13, 400).value
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let raw = |n: f64| sp::kve(self.p + n, self.b) / sp::kve(self.p, self.b);
+        stats_from_raw([raw(1.0), raw(2.0), raw(3.0), raw(4.0)])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.rel_breitwigner`.
+    RelBreitWigner {
+        /// The shape.
+        rho
+    }
+);
+
+fn c_mul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
+}
+
+fn c_sqrt(a: (f64, f64)) -> (f64, f64) {
+    let r = a.0.hypot(a.1);
+    let re = ((r + a.0) / 2.0).sqrt();
+    let im = ((r - a.0) / 2.0).sqrt();
+    (re, if a.1 < 0.0 { -im } else { im })
+}
+
+fn c_ln(a: (f64, f64)) -> (f64, f64) {
+    (a.0.hypot(a.1).ln(), a.1.atan2(a.0))
+}
+
+impl RelBreitWigner {
+    fn norm_c(&self) -> f64 {
+        let rho = self.rho;
+        (2.0 * (1.0 + 1.0 / (rho * rho)) / (1.0 + (1.0 + 1.0 / (rho * rho)).sqrt())).sqrt() * 2.0
+            / PI
+    }
+}
+
+impl ContinuousDist for RelBreitWigner {
+    fn args_ok(&self) -> bool {
+        self.rho > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let rho = self.rho;
+        self.norm_c() / ((((x - rho) * (x + rho) / rho).powi(2)) + 1.0)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let rho = self.rho;
+        let c = (2.0 / (1.0 + (1.0 + 1.0 / (rho * rho)).sqrt())).sqrt() / PI;
+        // sqrt(-1 + i/rho) * arctan(x / sqrt(-rho (rho + i)))
+        let w = c_sqrt((-rho * rho, -rho));
+        let denom = w.0 * w.0 + w.1 * w.1;
+        let z = (x * w.0 / denom, -x * w.1 / denom);
+        // arctan z = (i/2) (ln(1 - i z) - ln(1 + i z))
+        let l1 = c_ln((1.0 + z.1, -z.0));
+        let l2 = c_ln((1.0 - z.1, z.0));
+        let at = c_mul((0.0, 0.5), (l1.0 - l2.0, l1.1 - l2.1));
+        let r = c_mul(c_sqrt((-1.0, 1.0 / rho)), at);
+        (c * 2.0 * r.1).min(1.0)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn moment_diverges(&self, n: u32) -> bool {
+        n >= 3
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let rho = self.rho;
+        let m1 = (2.0 * (1.0 + 1.0 / (rho * rho)) / (1.0 + (1.0 + 1.0 / (rho * rho)).sqrt()))
+            .sqrt()
+            / PI
+            * rho
+            * (PI / 2.0 + rho.atan());
+        let cc = ((1.0 + 1.0 / (rho * rho)) / (2.0 * (1.0 + (1.0 + 1.0 / (rho * rho)).sqrt())))
+            .sqrt()
+            * rho;
+        // (1 - i rho) / sqrt(-1 - i/rho)
+        let s = c_sqrt((-1.0, -1.0 / rho));
+        let d = s.0 * s.0 + s.1 * s.1;
+        let re = (s.0 + (-rho) * s.1) / d;
+        let m2 = 2.0 * cc * re;
+        (m1, m2 - m1 * m1, f64::NAN, f64::NAN)
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}

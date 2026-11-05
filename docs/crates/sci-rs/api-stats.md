@@ -169,6 +169,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Nct` | struct | `scipy.stats.nct` (non-central Student t). |
 | `KsTwoBign` | struct | `scipy.stats.kstwobign`: the limiting Kolmogorov-Smirnov distribution of `sqrt(n) * D_n`. |
 | `IrwinHall` | struct | `scipy.stats.irwinhall`: the sum of `n` independent uniforms on `[0, 1]`. |
+| `GenInvGauss` | struct | `scipy.stats.geninvgauss`. |
+| `RelBreitWigner` | struct | `scipy.stats.rel_breitwigner`. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -2081,7 +2083,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm` and more
 
 ## `Frozen`
 
@@ -4636,6 +4638,58 @@ impl Clone for IrwinHall
 impl ContinuousDist for IrwinHall
 impl Copy for IrwinHall
 impl Debug for IrwinHall
+```
+
+## `GenInvGauss`
+
+`sci_rs::stats::GenInvGauss`
+
+```rust
+pub struct GenInvGauss {
+    pub p: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.geninvgauss`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `p` | `f64` | The order. |
+| `b` | `f64` | The shape, positive. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenInvGauss
+impl ContinuousDist for GenInvGauss
+impl Copy for GenInvGauss
+impl Debug for GenInvGauss
+```
+
+## `RelBreitWigner`
+
+`sci_rs::stats::RelBreitWigner`
+
+```rust
+pub struct RelBreitWigner {
+    pub rho: f64,
+}
+```
+
+`scipy.stats.rel_breitwigner`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rho` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for RelBreitWigner
+impl ContinuousDist for RelBreitWigner
+impl Copy for RelBreitWigner
+impl Debug for RelBreitWigner
 ```
 
 ## `AndersonDist`

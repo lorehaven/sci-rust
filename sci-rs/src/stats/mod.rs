@@ -35,12 +35,12 @@ pub use dist::{
 pub use dist2::{
     Alpha, Anglit, Argus, BetaPrime, Bradford, Burr, Burr12, Cosine, CrystalBall, DGamma, DWeibull,
     ExponNorm, ExponPow, ExponWeib, FatigueLife, Fisk, FoldCauchy, FoldNorm, GenExpon, GenExtreme,
-    GenGamma, GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz, HalfCauchy,
-    HalfGenNorm, HalfLogistic, HypSecant, InvGauss, InvWeibull, IrwinHall, JohnsonSb, JohnsonSu,
-    Kappa3, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform, Mielke,
-    Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm, RDist,
-    RecipInvGauss, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid, TruncExpon, TruncNorm,
-    TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, Wald, WrapCauchy,
+    GenGamma, GenHalfLogistic, GenInvGauss, GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz,
+    HalfCauchy, HalfGenNorm, HalfLogistic, HypSecant, InvGauss, InvWeibull, IrwinHall, JohnsonSb,
+    JohnsonSu, Kappa3, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform,
+    Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm,
+    RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid,
+    TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, Wald, WrapCauchy,
 };
 pub use hyptests::{
     AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies,

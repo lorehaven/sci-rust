@@ -1290,6 +1290,27 @@ case("sx.spsolve", f"_a=sps_.csc_matrix({_SN!r}); r=[spl.spsolve(_a, np.array({_
 case("sx.iterative", f"_s=sps_.csr_matrix({_SA!r}); _n=sps_.csr_matrix({_SN!r}); _b=np.array({_SV!r}); r=[spl.cg(_s, _b, rtol=1e-12, atol=0)[0].tolist(), spl.bicgstab(_n, _b, rtol=1e-12, atol=0)[0].tolist(), spl.gmres(_n, _b, rtol=1e-12, atol=0, restart=6)[0].tolist(), spl.cg(_s, _b, rtol=1e-12, atol=0)[1], spl.bicgstab(_n, _b, rtol=1e-12, atol=0)[1]]")
 _ES = [[(2.0 + 0.3 * i if i == j else (1.0 if abs(i - j) == 1 else (0.5 if abs(i - j) == 5 else 0.0))) for j in range(30)] for i in range(30)]
 _SG = [[(((i * 3 + j * 5) % 7) - 3.0) * (1.0 if (i + 2 * j) % 3 else 0.0) for j in range(8)] for i in range(12)]
+import scipy.io as sio_
+import scipy.sparse as sps2_
+def _mmw(a, **kw):
+    b = io.BytesIO()
+    sio_.mmwrite(b, sps2_.coo_matrix(a) if kw.pop('sparse') else np.array(a), **kw)
+    lines = b.getvalue().decode().splitlines()
+    return [lines[0], [float(x) for l in lines[2:] for x in l.split()]]
+def _mmr(text):
+    m = sio_.mmread(io.BytesIO(text.encode()))
+    return (m.toarray() if hasattr(m, 'toarray') else m).tolist()
+_MENV.update({"_mmw": _mmw, "_mmr": _mmr})
+_MMA = [[0.0, 1.5, 0.0], [2.25, 0.0, -3.0], [0.0, 0.0, 1e-07]]
+_MMS = [[2.0, 1.0, 0.0], [1.0, 3.0, 4.0], [0.0, 4.0, 5.0]]
+_MMK = [[0.0, -1.0, 2.0], [1.0, 0.0, 3.0], [-2.0, -3.0, 0.0]]
+_MMR_ = [[1.0, 2.0], [3.5, 4.0], [5.0, 6.0]]
+case("io.mmwrite_coo", f"r=[_mmw({_MMA!r}, sparse=True, field='real'), _mmw({_MMS!r}, sparse=True, field='real', symmetry='symmetric'), _mmw({_MMK!r}, sparse=True, field='real', symmetry='skew-symmetric'), _mmw([[1, 0], [0, 3]], sparse=True, field='integer')]")
+case("io.mmwrite_array", f"r=[_mmw({_MMR_!r}, sparse=False), _mmw({_MMS!r}, sparse=False, symmetry='symmetric'), _mmw({_MMK!r}, sparse=False, symmetry='skew-symmetric')]")
+_MMT = {"coo": "%%MatrixMarket matrix coordinate real general\n% c\n3 4 3\n1 1 1.5\n3 4 -2\n2 2 1e3\n", "sym": "%%MatrixMarket matrix coordinate real symmetric\n3 3 4\n1 1 4\n2 1 1\n3 2 -1.5\n3 3 2\n", "skew": "%%MatrixMarket matrix coordinate real skew-symmetric\n3 3 2\n2 1 5\n3 1 -2\n", "arr": "%%MatrixMarket matrix array real general\n2 3\n1\n2\n3\n4\n5\n6\n", "arrsym": "%%MatrixMarket matrix array real symmetric\n3 3\n1\n2\n3\n4\n5\n6\n", "int": "%%MatrixMarket matrix coordinate integer general\n2 2 2\n1 2 7\n2 1 -3\n", "dup": "%%MatrixMarket matrix coordinate real general\n2 2 3\n1 1 1\n1 1 2\n2 2 4\n"}
+for _k, _t in _MMT.items():
+    case(f"io.mmread_{_k}", f"r=_mmr({_t!r})")
+case("io.mmread_bad", "r=_mmr('hello\\n1 1\\n')")
 case("sx.eigsh", f"_a=sps_.csr_matrix({_ES!r}); r=[spl.eigsh(_a, k=3, which=w, tol=1e-12)[0].tolist() for w in ('LA', 'SA', 'LM')] + [spl.eigsh(_a, k=5, which='LA', tol=1e-12)[0].tolist()]")
 _EG = [[(0.5 * (i + 1) if i == j else (1.0 if j == i + 1 else (-0.7 if j == i - 1 else (0.3 if (i * 5 + j) % 11 == 0 else 0.0)))) for j in range(30)] for i in range(30)]
 _MENV["_cplx"] = lambda v: sorted([[round(float(z.real), 7), round(float(z.imag), 7)] for z in v])

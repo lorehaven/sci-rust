@@ -96,9 +96,11 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             {
                 // moments and entropies of some distributions are quadratures in SciPy
                 close(want, &got, 1e-6, 1e-9)
-            } else if ["st.", "ip.", "sg.", "sd.", "sc.", "nd.", "sx.", "rot."]
-                .iter()
-                .any(|p| name.starts_with(p))
+            } else if [
+                "st.", "ip.", "sg.", "sd.", "sc.", "nd.", "sx.", "rot.", "io.",
+            ]
+            .iter()
+            .any(|p| name.starts_with(p))
             {
                 close(want, &got, 1e-9, 1e-12)
             } else if name.starts_with("op.lsq_") {

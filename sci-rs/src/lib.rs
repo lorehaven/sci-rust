@@ -12,6 +12,7 @@ pub mod constants;
 pub mod fft;
 pub mod integrate;
 pub mod interpolate;
+pub mod io;
 pub mod linalg;
 pub mod ndimage;
 pub mod optimize;

@@ -25,6 +25,21 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `root` | fn | `scipy.optimize.root(fun, x0, method='hybr')`: a root of a system of as many equations as unknowns. |
 | `DeOptions` | struct | The options of `differential_evolution`. |
 | `differential_evolution` | fn | `scipy.optimize.differential_evolution(fun, bounds)` with the `best1bin` strategy. |
+| `fmin` | fn | `scipy.optimize.fmin(func, x0, xtol, ftol, maxiter, maxfun)`: Nelder-Mead. |
+| `fmin_powell` | fn | `scipy.optimize.fmin_powell(func, x0, xtol, ftol, maxiter, maxfun)`. |
+| `fmin_bfgs` | fn | `scipy.optimize.fmin_bfgs(f, x0, fprime, gtol, epsilon, maxiter)`. |
+| `fmin_cg` | fn | `scipy.optimize.fmin_cg(f, x0, fprime, gtol, epsilon, maxiter)`. |
+| `fmin_l_bfgs_b` | fn | `scipy.optimize.fmin_l_bfgs_b(func, x0, fprime, bounds, m, factr, pgtol, epsilon, maxfun, maxiter)`. |
+| `approx_fprime` | fn | `scipy.optimize.approx_fprime(xk, f, epsilon)`: the forward-difference gradient of a scalar function. |
+| `check_grad` | fn | `scipy.optimize.check_grad(func, grad, x0, epsilon)`: the 2-norm of the difference between `grad` and the forward-difference gradient of `func`. |
+| `APPROX_EPSILON` | const | The default step of `approx_fprime` and `check_grad`. |
+| `rosen_hess_prod` | fn | `scipy.optimize.rosen_hess_prod(x, p)`: the product of the Hessian of the Rosenbrock function with `p`. |
+| `LineSearchResult` | struct | The outcome of `line_search`. |
+| `line_search` | fn | `scipy.optimize.line_search(f, myfprime, xk, pk, gfk, old_fval, old_old_fval, c1, c2, amax)`: a step along `pk` that satisfies the strong Wolfe conditions. |
+| `FixedPointMethod` | enum | The method of `fixed_point`. |
+| `fixed_point` | fn | `scipy.optimize.fixed_point(func, x0, xtol, maxiter, method)`: a point with `func(x) = x`. |
+| `BruteResult` | struct | The result of [`brute`]: the minimiser and its value. |
+| `brute` | fn | `scipy.optimize.brute(func, ranges, Ns, finish)`: the best point of a grid of `ns` points per range (end points included), replaced by the Nelder-Mead result from it when `finish` is set (as SciPy does). |
 | `LinprogResult` | struct | The result of `linprog`. |
 | `LinearProgram` | struct | The linear program `min c.x` subject to `A_ub x <= b_ub`, `A_eq x = b_eq` and `bounds`. |
 | `linprog` | fn | `scipy.optimize.linprog(c, A_ub, b_ub, A_eq, b_eq, bounds)`. |
@@ -59,6 +74,15 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `powell` | fn | `scipy.optimize.minimize(method='Powell')`. |
 | `LbfgsbOptions` | struct | The options of `lbfgsb`. |
 | `lbfgsb` | fn | `scipy.optimize.minimize(method='L-BFGS-B')`: limited-memory BFGS with bounds, by projection. |
+| `NonlinMethod` | enum | The Jacobian approximation of `nonlin_solve`. |
+| `NonlinOptions` | struct | The options of `nonlin_solve`. |
+| `nonlin_solve` | fn | `scipy.optimize.nonlin.nonlin_solve(F, x0, jacobian=method)`: the root of `F`. |
+| `broyden1` | fn | `scipy.optimize.broyden1(F, xin)`. |
+| `broyden2` | fn | `scipy.optimize.broyden2(F, xin)`. |
+| `diagbroyden` | fn | `scipy.optimize.diagbroyden(F, xin)`. |
+| `linearmixing` | fn | `scipy.optimize.linearmixing(F, xin)`. |
+| `anderson` | fn | `scipy.optimize.anderson(F, xin, M, w0)`. |
+| `excitingmixing` | fn | `scipy.optimize.excitingmixing(F, xin, alphamax)`. |
 | `RootResults` | struct | How a root finder ended. |
 | `bisect` | fn | `scipy.optimize.bisect(f, a, b, xtol, rtol, maxiter)`. |
 | `ridder` | fn | `scipy.optimize.ridder(f, a, b, xtol, rtol, maxiter)`. |
@@ -471,6 +495,428 @@ Returns `Result<OptimizeResult>`.
 
 ### Errors
 `ValueError` for empty or reversed bounds.
+
+## `fmin`
+
+`sci_rs::optimize::fmin`
+
+```rust
+pub fn fmin(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    xtol: f64,
+    ftol: f64,
+    maxiter: Option<usize>,
+    maxfun: Option<usize>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin(func, x0, xtol, ftol, maxiter, maxfun)`: Nelder-Mead.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `xtol` | `f64` |
+| `ftol` | `f64` |
+| `maxiter` | `Option<usize>` |
+| `maxfun` | `Option<usize>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `nelder_mead`.
+
+## `fmin_powell`
+
+`sci_rs::optimize::fmin_powell`
+
+```rust
+pub fn fmin_powell(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    xtol: f64,
+    ftol: f64,
+    maxiter: Option<usize>,
+    maxfun: Option<usize>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_powell(func, x0, xtol, ftol, maxiter, maxfun)`.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `xtol` | `f64` |
+| `ftol` | `f64` |
+| `maxiter` | `Option<usize>` |
+| `maxfun` | `Option<usize>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `powell`.
+
+## `fmin_bfgs`
+
+`sci_rs::optimize::fmin_bfgs`
+
+```rust
+pub fn fmin_bfgs(
+    f: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient,
+    gtol: f64,
+    epsilon: f64,
+    maxiter: Option<usize>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_bfgs(f, x0, fprime, gtol, epsilon, maxiter)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `fprime` | `Gradient` |
+| `gtol` | `f64` |
+| `epsilon` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `bfgs`.
+
+## `fmin_cg`
+
+`sci_rs::optimize::fmin_cg`
+
+```rust
+pub fn fmin_cg(
+    f: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient,
+    gtol: f64,
+    epsilon: f64,
+    maxiter: Option<usize>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_cg(f, x0, fprime, gtol, epsilon, maxiter)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `fprime` | `Gradient` |
+| `gtol` | `f64` |
+| `epsilon` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `cg`.
+
+## `fmin_l_bfgs_b`
+
+`sci_rs::optimize::fmin_l_bfgs_b`
+
+```rust
+pub fn fmin_l_bfgs_b(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient,
+    bounds: Option<Bounds>,
+    m: usize,
+    factr: f64,
+    pgtol: f64,
+    epsilon: f64,
+    maxfun: usize,
+    maxiter: usize,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_l_bfgs_b(func, x0, fprime, bounds, m, factr, pgtol, epsilon, maxfun, maxiter)`.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `fprime` | `Gradient` |
+| `bounds` | `Option<Bounds>` |
+| `m` | `usize` |
+| `factr` | `f64` |
+| `pgtol` | `f64` |
+| `epsilon` | `f64` |
+| `maxfun` | `usize` |
+| `maxiter` | `usize` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `lbfgsb`.
+
+## `approx_fprime`
+
+`sci_rs::optimize::approx_fprime`
+
+```rust
+pub fn approx_fprime(xk: &[f64], f: impl FnMut(&[f64]) -> f64, epsilon: f64) -> Vec<f64>
+```
+
+`scipy.optimize.approx_fprime(xk, f, epsilon)`: the forward-difference gradient of a scalar function.
+
+| Parameter | Type |
+|---|---|
+| `xk` | `&[f64]` |
+| `f` | `impl FnMut(&[f64]) -> f64` |
+| `epsilon` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `check_grad`
+
+`sci_rs::optimize::check_grad`
+
+```rust
+pub fn check_grad(
+    func: impl FnMut(&[f64]) -> f64,
+    grad: impl FnMut(&[f64]) -> Vec<f64>,
+    x0: &[f64],
+    epsilon: f64,
+) -> f64
+```
+
+`scipy.optimize.check_grad(func, grad, x0, epsilon)`: the 2-norm of the difference between `grad` and the forward-difference
+gradient of `func`.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `grad` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `x0` | `&[f64]` |
+| `epsilon` | `f64` |
+
+Returns `f64`.
+
+## `APPROX_EPSILON`
+
+`sci_rs::optimize::APPROX_EPSILON`
+
+```rust
+pub const APPROX_EPSILON: f64 = DEFAULT_EPS;
+```
+
+The default step of `approx_fprime` and `check_grad`.
+
+## `rosen_hess_prod`
+
+`sci_rs::optimize::rosen_hess_prod`
+
+```rust
+pub fn rosen_hess_prod(x: &[f64], p: &[f64]) -> Result<Vec<f64>>
+```
+
+`scipy.optimize.rosen_hess_prod(x, p)`: the product of the Hessian of the Rosenbrock function with `p`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `p` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` unless `x` and `p` have the same length of at least two.
+
+## `LineSearchResult`
+
+`sci_rs::optimize::LineSearchResult`
+
+```rust
+pub struct LineSearchResult {
+    pub alpha: Option<f64>,
+    pub fc: usize,
+    pub gc: usize,
+    pub new_fval: Option<f64>,
+    pub old_fval: f64,
+    pub new_grad: Option<Vec<f64>>,
+}
+```
+
+The outcome of `line_search`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `alpha` | `Option<f64>` | The step, or `None` if the search did not converge. |
+| `fc` | `usize` | The number of function evaluations. |
+| `gc` | `usize` | The number of gradient evaluations. |
+| `new_fval` | `Option<f64>` | The function value at the step. |
+| `old_fval` | `f64` | The function value at the start. |
+| `new_grad` | `Option<Vec<f64>>` | The gradient at the step (SciPy documents this slot as the slope but returns the gradient vector). |
+
+### Trait implementations
+
+```rust
+impl Clone for LineSearchResult
+impl Debug for LineSearchResult
+impl PartialEq for LineSearchResult
+impl StructuralPartialEq for LineSearchResult
+```
+
+## `line_search`
+
+`sci_rs::optimize::line_search`
+
+```rust
+pub fn line_search(
+    f: impl FnMut(&[f64]) -> f64,
+    myfprime: impl FnMut(&[f64]) -> Vec<f64>,
+    xk: &[f64],
+    pk: &[f64],
+    gfk: Option<&[f64]>,
+    old_fval: Option<f64>,
+    old_old_fval: Option<f64>,
+    c1: f64,
+    c2: f64,
+    amax: Option<f64>,
+) -> LineSearchResult
+```
+
+`scipy.optimize.line_search(f, myfprime, xk, pk, gfk, old_fval, old_old_fval, c1, c2, amax)`: a step along `pk` that satisfies
+the strong Wolfe conditions.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> f64` |
+| `myfprime` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xk` | `&[f64]` |
+| `pk` | `&[f64]` |
+| `gfk` | `Option<&[f64]>` |
+| `old_fval` | `Option<f64>` |
+| `old_old_fval` | `Option<f64>` |
+| `c1` | `f64` |
+| `c2` | `f64` |
+| `amax` | `Option<f64>` |
+
+Returns `LineSearchResult`.
+
+## `FixedPointMethod`
+
+`sci_rs::optimize::FixedPointMethod`
+
+```rust
+pub enum FixedPointMethod {
+    Del2,
+    Iteration,
+}
+```
+
+The method of `fixed_point`.
+
+| Variant | Meaning |
+|---|---|
+| `Del2` | Steffensen's method with Aitken's `del2` acceleration (the default). |
+| `Iteration` | Plain iteration. |
+
+### Trait implementations
+
+```rust
+impl Clone for FixedPointMethod
+impl Copy for FixedPointMethod
+impl Debug for FixedPointMethod
+impl Default for FixedPointMethod
+impl Eq for FixedPointMethod
+impl PartialEq for FixedPointMethod
+impl StructuralPartialEq for FixedPointMethod
+```
+
+## `fixed_point`
+
+`sci_rs::optimize::fixed_point`
+
+```rust
+pub fn fixed_point(
+    func: impl FnMut(&[f64]) -> Vec<f64>,
+    x0: &[f64],
+    xtol: f64,
+    maxiter: usize,
+    method: FixedPointMethod,
+) -> Result<Vec<f64>>
+```
+
+`scipy.optimize.fixed_point(func, x0, xtol, maxiter, method)`: a point with `func(x) = x`.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `x0` | `&[f64]` |
+| `xtol` | `f64` |
+| `maxiter` | `usize` |
+| `method` | `FixedPointMethod` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`RuntimeError` if it does not converge in `maxiter` iterations.
+
+## `BruteResult`
+
+`sci_rs::optimize::BruteResult`
+
+```rust
+pub struct BruteResult {
+    pub x: Vec<f64>,
+    pub fun: f64,
+}
+```
+
+The result of [`brute`]: the minimiser and its value.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `x` | `Vec<f64>` | The best point. |
+| `fun` | `f64` | The value there. |
+
+### Trait implementations
+
+```rust
+impl Clone for BruteResult
+impl Debug for BruteResult
+impl PartialEq for BruteResult
+impl StructuralPartialEq for BruteResult
+```
+
+## `brute`
+
+`sci_rs::optimize::brute`
+
+```rust
+pub fn brute(
+    func: impl FnMut(&[f64]) -> f64,
+    ranges: &[(f64, f64)],
+    ns: usize,
+    finish: bool,
+) -> Result<BruteResult>
+```
+
+`scipy.optimize.brute(func, ranges, Ns, finish)`: the best point of a grid of `ns` points per range (end points included),
+replaced by the Nelder-Mead result from it when `finish` is set (as SciPy does).
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `ranges` | `&[(f64, f64)]` |
+| `ns` | `usize` |
+| `finish` | `bool` |
+
+Returns `Result<BruteResult>`.
+
+### Errors
+`ValueError` for no ranges or fewer than two grid points.
 
 ## `LinprogResult`
 
@@ -1349,6 +1795,248 @@ Returns `Result<OptimizeResult>`.
 
 ### Errors
 `ValueError` for reversed bounds.
+
+## `NonlinMethod`
+
+`sci_rs::optimize::NonlinMethod`
+
+```rust
+pub enum NonlinMethod {
+    Broyden1,
+    Broyden2,
+    Anderson { m: usize, w0: f64 },
+    DiagBroyden,
+    LinearMixing,
+    ExcitingMixing { alphamax: f64 },
+}
+```
+
+The Jacobian approximation of `nonlin_solve`.
+
+| Variant | Meaning |
+|---|---|
+| `Broyden1` | `broyden1`: Broyden's good method. |
+| `Broyden2` | `broyden2`: Broyden's bad method. |
+| `Anderson` | `anderson` with `M` stored differences and the regularisation `w0`. |
+| `DiagBroyden` | `diagbroyden`: a diagonal Jacobian. |
+| `LinearMixing` | `linearmixing`: a fixed scalar Jacobian. |
+| `ExcitingMixing` | `excitingmixing` with the largest tuning parameter. |
+
+### Trait implementations
+
+```rust
+impl Clone for NonlinMethod
+impl Copy for NonlinMethod
+impl Debug for NonlinMethod
+impl PartialEq for NonlinMethod
+impl StructuralPartialEq for NonlinMethod
+```
+
+## `NonlinOptions`
+
+`sci_rs::optimize::NonlinOptions`
+
+```rust
+pub struct NonlinOptions {
+    pub alpha: Option<f64>,
+    pub f_tol: f64,
+    pub f_rtol: f64,
+    pub x_tol: f64,
+    pub x_rtol: f64,
+    pub maxiter: Option<usize>,
+    pub line_search: bool,
+}
+```
+
+The options of `nonlin_solve`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `alpha` | `Option<f64>` | The initial Jacobian parameter (the Jacobian is `-1/alpha`); `None` scales it from the first residual. |
+| `f_tol` | `f64` | Stop when `max \|F\| <= f_tol` (and the relative and step tests hold); `eps^(1/3)` by default. |
+| `f_rtol` | `f64` | Stop when `max \|F\| <= f_rtol * max \|F0\|`. |
+| `x_tol` | `f64` | Stop when `max \|dx\| <= x_tol`. |
+| `x_rtol` | `f64` | Stop when `max \|dx\| <= x_rtol * max \|x\|`. |
+| `maxiter` | `Option<usize>` | The largest number of iterations (`100 (n + 1)` when `None`). |
+| `line_search` | `bool` | Whether to search along the step (Armijo). |
+
+### Trait implementations
+
+```rust
+impl Clone for NonlinOptions
+impl Copy for NonlinOptions
+impl Debug for NonlinOptions
+impl Default for NonlinOptions
+impl PartialEq for NonlinOptions
+impl StructuralPartialEq for NonlinOptions
+```
+
+## `nonlin_solve`
+
+`sci_rs::optimize::nonlin_solve`
+
+```rust
+pub fn nonlin_solve(
+    f: impl FnMut(&[f64]) -> Vec<f64>,
+    x0: &[f64],
+    method: NonlinMethod,
+    opts: &NonlinOptions,
+) -> Result<Vec<f64>>
+```
+
+`scipy.optimize.nonlin.nonlin_solve(F, x0, jacobian=method)`: the root of `F`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `x0` | `&[f64]` |
+| `method` | `NonlinMethod` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`RuntimeError` (`NoConvergence`) if `maxiter` is reached; `ValueError` if the step vanishes.
+
+## `broyden1`
+
+`sci_rs::optimize::broyden1`
+
+```rust
+pub fn broyden1(f: impl FnMut(&[f64]) -> Vec<f64>, xin: &[f64], opts: &NonlinOptions) -> Result<Vec<f64>>
+```
+
+ `scipy.optimize.broyden1(F, xin)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `nonlin_solve`.
+
+## `broyden2`
+
+`sci_rs::optimize::broyden2`
+
+```rust
+pub fn broyden2(f: impl FnMut(&[f64]) -> Vec<f64>, xin: &[f64], opts: &NonlinOptions) -> Result<Vec<f64>>
+```
+
+ `scipy.optimize.broyden2(F, xin)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `nonlin_solve`.
+
+## `diagbroyden`
+
+`sci_rs::optimize::diagbroyden`
+
+```rust
+pub fn diagbroyden(f: impl FnMut(&[f64]) -> Vec<f64>, xin: &[f64], opts: &NonlinOptions) -> Result<Vec<f64>>
+```
+
+ `scipy.optimize.diagbroyden(F, xin)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `nonlin_solve`.
+
+## `linearmixing`
+
+`sci_rs::optimize::linearmixing`
+
+```rust
+pub fn linearmixing(f: impl FnMut(&[f64]) -> Vec<f64>, xin: &[f64], opts: &NonlinOptions) -> Result<Vec<f64>>
+```
+
+ `scipy.optimize.linearmixing(F, xin)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `nonlin_solve`.
+
+## `anderson`
+
+`sci_rs::optimize::anderson`
+
+```rust
+pub fn anderson(
+    f: impl FnMut(&[f64]) -> Vec<f64>,
+    xin: &[f64],
+    m: usize,
+    w0: f64,
+    opts: &NonlinOptions,
+) -> Result<Vec<f64>>
+```
+
+`scipy.optimize.anderson(F, xin, M, w0)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `m` | `usize` |
+| `w0` | `f64` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `nonlin_solve`.
+
+## `excitingmixing`
+
+`sci_rs::optimize::excitingmixing`
+
+```rust
+pub fn excitingmixing(
+    f: impl FnMut(&[f64]) -> Vec<f64>,
+    xin: &[f64],
+    alphamax: f64,
+    opts: &NonlinOptions,
+) -> Result<Vec<f64>>
+```
+
+`scipy.optimize.excitingmixing(F, xin, alphamax)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `alphamax` | `f64` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `nonlin_solve`.
 
 ## `RootResults`
 

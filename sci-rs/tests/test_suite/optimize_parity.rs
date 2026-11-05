@@ -1017,11 +1017,280 @@ fn lp_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+fn legacy_cases(cases: &mut Vec<Case>) {
+    use so::{FixedPointMethod, NonlinOptions};
+    cases.push(case("op.leg_fmin", move || {
+        let a = so::fmin(rosen, &[-1.2, 1.0, 0.8], 1e-4, 1e-4, None, None).unwrap();
+        let b = so::fmin(rosen, &[1.3, 0.7], 1e-8, 1e-8, None, None).unwrap();
+        let c = so::fmin_powell(rosen, &[-1.2, 1.0], 1e-4, 1e-4, None, None).unwrap();
+        // fmin returns the warning flag: 0 on success, 1 or 2 for the limits
+        let flag = |r: &OptimizeResult| if r.success { 0 } else { r.status };
+        format!(
+            "[[{}, {}, {}, {}, {}], [{}, {}, {}, {}, {}], [{}, {}]]",
+            list(&a.x),
+            a.fun.py_repr(),
+            a.nit,
+            a.nfev,
+            flag(&a),
+            list(&b.x),
+            b.fun.py_repr(),
+            b.nit,
+            b.nfev,
+            flag(&b),
+            list(&c.x),
+            c.fun.py_repr()
+        )
+    }));
+
+    cases.push(case("op.leg_fmin_grad", || {
+        let mut g = rosen_der;
+        let a = so::fmin_bfgs(
+            rosen,
+            &[-1.2, 1.0, 0.8],
+            Some(&mut g),
+            1e-8,
+            so::DEFAULT_EPS,
+            None,
+        )
+        .unwrap();
+        let b = so::fmin_bfgs(rosen, &[-1.2, 1.0], None, 1e-5, so::DEFAULT_EPS, None).unwrap();
+        let mut g2 = rosen_der;
+        let c = so::fmin_cg(
+            rosen,
+            &[-1.2, 1.0],
+            Some(&mut g2),
+            1e-8,
+            so::DEFAULT_EPS,
+            None,
+        )
+        .unwrap();
+        let d = so::fmin_cg(rosen, &[1.3, 0.7], None, 1e-5, so::DEFAULT_EPS, None).unwrap();
+        format!(
+            "[{}, {}, {}, {}]",
+            list(&a.x),
+            list(&b.x),
+            list(&c.x),
+            list(&d.x)
+        )
+    }));
+    cases.push(case("op.lbfgsb_leg", || {
+        let mut g = rosen_der;
+        let a = so::fmin_l_bfgs_b(
+            rosen,
+            &[-1.2, 1.0],
+            Some(&mut g),
+            None,
+            10,
+            10.0,
+            1e-9,
+            1e-8,
+            15000,
+            15000,
+        )
+        .unwrap();
+        let bounds = Bounds {
+            lb: vec![-2.0, -1.0],
+            ub: vec![0.5, 2.0],
+        };
+        let b = so::fmin_l_bfgs_b(
+            rosen,
+            &[-1.2, 1.0],
+            None,
+            Some(bounds),
+            10,
+            10.0,
+            1e-9,
+            1e-8,
+            15000,
+            15000,
+        )
+        .unwrap();
+        format!(
+            "[[{}, {}], [{}, {}]]",
+            list(&a.x),
+            a.fun.py_repr(),
+            list(&b.x),
+            b.fun.py_repr()
+        )
+    }));
+    cases.push(case("op.leg_grad", || {
+        let x = [-1.2, 1.0, 0.7];
+        format!(
+            "[{}, {}, {}, {}, {}]",
+            list(&so::approx_fprime(&x, rosen, so::APPROX_EPSILON)),
+            list(&so::approx_fprime(&x, rosen, 1e-6)),
+            so::check_grad(rosen, rosen_der, &x, so::APPROX_EPSILON).py_repr(),
+            so::check_grad(
+                rosen,
+                |v| rosen_der(v).iter().map(|g| 2.0 * g).collect(),
+                &x,
+                so::APPROX_EPSILON
+            )
+            .py_repr(),
+            list(&so::rosen_hess_prod(&x, &[0.3, -1.0, 2.0]).unwrap())
+        )
+    }));
+    cases.push(case("op.leg_linesearch", || {
+        let x = [-1.2, 1.0];
+        let pk: Vec<f64> = rosen_der(&x).iter().map(|g| -g).collect();
+        let show = |r: so::LineSearchResult| {
+            format!(
+                "[{}, {}, {}, {}, {}, {}]",
+                r.alpha.map_or("None".to_string(), |v| v.py_repr()),
+                (r.fc as f64).py_repr(),
+                (r.gc as f64).py_repr(),
+                r.new_fval.map_or("None".to_string(), |v| v.py_repr()),
+                r.old_fval.py_repr(),
+                r.new_grad.map_or("None".to_string(), |g| list(&g))
+            )
+        };
+        let a = so::line_search(rosen, rosen_der, &x, &pk, None, None, None, 1e-4, 0.9, None);
+        let b = so::line_search(
+            rosen,
+            rosen_der,
+            &x,
+            &pk,
+            None,
+            None,
+            None,
+            1e-4,
+            0.5,
+            Some(1.0),
+        );
+        let c = so::line_search(
+            |v| v.iter().map(|t| t * t).sum(),
+            |v| v.iter().map(|t| 2.0 * t).collect(),
+            &[3.0, -1.0],
+            &[-1.0, 0.5],
+            None,
+            None,
+            None,
+            1e-4,
+            0.9,
+            None,
+        );
+        format!("[{}, {}, {}]", show(a), show(b), show(c))
+    }));
+    cases.push(case("op.leg_fixed_point", || {
+        let f = |x: &[f64]| vec![(10.0 / (x[0] + 3.0)).sqrt()];
+        let g = |x: &[f64]| vec![(10.0 / (x[1] + 3.0)).sqrt(), (10.0 / (x[0] + 3.0)).sqrt()];
+        format!(
+            "[{}, {}, {}, {}]",
+            list(&so::fixed_point(f, &[1.0], 1e-8, 500, FixedPointMethod::Del2).unwrap()),
+            list(&so::fixed_point(f, &[1.0], 1e-10, 500, FixedPointMethod::Iteration).unwrap()),
+            list(&so::fixed_point(g, &[1.0, 2.0], 1e-8, 500, FixedPointMethod::Del2).unwrap()),
+            list(
+                &so::fixed_point(
+                    |x| vec![x[0].cos()],
+                    &[0.5],
+                    1e-12,
+                    500,
+                    FixedPointMethod::Del2
+                )
+                .unwrap()
+            )
+        )
+    }));
+    cases.push(case("op.leg_fixed_point_fail", || {
+        so::fixed_point(
+            |x| vec![2.0 * x[0] + 1.0],
+            &[1.0],
+            1e-8,
+            20,
+            FixedPointMethod::Iteration,
+        )
+        .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+    }));
+    cases.push(case("op.leg_brute", || {
+        let r2 = [(-2.0, 2.0), (-1.0, 3.0)];
+        let a = so::brute(rosen, &r2, 11, true).unwrap();
+        let b = so::brute(rosen, &r2, 11, false).unwrap();
+        let c = so::brute(|x| (x[0] - 0.3).powi(2), &[(-1.0, 1.0)], 9, false).unwrap();
+        format!(
+            "[[{}, {}], [{}, {}], [{}, {}]]",
+            list(&a.x),
+            a.fun.py_repr(),
+            list(&b.x),
+            b.fun.py_repr(),
+            list(&c.x),
+            c.fun.py_repr()
+        )
+    }));
+    cases.push(case("op.leg_nonlin", || {
+        let ff = |x: &[f64]| {
+            vec![
+                x[0] + 0.5 * (x[0] - x[1]).powi(3) - 1.0,
+                0.5 * (x[1] - x[0]).powi(3) + x[1],
+            ]
+        };
+        let gg = |x: &[f64]| ff(x).iter().map(|v| -v).collect::<Vec<_>>();
+        let o = NonlinOptions {
+            f_tol: 1e-12,
+            ..NonlinOptions::default()
+        };
+        let z = [0.0, 0.0];
+        format!(
+            "[{}, {}, {}, {}, {}, {}, {}, {}, {}, {}]",
+            list(&so::broyden1(ff, &z, &o).unwrap()),
+            list(&so::broyden2(ff, &z, &o).unwrap()),
+            list(&so::anderson(ff, &z, 5, 0.01, &o).unwrap()),
+            list(&so::anderson(ff, &z, 3, 0.1, &o).unwrap()),
+            list(&so::diagbroyden(ff, &z, &o).unwrap()),
+            list(
+                &so::linearmixing(
+                    ff,
+                    &z,
+                    &NonlinOptions {
+                        alpha: Some(-0.5),
+                        ..o
+                    }
+                )
+                .unwrap()
+            ),
+            list(
+                &so::excitingmixing(
+                    gg,
+                    &z,
+                    1.0,
+                    &NonlinOptions {
+                        alpha: Some(0.3),
+                        ..o
+                    }
+                )
+                .unwrap()
+            ),
+            list(&so::linearmixing(gg, &z, &o).unwrap()),
+            list(&so::broyden1(gg, &z, &o).unwrap()),
+            list(
+                &so::broyden1(
+                    ff,
+                    &[2.0, -1.0],
+                    &NonlinOptions {
+                        alpha: Some(0.1),
+                        ..o
+                    }
+                )
+                .unwrap()
+            )
+        )
+    }));
+    cases.push(case("op.leg_nonlin_fail", || {
+        let o = NonlinOptions {
+            maxiter: Some(5),
+            ..NonlinOptions::default()
+        };
+        // SciPy's NoConvergence is a runtime failure here
+        so::linearmixing(|x| vec![x[0] * x[0] + 1.0], &[1.0], &o)
+            .map_or_else(|_| "NoConvergence".to_string(), |v| list(&v))
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     lsq_cases(&mut cases);
     lp_cases(&mut cases);
     minimize_cases(&mut cases);
+    legacy_cases(&mut cases);
     let solvers: [(&str, Solver); 4] = [
         ("bisect", |f, a, b, x, r, m| so::bisect(f, a, b, x, r, m)),
         ("ridder", |f, a, b, x, r, m| so::ridder(f, a, b, x, r, m)),

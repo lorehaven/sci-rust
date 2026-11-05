@@ -4,6 +4,7 @@ mod extras;
 mod filters;
 mod interpolation;
 mod measurements;
+mod more;
 
 pub use extras::{
     Extrema, black_tophat, extrema, gaussian_gradient_magnitude, gaussian_laplace, grey_closing,
@@ -23,4 +24,10 @@ pub use measurements::{
     binary_closing, binary_dilation, binary_erosion, binary_fill_holes, binary_opening,
     center_of_mass, distance_transform_edt, find_objects, label, maximum_labels, mean_labels,
     minimum_labels, sum_labels, variance_labels,
+};
+pub use more::{
+    DistanceMetric, ValueIndices, binary_hit_or_miss, binary_propagation, distance_transform_bf,
+    generate_binary_structure, generic_filter, generic_filter1d, generic_gradient_magnitude,
+    generic_laplace, geometric_transform, iterate_structure, labeled_comprehension,
+    maximum_filter1d, maximum_position, minimum_filter1d, minimum_position, value_indices,
 };

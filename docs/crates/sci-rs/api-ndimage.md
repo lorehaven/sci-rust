@@ -66,6 +66,24 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 | `maximum_labels` | fn | `scipy.ndimage.maximum(input, labels, index)`. |
 | `center_of_mass` | fn | `scipy.ndimage.center_of_mass(input, labels, index)`. |
 | `find_objects` | fn | `scipy.ndimage.find_objects(input)`: the bounding slices `(start, stop)` per axis of each label. |
+| `generate_binary_structure` | fn | `scipy.ndimage.generate_binary_structure(rank, connectivity)` (a 0-d `True` for rank 0): a `3 x ... |
+| `iterate_structure` | fn | `scipy.ndimage.iterate_structure(structure, iterations)`: the structure dilated with itself `iterations - 1` times. |
+| `binary_hit_or_miss` | fn | `scipy.ndimage.binary_hit_or_miss(input, structure1, structure2)`; the default structures are the cross and its complement. |
+| `binary_propagation` | fn | `scipy.ndimage.binary_propagation(input, structure, mask)`: dilation repeated until nothing changes, restricted to `mask`. |
+| `generic_filter` | fn | `scipy.ndimage.generic_filter(input, function, size, footprint, mode, cval)`: `function` receives the values under the footprint (in C order of the footprint) and returns the output value. |
+| `generic_filter1d` | fn | `scipy.ndimage.generic_filter1d(input, function, filter_size, axis, mode, cval, origin)`: `function(line, out)` gets each line extended by `filter_size - 1` samples and fills the output line. |
+| `minimum_filter1d` | fn | `scipy.ndimage.minimum_filter1d(input, size, axis, mode, cval, origin)`. |
+| `maximum_filter1d` | fn | `scipy.ndimage.maximum_filter1d(input, size, axis, mode, cval, origin)`. |
+| `generic_gradient_magnitude` | fn | `scipy.ndimage.generic_gradient_magnitude(input, derivative, mode, cval)`: the root of the sum of squares of the derivatives along every axis; `derivative(input, axis, mode, cval)` is a derivative filter such as `sobel`. |
+| `generic_laplace` | fn | `scipy.ndimage.generic_laplace(input, derivative2, mode, cval)`: the sum of the second derivatives along every axis. |
+| `geometric_transform` | fn | `scipy.ndimage.geometric_transform(input, mapping, ...)`: the output at each index is the input interpolated at `mapping(index)`. |
+| `labeled_comprehension` | fn | `scipy.ndimage.labeled_comprehension(input, labels, index, func, out_dtype, default)`: `func` applied to the values of each label in `index` (`default` for a label with no values). |
+| `maximum_position` | fn | `scipy.ndimage.maximum_position(input, labels, index)`: the position of the (first) maximum of each label. |
+| `minimum_position` | fn | `scipy.ndimage.minimum_position(input, labels, index)`: the position of the (first) minimum of each label. |
+| `ValueIndices` | type | The indices of each value of an array, as returned by [`value_indices`]: the value and, per axis, the positions where it occurs. |
+| `value_indices` | fn | `scipy.ndimage.value_indices(arr, ignore_value)`: for each distinct value (ascending) the index arrays, one per axis, of where it occurs. |
+| `DistanceMetric` | enum | The metric of `distance_transform_bf`. |
+| `distance_transform_bf` | fn | `scipy.ndimage.distance_transform_bf(input, metric)`: the distance of each non-zero element to the nearest zero, by brute force. |
 
 ## `grey_erosion`
 
@@ -1437,4 +1455,463 @@ pub fn find_objects(labels: &NdArray<f64>, max_label: usize) -> Vec<Option<Vec<(
 | `max_label` | `usize` |
 
 Returns `Vec<Option<Vec<(usize, usize)>>>`.
+
+## `generate_binary_structure`
+
+`sci_rs::ndimage::generate_binary_structure`
+
+```rust
+pub fn generate_binary_structure(rank: usize, connectivity: usize) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.generate_binary_structure(rank, connectivity)` (a 0-d `True` for rank 0): a `3 x ... x 3` structure of ones (as 0/1 values) within
+`connectivity` city-block steps of the centre.
+
+| Parameter | Type |
+|---|---|
+| `rank` | `usize` |
+| `connectivity` | `usize` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+None.
+
+## `iterate_structure`
+
+`sci_rs::ndimage::iterate_structure`
+
+```rust
+pub fn iterate_structure(structure: &NdArray<f64>, iterations: usize) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.iterate_structure(structure, iterations)`: the structure dilated with itself `iterations - 1` times.
+
+| Parameter | Type |
+|---|---|
+| `structure` | `&NdArray<f64>` |
+| `iterations` | `usize` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+None for valid input.
+
+## `binary_hit_or_miss`
+
+`sci_rs::ndimage::binary_hit_or_miss`
+
+```rust
+pub fn binary_hit_or_miss(
+    input: &NdArray<f64>,
+    structure1: Option<&NdArray<f64>>,
+    structure2: Option<&NdArray<f64>>,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.binary_hit_or_miss(input, structure1, structure2)`; the default structures are the cross and its complement.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `structure1` | `Option<&NdArray<f64>>` |
+| `structure2` | `Option<&NdArray<f64>>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if a structure has a different rank from the input.
+
+## `binary_propagation`
+
+`sci_rs::ndimage::binary_propagation`
+
+```rust
+pub fn binary_propagation(
+    input: &NdArray<f64>,
+    structure: Option<&NdArray<f64>>,
+    mask: Option<&NdArray<f64>>,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.binary_propagation(input, structure, mask)`: dilation repeated until nothing changes, restricted to `mask`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `structure` | `Option<&NdArray<f64>>` |
+| `mask` | `Option<&NdArray<f64>>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for a structure or mask that does not fit the input.
+
+## `generic_filter`
+
+`sci_rs::ndimage::generic_filter`
+
+```rust
+pub fn generic_filter(
+    input: &NdArray<f64>,
+    function: impl FnMut(&[f64]) -> f64,
+    size: &[usize],
+    footprint: Option<&[bool]>,
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.generic_filter(input, function, size, footprint, mode, cval)`: `function` receives the values under the
+footprint (in C order of the footprint) and returns the output value.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `function` | `impl FnMut(&[f64]) -> f64` |
+| `size` | `&[usize]` |
+| `footprint` | `Option<&[bool]>` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for sizes that do not fit the input or a footprint that does not match `size`.
+
+## `generic_filter1d`
+
+`sci_rs::ndimage::generic_filter1d`
+
+```rust
+pub fn generic_filter1d(
+    input: &NdArray<f64>,
+    function: impl FnMut(&[f64], &mut [f64]),
+    filter_size: usize,
+    axis: isize,
+    mode: BoundaryMode,
+    cval: f64,
+    origin: isize,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.generic_filter1d(input, function, filter_size, axis, mode, cval, origin)`: `function(line, out)` gets each
+line extended by `filter_size - 1` samples and fills the output line.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `function` | `impl FnMut(&[f64], &mut [f64])` |
+| `filter_size` | `usize` |
+| `axis` | `isize` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+| `origin` | `isize` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for a zero filter size; `AxisError`.
+
+## `minimum_filter1d`
+
+`sci_rs::ndimage::minimum_filter1d`
+
+```rust
+pub fn minimum_filter1d(
+    input: &NdArray<f64>,
+    size: usize,
+    axis: isize,
+    mode: BoundaryMode,
+    cval: f64,
+    origin: isize,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.minimum_filter1d(input, size, axis, mode, cval, origin)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `usize` |
+| `axis` | `isize` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+| `origin` | `isize` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `generic_filter1d`.
+
+## `maximum_filter1d`
+
+`sci_rs::ndimage::maximum_filter1d`
+
+```rust
+pub fn maximum_filter1d(
+    input: &NdArray<f64>,
+    size: usize,
+    axis: isize,
+    mode: BoundaryMode,
+    cval: f64,
+    origin: isize,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.maximum_filter1d(input, size, axis, mode, cval, origin)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `size` | `usize` |
+| `axis` | `isize` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+| `origin` | `isize` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `generic_filter1d`.
+
+## `generic_gradient_magnitude`
+
+`sci_rs::ndimage::generic_gradient_magnitude`
+
+```rust
+pub fn generic_gradient_magnitude(
+    input: &NdArray<f64>,
+    derivative: impl Fn(&NdArray<f64>, isize, BoundaryMode, f64) -> Result<NdArray<f64>>,
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.generic_gradient_magnitude(input, derivative, mode, cval)`: the root of the sum of squares of the derivatives
+along every axis; `derivative(input, axis, mode, cval)` is a derivative filter such as `sobel`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `derivative` | `impl Fn(&NdArray<f64>, isize, BoundaryMode, f64) -> Result<NdArray<f64>>` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+Whatever `derivative` returns.
+
+## `generic_laplace`
+
+`sci_rs::ndimage::generic_laplace`
+
+```rust
+pub fn generic_laplace(
+    input: &NdArray<f64>,
+    derivative2: impl Fn(&NdArray<f64>, isize, BoundaryMode, f64) -> Result<NdArray<f64>>,
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.generic_laplace(input, derivative2, mode, cval)`: the sum of the second derivatives along every axis.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `derivative2` | `impl Fn(&NdArray<f64>, isize, BoundaryMode, f64) -> Result<NdArray<f64>>` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+Whatever `derivative2` returns.
+
+## `geometric_transform`
+
+`sci_rs::ndimage::geometric_transform`
+
+```rust
+pub fn geometric_transform(
+    input: &NdArray<f64>,
+    mapping: impl FnMut(&[usize]) -> Vec<f64>,
+    o: &InterpOptions,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.geometric_transform(input, mapping, ...)`: the output at each index is the input interpolated at `mapping(index)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `mapping` | `impl FnMut(&[usize]) -> Vec<f64>` |
+| `o` | `&InterpOptions` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if `mapping` returns the wrong number of coordinates, or for an unsupported order.
+
+## `labeled_comprehension`
+
+`sci_rs::ndimage::labeled_comprehension`
+
+```rust
+pub fn labeled_comprehension(
+    input: &NdArray<f64>,
+    labels: &NdArray<f64>,
+    index: &[usize],
+    func: impl FnMut(&[f64]) -> f64,
+    default: f64,
+) -> Result<Vec<f64>>
+```
+
+`scipy.ndimage.labeled_comprehension(input, labels, index, func, out_dtype, default)`: `func` applied to the values of each
+label in `index` (`default` for a label with no values).
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `default` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for shapes that differ.
+
+## `maximum_position`
+
+`sci_rs::ndimage::maximum_position`
+
+```rust
+pub fn maximum_position(
+    input: &NdArray<f64>,
+    labels: &NdArray<f64>,
+    index: &[usize],
+) -> Result<Vec<Vec<usize>>>
+```
+
+`scipy.ndimage.maximum_position(input, labels, index)`: the position of the (first) maximum of each label.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+
+Returns `Result<Vec<Vec<usize>>>`.
+
+### Errors
+`ValueError` for shapes that differ.
+
+## `minimum_position`
+
+`sci_rs::ndimage::minimum_position`
+
+```rust
+pub fn minimum_position(
+    input: &NdArray<f64>,
+    labels: &NdArray<f64>,
+    index: &[usize],
+) -> Result<Vec<Vec<usize>>>
+```
+
+`scipy.ndimage.minimum_position(input, labels, index)`: the position of the (first) minimum of each label.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `labels` | `&NdArray<f64>` |
+| `index` | `&[usize]` |
+
+Returns `Result<Vec<Vec<usize>>>`.
+
+### Errors
+`ValueError` for shapes that differ.
+
+## `ValueIndices`
+
+`sci_rs::ndimage::ValueIndices`
+
+```rust
+pub type ValueIndices = Vec<(f64, Vec<Vec<usize>>)>;
+```
+
+The indices of each value of an array, as returned by [`value_indices`]: the value and, per axis, the positions where it occurs.
+
+## `value_indices`
+
+`sci_rs::ndimage::value_indices`
+
+```rust
+pub fn value_indices(arr: &NdArray<f64>, ignore_value: Option<f64>) -> ValueIndices
+```
+
+`scipy.ndimage.value_indices(arr, ignore_value)`: for each distinct value (ascending) the index arrays, one per axis, of
+where it occurs.
+
+| Parameter | Type |
+|---|---|
+| `arr` | `&NdArray<f64>` |
+| `ignore_value` | `Option<f64>` |
+
+Returns `ValueIndices`.
+
+## `DistanceMetric`
+
+`sci_rs::ndimage::DistanceMetric`
+
+```rust
+pub enum DistanceMetric {
+    Euclidean,
+    CityBlock,
+    Chessboard,
+}
+```
+
+The metric of `distance_transform_bf`.
+
+| Variant | Meaning |
+|---|---|
+| `Euclidean` | Euclidean. |
+| `CityBlock` | City block (taxicab). |
+| `Chessboard` | Chessboard. |
+
+### Trait implementations
+
+```rust
+impl Clone for DistanceMetric
+impl Copy for DistanceMetric
+impl Debug for DistanceMetric
+impl Default for DistanceMetric
+impl Eq for DistanceMetric
+impl PartialEq for DistanceMetric
+impl StructuralPartialEq for DistanceMetric
+```
+
+## `distance_transform_bf`
+
+`sci_rs::ndimage::distance_transform_bf`
+
+```rust
+pub fn distance_transform_bf(input: &NdArray<f64>, metric: DistanceMetric) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.distance_transform_bf(input, metric)`: the distance of each non-zero element to the nearest zero, by brute force.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `metric` | `DistanceMetric` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if there is no zero element.
 

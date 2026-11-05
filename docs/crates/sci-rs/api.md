@@ -20,7 +20,7 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [interpolate](api-interpolate.md) | 42 |
 | [io](api-io.md) | 6 |
 | [linalg](api-linalg.md) | 134 |
-| [ndimage](api-ndimage.md) | 55 |
+| [ndimage](api-ndimage.md) | 73 |
 | [optimize](api-optimize.md) | 61 |
 | [signal](api-signal.md) | 150 |
 | [sparse](api-sparse.md) | 65 |

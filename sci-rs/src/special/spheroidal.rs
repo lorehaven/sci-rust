@@ -228,3 +228,95 @@ pub fn pro_ang1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
 pub fn obl_ang1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
     angular(m, n, c, x, -1.0, Some(cv))
 }
+
+/// The radial function of the first kind and its derivative in `xi` (Flammer 4.1.5 and 4.2.5): a series of
+/// spherical Bessel functions with the Legendre-expansion coefficients; the normalisation of those cancels.
+fn radial1(m: i64, n: i64, c: f64, xi: f64, prolate: bool, lambda: Option<f64>) -> (f64, f64) {
+    const NAN: (f64, f64) = (f64::NAN, f64::NAN);
+    if m < 0 || n < m || c.is_nan() || xi.is_nan() || (prolate && xi <= 1.0) || xi < 0.0 {
+        return NAN;
+    }
+    if c == 0.0 {
+        return (0.0, 0.0);
+    }
+    let sigma = if prolate { 1.0 } else { -1.0 };
+    let Some((ls, d)) = expansion(m, n, c, sigma, lambda) else {
+        return NAN;
+    };
+    let mf = m as f64;
+    let (mut num, mut dnum, mut den) = (0.0, 0.0, 0.0);
+    // g_r = (2m + r)! / r!
+    let mut g = 1.0;
+    let first_r = ls[0] as i64 - m;
+    for r in 1..=first_r {
+        g *= (2 * m + r) as f64 / r as f64;
+    }
+    let x = c * xi;
+    for (i, (&l, &dl)) in ls.iter().zip(&d).enumerate() {
+        let r = l as i64 - m;
+        if i > 0 {
+            g *= (2 * m + r - 1) as f64 / (r - 1) as f64 * (2 * m + r) as f64 / r as f64;
+        }
+        let k = l as i32;
+        let jk = super::bessel::spherical_jn(k, x);
+        let djk = if x == 0.0 {
+            if k == 1 { 1.0 / 3.0 } else { 0.0 }
+        } else if k == 0 {
+            -super::bessel::spherical_jn(1, x)
+        } else {
+            super::bessel::spherical_jn(k - 1, x) - f64::from(k + 1) / x * jk
+        };
+        let sign = if prolate {
+            // i^(r + m - n) is real: (-1)^((r + m - n) / 2)
+            if ((r + m - n) / 2) % 2 == 0 {
+                1.0
+            } else {
+                -1.0
+            }
+        } else if ((r - (n - m)) / 2) % 2 == 0 {
+            1.0
+        } else {
+            -1.0
+        };
+        num += sign * g * dl * jk;
+        dnum += sign * g * dl * c * djk;
+        den += g * dl;
+    }
+    let f = if prolate {
+        (1.0 - 1.0 / (xi * xi)).powf(mf / 2.0)
+    } else {
+        (1.0 + 1.0 / (xi * xi)).powf(mf / 2.0)
+    };
+    let dlogf = if m == 0 {
+        0.0
+    } else if prolate {
+        mf / (xi * (xi * xi - 1.0))
+    } else {
+        -mf / (xi * (xi * xi + 1.0))
+    };
+    (f * num / den, f * (dlogf * num + dnum) / den)
+}
+
+/// `scipy.special.pro_rad1(m, n, c, x)`: the prolate radial function of the first kind (`x > 1`) and its derivative.
+#[must_use]
+pub fn pro_rad1(m: i64, n: i64, c: f64, x: f64) -> (f64, f64) {
+    radial1(m, n, c, x, true, None)
+}
+
+/// `scipy.special.obl_rad1(m, n, c, x)`: the oblate radial function of the first kind (`x >= 0`) and its derivative.
+#[must_use]
+pub fn obl_rad1(m: i64, n: i64, c: f64, x: f64) -> (f64, f64) {
+    radial1(m, n, c, x, false, None)
+}
+
+/// `scipy.special.pro_rad1_cv(m, n, c, cv, x)`: [`pro_rad1`] for a given characteristic value.
+#[must_use]
+pub fn pro_rad1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
+    radial1(m, n, c, x, true, Some(cv))
+}
+
+/// `scipy.special.obl_rad1_cv(m, n, c, cv, x)`: [`obl_rad1`] for a given characteristic value.
+#[must_use]
+pub fn obl_rad1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
+    radial1(m, n, c, x, false, Some(cv))
+}

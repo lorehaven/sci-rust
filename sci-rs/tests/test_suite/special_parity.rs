@@ -351,6 +351,49 @@ fn more_cases(cases: &mut Vec<Case>) {
         rows.push(v(&bad));
         nest(rows)
     }));
+    cases.push(case("sp.x_spheroidal_rad1", || {
+        let mut rows = Vec::new();
+        for (m, n, c) in [
+            (0, 0, 1.0),
+            (0, 2, 2.0),
+            (1, 3, 3.0),
+            (2, 4, 1.5),
+            (1, 2, 2.0),
+            (0, 1, 2.0),
+            (3, 5, 4.0),
+            (0, 6, 8.0),
+        ] {
+            let (pcv, ocv) = (sp::pro_cv(m, n, c), sp::obl_cv(m, n, c));
+            let flat = |parts: [(f64, f64); 2]| -> Vec<f64> {
+                parts.iter().flat_map(|&(a, b)| [a, b]).collect()
+            };
+            for x in [1.05, 1.3, 2.0, 4.5] {
+                rows.push(v(&flat([
+                    sp::pro_rad1(m, n, c, x),
+                    sp::pro_rad1_cv(m, n, c, pcv, x),
+                ])));
+            }
+            for x in [0.1, 0.5, 1.2, 3.0] {
+                rows.push(v(&flat([
+                    sp::obl_rad1(m, n, c, x),
+                    sp::obl_rad1_cv(m, n, c, ocv, x),
+                ])));
+            }
+        }
+        let bad: Vec<f64> = [
+            sp::pro_rad1(0, 2, 1.0, 1.0),
+            sp::pro_rad1(0, 2, 1.0, 0.5),
+            sp::obl_rad1(0, 2, 1.0, -0.5),
+            sp::pro_rad1(3, 2, 1.0, 1.5),
+            sp::pro_rad1(0, 2, 0.0, 1.5),
+            sp::obl_rad1(0, 2, 1.0, 0.0),
+        ]
+        .iter()
+        .flat_map(|&(a, b)| [a, b])
+        .collect();
+        rows.push(v(&bad));
+        nest(rows)
+    }));
     cases.push(case("sp.x_spheroidal_cv", || {
         let mut rows = Vec::new();
         for (m, n, c) in [

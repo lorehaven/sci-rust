@@ -103,6 +103,9 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `nbdtrc` | fn | `nbdtrc(k, n, p)`: the negative binomial survival function. |
 | `kolmogorov` | fn | `scipy.special.kolmogorov(y)`: the survival function of the Kolmogorov distribution (the limiting distribution of the Kolmogorov-Smirnov statistic scaled by `sqrt(n)`). |
 | `kolmogi` | fn | `scipy.special.kolmogi(p)`: the inverse of `kolmogorov`. |
+| `ellip_harm` | fn | `scipy.special.ellip_harm(h2, k2, n, p, s)`: the ellipsoidal harmonic `E^p_n(s)` of the first kind (`1 <= p <= 2n + 1`, `0 < h2 < k2`), normalised to a monic polynomial part. |
+| `ellip_harm_2` | fn | `scipy.special.ellip_harm_2(h2, k2, n, p, s)`: the ellipsoidal harmonic `F^p_n(s)` of the second kind. |
+| `ellip_normal` | fn | `scipy.special.ellip_normal(h2, k2, n, p)`: the normalisation constant of `E^p_n`. |
 | `ellipkm1` | fn | `ellipkm1(p) = K(1 - p)`, the complete elliptic integral of the first kind of the complementary parameter `p`. |
 | `ellipk` | fn | `ellipk(m) = K(m)`: the complete elliptic integral of the first kind of the parameter `m` (`m < 1`). |
 | `ellipe` | fn | `ellipe(m) = E(m)`: the complete elliptic integral of the second kind of the parameter `m` (`m <= 1`). |
@@ -1925,6 +1928,70 @@ pub fn kolmogi(p: f64) -> f64
 | Parameter | Type |
 |---|---|
 | `p` | `f64` |
+
+Returns `f64`.
+
+## `ellip_harm`
+
+`sci_rs::special::ellip_harm`
+
+```rust
+pub fn ellip_harm(h2: f64, k2: f64, n: u32, p: u32, s: f64) -> f64
+```
+
+`scipy.special.ellip_harm(h2, k2, n, p, s)`: the ellipsoidal harmonic `E^p_n(s)` of the first kind
+(`1 <= p <= 2n + 1`, `0 < h2 < k2`), normalised to a monic polynomial part. As in SciPy the radicals
+are taken of absolute values, so the function is defined (and real) for every `s`.
+
+| Parameter | Type |
+|---|---|
+| `h2` | `f64` |
+| `k2` | `f64` |
+| `n` | `u32` |
+| `p` | `u32` |
+| `s` | `f64` |
+
+Returns `f64`.
+
+## `ellip_harm_2`
+
+`sci_rs::special::ellip_harm_2`
+
+```rust
+pub fn ellip_harm_2(h2: f64, k2: f64, n: u32, p: u32, s: f64) -> f64
+```
+
+`scipy.special.ellip_harm_2(h2, k2, n, p, s)`: the ellipsoidal harmonic `F^p_n(s)` of the second kind.
+
+| Parameter | Type |
+|---|---|
+| `h2` | `f64` |
+| `k2` | `f64` |
+| `n` | `u32` |
+| `p` | `u32` |
+| `s` | `f64` |
+
+Returns `f64`.
+
+## `ellip_normal`
+
+`sci_rs::special::ellip_normal`
+
+```rust
+pub fn ellip_normal(h2: f64, k2: f64, n: u32, p: u32) -> f64
+```
+
+`scipy.special.ellip_normal(h2, k2, n, p)`: the normalisation constant of `E^p_n`.
+
+SciPy evaluates the double integral with nested `quad` calls at its default tolerance (about 1e-8);
+this one is accurate to about 1e-12.
+
+| Parameter | Type |
+|---|---|
+| `h2` | `f64` |
+| `k2` | `f64` |
+| `n` | `u32` |
+| `p` | `u32` |
 
 Returns `f64`.
 

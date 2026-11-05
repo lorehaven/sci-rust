@@ -254,6 +254,32 @@ fn more_cases(cases: &mut Vec<Case>) {
         }
         nest(parts)
     }));
+    cases.push(case("sp.x_ellip_harm", || {
+        let mut rows = Vec::new();
+        for (h, k) in [(1.0, 3.0), (0.4, 2.5)] {
+            for n in 0..6_u32 {
+                for p in 1..=2 * n + 1 {
+                    let mut row: Vec<f64> = [1.7, 3.5, 6.0]
+                        .iter()
+                        .map(|&s| sp::ellip_harm(h, k, n, p, s))
+                        .collect();
+                    row.extend(
+                        [1.8, 3.5, 6.0]
+                            .iter()
+                            .map(|&s| sp::ellip_harm_2(h, k, n, p, s)),
+                    );
+                    row.push(sp::ellip_normal(h, k, n, p));
+                    rows.push(v(&row));
+                }
+            }
+        }
+        rows.push(v(&[
+            sp::ellip_harm(1.0, 3.0, 2, 7, 2.0),
+            sp::ellip_harm(1.0, 3.0, 2, 0, 2.0),
+            sp::ellip_harm(1.0, 3.0, 2, 3, 1.2),
+        ]));
+        nest(rows)
+    }));
     cases.push(case("sp.x_pbd", || {
         let pts = [
             (1.5, 0.7),

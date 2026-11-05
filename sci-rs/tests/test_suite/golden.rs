@@ -121,6 +121,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name == "sp.x_pbdn_pbwa" {
                 // the Maclaurin series of W(a, x) cancels to about 1e-12 near |x| = 5 in both implementations
                 close(want, &got, 1e-9, 1e-11)
+            } else if name == "sp.x_ellip_harm" {
+                // SciPy integrates the norms with nested quad at its default tolerance, about 1e-8
+                close(want, &got, 1e-7, 1e-12)
             } else if name == "sp.x_poly" {
                 // SciPy builds the coefficients from roots, so the zero ones carry rounding noise of the size of the largest
                 close(want, &got, 1e-9, 1e-9)

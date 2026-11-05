@@ -9,6 +9,7 @@
 
 pub mod cluster;
 pub mod constants;
+pub mod differentiate;
 pub mod fft;
 pub mod integrate;
 pub mod interpolate;

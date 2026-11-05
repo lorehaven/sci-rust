@@ -1203,6 +1203,12 @@ case("sg.freqs", "_w,_h=ss.freqs([1.0, 2.0], [1.0, 3.0, 5.0], [0.5, 1.0, 2.0, 10
 case("sg.firwin2", "r=[ss.firwin2(11, [0, 0.3, 0.5, 1], [1, 1, 0, 0]).tolist(), ss.firwin2(12, [0, 0.4, 0.6, 1], [0, 1, 1, 0], window='blackman').tolist(), ss.firwin2(21, [0, 0.25, 0.25, 0.75, 0.75, 1], [0, 0, 1, 1, 0, 0], nfreqs=129, window=('kaiser', 5.0)).tolist(), ss.firwin2(9, [0, 1], [1, 1]).tolist()]")
 case("sg.tf2ss", "r=[[x.tolist() for x in ss.tf2ss(n, d)] for n, d in (([1.0, 2.0], [1.0, 3.0, 5.0]), ([2.0, 1.0, 4.0], [1.0, 3.0, 5.0]), ([3.0], [2.0, 1.0]), ([1.0, 0.5, 2.0], [2.0, 1.0, 3.0, 4.0]))]")
 case("sg.ss2tf", "r=[[x.tolist() for x in ss.ss2tf(*ss.tf2ss(n, d))] for n, d in (([1.0, 2.0], [1.0, 3.0, 5.0]), ([2.0, 1.0, 4.0], [1.0, 3.0, 5.0]), ([1.0, 0.5, 2.0], [2.0, 1.0, 3.0, 4.0]))] + [[x.tolist() for x in ss.ss2tf([[0.0, 1.0], [-2.0, -3.0]], [[0.0], [1.0]], [[1.0, 0.0]], [[0.5]])]]")
+import scipy.differentiate as sdf_
+_MENV["sdf_"] = sdf_
+_DER = [("sin", "np.sin", 1.0, ""), ("exp", "np.exp", 0.5, ""), ("cube0", "lambda x: x**3", 0.0, ""), ("log_r", "np.log", 1.0, ", step_direction=1, initial_step=0.1"), ("sqrt_l", "np.sqrt", 0.5, ", step_direction=-1, initial_step=0.25"), ("ord4", "np.sin", 0.3, ", order=4"), ("ord10", "np.exp", -1.0, ", order=10"), ("maxit", "np.sin", 2.0, ", maxiter=2"), ("tight", "np.cos", 0.7, ", tolerances=dict(atol=0, rtol=1e-12)"), ("ratio", "lambda x: np.cos(x)/(1+x**2)", 2.0, ""), ("fac3", "np.tanh", 0.4, ", step_factor=3.0, initial_step=0.3"), ("poly", "lambda x: x**4 - 3*x**2 + x", 1.5, ", order=6")]
+for _n, _f, _x, _kw in _DER:
+    case(f"di.derivative_{_n}", f"_r=sdf_.derivative({_f}, {_x!r}{_kw}); r=[float(_r.df), int(_r.status), int(_r.nit), int(_r.nfev)]")
+case("di.jacobian", "_r=sdf_.jacobian(lambda x: np.stack([x[0]*x[1], np.sin(x[0])+x[1]**2, np.exp(x[0]*x[1])]), np.array([0.5, 1.2])); r=_r.df.tolist()")
 case("sg.welch_options", "r=[[v.tolist() for v in ss.welch(_SPX, nperseg=50, noverlap=10, nfft=128, detrend='linear')], [v.tolist() for v in ss.welch(_SPX, nperseg=33, detrend=False)], [v.tolist() for v in ss.welch(_SPX[:100], nperseg=256)]]")
 case("sg.periodogram_nfft", "r=[[v.tolist() for v in ss.periodogram(_SPX[:51], nfft=64)], [v.tolist() for v in ss.periodogram(_SPX[:50], detrend='linear')]]")
 _TT = [i * 0.37 for i in range(40)]

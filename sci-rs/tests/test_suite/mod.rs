@@ -1,6 +1,7 @@
 //! The parity tests: `sci-rs` against SciPy, by the cases of `tests/golden/generate.py`.
 
 mod constants_parity;
+mod differentiate_parity;
 mod fft_parity;
 mod golden;
 mod integrate_parity;

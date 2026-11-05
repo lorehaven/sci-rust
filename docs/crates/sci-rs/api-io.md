@@ -14,6 +14,9 @@ Public items defined in `sci-rs/src/io`, in source order.
 | `MmMatrix` | struct | A matrix read from Matrix Market text. |
 | `mmread` | fn | `scipy.io.mmread` of Matrix Market text. |
 | `mmwrite` | fn | `scipy.io.mmwrite` of a dense matrix to text: `sparse` chooses `coordinate` over `array`; `field` is `real` or `integer`; `symmetry` is `auto` (detect it, as SciPy does by default), `general`, `symmetric` or `skew-symmetric` (the matrix mus |
+| `WavData` | enum | The samples of a WAV file, interleaved by channel. |
+| `write` | fn | `scipy.io.wavfile.write(file, rate, data)` to bytes; `channels` is the second dimension of `data` (1 for a vector). |
+| `read` | fn | `scipy.io.wavfile.read(file)` from bytes: the sample rate, the number of channels and the samples. |
 
 ## `MmMatrix`
 
@@ -90,4 +93,77 @@ Returns `Result<String>`.
 
 ### Errors
 `ValueError` for ragged rows, an unsupported field or symmetry, or a matrix that lacks the symmetry.
+
+## `WavData`
+
+`sci_rs::io::wavfile::WavData`
+
+```rust
+pub enum WavData {
+    U8(Vec<u8>),
+    I16(Vec<i16>),
+    I32(Vec<i32>),
+    F32(Vec<f32>),
+    F64(Vec<f64>),
+}
+```
+
+The samples of a WAV file, interleaved by channel.
+
+| Variant | Meaning |
+|---|---|
+| `U8` | 8-bit unsigned PCM. |
+| `I16` | 16-bit signed PCM. |
+| `I32` | 32-bit signed PCM. |
+| `F32` | 32-bit IEEE float. |
+| `F64` | 64-bit IEEE float. |
+
+### Trait implementations
+
+```rust
+impl Clone for WavData
+impl Debug for WavData
+impl PartialEq for WavData
+impl StructuralPartialEq for WavData
+```
+
+## `write`
+
+`sci_rs::io::wavfile::write`
+
+```rust
+pub fn write(rate: u32, channels: u16, data: &WavData) -> Result<Vec<u8>>
+```
+
+`scipy.io.wavfile.write(file, rate, data)` to bytes; `channels` is the second dimension of `data` (1 for a vector).
+
+| Parameter | Type |
+|---|---|
+| `rate` | `u32` |
+| `channels` | `u16` |
+| `data` | `&WavData` |
+
+Returns `Result<Vec<u8>>`.
+
+### Errors
+`ValueError` if the samples do not divide into whole frames, or the file would exceed 4 GiB.
+
+## `read`
+
+`sci_rs::io::wavfile::read`
+
+```rust
+pub fn read(bytes: &[u8]) -> Result<(u32, u16, WavData)>
+```
+
+`scipy.io.wavfile.read(file)` from bytes: the sample rate, the number of channels and the samples.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<(u32, u16, WavData)>`.
+
+### Errors
+`ValueError` for data that is not RIFF/WAVE, has no `fmt ` or `data` chunk, or has an unsupported format.
 

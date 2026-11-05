@@ -1311,6 +1311,17 @@ _MMT = {"coo": "%%MatrixMarket matrix coordinate real general\n% c\n3 4 3\n1 1 1
 for _k, _t in _MMT.items():
     case(f"io.mmread_{_k}", f"r=_mmr({_t!r})")
 case("io.mmread_bad", "r=_mmr('hello\\n1 1\\n')")
+import scipy.io.wavfile as wav_
+def _wavw(rate, a):
+    b = io.BytesIO(); wav_.write(b, rate, a); return list(b.getvalue())
+def _wavr(rate, a):
+    b = io.BytesIO(); wav_.write(b, rate, a); b.seek(0)
+    r, d = wav_.read(b); return [int(r), list(d.shape), str(d.dtype), d.ravel().tolist()]
+_MENV.update({"_wavw": _wavw, "_wavr": _wavr})
+_WV = {"i16": "np.array([[0, 1], [-2, 300], [32767, -32768]], dtype=np.int16)", "u8": "np.array([0, 128, 255, 7, 9], dtype=np.uint8)", "i32": "np.array([1, -2, 2147483647, -5], dtype=np.int32)", "f32": "np.array([0.5, -1.0, 0.25], dtype=np.float32)", "f64": "np.array([[0.5, 0.125], [-1.0, 2.5]], dtype=np.float64)"}
+for _k, _v in _WV.items():
+    case(f"io.wav_write_{_k}", f"r=_wavw(8000, {_v})")
+    case(f"io.wav_read_{_k}", f"r=_wavr(22050, {_v})")
 case("sx.eigsh", f"_a=sps_.csr_matrix({_ES!r}); r=[spl.eigsh(_a, k=3, which=w, tol=1e-12)[0].tolist() for w in ('LA', 'SA', 'LM')] + [spl.eigsh(_a, k=5, which='LA', tol=1e-12)[0].tolist()]")
 _EG = [[(0.5 * (i + 1) if i == j else (1.0 if j == i + 1 else (-0.7 if j == i - 1 else (0.3 if (i * 5 + j) % 11 == 0 else 0.0)))) for j in range(30)] for i in range(30)]
 _MENV["_cplx"] = lambda v: sorted([[round(float(z.real), 7), round(float(z.imag), 7)] for z in v])

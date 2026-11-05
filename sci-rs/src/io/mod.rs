@@ -4,6 +4,8 @@
 
 #![allow(clippy::needless_range_loop)]
 
+pub mod wavfile;
+
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(message: impl Into<String>) -> NumError {

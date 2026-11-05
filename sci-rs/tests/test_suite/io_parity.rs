@@ -48,6 +48,70 @@ fn rows(v: &[&[f64]]) -> Vec<Vec<f64>> {
     v.iter().map(|r| r.to_vec()).collect()
 }
 
+fn wav_samples(k: &str) -> (u16, io::wavfile::WavData) {
+    use io::wavfile::WavData::{F32, F64, I16, I32, U8};
+    match k {
+        "i16" => (2, I16(vec![0, 1, -2, 300, 32767, -32768])),
+        "u8" => (1, U8(vec![0, 128, 255, 7, 9])),
+        "i32" => (1, I32(vec![1, -2, i32::MAX, -5])),
+        "f32" => (1, F32(vec![0.5, -1.0, 0.25])),
+        _ => (2, F64(vec![0.5, 0.125, -1.0, 2.5])),
+    }
+}
+
+fn wav_cases(cases: &mut Vec<Case>) {
+    use io::wavfile::{WavData, read, write};
+    for k in ["i16", "u8", "i32", "f32", "f64"] {
+        cases.push(case(format!("io.wav_write_{k}"), move || {
+            let (ch, d) = wav_samples(k);
+            let bytes = write(8000, ch, &d).expect("write");
+            format!(
+                "[{}]",
+                bytes
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }));
+        cases.push(case(format!("io.wav_read_{k}"), move || {
+            let (ch, d) = wav_samples(k);
+            let (rate, c, back) = read(&write(22050, ch, &d).expect("write")).expect("read");
+            let frames = match &back {
+                WavData::U8(v) => v.len(),
+                WavData::I16(v) => v.len(),
+                WavData::I32(v) => v.len(),
+                WavData::F32(v) => v.len(),
+                WavData::F64(v) => v.len(),
+            } / usize::from(c);
+            let shape = if c == 1 {
+                format!("[{frames}]")
+            } else {
+                format!("[{frames}, {c}]")
+            };
+            let (name, vals) = match &back {
+                WavData::U8(v) => ("uint8", v.iter().map(|x| f64::from(*x)).collect::<Vec<_>>()),
+                WavData::I16(v) => ("int16", v.iter().map(|x| f64::from(*x)).collect()),
+                WavData::I32(v) => ("int32", v.iter().map(|x| f64::from(*x)).collect()),
+                WavData::F32(v) => ("float32", v.iter().map(|x| f64::from(*x)).collect()),
+                WavData::F64(v) => ("float64", v.clone()),
+            };
+            let ints = name.starts_with("uint") || name.starts_with("int");
+            let body: Vec<String> = vals
+                .iter()
+                .map(|v| {
+                    if ints {
+                        format!("{}", *v as i64)
+                    } else {
+                        v.py_repr()
+                    }
+                })
+                .collect();
+            format!("[{rate}, {shape}, '{name}', [{}]]", body.join(", "))
+        }));
+    }
+}
+
 fn all_cases() -> Vec<Case> {
     let a = rows(&[&[0.0, 1.5, 0.0], &[2.25, 0.0, -3.0], &[0.0, 0.0, 1e-7]]);
     let s = rows(&[&[2.0, 1.0, 0.0], &[1.0, 3.0, 4.0], &[0.0, 4.0, 5.0]]);
@@ -112,6 +176,7 @@ fn all_cases() -> Vec<Case> {
         io::mmread("hello\n1 1\n")
             .map_or_else(|e| e.kind().name().to_string(), |m| matrix(&m.dense))
     }));
+    wav_cases(&mut cases);
     cases
 }
 

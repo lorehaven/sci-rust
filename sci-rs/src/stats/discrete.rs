@@ -66,7 +66,7 @@ fn search_ppf<D: DiscreteDist + ?Sized>(d: &D, q: f64) -> f64 {
                 hi = b;
                 break;
             }
-            if reached(hi) {
+            if reached(hi) || step > 1e9 {
                 break;
             }
             lo = hi;
@@ -256,7 +256,7 @@ impl<D: DiscreteDist> FrozenDiscrete<D> {
         let hi = if b.is_finite() {
             b
         } else {
-            self.dist.ppf0(1.0 - 1e-16).max(a + 1.0)
+            self.dist.ppf0(1.0 - 1e-12).max(a + 1.0)
         };
         let mut h = 0.0;
         let mut k = a;
@@ -598,5 +598,182 @@ impl DiscreteDist for Randint {
         let mean = (self.high + self.low - 1.0) / 2.0;
         let var = (d * d - 1.0) / 12.0;
         (mean, var, 0.0, -6.0 * (d * d + 1.0) / (5.0 * (d * d - 1.0)))
+    }
+}
+
+/// `sum_{j = start..=k} pmf(j)`, for the distributions whose distribution function SciPy also sums.
+fn cumulative<D: DiscreteDist + ?Sized>(d: &D, k: f64) -> f64 {
+    let (a, _) = d.support();
+    if k < a {
+        return 0.0;
+    }
+    let mut total = 0.0;
+    let mut j = a;
+    while j <= k {
+        total += d.pmf0(j);
+        j += 1.0;
+    }
+    total.min(1.0)
+}
+
+/// The mean, variance, skewness and excess kurtosis from the raw moments `m1..m4`.
+fn from_raw(m1: f64, m2: f64, m3: f64, m4: f64) -> (f64, f64, f64, f64) {
+    let var = m2 - m1 * m1;
+    let mu3 = m3 - 3.0 * m1 * m2 + 2.0 * m1.powi(3);
+    let mu4 = m4 - 4.0 * m1 * m3 + 6.0 * m1 * m1 * m2 - 3.0 * m1.powi(4);
+    (m1, var, mu3 / var.powf(1.5), mu4 / (var * var) - 3.0)
+}
+
+/// The logarithmic series distribution.
+#[derive(Clone, Copy, Debug)]
+pub struct Logser {
+    /// The shape, in `(0, 1)`.
+    pub p: f64,
+}
+
+impl DiscreteDist for Logser {
+    fn args_ok(&self) -> bool {
+        self.p > 0.0 && self.p < 1.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (1.0, f64::INFINITY)
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        -self.p.powf(k) / (k * (-self.p).ln_1p())
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        cumulative(self, k)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let p = self.p;
+        let r = (-p).ln_1p();
+        let mu = p / ((p - 1.0) * r);
+        let mu2p = -p / r / (p - 1.0).powi(2);
+        let var = mu2p - mu * mu;
+        let mu3p = -p / r * (1.0 + p) / (1.0 - p).powi(3);
+        let mu3 = mu3p - 3.0 * mu * mu2p + 2.0 * mu.powi(3);
+        let mu4p = -p / r
+            * (1.0 / (p - 1.0).powi(2) - 6.0 * p / (p - 1.0).powi(3)
+                + 6.0 * p * p / (p - 1.0).powi(4));
+        let mu4 = mu4p - 4.0 * mu * mu3p + 6.0 * mu * mu * mu2p - 3.0 * mu.powi(4);
+        (mu, var, mu3 / var.powf(1.5), mu4 / (var * var) - 3.0)
+    }
+}
+
+/// The Planck (discrete exponential) distribution.
+#[derive(Clone, Copy, Debug)]
+pub struct Planck {
+    /// The rate.
+    pub lambda: f64,
+}
+
+impl DiscreteDist for Planck {
+    fn args_ok(&self) -> bool {
+        self.lambda > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        -(-self.lambda).exp_m1() * (-self.lambda * k).exp()
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        -(-self.lambda * (k + 1.0)).exp_m1()
+    }
+    fn sf0(&self, k: f64) -> f64 {
+        (-self.lambda * (k + 1.0)).exp()
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let l = self.lambda;
+        (
+            1.0 / l.exp_m1(),
+            (-l).exp() / (-l).exp_m1().powi(2),
+            2.0 * (l / 2.0).cosh(),
+            4.0 + 2.0 * l.cosh(),
+        )
+    }
+}
+
+/// The beta-binomial distribution.
+#[derive(Clone, Copy, Debug)]
+pub struct BetaBinom {
+    /// The number of trials.
+    pub n: f64,
+    /// The first shape.
+    pub a: f64,
+    /// The second shape.
+    pub b: f64,
+}
+
+impl DiscreteDist for BetaBinom {
+    fn args_ok(&self) -> bool {
+        self.n >= 0.0 && self.n == self.n.floor() && self.a > 0.0 && self.b > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, self.n)
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        let n = self.n;
+        sp::comb(n, k, false)
+            * (sp::betaln(k + self.a, n - k + self.b) - sp::betaln(self.a, self.b)).exp()
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        cumulative(self, k.min(self.n))
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (mut m1, mut m2, mut m3, mut m4) = (0.0, 0.0, 0.0, 0.0);
+        let mut k = 0.0;
+        while k <= self.n {
+            let p = self.pmf0(k);
+            m1 += p * k;
+            m2 += p * k * k;
+            m3 += p * k.powi(3);
+            m4 += p * k.powi(4);
+            k += 1.0;
+        }
+        from_raw(m1, m2, m3, m4)
+    }
+}
+
+/// The Zipf distribution with exponent `a > 1`.
+#[derive(Clone, Copy, Debug)]
+pub struct Zipf {
+    /// The exponent.
+    pub a: f64,
+}
+
+impl DiscreteDist for Zipf {
+    fn args_ok(&self) -> bool {
+        self.a > 1.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (1.0, f64::INFINITY)
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        k.powf(-self.a) / sp::zeta(self.a)
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        cumulative(self, k)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let a = self.a;
+        let z = sp::zeta(a);
+        let m = |n: f64| {
+            if a > n + 1.0 {
+                sp::zeta(a - n) / z
+            } else {
+                f64::INFINITY
+            }
+        };
+        let (m1, m2, m3, m4) = (m(1.0), m(2.0), m(3.0), m(4.0));
+        if m4.is_finite() {
+            from_raw(m1, m2, m3, m4)
+        } else if m3.is_finite() {
+            (m1, m2 - m1 * m1, from_raw(m1, m2, m3, 0.0).2, f64::NAN)
+        } else if m2.is_finite() {
+            (m1, m2 - m1 * m1, f64::NAN, f64::NAN)
+        } else {
+            (m1, f64::NAN, f64::NAN, f64::NAN)
+        }
     }
 }

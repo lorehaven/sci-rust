@@ -14,7 +14,8 @@ pub use describe::{
     tiecorrect, tmax, tmean, tmin, trim_mean, trimboth, tsem, tstd, tvar, var, variation, zscore,
 };
 pub use discrete::{
-    Bernoulli, Binom, DiscreteDist, FrozenDiscrete, Geom, Hypergeom, NBinom, Poisson, Randint,
+    Bernoulli, BetaBinom, Binom, DiscreteDist, FrozenDiscrete, Geom, Hypergeom, Logser, NBinom,
+    Planck, Poisson, Randint, Zipf,
 };
 pub use dist::{
     Arcsine, Beta, Cauchy, Chi, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL,

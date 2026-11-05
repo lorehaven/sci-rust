@@ -2,10 +2,10 @@
 
 use python_array::prelude::PyRepr;
 use sci_rs::stats::{
-    Arcsine, Bernoulli, Beta, Binom, Cauchy, Chi, Chi2, ContinuousDist, DiscreteDist, Expon, FDist,
-    Frozen, FrozenDiscrete, Gamma, Geom, GumbelL, GumbelR, HalfNorm, Hypergeom, InvGamma, Laplace,
-    Logistic, Lognorm, Lomax, Maxwell, NBinom, Norm, Pareto, Poisson, PowerLaw, Randint, Rayleigh,
-    StudentT, Triang, Uniform, WeibullMax, WeibullMin,
+    Arcsine, Bernoulli, Beta, BetaBinom, Binom, Cauchy, Chi, Chi2, ContinuousDist, DiscreteDist,
+    Expon, FDist, Frozen, FrozenDiscrete, Gamma, Geom, GumbelL, GumbelR, HalfNorm, Hypergeom,
+    InvGamma, Laplace, Logistic, Lognorm, Logser, Lomax, Maxwell, NBinom, Norm, Pareto, Planck,
+    Poisson, PowerLaw, Randint, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin, Zipf,
 };
 
 use super::golden::{Case, check_by};
@@ -222,6 +222,36 @@ fn all_cases() -> Vec<Case> {
                 )
             },
             vec![2.0, 3.0, 4.0, 7.5, 10.0, 11.0],
+        ),
+        (
+            "logser",
+            |l, k| discrete(Logser { p: 0.65 }, l, k),
+            vec![0.0, 1.0, 2.0, 4.0, 7.0, 20.0],
+        ),
+        (
+            "planck",
+            |l, k| discrete(Planck { lambda: 0.45 }, l, k),
+            vec![-1.0, 0.0, 1.0, 3.0, 8.0, 25.0],
+        ),
+        (
+            "betabinom",
+            |l, k| {
+                discrete(
+                    BetaBinom {
+                        n: 12.0,
+                        a: 2.5,
+                        b: 1.5,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-1.0, 0.0, 1.0, 4.0, 8.0, 12.0, 13.0],
+        ),
+        (
+            "zipf",
+            |l, k| discrete(Zipf { a: 6.5 }, l, k),
+            vec![0.0, 1.0, 2.0, 3.0, 6.0, 15.0],
         ),
     ];
     for (label, make, ks) in discrete_table {

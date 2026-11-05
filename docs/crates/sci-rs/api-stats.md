@@ -60,6 +60,10 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `NBinom` | struct | The negative binomial distribution (failures before `n` successes). |
 | `Hypergeom` | struct | The hypergeometric distribution: `n` of `M` objects are good, `big_n` are drawn. |
 | `Randint` | struct | The discrete uniform distribution on `low..high` (`high` excluded). |
+| `Logser` | struct | The logarithmic series distribution. |
+| `Planck` | struct | The Planck (discrete exponential) distribution. |
+| `BetaBinom` | struct | The beta-binomial distribution. |
+| `Zipf` | struct | The Zipf distribution with exponent `a > 1`. |
 | `ContinuousDist` | trait | A continuous distribution in standard form (location 0, scale 1). |
 | `Frozen` | struct | A continuous distribution with a location and a scale. |
 | `Norm` | struct | The normal distribution. |
@@ -1024,7 +1028,7 @@ Mean, variance, skewness and excess kurtosis.
 
 ### Implemented for
 
-`Bernoulli`, `Binom`, `Geom`, `Hypergeom`, `NBinom`, `Poisson`, `Randint`
+`Bernoulli`, `BetaBinom`, `Binom`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `Planck`, `Poisson`, `Randint`, `Zipf`
 
 ## `FrozenDiscrete`
 
@@ -1454,6 +1458,110 @@ impl Clone for Randint
 impl Copy for Randint
 impl Debug for Randint
 impl DiscreteDist for Randint
+```
+
+## `Logser`
+
+`sci_rs::stats::Logser`
+
+```rust
+pub struct Logser {
+    pub p: f64,
+}
+```
+
+The logarithmic series distribution.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `p` | `f64` | The shape, in `(0, 1)`. |
+
+### Trait implementations
+
+```rust
+impl Clone for Logser
+impl Copy for Logser
+impl Debug for Logser
+impl DiscreteDist for Logser
+```
+
+## `Planck`
+
+`sci_rs::stats::Planck`
+
+```rust
+pub struct Planck {
+    pub lambda: f64,
+}
+```
+
+The Planck (discrete exponential) distribution.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lambda` | `f64` | The rate. |
+
+### Trait implementations
+
+```rust
+impl Clone for Planck
+impl Copy for Planck
+impl Debug for Planck
+impl DiscreteDist for Planck
+```
+
+## `BetaBinom`
+
+`sci_rs::stats::BetaBinom`
+
+```rust
+pub struct BetaBinom {
+    pub n: f64,
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+The beta-binomial distribution.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n` | `f64` | The number of trials. |
+| `a` | `f64` | The first shape. |
+| `b` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for BetaBinom
+impl Copy for BetaBinom
+impl Debug for BetaBinom
+impl DiscreteDist for BetaBinom
+```
+
+## `Zipf`
+
+`sci_rs::stats::Zipf`
+
+```rust
+pub struct Zipf {
+    pub a: f64,
+}
+```
+
+The Zipf distribution with exponent `a > 1`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The exponent. |
+
+### Trait implementations
+
+```rust
+impl Clone for Zipf
+impl Copy for Zipf
+impl Debug for Zipf
+impl DiscreteDist for Zipf
 ```
 
 ## `ContinuousDist`

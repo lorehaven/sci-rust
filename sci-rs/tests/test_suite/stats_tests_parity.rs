@@ -1375,6 +1375,99 @@ fn tests(cases: &mut Vec<Case>) {
         .collect();
         nested(&rows)
     }));
+    cases.push(case("st.t_dunnett", || {
+        let ctrl = [24.1, 22.8, 25.0, 23.4, 26.2, 24.7, 23.9, 25.5];
+        let a = [26.3, 27.1, 25.8, 28.0, 26.9, 27.5];
+        let b = [24.0, 25.2, 23.7, 24.9, 25.6, 24.4, 23.8];
+        let c = [29.0, 30.2, 28.1, 27.7, 29.5];
+        let d = [25.0, 24.1, 26.0, 25.3];
+        let groups: Vec<Vec<&[f64]>> = vec![
+            vec![&a, &b, &c],
+            vec![&a, &b],
+            vec![&c],
+            vec![&a, &b, &c, &d],
+        ];
+        let inf_text = |v: &[f64]| list(v);
+        let mut rows = Vec::new();
+        for grp in &groups {
+            for alt in [
+                st::Alternative::TwoSided,
+                st::Alternative::Less,
+                st::Alternative::Greater,
+            ] {
+                let r = st::dunnett(grp, &ctrl, alt).expect("dunnett");
+                let (lo, hi) = r.confidence_interval(0.95).expect("ci");
+                rows.push(nested(&[
+                    inf_text(&r.statistic),
+                    inf_text(&r.pvalue),
+                    inf_text(&lo),
+                    inf_text(&hi),
+                ]));
+            }
+        }
+        nested(&rows)
+    }));
+    let gof_data = || {
+        let dn = vec![
+            1.2, 2.7, 3.1, 0.4, 5.6, 4.4, 2.2, 3.8, 1.9, 6.3, 2.5, 3.3, 4.9, 0.9, 3.0, 4.1, 2.0,
+            3.6, 5.2, 2.8,
+        ];
+        let de = vec![
+            0.3, 1.9, 0.8, 2.6, 0.1, 1.4, 4.2, 0.6, 0.2, 3.1, 0.9, 1.1, 0.5, 2.2, 0.7,
+        ];
+        let sk = vec![
+            0.1, 0.2, 0.2, 0.3, 0.5, 0.8, 1.5, 2.9, 6.0, 9.5, 0.15, 0.25, 0.4, 0.6, 1.1, 3.3, 12.0,
+            0.35, 0.7, 2.0,
+        ];
+        (dn, de, sk)
+    };
+    cases.push(case("st.t_gof_stat", move || {
+        use st::{GofDist, GofStatistic};
+        let (dn, de, _) = gof_data();
+        let stats = [
+            GofStatistic::Ad,
+            GofStatistic::Ks,
+            GofStatistic::Cvm,
+            GofStatistic::Filliben,
+        ];
+        let mut rows = Vec::new();
+        for (dist, d) in [(GofDist::norm(), &dn), (GofDist::expon(), &de)] {
+            for s in stats {
+                let g = st::goodness_of_fit(&dist, d, s, 9, 1).expect("gof");
+                rows.push(format!(
+                    "[{}, {}]",
+                    g.statistic.py_repr(),
+                    list(&g.fit_params)
+                ));
+            }
+        }
+        nested(&rows)
+    }));
+    cases.push(case("st.t_gof_p", move || {
+        use st::{GofDist, GofStatistic};
+        let (dn, de, sk) = gof_data();
+        let stats = [
+            GofStatistic::Ad,
+            GofStatistic::Ks,
+            GofStatistic::Cvm,
+            GofStatistic::Filliben,
+        ];
+        let mut ps = Vec::new();
+        for (dist, d) in [
+            (GofDist::norm(), &dn),
+            (GofDist::expon(), &de),
+            (GofDist::norm(), &sk),
+        ] {
+            for s in stats {
+                ps.push(
+                    st::goodness_of_fit(&dist, d, s, 1999, 7)
+                        .expect("gof")
+                        .pvalue,
+                );
+            }
+        }
+        list(&ps)
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

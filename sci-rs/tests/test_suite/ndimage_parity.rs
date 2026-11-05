@@ -168,6 +168,55 @@ fn filters(cases: &mut Vec<Case>) {
 }
 
 fn morphology(cases: &mut Vec<Case>) {
+    cases.push(case("nd.watershed", || {
+        let make = |sh: &[usize], k: usize, hi: usize| -> (NdArray<f64>, NdArray<f64>) {
+            let n: usize = sh.iter().product();
+            let img: Vec<f64> = (0..n)
+                .map(|i| (((i * i * 31 + i * 17 + k * 13 + (i >> 2) * 7) % 97) % hi) as f64)
+                .collect();
+            let mut mk = vec![0.0; n];
+            for l in 1..=(2 + (k % 3)) {
+                mk[(l * 37 + k * 11 + 5) % n] = if k >= 3 && l % 2 == 0 {
+                    -(l as f64)
+                } else {
+                    l as f64
+                };
+            }
+            (
+                NdArray::from_vec(img, sh).expect("img"),
+                NdArray::from_vec(mk, sh).expect("mk"),
+            )
+        };
+        let mut rows: Vec<String> = Vec::new();
+        for sh in [
+            vec![9],
+            vec![6, 5],
+            vec![4, 7],
+            vec![3, 4, 5],
+            vec![2, 3, 3, 2],
+        ] {
+            for k in 0..6 {
+                let (i, m) = make(&sh, k, 5);
+                rows.push(list(&nd::watershed_ift(&i, &m, None).expect("ws").to_vec()));
+            }
+        }
+        let (i, m) = make(&[5, 6], 1, 5);
+        let st = NdArray::from_vec(vec![1.0; 9], &[3, 3]).expect("st");
+        rows.push(list(
+            &nd::watershed_ift(&i, &m, Some(&st)).expect("ws").to_vec(),
+        ));
+        let (i, m) = make(&[5, 5], 2, 300);
+        rows.push(list(&nd::watershed_ift(&i, &m, None).expect("ws").to_vec()));
+        let name = |r: sci_rs::Result<NdArray<f64>>| {
+            r.map_or_else(|e| format!("'{}'", e.kind().name()), |_| "'ok'".to_string())
+        };
+        let frac = NdArray::from_vec(vec![0.5; 25], &[5, 5]).expect("f");
+        rows.push(name(nd::watershed_ift(&frac, &m, None)));
+        let z33 = NdArray::from_vec(vec![0.0; 9], &[3, 3]).expect("z");
+        let z34 = NdArray::from_vec(vec![0.0; 12], &[3, 4]).expect("z");
+        rows.push(name(nd::watershed_ift(&z33, &z34, None)));
+        nested(&rows)
+    }));
     cases.push(case("nd.label", || {
         let a = binary();
         let (l1, n1) = nd::label(&a, 1).expect("label");

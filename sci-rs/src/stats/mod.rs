@@ -9,7 +9,9 @@ mod discrete2;
 mod dist;
 mod dist2;
 pub mod distribution;
+mod dunnett;
 mod fit;
+mod gof;
 mod hyptests;
 mod kde;
 mod ks;
@@ -67,7 +69,9 @@ pub use dist2::{
     SkewNorm, Trapezoid, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda,
     VonMises, VonMisesLine, Wald, WrapCauchy,
 };
+pub use dunnett::{DunnettResult, dunnett};
 pub use fit::{FitResult, fit};
+pub use gof::{GofDist, GofResult, GofStatistic, goodness_of_fit};
 pub use hyptests::{
     AndersonDist, AndersonKSamp, AndersonResult, ExactTableResult, KSampVariant, MedianTest,
     MedianTies, PageMethod, PageTrend, QuantileTest, Survival, Tail, TwoSampleMethod, WeightRank,

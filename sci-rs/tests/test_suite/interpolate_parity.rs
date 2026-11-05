@@ -240,6 +240,34 @@ fn bspline_cases(cases: &mut Vec<Case>) {
             .collect();
         format!("[{}]", rows.join(", "))
     }));
+    cases.push(case("ip.clough_tocher", || {
+        let mut rows = Vec::new();
+        for (seed, n) in [(1_u128, 30_usize), (2, 60), (5, 12)] {
+            let mut g = num_rs::random::default_rng(Some(seed));
+            let flat = g.random(&[n * 2]).to_vec();
+            let pts: Vec<Vec<f64>> = flat.chunks(2).map(<[f64]>::to_vec).collect();
+            let vals: Vec<f64> = pts
+                .iter()
+                .map(|p| (3.0 * p[0]).sin() * (2.0 * p[1]).cos() + 0.2 * p[0] * p[1])
+                .collect();
+            let ct = ip::CloughTocher2DInterpolator::new(&pts, &vals, f64::NAN).expect("ct");
+            let q = g.random(&[160]).to_vec();
+            let vals_q: Vec<f64> = q
+                .chunks(2)
+                .map(|c| ct.eval(c[0] * 1.2 - 0.1, c[1] * 1.2 - 0.1))
+                .collect();
+            let grad = format!(
+                "[{}]",
+                ct.grad
+                    .iter()
+                    .map(|g| list(g))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            rows.push(format!("[{}, {}]", grad, list(&vals_q)));
+        }
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("ip.univariate_spline", || {
         let mut g = num_rs::random::default_rng(Some(8));
         let mut x = g.random(&[45]).to_vec();

@@ -3,6 +3,7 @@
 
 mod bivariate;
 mod bspline;
+mod clough;
 mod cubic;
 mod extras;
 mod fitpack;
@@ -17,6 +18,7 @@ mod smoothing;
 
 pub use bivariate::{BivariateSpline, LsqBivariateSpline, bisplev};
 pub use bspline::{BSpline, SplineBc, design_matrix, make_interp_spline, make_lsq_spline};
+pub use clough::CloughTocher2DInterpolator;
 pub use cubic::{CubicBc, akima, cubic_hermite_spline, cubic_spline, pchip};
 pub use extras::{
     InterpolatedUnivariateSpline, LinearNDInterpolator, NearestNDInterpolator,

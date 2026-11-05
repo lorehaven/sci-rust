@@ -19,6 +19,7 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `SplineBc` | enum | A boundary condition of `make_interp_spline` at one end. |
 | `make_interp_spline` | fn | `scipy.interpolate.make_interp_spline(x, y, k, t, bc_type)`: the interpolating B-spline. |
 | `make_lsq_spline` | fn | `scipy.interpolate.make_lsq_spline(x, y, t, k, w)`: the least-squares B-spline with the given knots. |
+| `CloughTocher2DInterpolator` | struct | The Clough-Tocher interpolant of scalar data. |
 | `cubic_hermite_spline` | fn | `scipy.interpolate.CubicHermiteSpline(x, y, dydx)`: the cubic through the points with the given slopes. |
 | `CubicBc` | enum | A boundary condition of `cubic_spline`. |
 | `cubic_spline` | fn | `scipy.interpolate.CubicSpline(x, y, bc_type)`. |
@@ -518,6 +519,66 @@ Returns `Result<BSpline>`.
 
 ### Errors
 `ValueError` for bad shapes, unsorted `x`, knots that do not satisfy the Schoenberg-Whitney conditions.
+
+## `CloughTocher2DInterpolator`
+
+`sci_rs::interpolate::CloughTocher2DInterpolator`
+
+```rust
+pub struct CloughTocher2DInterpolator {
+    pub grad: Vec<[f64; 2]>,
+    // private fields
+}
+```
+
+The Clough-Tocher interpolant of scalar data.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `grad` | `Vec<[f64; 2]>` | The estimated gradients. |
+
+### `impl CloughTocher2DInterpolator`
+
+#### `new`
+
+```rust
+pub fn new(points: &[Vec<f64>], values: &[f64], fill_value: f64) -> Result<Self>
+```
+
+`CloughTocher2DInterpolator(points, values, fill_value=nan)`.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+| `values` | `&[f64]` |
+| `fill_value` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for points that are not two-dimensional, fewer than three, or values that do not match.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, x: f64, y: f64) -> f64
+```
+
+The interpolant at `(x, y)` (`fill_value` outside the convex hull).
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `y` | `f64` |
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for CloughTocher2DInterpolator
+impl Debug for CloughTocher2DInterpolator
+```
 
 ## `cubic_hermite_spline`
 

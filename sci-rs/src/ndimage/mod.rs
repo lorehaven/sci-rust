@@ -32,5 +32,5 @@ pub use more::{
     distance_transform_cdt, generate_binary_structure, generic_filter, generic_filter1d,
     generic_gradient_magnitude, generic_laplace, geometric_transform, iterate_structure,
     labeled_comprehension, maximum_filter1d, maximum_position, minimum_filter1d, minimum_position,
-    value_indices, vectorized_filter,
+    value_indices, vectorized_filter, watershed_ift,
 };

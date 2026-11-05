@@ -90,6 +90,7 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 | `distance_transform_bf` | fn | `scipy.ndimage.distance_transform_bf(input, metric)`: the distance of each non-zero element to the nearest zero, by brute force. |
 | `distance_transform_cdt` | fn | `scipy.ndimage.distance_transform_cdt(input, metric)`: the chamfer distance of each non-zero element to the nearest zero for the `chessboard` or `taxicab` metric (the integer distances are exact, so they come from the brute-force search). |
 | `vectorized_filter` | fn | `scipy.ndimage.vectorized_filter(input, function, size, mode, cval)`: applies `function` to the window around every element. |
+| `watershed_ift` | fn | `scipy.ndimage.watershed_ift(input, markers, structure)`: the watershed by the image foresting transform. |
 
 ## `grey_erosion`
 
@@ -2081,4 +2082,36 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 As `generic_filter`.
+
+## `watershed_ift`
+
+`sci_rs::ndimage::watershed_ift`
+
+```rust
+pub fn watershed_ift(
+    input: &NdArray<f64>,
+    markers: &NdArray<f64>,
+    structure: Option<&NdArray<f64>>,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.watershed_ift(input, markers, structure)`: the watershed by the image foresting transform.
+
+`input` holds unsigned integers up to 65535 (SciPy accepts `uint8` and `uint16` only); the label of a marker
+(positive, or negative for a marker that floods after the positive ones) spreads to its neighbours at the cost
+of the largest absolute difference of `input` along the path. The flood follows the C implementation: a bucket
+queue per cost with last-in first-out order for positive labels and first-in first-out for negative ones, positive
+labels first, and neighbours taken through flat offsets of the structure (so that they wrap across rows).
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `markers` | `&NdArray<f64>` |
+| `structure` | `Option<&NdArray<f64>>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`RuntimeError` for shapes that differ, `TypeError` for values that are not unsigned 16-bit integers, `ValueError` for
+a non-integral marker or a `structure` that is not of size 3 in every dimension.
 

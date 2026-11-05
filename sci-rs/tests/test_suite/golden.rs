@@ -229,6 +229,15 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             {
                 // SciPy integrates the density numerically for these (to about 1e-6), so the last digits are its own
                 close(want, &got, 1e-5, 1e-8)
+            } else if name == "ip.clough_tocher" {
+                // SciPy stops its Gauss-Seidel gradient iteration at a tolerance of 1e-6; the minimiser is exact here
+                close(want, &got, 2e-5, 2e-6)
+            } else if name == "st.t_gof_p" {
+                // Monte Carlo p-values from different random streams: within about 4 standard errors of 1999 draws
+                close(want, &got, 0.0, 0.07)
+            } else if name == "st.t_dunnett" {
+                // SciPy: randomised quasi-Monte Carlo (about 1e-5) and a Brent search with tolerance 1e-3 for the interval
+                close(want, &got, 3e-3, 2e-4)
             } else if name == "st.t_levy_stable" {
                 // Nolan's integrals by QUADPACK in both; SciPy's far tails are only good to a few digits
                 close(want, &got, 1e-6, 1e-10)

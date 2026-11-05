@@ -644,3 +644,131 @@ pub fn vectorized_filter(
 ) -> Result<NdArray<f64>> {
     generic_filter(input, function, size, None, mode, cval)
 }
+
+/// `scipy.ndimage.watershed_ift(input, markers, structure)`: the watershed by the image foresting transform.
+///
+/// `input` holds unsigned integers up to 65535 (SciPy accepts `uint8` and `uint16` only); the label of a marker
+/// (positive, or negative for a marker that floods after the positive ones) spreads to its neighbours at the cost
+/// of the largest absolute difference of `input` along the path. The flood follows the C implementation: a bucket
+/// queue per cost with last-in first-out order for positive labels and first-in first-out for negative ones, positive
+/// labels first, and neighbours taken through flat offsets of the structure (so that they wrap across rows).
+///
+/// # Errors
+/// `RuntimeError` for shapes that differ, `TypeError` for values that are not unsigned 16-bit integers, `ValueError` for
+/// a non-integral marker or a `structure` that is not of size 3 in every dimension.
+pub fn watershed_ift(
+    input: &NdArray<f64>,
+    markers: &NdArray<f64>,
+    structure: Option<&NdArray<f64>>,
+) -> Result<NdArray<f64>> {
+    use std::collections::{BTreeMap, VecDeque};
+    if input.shape() != markers.shape() {
+        return Err(NumError::new(
+            ErrorKind::Runtime,
+            "input and markers must have the same shape",
+        ));
+    }
+    let shape = input.shape().to_vec();
+    let rank = shape.len();
+    let data = input.to_vec();
+    if data
+        .iter()
+        .any(|v| v.fract() != 0.0 || *v < 0.0 || *v > 65535.0)
+    {
+        return Err(NumError::new(
+            ErrorKind::Type,
+            "only 8 and 16 unsigned inputs are supported",
+        ));
+    }
+    let mk = markers.to_vec();
+    if mk.iter().any(|v| v.fract() != 0.0) {
+        return Err(value_error("markers must be integers"));
+    }
+    let default = generate_binary_structure(rank, 1)?;
+    let st = structure.unwrap_or(&default);
+    if st.ndim() != rank || st.shape().iter().any(|&s| s != 3) {
+        return Err(value_error("structure dimensions must be equal to 3"));
+    }
+    let strd = strides(&shape);
+    let st_strides = strides(st.shape());
+    let st_vals = st.to_vec();
+    let mut offsets: Vec<i64> = Vec::new();
+    for (flat, v) in st_vals.iter().enumerate() {
+        if *v == 0.0 || flat == (st_vals.len() - 1) / 2 && st_vals.len() % 2 == 1 {
+            continue;
+        }
+        let mut rem = flat;
+        let mut off = 0_i64;
+        for d in 0..rank {
+            let c = (rem / st_strides[d]) as i64 - 1;
+            rem %= st_strides[d];
+            off += c * strd[d] as i64;
+        }
+        offsets.push(off);
+    }
+    offsets.reverse();
+    let n = data.len();
+    let mut cost = vec![i64::MAX; n];
+    let mut out = vec![0.0_f64; n];
+    let mut done = vec![false; n];
+    let mut pos: BTreeMap<i64, VecDeque<usize>> = BTreeMap::new();
+    let mut neg: BTreeMap<i64, VecDeque<usize>> = BTreeMap::new();
+    for i in 0..n {
+        if mk[i] != 0.0 {
+            cost[i] = 0;
+            out[i] = mk[i];
+            if mk[i] < 0.0 {
+                neg.entry(0).or_default().push_back(i);
+            } else {
+                pos.entry(0).or_default().push_back(i);
+            }
+        }
+    }
+    let first =
+        |m: &BTreeMap<i64, VecDeque<usize>>| m.iter().find(|(_, v)| !v.is_empty()).map(|(k, _)| *k);
+    loop {
+        let (cp, cn) = (first(&pos), first(&neg));
+        let take_pos = match (cp, cn) {
+            (None, None) => break,
+            (Some(a), Some(b)) => a <= b,
+            (Some(_), None) => true,
+            (None, Some(_)) => false,
+        };
+        let (c, i) = if take_pos {
+            let a = cp.unwrap_or(0);
+            (a, pos.get_mut(&a).and_then(VecDeque::pop_back).unwrap_or(0))
+        } else {
+            let b = cn.unwrap_or(0);
+            (
+                b,
+                neg.get_mut(&b).and_then(VecDeque::pop_front).unwrap_or(0),
+            )
+        };
+        if done[i] {
+            continue;
+        }
+        done[i] = true;
+        for &o in &offsets {
+            let j = i as i64 + o;
+            if j < 0 || j >= n as i64 {
+                continue;
+            }
+            let j = j as usize;
+            if done[j] {
+                continue;
+            }
+            let d = (data[j] - data[i]).abs() as i64;
+            let nc = c.max(d);
+            if nc < cost[j] {
+                cost[j] = nc;
+                out[j] = out[i];
+                if out[i] < 0.0 {
+                    neg.entry(nc).or_default().push_back(j);
+                } else {
+                    pos.entry(nc).or_default().push_back(j);
+                }
+            }
+        }
+    }
+    NdArray::from_vec(out, &shape)
+}

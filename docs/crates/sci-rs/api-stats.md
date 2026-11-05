@@ -209,8 +209,14 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `order_statistic` | fn | `scipy.stats.order_statistic(X, r=, n=)`. |
 | `FromContinuous` | struct | `make_distribution(dist)` applied to a classic distribution with its parameters: the new-interface object. |
 | `make_distribution` | fn | `scipy.stats.make_distribution(dist)`: wraps a classic continuous distribution (with its location and scale) as a `Distribution`. |
+| `DunnettResult` | struct | What `dunnett` returns (`scipy.stats._multicomp.DunnettResult`). |
+| `dunnett` | fn | `scipy.stats.dunnett(*samples, control=control, alternative=alternative)`. |
 | `FitResult` | struct | What `fit` returns (`scipy.stats.FitResult`). |
 | `fit` | fn | `scipy.stats.fit(dist, data, bounds)` with `method='mle'`. |
+| `GofStatistic` | enum | The statistic compared by `goodness_of_fit`. |
+| `GofDist` | struct | A continuous distribution family for `goodness_of_fit`. |
+| `GofResult` | struct | What `goodness_of_fit` returns. |
+| `goodness_of_fit` | fn | `scipy.stats.goodness_of_fit(dist, data, statistic=statistic, n_mc_samples=n_mc_samples)` for a family with no fixed parameters. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -6191,6 +6197,75 @@ pub fn make_distribution<D: ContinuousDist + Debug>(dist: D, loc: f64, scale: f6
 
 Returns `FromContinuous<D>`.
 
+## `DunnettResult`
+
+`sci_rs::stats::DunnettResult`
+
+```rust
+pub struct DunnettResult {
+    pub statistic: Vec<f64>,
+    pub pvalue: Vec<f64>,
+    // private fields
+}
+```
+
+What `dunnett` returns (`scipy.stats._multicomp.DunnettResult`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `Vec<f64>` | The test statistic of every sample against the control. |
+| `pvalue` | `Vec<f64>` | The adjusted p-values. |
+
+### `impl DunnettResult`
+
+#### `confidence_interval`
+
+```rust
+pub fn confidence_interval(&self, confidence_level: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`confidence_interval(confidence_level)`: the simultaneous interval of every `mean_i - mean_control`.
+
+SciPy finds the critical value with a noisy Brent minimisation (tolerance 1e-3); here the root is found to
+full accuracy.
+
+| Parameter | Type |
+|---|---|
+| `confidence_level` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+##### Errors
+`ValueError` for a level outside `(0, 1)`.
+
+### Trait implementations
+
+```rust
+impl Clone for DunnettResult
+impl Debug for DunnettResult
+```
+
+## `dunnett`
+
+`sci_rs::stats::dunnett`
+
+```rust
+pub fn dunnett(samples: &[&[f64]], control: &[f64], alternative: Alternative) -> Result<DunnettResult>
+```
+
+`scipy.stats.dunnett(*samples, control=control, alternative=alternative)`.
+
+| Parameter | Type |
+|---|---|
+| `samples` | `&[&[f64]]` |
+| `control` | `&[f64]` |
+| `alternative` | `Alternative` |
+
+Returns `Result<DunnettResult>`.
+
+### Errors
+`ValueError` for an empty group, no treatment samples, or a non-positive residual degrees of freedom.
+
 ## `FitResult`
 
 `sci_rs::stats::FitResult`
@@ -6255,6 +6330,148 @@ Returns `Result<FitResult>`.
 
 ### Errors
 `ValueError` for empty `data` or `bounds`, or a bound with `lb >= ub`.
+
+## `GofStatistic`
+
+`sci_rs::stats::GofStatistic`
+
+```rust
+pub enum GofStatistic {
+    Ad,
+    Ks,
+    Cvm,
+    Filliben,
+}
+```
+
+The statistic compared by `goodness_of_fit`.
+
+| Variant | Meaning |
+|---|---|
+| `Ad` | Anderson-Darling. |
+| `Ks` | Kolmogorov-Smirnov. |
+| `Cvm` | Cramer-von Mises. |
+| `Filliben` | Filliben's correlation (small values are significant). |
+
+### Trait implementations
+
+```rust
+impl Clone for GofStatistic
+impl Copy for GofStatistic
+impl Debug for GofStatistic
+impl Eq for GofStatistic
+impl PartialEq for GofStatistic
+impl StructuralPartialEq for GofStatistic
+```
+
+## `GofDist`
+
+`sci_rs::stats::GofDist`
+
+```rust
+pub struct GofDist {
+    pub fit: Box<dyn Fn(&[f64]) -> Vec<f64>>,
+    pub cdf: Box<dyn Fn(&[f64], f64) -> f64>,
+    pub ppf: Box<dyn Fn(&[f64], f64) -> f64>,
+    pub rvs: Box<dyn Fn(&[f64], usize, &mut Generator<PCG64>) -> Vec<f64>>,
+}
+```
+
+A continuous distribution family for `goodness_of_fit`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `fit` | `Box<dyn Fn(&[f64]) -> Vec<f64>>` | The estimator of the parameters from a sample. |
+| `cdf` | `Box<dyn Fn(&[f64], f64) -> f64>` | The distribution function `cdf(params, x)`. |
+| `ppf` | `Box<dyn Fn(&[f64], f64) -> f64>` | The inverse distribution function `ppf(params, q)`. |
+| `rvs` | `Box<dyn Fn(&[f64], usize, &mut Generator<PCG64>) -> Vec<f64>>` | The sampler `rvs(params, n, rng)`. |
+
+### `impl GofDist`
+
+#### `norm`
+
+```rust
+pub fn norm() -> Self
+```
+
+`scipy.stats.norm`, fitted as SciPy's vectorised fit does: the mean and the standard deviation with `ddof = 1`.
+
+Returns `Self`.
+
+#### `expon`
+
+```rust
+pub fn expon() -> Self
+```
+
+`scipy.stats.expon` with its analytic maximum-likelihood fit (`loc = min`, `scale = mean - min`).
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Debug for GofDist
+```
+
+## `GofResult`
+
+`sci_rs::stats::GofResult`
+
+```rust
+pub struct GofResult {
+    pub fit_params: Vec<f64>,
+    pub statistic: f64,
+    pub pvalue: f64,
+    pub null_distribution: Vec<f64>,
+}
+```
+
+What `goodness_of_fit` returns.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `fit_params` | `Vec<f64>` | The parameters fitted to the data. |
+| `statistic` | `f64` | The statistic of the data against the distribution refitted to it. |
+| `pvalue` | `f64` | The Monte Carlo p-value. |
+| `null_distribution` | `Vec<f64>` | The statistic of every simulated sample. |
+
+### Trait implementations
+
+```rust
+impl Clone for GofResult
+impl Debug for GofResult
+```
+
+## `goodness_of_fit`
+
+`sci_rs::stats::goodness_of_fit`
+
+```rust
+pub fn goodness_of_fit(
+    dist: &GofDist,
+    data: &[f64],
+    statistic: GofStatistic,
+    n_mc_samples: usize,
+    seed: u64,
+) -> Result<GofResult>
+```
+
+`scipy.stats.goodness_of_fit(dist, data, statistic=statistic, n_mc_samples=n_mc_samples)` for a family with no
+fixed parameters.
+
+| Parameter | Type |
+|---|---|
+| `dist` | `&GofDist` |
+| `data` | `&[f64]` |
+| `statistic` | `GofStatistic` |
+| `n_mc_samples` | `usize` |
+| `seed` | `u64` |
+
+Returns `Result<GofResult>`.
+
+### Errors
+`ValueError` for fewer than three observations.
 
 ## `AndersonDist`
 

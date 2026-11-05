@@ -4,7 +4,7 @@ use num_rs::ndarray::NdArray;
 use sci_rs::linalg as sl;
 
 use super::golden::{Case, check_by};
-use super::linalg_basic_parity::la;
+use super::linalg_basic_parity::{la, lsg};
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
     (name.into(), Box::new(run))
@@ -35,6 +35,120 @@ fn x6() -> NdArray<f64> {
     NdArray::from_vec(out, &[6, 6]).expect("x")
 }
 
+fn qa() -> NdArray<f64> {
+    NdArray::from_vec(
+        vec![1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 2.0, 1.0, 9.0, 0.5, 3.0, 1.0],
+        &[4, 3],
+    )
+    .expect("a")
+}
+
+fn mat(v: &[f64], r: usize, c: usize) -> NdArray<f64> {
+    NdArray::from_vec(v.to_vec(), &[r, c]).expect("m")
+}
+
+/// `[Q R, Q^T Q, shape Q, shape R, largest entry below the diagonal of R]`, as the Python side prints it.
+fn invariants(f: sci_rs::Result<(NdArray<f64>, NdArray<f64>)>) -> String {
+    let (q, r) = f.expect("qr update");
+    let (m, k) = (q.shape()[0], q.shape()[1]);
+    let (rk, n) = (r.shape()[0], r.shape()[1]);
+    let (qd, rd) = (q.to_vec(), r.to_vec());
+    let mut prod = vec![0.0; m * n];
+    for i in 0..m {
+        for l in 0..k {
+            for j in 0..n {
+                prod[i * n + j] += qd[i * k + l] * rd[l * n + j];
+            }
+        }
+    }
+    let mut gram = vec![0.0; k * k];
+    for i in 0..k {
+        for j in 0..k {
+            gram[i * k + j] = (0..m).map(|l| qd[l * k + i] * qd[l * k + j]).sum();
+        }
+    }
+    let below = (0..rk)
+        .flat_map(|i| (0..i.min(n)).map(move |j| (i, j)))
+        .map(|(i, j)| rd[i * n + j].abs())
+        .fold(0.0, f64::max);
+    format!(
+        "[{}, {}, [{m}, {k}], [{rk}, {n}], {}]",
+        la(&mat(&prod, m, n)),
+        la(&mat(&gram, k, k)),
+        python_array::prelude::PyRepr::py_repr(&lsg(below))
+    )
+}
+
+fn qr_cases(cases: &mut Vec<Case>) {
+    use sl::{QrAxis, QrMode, QrSide};
+    cases.push(case("la.qrx_multiply_right", || {
+        let c = mat(&[1.0, 2.0, 3.0, 4.0, 0.0, 1.0, 0.0, 2.0], 2, 4);
+        let (cq, r, _) = sl::qr_multiply(&qa(), &c, QrSide::Right, false).expect("qm");
+        format!("[[{}, {}]]", la(&cq), la(&r))
+    }));
+    cases.push(case("la.qrx_multiply_left", || {
+        let c = mat(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 3, 2);
+        let (cq, r, _) = sl::qr_multiply(&qa(), &c, QrSide::Left, false).expect("qm");
+        format!("[[{}, {}]]", la(&cq), la(&r))
+    }));
+    cases.push(case("la.qrx_multiply_pivot", || {
+        let c = mat(&[1.0, 2.0, 3.0, 4.0, 0.0, 1.0, 0.0, 2.0], 2, 4);
+        let (cq, r, p) = sl::qr_multiply(&qa(), &c, QrSide::Right, true).expect("qm");
+        format!("[{}, {}, {:?}]", la(&cq), la(&r), p.expect("p"))
+    }));
+    cases.push(case("la.qrx_multiply_bad", || {
+        let c = mat(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 3, 2);
+        sl::qr_multiply(&qa(), &c, QrSide::Right, false)
+            .map_or_else(|e| e.kind().name().to_string(), |_| "ok".into())
+    }));
+    for (name, mode) in [("full", QrMode::Full), ("economic", QrMode::Economic)] {
+        cases.push(case(format!("la.qrx_update_{name}"), move || {
+            let (q, r) = sl::qr(&qa(), mode).expect("qr");
+            let q = q.expect("q");
+            format!(
+                "[{}, {}]",
+                invariants(sl::qr_update(&q, &r, &[1.0; 4], &[1.0, 0.0, 2.0])),
+                invariants(sl::qr_update(
+                    &q,
+                    &r,
+                    &[0.5, -1.0, 2.0, 0.1],
+                    &[-1.0, 2.0, 0.5]
+                ))
+            )
+        }));
+        cases.push(case(format!("la.qrx_insert_{name}"), move || {
+            let (q, r) = sl::qr(&qa(), mode).expect("qr");
+            let q = q.expect("q");
+            let row = mat(&[1.0, 2.0, 3.0], 1, 3);
+            let col = mat(&[1.0, 2.0, 3.0, 4.0], 4, 1);
+            let two = mat(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], 4, 2);
+            let mut parts: Vec<String> = Vec::new();
+            for k in [0, 1, 4] {
+                parts.push(invariants(sl::qr_insert(&q, &r, &row, k, QrAxis::Row)));
+            }
+            for k in [0, 2, 3] {
+                parts.push(invariants(sl::qr_insert(&q, &r, &col, k, QrAxis::Col)));
+            }
+            parts.push(invariants(sl::qr_insert(&q, &r, &two, 1, QrAxis::Col)));
+            format!("[{}]", parts.join(", "))
+        }));
+        cases.push(case(format!("la.qrx_delete_{name}"), move || {
+            let (q, r) = sl::qr(&qa(), mode).expect("qr");
+            let q = q.expect("q");
+            let mut parts: Vec<String> = Vec::new();
+            for k in [0, 1, 3] {
+                parts.push(invariants(sl::qr_delete(&q, &r, k, 1, QrAxis::Row)));
+            }
+            for k in [0, 1, 2] {
+                parts.push(invariants(sl::qr_delete(&q, &r, k, 1, QrAxis::Col)));
+            }
+            parts.push(invariants(sl::qr_delete(&q, &r, 0, 2, QrAxis::Row)));
+            parts.push(invariants(sl::qr_delete(&q, &r, 1, 2, QrAxis::Col)));
+            format!("[{}]", parts.join(", "))
+        }));
+    }
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     for (p, q) in [(3, 3), (2, 4), (4, 2), (1, 5), (5, 3), (3, 2)] {
@@ -46,6 +160,16 @@ fn all_cases() -> Vec<Case> {
             }));
         }
     }
+    qr_cases(&mut cases);
+    cases.push(case("la.cwt", || {
+        let a: Vec<f64> = (0..36).map(|i| f64::from(i) * 0.37 - 2.0).collect();
+        let a = mat(&a, 12, 3);
+        let parts: Vec<String> = [(4, 0), (5, 42), (3, 12345)]
+            .iter()
+            .map(|&(k, seed)| la(&sl::clarkson_woodruff_transform(&a, k, seed).expect("cwt")))
+            .collect();
+        format!("[{}]", parts.join(", "))
+    }));
     cases.push(case("la.cossin_bad", || {
         sl::cossin(&x6(), 6, 2, false).map_or_else(|e| e.kind().name().to_string(), |_| "ok".into())
     }));
@@ -54,5 +178,15 @@ fn all_cases() -> Vec<Case> {
 
 #[test]
 fn matches_scipy() {
-    check_by(|n| n.starts_with("la.cossin"), &all_cases());
+    check_by(
+        |n| {
+            n.starts_with("la.cossin")
+                || n.starts_with("la.qrx_multiply")
+                || n.starts_with("la.qrx_update")
+                || n.starts_with("la.qrx_insert")
+                || n.starts_with("la.qrx_delete")
+                || n == "la.cwt"
+        },
+        &all_cases(),
+    );
 }

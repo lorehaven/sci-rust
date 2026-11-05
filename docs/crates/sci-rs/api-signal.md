@@ -129,6 +129,11 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `barthann` | fn | `barthann(M)`: the modified Bartlett-Hann window. |
 | `Window` | enum | A window by name with its parameters, for `get_window`. |
 | `get_window` | fn | `scipy.signal.get_window(window, Nx, fftbins)`: a periodic window if `fftbins`, a symmetric one otherwise. |
+| `chebwin` | fn | `scipy.signal.windows.chebwin(M, at, sym)`: the Dolph-Chebyshev window with sidelobes `at` dB down. |
+| `taylor` | fn | `scipy.signal.windows.taylor(M, nbar, sll, norm, sym)`: the Taylor window. |
+| `kaiser_bessel_derived` | fn | `scipy.signal.windows.kaiser_bessel_derived(M, beta, sym)`. |
+| `DpssNorm` | enum | The normalisation of `dpss`. |
+| `dpss` | fn | `scipy.signal.windows.dpss(M, NW, Kmax, sym, norm)`: the first `Kmax` (one if `None`) discrete prolate spheroidal sequences, one window per row. |
 
 ## `kaiser_beta`
 
@@ -2821,6 +2826,10 @@ pub enum Window {
     Gaussian(f64),
     GeneralGaussian(f64, f64),
     Exponential(f64),
+    Chebwin(f64),
+    Taylor(usize, f64, bool),
+    KaiserBesselDerived(f64),
+    Dpss(f64),
 }
 ```
 
@@ -2847,6 +2856,10 @@ A window by name with its parameters, for `get_window`.
 | `Gaussian` | Gaussian with the standard deviation. |
 | `GeneralGaussian` | Generalised Gaussian with `p` and `sigma`. |
 | `Exponential` | Exponential with `tau` (centred). |
+| `Chebwin` | Dolph-Chebyshev with the attenuation in dB. |
+| `Taylor` | Taylor with `nbar`, the sidelobe level in dB and whether to normalise the peak to one. |
+| `KaiserBesselDerived` | Kaiser-Bessel derived with `beta` (symmetric only). |
+| `Dpss` | The first discrete prolate spheroidal sequence with the time-half-bandwidth product. |
 
 ### Trait implementations
 
@@ -2878,4 +2891,121 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 None at present (kept as `Result` for the windows that need parameters).
+
+## `chebwin`
+
+`sci_rs::signal::chebwin`
+
+```rust
+pub fn chebwin(m: usize, at: f64, sym: bool) -> Result<Vec<f64>>
+```
+
+`scipy.signal.windows.chebwin(M, at, sym)`: the Dolph-Chebyshev window with sidelobes `at` dB down.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `at` | `f64` |
+| `sym` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+None for valid input (an FFT failure is passed on).
+
+## `taylor`
+
+`sci_rs::signal::taylor`
+
+```rust
+pub fn taylor(m: usize, nbar: usize, sll: f64, norm: bool, sym: bool) -> Vec<f64>
+```
+
+`scipy.signal.windows.taylor(M, nbar, sll, norm, sym)`: the Taylor window.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `nbar` | `usize` |
+| `sll` | `f64` |
+| `norm` | `bool` |
+| `sym` | `bool` |
+
+Returns `Vec<f64>`.
+
+## `kaiser_bessel_derived`
+
+`sci_rs::signal::kaiser_bessel_derived`
+
+```rust
+pub fn kaiser_bessel_derived(m: usize, beta: f64, sym: bool) -> Result<Vec<f64>>
+```
+
+`scipy.signal.windows.kaiser_bessel_derived(M, beta, sym)`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `beta` | `f64` |
+| `sym` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a periodic window or an odd length.
+
+## `DpssNorm`
+
+`sci_rs::signal::DpssNorm`
+
+```rust
+pub enum DpssNorm {
+    Two,
+    Approximate,
+    Subsample,
+}
+```
+
+The normalisation of `dpss`.
+
+| Variant | Meaning |
+|---|---|
+| `Two` | Unit energy. |
+| `Approximate` | Peak one, with the approximate correction for an even length. |
+| `Subsample` | Peak one, with the exact sub-sample correction for an even length. |
+
+### Trait implementations
+
+```rust
+impl Clone for DpssNorm
+impl Copy for DpssNorm
+impl Debug for DpssNorm
+impl Eq for DpssNorm
+impl PartialEq for DpssNorm
+impl StructuralPartialEq for DpssNorm
+```
+
+## `dpss`
+
+`sci_rs::signal::dpss`
+
+```rust
+pub fn dpss(m: usize, nw: f64, kmax: Option<usize>, sym: bool, norm: DpssNorm) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.windows.dpss(M, NW, Kmax, sym, norm)`: the first `Kmax` (one if `None`) discrete prolate spheroidal sequences,
+one window per row.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `nw` | `f64` |
+| `kmax` | `Option<usize>` |
+| `sym` | `bool` |
+| `norm` | `DpssNorm` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for `NW` outside `(0, M/2)` or `Kmax` outside `1..=M`.
 

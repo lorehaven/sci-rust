@@ -90,6 +90,14 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 | `funm` | fn | `scipy.linalg.funm(A, func, disp=False)`: `func` of a matrix, by the Schur form and Parlett's recurrence; `func` is applied to each eigenvalue. |
 | `signm` | fn | `scipy.linalg.signm(A)`: the matrix sign function of a real matrix. |
 | `LinAlgError` | type | `scipy.linalg.LinAlgError` (`numpy.linalg.LinAlgError`): an error with kind `ErrorKind::LinAlg`. |
+| `QrAxis` | enum | Whether rows or columns. |
+| `QrSide` | enum | The side of `qr_multiply`. |
+| `QrMultiplied` | type | What `qr_multiply` returns: the product, the economic `R`, and the column permutation when pivoting. |
+| `qr_multiply` | fn | `scipy.linalg.qr_multiply(a, c, mode, pivoting)`: the product of `c` with the economic `Q` of `a`, and the economic `R` (with the column permutation when `pivoting`). |
+| `qr_update` | fn | `scipy.linalg.qr_update(Q, R, u, v)`: the factorisation of `Q R + u v^T`. |
+| `qr_insert` | fn | `scipy.linalg.qr_insert(Q, R, u, k, which)`: the factorisation after inserting the rows of `u` before row `k`, or the columns of `u` before column `k` (`u` is `p x n` for rows, `m x p` for columns). |
+| `qr_delete` | fn | `scipy.linalg.qr_delete(Q, R, k, p, which)`: the factorisation after deleting `p` rows or columns starting at `k`. |
+| `clarkson_woodruff_transform` | fn | `scipy.linalg.clarkson_woodruff_transform(input_matrix, sketch_size, rng=seed)`: the CountSketch `S A` of `A` with `S` a `sketch_size x m` sparse matrix with one random `+-1` in each column. |
 | `Qz` | struct | What `qz` and `ordqz` return: `A = Q AA Z^T`, `B = Q BB Z^T`. |
 | `qz` | fn | `scipy.linalg.qz(A, B)` (real output): the generalised Schur form of the pair. |
 | `QzSort` | enum | How `ordqz` selects the eigenvalues it moves to the top left. |
@@ -1859,6 +1867,206 @@ pub type LinAlgError = NumError;
 ```
 
 `scipy.linalg.LinAlgError` (`numpy.linalg.LinAlgError`): an error with kind `ErrorKind::LinAlg`.
+
+## `QrAxis`
+
+`sci_rs::linalg::QrAxis`
+
+```rust
+pub enum QrAxis {
+    Row,
+    Col,
+}
+```
+
+Whether rows or columns.
+
+| Variant | Meaning |
+|---|---|
+| `Row` | Rows. |
+| `Col` | Columns. |
+
+### Trait implementations
+
+```rust
+impl Clone for QrAxis
+impl Copy for QrAxis
+impl Debug for QrAxis
+impl Eq for QrAxis
+impl PartialEq for QrAxis
+impl StructuralPartialEq for QrAxis
+```
+
+## `QrSide`
+
+`sci_rs::linalg::QrSide`
+
+```rust
+pub enum QrSide {
+    Left,
+    Right,
+}
+```
+
+The side of `qr_multiply`.
+
+| Variant | Meaning |
+|---|---|
+| `Left` | `Q c`. |
+| `Right` | `c Q`. |
+
+### Trait implementations
+
+```rust
+impl Clone for QrSide
+impl Copy for QrSide
+impl Debug for QrSide
+impl Eq for QrSide
+impl PartialEq for QrSide
+impl StructuralPartialEq for QrSide
+```
+
+## `QrMultiplied`
+
+`sci_rs::linalg::QrMultiplied`
+
+```rust
+pub type QrMultiplied = (NdArray<f64>, NdArray<f64>, Option<Vec<usize>>);
+```
+
+What `qr_multiply` returns: the product, the economic `R`, and the column permutation when pivoting.
+
+## `qr_multiply`
+
+`sci_rs::linalg::qr_multiply`
+
+```rust
+pub fn qr_multiply(a: &NdArray<f64>, c: &NdArray<f64>, side: QrSide, pivoting: bool) -> Result<QrMultiplied>
+```
+
+`scipy.linalg.qr_multiply(a, c, mode, pivoting)`: the product of `c` with the economic `Q` of `a`, and the economic `R` (with the
+column permutation when `pivoting`). `c` is a matrix; for `Right` it is `p x m`, for `Left` `k x p` (`k = min(m, n)`).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `c` | `&NdArray<f64>` |
+| `side` | `QrSide` |
+| `pivoting` | `bool` |
+
+Returns `Result<QrMultiplied>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `qr_update`
+
+`sci_rs::linalg::qr_update`
+
+```rust
+pub fn qr_update(
+    q: &NdArray<f64>,
+    r: &NdArray<f64>,
+    u: &[f64],
+    v: &[f64],
+) -> Result<(NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.qr_update(Q, R, u, v)`: the factorisation of `Q R + u v^T`.
+
+| Parameter | Type |
+|---|---|
+| `q` | `&NdArray<f64>` |
+| `r` | `&NdArray<f64>` |
+| `u` | `&[f64]` |
+| `v` | `&[f64]` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `qr_insert`
+
+`sci_rs::linalg::qr_insert`
+
+```rust
+pub fn qr_insert(
+    q: &NdArray<f64>,
+    r: &NdArray<f64>,
+    u: &NdArray<f64>,
+    k: usize,
+    axis: QrAxis,
+) -> Result<(NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.qr_insert(Q, R, u, k, which)`: the factorisation after inserting the rows of `u` before row `k`, or the columns
+of `u` before column `k` (`u` is `p x n` for rows, `m x p` for columns).
+
+| Parameter | Type |
+|---|---|
+| `q` | `&NdArray<f64>` |
+| `r` | `&NdArray<f64>` |
+| `u` | `&NdArray<f64>` |
+| `k` | `usize` |
+| `axis` | `QrAxis` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+`ValueError` for an index outside the matrix or shapes that do not fit.
+
+## `qr_delete`
+
+`sci_rs::linalg::qr_delete`
+
+```rust
+pub fn qr_delete(
+    q: &NdArray<f64>,
+    r: &NdArray<f64>,
+    k: usize,
+    p: usize,
+    axis: QrAxis,
+) -> Result<(NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.qr_delete(Q, R, k, p, which)`: the factorisation after deleting `p` rows or columns starting at `k`.
+
+| Parameter | Type |
+|---|---|
+| `q` | `&NdArray<f64>` |
+| `r` | `&NdArray<f64>` |
+| `k` | `usize` |
+| `p` | `usize` |
+| `axis` | `QrAxis` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+`ValueError` for a range outside the matrix.
+
+## `clarkson_woodruff_transform`
+
+`sci_rs::linalg::clarkson_woodruff_transform`
+
+```rust
+pub fn clarkson_woodruff_transform(a: &NdArray<f64>, sketch_size: usize, seed: u64) -> Result<NdArray<f64>>
+```
+
+`scipy.linalg.clarkson_woodruff_transform(input_matrix, sketch_size, rng=seed)`: the CountSketch `S A` of `A` with `S` a
+`sketch_size x m` sparse matrix with one random `+-1` in each column. The hash buckets and signs come from the same
+`default_rng` (PCG64) stream as NumPy's (`integers`, then `choice`), so a seed gives SciPy's matrix.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `sketch_size` | `usize` |
+| `seed` | `u64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for a zero `sketch_size` or a matrix that is not two-dimensional.
 
 ## `Qz`
 

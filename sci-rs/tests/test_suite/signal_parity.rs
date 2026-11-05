@@ -58,6 +58,11 @@ fn windows(cases: &mut Vec<Case>) {
         ("gaussian", Window::Gaussian(2.5)),
         ("general_gaussian", Window::GeneralGaussian(1.5, 3.0)),
         ("exponential", Window::Exponential(3.0)),
+        ("chebwin", Window::Chebwin(60.0)),
+        ("chebwin100", Window::Chebwin(100.5)),
+        ("taylor", Window::Taylor(4, 30.0, true)),
+        ("taylor_raw", Window::Taylor(6, 45.0, false)),
+        ("dpss", Window::Dpss(0.9)),
     ];
     for (name, w) in table {
         for fftbins in [true, false] {
@@ -997,6 +1002,44 @@ fn misc(cases: &mut Vec<Case>) {
             )),
         ])
     }));
+    cases.push(case("sg.win_kbd", || {
+        let mut parts: Vec<String> = Vec::new();
+        for m in [2, 4, 10, 16] {
+            for b in [4.0, 8.0] {
+                parts.push(list(&ss::kaiser_bessel_derived(m, b, true).expect("kbd")));
+            }
+        }
+        parts.push(list(&ss::kaiser_bessel_derived(0, 4.0, true).expect("kbd")));
+        nested(&parts)
+    }));
+    cases.push(case("sg.win_kbd_bad", || {
+        ss::kaiser_bessel_derived(5, 4.0, true)
+            .map_or_else(|e| e.kind().name().to_string(), |_| "ok".into())
+    }));
+    for (nname, norm) in [
+        ("approximate", ss::DpssNorm::Approximate),
+        ("subsample", ss::DpssNorm::Subsample),
+        ("2", ss::DpssNorm::Two),
+    ] {
+        for sym in [true, false] {
+            cases.push(case(
+                format!(
+                    "sg.win_dpss_multi_{nname}_{}",
+                    if sym { "sym" } else { "periodic" }
+                ),
+                move || {
+                    let rows =
+                        |w: Vec<Vec<f64>>| nested(&w.iter().map(|r| list(r)).collect::<Vec<_>>());
+                    let mut parts: Vec<String> = [(8, 2.5), (9, 2.0), (16, 3.5), (33, 4.0)]
+                        .iter()
+                        .map(|&(m, nw)| rows(ss::dpss(m, nw, Some(3), sym, norm).expect("dpss")))
+                        .collect();
+                    parts.push(list(&ss::dpss(12, 3.0, None, sym, norm).expect("dpss")[0]));
+                    nested(&parts)
+                },
+            ));
+        }
+    }
     cases.push(case("sg.welch_options", || {
         let a = ss::welch(
             &spx(),

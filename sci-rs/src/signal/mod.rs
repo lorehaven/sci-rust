@@ -33,7 +33,8 @@ pub use spectral::{
     SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
 };
 pub use windows::{
-    Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, cosine, exponential,
-    flattop, gaussian, general_cosine, general_gaussian, general_hamming, get_window, hamming,
-    hann, kaiser, lanczos, nuttall, parzen, triang, tukey,
+    DpssNorm, Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, chebwin,
+    cosine, dpss, exponential, flattop, gaussian, general_cosine, general_gaussian,
+    general_hamming, get_window, hamming, hann, kaiser, kaiser_bessel_derived, lanczos, nuttall,
+    parzen, taylor, triang, tukey,
 };

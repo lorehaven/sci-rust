@@ -372,6 +372,17 @@ for _p, _q in [(3, 3), (2, 4), (4, 2), (1, 5), (5, 3), (3, 2)]:
     for _sw in (False, True):
         case(f"la.cossin_{_p}_{_q}_{'sw' if _sw else 'def'}", _HX + f"r=sl.cossin(X6, p={_p}, q={_q}, swap_sign={_sw})")
 case("la.cossin_bad", _HX + "r=sl.cossin(X6, p=6, q=2)")
+_QA = "QA=np.array([[1.0,2,3],[4,5,7],[2,1,9],[0.5,3,1]]); QC=np.array([[1.0,2,3,4],[0,1,0,2]]); QL=np.array([[1.0,2],[3,4],[5,6]]); "
+_QI = "def _inv(q,r):\n    return [(q@r).tolist(), (q.T@q).tolist(), list(q.shape), list(r.shape), float(abs(np.tril(r,-1)).max()) if r.shape[0]>1 else 0.0]\n"
+case("la.qrx_multiply_right", _QA + "r=[list(map(lambda z: z.tolist(), sl.qr_multiply(QA, QC)))]")
+case("la.qrx_multiply_left", _QA + "r=[list(map(lambda z: z.tolist(), sl.qr_multiply(QA, QL, mode='left')))]")
+case("la.qrx_multiply_pivot", _QA + "_c,_r,_p=sl.qr_multiply(QA, QC, pivoting=True); r=[_c.tolist(), _r.tolist(), _p.tolist()]")
+case("la.qrx_multiply_bad", _QA + "r=sl.qr_multiply(QA, QL)")
+for _mode in ("full", "economic"):
+    case(f"la.qrx_update_{_mode}", _QI + _QA + f"q,r_=sl.qr(QA, mode='{_mode}'); r=[_inv(*sl.qr_update(q, r_, np.ones(4), np.array([1.0, 0, 2]))), _inv(*sl.qr_update(q, r_, np.array([0.5, -1.0, 2, 0.1]), np.array([-1.0, 2, 0.5])))]")
+    case(f"la.qrx_insert_{_mode}", _QI + _QA + f"q,r_=sl.qr(QA, mode='{_mode}'); r=[_inv(*sl.qr_insert(q, r_, np.array([1.0, 2, 3]), k, 'row')) for k in (0, 1, 4)] + [_inv(*sl.qr_insert(q, r_, np.array([1.0, 2, 3, 4]), k, 'col')) for k in (0, 2, 3)] + [_inv(*sl.qr_insert(q, r_, np.array([[1.0, 2], [3, 4], [5, 6], [7, 8]]), 1, 'col'))]")
+    case(f"la.qrx_delete_{_mode}", _QI + _QA + f"q,r_=sl.qr(QA, mode='{_mode}'); r=[_inv(*sl.qr_delete(q, r_, k, 1, 'row')) for k in (0, 1, 3)] + [_inv(*sl.qr_delete(q, r_, k, 1, 'col')) for k in (0, 1, 2)] + [_inv(*sl.qr_delete(q, r_, 0, 2, 'row')), _inv(*sl.qr_delete(q, r_, 1, 2, 'col'))]")
+case("la.cwt", "A=np.arange(36.0).reshape(12, 3) * 0.37 - 2.0; r=[sl.clarkson_woodruff_transform(A, k, rng=seed).tolist() for k, seed in ((4, 0), (5, 42), (3, 12345))]")
 case("la.qz_shape", MATS4 + "r=sl.qz(A,M3)")
 case("la.ordqz_bad_sort", MATS4 + "r=sl.ordqz(A,S,sort='x')")
 
@@ -1159,10 +1170,17 @@ _WIN = [("boxcar", "'boxcar'"), ("triang", "'triang'"), ("parzen", "'parzen'"), 
         ("nuttall", "'nuttall'"), ("blackmanharris", "'blackmanharris'"), ("flattop", "'flattop'"), ("bartlett", "'bartlett'"),
         ("hann", "'hann'"), ("hamming", "'hamming'"), ("cosine", "'cosine'"), ("lanczos", "'lanczos'"), ("barthann", "'barthann'"),
         ("tukey", "('tukey', 0.35)"), ("kaiser", "('kaiser', 8.6)"), ("gaussian", "('gaussian', 2.5)"),
-        ("general_gaussian", "('general_gaussian', 1.5, 3.0)"), ("exponential", "('exponential', None, 3.0)")]
+        ("general_gaussian", "('general_gaussian', 1.5, 3.0)"), ("exponential", "('exponential', None, 3.0)"),
+        ("chebwin", "('chebwin', 60)"), ("chebwin100", "('chebwin', 100.5)"), ("taylor", "('taylor', 4, 30, True)"), ("taylor_raw", "('taylor', 6, 45, False)"),
+        ("dpss", "('dpss', 0.9)")]
 for _n, _w in _WIN:
     for _fb in (True, False):
         case(f"sg.win_{_n}_{'periodic' if _fb else 'sym'}", f"r=[ss.get_window({_w}, m, fftbins={_fb}).tolist() for m in (1, 2, 3, 5, 8, 9, 16)]")
+case("sg.win_kbd", "r=[ss.windows.kaiser_bessel_derived(m, b).tolist() for m in (2, 4, 10, 16) for b in (4.0, 8.0)] + [ss.windows.kaiser_bessel_derived(0, 4.0).tolist()]")
+case("sg.win_kbd_bad", "r=ss.windows.kaiser_bessel_derived(5, 4.0)")
+for _norm in ("'approximate'", "'subsample'", "2"):
+    for _sym in (True, False):
+        case(f"sg.win_dpss_multi_{_norm.strip(chr(39))}_{'sym' if _sym else 'periodic'}", f"r=[ss.windows.dpss(m, nw, Kmax=3, sym={_sym}, norm={_norm}).tolist() for m, nw in ((8, 2.5), (9, 2.0), (16, 3.5), (33, 4.0))] + [ss.windows.dpss(12, 3.0, sym={_sym}, norm={_norm}).tolist()]")
 _SX = [0.5, -0.3, 1.2, 0.8, -1.5, 0.2, 0.9, 1.7, -0.4, 0.1, -0.8, 1.1, 0.6, -1.9, 0.3, 0.7, 1.4, -0.2, -1.1, 0.0, 0.4, 1.0, -0.6, 0.9, 1.3, -1.2, 0.5, 0.2, -0.7, 1.6]
 _LB = [0.2, 0.4, 0.3, 0.1]
 _LA = [1.0, -0.5, 0.2]

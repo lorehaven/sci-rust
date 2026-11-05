@@ -2,8 +2,12 @@
 
 use std::f64::consts::PI;
 
-use crate::Result;
+use num_core::Complex;
+use num_rs::fft::{self, Norm};
+use num_rs::ndarray::NdArray;
+
 use crate::special as sp;
+use crate::{ErrorKind, NumError, Result};
 
 /// `numpy.linspace(start, stop, num)`.
 fn linspace(start: f64, stop: f64, num: usize) -> Vec<f64> {
@@ -354,6 +358,14 @@ pub enum Window {
     GeneralGaussian(f64, f64),
     /// Exponential with `tau` (centred).
     Exponential(f64),
+    /// Dolph-Chebyshev with the attenuation in dB.
+    Chebwin(f64),
+    /// Taylor with `nbar`, the sidelobe level in dB and whether to normalise the peak to one.
+    Taylor(usize, f64, bool),
+    /// Kaiser-Bessel derived with `beta` (symmetric only).
+    KaiserBesselDerived(f64),
+    /// The first discrete prolate spheroidal sequence with the time-half-bandwidth product.
+    Dpss(f64),
 }
 
 /// `scipy.signal.get_window(window, Nx, fftbins)`: a periodic window if `fftbins`, a symmetric one otherwise.
@@ -382,5 +394,271 @@ pub fn get_window(window: Window, nx: usize, fftbins: bool) -> Result<Vec<f64>> 
         Window::Gaussian(s) => gaussian(nx, s, sym),
         Window::GeneralGaussian(p, s) => general_gaussian(nx, p, s, sym),
         Window::Exponential(t) => exponential(nx, None, t, sym),
+        Window::Chebwin(at) => chebwin(nx, at, sym)?,
+        Window::Taylor(nbar, sll, norm) => taylor(nx, nbar, sll, norm, sym),
+        Window::KaiserBesselDerived(beta) => kaiser_bessel_derived(nx, beta, sym)?,
+        Window::Dpss(nw) => dpss(nx, nw, None, sym, DpssNorm::Approximate)?
+            .into_iter()
+            .next()
+            .unwrap_or_default(),
     })
+}
+
+fn window_error(message: impl Into<String>) -> NumError {
+    NumError::new(ErrorKind::Value, message)
+}
+
+/// `scipy.signal.windows.chebwin(M, at, sym)`: the Dolph-Chebyshev window with sidelobes `at` dB down.
+///
+/// # Errors
+/// None for valid input (an FFT failure is passed on).
+pub fn chebwin(m: usize, at: f64, sym: bool) -> Result<Vec<f64>> {
+    if m <= 1 {
+        return Ok(vec![1.0; m]);
+    }
+    let n_ext = if sym { m } else { m + 1 };
+    let order = n_ext as f64 - 1.0;
+    let beta = (1.0 / order * (10f64.powf(at.abs() / 20.0)).acosh()).cosh();
+    let mf = n_ext as f64;
+    let p: Vec<f64> = (0..n_ext)
+        .map(|k| {
+            let x = beta * (PI * k as f64 / mf).cos();
+            if x > 1.0 {
+                (order * x.acosh()).cosh()
+            } else if x < -1.0 {
+                (1.0 - 2.0 * (order % 2.0)) * (order * (-x).acosh()).cosh()
+            } else {
+                (order * x.acos()).cos()
+            }
+        })
+        .collect();
+    let mut w: Vec<f64>;
+    if n_ext % 2 == 1 {
+        let spec = fft::fft(
+            &NdArray::from_values(
+                p.iter()
+                    .map(|&v| Complex { re: v, im: 0.0 })
+                    .collect::<Vec<_>>(),
+            ),
+            None,
+            -1,
+            Norm::Backward,
+        )?
+        .to_vec();
+        let n = n_ext.div_ceil(2);
+        let half: Vec<f64> = spec[..n].iter().map(|z| z.re).collect();
+        w = half[1..].iter().rev().copied().collect();
+        w.extend_from_slice(&half);
+    } else {
+        let shifted: Vec<Complex<f64>> = p
+            .iter()
+            .enumerate()
+            .map(|(k, &v)| {
+                let ang = PI / mf * k as f64;
+                Complex {
+                    re: v * ang.cos(),
+                    im: v * ang.sin(),
+                }
+            })
+            .collect();
+        let spec = fft::fft(&NdArray::from_values(shifted), None, -1, Norm::Backward)?.to_vec();
+        let n = n_ext / 2 + 1;
+        let re: Vec<f64> = spec.iter().map(|z| z.re).collect();
+        w = re[1..n].iter().rev().copied().collect();
+        w.extend_from_slice(&re[1..n]);
+    }
+    let peak = w.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    w.iter_mut().for_each(|v| *v /= peak);
+    w.truncate(m);
+    Ok(w)
+}
+
+/// `scipy.signal.windows.taylor(M, nbar, sll, norm, sym)`: the Taylor window.
+#[must_use]
+pub fn taylor(m: usize, nbar: usize, sll: f64, norm: bool, sym: bool) -> Vec<f64> {
+    if m <= 1 {
+        return vec![1.0; m];
+    }
+    let n_ext = if sym { m } else { m + 1 };
+    let mf = n_ext as f64;
+    let b = 10f64.powf(sll / 20.0);
+    let a = b.acosh() / PI;
+    let s2 = (nbar * nbar) as f64 / (a * a + (nbar as f64 - 0.5).powi(2));
+    let ma: Vec<f64> = (1..nbar).map(|v| v as f64).collect();
+    let fm: Vec<f64> = (0..ma.len())
+        .map(|mi| {
+            let sign = if mi % 2 == 0 { 1.0 } else { -1.0 };
+            let m2 = ma[mi] * ma[mi];
+            let numer: f64 = sign
+                * ma.iter()
+                    .map(|&k| 1.0 - m2 / s2 / (a * a + (k - 0.5).powi(2)))
+                    .product::<f64>();
+            let before: f64 = (0..mi).map(|j| 1.0 - m2 / (ma[j] * ma[j])).product();
+            let after: f64 = (mi + 1..ma.len())
+                .map(|j| 1.0 - m2 / (ma[j] * ma[j]))
+                .product();
+            numer / (2.0 * before * after)
+        })
+        .collect();
+    let w_at = |n: f64| -> f64 {
+        1.0 + 2.0
+            * ma.iter()
+                .zip(&fm)
+                .map(|(&k, &f)| f * (2.0 * PI * k * (n - mf / 2.0 + 0.5) / mf).cos())
+                .sum::<f64>()
+    };
+    let mut w: Vec<f64> = (0..n_ext).map(|n| w_at(n as f64)).collect();
+    if norm {
+        let scale = 1.0 / w_at((mf - 1.0) / 2.0);
+        w.iter_mut().for_each(|v| *v *= scale);
+    }
+    w.truncate(m);
+    w
+}
+
+/// `scipy.signal.windows.kaiser_bessel_derived(M, beta, sym)`.
+///
+/// # Errors
+/// `ValueError` for a periodic window or an odd length.
+pub fn kaiser_bessel_derived(m: usize, beta: f64, sym: bool) -> Result<Vec<f64>> {
+    if !sym {
+        return Err(window_error(
+            "Kaiser-Bessel Derived windows are only defined for symmetric shapes",
+        ));
+    }
+    if m < 1 {
+        return Ok(Vec::new());
+    }
+    if m % 2 == 1 {
+        return Err(window_error(
+            "Kaiser-Bessel Derived windows are only defined for even number of points",
+        ));
+    }
+    let k = kaiser(m / 2 + 1, beta, true);
+    let mut csum = Vec::with_capacity(k.len());
+    let mut run = 0.0;
+    for v in &k {
+        run += v;
+        csum.push(run);
+    }
+    let total = csum[csum.len() - 1];
+    let half: Vec<f64> = csum[..csum.len() - 1]
+        .iter()
+        .map(|c| (c / total).sqrt())
+        .collect();
+    let mut w = half.clone();
+    w.extend(half.iter().rev());
+    Ok(w)
+}
+
+/// The normalisation of [`dpss`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DpssNorm {
+    /// Unit energy.
+    Two,
+    /// Peak one, with the approximate correction for an even length.
+    Approximate,
+    /// Peak one, with the exact sub-sample correction for an even length.
+    Subsample,
+}
+
+/// `scipy.signal.windows.dpss(M, NW, Kmax, sym, norm)`: the first `Kmax` (one if `None`) discrete prolate spheroidal sequences,
+/// one window per row.
+///
+/// # Errors
+/// `ValueError` for `NW` outside `(0, M/2)` or `Kmax` outside `1..=M`.
+pub fn dpss(
+    m: usize,
+    nw: f64,
+    kmax: Option<usize>,
+    sym: bool,
+    norm: DpssNorm,
+) -> Result<Vec<Vec<f64>>> {
+    let k = kmax.unwrap_or(1);
+    if m <= 1 {
+        return Ok(vec![vec![1.0; m]]);
+    }
+    if k == 0 || k > m {
+        return Err(window_error("Kmax must be greater than 0 and less than M"));
+    }
+    if nw >= m as f64 / 2.0 {
+        return Err(window_error("NW must be less than M/2."));
+    }
+    if nw <= 0.0 {
+        return Err(window_error("NW must be positive"));
+    }
+    let n = if sym { m } else { m + 1 };
+    let w_band = nw / n as f64;
+    let d: Vec<f64> = (0..n)
+        .map(|i| ((n as f64 - 1.0 - 2.0 * i as f64) / 2.0).powi(2) * (2.0 * PI * w_band).cos())
+        .collect();
+    let e: Vec<f64> = (1..n).map(|i| i as f64 * (n - i) as f64 / 2.0).collect();
+    let (_, vecs) = crate::linalg::eigh_tridiagonal(
+        &NdArray::from_values(d),
+        &NdArray::from_values(e),
+        true,
+        crate::linalg::Select::Index(n - k, n - 1),
+        0.0,
+    )?;
+    let vecs = vecs.ok_or_else(|| window_error("no eigenvectors"))?;
+    let v = vecs.to_vec(); // n x k, row-major
+    // windows[j] is the eigenvector of the j-th largest eigenvalue
+    let mut windows: Vec<Vec<f64>> = (0..k)
+        .map(|j| (0..n).map(|i| v[i * k + (k - 1 - j)]).collect())
+        .collect();
+    for j in (0..k).step_by(2) {
+        if windows[j].iter().sum::<f64>() < 0.0 {
+            windows[j].iter_mut().for_each(|x| *x = -*x);
+        }
+    }
+    let thresh = 1e-7f64.max(1.0 / n as f64);
+    for j in (1..k).step_by(2) {
+        if windows[j]
+            .iter()
+            .find(|x| **x * **x > thresh)
+            .is_some_and(|x| *x < 0.0)
+        {
+            windows[j].iter_mut().for_each(|x| *x = -*x);
+        }
+    }
+    if norm != DpssNorm::Two {
+        let peak = windows
+            .iter()
+            .flatten()
+            .copied()
+            .fold(f64::NEG_INFINITY, f64::max);
+        for w in &mut windows {
+            w.iter_mut().for_each(|x| *x /= peak);
+        }
+        if n % 2 == 0 {
+            let correction = if norm == DpssNorm::Approximate {
+                (n * n) as f64 / ((n * n) as f64 + nw)
+            } else {
+                let s = fft::rfft(
+                    &NdArray::from_values(windows[0].clone()),
+                    None,
+                    -1,
+                    Norm::Backward,
+                )?
+                .to_vec();
+                let mut total = s[0].re;
+                for (i, z) in s.iter().enumerate().skip(1).take(n / 2) {
+                    let shift = -(1.0 - 1.0 / n as f64) * i as f64;
+                    let ang = -PI * shift;
+                    // 2 * z * exp(-i pi shift), real part
+                    total += 2.0 * (z.re * ang.cos() - z.im * ang.sin());
+                }
+                n as f64 / total
+            };
+            for w in &mut windows {
+                w.iter_mut().for_each(|x| *x *= correction);
+            }
+        }
+    }
+    if !sym {
+        for w in &mut windows {
+            w.truncate(m);
+        }
+    }
+    Ok(windows)
 }

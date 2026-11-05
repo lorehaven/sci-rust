@@ -1750,6 +1750,43 @@ fn all_cases() -> Vec<Case> {
             }));
         }
     }
+    cases.push(case("op.global_min", || {
+        use std::f64::consts::PI;
+        let ras = |x: &[f64]| {
+            20.0 + x[0] * x[0] + x[1] * x[1]
+                - 10.0 * ((2.0 * PI * x[0]).cos() + (2.0 * PI * x[1]).cos())
+        };
+        let sh = |x: &[f64]| {
+            (x[0] - 1.3).powi(2) + (x[1] + 0.7).powi(2) + 0.3 * (3.0 * x[0]).sin().powi(2)
+        };
+        let b = [(-5.12, 5.12), (-5.12, 5.12)];
+        let bh = so::basinhopping(
+            |x| (14.5 * x[0] - 0.3).cos() + (x[0] + 0.2) * x[0],
+            &[1.0],
+            &so::BasinhoppingOptions {
+                seed: 1,
+                ..so::BasinhoppingOptions::default()
+            },
+        )
+        .expect("bh");
+        let da = so::dual_annealing(ras, &b, 1).expect("da");
+        let di = so::direct(ras, &b).expect("direct");
+        let sg = so::shgo(ras, &b, 64).expect("shgo");
+        let sg2 = so::shgo(sh, &[(-3.0, 3.0), (-3.0, 3.0)], 64).expect("shgo2");
+        let row = |x: &[f64], f: f64| {
+            let mut v = x.to_vec();
+            v.push(f);
+            list(&v)
+        };
+        format!(
+            "[{}, {}, {}, {}, {}]",
+            row(&bh.x[..1], bh.fun),
+            row(&da.x, da.fun),
+            row(&di.x, di.fun),
+            row(&sg.x, sg.fun),
+            row(&sg2.x, sg2.fun)
+        )
+    }));
     cases.push(case("op.root_samesign", || {
         roots(so::brentq(|x| x * x + 1.0, -1.0, 1.0, XTOL, RTOL, 100))
     }));

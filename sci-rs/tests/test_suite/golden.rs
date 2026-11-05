@@ -292,6 +292,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             .any(|p| name.starts_with(p))
             {
                 close(want, &got, 1e-9, 1e-12)
+            } else if name == "op.global_min" {
+                // the global minimum to the accuracy of SciPy's own stochastic and DIRECT searches
+                close(want, &got, 1e-4, 1e-5)
             } else if name.starts_with("op.lsq_") {
                 // iterations to the tolerances of MINPACK, against ours to tighter ones
                 close(want, &got, 1e-5, 1e-7)

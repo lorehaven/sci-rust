@@ -6,6 +6,7 @@ pub mod elementwise;
 mod frontends;
 mod function;
 mod global;
+mod globalopt;
 mod legacy;
 mod linesearch;
 mod linesearch_armijo;
@@ -26,6 +27,7 @@ pub use frontends::{
     root, root_scalar,
 };
 pub use global::{DeOptions, differential_evolution};
+pub use globalopt::{BasinhoppingOptions, ShgoResult, basinhopping, direct, dual_annealing, shgo};
 pub use legacy::{
     APPROX_EPSILON, BruteResult, FixedPointMethod, LineSearchResult, ScalarConstraint,
     approx_fprime, brute, check_grad, fixed_point, fmin, fmin_bfgs, fmin_cg, fmin_cobyla,

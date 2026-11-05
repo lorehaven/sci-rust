@@ -44,6 +44,12 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `root` | fn | `scipy.optimize.root(fun, x0, method='hybr')`: a root of a system of as many equations as unknowns. |
 | `DeOptions` | struct | The options of `differential_evolution`. |
 | `differential_evolution` | fn | `scipy.optimize.differential_evolution(fun, bounds)` with the `best1bin` strategy. |
+| `dual_annealing` | fn | `scipy.optimize.dual_annealing(func, bounds, seed=seed)`; see the module notes on how it differs. |
+| `direct` | fn | `scipy.optimize.direct(func, bounds)`; see the module notes on how it differs. |
+| `ShgoResult` | struct | What `shgo` returns: the global minimum and the local minima found. |
+| `shgo` | fn | `scipy.optimize.shgo(func, bounds, n)`: the global minimum, and local minima from a Sobol-like grid of `n` starting points polished by Nelder-Mead (de-duplicated to 1e-4). |
+| `BasinhoppingOptions` | struct | The options of `basinhopping`. |
+| `basinhopping` | fn | `scipy.optimize.basinhopping(func, x0)` with a Nelder-Mead local minimiser: random displacement of every coordinate by up to `stepsize`, local minimisation, and a Metropolis test at temperature `t`. |
 | `fmin` | fn | `scipy.optimize.fmin(func, x0, xtol, ftol, maxiter, maxfun)`: Nelder-Mead. |
 | `fmin_powell` | fn | `scipy.optimize.fmin_powell(func, x0, xtol, ftol, maxiter, maxfun)`. |
 | `fmin_bfgs` | fn | `scipy.optimize.fmin_bfgs(f, x0, fprime, gtol, epsilon, maxiter)`. |
@@ -1228,6 +1234,164 @@ Returns `Result<OptimizeResult>`.
 
 ### Errors
 `ValueError` for empty or reversed bounds.
+
+## `dual_annealing`
+
+`sci_rs::optimize::dual_annealing`
+
+```rust
+pub fn dual_annealing(
+    func: impl FnMut(&[f64]) -> f64,
+    bounds: &[(f64, f64)],
+    seed: u64,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.dual_annealing(func, bounds, seed=seed)`; see the module notes on how it differs.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `bounds` | `&[(f64, f64)]` |
+| `seed` | `u64` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+`ValueError` for empty or reversed bounds.
+
+## `direct`
+
+`sci_rs::optimize::direct`
+
+```rust
+pub fn direct(func: impl FnMut(&[f64]) -> f64, bounds: &[(f64, f64)]) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.direct(func, bounds)`; see the module notes on how it differs.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `bounds` | `&[(f64, f64)]` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+`ValueError` for empty or reversed bounds.
+
+## `ShgoResult`
+
+`sci_rs::optimize::ShgoResult`
+
+```rust
+pub struct ShgoResult {
+    pub x: Vec<f64>,
+    pub fun: f64,
+    pub xl: Vec<Vec<f64>>,
+    pub funl: Vec<f64>,
+    pub nfev: usize,
+    pub success: bool,
+}
+```
+
+What `shgo` returns: the global minimum and the local minima found.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `x` | `Vec<f64>` | The global minimum. |
+| `fun` | `f64` | The objective there. |
+| `xl` | `Vec<Vec<f64>>` | The local minima found, best first. |
+| `funl` | `Vec<f64>` | The objective at those minima. |
+| `nfev` | `usize` | The number of evaluations. |
+| `success` | `bool` | Whether a minimum was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for ShgoResult
+impl Debug for ShgoResult
+```
+
+## `shgo`
+
+`sci_rs::optimize::shgo`
+
+```rust
+pub fn shgo(func: impl FnMut(&[f64]) -> f64, bounds: &[(f64, f64)], n: usize) -> Result<ShgoResult>
+```
+
+`scipy.optimize.shgo(func, bounds, n)`: the global minimum, and local minima from a Sobol-like grid of `n`
+starting points polished by Nelder-Mead (de-duplicated to 1e-4).
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `bounds` | `&[(f64, f64)]` |
+| `n` | `usize` |
+
+Returns `Result<ShgoResult>`.
+
+### Errors
+`ValueError` for empty or reversed bounds.
+
+## `BasinhoppingOptions`
+
+`sci_rs::optimize::BasinhoppingOptions`
+
+```rust
+pub struct BasinhoppingOptions {
+    pub niter: usize,
+    pub t: f64,
+    pub stepsize: f64,
+    pub interval: usize,
+    pub seed: u64,
+}
+```
+
+The options of `basinhopping`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `niter` | `usize` | The number of basin-hopping iterations. |
+| `t` | `f64` | The temperature of the Metropolis test (`1.0`). |
+| `stepsize` | `f64` | The initial step size (`0.5`). |
+| `interval` | `usize` | Adapt the step size every `interval` iterations (`50`) towards an acceptance rate of 0.5. |
+| `seed` | `u64` | The seed of the generator. |
+
+### Trait implementations
+
+```rust
+impl Clone for BasinhoppingOptions
+impl Debug for BasinhoppingOptions
+impl Default for BasinhoppingOptions
+```
+
+## `basinhopping`
+
+`sci_rs::optimize::basinhopping`
+
+```rust
+pub fn basinhopping(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    options: &BasinhoppingOptions,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.basinhopping(func, x0)` with a Nelder-Mead local minimiser: random displacement of every
+coordinate by up to `stepsize`, local minimisation, and a Metropolis test at temperature `t`.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `options` | `&BasinhoppingOptions` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+`ValueError` for an empty `x0`.
 
 ## `fmin`
 

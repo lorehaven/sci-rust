@@ -21,7 +21,7 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [io](api-io.md) | 31 |
 | [linalg](api-linalg.md) | 134 |
 | [ndimage](api-ndimage.md) | 79 |
-| [optimize](api-optimize.md) | 118 |
+| [optimize](api-optimize.md) | 124 |
 | [signal](api-signal.md) | 230 |
 | [sparse](api-sparse.md) | 102 |
 | [spatial](api-spatial.md) | 50 |

@@ -784,6 +784,7 @@ _FNS = [
 for _n, _f, _a, _b in _FNS:
     for _m in ["bisect", "ridder", "brentq", "brenth"]:
         case(f"op.root_{_n}_{_m}", f"_x,_r=so.{_m}({_f}, {_a}, {_b}, full_output=True); r=[_x,_r.iterations,_r.function_calls]")
+case("op.global_min", "_f1=lambda x: np.cos(14.5*x[0]-0.3)+(x[0]+0.2)*x[0]\n_ras=lambda x: 20+x[0]**2+x[1]**2-10*(np.cos(2*np.pi*x[0])+np.cos(2*np.pi*x[1]))\n_sh=lambda x: (x[0]-1.3)**2+(x[1]+0.7)**2+3*np.sin(3*x[0])**2*0.1\n_b=[(-5.12,5.12)]*2\n_bh=so.basinhopping(_f1,[1.0],niter=100,seed=1,minimizer_kwargs={'method':'BFGS'}); _da=so.dual_annealing(_ras,_b,seed=1); _di=so.direct(_ras,_b); _sg=so.shgo(_ras,_b,n=64,sampling_method='sobol'); _sg2=so.shgo(_sh,[(-3,3),(-3,3)],n=64,sampling_method='sobol')\nr=[[float(_bh.x[0]),float(_bh.fun)],[float(v) for v in _da.x]+[float(_da.fun)],[float(v) for v in _di.x]+[float(_di.fun)],[float(v) for v in _sg.x]+[float(_sg.fun)],[float(v) for v in _sg2.x]+[float(_sg2.fun)]]")
 case("op.root_samesign", "r=so.brentq(lambda x: x*x+1, -1, 1)")
 case("op.root_nonconv", "r=so.brentq(lambda x: x**3-2, 0, 5, maxiter=2)")
 _NEWT = [

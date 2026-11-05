@@ -11,6 +11,7 @@ pub mod cluster;
 pub mod constants;
 pub mod differentiate;
 pub mod fft;
+pub mod fftpack;
 pub mod integrate;
 pub mod interpolate;
 pub mod io;

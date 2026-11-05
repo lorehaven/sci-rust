@@ -108,7 +108,84 @@ fn all_cases() -> Vec<Case> {
             .collect();
         format!("[{}]", rows.join(", "))
     }));
+    fftpack_cases(&mut cases);
     cases
+}
+
+fn fftpack_cases(cases: &mut Vec<Case>) {
+    use python_array::prelude::PyRepr;
+    use sci_rs::fftpack as fp;
+    let xs: [Vec<f64>; 4] = [
+        vec![1.0, 2.0, 0.5, -1.0, 3.0, 2.0],
+        vec![1.0, 2.0, 0.5, -1.0, 3.0, 2.0, 0.7],
+        vec![0.5, -0.25, 1.5, 2.0],
+        vec![2.0, 1.0, -1.0, 0.0, 1.5, 3.0, -2.0, 0.25],
+    ];
+    let list = |v: &[f64]| {
+        format!(
+            "[{}]",
+            v.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+        )
+    };
+    let group = |rows: Vec<String>| format!("[{}]", rows.join(", "));
+    let xa = xs.clone();
+    cases.push(case("ft.fftpack_rfft", move || {
+        group(
+            xa.iter()
+                .map(|x| {
+                    let r = fp::rfft(x).expect("rfft");
+                    group(vec![
+                        list(&r),
+                        list(&fp::irfft(x).expect("irfft")),
+                        list(&fp::irfft(&r).expect("irfft")),
+                    ])
+                })
+                .collect(),
+        )
+    }));
+    let xb = xs.clone();
+    cases.push(case("ft.fftpack_diff", move || {
+        group(
+            xb.iter()
+                .map(|x| {
+                    group(
+                        [
+                            (1, 2.0 * std::f64::consts::PI),
+                            (2, 2.0 * std::f64::consts::PI),
+                            (3, 5.0),
+                            (-1, 2.0 * std::f64::consts::PI),
+                            (-2, 4.0),
+                            (0, 2.0 * std::f64::consts::PI),
+                        ]
+                        .iter()
+                        .map(|&(o, p)| list(&fp::diff(x, o, p).expect("diff")))
+                        .collect(),
+                    )
+                })
+                .collect(),
+        )
+    }));
+    cases.push(case("ft.fftpack_pseudo", move || {
+        let tp = 2.0 * std::f64::consts::PI;
+        group(
+            xs.iter()
+                .map(|x| {
+                    group(vec![
+                        list(&fp::tilbert(x, 1.5, tp).expect("f")),
+                        list(&fp::itilbert(x, 0.7, 5.0).expect("f")),
+                        list(&fp::hilbert(x).expect("f")),
+                        list(&fp::ihilbert(x).expect("f")),
+                        list(&fp::cs_diff(x, 1.0, 2.0, tp).expect("f")),
+                        list(&fp::sc_diff(x, 0.5, 1.5, 4.0).expect("f")),
+                        list(&fp::ss_diff(x, 1.0, 2.0, tp).expect("f")),
+                        list(&fp::cc_diff(x, 0.3, 1.1, 7.0).expect("f")),
+                        list(&fp::shift(x, 0.3, tp).expect("f")),
+                        list(&fp::shift(x, -1.2, 5.0).expect("f")),
+                    ])
+                })
+                .collect(),
+        )
+    }));
 }
 
 #[test]

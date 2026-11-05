@@ -141,6 +141,17 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Gibrat` | struct | `scipy.stats.gibrat`. |
 | `LaplaceAsymmetric` | struct | `scipy.stats.laplace_asymmetric`. |
 | `Trapezoid` | struct | `scipy.stats.trapezoid`, on `[0, 1]`. |
+| `AndersonDist` | enum | The distribution tested by `anderson`. |
+| `AndersonResult` | struct | The result of `anderson`. |
+| `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
+| `epps_singleton_2samp` | fn | `scipy.stats.epps_singleton_2samp(x, y, t)`. |
+| `MedianTies` | enum | How `median_test` treats values equal to the grand median. |
+| `MedianTest` | struct | The result of `median_test`. |
+| `median_test` | fn | `scipy.stats.median_test(*samples, ties, correction)` with Pearson's statistic. |
+| `QuantileTest` | struct | The result of `quantile_test`. |
+| `quantile_test` | fn | `scipy.stats.quantile_test(x, q, p, alternative)`: whether `q` is the `p`-th quantile of the population. |
+| `cramervonmises` | fn | `scipy.stats.cramervonmises(rvs, cdf)`: the Cramer-von Mises test against the distribution function `cdf`. |
+| `chatterjeexi` | fn | `scipy.stats.chatterjeexi(x, y, y_continuous)` with the asymptotic p-value: Chatterjee's rank correlation. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -3845,6 +3856,284 @@ impl ContinuousDist for Trapezoid
 impl Copy for Trapezoid
 impl Debug for Trapezoid
 ```
+
+## `AndersonDist`
+
+`sci_rs::stats::AndersonDist`
+
+```rust
+pub enum AndersonDist {
+    Norm,
+    Expon,
+}
+```
+
+The distribution tested by `anderson`.
+
+| Variant | Meaning |
+|---|---|
+| `Norm` | Normal. |
+| `Expon` | Exponential. |
+
+### Trait implementations
+
+```rust
+impl Clone for AndersonDist
+impl Copy for AndersonDist
+impl Debug for AndersonDist
+impl Eq for AndersonDist
+impl PartialEq for AndersonDist
+impl StructuralPartialEq for AndersonDist
+```
+
+## `AndersonResult`
+
+`sci_rs::stats::AndersonResult`
+
+```rust
+pub struct AndersonResult {
+    pub statistic: f64,
+    pub critical_values: Vec<f64>,
+    pub significance_level: Vec<f64>,
+    pub pvalue: f64,
+}
+```
+
+The result of `anderson`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The Anderson-Darling statistic. |
+| `critical_values` | `Vec<f64>` | The critical values at the significance levels. |
+| `significance_level` | `Vec<f64>` | The significance levels, in percent. |
+| `pvalue` | `f64` | The p-value interpolated from the critical values (`method='interpolate'`). |
+
+### Trait implementations
+
+```rust
+impl Clone for AndersonResult
+impl Debug for AndersonResult
+impl PartialEq for AndersonResult
+impl StructuralPartialEq for AndersonResult
+```
+
+## `anderson`
+
+`sci_rs::stats::anderson`
+
+```rust
+pub fn anderson(x: &[f64], dist: AndersonDist) -> Result<AndersonResult>
+```
+
+`scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `dist` | `AndersonDist` |
+
+Returns `Result<AndersonResult>`.
+
+### Errors
+`ValueError` for fewer than two values.
+
+## `epps_singleton_2samp`
+
+`sci_rs::stats::epps_singleton_2samp`
+
+```rust
+pub fn epps_singleton_2samp(x: &[f64], y: &[f64], t: &[f64]) -> Result<TestResult>
+```
+
+`scipy.stats.epps_singleton_2samp(x, y, t)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `t` | `&[f64]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for samples of fewer than 5 values or a non-positive `t`.
+
+## `MedianTies`
+
+`sci_rs::stats::MedianTies`
+
+```rust
+pub enum MedianTies {
+    Below,
+    Above,
+    Ignore,
+}
+```
+
+How `median_test` treats values equal to the grand median.
+
+| Variant | Meaning |
+|---|---|
+| `Below` | Count them below the median (the default). |
+| `Above` | Count them above. |
+| `Ignore` | Leave them out. |
+
+### Trait implementations
+
+```rust
+impl Clone for MedianTies
+impl Copy for MedianTies
+impl Debug for MedianTies
+impl Default for MedianTies
+impl Eq for MedianTies
+impl PartialEq for MedianTies
+impl StructuralPartialEq for MedianTies
+```
+
+## `MedianTest`
+
+`sci_rs::stats::MedianTest`
+
+```rust
+pub struct MedianTest {
+    pub statistic: f64,
+    pub pvalue: f64,
+    pub median: f64,
+    pub table: Vec<Vec<f64>>,
+}
+```
+
+The result of `median_test`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The chi-square statistic. |
+| `pvalue` | `f64` | The p-value. |
+| `median` | `f64` | The median of all the values. |
+| `table` | `Vec<Vec<f64>>` | The contingency table: counts above (row 0) and not above (row 1) the median, per sample. |
+
+### Trait implementations
+
+```rust
+impl Clone for MedianTest
+impl Debug for MedianTest
+impl PartialEq for MedianTest
+impl StructuralPartialEq for MedianTest
+```
+
+## `median_test`
+
+`sci_rs::stats::median_test`
+
+```rust
+pub fn median_test(samples: &[&[f64]], ties: MedianTies, correction: bool) -> Result<MedianTest>
+```
+
+`scipy.stats.median_test(*samples, ties, correction)` with Pearson's statistic.
+
+| Parameter | Type |
+|---|---|
+| `samples` | `&[&[f64]]` |
+| `ties` | `MedianTies` |
+| `correction` | `bool` |
+
+Returns `Result<MedianTest>`.
+
+### Errors
+`ValueError` for fewer than two samples, an empty sample, or all values on one side of the median.
+
+## `QuantileTest`
+
+`sci_rs::stats::QuantileTest`
+
+```rust
+pub struct QuantileTest {
+    pub statistic: f64,
+    pub statistic_type: f64,
+    pub pvalue: f64,
+}
+```
+
+The result of `quantile_test`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The statistic: the count of observations at or below (type 1) or below (type 2) `q`. |
+| `statistic_type` | `f64` | 1 for the count of observations less than or equal to `q`, 2 for the count less than `q`. |
+| `pvalue` | `f64` | The p-value. |
+
+### Trait implementations
+
+```rust
+impl Clone for QuantileTest
+impl Copy for QuantileTest
+impl Debug for QuantileTest
+impl PartialEq for QuantileTest
+impl StructuralPartialEq for QuantileTest
+```
+
+## `quantile_test`
+
+`sci_rs::stats::quantile_test`
+
+```rust
+pub fn quantile_test(x: &[f64], q: f64, p: f64, alternative: Alternative) -> Result<QuantileTest>
+```
+
+`scipy.stats.quantile_test(x, q, p, alternative)`: whether `q` is the `p`-th quantile of the population.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `q` | `f64` |
+| `p` | `f64` |
+| `alternative` | `Alternative` |
+
+Returns `Result<QuantileTest>`.
+
+### Errors
+`ValueError` for `p` outside `[0, 1]`.
+
+## `cramervonmises`
+
+`sci_rs::stats::cramervonmises`
+
+```rust
+pub fn cramervonmises(rvs: &[f64], cdf: impl Fn(f64) -> f64) -> Result<TestResult>
+```
+
+`scipy.stats.cramervonmises(rvs, cdf)`: the Cramer-von Mises test against the distribution function `cdf`.
+
+| Parameter | Type |
+|---|---|
+| `rvs` | `&[f64]` |
+| `cdf` | `impl Fn(f64) -> f64` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than two observations.
+
+## `chatterjeexi`
+
+`sci_rs::stats::chatterjeexi`
+
+```rust
+pub fn chatterjeexi(x: &[f64], y: &[f64], y_continuous: bool) -> Result<TestResult>
+```
+
+`scipy.stats.chatterjeexi(x, y, y_continuous)` with the asymptotic p-value: Chatterjee's rank correlation.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `y_continuous` | `bool` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for unequal lengths or fewer than two pairs.
 
 ## `kstwo_cdf`
 

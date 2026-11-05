@@ -1034,12 +1034,146 @@ fn mstats_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+fn hyp_cases(cases: &mut Vec<Case>) {
+    use st::{AndersonDist, MedianTies};
+    cases.push(case("st.t_anderson", || {
+        let mut sl_sa: Vec<f64> = SL.to_vec();
+        sl_sa.extend(SA);
+        let sets: [&[f64]; 5] = [&SA, &SB, &SL, &ST, &sl_sa];
+        let mut out = Vec::new();
+        for x in sets {
+            for d in [AndersonDist::Norm, AndersonDist::Expon] {
+                let a = st::anderson(x, d).unwrap();
+                out.push(format!(
+                    "[{}, {}, {}, {}]",
+                    a.statistic.py_repr(),
+                    list(&a.critical_values),
+                    list(&a.significance_level),
+                    a.pvalue.py_repr()
+                ));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_epps", || {
+        let mut slsa: Vec<f64> = SL.to_vec();
+        slsa.extend(SA);
+        let mut shifted: Vec<f64> = SL.iter().map(|v| v + 0.7).collect();
+        shifted.extend(SB);
+        let jobs: [(&[f64], &[f64], &[f64]); 6] = [
+            (&SA, &SB, &[0.4, 0.8]),
+            (&SA, &SC, &[0.4, 0.8]),
+            (&SL, &SA, &[0.4, 0.8]),
+            (&SA, &SB, &[0.3, 0.7, 1.1]),
+            (&slsa, &shifted, &[0.4, 0.8]),
+            (&SA, &SC, &[0.5]),
+        ];
+        nested(
+            &jobs
+                .iter()
+                .map(|(a, b, t)| pair(st::epps_singleton_2samp(a, b, t).unwrap()))
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("st.t_median_test", || {
+        let extra = [2.0, 3.0, 5.0, 6.0, 6.0, 9.0];
+        let groups: [Vec<&[f64]>; 4] = [
+            vec![&SA, &SB],
+            vec![&SA, &SB, &SC],
+            vec![&SL, &SA],
+            vec![&ST, &extra],
+        ];
+        let mut out = Vec::new();
+        for g in &groups {
+            for t in [MedianTies::Below, MedianTies::Above, MedianTies::Ignore] {
+                for c in [true, false] {
+                    let m = st::median_test(g, t, c).unwrap();
+                    out.push(format!(
+                        "[{}, {}, {}, {}]",
+                        m.statistic.py_repr(),
+                        m.pvalue.py_repr(),
+                        m.median.py_repr(),
+                        nested(&m.table.iter().map(|r| ints_f(r)).collect::<Vec<_>>())
+                    ));
+                }
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_quantile_test", || {
+        let jobs: [(&[f64], f64, f64); 4] = [
+            (&SA, 3.5, 0.5),
+            (&ST, 3.0, 0.3),
+            (&SL, 2.0, 0.6),
+            (&SB, 5.0, 0.2),
+        ];
+        let mut out = Vec::new();
+        for (x, q, p) in jobs {
+            for a in ALTS {
+                let r = st::quantile_test(x, q, p, a).unwrap();
+                out.push(list(&[r.statistic, r.statistic_type, r.pvalue]));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_cramervonmises", || {
+        use st::{ContinuousDist, Frozen};
+        let mut slsa: Vec<f64> = SL.to_vec();
+        slsa.extend(SA);
+        let n1 = Frozen::new(st::Norm, 1.9, 0.9);
+        let u = Frozen::new(st::Uniform, 0.0, 4.0);
+        let n2 = Frozen::new(st::Norm, 4.0, 1.5);
+        let e = Frozen::new(st::Expon, 3.0, 2.5);
+        let n3 = Frozen::new(st::Norm, 2.5, 1.4);
+        let n4 = Frozen::new(st::Norm, 3.5, 1.5);
+        let _ = ContinuousDist::support(&st::Norm);
+        nested(&[
+            pair(st::cramervonmises(&SL, |v| n1.cdf(v)).unwrap()),
+            pair(st::cramervonmises(&SL, |v| u.cdf(v)).unwrap()),
+            pair(st::cramervonmises(&SA, |v| n2.cdf(v)).unwrap()),
+            pair(st::cramervonmises(&SB, |v| e.cdf(v)).unwrap()),
+            pair(st::cramervonmises(&slsa, |v| n3.cdf(v)).unwrap()),
+            pair(st::cramervonmises(&SA[..6], |v| n4.cdf(v)).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_chatterjee", || {
+        let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
+        let mut rot = SB[3..].to_vec();
+        rot.extend(&SB[..3]);
+        let jobs: [(Vec<f64>, Vec<f64>); 5] = [
+            (SA.to_vec(), SC.to_vec()),
+            (SA.to_vec(), rev(&SA)),
+            (SL.to_vec(), rev(&SL)),
+            (ST.to_vec(), rev(&ST)),
+            (SB.to_vec(), rot),
+        ];
+        let mut out = Vec::new();
+        for (x, y) in &jobs {
+            for c in [true, false] {
+                out.push(pair(st::chatterjeexi(x, y, c).unwrap()));
+            }
+        }
+        nested(&out)
+    }));
+}
+
+fn ints_f(r: &[f64]) -> String {
+    format!(
+        "[{}]",
+        r.iter()
+            .map(|v| format!("{}", *v as i64))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     descriptive(&mut cases);
     tests(&mut cases);
     more_tests(&mut cases);
     mstats_cases(&mut cases);
+    hyp_cases(&mut cases);
     cases
 }
 

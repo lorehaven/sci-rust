@@ -4,6 +4,7 @@ mod describe;
 mod discrete;
 mod dist;
 mod dist2;
+mod hyptests;
 mod ks;
 mod more;
 pub mod mstats;
@@ -33,6 +34,10 @@ pub use dist2::{
     InvWeibull, JohnsonSb, JohnsonSu, LaplaceAsymmetric, Levy, LogGamma, LogLaplace, LogUniform,
     Mielke, Moyal, Nakagami, PowerLogNorm, PowerNorm, RDist, RecipInvGauss, Semicircular, SkewNorm,
     Trapezoid, TruncExpon, TruncNorm, VonMises, Wald, WrapCauchy,
+};
+pub use hyptests::{
+    AndersonDist, AndersonResult, MedianTest, MedianTies, QuantileTest, anderson, chatterjeexi,
+    cramervonmises, epps_singleton_2samp, median_test, quantile_test,
 };
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use more::{

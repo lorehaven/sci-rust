@@ -1,0 +1,509 @@
+//! `sci_rs::interpolate` against `scipy.interpolate`.
+
+use num_rs::ndarray::NdArray;
+use python_array::prelude::PyRepr;
+use sci_rs::interpolate::{
+    self as ip, BSpline, CubicBc, Extrapolate, Fill, GridMethod, Interp1d, Kind, PPoly, RbfKernel,
+    SplineBc,
+};
+
+use super::golden::{Case, check_by};
+
+const X: [f64; 9] = [0.0, 0.4, 1.1, 1.5, 2.7, 3.0, 3.8, 5.0, 5.2];
+const Y: [f64; 9] = [1.0, 0.5, -0.3, 0.8, 1.9, 1.2, -0.5, 0.1, 0.7];
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+fn list(values: &[f64]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn grid(x: &[f64]) -> Vec<f64> {
+    let a = x[0] - 0.5;
+    let b = x[x.len() - 1] + 0.5;
+    let step = (b - a) / 16.0;
+    let mut t: Vec<f64> = (0..16).map(|i| a + f64::from(i) * step).collect();
+    t.push(b);
+    t
+}
+
+fn at(p: &PPoly, t: &[f64], nu: usize) -> String {
+    list(&t.iter().map(|&v| p.eval_nu(v, nu)).collect::<Vec<_>>())
+}
+
+fn bcs() -> Vec<(&'static str, (CubicBc, CubicBc))> {
+    vec![
+        ("nak", (CubicBc::NotAKnot, CubicBc::NotAKnot)),
+        ("natural", (CubicBc::Natural, CubicBc::Natural)),
+        ("clamped", (CubicBc::Clamped, CubicBc::Clamped)),
+        ("mixed", (CubicBc::First(0.5), CubicBc::Second(-1.0))),
+        ("mixed2", (CubicBc::Second(0.3), CubicBc::First(-2.0))),
+        ("periodic", (CubicBc::Periodic, CubicBc::Periodic)),
+    ]
+}
+
+fn err<T>(r: sci_rs::Result<T>) -> String {
+    r.map_or_else(|e| e.kind().name().to_string(), |_| String::new())
+}
+
+const BX: [f64; 8] = [0.0, 0.4, 1.1, 1.5, 2.7, 3.0, 3.8, 5.0];
+const BY: [f64; 8] = [1.0, 0.5, -0.3, 0.8, 1.9, 1.2, -0.5, 0.1];
+
+fn bgrid(x0: f64, x1: f64) -> Vec<f64> {
+    let a = x0 - 0.6;
+    let b = x1 + 0.6;
+    let step = (b - a) / 20.0;
+    let mut t: Vec<f64> = (0..20).map(|i| a + f64::from(i) * step).collect();
+    t.push(b);
+    t
+}
+
+fn bat(b: &BSpline, t: &[f64], nu: usize) -> String {
+    list(&t.iter().map(|&v| b.eval_nu(v, nu)).collect::<Vec<_>>())
+}
+
+fn nak() -> (SplineBc, SplineBc) {
+    (SplineBc::NotAKnot, SplineBc::NotAKnot)
+}
+
+fn bspline_cases(cases: &mut Vec<Case>) {
+    for k in 0..=5usize {
+        for n in [8usize, 6] {
+            cases.push(case(format!("ip.bs_k{k}_{n}"), move || {
+                let x = &BX[..n];
+                let (l, r) = nak();
+                let b = ip::make_interp_spline(x, &BY[..n], k, None, (&l, &r)).expect("spline");
+                let t = bgrid(x[0], x[n - 1]);
+                let d1 = if k > 0 {
+                    bat(&b, &t, 1)
+                } else {
+                    "[]".to_string()
+                };
+                let dd = if k > 0 {
+                    list(
+                        &t.iter()
+                            .map(|&v| b.derivative(1).eval(v))
+                            .collect::<Vec<_>>(),
+                    )
+                } else {
+                    "[]".to_string()
+                };
+                let anti = b.antiderivative(1);
+                // SciPy's integral and antiderivative of a piecewise constant spline are not meaningful at its last knot
+                let (whole, part, anti_values) = if k == 0 {
+                    ("0.0".to_string(), "0.0".to_string(), "[]".to_string())
+                } else {
+                    (
+                        b.integrate(x[0], x[n - 1], None)
+                            .expect("integral")
+                            .py_repr(),
+                        b.integrate(0.3, 2.2, None).expect("integral").py_repr(),
+                        list(&t.iter().map(|&v| anti.eval(v)).collect::<Vec<_>>()),
+                    )
+                };
+                format!(
+                    "[{}, {}, {}, {}, {}, {}, {}, {}]",
+                    list(&b.t),
+                    list(&b.c),
+                    bat(&b, &t, 0),
+                    d1,
+                    whole,
+                    part,
+                    anti_values,
+                    dd
+                )
+            }));
+        }
+    }
+    let spec = |name: &'static str, l: SplineBc, r: SplineBc, k: usize, what: &'static [usize]| {
+        case(format!("ip.{name}"), move || {
+            let b = ip::make_interp_spline(&BX, &BY, k, None, (&l, &r)).expect("spline");
+            let t = bgrid(BX[0], BX[7]);
+            let mut parts = vec![list(&b.c)];
+            for &nu in what {
+                parts.push(bat(&b, &t, nu));
+            }
+            format!("[{}]", parts.join(", "))
+        })
+    };
+    cases.push(spec(
+        "bs_natural",
+        SplineBc::Natural,
+        SplineBc::Natural,
+        3,
+        &[0, 2],
+    ));
+    cases.push(spec(
+        "bs_clamped",
+        SplineBc::Clamped,
+        SplineBc::Clamped,
+        3,
+        &[0, 1],
+    ));
+    cases.push(spec(
+        "bs_deriv_bc",
+        SplineBc::Derivatives(vec![(1, 0.5)]),
+        SplineBc::Derivatives(vec![(2, -1.0)]),
+        3,
+        &[0],
+    ));
+    cases.push(spec(
+        "bs_k5_deriv_bc",
+        SplineBc::Derivatives(vec![(1, 0.5), (2, 0.0)]),
+        SplineBc::Derivatives(vec![(1, -1.0), (2, 0.5)]),
+        5,
+        &[0],
+    ));
+    let lsq_data = || {
+        let x: Vec<f64> = (0..12).map(|i| f64::from(i) * 5.0 / 11.0).collect();
+        let y = vec![
+            0.1, 0.9, 1.2, 0.7, -0.2, -0.6, 0.1, 0.8, 1.3, 0.9, 0.2, -0.4,
+        ];
+        let t = vec![0.0, 0.0, 0.0, 0.0, 1.5, 3.0, 5.0, 5.0, 5.0, 5.0];
+        (x, y, t)
+    };
+    cases.push(case("ip.bs_lsq", move || {
+        let (x, y, t) = lsq_data();
+        let b = ip::make_lsq_spline(&x, &y, &t, 3, None).expect("lsq");
+        let g = bgrid(0.0, 5.0);
+        format!("[{}, {}]", list(&b.c), bat(&b, &g, 0))
+    }));
+    cases.push(case("ip.bs_lsq_w", move || {
+        let (x, y, t) = lsq_data();
+        let w: Vec<f64> = (0..12).map(|i| 1.0 + f64::from(i % 3)).collect();
+        let b = ip::make_lsq_spline(&x, &y, &t, 3, Some(&w)).expect("lsq");
+        format!("[{}]", list(&b.c))
+    }));
+    cases.push(case("ip.bs_extrap", || {
+        let (l, r) = nak();
+        let mut b = ip::make_interp_spline(&BX, &BY, 3, None, (&l, &r)).expect("spline");
+        b.extrapolate = Extrapolate::No;
+        bat(&b, &bgrid(BX[0], BX[7]), 0)
+    }));
+}
+
+const IKX: [f64; 6] = [3.0, 0.0, 1.2, 2.0, 4.5, 5.0];
+const IKY: [f64; 6] = [1.5, 0.2, -0.7, 0.9, 2.1, 1.1];
+const IKN: [f64; 8] = [0.0, 0.1, 1.2, 1.6, 2.5, 3.9, 4.55, 5.0];
+
+fn interp1d_cases(cases: &mut Vec<Case>) {
+    let kinds = [
+        ("linear", Kind::Linear),
+        ("nearest", Kind::Nearest),
+        ("nearest-up", Kind::NearestUp),
+        ("previous", Kind::Previous),
+        ("next", Kind::Next),
+        ("zero", Kind::Spline(0)),
+        ("slinear", Kind::Spline(1)),
+        ("quadratic", Kind::Spline(2)),
+        ("cubic", Kind::Spline(3)),
+    ];
+    for (name, kind) in kinds {
+        let mk = move |fill: Fill, be: Option<bool>| {
+            Interp1d::new(&IKX, &IKY, kind, fill, be, false).expect("interp1d")
+        };
+        let wide = || {
+            let mut v = IKN.to_vec();
+            v.extend([-1.0, 6.0]);
+            v
+        };
+        cases.push(case(format!("ip.i1d_{name}"), move || {
+            mk(Fill::Nan, None)
+                .eval(&IKN)
+                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+        }));
+        cases.push(case(format!("ip.i1d_{name}_fill"), move || {
+            mk(Fill::Value(-9.0), Some(false))
+                .eval(&wide())
+                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+        }));
+        cases.push(case(format!("ip.i1d_{name}_pair"), move || {
+            mk(Fill::Pair(-1.0, 7.0), Some(false))
+                .eval(&wide())
+                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+        }));
+        cases.push(case(format!("ip.i1d_{name}_extrap"), move || {
+            mk(Fill::Extrapolate, None)
+                .eval(&wide())
+                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+        }));
+        cases.push(case(format!("ip.i1d_{name}_oob"), move || {
+            err(mk(Fill::Nan, None).eval(&[-1.0, 2.0]))
+        }));
+    }
+    cases.push(case("ip.i1d_nan", || {
+        let f = Interp1d::new(&IKX, &IKY, Kind::Linear, Fill::Nan, None, false).expect("interp1d");
+        f.eval(&[f64::NAN, 2.0])
+            .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+    }));
+    let xs = [0.0, 1.0, 2.5, 4.0, 5.5];
+    let ys = [1.0, -0.5, 2.0, 0.3, 1.1];
+    let pts = [0.0, 0.5, 1.0, 3.3, 5.5, 6.0, -1.0];
+    cases.push(case("ip.lagrange", || {
+        list(&ip::lagrange(&[0.0, 1.0, 2.5, 4.0], &[1.0, -0.5, 2.0, 0.3]))
+    }));
+    cases.push(case("ip.barycentric", move || {
+        let p = ip::BarycentricInterpolator::new(&xs, &ys).expect("barycentric");
+        list(&pts.iter().map(|&v| p.eval(v)).collect::<Vec<_>>())
+    }));
+    cases.push(case("ip.krogh", move || {
+        let p = ip::KroghInterpolator::new(&xs, &ys).expect("krogh");
+        list(&pts.iter().map(|&v| p.eval(v)).collect::<Vec<_>>())
+    }));
+}
+
+fn rgi_grid() -> (Vec<Vec<f64>>, NdArray<f64>) {
+    let gx = vec![0.0, 1.0, 2.5, 4.0];
+    let gy = vec![0.5, 1.0, 2.0, 3.5, 5.0];
+    let vals: Vec<f64> = gx
+        .iter()
+        .flat_map(|&a| gy.iter().map(move |&b| a * b + a * a - 0.3 * b))
+        .collect();
+    (
+        vec![gx, gy],
+        NdArray::from_vec(vals, &[4, 5]).expect("shape"),
+    )
+}
+
+const RP: [[f64; 2]; 6] = [
+    [0.5, 0.7],
+    [1.0, 1.0],
+    [2.0, 3.0],
+    [3.9, 4.9],
+    [0.0, 5.0],
+    [1.7, 2.2],
+];
+
+fn points(extra: &[[f64; 2]]) -> Vec<Vec<f64>> {
+    RP.iter().chain(extra).map(|p| p.to_vec()).collect()
+}
+
+fn grid_cases(cases: &mut Vec<Case>) {
+    let run = |method: GridMethod, be: bool, fill: Option<f64>, extra: &'static [[f64; 2]]| {
+        move || {
+            let (g, v) = rgi_grid();
+            ip::RegularGridInterpolator::new(g, v, method, be, fill)
+                .and_then(|f| f.eval(&points(extra)))
+                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+        }
+    };
+    let out: &'static [[f64; 2]] = &[[-1.0, 2.0], [2.0, 9.0]];
+    cases.push(case(
+        "ip.rgi_linear",
+        run(GridMethod::Linear, true, Some(f64::NAN), &[]),
+    ));
+    cases.push(case(
+        "ip.rgi_nearest",
+        run(GridMethod::Nearest, true, Some(f64::NAN), &[]),
+    ));
+    cases.push(case(
+        "ip.rgi_fill",
+        run(GridMethod::Linear, false, Some(-7.0), out),
+    ));
+    cases.push(case(
+        "ip.rgi_extrap",
+        run(GridMethod::Linear, false, None, out),
+    ));
+    cases.push(case("ip.rgi_oob", || {
+        let (g, v) = rgi_grid();
+        err(
+            ip::RegularGridInterpolator::new(g, v, GridMethod::Linear, true, Some(f64::NAN))
+                .and_then(|f| f.eval(&[vec![9.0, 1.0]])),
+        )
+    }));
+    cases.push(case("ip.rgi_3d", || {
+        let g3 = vec![
+            vec![0.0, 1.0, 2.0],
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![1.0, 3.0],
+        ];
+        let mut vals = Vec::new();
+        for &a in &g3[0] {
+            for &b in &g3[1] {
+                for &c in &g3[2] {
+                    vals.push(a + 2.0 * b - 0.5 * c * a);
+                }
+            }
+        }
+        let v = NdArray::from_vec(vals, &[3, 4, 2]).expect("shape");
+        let f = ip::RegularGridInterpolator::new(g3, v, GridMethod::Linear, true, Some(f64::NAN))
+            .expect("rgi");
+        f.eval(&[
+            vec![0.5, 0.7, 2.0],
+            vec![1.9, 1.9, 1.1],
+            vec![1.0, 0.5, 3.0],
+        ])
+        .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+    }));
+    let rbx: Vec<Vec<f64>> = vec![
+        vec![0.0, 0.1],
+        vec![1.0, 0.3],
+        vec![0.4, 1.2],
+        vec![1.5, 1.4],
+        vec![0.9, 0.8],
+        vec![0.2, 0.55],
+        vec![1.2, 0.0],
+        vec![0.7, 0.35],
+    ];
+    let rbd: Vec<f64> = rbx
+        .iter()
+        .map(|p| p[0] * 2.0 - p[1] + p[0] * p[1])
+        .collect();
+    let rbq: Vec<Vec<f64>> = vec![
+        vec![0.5, 0.5],
+        vec![1.0, 1.0],
+        vec![0.1, 1.3],
+        vec![0.9, 0.3],
+    ];
+    let kernels = [
+        ("linear", RbfKernel::Linear, None),
+        ("thin_plate_spline", RbfKernel::ThinPlateSpline, None),
+        ("cubic", RbfKernel::Cubic, None),
+        ("quintic", RbfKernel::Quintic, None),
+        ("multiquadric", RbfKernel::Multiquadric, Some(1.5)),
+        (
+            "inverse_multiquadric",
+            RbfKernel::InverseMultiquadric,
+            Some(1.5),
+        ),
+        ("inverse_quadratic", RbfKernel::InverseQuadratic, Some(1.5)),
+        ("gaussian", RbfKernel::Gaussian, Some(1.5)),
+    ];
+    for (name, kernel, eps) in kernels {
+        for (suffix, smoothing, degree) in [
+            ("", 0.0, None),
+            ("_smooth", 0.1, None),
+            ("_deg", 0.0, Some(2)),
+        ] {
+            let (rbx, rbd, rbq) = (rbx.clone(), rbd.clone(), rbq.clone());
+            cases.push(case(format!("ip.rbf_{name}{suffix}"), move || {
+                ip::RbfInterpolator::new(&rbx, &rbd, kernel, eps, degree, smoothing)
+                    .and_then(|f| f.eval(&rbq))
+                    .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+            }));
+        }
+    }
+    cases.push(case("ip.rbf_no_eps", || {
+        err(ip::RbfInterpolator::new(
+            &[vec![0.0, 0.0], vec![1.0, 0.5], vec![0.3, 1.0]],
+            &[1.0, 2.0, 3.0],
+            RbfKernel::Gaussian,
+            None,
+            None,
+            0.0,
+        ))
+    }));
+}
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    bspline_cases(&mut cases);
+    interp1d_cases(&mut cases);
+    grid_cases(&mut cases);
+    for n in [2usize, 3, 4, 6, 9] {
+        for (name, bc) in bcs() {
+            if name == "periodic" && n < 3 {
+                continue;
+            }
+            cases.push(case(format!("ip.cs_{n}_{name}"), move || {
+                let x = &X[..n];
+                let mut y = Y[..n].to_vec();
+                if name == "periodic" {
+                    y[n - 1] = y[0];
+                }
+                let cs = ip::cubic_spline(x, &y, bc, None).expect("spline");
+                let t = grid(x);
+                let (a, b) = (x[0], x[n - 1]);
+                let roots = cs.roots(true, Some(Extrapolate::No)).expect("roots");
+                format!(
+                    "[{}, {}, {}, {}, {}, {}, {}, {}, {}, {}]",
+                    at(&cs, &t, 0),
+                    at(&cs, &t, 1),
+                    at(&cs, &t, 2),
+                    at(&cs, &t, 3),
+                    cs.integrate(a, b, None).expect("integral").py_repr(),
+                    cs.integrate(a + 0.1, b - 0.2, None)
+                        .expect("integral")
+                        .py_repr(),
+                    cs.integrate(b + 0.3, a - 0.4, None)
+                        .expect("integral")
+                        .py_repr(),
+                    at(&cs.antiderivative(1), &t, 0),
+                    at(&cs.derivative(2), &t, 0),
+                    list(&roots)
+                )
+            }));
+        }
+        cases.push(case(format!("ip.pchip_{n}"), move || {
+            let x = &X[..n];
+            let p = ip::pchip(x, &Y[..n], None).expect("pchip");
+            let t = grid(x);
+            format!(
+                "[{}, {}, {}]",
+                at(&p, &t, 0),
+                at(&p, &t, 1),
+                p.integrate(x[0], x[n - 1], None)
+                    .expect("integral")
+                    .py_repr()
+            )
+        }));
+        cases.push(case(format!("ip.akima_{n}"), move || {
+            let x = &X[..n];
+            let p = ip::akima(x, &Y[..n], false, None).expect("akima");
+            let t = grid(x);
+            format!("[{}, {}]", at(&p, &t, 0), at(&p, &t, 1))
+        }));
+        cases.push(case(format!("ip.makima_{n}"), move || {
+            let x = &X[..n];
+            let p = ip::akima(x, &Y[..n], true, Some(Extrapolate::Yes)).expect("makima");
+            let t = grid(x);
+            format!("[{}, {}]", at(&p, &t, 0), at(&p, &t, 1))
+        }));
+        cases.push(case(format!("ip.hermite_{n}"), move || {
+            let x = &X[..n];
+            let d: Vec<f64> = Y[..n].iter().map(|v| 0.5 * v).collect();
+            let p = ip::cubic_hermite_spline(x, &Y[..n], &d, Extrapolate::Yes).expect("hermite");
+            let t = grid(x);
+            format!("[{}, {}]", at(&p, &t, 0), at(&p, &t, 2))
+        }));
+    }
+    cases.push(case("ip.cs_bad_x", || {
+        err(ip::cubic_spline(
+            &[0.0, 1.0, 1.0],
+            &[1.0, 2.0, 3.0],
+            (CubicBc::NotAKnot, CubicBc::NotAKnot),
+            None,
+        ))
+    }));
+    cases.push(case("ip.cs_bad_periodic", || {
+        err(ip::cubic_spline(
+            &[0.0, 1.0, 2.0],
+            &[1.0, 2.0, 3.0],
+            (CubicBc::Periodic, CubicBc::Periodic),
+            None,
+        ))
+    }));
+    cases.push(case("ip.cs_bad_len", || {
+        err(ip::cubic_spline(
+            &[0.0, 1.0, 2.0],
+            &[1.0, 2.0],
+            (CubicBc::NotAKnot, CubicBc::NotAKnot),
+            None,
+        ))
+    }));
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(|n| n.starts_with("ip."), &all_cases());
+}

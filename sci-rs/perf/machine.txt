@@ -1,0 +1,7 @@
+date: 2026-11-05T01:02:02Z
+cpu: AMD Ryzen 9 9950X 16-Core Processor
+threads: 32
+rustc: rustc 1.98.1 (48a229cea 2026-09-01)
+python: Python 3.14.9
+numpy: 2.5.4
+scipy: 1.18.1

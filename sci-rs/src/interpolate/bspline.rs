@@ -1,0 +1,448 @@
+//! B-splines: `BSpline`, `make_interp_spline`, `make_lsq_spline`, `design_matrix`.
+
+use num_rs::ndarray::NdArray;
+
+use super::ppoly::Extrapolate;
+use crate::{ErrorKind, NumError, Result};
+
+fn value_error(message: impl Into<String>) -> NumError {
+    NumError::new(ErrorKind::Value, message)
+}
+
+/// A B-spline of degree `k` with knots `t` and coefficients `c`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BSpline {
+    /// The knots, non-decreasing.
+    pub t: Vec<f64>,
+    /// The coefficients (at least `len(t) - k - 1`).
+    pub c: Vec<f64>,
+    /// The degree.
+    pub k: usize,
+    /// What happens outside `[t[k], t[n]]`.
+    pub extrapolate: Extrapolate,
+}
+
+impl BSpline {
+    /// `BSpline(t, c, k, extrapolate)`.
+    ///
+    /// # Errors
+    /// `ValueError` for decreasing knots or too few knots or coefficients.
+    pub fn new(t: Vec<f64>, c: Vec<f64>, k: usize, extrapolate: Extrapolate) -> Result<Self> {
+        if t.len() < 2 * k + 2 {
+            return Err(value_error(format!(
+                "Need at least {} knots for degree {k}",
+                2 * k + 2
+            )));
+        }
+        if t.windows(2).any(|w| w[1] < w[0]) {
+            return Err(value_error("Knots must be in a non-decreasing order."));
+        }
+        let n = t.len() - k - 1;
+        if c.len() < n {
+            return Err(value_error(format!(
+                "Knots, coefficients and degree are inconsistent: need {n} coefficients, got {}.",
+                c.len()
+            )));
+        }
+        if t[k] == t[n] {
+            return Err(value_error("Out of bounds: the base interval is empty."));
+        }
+        Ok(Self {
+            t,
+            c,
+            k,
+            extrapolate,
+        })
+    }
+
+    fn n(&self) -> usize {
+        self.t.len() - self.k - 1
+    }
+
+    /// The interval index `l` with `t[l] <= x < t[l + 1]`, within `k..n`.
+    fn find_interval(&self, x: f64, extrapolate: bool) -> Option<usize> {
+        let (k, n) = (self.k, self.n());
+        if x.is_nan() {
+            return None;
+        }
+        if !extrapolate && (x < self.t[k] || x > self.t[n]) {
+            return None;
+        }
+        // searchsorted(t, x, 'right') - 1, clipped to [k, n - 1]
+        let pos = self.t.partition_point(|&v| v <= x);
+        let l = pos.saturating_sub(1);
+        Some(l.clamp(k, n - 1))
+    }
+
+    /// The `nu`-th derivative at `x`.
+    #[must_use]
+    pub fn eval_nu(&self, x: f64, nu: usize) -> f64 {
+        if nu > 0 {
+            if nu > self.k {
+                return 0.0;
+            }
+            return self.derivative(nu).eval(x);
+        }
+        self.eval(x)
+    }
+
+    /// The value at `x` (de Boor's algorithm).
+    #[must_use]
+    pub fn eval(&self, x: f64) -> f64 {
+        let (x, extra) = match self.extrapolate {
+            Extrapolate::Periodic => {
+                let (a, b) = (self.t[self.k], self.t[self.n()]);
+                (a + (x - a).rem_euclid(b - a), true)
+            }
+            Extrapolate::Yes => (x, true),
+            Extrapolate::No => (x, false),
+        };
+        let Some(l) = self.find_interval(x, extra) else {
+            return f64::NAN;
+        };
+        let k = self.k;
+        let mut d: Vec<f64> = self.c[l - k..=l].to_vec();
+        for r in 1..=k {
+            for j in (r..=k).rev() {
+                let i = l - k + j;
+                let denom = self.t[i + k + 1 - r] - self.t[i];
+                let alpha = if denom == 0.0 {
+                    0.0
+                } else {
+                    (x - self.t[i]) / denom
+                };
+                d[j] = (1.0 - alpha) * d[j - 1] + alpha * d[j];
+            }
+        }
+        d[k]
+    }
+
+    /// The values at every `x`.
+    #[must_use]
+    pub fn eval_all(&self, x: &[f64]) -> Vec<f64> {
+        x.iter().map(|&v| self.eval(v)).collect()
+    }
+
+    /// The B-spline of the `nu`-th derivative.
+    #[must_use]
+    pub fn derivative(&self, nu: usize) -> BSpline {
+        let mut t = self.t.clone();
+        let mut c: Vec<f64> = self.c.clone();
+        let mut k = self.k;
+        c.resize(
+            t.len() - k - 1 + (self.c.len().saturating_sub(t.len() - k - 1)),
+            0.0,
+        );
+        for _ in 0..nu {
+            if k == 0 {
+                return BSpline {
+                    t: vec![t[0], t[t.len() - 1]],
+                    c: vec![0.0],
+                    k: 0,
+                    extrapolate: self.extrapolate,
+                };
+            }
+            let n = t.len() - k - 1;
+            let new_c: Vec<f64> = (0..n - 1)
+                .map(|i| {
+                    let dt = t[i + k + 1] - t[i + 1];
+                    if dt == 0.0 {
+                        0.0
+                    } else {
+                        k as f64 * (c[i + 1] - c[i]) / dt
+                    }
+                })
+                .collect();
+            t = t[1..t.len() - 1].to_vec();
+            c = new_c;
+            k -= 1;
+        }
+        let n = t.len() - k - 1;
+        c.resize(n.max(c.len()), 0.0);
+        BSpline {
+            t,
+            c,
+            k,
+            extrapolate: self.extrapolate,
+        }
+    }
+
+    /// The B-spline of the `nu`-th antiderivative (zero at the left end of the support).
+    #[must_use]
+    pub fn antiderivative(&self, nu: usize) -> BSpline {
+        let mut t = self.t.clone();
+        let mut c: Vec<f64> = self.c[..self.n()].to_vec();
+        let mut k = self.k;
+        for _ in 0..nu {
+            let n = c.len();
+            let mut cum = vec![0.0; n + 1];
+            for j in 0..n {
+                cum[j + 1] = cum[j] + c[j] * (t[j + k + 1] - t[j]) / (k as f64 + 1.0);
+            }
+            let mut nt = vec![t[0]];
+            nt.extend_from_slice(&t);
+            nt.push(t[t.len() - 1]);
+            t = nt;
+            c = cum;
+            k += 1;
+        }
+        BSpline {
+            t,
+            c,
+            k,
+            extrapolate: self.extrapolate,
+        }
+    }
+
+    /// The definite integral over `[a, b]`.
+    ///
+    /// # Errors
+    /// None.
+    pub fn integrate(&self, a: f64, b: f64, extrapolate: Option<Extrapolate>) -> Result<f64> {
+        let extrapolate = extrapolate.unwrap_or(self.extrapolate);
+        let (a, b, sign) = if a > b { (b, a, -1.0) } else { (a, b, 1.0) };
+        let anti = self.antiderivative(1);
+        let (lo, hi) = (self.t[self.k], self.t[self.n()]);
+        if extrapolate == Extrapolate::Periodic {
+            let period = hi - lo;
+            let full = anti.eval_clamped(hi) - anti.eval_clamped(lo);
+            let wrap = |v: f64| -> (f64, f64) {
+                let q = ((v - lo) / period).floor();
+                (q, v - q * period)
+            };
+            let (qa, ra) = wrap(a);
+            let (qb, rb) = wrap(b);
+            let part = |u: f64, w: f64| anti.eval_clamped(w) - anti.eval_clamped(u);
+            let total = if qa == qb {
+                part(ra, rb)
+            } else {
+                part(ra, hi) + (qb - qa - 1.0) * full + part(lo, rb)
+            };
+            return Ok(sign * total);
+        }
+        if extrapolate == Extrapolate::No && (a < lo || b > hi) {
+            return Ok(sign * f64::NAN);
+        }
+        Ok(sign * (anti.eval_ext(b) - anti.eval_ext(a)))
+    }
+
+    fn eval_clamped(&self, x: f64) -> f64 {
+        self.eval_ext(x)
+    }
+
+    /// The value with extrapolation of the end polynomials, whatever `self.extrapolate` says.
+    fn eval_ext(&self, x: f64) -> f64 {
+        let mut s = self.clone();
+        s.extrapolate = Extrapolate::Yes;
+        s.eval(x)
+    }
+}
+
+/// The matrix of the B-spline basis functions at `x`: `B[i][j] = B_j(x_i)` (dense).
+///
+/// # Errors
+/// `ValueError` if `x` is outside the base interval.
+pub fn design_matrix(x: &[f64], t: &[f64], k: usize) -> Result<Vec<Vec<f64>>> {
+    let n = t
+        .len()
+        .checked_sub(k + 1)
+        .ok_or_else(|| value_error("Too few knots."))?;
+    if x.iter().any(|&v| v < t[k] || v > t[n]) {
+        return Err(value_error("Out of bounds w/ extrapolate=False"));
+    }
+    let mut rows = Vec::with_capacity(x.len());
+    for &xv in x {
+        let mut row = vec![0.0; n];
+        for (j, slot) in row.iter_mut().enumerate() {
+            let mut c = vec![0.0; n];
+            c[j] = 1.0;
+            let b = BSpline {
+                t: t.to_vec(),
+                c,
+                k,
+                extrapolate: Extrapolate::No,
+            };
+            *slot = b.eval(xv);
+        }
+        rows.push(row);
+    }
+    Ok(rows)
+}
+
+fn solve_square(a: &[Vec<f64>], b: &[f64]) -> Result<Vec<f64>> {
+    let n = b.len();
+    let flat: Vec<f64> = a.iter().flatten().copied().collect();
+    let am = NdArray::from_vec(flat, &[n, n])?;
+    let bm = NdArray::from_values(b.to_vec());
+    Ok(crate::linalg::solve(&am, &bm, crate::linalg::AssumeA::General, false, false)?.to_vec())
+}
+
+/// A boundary condition of [`make_interp_spline`] at one end.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SplineBc {
+    /// The default: not-a-knot (knots chosen, no conditions).
+    NotAKnot,
+    /// The second derivative is zero (`k = 3`).
+    Natural,
+    /// The first derivative is zero.
+    Clamped,
+    /// Given derivatives `(order, value)`.
+    Derivatives(Vec<(usize, f64)>),
+}
+
+fn not_a_knot(x: &[f64], k: usize) -> Vec<f64> {
+    let n = x.len();
+    let (k2, base): (usize, Vec<f64>) = if k % 2 == 1 {
+        (k.div_ceil(2), x.to_vec())
+    } else {
+        (k / 2, (0..n - 1).map(|i| (x[i + 1] + x[i]) / 2.0).collect())
+    };
+    let mut t = vec![x[0]; k + 1];
+    if base.len() > 2 * k2 {
+        t.extend_from_slice(&base[k2..base.len() - k2]);
+    }
+    t.extend(std::iter::repeat_n(x[n - 1], k + 1));
+    t
+}
+
+/// `scipy.interpolate.make_interp_spline(x, y, k, t, bc_type)`: the interpolating B-spline.
+///
+/// # Errors
+/// `ValueError` for bad shapes, unsorted `x`, too few points, or a singular system.
+pub fn make_interp_spline(
+    x: &[f64],
+    y: &[f64],
+    k: usize,
+    t: Option<&[f64]>,
+    bc: (&SplineBc, &SplineBc),
+) -> Result<BSpline> {
+    let n = x.len();
+    if y.len() != n {
+        return Err(value_error("Shapes of x and y are incompatible"));
+    }
+    if x.windows(2).any(|w| w[1] <= w[0]) {
+        return Err(value_error(
+            "Expect x to be a 1D strictly increasing sequence.",
+        ));
+    }
+    if k == 0 {
+        if bc.0 != &SplineBc::NotAKnot || bc.1 != &SplineBc::NotAKnot {
+            return Err(value_error(
+                "Too much info for k=0: bc_type can only be None.",
+            ));
+        }
+        let mut kn = x.to_vec();
+        kn.push(x[n - 1]);
+        return BSpline::new(kn, y.to_vec(), 0, Extrapolate::Yes);
+    }
+    if k == 1 && t.is_none() && bc.0 == &SplineBc::NotAKnot && bc.1 == &SplineBc::NotAKnot {
+        let mut kn = vec![x[0]];
+        kn.extend_from_slice(x);
+        kn.push(x[n - 1]);
+        return BSpline::new(kn, y.to_vec(), 1, Extrapolate::Yes);
+    }
+    let conds = |b: &SplineBc| -> Vec<(usize, f64)> {
+        match b {
+            SplineBc::NotAKnot => Vec::new(),
+            SplineBc::Natural => vec![(2, 0.0)],
+            SplineBc::Clamped => vec![(1, 0.0)],
+            SplineBc::Derivatives(d) => d.clone(),
+        }
+    };
+    let (dl, dr) = (conds(bc.0), conds(bc.1));
+    let knots: Vec<f64> = match t {
+        Some(t) => t.to_vec(),
+        None => {
+            if dl.is_empty() && dr.is_empty() {
+                not_a_knot(x, k)
+            } else {
+                // augmented knots
+                let mut t = vec![x[0]; k];
+                t.extend_from_slice(x);
+                t.extend(std::iter::repeat_n(x[n - 1], k));
+                t
+            }
+        }
+    };
+    let nt = knots.len();
+    if dl.len() + dr.len() + n != nt - k - 1 {
+        return Err(value_error(format!(
+            "The number of derivatives at boundaries does not match: expected {}, got {}+{}",
+            nt - k - 1 - n,
+            dl.len(),
+            dr.len()
+        )));
+    }
+    let m = nt - k - 1;
+    let basis = |j: usize| BSpline {
+        t: knots.clone(),
+        c: (0..m).map(|i| f64::from(u8::from(i == j))).collect(),
+        k,
+        extrapolate: Extrapolate::Yes,
+    };
+    let basis_fns: Vec<BSpline> = (0..m).map(basis).collect();
+    let mut a: Vec<Vec<f64>> = Vec::with_capacity(m);
+    let mut rhs: Vec<f64> = Vec::with_capacity(m);
+    for &(order, val) in &dl {
+        a.push(basis_fns.iter().map(|b| b.eval_nu(x[0], order)).collect());
+        rhs.push(val);
+    }
+    for (xi, yi) in x.iter().zip(y) {
+        a.push(basis_fns.iter().map(|b| b.eval(*xi)).collect());
+        rhs.push(*yi);
+    }
+    for &(order, val) in &dr {
+        a.push(
+            basis_fns
+                .iter()
+                .map(|b| b.eval_nu(x[n - 1], order))
+                .collect(),
+        );
+        rhs.push(val);
+    }
+    // the last point belongs to the last interval: evaluate it from the left
+    let c = solve_square(&a, &rhs)?;
+    BSpline::new(knots, c, k, Extrapolate::Yes)
+}
+
+/// `scipy.interpolate.make_lsq_spline(x, y, t, k, w)`: the least-squares B-spline with the given knots.
+///
+/// # Errors
+/// `ValueError` for bad shapes, unsorted `x`, knots that do not satisfy the Schoenberg-Whitney conditions.
+pub fn make_lsq_spline(
+    x: &[f64],
+    y: &[f64],
+    t: &[f64],
+    k: usize,
+    w: Option<&[f64]>,
+) -> Result<BSpline> {
+    let n = t.len() - k - 1;
+    if x.len() != y.len() || x.windows(2).any(|v| v[1] < v[0]) {
+        return Err(value_error("Expect x to be a 1-D sorted array_like."));
+    }
+    if t[..=k].iter().any(|v| *v != t[0]) || t[n..].iter().any(|v| *v != t[t.len() - 1]) {
+        return Err(value_error(format!(
+            "First {} and last {} knots must be equal.",
+            k + 1,
+            k + 1
+        )));
+    }
+    if x.len() < n {
+        return Err(value_error(format!(
+            "Need more x points than knots: {} < {n}",
+            x.len()
+        )));
+    }
+    let a = design_matrix(x, t, k)?;
+    let w: Vec<f64> = w.map_or_else(|| vec![1.0; x.len()], <[f64]>::to_vec);
+    let m = x.len();
+    let flat: Vec<f64> = a
+        .iter()
+        .zip(&w)
+        .flat_map(|(row, wi)| row.iter().map(move |v| v * wi))
+        .collect();
+    let am = NdArray::from_vec(flat, &[m, n])?;
+    let bm = NdArray::from_values((0..m).map(|i| y[i] * w[i]).collect());
+    let sol = crate::linalg::lstsq(&am, &bm, None)?;
+    BSpline::new(t.to_vec(), sol.solution.to_vec(), k, Extrapolate::Yes)
+}

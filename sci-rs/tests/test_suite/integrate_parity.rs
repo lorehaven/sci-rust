@@ -1,0 +1,307 @@
+//! `sci_rs::integrate` against `scipy.integrate`: adaptive quadrature, multiple integrals, integration of sampled data.
+
+use std::f64::consts::PI;
+
+use num_rs::ndarray::NdArray;
+use python_array::prelude::PyRepr;
+use sci_rs::integrate::{self as si, IvpOptions, Method, Spacing};
+
+use super::golden::{Case, arr, check_by};
+
+type Integrand = (&'static str, fn(f64) -> f64, f64, f64);
+
+const INF: f64 = f64::INFINITY;
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+const QUADS: [Integrand; 16] = [
+    ("sin", f64::sin, 0.0, PI),
+    ("gauss", |x| (-x * x).exp(), -INF, INF),
+    ("invsqrt", |x| 1.0 / x.sqrt(), 0.0, 1.0),
+    ("log", f64::ln, 0.0, 1.0),
+    ("xexp", |x| x * (-x).exp(), 0.0, INF),
+    ("expneg", f64::exp, -INF, 0.0),
+    ("cos100", |x| (100.0 * x).cos(), 0.0, 1.0),
+    ("kink", |x| (x - 0.3).abs(), 0.0, 1.0),
+    ("lorentz", |x| 1.0 / (1.0 + x * x), -INF, INF),
+    ("reversed", f64::sin, PI, 0.0),
+    ("pow09", |x| x.powf(-0.9), 0.0, 1.0),
+    ("expsin", |x| (-x).exp() * x.sin(), 0.0, INF),
+    ("peak", |x| 1.0 / ((x - 0.3).powi(2) + 0.0001), 0.0, 1.0),
+    ("poly", |x| x.powi(5) - 3.0 * x * x + 1.0, -1.0, 2.0),
+    ("sqrtsing", |x| (x - 0.5).abs().sqrt(), 0.0, 1.0),
+    ("zero", f64::sin, 1.0, 1.0),
+];
+
+const IY: [f64; 11] = [0.3, -1.2, 2.5, 0.0, 1.1, -0.7, 3.3, 0.9, 1.7, -2.2, 0.4];
+const IX: [f64; 11] = [0.0, 0.3, 0.5, 1.1, 1.2, 2.0, 2.4, 3.1, 3.3, 4.0, 4.1];
+
+fn lane(n: usize) -> NdArray<f64> {
+    NdArray::from_values(IY[..n].to_vec())
+}
+
+fn flat(a: sci_rs::Result<NdArray<f64>>) -> String {
+    a.map_or_else(
+        |e| e.kind().name().to_string(),
+        |v| v.to_vec().first().copied().unwrap_or(f64::NAN).py_repr(),
+    )
+}
+
+fn grid() -> NdArray<f64> {
+    NdArray::from_vec((0..12).map(|i| f64::from(i * i)).collect(), &[3, 4]).expect("shape")
+}
+
+type Rhs = fn(f64, &[f64]) -> Vec<f64>;
+type Problem = (&'static str, Rhs, (f64, f64), Vec<f64>);
+
+fn odes() -> Vec<Problem> {
+    vec![
+        ("decay", |_, y| vec![-0.5 * y[0]], (0.0, 5.0), vec![2.0]),
+        ("osc", |_, y| vec![y[1], -y[0]], (0.0, 10.0), vec![1.0, 0.0]),
+        (
+            "lv",
+            |_, y| vec![1.5 * y[0] - y[0] * y[1], -3.0 * y[1] + y[0] * y[1]],
+            (0.0, 8.0),
+            vec![10.0, 5.0],
+        ),
+        (
+            "vdp",
+            |_, y| vec![y[1], (1.0 - y[0] * y[0]) * y[1] - y[0]],
+            (0.0, 12.0),
+            vec![2.0, 0.0],
+        ),
+        ("back", |t, y| vec![-y[0] + t.sin()], (6.0, 0.0), vec![1.0]),
+        (
+            "lorenz",
+            |_, y| {
+                vec![
+                    10.0 * (y[1] - y[0]),
+                    y[0] * (28.0 - y[2]) - y[1],
+                    y[0] * y[1] - 8.0 / 3.0 * y[2],
+                ]
+            },
+            (0.0, 2.0),
+            vec![1.0, 1.0, 1.0],
+        ),
+    ]
+}
+
+fn ivp_text(r: &si::OdeResult, with_status: bool) -> String {
+    let rows: Vec<String> = (0..r.y.shape()[0])
+        .map(|i| {
+            let nt = r.y.shape()[1];
+            let v = r.y.to_vec();
+            format!(
+                "[{}]",
+                v[i * nt..(i + 1) * nt]
+                    .iter()
+                    .map(PyRepr::py_repr)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect();
+    let t = format!(
+        "[{}]",
+        r.t.iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    if with_status {
+        format!("[{t}, [{}], {}, {}]", rows.join(", "), r.nfev, r.status)
+    } else {
+        format!("[{t}, [{}], {}]", rows.join(", "), r.nfev)
+    }
+}
+
+fn ivp_cases(cases: &mut Vec<Case>) {
+    let methods = [
+        ("RK23", Method::Rk23),
+        ("RK45", Method::Rk45),
+        ("DOP853", Method::Dop853),
+    ];
+    for (name, f, span, y0) in odes() {
+        for (mname, m) in methods {
+            let y = y0.clone();
+            cases.push(case(format!("it.ivp_{name}_{mname}"), move || {
+                let o = IvpOptions {
+                    method: m,
+                    ..IvpOptions::default()
+                };
+                ivp_text(&si::solve_ivp(f, span, &y, &o).expect("ivp"), true)
+            }));
+            let y = y0.clone();
+            cases.push(case(format!("it.ivp_{name}_{mname}_tight"), move || {
+                let o = IvpOptions {
+                    method: m,
+                    rtol: 1e-9,
+                    atol: 1e-12,
+                    ..IvpOptions::default()
+                };
+                ivp_text(&si::solve_ivp(f, span, &y, &o).expect("ivp"), true)
+            }));
+            let y = y0.clone();
+            cases.push(case(format!("it.ivp_{name}_{mname}_teval"), move || {
+                let te: Vec<f64> = (0..8)
+                    .map(|k| {
+                        let v = span.0 + (span.1 - span.0) * f64::from(k) / 7.0;
+                        (v * 1e6).round() / 1e6
+                    })
+                    .collect();
+                let o = IvpOptions {
+                    method: m,
+                    t_eval: Some(te),
+                    rtol: 1e-6,
+                    atol: 1e-9,
+                    ..IvpOptions::default()
+                };
+                ivp_text(&si::solve_ivp(f, span, &y, &o).expect("ivp"), false)
+            }));
+        }
+    }
+    cases.push(case("it.ivp_first_step", || {
+        let o = IvpOptions {
+            first_step: Some(0.1),
+            max_step: 0.5,
+            ..IvpOptions::default()
+        };
+        ivp_text(
+            &si::solve_ivp(|_, y| vec![-y[0]], (0.0, 4.0), &[1.0], &o).expect("ivp"),
+            false,
+        )
+    }));
+    cases.push(case("it.ivp_bad_teval", || {
+        let o = IvpOptions {
+            t_eval: Some(vec![5.0]),
+            ..IvpOptions::default()
+        };
+        si::solve_ivp(|_, y| vec![-y[0]], (0.0, 4.0), &[1.0], &o)
+            .map_or_else(|e| e.kind().name().to_string(), |_| String::new())
+    }));
+    cases.push(case("it.ivp_zero_span", || {
+        ivp_text(
+            &si::solve_ivp(
+                |_, y| vec![-y[0]],
+                (1.0, 1.0),
+                &[1.0],
+                &IvpOptions::default(),
+            )
+            .expect("ivp"),
+            true,
+        )
+    }));
+}
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    ivp_cases(&mut cases);
+    for (name, f, a, b) in QUADS {
+        cases.push(case(format!("it.quad_{name}"), move || {
+            si::quad(f, a, b).value.py_repr()
+        }));
+    }
+    cases.push(case("it.dblquad", || {
+        si::dblquad(
+            |y, x| x * y * (-x * y).exp(),
+            0.0,
+            1.0,
+            |_| 0.0,
+            |x| 1.0 + x,
+        )
+        .value
+        .py_repr()
+    }));
+    cases.push(case("it.tplquad", || {
+        si::tplquad(
+            |z, y, x| x * y * z + z.sin(),
+            0.0,
+            1.0,
+            |_| 0.0,
+            |_| 1.0,
+            |_, _| 0.0,
+            |x, y| x + y,
+        )
+        .value
+        .py_repr()
+    }));
+    cases.push(case("it.nquad", || {
+        si::nquad(
+            &|p: &[f64]| (-p[0] * p[1]).exp() * p[2],
+            &[(0.0, 1.0), (0.0, 2.0), (1.0, 3.0)],
+        )
+        .py_repr()
+    }));
+    for n in [1usize, 2, 3, 4, 5, 8, 11] {
+        let x = IX[..n].to_vec();
+        let (x1, x2, x3, x4) = (x.clone(), x.clone(), x.clone(), x);
+        cases.push(case(format!("it.trapezoid_{n}"), move || {
+            flat(si::trapezoid(&lane(n), Spacing::X(&x1), -1))
+        }));
+        cases.push(case(format!("it.trapezoid_dx_{n}"), move || {
+            flat(si::trapezoid(&lane(n), Spacing::Dx(0.25), -1))
+        }));
+        cases.push(case(format!("it.simpson_{n}"), move || {
+            flat(si::simpson(&lane(n), Spacing::X(&x2), -1))
+        }));
+        cases.push(case(format!("it.simpson_dx_{n}"), move || {
+            flat(si::simpson(&lane(n), Spacing::Dx(0.25), -1))
+        }));
+        cases.push(case(format!("it.cumtrapz_{n}"), move || {
+            arr(si::cumulative_trapezoid(
+                &lane(n),
+                Spacing::X(&x3),
+                -1,
+                true,
+            ))
+        }));
+        cases.push(case(format!("it.cumtrapz_dx_{n}"), move || {
+            arr(si::cumulative_trapezoid(
+                &lane(n),
+                Spacing::Dx(0.5),
+                -1,
+                false,
+            ))
+        }));
+        cases.push(case(format!("it.cumsimps_{n}"), move || {
+            arr(si::cumulative_simpson(&lane(n), Spacing::X(&x4), -1, true))
+        }));
+        cases.push(case(format!("it.cumsimps_dx_{n}"), move || {
+            arr(si::cumulative_simpson(
+                &lane(n),
+                Spacing::Dx(0.5),
+                -1,
+                false,
+            ))
+        }));
+    }
+    for n in [1usize, 2, 3, 5, 9, 17, 4, 6] {
+        cases.push(case(format!("it.romb_{n}"), move || {
+            let y: Vec<f64> = (0..n)
+                .map(|i| (2.0 * i as f64 / (n as f64 - 1.0).max(1.0)).sin())
+                .collect();
+            let dx = if n > 1 { 2.0 / (n as f64 - 1.0) } else { 1.0 };
+            flat(si::romb(&NdArray::from_values(y), dx, -1))
+        }));
+    }
+    cases.push(case("it.simpson_2d", || {
+        arr(si::simpson(&grid(), Spacing::Dx(1.0), 1))
+    }));
+    cases.push(case("it.trapezoid_axis0", || {
+        arr(si::trapezoid(&grid(), Spacing::Dx(1.0), 0))
+    }));
+    for k in [1usize, 2, 5, 10] {
+        cases.push(case(format!("it.fixed_quad_{k}"), move || {
+            si::fixed_quad(|x| x.exp() * (3.0 * x).cos(), 0.2, 1.7, k)
+                .map_or_else(|e| e.kind().name().to_string(), |v| v.py_repr())
+        }));
+    }
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(|n| n.starts_with("it."), &all_cases());
+}

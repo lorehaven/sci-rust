@@ -1,0 +1,376 @@
+//! `scipy.sparse.linalg`: direct and iterative solvers.
+
+// The index loops mirror the compressed-storage formulas.
+#![allow(clippy::needless_range_loop)]
+
+use super::matrix::CsrMatrix;
+use crate::{ErrorKind, NumError, Result};
+
+fn value_error(message: impl Into<String>) -> NumError {
+    NumError::new(ErrorKind::Value, message)
+}
+
+/// `scipy.sparse.linalg.spsolve(A, b)`: solves `A x = b` for a square sparse matrix by sparse LU (with partial pivoting).
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit; `LinAlgError` for a singular matrix.
+pub fn spsolve(a: &CsrMatrix, b: &[f64]) -> Result<Vec<f64>> {
+    let n = a.nrows;
+    if a.ncols != n || b.len() != n {
+        return Err(value_error("matrix must be square and b must match"));
+    }
+    // a narrow band is solved by LAPACK's banded LU
+    let (mut kl, mut ku) = (0usize, 0usize);
+    for i in 0..n {
+        for k in a.indptr[i]..a.indptr[i + 1] {
+            let j = a.indices[k];
+            if j < i {
+                kl = kl.max(i - j);
+            } else {
+                ku = ku.max(j - i);
+            }
+        }
+    }
+    if n > 32 && (kl + ku + 1) * 8 < n {
+        let rows = kl + ku + 1;
+        let mut ab = vec![0.0; rows * n];
+        for i in 0..n {
+            for k in a.indptr[i]..a.indptr[i + 1] {
+                let j = a.indices[k];
+                ab[(ku + i - j) * n + j] += a.data[k];
+            }
+        }
+        let abm = num_rs::ndarray::NdArray::from_vec(ab, &[rows, n])?;
+        let bm = num_rs::ndarray::NdArray::from_values(b.to_vec());
+        return Ok(crate::linalg::solve_banded((kl, ku), &abm, &bm)?.to_vec());
+    }
+    // row-wise sparse elimination on a dense working copy per row map
+    let mut rows: Vec<std::collections::BTreeMap<usize, f64>> = (0..n)
+        .map(|i| {
+            (a.indptr[i]..a.indptr[i + 1])
+                .map(|k| (a.indices[k], a.data[k]))
+                .collect()
+        })
+        .collect();
+    let mut rhs = b.to_vec();
+    for col in 0..n {
+        // partial pivoting among rows col..n
+        let mut piv = col;
+        let mut best = rows[col].get(&col).copied().unwrap_or(0.0).abs();
+        for r in col + 1..n {
+            let v = rows[r].get(&col).copied().unwrap_or(0.0).abs();
+            if v > best {
+                best = v;
+                piv = r;
+            }
+        }
+        if best == 0.0 {
+            return Err(NumError::new(
+                ErrorKind::LinAlg,
+                "Matrix is exactly singular".to_string(),
+            ));
+        }
+        rows.swap(col, piv);
+        rhs.swap(col, piv);
+        let pivot_row = rows[col].clone();
+        let pv = pivot_row[&col];
+        for r in col + 1..n {
+            if let Some(&v) = rows[r].get(&col) {
+                let f = v / pv;
+                for (&c, &pvv) in &pivot_row {
+                    let e = rows[r].entry(c).or_insert(0.0);
+                    *e -= f * pvv;
+                }
+                rows[r].remove(&col);
+                rhs[r] -= f * rhs[col];
+            }
+        }
+    }
+    let mut x = vec![0.0; n];
+    for r in (0..n).rev() {
+        let mut s = rhs[r];
+        for (&c, &v) in &rows[r] {
+            if c > r {
+                s -= v * x[c];
+            }
+        }
+        x[r] = s / rows[r][&r];
+    }
+    Ok(x)
+}
+
+/// The outcome of an iterative solver.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IterativeResult {
+    /// The solution.
+    pub x: Vec<f64>,
+    /// 0 on convergence, the number of iterations when the limit was reached.
+    pub info: usize,
+    /// The number of iterations taken.
+    pub iterations: usize,
+}
+
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+fn nrm2(a: &[f64]) -> f64 {
+    dot(a, a).sqrt()
+}
+
+/// `scipy.sparse.linalg.cg(A, b, x0, rtol, atol, maxiter)`: conjugate gradients for a symmetric positive definite matrix.
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn cg(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult> {
+    let n = b.len();
+    let mut x = x0.map_or_else(|| vec![0.0; n], <[f64]>::to_vec);
+    let maxiter = maxiter.unwrap_or(n * 10);
+    let bnrm2 = nrm2(b);
+    if bnrm2 == 0.0 {
+        return Ok(IterativeResult {
+            x: vec![0.0; n],
+            info: 0,
+            iterations: 0,
+        });
+    }
+    let tol = atol.max(rtol * bnrm2);
+    let ax = a.matvec(&x)?;
+    let mut r: Vec<f64> = b.iter().zip(&ax).map(|(bi, ai)| bi - ai).collect();
+    let mut rho_prev = 0.0;
+    let mut p = vec![0.0; n];
+    for it in 0..maxiter {
+        if nrm2(&r) < tol {
+            return Ok(IterativeResult {
+                x,
+                info: 0,
+                iterations: it,
+            });
+        }
+        let rho = dot(&r, &r);
+        if it == 0 {
+            p.clone_from(&r);
+        } else {
+            let beta = rho / rho_prev;
+            for (pi, ri) in p.iter_mut().zip(&r) {
+                *pi = ri + beta * *pi;
+            }
+        }
+        let q = a.matvec(&p)?;
+        let alpha = rho / dot(&p, &q);
+        for i in 0..n {
+            x[i] += alpha * p[i];
+            r[i] -= alpha * q[i];
+        }
+        rho_prev = rho;
+    }
+    Ok(IterativeResult {
+        x,
+        info: maxiter,
+        iterations: maxiter,
+    })
+}
+
+/// `scipy.sparse.linalg.bicgstab(A, b, x0, rtol, atol, maxiter)`.
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn bicgstab(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult> {
+    let n = b.len();
+    let mut x = x0.map_or_else(|| vec![0.0; n], <[f64]>::to_vec);
+    let maxiter = maxiter.unwrap_or(n * 10);
+    let bnrm2 = nrm2(b);
+    if bnrm2 == 0.0 {
+        return Ok(IterativeResult {
+            x: vec![0.0; n],
+            info: 0,
+            iterations: 0,
+        });
+    }
+    let tol = atol.max(rtol * bnrm2);
+    let ax = a.matvec(&x)?;
+    let mut r: Vec<f64> = b.iter().zip(&ax).map(|(bi, ai)| bi - ai).collect();
+    let rtilde = r.clone();
+    let (mut rho, mut alpha, mut omega) = (1.0, 1.0, 1.0);
+    let (mut v, mut p) = (vec![0.0; n], vec![0.0; n]);
+    for it in 0..maxiter {
+        if nrm2(&r) < tol {
+            return Ok(IterativeResult {
+                x,
+                info: 0,
+                iterations: it,
+            });
+        }
+        let rho_new = dot(&rtilde, &r);
+        if rho_new == 0.0 {
+            return Ok(IterativeResult {
+                x,
+                info: it + 1,
+                iterations: it,
+            });
+        }
+        let beta = (rho_new / rho) * (alpha / omega);
+        rho = rho_new;
+        for i in 0..n {
+            p[i] = r[i] + beta * (p[i] - omega * v[i]);
+        }
+        v = a.matvec(&p)?;
+        alpha = rho / dot(&rtilde, &v);
+        let s: Vec<f64> = (0..n).map(|i| r[i] - alpha * v[i]).collect();
+        if nrm2(&s) < tol {
+            for i in 0..n {
+                x[i] += alpha * p[i];
+            }
+            return Ok(IterativeResult {
+                x,
+                info: 0,
+                iterations: it + 1,
+            });
+        }
+        let t = a.matvec(&s)?;
+        omega = dot(&t, &s) / dot(&t, &t);
+        for i in 0..n {
+            x[i] += alpha * p[i] + omega * s[i];
+            r[i] = s[i] - omega * t[i];
+        }
+    }
+    Ok(IterativeResult {
+        x,
+        info: maxiter,
+        iterations: maxiter,
+    })
+}
+
+/// `scipy.sparse.linalg.gmres(A, b, x0, rtol, atol, restart, maxiter)`.
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn gmres(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    restart: usize,
+    maxiter: usize,
+) -> Result<IterativeResult> {
+    let n = b.len();
+    let mut x = x0.map_or_else(|| vec![0.0; n], <[f64]>::to_vec);
+    let bnrm2 = nrm2(b);
+    if bnrm2 == 0.0 {
+        return Ok(IterativeResult {
+            x: vec![0.0; n],
+            info: 0,
+            iterations: 0,
+        });
+    }
+    let tol = atol.max(rtol * bnrm2);
+    let restart = restart.min(n).max(1);
+    let mut total = 0usize;
+    for _ in 0..maxiter {
+        let ax = a.matvec(&x)?;
+        let r: Vec<f64> = b.iter().zip(&ax).map(|(bi, ai)| bi - ai).collect();
+        let beta = nrm2(&r);
+        if beta < tol {
+            return Ok(IterativeResult {
+                x,
+                info: 0,
+                iterations: total,
+            });
+        }
+        let mut basis: Vec<Vec<f64>> = vec![r.iter().map(|v| v / beta).collect()];
+        let mut h = vec![vec![0.0; restart]; restart + 1];
+        let (mut cs, mut sn) = (vec![0.0; restart], vec![0.0; restart]);
+        let mut g = vec![0.0; restart + 1];
+        g[0] = beta;
+        let mut k_done = 0;
+        for j in 0..restart {
+            let mut w = a.matvec(&basis[j])?;
+            for i in 0..=j {
+                h[i][j] = dot(&w, &basis[i]);
+                for (wv, bv) in w.iter_mut().zip(&basis[i]) {
+                    *wv -= h[i][j] * bv;
+                }
+            }
+            h[j + 1][j] = nrm2(&w);
+            if h[j + 1][j] > 0.0 {
+                basis.push(w.iter().map(|v| v / h[j + 1][j]).collect());
+            } else {
+                basis.push(vec![0.0; n]);
+            }
+            for i in 0..j {
+                let t = cs[i] * h[i][j] + sn[i] * h[i + 1][j];
+                h[i + 1][j] = -sn[i] * h[i][j] + cs[i] * h[i + 1][j];
+                h[i][j] = t;
+            }
+            let denom = h[j][j].hypot(h[j + 1][j]);
+            cs[j] = if denom == 0.0 { 1.0 } else { h[j][j] / denom };
+            sn[j] = if denom == 0.0 {
+                0.0
+            } else {
+                h[j + 1][j] / denom
+            };
+            h[j][j] = cs[j] * h[j][j] + sn[j] * h[j + 1][j];
+            h[j + 1][j] = 0.0;
+            g[j + 1] = -sn[j] * g[j];
+            g[j] *= cs[j];
+            total += 1;
+            k_done = j + 1;
+            if g[j + 1].abs() < tol {
+                break;
+            }
+        }
+        let mut y = vec![0.0; k_done];
+        for i in (0..k_done).rev() {
+            let s: f64 = (i + 1..k_done).map(|j| h[i][j] * y[j]).sum();
+            y[i] = (g[i] - s) / h[i][i];
+        }
+        for (j, yj) in y.iter().enumerate() {
+            for (xv, bv) in x.iter_mut().zip(&basis[j]) {
+                *xv += yj * bv;
+            }
+        }
+    }
+    let ax = a.matvec(&x)?;
+    let res = nrm2(
+        &b.iter()
+            .zip(&ax)
+            .map(|(bi, ai)| bi - ai)
+            .collect::<Vec<_>>(),
+    );
+    Ok(IterativeResult {
+        x,
+        info: if res < tol { 0 } else { total },
+        iterations: total,
+    })
+}
+
+/// `scipy.sparse.linalg.norm(A, 'fro')`.
+#[must_use]
+pub fn norm_fro(a: &CsrMatrix) -> f64 {
+    a.data.iter().map(|v| v * v).sum::<f64>().sqrt()
+}
+
+/// `scipy.sparse.linalg.norm(A, 1)`: the maximum absolute column sum.
+#[must_use]
+pub fn norm_one(a: &CsrMatrix) -> f64 {
+    let mut s = vec![0.0; a.ncols];
+    for k in 0..a.nnz() {
+        s[a.indices[k]] += a.data[k].abs();
+    }
+    s.into_iter().fold(0.0, f64::max)
+}

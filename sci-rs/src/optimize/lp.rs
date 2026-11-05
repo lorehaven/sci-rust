@@ -1,0 +1,536 @@
+//! `linprog` (a dense two-phase simplex with Bland's rule), `linear_sum_assignment` and `isotonic_regression`.
+
+use crate::{ErrorKind, NumError, Result};
+
+/// The result of [`linprog`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct LinprogResult {
+    /// The solution, empty when none was found.
+    pub x: Vec<f64>,
+    /// The value of the objective.
+    pub fun: f64,
+    /// 0 optimal, 2 infeasible, 3 unbounded.
+    pub status: i32,
+    /// Whether an optimum was found.
+    pub success: bool,
+    /// `b_ub - A_ub x`.
+    pub slack: Vec<f64>,
+    /// `b_eq - A_eq x`.
+    pub con: Vec<f64>,
+    /// Simplex pivots.
+    pub nit: usize,
+}
+
+/// The linear program `min c.x` subject to `A_ub x <= b_ub`, `A_eq x = b_eq` and `bounds`.
+#[derive(Clone, Debug, Default)]
+pub struct LinearProgram {
+    /// The objective.
+    pub c: Vec<f64>,
+    /// The inequality constraint matrix.
+    pub a_ub: Vec<Vec<f64>>,
+    /// The inequality right-hand side.
+    pub b_ub: Vec<f64>,
+    /// The equality constraint matrix.
+    pub a_eq: Vec<Vec<f64>>,
+    /// The equality right-hand side.
+    pub b_eq: Vec<f64>,
+    /// `(lower, upper)` per variable (`(0, inf)` by default); `-inf` and `inf` for none.
+    pub bounds: Option<Vec<(f64, f64)>>,
+}
+
+struct Tableau {
+    t: Vec<Vec<f64>>,
+    basis: Vec<usize>,
+    nit: usize,
+}
+
+const TOL: f64 = 1e-9;
+
+impl Tableau {
+    fn pivot(&mut self, row: usize, col: usize) {
+        let p = self.t[row][col];
+        for v in &mut self.t[row] {
+            *v /= p;
+        }
+        let pr = self.t[row].clone();
+        for (r, line) in self.t.iter_mut().enumerate() {
+            if r != row {
+                let f = line[col];
+                if f != 0.0 {
+                    for (v, pv) in line.iter_mut().zip(&pr) {
+                        *v -= f * pv;
+                    }
+                }
+            }
+        }
+        self.basis[row] = col;
+        self.nit += 1;
+    }
+
+    /// Runs the simplex on the last row (the reduced costs); `usable` columns may enter. Returns false if unbounded.
+    fn optimise(&mut self, usable: usize) -> bool {
+        let m = self.basis.len();
+        for _ in 0..50_000 {
+            let obj = &self.t[m];
+            let Some(col) = (0..usable).find(|&j| obj[j] < -TOL) else {
+                return true;
+            };
+            let mut best: Option<(usize, f64)> = None;
+            for r in 0..m {
+                let a = self.t[r][col];
+                if a > TOL {
+                    let ratio = self.t[r][self.t[r].len() - 1] / a;
+                    match best {
+                        Some((br, bv))
+                            if ratio > bv + 1e-12
+                                || (ratio >= bv - 1e-12 && self.basis[r] > self.basis[br]) => {}
+                        _ => best = Some((r, ratio)),
+                    }
+                }
+            }
+            let Some((row, _)) = best else {
+                return false;
+            };
+            self.pivot(row, col);
+        }
+        true
+    }
+}
+
+/// `scipy.optimize.linprog(c, A_ub, b_ub, A_eq, b_eq, bounds)`.
+///
+/// # Errors
+/// `ValueError` for inconsistent dimensions or reversed bounds.
+pub fn linprog(lp: &LinearProgram) -> Result<LinprogResult> {
+    let n = lp.c.len();
+    let bad = |m: &str| NumError::new(ErrorKind::Value, m.to_string());
+    if lp.a_ub.iter().chain(&lp.a_eq).any(|r| r.len() != n) {
+        return Err(bad(
+            "Invalid input for linprog: the constraint matrices must have as many columns as `c` has entries.",
+        ));
+    }
+    if lp.a_ub.len() != lp.b_ub.len() || lp.a_eq.len() != lp.b_eq.len() {
+        return Err(bad(
+            "Invalid input for linprog: constraint matrices and right-hand sides differ in rows.",
+        ));
+    }
+    let bounds: Vec<(f64, f64)> = lp
+        .bounds
+        .clone()
+        .unwrap_or_else(|| vec![(0.0, f64::INFINITY); n]);
+    if bounds.len() != n || bounds.iter().any(|(l, u)| l > u) {
+        return Err(bad(
+            "Invalid input for linprog: bounds are reversed or of the wrong length.",
+        ));
+    }
+    // variables: x_j = shift_j + sign_j * z_a  [ - z_b for free ]
+    #[derive(Clone, Copy)]
+    struct Map {
+        shift: f64,
+        sign: f64,
+        z: usize,
+        z2: Option<usize>,
+    }
+    let mut maps = Vec::with_capacity(n);
+    let mut nz = 0usize;
+    let mut extra_rows: Vec<(usize, f64)> = Vec::new(); // z_k <= bound
+    for &(l, u) in &bounds {
+        if l.is_finite() {
+            maps.push(Map {
+                shift: l,
+                sign: 1.0,
+                z: nz,
+                z2: None,
+            });
+            if u.is_finite() {
+                extra_rows.push((nz, u - l));
+            }
+            nz += 1;
+        } else if u.is_finite() {
+            maps.push(Map {
+                shift: u,
+                sign: -1.0,
+                z: nz,
+                z2: None,
+            });
+            nz += 1;
+        } else {
+            maps.push(Map {
+                shift: 0.0,
+                sign: 1.0,
+                z: nz,
+                z2: Some(nz + 1),
+            });
+            nz += 2;
+        }
+    }
+    // rows in z-space
+    let to_z = |row: &[f64]| -> (Vec<f64>, f64) {
+        let mut out = vec![0.0; nz];
+        let mut off = 0.0;
+        for (j, mp) in maps.iter().enumerate() {
+            out[mp.z] += row[j] * mp.sign;
+            if let Some(z2) = mp.z2 {
+                out[z2] -= row[j];
+            }
+            off += row[j] * mp.shift;
+        }
+        (out, off)
+    };
+    let mut rows: Vec<(Vec<f64>, f64, bool)> = Vec::new(); // (coeffs, rhs, is_inequality)
+    for (r, b) in lp.a_ub.iter().zip(&lp.b_ub) {
+        let (z, off) = to_z(r);
+        rows.push((z, b - off, true));
+    }
+    for (k, ub) in &extra_rows {
+        let mut z = vec![0.0; nz];
+        z[*k] = 1.0;
+        rows.push((z, *ub, true));
+    }
+    for (r, b) in lp.a_eq.iter().zip(&lp.b_eq) {
+        let (z, off) = to_z(r);
+        rows.push((z, b - off, false));
+    }
+    let (cz, c_off) = to_z(&lp.c);
+    let m = rows.len();
+    let n_slack = rows.iter().filter(|r| r.2).count();
+    let ncols = nz + n_slack + m; // z, slacks, artificials
+    let mut t = vec![vec![0.0; ncols + 1]; m + 1];
+    let mut basis = vec![0usize; m];
+    let mut s_idx = nz;
+    for (i, (coef, rhs, ineq)) in rows.iter().enumerate() {
+        let neg = *rhs < 0.0;
+        let sg = if neg { -1.0 } else { 1.0 };
+        for (j, v) in coef.iter().enumerate() {
+            t[i][j] = sg * v;
+        }
+        if *ineq {
+            t[i][s_idx] = sg;
+            s_idx += 1;
+        }
+        t[i][nz + n_slack + i] = 1.0;
+        t[i][ncols] = sg * rhs;
+        basis[i] = nz + n_slack + i;
+    }
+    // phase 1: minimise the sum of artificials
+    for i in 0..m {
+        t[m][nz + n_slack + i] = 1.0;
+    }
+    for i in 0..m {
+        let row = t[i].clone();
+        for (v, r) in t[m].iter_mut().zip(&row) {
+            *v -= r;
+        }
+    }
+    let mut tab = Tableau { t, basis, nit: 0 };
+    tab.optimise(nz + n_slack);
+    let infeasibility = -tab.t[m][ncols];
+    if infeasibility
+        > 1e-7
+            * (1.0
+                + lp.b_eq
+                    .iter()
+                    .chain(&lp.b_ub)
+                    .fold(0.0_f64, |s, v| s.max(v.abs())))
+    {
+        return Ok(LinprogResult {
+            x: Vec::new(),
+            fun: f64::NAN,
+            status: 2,
+            success: false,
+            slack: Vec::new(),
+            con: Vec::new(),
+            nit: tab.nit,
+        });
+    }
+    // drive artificials out of the basis
+    for i in 0..m {
+        let col = if tab.basis[i] >= nz + n_slack {
+            (0..nz + n_slack).find(|&j| tab.t[i][j].abs() > 1e-9)
+        } else {
+            None
+        };
+        if let Some(col) = col {
+            tab.pivot(i, col);
+        }
+    }
+    // phase 2
+    let mut obj = vec![0.0; ncols + 1];
+    obj[..nz].copy_from_slice(&cz);
+    for (i, &b) in tab.basis.clone().iter().enumerate() {
+        if b < nz && obj[b] != 0.0 {
+            let f = obj[b];
+            for (v, r) in obj.iter_mut().zip(&tab.t[i]) {
+                *v -= f * r;
+            }
+        } else if b < nz {
+            // zero cost: nothing to eliminate
+        }
+    }
+    // recompute the reduced costs exactly: obj = c - c_B B^-1 A
+    let mut red = vec![0.0; ncols + 1];
+    red[..nz].copy_from_slice(&cz);
+    for (i, &b) in tab.basis.iter().enumerate() {
+        let cb = if b < nz { cz[b] } else { 0.0 };
+        if cb != 0.0 {
+            for (v, r) in red.iter_mut().zip(&tab.t[i]) {
+                *v -= cb * r;
+            }
+        }
+    }
+    tab.t[m] = red;
+    let bounded = tab.optimise(nz + n_slack);
+    if !bounded {
+        return Ok(LinprogResult {
+            x: Vec::new(),
+            fun: f64::NAN,
+            status: 3,
+            success: false,
+            slack: Vec::new(),
+            con: Vec::new(),
+            nit: tab.nit,
+        });
+    }
+    let mut z = vec![0.0; ncols];
+    for (i, &b) in tab.basis.iter().enumerate() {
+        z[b] = tab.t[i][ncols];
+    }
+    let x: Vec<f64> = maps
+        .iter()
+        .map(|mp| mp.shift + mp.sign * z[mp.z] - mp.z2.map_or(0.0, |z2| z[z2]))
+        .collect();
+    let fun = lp.c.iter().zip(&x).map(|(c, v)| c * v).sum::<f64>();
+    let _ = c_off;
+    let slack = lp
+        .a_ub
+        .iter()
+        .zip(&lp.b_ub)
+        .map(|(r, b)| b - r.iter().zip(&x).map(|(a, v)| a * v).sum::<f64>())
+        .collect();
+    let con = lp
+        .a_eq
+        .iter()
+        .zip(&lp.b_eq)
+        .map(|(r, b)| b - r.iter().zip(&x).map(|(a, v)| a * v).sum::<f64>())
+        .collect();
+    Ok(LinprogResult {
+        x,
+        fun,
+        status: 0,
+        success: true,
+        slack,
+        con,
+        nit: tab.nit,
+    })
+}
+
+/// `scipy.optimize.linear_sum_assignment(cost_matrix, maximize)`: the assignment of rows to columns of least (or greatest) total cost.
+/// Returns `(row_ind, col_ind)`.
+///
+/// # Errors
+/// `ValueError` for a ragged matrix or one with `inf`/`nan` that has no finite assignment.
+pub fn linear_sum_assignment(
+    cost: &[Vec<f64>],
+    maximize: bool,
+) -> Result<(Vec<usize>, Vec<usize>)> {
+    let nr = cost.len();
+    let nc = cost.first().map_or(0, Vec::len);
+    if cost.iter().any(|r| r.len() != nc) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "expected a matrix (2-D array), got a ragged array".to_string(),
+        ));
+    }
+    if cost.iter().flatten().any(|v| v.is_nan()) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "matrix contains invalid numeric entries".to_string(),
+        ));
+    }
+    if nr == 0 || nc == 0 {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    let sign = if maximize { -1.0 } else { 1.0 };
+    // work with rows <= columns
+    let transpose = nr > nc;
+    let (n, m) = if transpose { (nc, nr) } else { (nr, nc) };
+    let at = |i: usize, j: usize| -> f64 { sign * if transpose { cost[j][i] } else { cost[i][j] } };
+    let inf = f64::INFINITY;
+    // shortest augmenting paths with potentials (1-based)
+    let mut u = vec![0.0; n + 1];
+    let mut v = vec![0.0; m + 1];
+    let mut p = vec![0usize; m + 1];
+    let mut way = vec![0usize; m + 1];
+    for i in 1..=n {
+        p[0] = i;
+        let mut j0 = 0usize;
+        let mut minv = vec![inf; m + 1];
+        let mut used = vec![false; m + 1];
+        loop {
+            used[j0] = true;
+            let i0 = p[j0];
+            let mut delta = inf;
+            let mut j1 = 0usize;
+            for j in 1..=m {
+                if !used[j] {
+                    let cur = at(i0 - 1, j - 1) - u[i0] - v[j];
+                    if cur < minv[j] {
+                        minv[j] = cur;
+                        way[j] = j0;
+                    }
+                    if minv[j] < delta {
+                        delta = minv[j];
+                        j1 = j;
+                    }
+                }
+            }
+            if !delta.is_finite() {
+                return Err(NumError::new(
+                    ErrorKind::Value,
+                    "cost matrix is infeasible".to_string(),
+                ));
+            }
+            for j in 0..=m {
+                if used[j] {
+                    u[p[j]] += delta;
+                    v[j] -= delta;
+                } else {
+                    minv[j] -= delta;
+                }
+            }
+            j0 = j1;
+            if p[j0] == 0 {
+                break;
+            }
+        }
+        loop {
+            let j1 = way[j0];
+            p[j0] = p[j1];
+            j0 = j1;
+            if j0 == 0 {
+                break;
+            }
+        }
+    }
+    let mut pairs: Vec<(usize, usize)> = (1..=m)
+        .filter(|&j| p[j] != 0)
+        .map(|j| (p[j] - 1, j - 1))
+        .collect();
+    if transpose {
+        pairs = pairs.into_iter().map(|(i, j)| (j, i)).collect();
+    }
+    pairs.sort_unstable();
+    Ok((
+        pairs.iter().map(|p| p.0).collect(),
+        pairs.iter().map(|p| p.1).collect(),
+    ))
+}
+
+/// `scipy.optimize.isotonic_regression(y, weights, increasing)`: the pool-adjacent-violators solution.
+///
+/// # Errors
+/// `ValueError` for weights that are not positive or of another length.
+pub fn isotonic_regression(
+    y: &[f64],
+    weights: Option<&[f64]>,
+    increasing: bool,
+) -> Result<Vec<f64>> {
+    let n = y.len();
+    let w: Vec<f64> = match weights {
+        Some(w) => {
+            if w.len() != n || w.iter().any(|v| *v <= 0.0) {
+                return Err(NumError::new(
+                    ErrorKind::Value,
+                    "Weights w must be strictly positive and of the same length as y.".to_string(),
+                ));
+            }
+            w.to_vec()
+        }
+        None => vec![1.0; n],
+    };
+    let ys: Vec<f64> = if increasing {
+        y.to_vec()
+    } else {
+        y.iter().rev().copied().collect()
+    };
+    let ws: Vec<f64> = if increasing {
+        w
+    } else {
+        w.iter().rev().copied().collect()
+    };
+    // blocks of (value, weight, length)
+    let mut blocks: Vec<(f64, f64, usize)> = Vec::new();
+    for i in 0..n {
+        blocks.push((ys[i], ws[i], 1));
+        while blocks.len() > 1 {
+            let k = blocks.len();
+            if blocks[k - 2].0 > blocks[k - 1].0 {
+                let (v2, w2, l2) = blocks[k - 1];
+                let (v1, w1, l1) = blocks[k - 2];
+                blocks.truncate(k - 2);
+                let wt = w1 + w2;
+                blocks.push(((w1 * v1 + w2 * v2) / wt, wt, l1 + l2));
+            } else {
+                break;
+            }
+        }
+    }
+    let mut out = Vec::with_capacity(n);
+    for (v, _, l) in blocks {
+        out.extend(std::iter::repeat_n(v, l));
+    }
+    if !increasing {
+        out.reverse();
+    }
+    Ok(out)
+}
+
+/// `scipy.optimize.rosen(x)`: the Rosenbrock function.
+#[must_use]
+pub fn rosen(x: &[f64]) -> f64 {
+    x.windows(2)
+        .map(|w| 100.0 * (w[1] - w[0] * w[0]).powi(2) + (1.0 - w[0]).powi(2))
+        .sum()
+}
+
+/// `scipy.optimize.rosen_der(x)`: its gradient.
+#[must_use]
+pub fn rosen_der(x: &[f64]) -> Vec<f64> {
+    let n = x.len();
+    let mut g = vec![0.0; n];
+    if n < 2 {
+        return g;
+    }
+    for i in 1..n - 1 {
+        g[i] = 200.0 * (x[i] - x[i - 1] * x[i - 1])
+            - 400.0 * (x[i + 1] - x[i] * x[i]) * x[i]
+            - 2.0 * (1.0 - x[i]);
+    }
+    g[0] = -400.0 * x[0] * (x[1] - x[0] * x[0]) - 2.0 * (1.0 - x[0]);
+    g[n - 1] = 200.0 * (x[n - 1] - x[n - 2] * x[n - 2]);
+    g
+}
+
+/// `scipy.optimize.rosen_hess(x)`: its Hessian.
+#[must_use]
+pub fn rosen_hess(x: &[f64]) -> Vec<Vec<f64>> {
+    let n = x.len();
+    let mut h = vec![vec![0.0; n]; n];
+    if n < 2 {
+        return h;
+    }
+    for i in 0..n - 1 {
+        h[i][i + 1] = -400.0 * x[i];
+        h[i + 1][i] = -400.0 * x[i];
+    }
+    let mut diag = vec![0.0; n];
+    diag[0] = 1200.0 * x[0] * x[0] - 400.0 * x[1] + 2.0;
+    diag[n - 1] = 200.0;
+    for i in 1..n - 1 {
+        diag[i] = 202.0 + 1200.0 * x[i] * x[i] - 400.0 * x[i + 1];
+    }
+    for (i, d) in diag.into_iter().enumerate() {
+        h[i][i] += d;
+    }
+    h
+}

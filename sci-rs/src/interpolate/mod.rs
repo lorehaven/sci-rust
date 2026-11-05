@@ -1,0 +1,14 @@
+//! `scipy.interpolate`: piecewise polynomials, cubic splines, B-splines, one-dimensional interpolation, polynomial interpolation,
+//! grids and radial basis functions.
+
+mod bspline;
+mod cubic;
+mod grid;
+mod interp1d;
+mod ppoly;
+
+pub use bspline::{BSpline, SplineBc, design_matrix, make_interp_spline, make_lsq_spline};
+pub use cubic::{CubicBc, akima, cubic_hermite_spline, cubic_spline, pchip};
+pub use grid::{GridMethod, RbfInterpolator, RbfKernel, RegularGridInterpolator};
+pub use interp1d::{BarycentricInterpolator, Fill, Interp1d, Kind, KroghInterpolator, lagrange};
+pub use ppoly::{Extrapolate, PPoly};

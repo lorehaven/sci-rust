@@ -1,0 +1,117 @@
+//! `sci_rs::fft` against `scipy.fft`: the cosine and sine transforms of every type and norm, and the length helpers.
+
+use num_rs::fft::Norm;
+use num_rs::ndarray::NdArray;
+use sci_rs::fft;
+
+use super::golden::{Case, arr, check_by, rep};
+
+type Transform = fn(&NdArray<f64>, usize, isize, Norm) -> sci_rs::Result<NdArray<f64>>;
+type TransformN = fn(&NdArray<f64>, usize, Option<&[isize]>, Norm) -> sci_rs::Result<NdArray<f64>>;
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+fn lanes() -> Vec<Vec<f64>> {
+    vec![
+        vec![0.3, -1.2, 2.5, 0.0, 1.1, -0.7, 3.3, 0.9],
+        vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+        vec![0.3, -1.2, 2.5, 0.0, 1.1],
+        vec![1.0, 0.5, -0.25, 2.0, 4.0],
+        vec![2.0, -3.0],
+    ]
+}
+
+fn grid() -> NdArray<f64> {
+    NdArray::from_vec((0..12).map(|i| f64::from(i * i)).collect(), &[3, 4]).expect("shape")
+}
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    let transforms: [(&str, Transform); 4] = [
+        ("dct", fft::dct),
+        ("dst", fft::dst),
+        ("idct", fft::idct),
+        ("idst", fft::idst),
+    ];
+    let norms = [
+        ("None", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ];
+    for (name, f) in transforms {
+        for ty in 1..=4 {
+            for (label, norm) in norms {
+                cases.push(case(format!("ft.{name}_{ty}_{label}"), move || {
+                    let rows: Vec<String> = lanes()
+                        .into_iter()
+                        .map(|l| {
+                            let x = NdArray::from_values(l);
+                            f(&x, ty, -1, norm)
+                                .map_or_else(|e| e.kind().name().to_string(), |a| rep(&a))
+                        })
+                        .collect();
+                    format!("[{}]", rows.join(", "))
+                }));
+            }
+        }
+    }
+    let on_grid = |name: &'static str, f: Transform, ty: usize, axis: isize, norm: Norm| {
+        case(format!("ft.{name}"), move || {
+            arr(f(&grid(), ty, axis, norm))
+        })
+    };
+    cases.push(on_grid("dct_axis0", fft::dct, 2, 0, Norm::Backward));
+    cases.push(on_grid("dst_axis_last", fft::dst, 3, -1, Norm::Ortho));
+    let on_all = |name: &'static str, f: TransformN, ty: usize, norm: Norm| {
+        case(format!("ft.{name}"), move || {
+            arr(f(&grid(), ty, None, norm))
+        })
+    };
+    cases.push(on_all("dctn", fft::dctn, 2, Norm::Backward));
+    cases.push(on_all("idctn", fft::idctn, 2, Norm::Ortho));
+    cases.push(on_all("dstn", fft::dstn, 1, Norm::Backward));
+    cases.push(on_all("idstn", fft::idstn, 4, Norm::Ortho));
+    cases.push(case("ft.dct_bad_type", || {
+        let x = NdArray::from_values(vec![0.0, 1.0, 2.0, 3.0]);
+        arr(fft::dct(&x, 5, -1, Norm::Backward))
+    }));
+    cases.push(case("ft.dct1_single", || {
+        let x = NdArray::from_values(vec![1.0]);
+        arr(fft::dct(&x, 1, -1, Norm::Backward))
+    }));
+    let targets = [1, 2, 7, 11, 13, 17, 97, 127, 1021, 10007, 100_003];
+    cases.push(case("ft.next_fast_len", move || {
+        let rows: Vec<String> = targets
+            .iter()
+            .map(|&n| {
+                format!(
+                    "[{}, {}]",
+                    fft::next_fast_len(n, true),
+                    fft::next_fast_len(n, false)
+                )
+            })
+            .collect();
+        format!("[{}]", rows.join(", "))
+    }));
+    cases.push(case("ft.prev_fast_len", move || {
+        let rows: Vec<String> = targets
+            .iter()
+            .map(|&n| {
+                format!(
+                    "[{}, {}]",
+                    fft::prev_fast_len(n, true),
+                    fft::prev_fast_len(n, false)
+                )
+            })
+            .collect();
+        format!("[{}]", rows.join(", "))
+    }));
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(|n| n.starts_with("ft."), &all_cases());
+}

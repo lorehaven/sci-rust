@@ -1,0 +1,23 @@
+special.gammaln 1e5	0.000687459
+special.erf 1e5	0.000738475
+special.jv 1e5	0.032233777
+special.betainc 1e5	0.001867578
+stats.norm.cdf 1e5	0.001105492
+fft.dct 1e5	0.000462089
+integrate.quad sin	0.000249188
+integrate.solve_ivp RK45	0.023752758
+signal.lfilter 1e6	0.003692076
+signal.fftconvolve 1e5x1e3	0.001500626
+signal.butter sos order 8	0.000232754
+signal.welch 2e4	0.001243267
+interpolate.CubicSpline 2000 eval 1e5	0.000514212
+spatial.pdist 500x3	0.000185571
+spatial.KDTree query 300 of 3000	0.000294941
+cluster.linkage ward 300	0.000370883
+ndimage.gaussian_filter 512x512	0.003348844
+ndimage.uniform_filter 512x512	0.002418979
+sparse.spsolve tridiagonal 2000	0.000249448
+sparse.cg tridiagonal 2000	0.000231364
+optimize.BFGS rosen 10	0.005573632
+optimize.brentq	0.000005663
+linalg.expm 200	0.027817251

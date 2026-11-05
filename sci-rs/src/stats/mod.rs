@@ -1,0 +1,30 @@
+//! `scipy.stats`: probability distributions, descriptive statistics and statistical tests.
+
+mod describe;
+mod discrete;
+mod dist;
+mod ks;
+mod tests;
+
+pub use describe::{
+    Describe, PercentileInterpolation, RankMethod, ScoreKind, circmean, circstd, circvar, describe,
+    entropy, gmean, gstd, hmean, iqr, kstat, kurtosis, mean, median, median_abs_deviation, mode,
+    moment, percentile, percentileofscore, pmean, rankdata, scoreatpercentile, sem, skew, std,
+    tiecorrect, tmax, tmean, tmin, trim_mean, trimboth, tsem, tstd, tvar, var, variation, zscore,
+};
+pub use discrete::{
+    Bernoulli, Binom, DiscreteDist, FrozenDiscrete, Geom, Hypergeom, NBinom, Poisson, Randint,
+};
+pub use dist::{
+    Beta, Cauchy, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL, GumbelR, HalfNorm,
+    InvGamma, Laplace, Logistic, Lognorm, Norm, Pareto, Rayleigh, StudentT, Uniform, WeibullMax,
+    WeibullMin,
+};
+pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
+pub use tests::{
+    Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult,
+    WilcoxonMethod, bartlett, binomtest, chi2_contingency, chisquare, f_oneway, fisher_exact,
+    jarque_bera, kendalltau, kruskal, kurtosistest, levene, linregress, mannwhitneyu, normaltest,
+    pearsonr, power_divergence, skewtest, spearmanr, standard_normal, ttest_1samp, ttest_ind,
+    ttest_ind_from_stats, ttest_rel, wilcoxon,
+};

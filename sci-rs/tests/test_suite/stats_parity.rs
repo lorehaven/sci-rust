@@ -1,0 +1,242 @@
+//! `sci_rs::stats` against `scipy.stats`: the distributions.
+
+use python_array::prelude::PyRepr;
+use sci_rs::stats::{
+    Bernoulli, Beta, Binom, Cauchy, Chi2, ContinuousDist, DiscreteDist, Expon, FDist, Frozen,
+    FrozenDiscrete, Gamma, Geom, GumbelL, GumbelR, HalfNorm, Hypergeom, InvGamma, Laplace,
+    Logistic, Lognorm, NBinom, Norm, Pareto, Poisson, Randint, Rayleigh, StudentT, Uniform,
+    WeibullMax, WeibullMin,
+};
+
+use super::golden::{Case, check_by};
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+fn list(values: &[f64]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn grid(name: &str) -> &'static [f64] {
+    match name {
+        "real" => &[-4.0, -2.0, -1.0, -0.3, 0.0, 0.4, 1.2, 3.0],
+        "pos" => &[-1.0, 0.05, 0.2, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
+        "unit" => &[-0.2, 0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98, 1.2],
+        "neg" => &[1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
+        _ => &[0.5, 1.0001, 1.2, 1.7, 2.5, 4.0, 9.0],
+    }
+}
+
+const QS: [f64; 10] = [0.0, 0.001, 0.05, 0.3, 0.5, 0.8, 0.99, 0.9999, 1.0, 1.5];
+
+fn map(f: impl Fn(f64) -> f64, xs: &[f64]) -> String {
+    list(&xs.iter().map(|&x| f(x)).collect::<Vec<_>>())
+}
+
+/// The four reports of a continuous distribution: functions, statistics, entropy, moments.
+fn continuous<D: ContinuousDist>(d: D, loc: f64, scale: f64, grid_name: &str) -> [String; 4] {
+    let f = Frozen::new(d, loc, scale);
+    let xs: Vec<f64> = grid(grid_name).iter().map(|z| loc + scale * z).collect();
+    let funcs = format!(
+        "[{}, {}, {}, {}, {}, {}, {}, {}]",
+        map(|x| f.pdf(x), &xs),
+        map(|x| f.logpdf(x), &xs),
+        map(|x| f.cdf(x), &xs),
+        map(|x| f.logcdf(x), &xs),
+        map(|x| f.sf(x), &xs),
+        map(|x| f.logsf(x), &xs),
+        map(|q| f.ppf(q), &QS),
+        map(|q| f.isf(q), &QS)
+    );
+    let (m, v, s, k) = f.stats();
+    let (lo, hi) = f.interval(0.9);
+    let stats = format!(
+        "[{}, {}, {}]",
+        list(&[m, v, s, k]),
+        f.median().py_repr(),
+        list(&[lo, hi])
+    );
+    let entropy = f.entropy().py_repr();
+    let moments = list(&(1..=4).map(|n| f.moment(n)).collect::<Vec<_>>());
+    [funcs, stats, entropy, moments]
+}
+
+macro_rules! row {
+    ($label:literal, $make:expr, $grid:literal) => {
+        (
+            $label,
+            (|loc: f64, scale: f64| continuous($make, loc, scale, $grid))
+                as fn(f64, f64) -> [String; 4],
+        )
+    };
+}
+
+fn discrete<D: DiscreteDist>(d: D, loc: f64, ks: &[f64]) -> [String; 3] {
+    let f = FrozenDiscrete::new(d, loc);
+    let kk: Vec<f64> = ks.iter().map(|k| k + loc).collect();
+    let funcs = format!(
+        "[{}, {}, {}, {}, {}, {}, {}, {}]",
+        map(|k| f.pmf(k), &kk),
+        map(|k| f.logpmf(k), &kk),
+        map(|k| f.cdf(k), &kk),
+        map(|k| f.logcdf(k), &kk),
+        map(|k| f.sf(k), &kk),
+        map(|k| f.logsf(k), &kk),
+        map(|q| f.ppf(q), &QS),
+        map(|q| f.isf(q), &QS)
+    );
+    let (m, v, s, k) = f.stats();
+    let (lo, hi) = f.interval(0.9);
+    let stats = format!(
+        "[{}, {}, {}]",
+        list(&[m, v, s, k]),
+        f.median().py_repr(),
+        list(&[lo, hi])
+    );
+    [funcs, stats, f.entropy().py_repr()]
+}
+
+type Row = (&'static str, fn(f64, f64) -> [String; 4]);
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    let table: Vec<Row> = vec![
+        row!("norm", Norm, "real"),
+        row!("expon", Expon, "pos"),
+        row!("uniform", Uniform, "unit"),
+        row!("lognorm", Lognorm { s: 0.8 }, "pos"),
+        row!("gamma", Gamma { a: 2.5 }, "pos"),
+        row!("gamma_small", Gamma { a: 0.6 }, "pos"),
+        row!("chi2", Chi2 { df: 4.5 }, "pos"),
+        row!("beta", Beta { a: 2.0, b: 3.5 }, "unit"),
+        row!("beta_u", Beta { a: 0.5, b: 0.7 }, "unit"),
+        row!("t", StudentT { df: 5.3 }, "real"),
+        row!("t_heavy", StudentT { df: 1.5 }, "real"),
+        row!("t_big", StudentT { df: 120.0 }, "real"),
+        row!("f", FDist { dfn: 5.0, dfd: 8.5 }, "pos"),
+        row!(
+            "f2",
+            FDist {
+                dfn: 3.0,
+                dfd: 12.0
+            },
+            "pos"
+        ),
+        row!("cauchy", Cauchy, "real"),
+        row!("laplace", Laplace, "real"),
+        row!("logistic", Logistic, "real"),
+        row!("gumbel_r", GumbelR, "real"),
+        row!("gumbel_l", GumbelL, "real"),
+        row!("weibull_min", WeibullMin { c: 1.7 }, "pos"),
+        row!("weibull_max", WeibullMax { c: 1.7 }, "neg"),
+        row!("pareto", Pareto { b: 5.2 }, "pareto"),
+        row!("rayleigh", Rayleigh, "pos"),
+        row!("halfnorm", HalfNorm, "pos"),
+        row!("invgamma", InvGamma { a: 3.4 }, "pos"),
+    ];
+    for (label, make) in table {
+        for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {
+            let pick = move |i: usize| move || make(loc, scale)[i].clone();
+            cases.push(case(format!("st.c_{label}{suffix}"), pick(0)));
+            cases.push(case(format!("st.s_{label}{suffix}"), pick(1)));
+            cases.push(case(format!("st.e_{label}{suffix}"), pick(2)));
+            cases.push(case(format!("st.m_{label}{suffix}"), pick(3)));
+        }
+    }
+    type Maker = fn(f64, &[f64]) -> [String; 3];
+    let discrete_table: Vec<(&str, Maker, Vec<f64>)> = vec![
+        (
+            "binom",
+            |l, k| discrete(Binom { n: 12.0, p: 0.35 }, l, k),
+            vec![-1.0, 0.0, 1.0, 2.5, 4.0, 7.0, 12.0, 13.0],
+        ),
+        (
+            "binom_sparse",
+            |l, k| discrete(Binom { n: 50.0, p: 0.02 }, l, k),
+            vec![0.0, 1.0, 2.0, 5.0, 9.0, 50.0],
+        ),
+        (
+            "bernoulli",
+            |l, k| discrete(Bernoulli { p: 0.3 }, l, k),
+            vec![-1.0, 0.0, 1.0, 2.0],
+        ),
+        (
+            "poisson",
+            |l, k| discrete(Poisson { mu: 3.7 }, l, k),
+            vec![-1.0, 0.0, 1.0, 3.0, 3.5, 6.0, 12.0, 30.0],
+        ),
+        (
+            "poisson_big",
+            |l, k| discrete(Poisson { mu: 40.0 }, l, k),
+            vec![10.0, 30.0, 40.0, 41.0, 55.0, 80.0],
+        ),
+        (
+            "geom",
+            |l, k| discrete(Geom { p: 0.23 }, l, k),
+            vec![0.0, 1.0, 2.0, 5.0, 11.0, 40.0],
+        ),
+        (
+            "nbinom",
+            |l, k| discrete(NBinom { n: 4.5, p: 0.4 }, l, k),
+            vec![-1.0, 0.0, 1.0, 5.0, 9.0, 25.0],
+        ),
+        (
+            "hypergeom",
+            |l, k| {
+                discrete(
+                    Hypergeom {
+                        m: 30.0,
+                        n: 12.0,
+                        big_n: 9.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-1.0, 0.0, 1.0, 3.0, 5.0, 9.0, 10.0],
+        ),
+        (
+            "randint",
+            |l, k| {
+                discrete(
+                    Randint {
+                        low: 3.0,
+                        high: 11.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![2.0, 3.0, 4.0, 7.5, 10.0, 11.0],
+        ),
+    ];
+    for (label, make, ks) in discrete_table {
+        for (suffix, loc) in [("", 0.0), ("_loc", 2.0)] {
+            let ks = ks.clone();
+            let pick = move |i: usize| {
+                let ks = ks.clone();
+                move || make(loc, &ks)[i].clone()
+            };
+            cases.push(case(format!("st.d_{label}{suffix}"), pick(0)));
+            cases.push(case(format!("st.ds_{label}{suffix}"), pick(1)));
+            cases.push(case(format!("st.de_{label}{suffix}"), pick(2)));
+        }
+    }
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(
+        |n| n.starts_with("st.") && !n.starts_with("st.f_") && !n.starts_with("st.t_"),
+        &all_cases(),
+    );
+}

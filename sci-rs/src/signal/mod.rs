@@ -1,0 +1,30 @@
+//! `scipy.signal`: window functions, linear filtering, convolution.
+
+mod filter;
+mod iir;
+mod misc;
+mod peaks;
+mod windows;
+
+pub use filter::{
+    Filtered, Mode, Sos, convolve, correlate, deconvolve, fftconvolve, filtfilt, freqz, lfilter,
+    lfilter_zi, sosfilt, sosfilt_zi, sosfiltfilt,
+};
+pub use iir::{
+    BandType, FilterType, Pairing, Wn, Zpk, bilinear_zpk, buttap, butter, cheb1ap, cheb2ap, cheby1,
+    cheby2, iirfilter_ba, iirfilter_sos, iirfilter_zpk, lp2bp_zpk, lp2bs_zpk, lp2hp_zpk, lp2lp_zpk,
+    sos2zpk, tf2sos, tf2zpk, zpk2sos, zpk2tf,
+};
+pub use misc::{
+    ChirpMethod, SavgolMode, Scaling, SegmentDetrend, Trend, chirp, decimate, detrend, firwin,
+    full_convolve, hilbert, medfilt, periodogram, resample, savgol_coeffs, savgol_filter, sawtooth,
+    square, unit_impulse, welch,
+};
+pub use peaks::{
+    Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, peak_prominences, peak_widths,
+};
+pub use windows::{
+    Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, cosine, exponential,
+    flattop, gaussian, general_cosine, general_gaussian, general_hamming, get_window, hamming,
+    hann, kaiser, lanczos, nuttall, parzen, triang, tukey,
+};

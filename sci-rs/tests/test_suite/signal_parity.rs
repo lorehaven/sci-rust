@@ -1,0 +1,743 @@
+//! `sci_rs::signal` against `scipy.signal`.
+
+use python_array::prelude::PyRepr;
+use sci_rs::signal::{self as ss, Mode, Window};
+
+use super::golden::{Case, check_by};
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+fn list(values: &[f64]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn nested(parts: &[String]) -> String {
+    format!("[{}]", parts.join(", "))
+}
+
+const SX: [f64; 30] = [
+    0.5, -0.3, 1.2, 0.8, -1.5, 0.2, 0.9, 1.7, -0.4, 0.1, -0.8, 1.1, 0.6, -1.9, 0.3, 0.7, 1.4, -0.2,
+    -1.1, 0.0, 0.4, 1.0, -0.6, 0.9, 1.3, -1.2, 0.5, 0.2, -0.7, 1.6,
+];
+const LB: [f64; 4] = [0.2, 0.4, 0.3, 0.1];
+const LA: [f64; 3] = [1.0, -0.5, 0.2];
+const CA: [f64; 7] = [1.0, 2.0, 3.0, -1.0, 0.5, 2.5, 1.5];
+const CB: [f64; 4] = [0.5, -1.0, 2.0, 0.25];
+const SOS: [ss::Sos; 2] = [
+    [0.2, 0.4, 0.2, 1.0, -0.4, 0.1],
+    [1.0, 2.0, 1.0, 1.0, -0.2, 0.3],
+];
+
+fn windows(cases: &mut Vec<Case>) {
+    let table = [
+        ("boxcar", Window::Boxcar),
+        ("triang", Window::Triang),
+        ("parzen", Window::Parzen),
+        ("bohman", Window::Bohman),
+        ("blackman", Window::Blackman),
+        ("nuttall", Window::Nuttall),
+        ("blackmanharris", Window::Blackmanharris),
+        ("flattop", Window::Flattop),
+        ("bartlett", Window::Bartlett),
+        ("hann", Window::Hann),
+        ("hamming", Window::Hamming),
+        ("cosine", Window::Cosine),
+        ("lanczos", Window::Lanczos),
+        ("barthann", Window::Barthann),
+        ("tukey", Window::Tukey(0.35)),
+        ("kaiser", Window::Kaiser(8.6)),
+        ("gaussian", Window::Gaussian(2.5)),
+        ("general_gaussian", Window::GeneralGaussian(1.5, 3.0)),
+        ("exponential", Window::Exponential(3.0)),
+    ];
+    for (name, w) in table {
+        for fftbins in [true, false] {
+            cases.push(case(
+                format!("sg.win_{name}_{}", if fftbins { "periodic" } else { "sym" }),
+                move || {
+                    nested(
+                        &[1usize, 2, 3, 5, 8, 9, 16]
+                            .map(|m| list(&ss::get_window(w, m, fftbins).expect("window"))),
+                    )
+                },
+            ));
+        }
+    }
+}
+
+fn filters(cases: &mut Vec<Case>) {
+    cases.push(case("sg.lfilter", || {
+        list(&ss::lfilter(&LB, &LA, &SX, None).expect("lfilter").y)
+    }));
+    cases.push(case("sg.lfilter_norm", || {
+        list(
+            &ss::lfilter(&[2.0, 1.0], &[2.0, -1.0], &SX, None)
+                .expect("lfilter")
+                .y,
+        )
+    }));
+    cases.push(case("sg.lfilter_fir", || {
+        list(&ss::lfilter(&LB, &[1.0], &SX, None).expect("lfilter").y)
+    }));
+    cases.push(case("sg.lfilter_zi_state", || {
+        let r = ss::lfilter(&LB, &LA, &SX, Some(&[0.1, -0.2, 0.3])).expect("lfilter");
+        nested(&[list(&r.y), list(&r.zf)])
+    }));
+    cases.push(case("sg.lfilter_zi", || {
+        nested(&[
+            list(&ss::lfilter_zi(&LB, &LA).expect("zi")),
+            list(&ss::lfilter_zi(&[1.0, 2.0], &[1.0, -0.5]).expect("zi")),
+            list(&ss::lfilter_zi(&[0.5, 0.5], &[1.0]).expect("zi")),
+        ])
+    }));
+    cases.push(case("sg.filtfilt", || {
+        nested(&[
+            list(&ss::filtfilt(&LB, &LA, &SX, None).expect("filtfilt")),
+            list(&ss::filtfilt(&[0.5, 0.5], &[1.0], &SX, Some(5)).expect("filtfilt")),
+        ])
+    }));
+    cases.push(case("sg.sosfilt", || {
+        list(&ss::sosfilt(&SOS, &SX, None).expect("sosfilt").0)
+    }));
+    cases.push(case("sg.sosfilt_zi", || {
+        nested(
+            &ss::sosfilt_zi(&SOS)
+                .expect("zi")
+                .iter()
+                .map(|z| list(z))
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sg.sosfiltfilt", || {
+        list(&ss::sosfiltfilt(&SOS, &SX, None).expect("sosfiltfilt"))
+    }));
+    for (name, mode) in [
+        ("full", Mode::Full),
+        ("same", Mode::Same),
+        ("valid", Mode::Valid),
+    ] {
+        cases.push(case(format!("sg.convolve_{name}"), move || {
+            nested(&[
+                list(&ss::convolve(&CA, &CB, mode).expect("convolve")),
+                list(&ss::convolve(&CB, &CA, mode).expect("convolve")),
+            ])
+        }));
+        cases.push(case(format!("sg.correlate_{name}"), move || {
+            nested(&[
+                list(&ss::correlate(&CA, &CB, mode).expect("correlate")),
+                list(&ss::correlate(&CB, &CA, mode).expect("correlate")),
+            ])
+        }));
+        cases.push(case(format!("sg.fftconvolve_{name}"), move || {
+            nested(&[
+                list(&ss::fftconvolve(&CA, &CB, mode).expect("fftconvolve")),
+                list(&ss::fftconvolve(&SX, &CB, mode).expect("fftconvolve")),
+            ])
+        }));
+    }
+    cases.push(case("sg.deconvolve", || {
+        let (q, r) = ss::deconvolve(&[1.0, 5.0, 17.0, 31.0, 38.0, 26.0, 8.0], &[1.0, 2.0, 3.0])
+            .expect("deconvolve");
+        nested(&[list(&q), list(&r)])
+    }));
+    cases.push(case("sg.deconvolve_rem", || {
+        let (q, r) = ss::deconvolve(&[2.0, 3.0, 5.0, 7.0, 11.0], &[1.0, 0.5]).expect("deconvolve");
+        nested(&[list(&q), list(&r)])
+    }));
+    cases.push(case("sg.freqz", || {
+        let (w, h) = ss::freqz(&LB, &LA, 9, false).expect("freqz");
+        let (w2, h2) = ss::freqz(&LB, &[1.0], 6, true).expect("freqz");
+        nested(&[
+            list(&w),
+            list(&h.iter().map(|z| z.re).collect::<Vec<_>>()),
+            list(&h.iter().map(|z| z.im).collect::<Vec<_>>()),
+            list(&w2),
+            list(&h2.iter().map(|z| z.re).collect::<Vec<_>>()),
+            list(&h2.iter().map(|z| z.im).collect::<Vec<_>>()),
+        ])
+    }));
+}
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    windows(&mut cases);
+    filters(&mut cases);
+    designs(&mut cases);
+    misc(&mut cases);
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(|n| n.starts_with("sg."), &all_cases());
+}
+
+fn designs(cases: &mut Vec<Case>) {
+    use ss::{BandType, FilterType, Wn};
+    let bands: [(&str, BandType, Wn, Wn); 4] = [
+        ("low", BandType::Lowpass, Wn::One(0.3), Wn::One(2.0)),
+        ("high", BandType::Highpass, Wn::One(0.35), Wn::One(2.5)),
+        (
+            "bandpass",
+            BandType::Bandpass,
+            Wn::Two(0.2, 0.5),
+            Wn::Two(1.5, 4.0),
+        ),
+        (
+            "bandstop",
+            BandType::Bandstop,
+            Wn::Two(0.25, 0.6),
+            Wn::Two(1.2, 3.5),
+        ),
+    ];
+    let types = [
+        ("butter", FilterType::Butter),
+        ("cheby1", FilterType::Cheby1(1.5)),
+        ("cheby2", FilterType::Cheby2(40.0)),
+    ];
+    for (tname, ft) in types {
+        for (bname, bt, wd, wa) in bands {
+            for analog in [false, true] {
+                for n in 1..=7usize {
+                    let w = if analog { wa } else { wd };
+                    let kind = if analog { "analog" } else { "digital" };
+                    cases.push(case(
+                        format!("sg.iir_{tname}_{bname}_{kind}_{n}"),
+                        move || {
+                            ss::iirfilter_ba(n, w, bt, analog, ft, None).map_or_else(
+                                |e| e.kind().name().to_string(),
+                                |(b, a)| nested(&[list(&b), list(&a)]),
+                            )
+                        },
+                    ));
+                    if tname == "cheby2" && bname == "bandpass" && analog && n == 7 {
+                        continue; // SciPy raises IndexError here
+                    }
+                    cases.push(case(
+                        format!("sg.iirsos_{tname}_{bname}_{kind}_{n}"),
+                        move || {
+                            ss::iirfilter_sos(n, w, bt, analog, ft, None).map_or_else(
+                                |e| e.kind().name().to_string(),
+                                |s| nested(&s.iter().map(|r| list(r)).collect::<Vec<_>>()),
+                            )
+                        },
+                    ));
+                }
+            }
+        }
+    }
+    let pairs = |v: &[num_core::Complex<f64>]| -> String {
+        let mut w: Vec<(f64, f64)> = v.iter().map(|z| (z.re, z.im)).collect();
+        w.sort_by(|a, b| {
+            let ka = ((a.0 * 1e9).round(), (a.1 * 1e9).round());
+            let kb = ((b.0 * 1e9).round(), (b.1 * 1e9).round());
+            ka.partial_cmp(&kb).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        nested(&w.iter().map(|(r, i)| list(&[*r, *i])).collect::<Vec<_>>())
+    };
+    cases.push(case("sg.tf2zpk", move || {
+        let f = ss::tf2zpk(&[3.0, 0.0, 0.0], &[1.0, 5.0, 13.0]).expect("tf2zpk");
+        nested(&[pairs(&f.z), pairs(&f.p), f.k.py_repr()])
+    }));
+    cases.push(case("sg.zpk2tf", || {
+        let z = [2.0, 6.0].map(|r| num_core::Complex { re: r, im: 0.0 });
+        let p = [1.0, 8.0].map(|r| num_core::Complex { re: r, im: 0.0 });
+        let (b, a) = ss::zpk2tf(&ss::Zpk {
+            z: z.to_vec(),
+            p: p.to_vec(),
+            k: 5.0,
+        });
+        nested(&[list(&b), list(&a)])
+    }));
+    cases.push(case("sg.tf2sos", || {
+        let s = ss::tf2sos(
+            &[1.0, -3.5, -2.0],
+            &[1.0, 3.0, -15.0, -19.0, 30.0],
+            None,
+            true,
+        )
+        .expect("tf2sos");
+        nested(&s.iter().map(|r| list(r)).collect::<Vec<_>>())
+    }));
+    cases.push(case("sg.tf2sos_digital", || {
+        let s = ss::tf2sos(&[0.1, 0.3, 0.3, 0.1], &[1.0, -0.9, 0.5, -0.1], None, false)
+            .expect("tf2sos");
+        nested(&s.iter().map(|r| list(r)).collect::<Vec<_>>())
+    }));
+    cases.push(case("sg.zpk2sos_pairings", || {
+        let cz = |re: f64, im: f64| num_core::Complex { re, im };
+        let f = ss::Zpk {
+            z: vec![cz(0.5, 0.5), cz(0.5, -0.5), cz(-0.7, 0.0), cz(0.9, 0.0)],
+            p: vec![
+                cz(0.3, 0.6),
+                cz(0.3, -0.6),
+                cz(-0.2, 0.1),
+                cz(-0.2, -0.1),
+                cz(0.4, 0.0),
+            ],
+            k: 0.5,
+        };
+        let parts: Vec<String> = [ss::Pairing::Nearest, ss::Pairing::KeepOdd]
+            .iter()
+            .map(|&p| {
+                nested(
+                    &ss::zpk2sos(&f, Some(p), false)
+                        .expect("zpk2sos")
+                        .iter()
+                        .map(|r| list(r))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect();
+        nested(&parts)
+    }));
+    cases.push(case("sg.sos2zpk", move || {
+        let f = ss::sos2zpk(&SOS).expect("sos2zpk");
+        nested(&[pairs(&f.z), pairs(&f.p), f.k.py_repr()])
+    }));
+}
+
+const PX: [f64; 21] = [
+    0.0, 1.0, 0.0, 2.0, 2.0, 2.0, 1.0, 3.0, 0.0, 1.0, 1.0, 0.0, 4.0, 3.0, 2.0, 3.0, 2.0, 1.0, 0.0,
+    5.0, 0.0,
+];
+const PY: [f64; 22] = [
+    0.3, 1.7, 0.9, 2.6, 1.1, 1.2, 0.2, 3.3, 2.2, 2.4, 0.8, 1.9, 1.6, 4.1, 0.4, 0.9, 2.8, 0.1, 1.5,
+    3.0, 2.0, 0.6,
+];
+
+fn spx() -> Vec<f64> {
+    (0..200)
+        .map(|i| {
+            (0.3 * f64::from(i)).sin()
+                + 0.5 * (1.1 * f64::from(i)).cos()
+                + 0.1 * f64::from((i * 7919) % 13 - 6)
+        })
+        .collect()
+}
+
+fn ints(v: &[usize]) -> String {
+    format!(
+        "[{}]",
+        v.iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn peaks_text(p: &ss::Peaks) -> String {
+    nested(&[
+        ints(&p.peaks),
+        list(&p.peak_heights),
+        list(&p.left_thresholds),
+        list(&p.right_thresholds),
+        list(&p.prominences),
+        ints(&p.left_bases),
+        ints(&p.right_bases),
+        list(&p.widths),
+        list(&p.width_heights),
+        list(&p.left_ips),
+        list(&p.right_ips),
+        ints(&p.plateau_sizes),
+        ints(&p.left_edges),
+        ints(&p.right_edges),
+    ])
+}
+
+fn misc(cases: &mut Vec<Case>) {
+    let b = |lo: Option<f64>, hi: Option<f64>| Some((lo, hi));
+    let conds: Vec<(&str, ss::PeakConditions)> = vec![
+        ("default", ss::PeakConditions::default()),
+        (
+            "height",
+            ss::PeakConditions {
+                height: b(Some(1.5), None),
+                ..Default::default()
+            },
+        ),
+        (
+            "height_pair",
+            ss::PeakConditions {
+                height: b(Some(1.0), Some(3.0)),
+                ..Default::default()
+            },
+        ),
+        (
+            "threshold",
+            ss::PeakConditions {
+                threshold: b(Some(0.5), None),
+                ..Default::default()
+            },
+        ),
+        (
+            "threshold_pair",
+            ss::PeakConditions {
+                threshold: b(Some(0.5), Some(1.5)),
+                ..Default::default()
+            },
+        ),
+        (
+            "distance",
+            ss::PeakConditions {
+                distance: Some(3.0),
+                ..Default::default()
+            },
+        ),
+        (
+            "prominence",
+            ss::PeakConditions {
+                prominence: b(Some(1.0), None),
+                ..Default::default()
+            },
+        ),
+        (
+            "prominence_pair",
+            ss::PeakConditions {
+                prominence: b(Some(1.0), Some(3.0)),
+                ..Default::default()
+            },
+        ),
+        (
+            "width",
+            ss::PeakConditions {
+                width: b(Some(1.0), None),
+                ..Default::default()
+            },
+        ),
+        (
+            "width_pair",
+            ss::PeakConditions {
+                width: b(Some(1.0), Some(3.0)),
+                rel_height: Some(0.7),
+                ..Default::default()
+            },
+        ),
+        (
+            "plateau",
+            ss::PeakConditions {
+                plateau_size: b(Some(2.0), None),
+                ..Default::default()
+            },
+        ),
+        (
+            "plateau_pair",
+            ss::PeakConditions {
+                plateau_size: b(Some(1.0), Some(2.0)),
+                ..Default::default()
+            },
+        ),
+        (
+            "wlen",
+            ss::PeakConditions {
+                prominence: b(Some(0.5), None),
+                wlen: Some(5),
+                ..Default::default()
+            },
+        ),
+        (
+            "combo",
+            ss::PeakConditions {
+                height: b(Some(1.0), None),
+                distance: Some(2.0),
+                prominence: b(Some(0.5), None),
+                width: b(Some(0.5), None),
+                ..Default::default()
+            },
+        ),
+        (
+            "combo2",
+            ss::PeakConditions {
+                height: b(Some(0.5), None),
+                threshold: b(Some(0.1), None),
+                plateau_size: b(Some(1.0), None),
+                width: b(Some(0.1), None),
+                ..Default::default()
+            },
+        ),
+    ];
+    for (name, cond) in conds {
+        let (c1, c2) = (cond.clone(), cond);
+        cases.push(case(format!("sg.peaks_{name}_int"), move || {
+            ss::find_peaks(&PX, &c1)
+                .map_or_else(|e| e.kind().name().to_string(), |p| peaks_text(&p))
+        }));
+        cases.push(case(format!("sg.peaks_{name}_float"), move || {
+            ss::find_peaks(&PY, &c2)
+                .map_or_else(|e| e.kind().name().to_string(), |p| peaks_text(&p))
+        }));
+    }
+    cases.push(case("sg.peak_prom_widths", || {
+        let p = [3usize, 7, 12, 19];
+        let pr = ss::peak_prominences(&PX, &p, None).expect("prom");
+        let w = ss::peak_widths(&PX, &p, 0.5, None, None).expect("widths");
+        let w2 = ss::peak_widths(&PX, &p, 1.0, None, None).expect("widths");
+        let pr6 = ss::peak_prominences(&PX, &p, Some(6)).expect("prom");
+        let wtext = |w: &ss::Widths| {
+            nested(&[
+                list(&w.widths),
+                list(&w.width_heights),
+                list(&w.left_ips),
+                list(&w.right_ips),
+            ])
+        };
+        let ptext = |p: &ss::Prominences| {
+            nested(&[
+                list(&p.prominences),
+                ints(&p.left_bases),
+                ints(&p.right_bases),
+            ])
+        };
+        nested(&[ptext(&pr), wtext(&w), wtext(&w2), ptext(&pr6)])
+    }));
+    cases.push(case("sg.savgol_coeffs", || {
+        let mut parts: Vec<String> = [
+            (5, 2, 0),
+            (5, 2, 1),
+            (7, 3, 2),
+            (9, 4, 0),
+            (11, 2, 1),
+            (4, 1, 0),
+        ]
+        .iter()
+        .map(|&(w, o, d)| list(&ss::savgol_coeffs(w, o, d, 1.0, None, true).expect("coeffs")))
+        .collect();
+        parts.push(list(
+            &ss::savgol_coeffs(7, 2, 1, 0.5, None, false).expect("coeffs"),
+        ));
+        parts.push(list(
+            &ss::savgol_coeffs(7, 2, 0, 1.0, Some(2), true).expect("coeffs"),
+        ));
+        nested(&parts)
+    }));
+    for (name, mode) in [
+        ("interp", ss::SavgolMode::Interp),
+        ("mirror", ss::SavgolMode::Mirror),
+        ("nearest", ss::SavgolMode::Nearest),
+        ("constant", ss::SavgolMode::Constant),
+        ("wrap", ss::SavgolMode::Wrap),
+    ] {
+        cases.push(case(format!("sg.savgol_{name}"), move || {
+            nested(
+                &[(5, 2, 0), (7, 3, 1), (9, 2, 2), (5, 4, 0)].map(|(w, o, d)| {
+                    list(&ss::savgol_filter(&PY, w, o, d, 0.5, mode, 1.0).expect("savgol"))
+                }),
+            )
+        }));
+    }
+    let fw = |taps: usize, cut: &[f64], win: Window, zero: bool, scale: bool, fs: Option<f64>| {
+        ss::firwin(taps, cut, win, zero, scale, fs)
+            .map_or_else(|e| e.kind().name().to_string(), |h| list(&h))
+    };
+    cases.push(case("sg.firwin_lp", move || {
+        fw(21, &[0.3], Window::Hamming, true, true, None)
+    }));
+    cases.push(case("sg.firwin_lp_even", move || {
+        fw(20, &[0.3], Window::Hamming, true, true, None)
+    }));
+    cases.push(case("sg.firwin_hp", move || {
+        fw(21, &[0.4], Window::Hamming, false, true, None)
+    }));
+    cases.push(case("sg.firwin_bp", move || {
+        fw(31, &[0.2, 0.5], Window::Hamming, false, true, None)
+    }));
+    cases.push(case("sg.firwin_bs", move || {
+        fw(31, &[0.2, 0.5], Window::Hamming, true, true, None)
+    }));
+    cases.push(case("sg.firwin_kaiser", move || {
+        fw(25, &[0.35], Window::Kaiser(6.0), true, true, None)
+    }));
+    cases.push(case("sg.firwin_noscale", move || {
+        fw(21, &[0.3], Window::Hamming, true, false, None)
+    }));
+    cases.push(case("sg.firwin_fs", move || {
+        fw(21, &[1500.0], Window::Hamming, true, true, Some(8000.0))
+    }));
+    cases.push(case("sg.firwin_hann", move || {
+        fw(15, &[0.5], Window::Hann, true, true, None)
+    }));
+    cases.push(case("sg.firwin_multi", move || {
+        fw(41, &[0.1, 0.3, 0.6, 0.8], Window::Hamming, true, true, None)
+    }));
+    cases.push(case("sg.firwin_bad", move || {
+        fw(20, &[0.4], Window::Hamming, false, true, None)
+    }));
+    cases.push(case("sg.detrend", || {
+        nested(&[
+            list(&ss::detrend(&PY, ss::Trend::Linear).expect("detrend")),
+            list(&ss::detrend(&PY, ss::Trend::Constant).expect("detrend")),
+            list(&ss::detrend(&PX[..5], ss::Trend::Linear).expect("detrend")),
+        ])
+    }));
+    cases.push(case("sg.hilbert", || {
+        let h = ss::hilbert(&PY).expect("hilbert");
+        let h2 = ss::hilbert(&PX).expect("hilbert");
+        nested(&[
+            list(&h.iter().map(|z| z.re).collect::<Vec<_>>()),
+            list(&h.iter().map(|z| z.im).collect::<Vec<_>>()),
+            list(&h2.iter().map(|z| z.re).collect::<Vec<_>>()),
+            list(&h2.iter().map(|z| z.im).collect::<Vec<_>>()),
+        ])
+    }));
+    cases.push(case("sg.medfilt", || {
+        nested(&[1usize, 3, 5, 7].map(|k| list(&ss::medfilt(&PY, k).expect("medfilt"))))
+    }));
+    cases.push(case("sg.resample", || {
+        let jobs: [(&[f64], usize); 8] = [
+            (&PY, 11),
+            (&PY, 22),
+            (&PY, 40),
+            (&PX, 10),
+            (&PX, 21),
+            (&PX, 50),
+            (&PY[..7], 8),
+            (&PY[..7], 3),
+        ];
+        nested(&jobs.map(|(x, n)| list(&ss::resample(x, n).expect("resample"))))
+    }));
+    for w in [
+        ("hann", Window::Hann),
+        ("boxcar", Window::Boxcar),
+        ("hamming", Window::Hamming),
+        ("blackman", Window::Blackman),
+    ] {
+        for (sname, sc) in [
+            ("density", ss::Scaling::Density),
+            ("spectrum", ss::Scaling::Spectrum),
+        ] {
+            cases.push(case(format!("sg.welch_{}_{sname}", w.0), move || {
+                let (f, p) = ss::welch(
+                    &spx(),
+                    2.5,
+                    w.1,
+                    Some(64),
+                    None,
+                    None,
+                    ss::SegmentDetrend::Constant,
+                    sc,
+                )
+                .expect("welch");
+                nested(&[list(&f), list(&p)])
+            }));
+            cases.push(case(format!("sg.periodogram_{}_{sname}", w.0), move || {
+                let (f, p) =
+                    ss::periodogram(&spx(), 2.5, w.1, None, ss::SegmentDetrend::Constant, sc)
+                        .expect("periodogram");
+                nested(&[list(&f), list(&p)])
+            }));
+        }
+    }
+    cases.push(case("sg.welch_options", || {
+        let a = ss::welch(
+            &spx(),
+            1.0,
+            Window::Hann,
+            Some(50),
+            Some(10),
+            Some(128),
+            ss::SegmentDetrend::Linear,
+            ss::Scaling::Density,
+        )
+        .expect("welch");
+        let b = ss::welch(
+            &spx(),
+            1.0,
+            Window::Hann,
+            Some(33),
+            None,
+            None,
+            ss::SegmentDetrend::None,
+            ss::Scaling::Density,
+        )
+        .expect("welch");
+        let x100 = &spx()[..100];
+        let c = ss::welch(
+            x100,
+            1.0,
+            Window::Hann,
+            Some(256),
+            None,
+            None,
+            ss::SegmentDetrend::Constant,
+            ss::Scaling::Density,
+        )
+        .expect("welch");
+        nested(&[
+            nested(&[list(&a.0), list(&a.1)]),
+            nested(&[list(&b.0), list(&b.1)]),
+            nested(&[list(&c.0), list(&c.1)]),
+        ])
+    }));
+    cases.push(case("sg.periodogram_nfft", || {
+        let x = spx();
+        let a = ss::periodogram(
+            &x[..51],
+            1.0,
+            Window::Boxcar,
+            Some(64),
+            ss::SegmentDetrend::Constant,
+            ss::Scaling::Density,
+        )
+        .expect("p");
+        let b = ss::periodogram(
+            &x[..50],
+            1.0,
+            Window::Boxcar,
+            None,
+            ss::SegmentDetrend::Linear,
+            ss::Scaling::Density,
+        )
+        .expect("p");
+        nested(&[
+            nested(&[list(&a.0), list(&a.1)]),
+            nested(&[list(&b.0), list(&b.1)]),
+        ])
+    }));
+    cases.push(case("sg.waveforms", || {
+        let t: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.37).collect();
+        let map = |f: &dyn Fn(f64) -> f64| list(&t.iter().map(|&v| f(v)).collect::<Vec<_>>());
+        nested(&[
+            map(&|v| ss::sawtooth(v, 1.0)),
+            map(&|v| ss::sawtooth(v, 0.3)),
+            map(&|v| ss::sawtooth(v, 0.0)),
+            map(&|v| ss::square(v, 0.5)),
+            map(&|v| ss::square(v, 0.25)),
+            list(&ss::unit_impulse(6, Some(2))),
+            list(&ss::unit_impulse(4, None)),
+        ])
+    }));
+    for (name, m) in [
+        ("linear", ss::ChirpMethod::Linear),
+        ("quadratic", ss::ChirpMethod::Quadratic),
+        ("logarithmic", ss::ChirpMethod::Logarithmic),
+        ("hyperbolic", ss::ChirpMethod::Hyperbolic),
+    ] {
+        cases.push(case(format!("sg.chirp_{name}"), move || {
+            let t: Vec<f64> = (0..30).map(|i| f64::from(i) * 0.1).collect();
+            nested(&[
+                list(
+                    &t.iter()
+                        .map(|&v| ss::chirp(v, 1.0, 3.0, 5.0, m, 0.0))
+                        .collect::<Vec<_>>(),
+                ),
+                list(
+                    &t.iter()
+                        .map(|&v| ss::chirp(v, 2.0, 3.0, 0.5, m, 30.0))
+                        .collect::<Vec<_>>(),
+                ),
+            ])
+        }));
+    }
+    cases.push(case("sg.decimate", || {
+        nested(&[2usize, 3, 5].map(|q| list(&ss::decimate(&spx(), q).expect("decimate"))))
+    }));
+}

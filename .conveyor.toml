@@ -1,6 +1,6 @@
 # Every push to master, every pull request, and - at two o'clock Warsaw time, through summer and winter time alike -
 # the nightly run. The scheduled run is the `coverage` stage and the parity and bench stages of each service (`lapack-parity`,
-# `lapack-bench`; `numpy-parity`, `numpy-bench`; `scipy-parity`) alone: the stages of a push and a
+# `lapack-bench`; `numpy-parity`, `numpy-bench`; `scipy-parity`, `scipy-bench`) alone: the stages of a push and a
 # pull request opt out with `event != 'schedule'`, so pushes and pull requests are what they were.
 #
 # The stages are the unit of "run with parameters" (the UI) and of `--stage` (the CLI): naming a stage runs it whatever
@@ -26,6 +26,7 @@
 # numpy-parity    by name  by name           yes       target/ci/numpy-parity.log
 # numpy-bench     by name  by name           yes       target/perf/numpy/ (timings, report, comparison, machine)
 # scipy-parity    by name  by name           yes       target/ci/scipy-parity.log
+# scipy-bench     by name  by name           yes       target/perf/scipy/ (timings, report, machine)
 #
 # A service is a library with a Rust port checked against the original: its parity stage runs the port against the original's
 # results bit for bit, its bench stage times the two side by side. They are named `<service>-parity` and `<service>-bench`, so
@@ -184,6 +185,27 @@ timeout   = 1800
 env       = { RUST_BACKTRACE = "1" }
 steps     = [{ run = "sh scripts/ci-scipy-parity.sh" }]
 artifacts = ["target/ci/scipy-parity.log"]
+
+# ---------------------------------------------------------------- scipy-bench (nightly)
+# The performance run of sci-rs: the catalog (sci-rs/benches/catalog.rs against catalog.py, the same cases on the same inputs),
+# and its report. After `scipy-parity` so that the numbers are of code that is right. Report only: the nightly timings of a shared
+# runner move by a few percent.
+[[stage]]
+name  = "scipy-bench"
+when  = "event == 'schedule'"
+needs = ["scipy-parity"]
+
+[[stage.job]]
+name      = "catalog"
+image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
+timeout   = 3600
+steps     = [{ run = "sh scripts/ci-scipy-bench.sh" }]
+artifacts = [
+  "target/perf/scipy/catalog_rust.tsv",
+  "target/perf/scipy/catalog_scipy.tsv",
+  "target/perf/scipy/report.md",
+  "target/perf/scipy/machine.txt",
+]
 
 # ---------------------------------------------------------------- lapack-bench (nightly)
 # The full performance run of lapack-rs: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3,

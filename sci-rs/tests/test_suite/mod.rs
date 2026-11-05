@@ -1,7 +1,10 @@
 //! The parity tests: `sci-rs` against SciPy, by the cases of `tests/golden/generate.py`.
 
 mod constants_parity;
+mod fft_parity;
 mod golden;
+mod integrate_parity;
+mod interpolate_parity;
 mod linalg_balance_parity;
 mod linalg_banded_parity;
 mod linalg_basic_parity;
@@ -16,3 +19,11 @@ mod linalg_small_parity;
 mod linalg_solvers_parity;
 mod linalg_special_parity;
 mod linalg_toeplitz_parity;
+mod ndimage_parity;
+mod optimize_parity;
+mod signal_parity;
+mod sparse_parity;
+mod spatial_parity;
+mod special_parity;
+mod stats_parity;
+mod stats_tests_parity;

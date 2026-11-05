@@ -1,0 +1,512 @@
+//! `sci_rs::spatial` and `sci_rs::cluster` against SciPy.
+
+use python_array::prelude::PyRepr;
+use sci_rs::cluster::{self as sc, Linkage};
+use sci_rs::spatial::{self as sd, KdTree, Metric};
+
+use super::golden::{Case, check_by};
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+fn list(values: &[f64]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn ints(v: &[usize]) -> String {
+    format!(
+        "[{}]",
+        v.iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn nested(parts: &[String]) -> String {
+    format!("[{}]", parts.join(", "))
+}
+
+fn matrix(m: &[Vec<f64>]) -> String {
+    nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>())
+}
+
+const DU: [f64; 5] = [1.0, 0.0, 3.5, 2.0, 0.5];
+const DV: [f64; 5] = [0.5, 1.5, 3.0, 0.0, 2.0];
+const BU: [f64; 8] = [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];
+const BV: [f64; 8] = [1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0];
+
+fn real_vectors() -> Vec<Vec<f64>> {
+    vec![
+        vec![1.0, 0.0, 3.5, 2.0],
+        vec![0.5, 1.5, 3.0, 0.1],
+        vec![2.0, 2.5, 0.5, 1.0],
+        vec![0.1, 0.2, 0.3, 4.0],
+        vec![3.0, 1.0, 1.0, 1.0],
+        vec![1.5, 2.0, 2.5, 0.5],
+    ]
+}
+
+fn bool_vectors() -> Vec<Vec<f64>> {
+    [
+        [1, 0, 1, 1, 0, 1],
+        [0, 1, 1, 0, 0, 1],
+        [1, 1, 0, 1, 1, 0],
+        [0, 0, 1, 1, 0, 1],
+        [1, 0, 0, 0, 1, 1],
+    ]
+    .iter()
+    .map(|r| r.iter().map(|&v| f64::from(v)).collect())
+    .collect()
+}
+
+fn pair_text(
+    f: impl Fn(&[f64], &[f64]) -> sci_rs::Result<f64>,
+    u: &[f64],
+    v: &[f64],
+    with_self: bool,
+) -> String {
+    let mut vals = vec![f(u, v).expect("distance"), f(v, u).expect("distance")];
+    if with_self {
+        vals.push(f(u, u).expect("distance"));
+    }
+    list(&vals)
+}
+
+fn distances(cases: &mut Vec<Case>) {
+    type DistFn = fn(&[f64], &[f64]) -> sci_rs::Result<f64>;
+    let real: Vec<(&str, DistFn, Metric)> = vec![
+        ("braycurtis", sd::braycurtis, Metric::BrayCurtis),
+        ("canberra", sd::canberra, Metric::Canberra),
+        ("chebyshev", sd::chebyshev, Metric::Chebyshev),
+        ("cityblock", sd::cityblock, Metric::CityBlock),
+        ("correlation", sd::correlation, Metric::Correlation),
+        ("cosine", sd::cosine, Metric::Cosine),
+        ("euclidean", sd::euclidean, Metric::Euclidean),
+        ("sqeuclidean", sd::sqeuclidean, Metric::SqEuclidean),
+    ];
+    for (name, f, metric) in real {
+        cases.push(case(format!("sd.{name}"), move || {
+            pair_text(f, &DU, &DV, true)
+        }));
+        cases.push(case(format!("sd.pdist_{name}"), move || {
+            let x = real_vectors();
+            let other: Vec<Vec<f64>> = x.iter().rev().take(4).cloned().collect();
+            nested(&[
+                list(&sd::pdist(&x, &metric).expect("pdist")),
+                matrix(&sd::cdist(&x, &other, &metric).expect("cdist")),
+            ])
+        }));
+    }
+    let boolean: Vec<(&str, DistFn, Metric)> = vec![
+        ("dice", sd::dice, Metric::Dice),
+        ("jaccard", sd::jaccard, Metric::Jaccard),
+        ("rogerstanimoto", sd::rogerstanimoto, Metric::RogersTanimoto),
+        ("russellrao", sd::russellrao, Metric::RussellRao),
+        ("sokalsneath", sd::sokalsneath, Metric::SokalSneath),
+        ("yule", sd::yule, Metric::Yule),
+        ("hamming", |u, v| sd::hamming(u, v, None), Metric::Hamming),
+    ];
+    for (name, f, metric) in boolean {
+        cases.push(case(format!("sd.{name}"), move || {
+            pair_text(f, &BU, &BV, false)
+        }));
+        cases.push(case(format!("sd.pdist_{name}"), move || {
+            let x = bool_vectors();
+            let other: Vec<Vec<f64>> = x.iter().rev().take(3).cloned().collect();
+            nested(&[
+                list(&sd::pdist(&x, &metric).expect("pdist")),
+                matrix(&sd::cdist(&x, &other, &metric).expect("cdist")),
+            ])
+        }));
+    }
+    cases.push(case("sd.minkowski", || {
+        let mut v: Vec<f64> = [1.0, 1.5, 2.0, 3.0, 7.5]
+            .iter()
+            .map(|&p| sd::minkowski(&DU, &DV, p, None).expect("minkowski"))
+            .collect();
+        v.push(sd::minkowski(&DU, &DV, 3.0, Some(&[1.0, 2.0, 0.5, 1.0, 3.0])).expect("minkowski"));
+        list(&v)
+    }));
+    cases.push(case("sd.hamming_w", || {
+        sd::hamming(&DU, &DV, Some(&[1.0, 2.0, 0.5, 1.0, 3.0]))
+            .expect("hamming")
+            .py_repr()
+    }));
+    cases.push(case("sd.jensenshannon", || {
+        list(&[
+            sd::jensenshannon(&[0.1, 0.4, 0.5], &[0.3, 0.3, 0.4], None).expect("js"),
+            sd::jensenshannon(&[1.0, 2.0, 3.0], &[3.0, 2.0, 1.0], Some(2.0)).expect("js"),
+        ])
+    }));
+    cases.push(case("sd.mahalanobis", || {
+        let vi = vec![
+            vec![2.0, 0.5, 0.0, 0.1, 0.0],
+            vec![0.5, 1.5, 0.2, 0.0, 0.0],
+            vec![0.0, 0.2, 1.0, 0.3, 0.0],
+            vec![0.1, 0.0, 0.3, 1.2, 0.4],
+            vec![0.0, 0.0, 0.0, 0.4, 0.8],
+        ];
+        sd::mahalanobis(&DU, &DV, &vi)
+            .expect("mahalanobis")
+            .py_repr()
+    }));
+    cases.push(case("sd.seuclidean", || {
+        sd::seuclidean(&DU, &DV, &[1.0, 2.0, 0.5, 4.0, 1.5])
+            .expect("seuclidean")
+            .py_repr()
+    }));
+    cases.push(case("sd.pdist_minkowski", || {
+        let x = real_vectors();
+        nested(&[1.5, 3.0].map(|p| list(&sd::pdist(&x, &Metric::Minkowski(p)).expect("pdist"))))
+    }));
+    cases.push(case("sd.squareform", || {
+        let x = real_vectors();
+        let c = sd::pdist(&x, &Metric::Euclidean).expect("pdist");
+        let m = sd::squareform(&c).expect("squareform");
+        nested(&[
+            matrix(&m),
+            list(&sd::squareform_to_condensed(&m).expect("condensed")),
+        ])
+    }));
+    cases.push(case("sd.squareform_bad", || {
+        sd::squareform(&[1.0, 2.0]).map_or_else(|e| e.kind().name().to_string(), |_| String::new())
+    }));
+    cases.push(case("sd.distance_matrix", || {
+        let x = real_vectors();
+        let rev: Vec<Vec<f64>> = x.iter().rev().take(3).cloned().collect();
+        nested(&[
+            matrix(&sd::distance_matrix(&x, &rev, 2.0).expect("dm")),
+            matrix(&sd::distance_matrix(&x, &x[..2], 1.0).expect("dm")),
+        ])
+    }));
+}
+
+fn kd_data() -> Vec<Vec<f64>> {
+    [
+        [0.12, 0.83, 0.45],
+        [0.91, 0.27, 0.66],
+        [0.38, 0.52, 0.10],
+        [0.77, 0.94, 0.31],
+        [0.05, 0.14, 0.88],
+        [0.62, 0.41, 0.57],
+        [0.29, 0.68, 0.73],
+        [0.84, 0.05, 0.19],
+        [0.47, 0.36, 0.95],
+        [0.96, 0.79, 0.52],
+        [0.21, 0.97, 0.64],
+        [0.58, 0.11, 0.42],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect()
+}
+
+fn kd_queries() -> Vec<Vec<f64>> {
+    vec![
+        vec![0.5, 0.5, 0.5],
+        vec![0.1, 0.9, 0.2],
+        vec![1.2, 0.3, 0.7],
+    ]
+}
+
+fn kdtree(cases: &mut Vec<Case>) {
+    cases.push(case("sd.kdtree_query", || {
+        let t = KdTree::new(kd_data()).expect("tree");
+        let configs = [
+            (1usize, 2.0),
+            (3, 2.0),
+            (4, 1.0),
+            (5, f64::INFINITY),
+            (20, 3.0),
+        ];
+        nested(&configs.map(|(k, p)| {
+            nested(
+                &kd_queries()
+                    .iter()
+                    .map(|q| {
+                        let r = t.query(q, k, p, f64::INFINITY).expect("query");
+                        nested(&[list(&r.distances), ints(&r.indices)])
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        }))
+    }));
+    cases.push(case("sd.kdtree_bound", || {
+        let t = KdTree::new(kd_data()).expect("tree");
+        nested(
+            &kd_queries()
+                .iter()
+                .map(|q| {
+                    let r = t.query(q, 4, 2.0, 0.5).expect("query");
+                    nested(&[list(&r.distances), ints(&r.indices)])
+                })
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sd.kdtree_ball", || {
+        let t = KdTree::new(kd_data()).expect("tree");
+        nested(
+            &[(0.3, 2.0), (0.6, 2.0), (0.6, 1.0), (0.5, f64::INFINITY)].map(|(r, p)| {
+                nested(
+                    &kd_queries()
+                        .iter()
+                        .map(|q| ints(&t.query_ball_point(q, r, p).expect("ball")))
+                        .collect::<Vec<_>>(),
+                )
+            }),
+        )
+    }));
+    cases.push(case("sd.kdtree_pairs", || {
+        let t = KdTree::new(kd_data()).expect("tree");
+        nested(&[0.3, 0.5].map(|r| {
+            nested(
+                &t.query_pairs(r, 2.0)
+                    .iter()
+                    .map(|(i, j)| ints(&[*i, *j]))
+                    .collect::<Vec<_>>(),
+            )
+        }))
+    }));
+    cases.push(case("sd.kdtree_count", || {
+        let t = KdTree::new(kd_data()).expect("tree");
+        let u = KdTree::new(kd_queries()).expect("tree");
+        ints(&[0.2, 0.5, 0.9].map(|r| t.count_neighbors(&u, r, 2.0)))
+    }));
+}
+
+fn points() -> Vec<Vec<f64>> {
+    [
+        [0.1, 0.2],
+        [0.35, 0.3],
+        [0.9, 0.85],
+        [1.2, 0.9],
+        [0.15, 1.4],
+        [0.5, 1.1],
+        [1.6, 0.2],
+        [1.55, 0.55],
+        [0.75, 0.05],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect()
+}
+
+fn clusters(cases: &mut Vec<Case>) {
+    let methods = [
+        ("single", Linkage::Single),
+        ("complete", Linkage::Complete),
+        ("average", Linkage::Average),
+        ("weighted", Linkage::Weighted),
+        ("centroid", Linkage::Centroid),
+        ("median", Linkage::Median),
+        ("ward", Linkage::Ward),
+    ];
+    for (name, m) in methods {
+        cases.push(case(format!("sc.linkage_{name}"), move || {
+            let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
+            let z = sc::linkage(&y, m).expect("linkage");
+            let zt = nested(&z.iter().map(|r| list(r)).collect::<Vec<_>>());
+            nested(&[
+                zt,
+                ints(&sc::leaves_list(&z)),
+                ints(&sc::fcluster_distance(&z, 0.6)),
+                ints(&sc::fcluster_maxclust(&z, 3)),
+                ints(&sc::cut_tree(&z, 3)),
+                list(&sc::cophenet(&z)),
+            ])
+        }));
+    }
+    let obs = || -> Vec<Vec<f64>> {
+        [
+            [0.5, 1.2],
+            [1.5, 0.3],
+            [0.2, 0.9],
+            [2.0, 1.8],
+            [1.1, 1.6],
+            [0.9, 0.1],
+            [1.9, 0.4],
+        ]
+        .iter()
+        .map(|r| r.to_vec())
+        .collect()
+    };
+    let codes = || -> Vec<Vec<f64>> {
+        [[0.4, 1.0], [1.8, 0.5], [1.5, 1.7]]
+            .iter()
+            .map(|r| r.to_vec())
+            .collect()
+    };
+    cases.push(case("sc.vq", move || {
+        let (c, d) = sc::vq(&obs(), &codes()).expect("vq");
+        nested(&[ints(&c), list(&d)])
+    }));
+    cases.push(case("sc.whiten", move || matrix(&sc::whiten(&obs()))));
+    cases.push(case("sc.kmeans", move || {
+        let (cb, d) = sc::kmeans(&obs(), &codes(), 1e-5).expect("kmeans");
+        nested(&[matrix(&cb), d.py_repr()])
+    }));
+    cases.push(case("sc.kmeans2", move || {
+        let (cb, l) = sc::kmeans2(&obs(), &codes(), 5).expect("kmeans2");
+        nested(&[matrix(&cb), ints(&l)])
+    }));
+}
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    distances(&mut cases);
+    kdtree(&mut cases);
+    clusters(&mut cases);
+    rotations(&mut cases);
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(
+        |n| n.starts_with("sd.") || n.starts_with("sc."),
+        &all_cases(),
+    );
+}
+
+fn rotation_quats() -> Vec<[f64; 4]> {
+    vec![
+        [0.1, 0.2, 0.3, 0.9],
+        [-0.5, 0.4, 0.1, 0.7],
+        [0.0, 0.0, 0.0, 1.0],
+        [1e-4, -2e-4, 3e-4, 1.0],
+        [0.6, -0.3, 0.2, -0.4],
+        [0.0, 0.0, 1.0, 0.0],
+    ]
+}
+
+fn rots(q: &[[f64; 4]]) -> Vec<sd::Rotation> {
+    q.iter()
+        .map(|&v| sd::Rotation::from_quat(v).expect("quat"))
+        .collect()
+}
+
+fn mat3(m: &[Vec<f64>]) -> String {
+    matrix(m)
+}
+
+fn rotations(cases: &mut Vec<Case>) {
+    cases.push(case("rot.basic", || {
+        let r = rots(&rotation_quats());
+        nested(&[
+            nested(&r.iter().map(|x| list(&x.as_quat(true))).collect::<Vec<_>>()),
+            nested(&r.iter().map(|x| mat3(&x.as_matrix())).collect::<Vec<_>>()),
+            nested(&r.iter().map(|x| list(&x.as_rotvec())).collect::<Vec<_>>()),
+            list(&r.iter().map(sd::Rotation::magnitude).collect::<Vec<_>>()),
+            nested(
+                &r.iter()
+                    .map(|x| list(&x.inv().as_quat(true)))
+                    .collect::<Vec<_>>(),
+            ),
+        ])
+    }));
+    let seqs = [
+        "xyz", "zyx", "XYZ", "ZYX", "zxz", "ZXZ", "xyx", "yxy", "XYX", "YZY", "yzx", "ZXY",
+    ];
+    for sq in seqs {
+        cases.push(case(format!("rot.euler_{sq}"), move || {
+            let q = rotation_quats();
+            let r = rots(&[q[0], q[1], q[3], q[4]]);
+            let rad: Vec<String> = r
+                .iter()
+                .map(|x| list(&x.as_euler(sq, false).expect("euler")))
+                .collect();
+            let deg: Vec<String> = r
+                .iter()
+                .map(|x| list(&x.as_euler(sq, true).expect("euler")))
+                .collect();
+            nested(&[nested(&rad), nested(&deg)])
+        }));
+        cases.push(case(format!("rot.from_euler_{sq}"), move || {
+            let angles = [[0.3, -0.7, 1.1], [1.5, 0.2, -2.4], [-0.9, 0.6, 0.4]];
+            let r: Vec<sd::Rotation> = angles
+                .iter()
+                .map(|a| sd::Rotation::from_euler(sq, a, false).expect("euler"))
+                .collect();
+            let single = sd::Rotation::from_euler(sq, &[20.0, 40.0, -60.0], true).expect("euler");
+            nested(&[
+                nested(&r.iter().map(|x| list(&x.as_quat(true))).collect::<Vec<_>>()),
+                nested(&r.iter().map(|x| mat3(&x.as_matrix())).collect::<Vec<_>>()),
+                list(&single.as_quat(true)),
+            ])
+        }));
+    }
+    cases.push(case("rot.matrix", || {
+        let r = rots(&rotation_quats());
+        nested(&[nested(
+            &r.iter()
+                .map(|x| {
+                    list(
+                        &sd::Rotation::from_matrix(&x.as_matrix())
+                            .expect("matrix")
+                            .as_quat(true),
+                    )
+                })
+                .collect::<Vec<_>>(),
+        )])
+    }));
+    cases.push(case("rot.rotvec", || {
+        let vs = [
+            [0.1, 0.2, 0.3],
+            [1e-4, 0.0, -2e-4],
+            [0.0, 0.0, 0.0],
+            [2.0, -1.0, 0.5],
+            [0.0, 3.0, 0.0],
+        ];
+        let mut parts: Vec<String> = vs
+            .iter()
+            .map(|&v| list(&sd::Rotation::from_rotvec(v).as_quat(true)))
+            .collect();
+        parts.push(list(
+            &sd::Rotation::from_rotvec([2.0, -1.0, 0.5]).as_rotvec(),
+        ));
+        nested(&parts)
+    }));
+    cases.push(case("rot.apply", || {
+        let r = rots(&rotation_quats()[..2]);
+        let one: Vec<String> = r.iter().map(|x| list(&x.apply([1.0, 2.0, 3.0]))).collect();
+        let pair: Vec<String> = r
+            .iter()
+            .zip([[0.5, -1.0, 2.0], [0.0, 0.0, 1.0]])
+            .map(|(x, v)| list(&x.apply(v)))
+            .collect();
+        let inv: Vec<String> = r
+            .iter()
+            .map(|x| list(&x.inv().apply([1.0, 2.0, 3.0])))
+            .collect();
+        nested(&[nested(&one), nested(&pair), nested(&inv)])
+    }));
+    cases.push(case("rot.mul", || {
+        let q = rotation_quats();
+        let (a, b) = (rots(&q[..1])[0], rots(&q[1..2])[0]);
+        nested(&[
+            list(&a.mul(&b).as_quat(true)),
+            list(&b.mul(&a).as_quat(true)),
+            a.mul(&a.inv()).magnitude().py_repr(),
+        ])
+    }));
+    cases.push(case("rot.mean", || {
+        let q = rotation_quats();
+        let r = rots(&[q[0], q[1], q[4]]);
+        list(&sd::Rotation::mean(&r).expect("mean").as_quat(true))
+    }));
+    cases.push(case("rot.slerp", || {
+        let q = rotation_quats();
+        let r = rots(&[q[0], q[1], q[4]]);
+        let s = sd::Slerp::new(&[0.0, 1.0, 2.5], &r).expect("slerp");
+        nested(&[0.0, 0.3, 1.0, 1.7, 2.5].map(|t| list(&s.at(t).expect("at").as_quat(true))))
+    }));
+}

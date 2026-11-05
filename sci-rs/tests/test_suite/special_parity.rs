@@ -1,0 +1,1160 @@
+//! `sci_rs::special` against `scipy.special`, to a relative tolerance of 1e-9 (SciPy's own routines are only good to about 1e-12 near the zeros of `gammaln`).
+
+use python_array::prelude::PyRepr;
+use sci_rs::special as sp;
+
+use super::golden::{Case, check_by};
+
+const INF: f64 = f64::INFINITY;
+const NAN: f64 = f64::NAN;
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+/// A float to a relative tolerance of 1e-9 (SciPy's own routines are only good to about 1e-12 near the zeros of `gammaln`) (`inf` and `nan` as they are), as `sig(x, 12)` on the Python side.
+fn s12(v: f64) -> f64 {
+    v
+}
+
+fn list(values: impl IntoIterator<Item = f64>) -> String {
+    format!(
+        "[{}]",
+        values
+            .into_iter()
+            .map(|v| s12(v).py_repr())
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn g_gamma() -> Vec<f64> {
+    vec![
+        -170.5, -10.5, -3.7, -2.5, -1.5, -0.5, -1e-10, 1e-10, 0.1, 0.25, 0.5, 0.75, 0.999, 1.0,
+        1.001, 1.5, 1.75, 2.0, 2.2, 3.0, 4.5, 5.0, 10.0, 14.9, 15.0, 20.5, 50.0, 100.5, 143.2,
+        170.6, 171.0, 171.5, 172.0, 1e5, INF, -INF, NAN, 0.0, -0.0, -1.0, -2.0, -100.0,
+    ]
+}
+
+fn unary(name: &'static str, grid: fn() -> Vec<f64>, f: fn(f64) -> f64) -> Case {
+    case(format!("sp.{name}"), move || {
+        list(grid().into_iter().map(f))
+    })
+}
+
+fn pairs(name: &'static str, xs: Vec<(f64, f64)>, f: fn(f64, f64) -> f64) -> Case {
+    case(format!("sp.{name}"), move || {
+        list(xs.iter().map(|&(a, b)| f(a, b)))
+    })
+}
+
+fn triples(name: &'static str, xs: Vec<(f64, f64, f64)>, f: fn(f64, f64, f64) -> f64) -> Case {
+    case(format!("sp.{name}"), move || {
+        list(xs.iter().map(|&(a, b, c)| f(a, b, c)))
+    })
+}
+
+type Eval = fn(f64, f64) -> f64;
+
+fn all_cases() -> Vec<Case> {
+    let mut cases: Vec<Case> = vec![
+        unary("gamma", g_gamma, sp::gamma),
+        unary("gammaln", g_gamma, sp::gammaln),
+        unary("gammasgn", g_gamma, sp::gammasgn),
+        unary("rgamma", g_gamma, sp::rgamma),
+        unary("loggamma", g_gamma, sp::loggamma),
+        unary("psi", g_gamma, sp::psi),
+        unary("digamma", g_gamma, sp::psi),
+    ];
+    for n in [1_u32, 2, 3, 5] {
+        cases.push(case(format!("sp.polygamma_{n}"), move || {
+            list(
+                [0.1, 0.5, 1.0, 2.5, 10.0, 100.0, -0.5, -1.5]
+                    .into_iter()
+                    .map(|x| sp::polygamma(n, x)),
+            )
+        }));
+    }
+    cases.push(case("sp.zeta", || {
+        list(
+            [
+                1.5, 2.0, 3.0, 4.0, 10.0, 30.0, 60.0, 100.0, 1.0001, 1.1, 0.5, 0.0, -1.0, -2.0,
+                -3.0, -4.5, -10.0, INF, NAN,
+            ]
+            .into_iter()
+            .map(sp::zeta),
+        )
+    }));
+    cases.push(case("sp.zetac", || {
+        list(
+            [
+                1.5, 2.0, 3.0, 4.0, 10.0, 30.0, 60.0, 100.0, 1.0001, 0.5, 0.0, -1.0, -2.0, -3.0,
+                -4.5, INF, NAN,
+            ]
+            .into_iter()
+            .map(sp::zetac),
+        )
+    }));
+    cases.push(case("sp.zeta_hurwitz", || {
+        list(
+            [2.0, 3.0, 5.5, 2.0, 4.0, 10.0]
+                .into_iter()
+                .zip([0.5, 0.5, 1.5, 10.0, 2.5, 0.1])
+                .map(|(s, q)| sp::hurwitz_zeta(s, q)),
+        )
+    }));
+    let bp = vec![
+        (0.5, 0.5),
+        (1.0, 1.0),
+        (2.0, 3.0),
+        (0.1, 10.0),
+        (10.0, 20.0),
+        (100.0, 200.0),
+        (1e-5, 1e5),
+        (-0.5, 2.5),
+        (-1.5, 0.5),
+        (0.0, 1.0),
+        (-1.0, 3.0),
+        (170.0, 2.0),
+        (300.0, 400.0),
+        (INF, 1.0),
+        (NAN, 1.0),
+    ];
+    cases.push(pairs("beta", bp.clone(), sp::beta));
+    cases.push(pairs("betaln", bp, sp::betaln));
+    cases.push(pairs(
+        "poch",
+        vec![
+            (0.5, 3.0),
+            (1.0, 4.0),
+            (2.5, 0.5),
+            (5.0, -2.0),
+            (10.0, 5.5),
+            (-2.0, 3.0),
+            (0.0, 2.0),
+            (0.0, 0.0),
+            (3.0, 0.0),
+            (100.0, 10.0),
+            (-0.5, -2.0),
+        ],
+        sp::poch,
+    ));
+    for d in [1_u32, 2, 3, 5] {
+        cases.push(case(format!("sp.multigammaln_{d}"), move || {
+            list(
+                [2.5, 3.0, 10.0, 50.0]
+                    .into_iter()
+                    .map(|a| sp::multigammaln(a, d).unwrap_or(f64::NAN)),
+            )
+        }));
+    }
+    let g_erf = || {
+        vec![
+            -30.0, -10.0, -5.0, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, -0.1, -1e-10, 0.0, 1e-10, 0.1,
+            0.5, 1.0, 1.5, 1.9999, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 27.0, 30.0, INF, -INF,
+            NAN,
+        ]
+    };
+    cases.push(unary("erf", g_erf, sp::erf));
+    cases.push(unary("erfc", g_erf, sp::erfc));
+    cases.push(unary("erfcx", g_erf, sp::erfcx));
+    cases.push(unary("erfi", g_erf, sp::erfi));
+    cases.push(unary("dawsn", g_erf, sp::dawsn));
+    cases.push(unary(
+        "erfinv",
+        || {
+            vec![
+                -1.0,
+                -0.999999,
+                -0.99,
+                -0.9,
+                -0.5,
+                -0.1,
+                -1e-10,
+                0.0,
+                1e-10,
+                0.1,
+                0.5,
+                0.9,
+                0.95,
+                0.99,
+                0.999,
+                1.0 - 1e-10,
+                1.0 - 1e-15,
+                1.0,
+                1.5,
+                NAN,
+            ]
+        },
+        sp::erfinv,
+    ));
+    cases.push(unary(
+        "erfcinv",
+        || {
+            vec![
+                0.0,
+                1e-300,
+                1e-100,
+                1e-20,
+                1e-10,
+                0.01,
+                0.1,
+                0.5,
+                1.0,
+                1.5,
+                1.9,
+                2.0 - 1e-10,
+                2.0,
+                3.0,
+                -1.0,
+                NAN,
+            ]
+        },
+        sp::erfcinv,
+    ));
+    let g_ndtr = || {
+        vec![
+            -40.0, -20.0, -10.0, -5.0, -2.0, -1.0, -1e-5, 0.0, 1e-5, 1.0, 2.0, 5.0, 10.0, 38.0,
+            INF, -INF, NAN,
+        ]
+    };
+    cases.push(unary("ndtr", g_ndtr, sp::ndtr));
+    cases.push(unary("log_ndtr", g_ndtr, sp::log_ndtr));
+    cases.push(unary(
+        "ndtri",
+        || {
+            vec![
+                0.0,
+                1e-300,
+                1e-20,
+                1e-10,
+                1e-3,
+                0.1,
+                0.3,
+                0.5,
+                0.7,
+                0.9,
+                0.999,
+                1.0 - 1e-10,
+                1.0,
+                -1.0,
+                2.0,
+                NAN,
+            ]
+        },
+        sp::ndtri,
+    ));
+    cases.push(case("sp.fresnel", || {
+        let g = [
+            -10.0, -3.0, -1.5, -1.0, -0.1, 0.0, 0.1, 0.5, 1.0, 1.4999, 1.5, 1.5001, 2.0, 3.0, 5.0,
+            10.0, 50.0, INF, -INF, NAN,
+        ];
+        let r: Vec<(f64, f64)> = g.iter().map(|&x| sp::fresnel(x)).collect();
+        format!(
+            "({}, {})",
+            list(r.iter().map(|p| p.0)),
+            list(r.iter().map(|p| p.1))
+        )
+    }));
+    let g_sig = || {
+        vec![
+            -800.0, -40.0, -5.0, -1.0, -1e-10, 0.0, 1e-10, 1.0, 5.0, 40.0, 800.0, INF, -INF, NAN,
+        ]
+    };
+    cases.push(unary("expit", g_sig, sp::expit));
+    cases.push(unary("log_expit", g_sig, sp::log_expit));
+    cases.push(unary(
+        "logit",
+        || {
+            vec![
+                -0.5,
+                0.0,
+                1e-300,
+                1e-10,
+                0.1,
+                0.3,
+                0.4999999999,
+                0.5,
+                0.6,
+                0.7,
+                0.9,
+                1.0 - 1e-10,
+                1.0,
+                1.5,
+                NAN,
+            ]
+        },
+        sp::logit,
+    ));
+    let xy = vec![
+        (0.0, 0.0),
+        (0.0, 2.0),
+        (0.0, -1.0),
+        (0.0, NAN),
+        (2.0, 3.0),
+        (2.0, 0.0),
+        (2.0, -1.0),
+        (-2.0, 3.0),
+        (1e-300, 1e-300),
+        (INF, 2.0),
+        (3.0, INF),
+        (NAN, 1.0),
+        (1.5, 0.5),
+        (0.5, 1.5),
+        (4.0, 4.0),
+    ];
+    for (name, f) in [
+        ("xlogy", sp::xlogy as fn(f64, f64) -> f64),
+        ("xlog1py", sp::xlog1py),
+        ("rel_entr", sp::rel_entr),
+        ("kl_div", sp::kl_div),
+        ("huber", sp::huber),
+        ("pseudo_huber", sp::pseudo_huber),
+        ("powm1", sp::powm1),
+        ("boxcox", sp::boxcox),
+        ("boxcox1p", sp::boxcox1p),
+        ("inv_boxcox", sp::inv_boxcox),
+        ("inv_boxcox1p", sp::inv_boxcox1p),
+    ] {
+        cases.push(pairs(name, xy.clone(), f));
+    }
+    cases.push(unary(
+        "entr",
+        || vec![-1.0, 0.0, 1e-300, 0.1, 0.5, 1.0, 2.0, 100.0, INF, NAN],
+        sp::entr,
+    ));
+    let g_exp = || {
+        vec![
+            -1075.0, -3.5, 0.0, 1.0, 3.5, 100.0, 308.0, 309.0, INF, -INF, NAN,
+        ]
+    };
+    cases.push(unary("exp2", g_exp, sp::exp2));
+    cases.push(unary("exp10", g_exp, sp::exp10));
+    cases.push(unary(
+        "cosm1",
+        || vec![-1e5, -1.0, -1e-5, 0.0, 1e-5, 1.0, 100.0, INF, NAN],
+        sp::cosm1,
+    ));
+    let g_deg = || {
+        vec![
+            -720.0, -450.0, -360.0, -270.0, -180.0, -90.0, -45.0, -1e-10, 0.0, 30.0, 45.0, 60.0,
+            90.0, 135.0, 180.0, 270.0, 360.0, 450.0, 720.0, 1e6, INF, NAN,
+        ]
+    };
+    cases.push(unary("sindg", g_deg, sp::sindg));
+    cases.push(unary("cosdg", g_deg, sp::cosdg));
+    cases.push(unary("tandg", g_deg, sp::tandg));
+    cases.push(unary("cotdg", g_deg, sp::cotdg));
+    cases.push(case("sp.radian", || {
+        list(
+            [
+                (0.0, 0.0, 0.0),
+                (45.0, 30.0, 0.0),
+                (180.0, 0.0, 30.0),
+                (10.0, 59.0, 59.5),
+            ]
+            .into_iter()
+            .map(|(d, m, s)| sp::radian(d, m, s)),
+        )
+    }));
+    cases.push(unary(
+        "round",
+        || vec![-2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 2.4999, 1e20, INF, NAN],
+        sp::round,
+    ));
+    let nk = vec![
+        (5.0, 2.0),
+        (10.0, 5.0),
+        (0.0, 0.0),
+        (5.0, 0.0),
+        (5.0, 5.0),
+        (5.0, 6.0),
+        (-5.0, 2.0),
+        (5.0, -1.0),
+        (30.0, 15.0),
+        (100.0, 50.0),
+        (1000.0, 3.0),
+        (5.5, 2.0),
+        (5.0, 2.5),
+        (-3.5, 2.0),
+        (1e5, 2.0),
+        (60.0, 30.0),
+        (200.0, 100.0),
+        (NAN, 1.0),
+    ];
+    cases.push(pairs("binom", nk.clone(), sp::binom));
+    let (nk1, nk2) = (nk.clone(), nk.clone());
+    cases.push(case("sp.comb", move || {
+        list(nk1.iter().map(|&(n, k)| sp::comb(n, k, false)))
+    }));
+    cases.push(case("sp.comb_rep", move || {
+        list(nk2.iter().map(|&(n, k)| sp::comb(n, k, true)))
+    }));
+    cases.push(pairs("perm", nk, sp::perm));
+    let ints = |v: Vec<Option<u128>>| {
+        format!(
+            "[{}]",
+            v.iter()
+                .map(|x| x.map_or_else(|| "overflow".to_string(), |x| x.to_string()))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    cases.push(case("sp.comb_exact", move || {
+        ints(
+            [
+                (5, 2),
+                (10, 5),
+                (0, 0),
+                (5, 0),
+                (5, 5),
+                (5, 6),
+                (30, 15),
+                (100, 50),
+                (1000, 3),
+                (60, 30),
+            ]
+            .iter()
+            .map(|&(n, k)| sp::comb_exact(n, k, false))
+            .collect(),
+        )
+    }));
+    cases.push(case("sp.comb_exact_rep", move || {
+        ints(
+            [(5, 2), (10, 5), (0, 0), (5, 0), (0, 5), (30, 15)]
+                .iter()
+                .map(|&(n, k)| sp::comb_exact(n, k, true))
+                .collect(),
+        )
+    }));
+    cases.push(case("sp.perm_exact", move || {
+        ints(
+            [(5, 2), (10, 5), (0, 0), (5, 0), (5, 5), (5, 6), (30, 15)]
+                .iter()
+                .map(|&(n, k)| sp::perm_exact(n, k))
+                .collect(),
+        )
+    }));
+    cases.push(unary(
+        "factorial",
+        || {
+            vec![
+                -1.0, 0.0, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 170.0, 171.0, 2.5, NAN,
+            ]
+        },
+        sp::factorial,
+    ));
+    cases.push(case("sp.factorial_exact", move || {
+        ints(
+            [0, 1, 2, 5, 10, 20, 25, 30, 34]
+                .iter()
+                .map(|&n| sp::factorial_exact(n))
+                .collect(),
+        )
+    }));
+    cases.push(case("sp.factorial2", || {
+        format!(
+            "[{}]",
+            [-1.0, 0.0, 1.0, 2.0, 5.0, 10.0, 20.0, 21.0, 100.0, 170.0]
+                .iter()
+                .map(|&n| s12(sp::factorial2(n)).py_repr())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("sp.factorialk", || {
+        format!(
+            "[{}]",
+            [-1.0, 0.0, 1.0, 2.0, 5.0, 10.0, 20.0, 21.0, 30.0]
+                .iter()
+                .map(|&n| s12(sp::factorialk(n, 3)).py_repr())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    let ga = vec![
+        (0.5, 0.0),
+        (0.5, 0.1),
+        (0.5, 1.0),
+        (0.5, 5.0),
+        (1.0, 1.0),
+        (2.0, 0.5),
+        (2.0, 5.0),
+        (5.0, 2.0),
+        (5.0, 5.0),
+        (5.0, 20.0),
+        (10.0, 10.0),
+        (50.0, 49.0),
+        (50.0, 60.0),
+        (100.0, 100.0),
+        (1000.0, 950.0),
+        (1000.0, 1050.0),
+        (1e5, 1e5),
+        (1e-3, 1e-3),
+        (1e-10, 5.0),
+        (0.0, 1.0),
+        (3.0, INF),
+        (INF, 3.0),
+        (-1.0, 1.0),
+        (1.0, -1.0),
+        (NAN, 1.0),
+        (30.0, 1e-3),
+        (2.5, 40.0),
+    ];
+    cases.push(pairs("gammainc", ga.clone(), sp::gammainc));
+    cases.push(pairs("gammaincc", ga, sp::gammaincc));
+    let gi = vec![
+        (0.5, 0.1),
+        (0.5, 0.5),
+        (0.5, 0.9),
+        (1.0, 0.5),
+        (2.0, 0.01),
+        (2.0, 0.99),
+        (5.0, 0.5),
+        (5.0, 1e-5),
+        (5.0, 1.0 - 1e-5),
+        (10.0, 0.3),
+        (50.0, 0.5),
+        (100.0, 0.999),
+        (1000.0, 0.5),
+        (0.1, 0.5),
+        (0.01, 0.1),
+        (3.0, 0.0),
+        (3.0, 1.0),
+        (0.0, 0.5),
+        (-1.0, 0.5),
+        (3.0, 1.5),
+        (3.0, NAN),
+    ];
+    cases.push(pairs("gammaincinv", gi.clone(), sp::gammaincinv));
+    cases.push(pairs("gammainccinv", gi, sp::gammainccinv));
+    let bi = vec![
+        (0.5, 0.5, 0.0),
+        (0.5, 0.5, 0.3),
+        (0.5, 0.5, 1.0),
+        (1.0, 1.0, 0.4),
+        (2.0, 3.0, 0.5),
+        (2.0, 3.0, 0.9),
+        (10.0, 5.0, 0.7),
+        (5.0, 10.0, 0.3),
+        (100.0, 200.0, 0.33),
+        (100.0, 200.0, 0.4),
+        (1000.0, 1000.0, 0.5),
+        (1000.0, 1000.0, 0.52),
+        (0.1, 0.1, 0.5),
+        (0.1, 5.0, 0.01),
+        (50.0, 0.5, 0.99),
+        (1e-3, 1e-3, 0.5),
+        (0.0, 1.0, 0.5),
+        (1.0, 0.0, 0.5),
+        (-1.0, 1.0, 0.5),
+        (1.0, 1.0, 1.5),
+        (NAN, 1.0, 0.5),
+        (3.0, 4.0, 1e-10),
+        (3.0, 4.0, 1.0 - 1e-10),
+    ];
+    cases.push(triples("betainc", bi.clone(), sp::betainc));
+    cases.push(triples("betaincc", bi, sp::betaincc));
+    let bii = vec![
+        (0.5, 0.5, 0.1),
+        (0.5, 0.5, 0.5),
+        (1.0, 1.0, 0.4),
+        (2.0, 3.0, 0.5),
+        (2.0, 3.0, 0.99),
+        (10.0, 5.0, 0.7),
+        (5.0, 10.0, 0.01),
+        (100.0, 200.0, 0.5),
+        (1000.0, 1000.0, 0.2),
+        (0.1, 0.1, 0.5),
+        (0.1, 5.0, 0.3),
+        (50.0, 0.5, 0.9),
+        (1e-3, 1e-3, 0.4),
+        (3.0, 4.0, 0.0),
+        (3.0, 4.0, 1.0),
+        (0.0, 1.0, 0.5),
+        (3.0, 4.0, 1.5),
+        (3.0, 4.0, 1e-8),
+        (3.0, 4.0, 1.0 - 1e-8),
+    ];
+    cases.push(triples("betaincinv", bii.clone(), sp::betaincinv));
+    cases.push(triples("betainccinv", bii, sp::betainccinv));
+    let em = || {
+        vec![
+            -1e10,
+            -100.0,
+            -10.0,
+            -1.0,
+            -0.5,
+            -1e-5,
+            0.0,
+            1e-10,
+            1e-5,
+            0.1,
+            0.5,
+            0.9,
+            0.99,
+            0.999999,
+            1.0 - 1e-12,
+            1.0,
+            1.5,
+            NAN,
+        ]
+    };
+    cases.push(unary("ellipk", em, sp::ellipk));
+    cases.push(unary("ellipe", em, sp::ellipe));
+    cases.push(unary(
+        "ellipkm1",
+        || {
+            vec![
+                0.0, 1e-300, 1e-20, 1e-10, 0.01, 0.5, 1.0, 2.0, 100.0, 1e10, -1.0, NAN,
+            ]
+        },
+        sp::ellipkm1,
+    ));
+    let ep = vec![
+        (0.3, 0.5),
+        (1.0, 0.5),
+        (1.5, 0.9),
+        (std::f64::consts::FRAC_PI_2, 0.5),
+        (2.0, 0.5),
+        (3.0, 0.2),
+        (10.0, 0.5),
+        (-1.0, 0.7),
+        (0.5, -2.0),
+        (1.0, 0.0),
+        (1.0, 1.0),
+        (0.5, 1.0),
+        (1.2, 2.0),
+        (0.0, 0.5),
+        (12.566_370_614_359_172, 0.5),
+        (0.5, 0.999_999),
+        (NAN, 0.5),
+        (1.0, NAN),
+    ];
+    cases.push(pairs("ellipkinc", ep.clone(), sp::ellipkinc));
+    cases.push(pairs("ellipeinc", ep, sp::ellipeinc));
+    cases.push(case("sp.ellipj", || {
+        let g = [
+            (0.3, 0.5),
+            (1.0, 0.5),
+            (2.0, 0.9),
+            (0.0, 0.5),
+            (1.0, 0.00001),
+            (1.0, 0.99999),
+            (1.0, 0.0),
+            (1.0, 1.0),
+            (5.0, 0.5),
+            (-1.0, 0.5),
+            (1.0, 2.0),
+            (1.0, -1.0),
+            (0.5, 0.0001),
+            (0.5, 0.9999),
+            (10.0, 0.3),
+            (NAN, 0.5),
+        ];
+        let r: Vec<_> = g.iter().map(|&(u, m)| sp::ellipj(u, m)).collect();
+        format!(
+            "({}, {}, {}, {})",
+            list(r.iter().map(|t| t.0)),
+            list(r.iter().map(|t| t.1)),
+            list(r.iter().map(|t| t.2)),
+            list(r.iter().map(|t| t.3))
+        )
+    }));
+    cases.push(pairs(
+        "elliprc",
+        vec![
+            (0.0, 1.0),
+            (1.0, 1.0),
+            (2.0, 3.0),
+            (0.25, 2.0),
+            (3.0, 0.5),
+            (1e-5, 1e5),
+            (1e5, 1e-5),
+            (4.0, -2.0),
+            (0.0, 0.0),
+            (-1.0, 1.0),
+            (1.0, 0.0),
+            (INF, 1.0),
+        ],
+        sp::elliprc,
+    ));
+    let r3 = vec![
+        (0.0, 1.0, 2.0),
+        (1.0, 1.0, 1.0),
+        (1.0, 2.0, 3.0),
+        (0.5, 0.5, 4.0),
+        (1e-5, 1e5, 1.0),
+        (2.0, 3.0, 4.0),
+        (0.0, 0.0, 1.0),
+        (0.0, 2.0, 2.0),
+        (1e3, 1e-3, 1.0),
+        (-1.0, 1.0, 1.0),
+        (NAN, 1.0, 1.0),
+        (1.0, 2.0, 0.0),
+    ];
+    cases.push(triples("elliprf", r3.clone(), sp::elliprf));
+    cases.push(triples("elliprd", r3.clone(), sp::elliprd));
+    cases.push(triples("elliprg", r3, sp::elliprg));
+    let r4 = vec![
+        (0.0, 1.0, 2.0, 3.0),
+        (2.0, 3.0, 4.0, 5.0),
+        (1.0, 1.0, 1.0, 1.0),
+        (0.5, 1.0, 2.0, 0.25),
+        (1e-3, 1.0, 100.0, 10.0),
+        (2.0, 3.0, 4.0, -1.0),
+        (2.0, 3.0, 4.0, -0.5),
+        (0.0, 2.0, 3.0, -2.0),
+        (1.0, 2.0, 3.0, 0.0),
+        (-1.0, 2.0, 3.0, 1.0),
+        (5.0, 5.0, 5.0, 2.0),
+    ];
+    cases.push(case("sp.elliprj", move || {
+        list(r4.iter().map(|&(a, b, c, d)| sp::elliprj(a, b, c, d)))
+    }));
+    let bv = [
+        0.0, 0.3, 0.5, 1.0, 2.0, 3.7, 10.0, 25.5, 100.0, -0.5, -1.0, -2.3, -10.5,
+    ];
+    let bx = [
+        1e-5, 0.1, 0.5, 1.0, 2.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0, 500.0, 1000.0, 10000.0, 0.0,
+        -1.0, INF, NAN,
+    ];
+    let bp: Vec<(f64, f64)> = bv
+        .iter()
+        .flat_map(|&v| bx.iter().map(move |&x| (v, x)))
+        .collect();
+    for (name, f) in [
+        ("jv", sp::jv as fn(f64, f64) -> f64),
+        ("yv", sp::yv),
+        ("iv", sp::iv),
+        ("kv", sp::kv),
+        ("jve", sp::jve),
+        ("yve", sp::yve),
+        ("ive", sp::ive),
+        ("kve", sp::kve),
+    ] {
+        cases.push(pairs(name, bp.clone(), f));
+    }
+    let mut bx1 = bx.to_vec();
+    bx1.extend([-5.0, 700.0, 800.0]);
+    for (name, f) in [
+        ("j0", sp::j0 as fn(f64) -> f64),
+        ("j1", sp::j1),
+        ("y0", sp::y0),
+        ("y1", sp::y1),
+        ("i0", sp::i0),
+        ("i1", sp::i1),
+        ("k0", sp::k0),
+        ("k1", sp::k1),
+        ("i0e", sp::i0e),
+        ("i1e", sp::i1e),
+        ("k0e", sp::k0e),
+        ("k1e", sp::k1e),
+    ] {
+        let grid = bx1.clone();
+        cases.push(case(format!("sp.{name}"), move || {
+            list(grid.iter().map(|&x| f(x)))
+        }));
+    }
+    let bn: Vec<(i32, f64)> = [0, 1, 2, 5, 10, 50, -1, -3]
+        .iter()
+        .flat_map(|&n| {
+            [0.0, 0.1, 1.0, 5.0, 20.0, 100.0, -2.0, 1e4]
+                .iter()
+                .map(move |&x| (n, x))
+        })
+        .collect();
+    let bn2 = bn.clone();
+    cases.push(case("sp.jn", move || {
+        list(bn.iter().map(|&(n, x)| sp::jn(n, x)))
+    }));
+    cases.push(case("sp.yn", move || {
+        list(bn2.iter().map(|&(n, x)| sp::yn(n, x)))
+    }));
+    for (name, f) in [
+        ("jvp", sp::jvp as fn(f64, f64, u32) -> f64),
+        ("yvp", sp::yvp),
+        ("ivp", sp::ivp),
+        ("kvp", sp::kvp),
+    ] {
+        for n in [1_u32, 2, 3] {
+            cases.push(case(format!("sp.{name}_{n}"), move || {
+                list(
+                    [
+                        (0.0, 1.0),
+                        (0.5, 2.0),
+                        (1.0, 0.7),
+                        (2.5, 5.0),
+                        (10.0, 12.0),
+                        (3.3, 30.0),
+                        (0.0, 0.1),
+                    ]
+                    .iter()
+                    .map(|&(v, x)| f(v, x, n)),
+                )
+            }));
+        }
+    }
+    let sn: Vec<(i32, f64)> = [0, 1, 2, 5, 10]
+        .iter()
+        .flat_map(|&n| {
+            [0.0, 0.1, 1.0, 5.0, 20.0, 100.0, -2.0]
+                .iter()
+                .map(move |&x| (n, x))
+        })
+        .collect();
+    for (name, f) in [
+        ("spherical_jn", sp::spherical_jn as fn(i32, f64) -> f64),
+        ("spherical_yn", sp::spherical_yn),
+        ("spherical_in", sp::spherical_in),
+        ("spherical_kn", sp::spherical_kn),
+    ] {
+        let grid = sn.clone();
+        cases.push(case(format!("sp.{name}"), move || {
+            list(grid.iter().map(|&(n, x)| f(n, x)))
+        }));
+    }
+    let ax = vec![
+        -1000.0, -50.0, -10.0, -5.0, -2.5, -2.0, -1.9, -1.0, -0.1, -1e-10, 0.0, 1e-10, 0.1, 1.0,
+        1.9, 2.0, 2.5, 5.0, 10.0, 50.0, 100.0, 105.0, 120.0, INF, -INF, NAN,
+    ];
+    let ax2 = ax.clone();
+    cases.push(case("sp.airy", move || {
+        let r: Vec<_> = ax.iter().map(|&x| sp::airy(x)).collect();
+        format!(
+            "({}, {}, {}, {})",
+            list(r.iter().map(|t| t.0)),
+            list(r.iter().map(|t| t.1)),
+            list(r.iter().map(|t| t.2)),
+            list(r.iter().map(|t| t.3))
+        )
+    }));
+    cases.push(case("sp.airye", move || {
+        let mut g = ax2[..ax2.len() - 3].to_vec();
+        g.push(NAN);
+        let r: Vec<_> = g.iter().map(|&x| sp::airye(x)).collect();
+        format!(
+            "({}, {}, {}, {})",
+            list(r.iter().map(|t| t.0)),
+            list(r.iter().map(|t| t.1)),
+            list(r.iter().map(|t| t.2)),
+            list(r.iter().map(|t| t.3))
+        )
+    }));
+    let ex = || {
+        vec![
+            -50.0, -5.0, -1.0, -0.1, -1e-10, 0.0, 1e-10, 0.1, 0.5, 1.0, 1.5, 2.0, 5.0, 10.0, 20.0,
+            40.0, 41.0, 100.0, 700.0, 720.0, INF, -INF, NAN,
+        ]
+    };
+    cases.push(unary("exp1", ex, sp::exp1));
+    cases.push(unary("expi", ex, sp::expi));
+    for n in [0_u32, 1, 2, 3, 5, 10] {
+        cases.push(case(format!("sp.expn_{n}"), move || {
+            list(ex().into_iter().map(|x| sp::expn(n, x)))
+        }));
+    }
+    cases.push(case("sp.sici", move || {
+        let r: Vec<_> = ex().into_iter().map(sp::sici).collect();
+        format!(
+            "({}, {})",
+            list(r.iter().map(|t| t.0)),
+            list(r.iter().map(|t| t.1))
+        )
+    }));
+    cases.push(case("sp.shichi", move || {
+        let r: Vec<_> = ex().into_iter().map(sp::shichi).collect();
+        format!(
+            "({}, {})",
+            list(r.iter().map(|t| t.0)),
+            list(r.iter().map(|t| t.1))
+        )
+    }));
+    cases.push(unary(
+        "spence",
+        || {
+            vec![
+                -1.0, 0.0, 1e-10, 0.1, 0.5, 0.9, 1.0, 1.1, 1.5, 2.0, 3.0, 10.0, 100.0, 1e10, INF,
+                NAN,
+            ]
+        },
+        sp::spence,
+    ));
+    let lw = [
+        -0.367_879_441_171_442_33,
+        -0.3,
+        -0.2,
+        -0.1,
+        -1e-10,
+        1e-10,
+        0.1,
+        0.5,
+        1.0,
+        2.0,
+        10.0,
+        100.0,
+        1e10,
+        1e100,
+        std::f64::consts::E,
+    ];
+    for k in [0_i32, -1, 1] {
+        cases.push(case(format!("sp.lambertw_{k}"), move || {
+            let r: Vec<_> = lw
+                .iter()
+                .map(|&z| sp::lambertw(num_core::Complex::new(z, 0.0), k))
+                .collect();
+            format!(
+                "({}, {})",
+                list(r.iter().map(|t| t.re)),
+                list(r.iter().map(|t| t.im))
+            )
+        }));
+    }
+    cases.push(case("sp.lambertw_complex", || {
+        use num_core::Complex;
+        let zs = [
+            Complex::new(-1.0, 0.0),
+            Complex::new(-2.0, 0.0),
+            Complex::new(0.0, 1.0),
+            Complex::new(0.0, -1.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(-1.0, -5.0),
+            Complex::new(0.5, -0.5),
+            Complex::new(-10.0, 0.0),
+        ];
+        let r: Vec<_> = zs.iter().map(|&z| sp::lambertw(z, 0)).collect();
+        format!(
+            "({}, {})",
+            list(r.iter().map(|t| t.re)),
+            list(r.iter().map(|t| t.im))
+        )
+    }));
+    let bd = vec![
+        (0.0, 5.0, 0.3),
+        (2.0, 5.0, 0.3),
+        (2.5, 5.0, 0.3),
+        (4.0, 5.0, 0.3),
+        (5.0, 5.0, 0.3),
+        (-1.0, 5.0, 0.3),
+        (10.0, 100.0, 0.05),
+        (50.0, 100.0, 0.5),
+        (3.0, 10.0, 0.0),
+        (3.0, 10.0, 1.0),
+        (3.0, 10.0, 1.5),
+        (3.0, 4.5, 0.5),
+    ];
+    cases.push(triples("bdtr", bd.clone(), sp::bdtr));
+    cases.push(triples("bdtrc", bd, sp::bdtrc));
+    cases.push(triples(
+        "bdtri",
+        vec![
+            (2.0, 5.0, 0.5),
+            (0.0, 5.0, 0.1),
+            (4.0, 5.0, 0.9),
+            (10.0, 100.0, 0.3),
+            (50.0, 100.0, 0.5),
+            (2.0, 5.0, 0.0),
+            (2.0, 5.0, 1.0),
+            (6.0, 5.0, 0.5),
+        ],
+        sp::bdtri,
+    ));
+    let pd = vec![
+        (0.0, 1.0),
+        (2.0, 1.0),
+        (2.5, 3.0),
+        (10.0, 5.0),
+        (10.0, 50.0),
+        (100.0, 100.0),
+        (-1.0, 2.0),
+        (3.0, 0.0),
+        (3.0, -1.0),
+        (1000.0, 950.0),
+    ];
+    cases.push(pairs("pdtr", pd.clone(), sp::pdtr));
+    cases.push(pairs("pdtrc", pd, sp::pdtrc));
+    cases.push(pairs(
+        "pdtri",
+        vec![
+            (0.0, 0.5),
+            (2.0, 0.3),
+            (10.0, 0.9),
+            (100.0, 0.1),
+            (3.0, 0.0),
+            (3.0, 1.0),
+        ],
+        sp::pdtri,
+    ));
+    let ch = vec![
+        (1.0, 0.5),
+        (2.0, 2.0),
+        (5.0, 3.0),
+        (10.0, 20.0),
+        (100.0, 90.0),
+        (3.5, 1.2),
+        (1.0, 0.0),
+        (0.5, 1.0),
+        (5.0, -1.0),
+    ];
+    cases.push(pairs("chdtr", ch.clone(), sp::chdtr));
+    cases.push(pairs("chdtrc", ch, sp::chdtrc));
+    cases.push(pairs(
+        "chdtri",
+        vec![
+            (1.0, 0.5),
+            (2.0, 0.05),
+            (5.0, 0.3),
+            (10.0, 0.01),
+            (100.0, 0.9),
+            (3.5, 0.2),
+        ],
+        sp::chdtri,
+    ));
+    let fd = vec![
+        (1.0, 1.0, 1.0),
+        (5.0, 10.0, 2.0),
+        (10.0, 5.0, 0.5),
+        (2.0, 100.0, 3.0),
+        (50.0, 50.0, 1.2),
+        (3.5, 7.5, 1.7),
+        (5.0, 10.0, 0.0),
+        (0.5, 1.0, 1.0),
+    ];
+    cases.push(triples("fdtr", fd.clone(), sp::fdtr));
+    cases.push(triples("fdtrc", fd, sp::fdtrc));
+    cases.push(triples(
+        "fdtri",
+        vec![
+            (5.0, 10.0, 0.5),
+            (10.0, 5.0, 0.95),
+            (2.0, 100.0, 0.99),
+            (50.0, 50.0, 0.3),
+            (3.5, 7.5, 0.8),
+        ],
+        sp::fdtri,
+    ));
+    let gd = vec![
+        (1.0, 1.0, 1.0),
+        (2.0, 3.0, 1.5),
+        (0.5, 0.5, 2.0),
+        (3.0, 10.0, 4.0),
+        (1.0, 1.0, 0.0),
+        (-1.0, 1.0, 1.0),
+    ];
+    cases.push(triples("gdtr", gd.clone(), sp::gdtr));
+    cases.push(triples("gdtrc", gd, sp::gdtrc));
+    cases.push(pairs(
+        "stdtr",
+        vec![
+            (1.0, 0.0),
+            (1.0, 1.0),
+            (1.0, -2.0),
+            (5.0, 2.0),
+            (5.0, -2.0),
+            (30.0, 1.0),
+            (2.5, 0.5),
+            (100.0, 3.0),
+            (3.0, INF),
+            (3.0, -INF),
+            (0.0, 1.0),
+        ],
+        sp::stdtr,
+    ));
+    cases.push(pairs(
+        "stdtrit",
+        vec![
+            (1.0, 0.5),
+            (1.0, 0.75),
+            (5.0, 0.95),
+            (5.0, 0.05),
+            (30.0, 0.6),
+            (2.5, 0.99),
+            (100.0, 0.3),
+            (3.0, 0.0),
+            (3.0, 1.0),
+            (3.0, 1e-6),
+        ],
+        sp::stdtrit,
+    ));
+    let nb = vec![
+        (0.0, 3.0, 0.4),
+        (2.0, 3.0, 0.4),
+        (10.0, 3.0, 0.4),
+        (5.0, 1.0, 0.5),
+        (50.0, 10.0, 0.3),
+        (-1.0, 3.0, 0.4),
+    ];
+    cases.push(triples("nbdtr", nb.clone(), sp::nbdtr));
+    cases.push(triples("nbdtrc", nb, sp::nbdtrc));
+    let ox = [-1.0, -0.7, -0.3, 0.0, 0.2, 0.6, 0.9, 1.0, 1.5, 3.0];
+    let on = [0.0, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0];
+    let grid = move |f: Box<dyn Fn(f64, f64) -> f64>| {
+        list(
+            on.iter()
+                .flat_map(|&n| ox.iter().map(|&x| f(n, x)).collect::<Vec<_>>()),
+        )
+    };
+    let evals: Vec<(&'static str, Eval)> = vec![
+        ("eval_legendre", sp::eval_legendre),
+        ("eval_chebyt", sp::eval_chebyt),
+        ("eval_chebyu", sp::eval_chebyu),
+        ("eval_chebyc", sp::eval_chebyc),
+        ("eval_chebys", sp::eval_chebys),
+        ("eval_hermite", sp::eval_hermite),
+        ("eval_hermitenorm", sp::eval_hermitenorm),
+        ("eval_laguerre", sp::eval_laguerre),
+        ("eval_sh_legendre", sp::eval_sh_legendre),
+        ("eval_sh_chebyt", sp::eval_sh_chebyt),
+        ("eval_sh_chebyu", sp::eval_sh_chebyu),
+    ];
+    for (name, f) in evals {
+        cases.push(case(format!("sp.{name}"), move || grid(Box::new(f))));
+    }
+    cases.push(case("sp.eval_genlaguerre", move || {
+        grid(Box::new(|n, x| sp::eval_genlaguerre(n, 0.7, x)))
+    }));
+    cases.push(case("sp.eval_gegenbauer", move || {
+        grid(Box::new(|n, x| sp::eval_gegenbauer(n, 0.8, x)))
+    }));
+    cases.push(case("sp.eval_jacobi", move || {
+        grid(Box::new(|n, x| sp::eval_jacobi(n, 0.5, 1.5, x)))
+    }));
+    cases.push(case("sp.eval_sh_jacobi", move || {
+        grid(Box::new(|n, x| sp::eval_sh_jacobi(n, 2.0, 1.5, x)))
+    }));
+    type Roots = Box<dyn Fn(usize) -> sci_rs::Result<sp::Quadrature>>;
+    let roots: Vec<(&'static str, Roots)> = vec![
+        ("legendre", Box::new(sp::roots_legendre)),
+        ("sh_legendre", Box::new(sp::roots_sh_legendre)),
+        ("chebyt", Box::new(sp::roots_chebyt)),
+        ("chebyu", Box::new(sp::roots_chebyu)),
+        ("chebyc", Box::new(sp::roots_chebyc)),
+        ("chebys", Box::new(sp::roots_chebys)),
+        ("hermite", Box::new(sp::roots_hermite)),
+        ("hermitenorm", Box::new(sp::roots_hermitenorm)),
+        ("laguerre", Box::new(sp::roots_laguerre)),
+        ("genlaguerre", Box::new(|n| sp::roots_genlaguerre(n, 0.7))),
+        ("jacobi", Box::new(|n| sp::roots_jacobi(n, 0.5, 1.5))),
+        ("gegenbauer", Box::new(|n| sp::roots_gegenbauer(n, 0.8))),
+    ];
+    for (name, f) in roots {
+        cases.push(case(format!("sp.roots_{name}"), move || {
+            let mut all = Vec::new();
+            for n in [1, 2, 3, 5, 10, 20] {
+                let q = f(n).expect("roots");
+                all.extend(q.x);
+                all.extend(q.w);
+            }
+            list(all)
+        }));
+    }
+    cases.push(case("sp.multigammaln_bad", || {
+        sp::multigammaln(0.5, 3).map_or_else(|e| e.kind().name().to_string(), |_| String::new())
+    }));
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(|n| n.starts_with("sp."), &all_cases());
+}

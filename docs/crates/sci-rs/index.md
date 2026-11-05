@@ -11,7 +11,7 @@ SciPy in Rust.
 
 ## What and why
 
-The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.linalg.toeplitz` is `sci_rs::linalg::toeplitz`, so a SciPy name is found under the same name. The crate is built on `num-rs` (the arrays) and `lapack-rs` (the linear algebra), with no C and no Fortran. It is the newest crate and the smallest: the SciPy tracker lists 2404 names, and what is ported so far is `scipy.constants` and nearly all of `scipy.linalg` apart from the low-level `lapack`/`blas` wrappers, `cossin`, `qr_update` and its relatives, `interpolative` and the complex and generalised-eigenproblem forms (factorisations, solvers, banded and tridiagonal routines, decompositions, matrix functions and equations, Riccati solvers, special matrices); the order for the rest is `special`, `fft`, `integrate`, `optimize`, `interpolate`.
+The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.linalg.toeplitz` is `sci_rs::linalg::toeplitz`, so a SciPy name is found under the same name. The crate is built on `num-rs` (the arrays) and `lapack-rs` (the linear algebra), with no C and no Fortran. What is ported: `scipy.constants`; nearly all of `scipy.linalg` (apart from the low-level `lapack`/`blas` wrappers, `cossin`, `qr_update` and its relatives, `interpolative` and the complex and generalised-eigenproblem forms); a large part of `scipy.special` (the gamma, error, incomplete, elliptic, Bessel, Airy, exponential-integral and distribution functions, the orthogonal polynomials and their quadrature rules); `scipy.fft` (the transforms of `numpy.fft` and the cosine and sine transforms); `scipy.integrate` (`quad` and the multiple integrals, the rules for sampled data, `solve_ivp` with the explicit Runge-Kutta methods); `scipy.optimize` (scalar and multivariate minimisation and root finding, least squares, `linprog`, assignment); `scipy.interpolate` (splines, B-splines, `interp1d`, polynomial and radial-basis interpolation, grids); `scipy.stats` (the common distributions, descriptive statistics and the usual tests); `scipy.signal` (windows, filtering, filter design, peak finding, spectral estimates); `scipy.spatial` (distances and nearest-neighbour search); `scipy.cluster` (vector quantisation and hierarchical clustering). The remaining modules (`sparse`, `ndimage`, `io`, ...) are not ported yet.
 
 ## Facts
 
@@ -20,7 +20,11 @@ The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.lin
 | Version | 0.1.0, edition 2024, MIT |
 | Dependencies | `lapack-rs`, `num-core`, `num-rs` (dev: `python-array`) |
 | Unsafe | forbidden |
-| Checked against | SciPy 1.18.1: 2983 cases; construction-only routines equal bit for bit (signed zeros included), LAPACK-backed ones to ten significant digits |
+| Checked against | SciPy 1.18.1: 4537 cases; construction-only routines equal bit for bit (signed zeros included), LAPACK-backed ones to ten significant digits, special functions to 1e-11, distributions and interpolants to 1e-9 |
+
+## Speed
+
+The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 23 cases on the same inputs) has a geometric mean of 2.7 for sci-rs over SciPy (SciPy's time over sci-rs's): faster for the ODE solver, quadrature, the filter design, the optimisers, `welch`, `expm`, `jv` and the conjugate gradients; slower for `betainc`, `gammaln`, `dct`, the Ward linkage and the Gaussian filter. The nightly stage `scipy-bench` reruns it.
 
 ## Example
 

@@ -1,0 +1,494 @@
+//! Orthogonal polynomials: the `eval_*` functions (integer degree, by the three-term recurrences) and the `roots_*` functions
+//! (the nodes and weights of the Gaussian quadratures, by the Golub-Welsch eigenproblem, polished by Newton's method).
+
+use std::f64::consts::PI;
+
+use num_rs::ndarray::NdArray;
+
+use super::gamma::{gamma, gammaln};
+use crate::Result;
+
+/// The degree as an integer if `n` is a non-negative whole number.
+fn degree(n: f64) -> Option<u32> {
+    (n >= 0.0 && n == n.floor() && n < 1e9).then_some(n as u32)
+}
+
+/// Runs a recurrence `p_(k+1) = (a_k x + b_k) p_k - c_k p_(k-1)` from `p_0 = 1` and `p_1`.
+fn recur(n: u32, p1: f64, mut step: impl FnMut(u32, f64, f64) -> f64) -> f64 {
+    if n == 0 {
+        return 1.0;
+    }
+    let (mut a, mut b) = (1.0, p1);
+    for k in 1..n {
+        let c = step(k, b, a);
+        a = b;
+        b = c;
+    }
+    b
+}
+
+/// `eval_legendre(n, x)`: the Legendre polynomial `P_n(x)`.
+#[must_use]
+pub fn eval_legendre(n: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    recur(n, x, |k, p, q| {
+        (f64::from(2 * k + 1) * x * p - f64::from(k) * q) / f64::from(k + 1)
+    })
+}
+
+/// `eval_chebyt(n, x)`: the Chebyshev polynomial of the first kind.
+#[must_use]
+pub fn eval_chebyt(n: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    recur(n, x, |_, p, q| 2.0 * x * p - q)
+}
+
+/// `eval_chebyu(n, x)`: the Chebyshev polynomial of the second kind.
+#[must_use]
+pub fn eval_chebyu(n: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    recur(n, 2.0 * x, |_, p, q| 2.0 * x * p - q)
+}
+
+/// `eval_chebyc(n, x)`: `C_n(x) = 2 T_n(x / 2)`.
+#[must_use]
+pub fn eval_chebyc(n: f64, x: f64) -> f64 {
+    2.0 * eval_chebyt(n, x / 2.0)
+}
+
+/// `eval_chebys(n, x)`: `S_n(x) = U_n(x / 2)`.
+#[must_use]
+pub fn eval_chebys(n: f64, x: f64) -> f64 {
+    eval_chebyu(n, x / 2.0)
+}
+
+/// `eval_hermite(n, x)`: the physicists' Hermite polynomial `H_n(x)`.
+#[must_use]
+pub fn eval_hermite(n: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    recur(n, 2.0 * x, |k, p, q| 2.0 * x * p - 2.0 * f64::from(k) * q)
+}
+
+/// `eval_hermitenorm(n, x)`: the probabilists' Hermite polynomial `He_n(x)`.
+#[must_use]
+pub fn eval_hermitenorm(n: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    recur(n, x, |k, p, q| x * p - f64::from(k) * q)
+}
+
+/// `eval_laguerre(n, x)`: the Laguerre polynomial `L_n(x)`.
+#[must_use]
+pub fn eval_laguerre(n: f64, x: f64) -> f64 {
+    eval_genlaguerre(n, 0.0, x)
+}
+
+/// `eval_genlaguerre(n, alpha, x)`: the generalised Laguerre polynomial `L_n^(alpha)(x)`.
+#[must_use]
+pub fn eval_genlaguerre(n: f64, alpha: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    if alpha <= -1.0 {
+        return f64::NAN;
+    }
+    recur(n, 1.0 + alpha - x, |k, p, q| {
+        let kf = f64::from(k);
+        ((2.0 * kf + 1.0 + alpha - x) * p - (kf + alpha) * q) / (kf + 1.0)
+    })
+}
+
+/// `eval_jacobi(n, alpha, beta, x)`: the Jacobi polynomial `P_n^(alpha, beta)(x)`.
+#[must_use]
+pub fn eval_jacobi(n: f64, alpha: f64, beta: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    if alpha <= -1.0 || beta <= -1.0 {
+        return f64::NAN;
+    }
+    let p1 = 0.5 * (alpha - beta) + 0.5 * (alpha + beta + 2.0) * x;
+    recur(n, p1, |k, p, q| {
+        let kf = f64::from(k);
+        let s = 2.0 * kf + alpha + beta;
+        let a1 = 2.0 * (kf + 1.0) * (kf + alpha + beta + 1.0) * s;
+        let a2 = (s + 1.0) * (alpha * alpha - beta * beta);
+        let a3 = s * (s + 1.0) * (s + 2.0);
+        let a4 = 2.0 * (kf + alpha) * (kf + beta) * (s + 2.0);
+        ((a2 + a3 * x) * p - a4 * q) / a1
+    })
+}
+
+/// `eval_gegenbauer(n, alpha, x)`: the Gegenbauer (ultraspherical) polynomial `C_n^(alpha)(x)`.
+#[must_use]
+pub fn eval_gegenbauer(n: f64, alpha: f64, x: f64) -> f64 {
+    let Some(n) = degree(n) else { return f64::NAN };
+    if alpha == 0.0 {
+        // the limit: 2 T_n(x) / n
+        return if n == 0 {
+            1.0
+        } else {
+            2.0 * eval_chebyt(f64::from(n), x) / f64::from(n)
+        };
+    }
+    recur(n, 2.0 * alpha * x, |k, p, q| {
+        let kf = f64::from(k);
+        (2.0 * (kf + alpha) * x * p - (kf + 2.0 * alpha - 1.0) * q) / (kf + 1.0)
+    })
+}
+
+/// `eval_sh_legendre(n, x)`: the shifted Legendre polynomial `P_n(2x - 1)`.
+#[must_use]
+pub fn eval_sh_legendre(n: f64, x: f64) -> f64 {
+    eval_legendre(n, 2.0 * x - 1.0)
+}
+
+/// `eval_sh_chebyt(n, x)`: the shifted Chebyshev polynomial of the first kind `T_n(2x - 1)`.
+#[must_use]
+pub fn eval_sh_chebyt(n: f64, x: f64) -> f64 {
+    eval_chebyt(n, 2.0 * x - 1.0)
+}
+
+/// `eval_sh_chebyu(n, x)`: the shifted Chebyshev polynomial of the second kind `U_n(2x - 1)`.
+#[must_use]
+pub fn eval_sh_chebyu(n: f64, x: f64) -> f64 {
+    eval_chebyu(n, 2.0 * x - 1.0)
+}
+
+/// `eval_sh_jacobi(n, p, q, x)`: the shifted Jacobi polynomial `G_n(p, q, x)`.
+#[must_use]
+pub fn eval_sh_jacobi(n: f64, p: f64, q: f64, x: f64) -> f64 {
+    let Some(deg) = degree(n) else {
+        return f64::NAN;
+    };
+    // G_n(p, q, x) = P_n^(p - q, q - 1)(2x - 1) / binom(2n + p - 1, n)
+    eval_jacobi(n, p - q, q - 1.0, 2.0 * x - 1.0)
+        / super::misc::binom(2.0 * f64::from(deg) + p - 1.0, n)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// quadrature nodes and weights
+
+/// Nodes and weights of a Gaussian quadrature.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Quadrature {
+    /// The nodes, ascending.
+    pub x: Vec<f64>,
+    /// The weights.
+    pub w: Vec<f64>,
+}
+
+/// Golub-Welsch: the nodes and weights from the Jacobi matrix with diagonal `a` and off-diagonal `b` and the weight integral `mu0`.
+fn golub_welsch(a: &[f64], b: &[f64], mu0: f64) -> Result<Quadrature> {
+    let n = a.len();
+    if n == 1 {
+        return Ok(Quadrature {
+            x: vec![a[0]],
+            w: vec![mu0],
+        });
+    }
+    let d = NdArray::from_values(a.to_vec());
+    let e = NdArray::from_values(b.to_vec());
+    let (vals, vecs) =
+        crate::linalg::eigh_tridiagonal(&d, &e, true, crate::linalg::Select::All, 0.0)?;
+    let vecs =
+        vecs.ok_or_else(|| crate::NumError::new(crate::ErrorKind::LinAlg, "no eigenvectors"))?;
+    let (x, v) = (vals.to_vec(), vecs.to_vec());
+    let w = (0..n).map(|i| mu0 * v[i] * v[i]).collect();
+    Ok(Quadrature { x, w })
+}
+
+fn check_n(n: usize) -> Result<()> {
+    if n == 0 {
+        return Err(crate::NumError::new(
+            crate::ErrorKind::Value,
+            "n must be a positive integer.",
+        ));
+    }
+    Ok(())
+}
+
+/// One Newton step on `p_n` at each node, and the weights from the derivative (Legendre).
+fn polish_legendre(q: &mut Quadrature) {
+    let n = q.x.len();
+    for xi in &mut q.x {
+        for _ in 0..2 {
+            let (p, dp) = legendre_with_derivative(n, *xi);
+            *xi -= p / dp;
+        }
+    }
+    // symmetrise
+    let half = n / 2;
+    for i in 0..half {
+        let m = 0.5 * (q.x[n - 1 - i] - q.x[i]);
+        q.x[i] = -m;
+        q.x[n - 1 - i] = m;
+    }
+    if n % 2 == 1 {
+        q.x[half] = 0.0;
+    }
+    for (xi, wi) in q.x.iter().zip(q.w.iter_mut()) {
+        let (_, dp) = legendre_with_derivative(n, *xi);
+        *wi = 2.0 / ((1.0 - xi * xi) * dp * dp);
+    }
+}
+
+fn legendre_with_derivative(n: usize, x: f64) -> (f64, f64) {
+    let (mut p0, mut p1) = (1.0, x);
+    for k in 1..n {
+        let kf = k as f64;
+        let p2 = ((2.0 * kf + 1.0) * x * p1 - kf * p0) / (kf + 1.0);
+        p0 = p1;
+        p1 = p2;
+    }
+    let nf = n as f64;
+    let dp = nf * (x * p1 - p0) / (x * x - 1.0);
+    (p1, dp)
+}
+
+/// `roots_legendre(n)`: the Gauss-Legendre nodes and weights on `[-1, 1]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_legendre(n: usize) -> Result<Quadrature> {
+    check_n(n)?;
+    let b: Vec<f64> = (1..n)
+        .map(|k| k as f64 / (4.0 * (k * k) as f64 - 1.0).sqrt())
+        .collect();
+    let mut q = golub_welsch(&vec![0.0; n], &b, 2.0)?;
+    if n > 1 {
+        polish_legendre(&mut q);
+    }
+    Ok(q)
+}
+
+/// `roots_sh_legendre(n)`: the nodes and weights on `[0, 1]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_sh_legendre(n: usize) -> Result<Quadrature> {
+    let q = roots_legendre(n)?;
+    Ok(Quadrature {
+        x: q.x.iter().map(|x| (x + 1.0) / 2.0).collect(),
+        w: q.w.iter().map(|w| w / 2.0).collect(),
+    })
+}
+
+/// `roots_chebyt(n)`: the Gauss-Chebyshev nodes and weights (first kind) on `[-1, 1]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_chebyt(n: usize) -> Result<Quadrature> {
+    check_n(n)?;
+    let nf = n as f64;
+    let mut x: Vec<f64> = (0..n)
+        .map(|k| super::gamma::cospi((2.0 * (n - k) as f64 - 1.0) / (2.0 * nf)))
+        .collect();
+    x.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    Ok(Quadrature {
+        x,
+        w: vec![PI / nf; n],
+    })
+}
+
+/// `roots_chebyu(n)`: the Gauss-Chebyshev nodes and weights of the second kind.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_chebyu(n: usize) -> Result<Quadrature> {
+    check_n(n)?;
+    let nf = n as f64;
+    let mut pairs: Vec<(f64, f64)> = (1..=n)
+        .map(|k| {
+            let t = k as f64 * PI / (nf + 1.0);
+            (t.cos(), PI / (nf + 1.0) * t.sin().powi(2))
+        })
+        .collect();
+    pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    Ok(Quadrature {
+        x: pairs.iter().map(|p| p.0).collect(),
+        w: pairs.iter().map(|p| p.1).collect(),
+    })
+}
+
+/// `roots_chebyc(n)`: nodes and weights for `C_n` on `[-2, 2]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_chebyc(n: usize) -> Result<Quadrature> {
+    let q = roots_chebyt(n)?;
+    Ok(Quadrature {
+        x: q.x.iter().map(|x| 2.0 * x).collect(),
+        w: q.w.iter().map(|w| 2.0 * w).collect(),
+    })
+}
+
+/// `roots_chebys(n)`: nodes and weights for `S_n` on `[-2, 2]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_chebys(n: usize) -> Result<Quadrature> {
+    let q = roots_chebyu(n)?;
+    Ok(Quadrature {
+        x: q.x.iter().map(|x| 2.0 * x).collect(),
+        w: q.w.iter().map(|w| 2.0 * w).collect(),
+    })
+}
+
+/// `roots_hermite(n)`: the Gauss-Hermite nodes and weights for the weight `e^(-x^2)`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_hermite(n: usize) -> Result<Quadrature> {
+    check_n(n)?;
+    let b: Vec<f64> = (1..n).map(|k| (k as f64 / 2.0).sqrt()).collect();
+    let mut q = golub_welsch(&vec![0.0; n], &b, PI.sqrt())?;
+    // Newton polish on H_n with H_n' = 2 n H_(n-1)
+    let nn = n as f64;
+    for xi in &mut q.x {
+        for _ in 0..2 {
+            let h = eval_hermite(nn, *xi);
+            let dh = 2.0 * nn * eval_hermite(nn - 1.0, *xi);
+            if dh != 0.0 && dh.is_finite() {
+                *xi -= h / dh;
+            }
+        }
+    }
+    let half = n / 2;
+    for i in 0..half {
+        let m = 0.5 * (q.x[n - 1 - i] - q.x[i]);
+        q.x[i] = -m;
+        q.x[n - 1 - i] = m;
+    }
+    if n % 2 == 1 {
+        q.x[half] = 0.0;
+    }
+    // w_i = 2^(n-1) n! sqrt(pi) / (n^2 H_(n-1)(x_i)^2), computed in logs
+    for (xi, wi) in q.x.iter().zip(q.w.iter_mut()) {
+        let hm = eval_hermite(nn - 1.0, *xi);
+        let lw = (nn - 1.0) * 2.0_f64.ln() + gammaln(nn + 1.0) + 0.5 * PI.ln() - 2.0 * nn.ln();
+        if hm != 0.0 && hm.is_finite() && lw < 700.0 {
+            *wi = lw.exp() / (hm * hm);
+        }
+    }
+    Ok(q)
+}
+
+/// `roots_hermitenorm(n)`: the probabilists' Gauss-Hermite nodes and weights for the weight `e^(-x^2/2)`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_hermitenorm(n: usize) -> Result<Quadrature> {
+    check_n(n)?;
+    let b: Vec<f64> = (1..n).map(|k| (k as f64).sqrt()).collect();
+    let mut q = golub_welsch(&vec![0.0; n], &b, (2.0 * PI).sqrt())?;
+    let half = n / 2;
+    for i in 0..half {
+        let m = 0.5 * (q.x[n - 1 - i] - q.x[i]);
+        q.x[i] = -m;
+        q.x[n - 1 - i] = m;
+    }
+    if n % 2 == 1 {
+        q.x[half] = 0.0;
+    }
+    Ok(q)
+}
+
+/// `roots_genlaguerre(n, alpha)`: the Gauss-generalised-Laguerre nodes and weights for the weight `x^alpha e^-x`.
+///
+/// # Errors
+/// `ValueError` for `n < 1` or `alpha <= -1`.
+pub fn roots_genlaguerre(n: usize, alpha: f64) -> Result<Quadrature> {
+    check_n(n)?;
+    if alpha <= -1.0 {
+        return Err(crate::NumError::new(
+            crate::ErrorKind::Value,
+            "alpha must be greater than -1.",
+        ));
+    }
+    let a: Vec<f64> = (0..n).map(|k| 2.0 * k as f64 + alpha + 1.0).collect();
+    let b: Vec<f64> = (1..n)
+        .map(|k| (k as f64 * (k as f64 + alpha)).sqrt())
+        .collect();
+    let mut q = golub_welsch(&a, &b, gamma(alpha + 1.0))?;
+    let nn = n as f64;
+    for xi in &mut q.x {
+        for _ in 0..2 {
+            let l = eval_genlaguerre(nn, alpha, *xi);
+            // L_n^(a)' = -L_(n-1)^(a+1)
+            let dl = -eval_genlaguerre(nn - 1.0, alpha + 1.0, *xi);
+            if dl != 0.0 && dl.is_finite() {
+                *xi -= l / dl;
+            }
+        }
+    }
+    Ok(q)
+}
+
+/// `roots_laguerre(n)`: the Gauss-Laguerre nodes and weights for the weight `e^-x`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_laguerre(n: usize) -> Result<Quadrature> {
+    roots_genlaguerre(n, 0.0)
+}
+
+/// `roots_jacobi(n, alpha, beta)`: the Gauss-Jacobi nodes and weights for the weight `(1 - x)^alpha (1 + x)^beta`.
+///
+/// # Errors
+/// `ValueError` for `n < 1` or `alpha` or `beta` not above `-1`.
+pub fn roots_jacobi(n: usize, alpha: f64, beta: f64) -> Result<Quadrature> {
+    check_n(n)?;
+    if alpha <= -1.0 || beta <= -1.0 {
+        return Err(crate::NumError::new(
+            crate::ErrorKind::Value,
+            "alpha and beta must be greater than -1.",
+        ));
+    }
+    if alpha == 0.0 && beta == 0.0 {
+        return roots_legendre(n);
+    }
+    let ab = alpha + beta;
+    let a: Vec<f64> = (0..n)
+        .map(|k| {
+            let kf = k as f64;
+            if k == 0 {
+                (beta - alpha) / (ab + 2.0)
+            } else {
+                (beta * beta - alpha * alpha) / ((2.0 * kf + ab) * (2.0 * kf + ab + 2.0))
+            }
+        })
+        .collect();
+    let b: Vec<f64> = (1..n)
+        .map(|k| {
+            let kf = k as f64;
+            let num = 4.0 * kf * (kf + alpha) * (kf + beta) * (kf + ab);
+            let den = (2.0 * kf + ab).powi(2) * (2.0 * kf + ab + 1.0) * (2.0 * kf + ab - 1.0);
+            (num / den).sqrt()
+        })
+        .collect();
+    let mu0 = 2.0_f64.powf(ab + 1.0)
+        * (gammaln(alpha + 1.0) + gammaln(beta + 1.0) - gammaln(ab + 2.0)).exp();
+    let mut q = golub_welsch(&a, &b, mu0)?;
+    if alpha == beta {
+        let (m, half) = (q.x.len(), q.x.len() / 2);
+        for i in 0..half {
+            let v = 0.5 * (q.x[m - 1 - i] - q.x[i]);
+            q.x[i] = -v;
+            q.x[m - 1 - i] = v;
+        }
+        if m % 2 == 1 {
+            q.x[half] = 0.0;
+        }
+    }
+    Ok(q)
+}
+
+/// `roots_gegenbauer(n, alpha)`: the Gauss-Gegenbauer nodes and weights for the weight `(1 - x^2)^(alpha - 1/2)`.
+///
+/// # Errors
+/// `ValueError` for `n < 1` or `alpha <= -1/2`.
+pub fn roots_gegenbauer(n: usize, alpha: f64) -> Result<Quadrature> {
+    if alpha <= -0.5 {
+        return Err(crate::NumError::new(
+            crate::ErrorKind::Value,
+            "alpha must be greater than -0.5.",
+        ));
+    }
+    roots_jacobi(n, alpha - 0.5, alpha - 0.5)
+}

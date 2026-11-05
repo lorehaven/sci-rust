@@ -86,7 +86,38 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
         .filter_map(|(name, run)| {
             let got = run();
             let want = golden.get(name)?;
-            (&got != want).then(|| format!("{name}: SciPy gives {want}, sci-rs gives {got}"))
+            let same = if name.starts_with("sp.") {
+                close(want, &got, 1e-11, 0.0)
+            } else if name.starts_with("st.m_")
+                || name.starts_with("st.e_")
+                || name.starts_with("st.de_")
+            {
+                // moments and entropies of some distributions are quadratures in SciPy
+                close(want, &got, 1e-6, 1e-9)
+            } else if ["st.", "ip.", "sg.", "sd.", "sc.", "nd.", "sx.", "rot."]
+                .iter()
+                .any(|p| name.starts_with(p))
+            {
+                close(want, &got, 1e-9, 1e-12)
+            } else if name.starts_with("op.lsq_") {
+                // iterations to the tolerances of MINPACK, against ours to tighter ones
+                close(want, &got, 1e-5, 1e-7)
+            } else if name.starts_with("op.lbfgsb_") {
+                // a different path to the same minimiser
+                close(want, &got, 1e-4, 1e-6)
+            } else if name.starts_with("op.") {
+                close(want, &got, 1e-8, 1e-10)
+            } else if name.starts_with("it.ivp_") {
+                // the steps are the same; the values agree to the tolerances of the solver, not to the last digits
+                close(want, &got, 1e-6, 1e-8)
+            } else if name.starts_with("it.") {
+                close(want, &got, 1e-9, 1e-13)
+            } else if name.starts_with("ft.") {
+                close(want, &got, 1e-10, 1e-13)
+            } else {
+                &got == want
+            };
+            (!same).then(|| format!("{name}: SciPy gives {want}, sci-rs gives {got}"))
         })
         .collect();
     assert!(
@@ -96,4 +127,35 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
         cases.len(),
         failures.join("\n")
     );
+}
+
+/// Whether two printed results agree: the same structure, and numbers within the relative tolerance `rtol` (NaN equal to NaN, and
+/// `-0.0` to `0.0`), or within the absolute tolerance `atol`.
+pub fn close(want: &str, got: &str, rtol: f64, atol: f64) -> bool {
+    let tokens = |s: &str| -> Vec<String> {
+        s.split(|c: char| matches!(c, ',' | '(' | ')' | '[' | ']') || c.is_whitespace())
+            .filter(|t| !t.is_empty())
+            .map(ToString::to_string)
+            .collect()
+    };
+    let (a, b) = (tokens(want), tokens(got));
+    a.len() == b.len()
+        && a.iter()
+            .zip(&b)
+            .all(|(x, y)| match (x.parse::<f64>(), y.parse::<f64>()) {
+                (Ok(p), Ok(q)) => {
+                    (p.is_nan() && q.is_nan())
+                        || p == q
+                        || (p - q).abs() <= atol + rtol * p.abs().max(q.abs())
+                }
+                _ => x == y,
+            })
+        && want
+            .chars()
+            .filter(|c| matches!(c, '(' | ')' | '[' | ']'))
+            .count()
+            == got
+                .chars()
+                .filter(|c| matches!(c, '(' | ')' | '[' | ']'))
+                .count()
 }

@@ -23,3 +23,7 @@ num-rs = { path = "../num-rs" }
 
 [dev-dependencies]
 python-array = { path = "../array/python" }
+
+[[bench]]
+name = "catalog"
+harness = false

@@ -1,0 +1,47 @@
+//! `scipy.special`: special functions of a real argument.
+//!
+//! Every function takes and returns `f64` (the scalar form of SciPy's ufuncs); [`map`] and [`map2`] apply one to arrays. They are
+//! computed in pure Rust from series, continued fractions and asymptotic expansions, to an accuracy of a few units in the last
+//! place, which is what the tests against SciPy check (twelve significant digits).
+
+mod bessel;
+mod dist;
+mod elliptic;
+mod erf;
+mod expint;
+mod gamma;
+mod incomplete;
+mod misc;
+mod ortho;
+
+pub use bessel::*;
+pub use dist::*;
+pub use elliptic::*;
+pub use erf::*;
+pub use expint::*;
+pub use gamma::*;
+pub use incomplete::*;
+pub use misc::*;
+pub use ortho::*;
+
+use num_rs::ndarray::NdArray;
+
+use crate::Result;
+
+/// A one-argument function applied to every element of an array (the ufunc form).
+#[must_use]
+pub fn map(x: &NdArray<f64>, f: impl Fn(f64) -> f64) -> NdArray<f64> {
+    x.map(|&v| f(v))
+}
+
+/// A two-argument function applied to two arrays, broadcast against each other.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn map2(
+    a: &NdArray<f64>,
+    b: &NdArray<f64>,
+    f: impl Fn(f64, f64) -> f64,
+) -> Result<NdArray<f64>> {
+    a.zip_with(b, |&x, &y| f(x, y))
+}

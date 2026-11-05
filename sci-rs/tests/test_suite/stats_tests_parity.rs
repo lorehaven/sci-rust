@@ -1,0 +1,532 @@
+//! `sci_rs::stats` against `scipy.stats`: descriptive statistics and tests.
+
+use python_array::prelude::PyRepr;
+use sci_rs::stats as st;
+use sci_rs::stats::{Alternative, PercentileInterpolation, RankMethod, ScoreKind};
+
+use super::golden::{Case, check_by};
+
+const SA: [f64; 12] = [2.1, 3.4, 1.9, 5.6, 4.4, 3.8, 2.7, 6.1, 4.9, 3.3, 2.2, 5.0];
+const SB: [f64; 10] = [3.0, 4.2, 5.1, 6.3, 4.8, 5.7, 3.9, 6.8, 5.2, 4.6];
+const ST: [f64; 11] = [1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 5.0, 7.0, 7.0];
+const SC: [f64; 12] = [2.5, 3.1, 2.4, 5.2, 4.9, 3.5, 3.3, 5.8, 5.3, 3.0, 2.9, 5.5];
+const SL: [f64; 25] = [
+    1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0, 0.3, 1.8, 2.6, 3.3, 1.4, 0.7, 2.9,
+    2.1, 1.6, 0.8, 2.3, 1.0, 3.0,
+];
+
+fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
+    (name.into(), Box::new(run))
+}
+
+fn f(v: f64) -> String {
+    v.py_repr()
+}
+
+fn list(values: &[f64]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn nested(parts: &[String]) -> String {
+    format!("[{}]", parts.join(", "))
+}
+
+fn pair(r: st::TestResult) -> String {
+    list(&[r.statistic, r.pvalue])
+}
+
+fn tt(r: st::TTest) -> String {
+    list(&[r.statistic, r.pvalue, r.df])
+}
+
+fn try_pair(r: sci_rs::Result<st::TestResult>) -> String {
+    r.map_or_else(|e| e.kind().name().to_string(), pair)
+}
+
+const ALTS: [Alternative; 3] = [
+    Alternative::TwoSided,
+    Alternative::Less,
+    Alternative::Greater,
+];
+
+fn descriptive(cases: &mut Vec<Case>) {
+    cases.push(case("st.f_describe", || {
+        let d = st::describe(&SA, 1, true).expect("describe");
+        format!(
+            "[{}, {}, {}, {}, {}, {}]",
+            d.nobs,
+            list(&[d.minmax.0, d.minmax.1]),
+            f(d.mean),
+            f(d.variance),
+            f(d.skewness),
+            f(d.kurtosis)
+        )
+    }));
+    cases.push(case("st.f_describe_unbiased", || {
+        let d = st::describe(&SA, 0, false).expect("describe");
+        format!(
+            "[{}, {}, {}, {}, {}]",
+            d.nobs,
+            f(d.mean),
+            f(d.variance),
+            f(d.skewness),
+            f(d.kurtosis)
+        )
+    }));
+    cases.push(case("st.f_skew", || {
+        list(&[
+            st::skew(&SA, true),
+            st::skew(&SA, false),
+            st::skew(&ST, true),
+            st::skew(&SB, false),
+        ])
+    }));
+    cases.push(case("st.f_kurtosis", || {
+        list(&[
+            st::kurtosis(&SA, true, true),
+            st::kurtosis(&SA, false, true),
+            st::kurtosis(&SA, true, false),
+            st::kurtosis(&ST, false, false),
+        ])
+    }));
+    cases.push(case("st.f_moment", || {
+        let mut v: Vec<f64> = (0..=6).map(|m| st::moment(&SA, m, None)).collect();
+        v.push(st::moment(&SA, 3, Some(2.0)));
+        list(&v)
+    }));
+    cases.push(case("st.f_mode", || {
+        let (m, c) = st::mode(&ST).expect("mode");
+        format!("[{}, {c}]", f(m))
+    }));
+    cases.push(case("st.f_variation", || {
+        list(&[st::variation(&SA, 0), st::variation(&SA, 1)])
+    }));
+    cases.push(case("st.f_sem", || {
+        list(&[st::sem(&SA, 1), st::sem(&SA, 0)])
+    }));
+    cases.push(case("st.f_zscore", || {
+        nested(&[list(&st::zscore(&SA, 0)), list(&st::zscore(&SA, 1))])
+    }));
+    cases.push(case("st.f_means", || {
+        list(&[
+            st::gmean(&SA),
+            st::hmean(&SA),
+            st::pmean(&SA, 2.0),
+            st::pmean(&SA, -1.5),
+            st::pmean(&SA, 0.0),
+        ])
+    }));
+    cases.push(case("st.f_tstats", || {
+        let lim = (Some(2.5), Some(5.5));
+        list(&[
+            st::tmean(&SA, lim, (true, true)).expect("tmean"),
+            st::tvar(&SA, lim, (true, true), 1).expect("tvar"),
+            st::tstd(&SA, lim, (true, true), 1).expect("tstd"),
+            st::tsem(&SA, lim, (true, true), 1).expect("tsem"),
+            st::tmin(&SA, Some(2.5), true),
+            st::tmax(&SA, Some(5.5), true),
+            st::tmean(&SA, (Some(2.1), Some(5.0)), (false, false)).expect("tmean"),
+        ])
+    }));
+    cases.push(case("st.f_trim", || {
+        nested(&[
+            f(st::trim_mean(&SA, 0.1).expect("trim")),
+            f(st::trim_mean(&SA, 0.25).expect("trim")),
+            {
+                let mut v = st::trimboth(&SA, 0.1).expect("trimboth");
+                v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                list(&v)
+            },
+        ])
+    }));
+    cases.push(case("st.f_iqr", || {
+        list(&[
+            st::iqr(&SA, (25.0, 75.0), 1.0),
+            st::iqr(&SA, (10.0, 90.0), 1.0),
+            st::iqr(&SA, (25.0, 75.0), 1.348_979_500_392_163_4),
+            st::iqr(&SL, (25.0, 75.0), 1.0),
+        ])
+    }));
+    cases.push(case("st.f_mad", || {
+        list(&[
+            st::median_abs_deviation(&SA, 1.0),
+            st::median_abs_deviation(&SA, 1.0 / 1.482_602_218_505_602),
+            st::median_abs_deviation(&ST, 1.0),
+        ])
+    }));
+    cases.push(case("st.f_scoreatpercentile", || {
+        let mut v: Vec<f64> = [0.0, 10.0, 33.3, 50.0, 90.0, 100.0]
+            .iter()
+            .map(|&p| {
+                st::scoreatpercentile(&SA, p, PercentileInterpolation::Fraction)
+                    .expect("percentile")
+            })
+            .collect();
+        v.push(
+            st::scoreatpercentile(&SA, 33.3, PercentileInterpolation::Lower).expect("percentile"),
+        );
+        v.push(
+            st::scoreatpercentile(&SA, 33.3, PercentileInterpolation::Higher).expect("percentile"),
+        );
+        list(&v)
+    }));
+    cases.push(case("st.f_percentileofscore", || {
+        let mut v = Vec::new();
+        for s in [0.5, 3.0, 4.0, 7.0, 8.0] {
+            for k in [
+                ScoreKind::Rank,
+                ScoreKind::Strict,
+                ScoreKind::Weak,
+                ScoreKind::Mean,
+            ] {
+                v.push(st::percentileofscore(&ST, s, k));
+            }
+        }
+        list(&v)
+    }));
+    cases.push(case("st.f_rankdata", || {
+        nested(
+            &[
+                RankMethod::Average,
+                RankMethod::Min,
+                RankMethod::Max,
+                RankMethod::Dense,
+                RankMethod::Ordinal,
+            ]
+            .map(|m| list(&st::rankdata(&ST, m))),
+        )
+    }));
+    cases.push(case("st.f_tiecorrect", || {
+        list(&[
+            st::tiecorrect(&st::rankdata(&ST, RankMethod::Average)),
+            st::tiecorrect(&st::rankdata(&SA, RankMethod::Average)),
+        ])
+    }));
+    cases.push(case("st.f_entropy", || {
+        list(&[
+            st::entropy(&[0.2, 0.3, 0.5], None, None).expect("entropy"),
+            st::entropy(&[1.0, 2.0, 3.0, 4.0], None, Some(2.0)).expect("entropy"),
+            st::entropy(&[0.2, 0.3, 0.5], Some(&[0.4, 0.4, 0.2]), None).expect("entropy"),
+            st::entropy(&[0.0, 1.0], None, None).expect("entropy"),
+        ])
+    }));
+    cases.push(case("st.f_circ", || {
+        list(&[
+            st::circmean(&SA, 7.0, 0.0),
+            st::circvar(&SA, 7.0, 0.0),
+            st::circstd(&SA, 7.0, 0.0),
+            st::circmean(&[0.1, 6.2, 0.2], std::f64::consts::TAU, 0.0),
+        ])
+    }));
+    cases.push(case("st.f_gstd", || {
+        list(&[st::gstd(&SA, 1), st::gstd(&SB, 0)])
+    }));
+    cases.push(case("st.f_kstat", || {
+        list(
+            &(1..=4)
+                .map(|n| st::kstat(&SA, n).expect("kstat"))
+                .collect::<Vec<_>>(),
+        )
+    }));
+}
+
+fn tests(cases: &mut Vec<Case>) {
+    cases.push(case("st.t_ttest_1samp", || {
+        nested(&ALTS.map(|a| tt(st::ttest_1samp(&SA, 3.0, a).expect("t"))))
+    }));
+    cases.push(case("st.t_ttest_ind", || {
+        let mut parts = Vec::new();
+        for eq in [true, false] {
+            for a in ALTS {
+                parts.push(tt(st::ttest_ind(&SA, &SB, eq, a).expect("t")));
+            }
+        }
+        nested(&parts)
+    }));
+    cases.push(case("st.t_ttest_rel", || {
+        nested(&ALTS.map(|a| tt(st::ttest_rel(&SA, &SC, a).expect("t"))))
+    }));
+    cases.push(case("st.t_ttest_from_stats", || {
+        let x = st::ttest_ind_from_stats(3.2, 1.1, 12.0, 4.1, 1.6, 10.0, false);
+        let y = st::ttest_ind_from_stats(3.2, 1.1, 12.0, 4.1, 1.6, 10.0, true);
+        list(&[x.statistic, x.pvalue, y.statistic, y.pvalue])
+    }));
+    cases.push(case("st.t_chisquare", || {
+        let o = [16.0, 18.0, 16.0, 14.0, 12.0, 12.0];
+        let parts = vec![
+            pair(st::chisquare(&o, None, 0).expect("chisq")),
+            pair(st::chisquare(&o, Some(&[16.0, 16.0, 16.0, 16.0, 16.0, 8.0]), 0).expect("chisq")),
+            pair(st::chisquare(&[5.0, 10.0, 25.0], Some(&[10.0, 10.0, 20.0]), 0).expect("chisq")),
+            pair(st::chisquare(&o, None, 1).expect("chisq")),
+        ];
+        nested(&parts)
+    }));
+    cases.push(case("st.t_power_divergence", || {
+        let o = [16.0, 18.0, 16.0, 14.0, 12.0, 12.0];
+        let e = [16.0, 16.0, 16.0, 16.0, 16.0, 8.0];
+        nested(
+            &[0.0, -1.0, 2.0 / 3.0, -0.5, 2.0, 1.0]
+                .map(|l| pair(st::power_divergence(&o, Some(&e), 0, l).expect("pd"))),
+        )
+    }));
+    cases.push(case("st.t_chi2_contingency", || {
+        let tables: Vec<(Vec<Vec<f64>>, bool)> = vec![
+            (vec![vec![10.0, 20.0], vec![25.0, 15.0]], true),
+            (vec![vec![10.0, 20.0], vec![25.0, 15.0]], false),
+            (
+                vec![
+                    vec![10.0, 20.0, 30.0],
+                    vec![6.0, 9.0, 17.0],
+                    vec![5.0, 8.0, 20.0],
+                ],
+                true,
+            ),
+            (vec![vec![3.0, 4.0]], true),
+        ];
+        let parts: Vec<String> = tables
+            .iter()
+            .map(|(t, c)| {
+                let r = st::chi2_contingency(t, *c).expect("chi2");
+                let rows: Vec<String> = r.expected_freq.iter().map(|row| list(row)).collect();
+                format!(
+                    "[{}, {}, {}, {}]",
+                    f(r.statistic),
+                    f(r.pvalue),
+                    r.dof,
+                    nested(&rows)
+                )
+            })
+            .collect();
+        nested(&parts)
+    }));
+    cases.push(case("st.t_fisher_exact", || {
+        let tables = [
+            [[8, 2], [1, 5]],
+            [[10, 3], [4, 12]],
+            [[0, 5], [4, 1]],
+            [[6, 6], [6, 6]],
+        ];
+        let mut parts = Vec::new();
+        for t in tables {
+            for a in ALTS {
+                parts.push(pair(st::fisher_exact(t, a).expect("fisher")));
+            }
+        }
+        nested(&parts)
+    }));
+    cases.push(case("st.t_pearsonr", || {
+        let mut sb = SB[..10].to_vec();
+        sb.extend([0.0, 0.0]);
+        nested(&[
+            pair(st::pearsonr(&SA, &SC).expect("r")),
+            pair(st::pearsonr(&SA, &sb).expect("r")),
+            pair(st::pearsonr(&[1.0, 2.0, 3.0, 4.5], &[2.0, 4.1, 6.3, 9.0]).expect("r")),
+            pair(st::pearsonr(&[1.0, 2.0], &[3.0, 5.0]).expect("r")),
+        ])
+    }));
+    cases.push(case("st.t_spearmanr", || {
+        let mut sb = SB[..10].to_vec();
+        sb.extend([1.0, 9.0]);
+        let rev: Vec<f64> = ST.iter().rev().copied().collect();
+        nested(&[
+            pair(st::spearmanr(&SA, &SC).expect("rho")),
+            pair(st::spearmanr(&ST, &rev).expect("rho")),
+            pair(st::spearmanr(&SA, &sb).expect("rho")),
+        ])
+    }));
+    cases.push(case("st.t_kendalltau", || {
+        let rev: Vec<f64> = ST.iter().rev().copied().collect();
+        let mut rot = SL[1..].to_vec();
+        rot.push(SL[0]);
+        nested(&[
+            pair(st::kendalltau(&SA, &SC).expect("tau")),
+            pair(st::kendalltau(&ST, &rev).expect("tau")),
+            pair(st::kendalltau(&SL, &rot).expect("tau")),
+            pair(
+                st::kendalltau(&[1.0, 2.0, 3.0, 4.0, 5.0], &[1.0, 3.0, 2.0, 5.0, 4.0])
+                    .expect("tau"),
+            ),
+        ])
+    }));
+    cases.push(case("st.t_linregress", || {
+        let l = |r: st::LinregressResult| {
+            list(&[
+                r.slope,
+                r.intercept,
+                r.rvalue,
+                r.pvalue,
+                r.stderr,
+                r.intercept_stderr,
+            ])
+        };
+        let mut sb = SB[..10].to_vec();
+        sb.extend([1.0, 9.0]);
+        nested(&[
+            l(st::linregress(&SA, &SC).expect("lr")),
+            l(st::linregress(&SA, &sb).expect("lr")),
+        ])
+    }));
+    cases.push(case("st.t_mannwhitneyu", || {
+        let a1 = [1.1, 2.3, 3.7, 4.2, 5.9];
+        let b1 = [2.8, 6.1, 7.4, 8.0, 9.9, 3.3];
+        let b3 = [2.0, 3.0, 5.0, 6.0, 6.0, 9.0];
+        let mut parts = Vec::new();
+        for (x, y) in [(&a1[..], &b1[..]), (&SA[..], &SB[..]), (&ST[..], &b3[..])] {
+            for a in ALTS {
+                parts.push(pair(st::mannwhitneyu(x, y, a, true).expect("u")));
+            }
+        }
+        parts.push(pair(
+            st::mannwhitneyu(&SA, &SB, Alternative::TwoSided, false).expect("u"),
+        ));
+        nested(&parts)
+    }));
+    cases.push(case("st.t_wilcoxon", || {
+        let mut parts = Vec::new();
+        for (x, y) in [
+            (&SA[..], &SC[..]),
+            (&SA[..8], &SB[..8]),
+            (&SL[..12], &SL[12..24]),
+        ] {
+            for a in ALTS {
+                parts.push(pair(
+                    st::wilcoxon(x, Some(y), a, false, st::WilcoxonMethod::Auto).expect("w"),
+                ));
+            }
+        }
+        parts.push(pair(
+            st::wilcoxon(
+                &SA,
+                Some(&SC),
+                Alternative::TwoSided,
+                true,
+                st::WilcoxonMethod::Asymptotic,
+            )
+            .expect("w"),
+        ));
+        parts.push(pair(
+            st::wilcoxon(
+                &SA,
+                Some(&SC),
+                Alternative::TwoSided,
+                false,
+                st::WilcoxonMethod::Asymptotic,
+            )
+            .expect("w"),
+        ));
+        parts.push(pair(
+            st::wilcoxon(
+                &[1.5, 2.5, 0.5, 3.5, -0.5, 4.0, 0.0, 2.0, 1.0, 3.0, -1.0],
+                None,
+                Alternative::TwoSided,
+                false,
+                st::WilcoxonMethod::Auto,
+            )
+            .expect("w"),
+        ));
+        nested(&parts)
+    }));
+    cases.push(case("st.t_kruskal", || {
+        nested(&[
+            pair(st::kruskal(&[&SA, &SB]).expect("h")),
+            pair(st::kruskal(&[&SA, &SB, &ST]).expect("h")),
+            pair(st::kruskal(&[&SL[..8], &SL[8..16], &SL[16..]]).expect("h")),
+        ])
+    }));
+    cases.push(case("st.t_f_oneway", || {
+        nested(&[
+            pair(st::f_oneway(&[&SA, &SB]).expect("f")),
+            pair(st::f_oneway(&[&SA, &SB, &ST]).expect("f")),
+            pair(st::f_oneway(&[&SL[..8], &SL[8..16], &SL[16..]]).expect("f")),
+        ])
+    }));
+    cases.push(case("st.t_bartlett", || {
+        nested(&[
+            pair(st::bartlett(&[&SA, &SB]).expect("b")),
+            pair(st::bartlett(&[&SA, &SB, &ST]).expect("b")),
+        ])
+    }));
+    cases.push(case("st.t_levene", || {
+        nested(&[
+            pair(st::levene(&[&SA, &SB], st::LeveneCenter::Median).expect("w")),
+            pair(st::levene(&[&SA, &SB], st::LeveneCenter::Mean).expect("w")),
+            pair(st::levene(&[&SA, &SB, &ST], st::LeveneCenter::Median).expect("w")),
+        ])
+    }));
+    cases.push(case("st.t_normality", || {
+        let mut big = SL.to_vec();
+        big.extend(SA);
+        nested(&[
+            try_pair(st::skewtest(&SL)),
+            try_pair(st::kurtosistest(&SL)),
+            try_pair(st::normaltest(&SL)),
+            try_pair(st::jarque_bera(&SL)),
+            try_pair(st::skewtest(&big)),
+            try_pair(st::normaltest(&big)),
+        ])
+    }));
+    cases.push(case("st.t_binomtest", || {
+        let cfg = [
+            (7, 20, 0.5),
+            (3, 20, 0.5),
+            (10, 20, 0.5),
+            (0, 10, 0.3),
+            (10, 10, 0.9),
+            (55, 100, 0.4),
+        ];
+        let parts: Vec<String> = cfg
+            .iter()
+            .map(|&(k, n, p)| {
+                list(&ALTS.map(|a| st::binomtest(k, n, p, a).expect("binomtest").pvalue))
+            })
+            .collect();
+        nested(&parts)
+    }));
+    cases.push(case("st.t_ks", || {
+        let norm = st::Frozen::new(st::Norm, 2.0, 1.0);
+        let cdf = |x: f64| norm.cdf(x);
+        let sl7 = &SL[..7];
+        let sb_rev: Vec<f64> = SB.iter().rev().copied().collect();
+        nested(&[
+            pair(st::ks_1samp(&SL, cdf, st::KsMethod::Asymp).expect("ks")),
+            pair(st::ks_1samp(&SL, cdf, st::KsMethod::Auto).expect("ks")),
+            pair(st::ks_1samp(&SA, cdf, st::KsMethod::Exact).expect("ks")),
+            pair(st::ks_2samp(&SA, &SB, st::KsMethod::Asymp).expect("ks")),
+            pair(st::ks_2samp(&SA, &SL, st::KsMethod::Asymp).expect("ks")),
+            pair(st::ks_2samp(&SA, &SB, st::KsMethod::Auto).expect("ks")),
+            pair(st::ks_2samp(&SA, &SL, st::KsMethod::Auto).expect("ks")),
+            pair(st::ks_2samp(sl7, &SA, st::KsMethod::Auto).expect("ks")),
+            pair(st::ks_2samp(&SB, &sb_rev, st::KsMethod::Auto).expect("ks")),
+        ])
+    }));
+    cases.push(case("st.t_kolmogorov", || {
+        let ys = [0.0, 0.1, 0.3, 0.5, 0.8, 1.0, 1.3, 2.0, 3.0, 5.0];
+        let ps = [0.99, 0.5, 0.1, 0.05, 0.001];
+        nested(&[
+            list(&ys.map(sci_rs::special::kolmogorov)),
+            list(&ps.map(sci_rs::special::kolmogi)),
+        ])
+    }));
+}
+
+fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    descriptive(&mut cases);
+    tests(&mut cases);
+    cases
+}
+
+#[test]
+fn matches_scipy() {
+    check_by(
+        |n| n.starts_with("st.f_") || n.starts_with("st.t_"),
+        &all_cases(),
+    );
+}

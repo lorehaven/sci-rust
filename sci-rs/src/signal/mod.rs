@@ -3,6 +3,7 @@
 mod design;
 mod filter;
 mod iir;
+mod lti;
 mod misc;
 mod more;
 mod order;
@@ -20,6 +21,11 @@ pub use iir::{
     butter, cheb1ap, cheb2ap, cheby1, cheby2, ellip, ellipap, iirfilter_ba, iirfilter_sos,
     iirfilter_zpk, lp2bp_zpk, lp2bs_zpk, lp2hp_zpk, lp2lp_zpk, sos2zpk, tf2sos, tf2zpk, zpk2sos,
     zpk2tf,
+};
+pub use lti::{
+    Abcd, DesignFamily, DiscreteMethod, PartialFractions, RootReduce, abcd_normalize, bode,
+    cont2discrete, cont2discrete_tf, cont2discrete_zpk, dbode, dfreqresp, freqresp, iirdesign,
+    iirdesign_zpk, invres, invresz, residue, residuez, ss2zpk, unique_roots, zpk2ss,
 };
 pub use misc::{
     ChirpMethod, SavgolMode, Scaling, SegmentDetrend, Trend, chirp, decimate, detrend, firwin,

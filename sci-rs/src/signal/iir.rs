@@ -301,7 +301,7 @@ pub fn zpk2tf(f: &Zpk) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// The roots of a polynomial given highest degree first (`numpy.roots`).
-fn roots(coeffs: &[f64]) -> Result<Vec<C>> {
+pub(super) fn roots(coeffs: &[f64]) -> Result<Vec<C>> {
     let mut v: Vec<f64> = coeffs.to_vec();
     while v.len() > 1 && v[0] == 0.0 {
         v.remove(0);

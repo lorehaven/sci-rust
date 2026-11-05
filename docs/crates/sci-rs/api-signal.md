@@ -62,6 +62,28 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `besselap` | fn | `scipy.signal.besselap(N, norm)`: the analog Bessel prototype. |
 | `ellip` | fn | `scipy.signal.ellip(N, rp, rs, Wn, btype, analog, output='ba')`. |
 | `bessel` | fn | `scipy.signal.bessel(N, Wn, btype, analog, norm, output='ba')`. |
+| `RootReduce` | enum | How `unique_roots` combines the roots of a group. |
+| `unique_roots` | fn | `scipy.signal.unique_roots(p, tol, rtype)`: the distinct roots (within `tol`) and their multiplicities. |
+| `PartialFractions` | type | The partial-fraction expansion of `residue`: the residues, the poles and the direct terms. |
+| `residue` | fn | `scipy.signal.residue(b, a, tol, rtype)`: the partial-fraction expansion of `b(s) / a(s)`. |
+| `residuez` | fn | `scipy.signal.residuez(b, a, tol, rtype)`: the partial-fraction expansion of `b(z) / a(z)` in powers of `z^-1`. |
+| `invres` | fn | `scipy.signal.invres(r, p, k, tol, rtype)`: the polynomials `(b, a)` of a partial-fraction expansion. |
+| `invresz` | fn | `scipy.signal.invresz(r, p, k, tol, rtype)`: the polynomials in `z^-1` of a partial-fraction expansion. |
+| `DesignFamily` | enum | The family of `iirdesign` (the ones that have an order selection). |
+| `iirdesign_zpk` | fn | `scipy.signal.iirdesign(wp, ws, gpass, gstop, analog, ftype, output='zpk', fs)`. |
+| `iirdesign` | fn | `scipy.signal.iirdesign(...)` with `output='ba'`. |
+| `zpk2ss` | fn | `scipy.signal.zpk2ss(z, p, k)`. |
+| `ss2zpk` | fn | `scipy.signal.ss2zpk(A, B, C, D)` for one input and one output. |
+| `Abcd` | type | The four matrices of a state-space system. |
+| `abcd_normalize` | fn | `scipy.signal.abcd_normalize(A, B, C, D)`: the missing matrices become zeros of the sizes the others imply. |
+| `DiscreteMethod` | enum | The method of `cont2discrete`. |
+| `cont2discrete` | fn | `scipy.signal.cont2discrete((A, B, C, D), dt, method)` for one input and one output. |
+| `cont2discrete_tf` | fn | `scipy.signal.cont2discrete((num, den), dt, method)`: the discrete transfer function. |
+| `cont2discrete_zpk` | fn | `scipy.signal.cont2discrete((z, p, k), dt, method)`: the discrete zeros, poles and gain. |
+| `freqresp` | fn | `scipy.signal.freqresp((num, den), w)`: the response of a continuous system at the angular frequencies `w`, as `(re, im)`. |
+| `bode` | fn | `scipy.signal.bode((num, den), w)`: the magnitude in decibels and the unwrapped phase in degrees at the frequencies `w`. |
+| `dfreqresp` | fn | `scipy.signal.dfreqresp((num, den, dt), w)`: the response of a discrete system at `w` radians per sample, as `(re, im)`; the polynomials are in positive powers of `z`. |
+| `dbode` | fn | `scipy.signal.dbode((num, den, dt), w)`: the frequencies in radians per second (`w / dt`), the magnitude in decibels and the unwrapped phase in degrees. |
 | `savgol_coeffs` | fn | `scipy.signal.savgol_coeffs(window_length, polyorder, deriv, delta, pos, use='conv')`. |
 | `SavgolMode` | enum | How the ends are treated by `savgol_filter`. |
 | `savgol_filter` | fn | `scipy.signal.savgol_filter(x, window_length, polyorder, deriv, delta, mode, cval)`. |
@@ -1331,6 +1353,526 @@ Returns `Result<(Vec<f64>, Vec<f64>)>`.
 
 ### Errors
 As `iirfilter_zpk`.
+
+## `RootReduce`
+
+`sci_rs::signal::RootReduce`
+
+```rust
+pub enum RootReduce {
+    Min,
+    Max,
+    Avg,
+}
+```
+
+How `unique_roots` combines the roots of a group.
+
+| Variant | Meaning |
+|---|---|
+| `Min` | The smallest (by real part, then imaginary). |
+| `Max` | The largest. |
+| `Avg` | The mean. |
+
+### Trait implementations
+
+```rust
+impl Clone for RootReduce
+impl Copy for RootReduce
+impl Debug for RootReduce
+impl Default for RootReduce
+impl Eq for RootReduce
+impl PartialEq for RootReduce
+impl StructuralPartialEq for RootReduce
+```
+
+## `unique_roots`
+
+`sci_rs::signal::unique_roots`
+
+```rust
+pub fn unique_roots(p: &[Complex<f64>], tol: f64, rtype: RootReduce) -> (Vec<Complex<f64>>, Vec<usize>)
+```
+
+`scipy.signal.unique_roots(p, tol, rtype)`: the distinct roots (within `tol`) and their multiplicities.
+
+| Parameter | Type |
+|---|---|
+| `p` | `&[Complex<f64>]` |
+| `tol` | `f64` |
+| `rtype` | `RootReduce` |
+
+Returns `(Vec<Complex<f64>>, Vec<usize>)`.
+
+## `PartialFractions`
+
+`sci_rs::signal::PartialFractions`
+
+```rust
+pub type PartialFractions = (Vec<Complex<f64>>, Vec<Complex<f64>>, Vec<f64>);
+```
+
+The partial-fraction expansion of `residue`: the residues, the poles and the direct terms.
+
+## `residue`
+
+`sci_rs::signal::residue`
+
+```rust
+pub fn residue(b: &[f64], a: &[f64], tol: f64, rtype: RootReduce) -> Result<PartialFractions>
+```
+
+`scipy.signal.residue(b, a, tol, rtype)`: the partial-fraction expansion of `b(s) / a(s)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `tol` | `f64` |
+| `rtype` | `RootReduce` |
+
+Returns `Result<PartialFractions>`.
+
+### Errors
+`ValueError` for a zero denominator.
+
+## `residuez`
+
+`sci_rs::signal::residuez`
+
+```rust
+pub fn residuez(b: &[f64], a: &[f64], tol: f64, rtype: RootReduce) -> Result<PartialFractions>
+```
+
+`scipy.signal.residuez(b, a, tol, rtype)`: the partial-fraction expansion of `b(z) / a(z)` in powers of `z^-1`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `tol` | `f64` |
+| `rtype` | `RootReduce` |
+
+Returns `Result<PartialFractions>`.
+
+### Errors
+`ValueError` for a zero denominator or a zero first coefficient.
+
+## `invres`
+
+`sci_rs::signal::invres`
+
+```rust
+pub fn invres(
+    r: &[Complex<f64>],
+    p: &[Complex<f64>],
+    k: &[f64],
+    tol: f64,
+    rtype: RootReduce,
+) -> Result<(Vec<Complex<f64>>, Vec<Complex<f64>>)>
+```
+
+`scipy.signal.invres(r, p, k, tol, rtype)`: the polynomials `(b, a)` of a partial-fraction expansion.
+
+| Parameter | Type |
+|---|---|
+| `r` | `&[Complex<f64>]` |
+| `p` | `&[Complex<f64>]` |
+| `k` | `&[f64]` |
+| `tol` | `f64` |
+| `rtype` | `RootReduce` |
+
+Returns `Result<(Vec<Complex<f64>>, Vec<Complex<f64>>)>`.
+
+### Errors
+`ValueError` for no poles.
+
+## `invresz`
+
+`sci_rs::signal::invresz`
+
+```rust
+pub fn invresz(
+    r: &[Complex<f64>],
+    p: &[Complex<f64>],
+    k: &[f64],
+    tol: f64,
+    rtype: RootReduce,
+) -> Result<(Vec<Complex<f64>>, Vec<Complex<f64>>)>
+```
+
+`scipy.signal.invresz(r, p, k, tol, rtype)`: the polynomials in `z^-1` of a partial-fraction expansion.
+
+| Parameter | Type |
+|---|---|
+| `r` | `&[Complex<f64>]` |
+| `p` | `&[Complex<f64>]` |
+| `k` | `&[f64]` |
+| `tol` | `f64` |
+| `rtype` | `RootReduce` |
+
+Returns `Result<(Vec<Complex<f64>>, Vec<Complex<f64>>)>`.
+
+### Errors
+`ValueError` for no poles.
+
+## `DesignFamily`
+
+`sci_rs::signal::DesignFamily`
+
+```rust
+pub enum DesignFamily {
+    Butter,
+    Cheby1,
+    Cheby2,
+    Ellip,
+}
+```
+
+The family of `iirdesign` (the ones that have an order selection).
+
+| Variant | Meaning |
+|---|---|
+| `Butter` | Butterworth. |
+| `Cheby1` | Chebyshev type I. |
+| `Cheby2` | Chebyshev type II. |
+| `Ellip` | Elliptic. |
+
+### Trait implementations
+
+```rust
+impl Clone for DesignFamily
+impl Copy for DesignFamily
+impl Debug for DesignFamily
+impl Eq for DesignFamily
+impl PartialEq for DesignFamily
+impl StructuralPartialEq for DesignFamily
+```
+
+## `iirdesign_zpk`
+
+`sci_rs::signal::iirdesign_zpk`
+
+```rust
+pub fn iirdesign_zpk(
+    wp: &[f64],
+    ws: &[f64],
+    gpass: f64,
+    gstop: f64,
+    analog: bool,
+    ftype: DesignFamily,
+    fs: Option<f64>,
+) -> Result<Zpk>
+```
+
+`scipy.signal.iirdesign(wp, ws, gpass, gstop, analog, ftype, output='zpk', fs)`.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `&[f64]` |
+| `ws` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `analog` | `bool` |
+| `ftype` | `DesignFamily` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<Zpk>`.
+
+### Errors
+`ValueError` for edges that are not one or two positive values of equal count, below Nyquist when digital, or a band that is
+not strictly inside (or around) the stop band.
+
+## `iirdesign`
+
+`sci_rs::signal::iirdesign`
+
+```rust
+pub fn iirdesign(
+    wp: &[f64],
+    ws: &[f64],
+    gpass: f64,
+    gstop: f64,
+    analog: bool,
+    ftype: DesignFamily,
+    fs: Option<f64>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.iirdesign(...)` with `output='ba'`.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `&[f64]` |
+| `ws` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `analog` | `bool` |
+| `ftype` | `DesignFamily` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `iirdesign_zpk`.
+
+## `zpk2ss`
+
+`sci_rs::signal::zpk2ss`
+
+```rust
+pub fn zpk2ss(f: &Zpk) -> Result<StateSpace>
+```
+
+`scipy.signal.zpk2ss(z, p, k)`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `&Zpk` |
+
+Returns `Result<StateSpace>`.
+
+### Errors
+As `tf2ss`.
+
+## `ss2zpk`
+
+`sci_rs::signal::ss2zpk`
+
+```rust
+pub fn ss2zpk(s: &StateSpace) -> Result<Zpk>
+```
+
+`scipy.signal.ss2zpk(A, B, C, D)` for one input and one output.
+
+| Parameter | Type |
+|---|---|
+| `s` | `&StateSpace` |
+
+Returns `Result<Zpk>`.
+
+### Errors
+As `ss2tf` and `tf2zpk`.
+
+## `Abcd`
+
+`sci_rs::signal::Abcd`
+
+```rust
+pub type Abcd = (Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<Vec<f64>>);
+```
+
+The four matrices of a state-space system.
+
+## `abcd_normalize`
+
+`sci_rs::signal::abcd_normalize`
+
+```rust
+pub fn abcd_normalize(
+    a: Option<&[Vec<f64>]>,
+    b: Option<&[Vec<f64>]>,
+    c_: Option<&[Vec<f64>]>,
+    d: Option<&[Vec<f64>]>,
+) -> Result<Abcd>
+```
+
+`scipy.signal.abcd_normalize(A, B, C, D)`: the missing matrices become zeros of the sizes the others imply.
+
+| Parameter | Type |
+|---|---|
+| `a` | `Option<&[Vec<f64>]>` |
+| `b` | `Option<&[Vec<f64>]>` |
+| `c_` | `Option<&[Vec<f64>]>` |
+| `d` | `Option<&[Vec<f64>]>` |
+
+Returns `Result<Abcd>`.
+
+### Errors
+`ValueError` if a dimension cannot be determined or the shapes disagree.
+
+## `DiscreteMethod`
+
+`sci_rs::signal::DiscreteMethod`
+
+```rust
+pub enum DiscreteMethod {
+    Zoh,
+    Foh,
+    Impulse,
+    Gbt(f64),
+    Bilinear,
+    Euler,
+    BackwardDiff,
+}
+```
+
+The method of `cont2discrete`.
+
+| Variant | Meaning |
+|---|---|
+| `Zoh` | Zero-order hold. |
+| `Foh` | First-order hold (triangle hold). |
+| `Impulse` | Impulse invariance (strictly proper systems only). |
+| `Gbt` | Generalised bilinear transformation with parameter `alpha` in `[0, 1]`. |
+| `Bilinear` | Bilinear (Tustin): `Gbt(0.5)`. |
+| `Euler` | Forward Euler: `Gbt(0)`. |
+| `BackwardDiff` | Backward difference: `Gbt(1)`. |
+
+### Trait implementations
+
+```rust
+impl Clone for DiscreteMethod
+impl Copy for DiscreteMethod
+impl Debug for DiscreteMethod
+impl PartialEq for DiscreteMethod
+impl StructuralPartialEq for DiscreteMethod
+```
+
+## `cont2discrete`
+
+`sci_rs::signal::cont2discrete`
+
+```rust
+pub fn cont2discrete(s: &StateSpace, dt: f64, method: DiscreteMethod) -> Result<StateSpace>
+```
+
+`scipy.signal.cont2discrete((A, B, C, D), dt, method)` for one input and one output.
+
+| Parameter | Type |
+|---|---|
+| `s` | `&StateSpace` |
+| `dt` | `f64` |
+| `method` | `DiscreteMethod` |
+
+Returns `Result<StateSpace>`.
+
+### Errors
+`ValueError` for `alpha` outside `[0, 1]` or the impulse method on a system with feed-through; `LinAlgError` for a singular
+system.
+
+## `cont2discrete_tf`
+
+`sci_rs::signal::cont2discrete_tf`
+
+```rust
+pub fn cont2discrete_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    method: DiscreteMethod,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.cont2discrete((num, den), dt, method)`: the discrete transfer function.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `dt` | `f64` |
+| `method` | `DiscreteMethod` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `cont2discrete`, `tf2ss` and `ss2tf`.
+
+## `cont2discrete_zpk`
+
+`sci_rs::signal::cont2discrete_zpk`
+
+```rust
+pub fn cont2discrete_zpk(f: &Zpk, dt: f64, method: DiscreteMethod) -> Result<Zpk>
+```
+
+`scipy.signal.cont2discrete((z, p, k), dt, method)`: the discrete zeros, poles and gain.
+
+| Parameter | Type |
+|---|---|
+| `f` | `&Zpk` |
+| `dt` | `f64` |
+| `method` | `DiscreteMethod` |
+
+Returns `Result<Zpk>`.
+
+### Errors
+As `cont2discrete`, `zpk2ss` and `ss2zpk`.
+
+## `freqresp`
+
+`sci_rs::signal::freqresp`
+
+```rust
+pub fn freqresp(num: &[f64], den: &[f64], w: &[f64]) -> Vec<(f64, f64)>
+```
+
+`scipy.signal.freqresp((num, den), w)`: the response of a continuous system at the angular frequencies `w`, as `(re, im)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `w` | `&[f64]` |
+
+Returns `Vec<(f64, f64)>`.
+
+## `bode`
+
+`sci_rs::signal::bode`
+
+```rust
+pub fn bode(num: &[f64], den: &[f64], w: &[f64]) -> (Vec<f64>, Vec<f64>)
+```
+
+`scipy.signal.bode((num, den), w)`: the magnitude in decibels and the unwrapped phase in degrees at the frequencies `w`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `w` | `&[f64]` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `dfreqresp`
+
+`sci_rs::signal::dfreqresp`
+
+```rust
+pub fn dfreqresp(num: &[f64], den: &[f64], w: &[f64]) -> Vec<(f64, f64)>
+```
+
+`scipy.signal.dfreqresp((num, den, dt), w)`: the response of a discrete system at `w` radians per sample, as `(re, im)`; the
+polynomials are in positive powers of `z`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `w` | `&[f64]` |
+
+Returns `Vec<(f64, f64)>`.
+
+## `dbode`
+
+`sci_rs::signal::dbode`
+
+```rust
+pub fn dbode(num: &[f64], den: &[f64], dt: f64, w: &[f64]) -> (Vec<f64>, Vec<f64>, Vec<f64>)
+```
+
+`scipy.signal.dbode((num, den, dt), w)`: the frequencies in radians per second (`w / dt`), the magnitude in decibels and the
+unwrapped phase in degrees.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `dt` | `f64` |
+| `w` | `&[f64]` |
+
+Returns `(Vec<f64>, Vec<f64>, Vec<f64>)`.
 
 ## `savgol_coeffs`
 

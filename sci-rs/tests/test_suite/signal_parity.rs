@@ -451,6 +451,339 @@ fn more(cases: &mut Vec<Case>) {
     }));
 }
 
+fn rc(v: &[f64]) -> Vec<Complex<f64>> {
+    v.iter().map(|&re| Complex { re, im: 0.0 }).collect()
+}
+
+fn cnum(re: f64, im: f64) -> Complex<f64> {
+    Complex { re, im }
+}
+
+fn pf(r: (Vec<Complex<f64>>, Vec<Complex<f64>>, Vec<f64>)) -> String {
+    nested(&[cx(&r.0), cx(&r.1), list(&r.2)])
+}
+
+fn col(v: &[f64]) -> String {
+    nested(&v.iter().map(|x| list(&[*x])).collect::<Vec<_>>())
+}
+
+fn ss_text(d: &ss::StateSpace) -> String {
+    nested(&[
+        grid(&d.a),
+        col(&d.b),
+        nested(&[list(&d.c)]),
+        nested(&[list(&[d.d])]),
+    ])
+}
+
+fn tf2d(r: (Vec<f64>, Vec<f64>)) -> String {
+    nested(&[nested(&[list(&r.0)]), list(&r.1)])
+}
+
+type Spec<'a> = (&'a [f64], &'a [f64], f64, f64, Option<f64>);
+
+fn lti_cases(cases: &mut Vec<Case>) {
+    use ss::{DesignFamily, DiscreteMethod, RootReduce};
+    let resb: Vec<(Vec<f64>, Vec<f64>)> = vec![
+        (vec![1.0, 2.0], vec![1.0, 3.0, 2.0]),
+        (vec![1.0, 0.0, 1.0], vec![1.0, 3.0, 3.0, 1.0]),
+        (vec![1.0], vec![1.0, 0.0, 1.0]),
+        (vec![2.0, 3.0, 1.0], vec![1.0, 2.0, 1.0]),
+        (vec![1.0, 2.0, 3.0], vec![1.0, -1.0, -2.0, 0.0]),
+        (vec![3.0, 1.0], vec![2.0, 0.0, 5.0, 1.0]),
+        (vec![1.0, 1.0, 1.0, 1.0], vec![1.0, 2.0]),
+    ];
+    cases.push(case("sg.unique_roots", || {
+        let p = [
+            cnum(1.0, 0.0),
+            cnum(2.0, 0.0),
+            cnum(2.0004, 0.0),
+            cnum(3.0, 1.0),
+            cnum(3.0, 1.0005),
+            cnum(-1.0, 0.0),
+            cnum(-1.0, 0.0),
+            cnum(0.5, -2.0),
+        ];
+        let mut out = Vec::new();
+        for rt in [RootReduce::Min, RootReduce::Max, RootReduce::Avg] {
+            for tol in [1e-3, 1e-5, 0.2] {
+                let (u, m) = ss::unique_roots(&p, tol, rt);
+                out.push(nested(&[cx(&u), ints(&m)]));
+            }
+        }
+        nested(&out)
+    }));
+    let rb = resb.clone();
+    cases.push(case("sg.residue", move || {
+        let mut out = Vec::new();
+        for (b, a) in &rb {
+            for (t, rt) in [
+                (1e-3, RootReduce::Avg),
+                (1e-3, RootReduce::Min),
+                (1e-2, RootReduce::Max),
+            ] {
+                out.push(pf(ss::residue(b, a, t, rt).unwrap()));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.residuez", || {
+        let sets: [(Vec<f64>, Vec<f64>); 5] = [
+            (vec![1.0, 2.0], vec![1.0, -0.5, 0.06]),
+            (vec![1.0, 0.0, 1.0], vec![1.0, -1.5, 0.75, -0.125]),
+            (vec![1.0], vec![1.0, 0.0, 0.25]),
+            (vec![2.0, 3.0, 1.0, 4.0], vec![1.0, -0.3, 0.02]),
+            (vec![1.0, 2.0, 3.0], vec![2.0, -1.0, -2.0, 0.0]),
+        ];
+        let mut out = Vec::new();
+        for (b, a) in &sets {
+            for (t, rt) in [(1e-3, RootReduce::Avg), (1e-2, RootReduce::Min)] {
+                out.push(pf(ss::residuez(b, a, t, rt).unwrap()));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.invres", || {
+        let inv: [(Vec<f64>, Vec<f64>); 4] = [
+            (vec![1.0, 2.0], vec![1.0, 3.0, 2.0]),
+            (vec![1.0, 0.0, 1.0], vec![1.0, 3.0, 3.0, 1.0]),
+            (vec![1.0], vec![1.0, 0.0, 1.0]),
+            (vec![2.0, 3.0, 1.0], vec![1.0, 2.0, 1.0]),
+        ];
+        let pair = |r: (Vec<Complex<f64>>, Vec<Complex<f64>>)| nested(&[cx(&r.0), cx(&r.1)]);
+        let mut out: Vec<String> = inv
+            .iter()
+            .map(|(b, a)| {
+                let (r, p, k) = ss::residue(b, a, 1e-3, RootReduce::Avg).unwrap();
+                pair(ss::invres(&r, &p, &k, 1e-3, RootReduce::Avg).unwrap())
+            })
+            .collect();
+        out.extend(inv.iter().map(|(b, a)| {
+            let (r, p, k) = ss::residuez(b, a, 1e-3, RootReduce::Avg).unwrap();
+            pair(ss::invresz(&r, &p, &k, 1e-3, RootReduce::Avg).unwrap())
+        }));
+        out.push(pair(
+            ss::invres(
+                &[cnum(1.0, 0.0), cnum(0.0, -0.5), cnum(0.0, 0.5)],
+                &[cnum(-1.0, 0.0), cnum(0.0, 1.0), cnum(0.0, -1.0)],
+                &[0.5],
+                1e-3,
+                RootReduce::Avg,
+            )
+            .unwrap(),
+        ));
+        out.push(pair(
+            ss::invresz(
+                &rc(&[0.3, 0.7]),
+                &rc(&[0.5, -0.25]),
+                &[],
+                1e-3,
+                RootReduce::Avg,
+            )
+            .unwrap(),
+        ));
+        out.push(pair(
+            ss::invres(
+                &rc(&[2.0, 1.0, 3.0]),
+                &rc(&[-1.0, -1.0, -2.0]),
+                &[],
+                1e-3,
+                RootReduce::Avg,
+            )
+            .unwrap(),
+        ));
+        nested(&out)
+    }));
+    cases.push(case("sg.iirdesign", || {
+        let fams = [
+            DesignFamily::Butter,
+            DesignFamily::Cheby1,
+            DesignFamily::Cheby2,
+            DesignFamily::Ellip,
+        ];
+        let specs: [Spec; 5] = [
+            (&[0.2], &[0.3], 3.0, 40.0, None),
+            (&[0.3], &[0.2], 1.0, 30.0, None),
+            (&[0.3, 0.6], &[0.2, 0.7], 2.0, 35.0, None),
+            (&[0.2, 0.7], &[0.3, 0.6], 1.5, 30.0, None),
+            (&[1000.0], &[1500.0], 3.0, 40.0, Some(8000.0)),
+        ];
+        let mut out = Vec::new();
+        for f in fams {
+            for (wp, ws, gp, gs, fs) in specs {
+                out.push(pairs(ss::iirdesign(wp, ws, gp, gs, false, f, fs).unwrap()));
+            }
+        }
+        for f in [
+            DesignFamily::Butter,
+            DesignFamily::Cheby1,
+            DesignFamily::Ellip,
+        ] {
+            for (wp, ws) in [(20.0, 50.0), (80.0, 30.0)] {
+                out.push(pairs(
+                    ss::iirdesign(&[wp], &[ws], 3.0, 40.0, true, f, None).unwrap(),
+                ));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.zpk_ss", || {
+        let z = ss::Zpk {
+            z: vec![cnum(-0.5, 0.0), cnum(0.3, 0.4), cnum(0.3, -0.4)],
+            p: vec![
+                cnum(-1.0, 0.0),
+                cnum(-2.0, 1.0),
+                cnum(-2.0, -1.0),
+                cnum(-3.0, 0.0),
+            ],
+            k: 2.5,
+        };
+        let a = ss::zpk2ss(&z).unwrap();
+        let b = ss::ss2zpk(&ss::tf2ss(&[1.0, 2.0, 3.0], &[1.0, 4.0, 5.0, 2.0]).unwrap()).unwrap();
+        nested(&[ss_text(&a), nested(&[cx(&b.z), cx(&b.p), b.k.py_repr()])])
+    }));
+    cases.push(case("sg.abcd", || {
+        let m = |v: &[&[f64]]| -> Vec<Vec<f64>> { v.iter().map(|r| r.to_vec()).collect() };
+        let show = |r: ss::Abcd| nested(&[grid(&r.0), grid(&r.1), grid(&r.2), grid(&r.3)]);
+        let a2 = m(&[&[1.0, 2.0], &[3.0, 4.0]]);
+        let b21 = m(&[&[1.0], &[0.0]]);
+        nested(&[
+            show(
+                ss::abcd_normalize(Some(&a2), Some(&b21), Some(&m(&[&[1.0, 0.0]])), None).unwrap(),
+            ),
+            show(ss::abcd_normalize(Some(&a2), Some(&b21), None, Some(&m(&[&[2.0]]))).unwrap()),
+            show(
+                ss::abcd_normalize(
+                    None,
+                    Some(&m(&[&[1.0, 2.0], &[3.0, 4.0], &[5.0, 6.0]])),
+                    Some(&m(&[&[1.0, 0.0, 1.0]])),
+                    None,
+                )
+                .unwrap(),
+            ),
+            show(
+                ss::abcd_normalize(
+                    Some(&m(&[&[0.5]])),
+                    Some(&m(&[&[1.0, 0.0]])),
+                    Some(&m(&[&[1.0], &[2.0]])),
+                    Some(&m(&[&[1.0, 2.0], &[0.0, 1.0]])),
+                )
+                .unwrap(),
+            ),
+        ])
+    }));
+    let err = |r: sci_rs::Result<ss::Abcd>| {
+        r.map_or_else(|e| e.kind().name().to_string(), |_| String::new())
+    };
+    cases.push(case("sg.abcd_bad_q", move || {
+        err(ss::abcd_normalize(
+            Some(&[vec![1.0, 2.0], vec![3.0, 4.0]]),
+            Some(&[vec![1.0], vec![0.0]]),
+            None,
+            None,
+        ))
+    }));
+    cases.push(case("sg.abcd_bad_p", move || {
+        err(ss::abcd_normalize(
+            Some(&[vec![1.0, 2.0], vec![3.0, 4.0]]),
+            None,
+            Some(&[vec![1.0, 0.0]]),
+            None,
+        ))
+    }));
+    cases.push(case("sg.abcd_bad_shape", move || {
+        err(ss::abcd_normalize(
+            Some(&[vec![1.0, 2.0], vec![3.0, 4.0]]),
+            Some(&[vec![1.0], vec![0.0], vec![1.0]]),
+            Some(&[vec![1.0, 0.0]]),
+            None,
+        ))
+    }));
+    cases.push(case("sg.cont2discrete", || {
+        let methods = [
+            DiscreteMethod::Zoh,
+            DiscreteMethod::Foh,
+            DiscreteMethod::Impulse,
+            DiscreteMethod::Gbt(0.3),
+            DiscreteMethod::Bilinear,
+            DiscreteMethod::Euler,
+            DiscreteMethod::BackwardDiff,
+        ];
+        let t1 = (vec![1.0, 2.0], vec![1.0, 3.0, 2.0]);
+        let t2 = (vec![2.0], vec![1.0, 0.5, 4.0]);
+        let mut out = Vec::new();
+        for t in [&t1, &t2] {
+            for dt in [0.1, 0.5] {
+                out.push(nested(
+                    &methods
+                        .iter()
+                        .map(|&m| tf2d(ss::cont2discrete_tf(&t.0, &t.1, dt, m).unwrap()))
+                        .collect::<Vec<_>>(),
+                ));
+            }
+        }
+        let sys = ss::tf2ss(&t1.0, &t1.1).unwrap();
+        out.push(nested(
+            &methods
+                .iter()
+                .map(|&m| ss_text(&ss::cont2discrete(&sys, 0.2, m).unwrap()))
+                .collect::<Vec<_>>(),
+        ));
+        let z = ss::Zpk {
+            z: vec![cnum(-0.5, 0.0)],
+            p: vec![cnum(-1.0, 0.0), cnum(-3.0, 0.0)],
+            k: 2.0,
+        };
+        out.push(nested(
+            &methods
+                .iter()
+                .filter(|m| **m != DiscreteMethod::Impulse)
+                .map(|&m| {
+                    let d = ss::cont2discrete_zpk(&z, 0.1, m).unwrap();
+                    nested(&[cx(&d.z), cx(&d.p), d.k.py_repr()])
+                })
+                .collect::<Vec<_>>(),
+        ));
+        nested(&out)
+    }));
+    cases.push(case("sg.freqresp_bode", || {
+        let w = [0.1, 0.5, 1.0, 2.0, 5.0, 20.0];
+        let wd = [0.1, 0.5, 1.0, 2.0, 3.0];
+        let ts: [(Vec<f64>, Vec<f64>); 3] = [
+            (vec![1.0, 2.0], vec![1.0, 3.0, 2.0]),
+            (vec![1.0], vec![1.0, 0.2, 1.0]),
+            (vec![1.0, 0.0, 1.0], vec![1.0, 1.0, 2.0, 1.0]),
+        ];
+        let tc = |h: &[(f64, f64)]| {
+            let z: Vec<Complex<f64>> = h.iter().map(|&(re, im)| Complex { re, im }).collect();
+            cx(&z)
+        };
+        let mut out: Vec<String> = ts
+            .iter()
+            .map(|(n, d)| {
+                let (mag, ph) = ss::bode(n, d, &w);
+                nested(&[
+                    tc(&ss::freqresp(n, d, &w)),
+                    nested(&[list(&mag), list(&ph)]),
+                ])
+            })
+            .collect();
+        let dts: [(Vec<f64>, Vec<f64>); 3] = [
+            (vec![0.2, 0.4, 0.3], vec![1.0, -0.5, 0.2]),
+            (vec![1.0], vec![1.0, -0.9]),
+            (vec![1.0, 1.0], vec![1.0, 0.5, 0.5]),
+        ];
+        out.extend(dts.iter().map(|(n, d)| {
+            let (ww, mag, ph) = ss::dbode(n, d, 0.1, &wd);
+            nested(&[
+                tc(&ss::dfreqresp(n, d, &wd)),
+                nested(&[list(&ww), list(&mag), list(&ph)]),
+            ])
+        }));
+        nested(&out)
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     windows(&mut cases);
@@ -458,6 +791,7 @@ fn all_cases() -> Vec<Case> {
     designs(&mut cases);
     misc(&mut cases);
     more(&mut cases);
+    lti_cases(&mut cases);
     cases
 }
 

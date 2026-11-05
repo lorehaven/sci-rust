@@ -84,6 +84,200 @@ fn csr(m: &[Vec<f64>]) -> CsrMatrix {
     CsrMatrix::from_dense(m)
 }
 
+fn graph(edges: &[(usize, usize, f64)], n: usize) -> CsrMatrix {
+    let mut dense = vec![vec![0.0; n]; n];
+    for &(i, j, w) in edges {
+        dense[i][j] = w;
+    }
+    CsrMatrix::from_dense(&dense)
+}
+
+const GE: [(usize, usize, f64); 13] = [
+    (0, 1, 4.0),
+    (0, 2, 1.5),
+    (1, 3, 2.5),
+    (2, 1, 0.5),
+    (2, 3, 6.0),
+    (3, 4, 1.0),
+    (4, 5, 3.0),
+    (5, 3, 2.0),
+    (6, 7, 1.0),
+    (7, 8, 2.0),
+    (8, 6, 4.0),
+    (4, 8, 7.5),
+    (1, 5, 9.0),
+];
+const GN: [(usize, usize, f64); 6] = [
+    (0, 1, 2.0),
+    (1, 2, -1.0),
+    (0, 2, 4.0),
+    (2, 3, 2.5),
+    (3, 4, -0.5),
+    (1, 4, 5.0),
+];
+const GS: [(usize, usize, f64); 12] = [
+    (0, 1, 2.0),
+    (1, 0, 2.0),
+    (1, 2, 3.5),
+    (2, 1, 3.5),
+    (0, 2, 1.25),
+    (2, 0, 1.25),
+    (2, 3, 0.75),
+    (3, 2, 0.75),
+    (3, 4, 6.0),
+    (4, 3, 6.0),
+    (1, 4, 4.5),
+    (4, 1, 4.5),
+];
+const GF: [(usize, usize, f64); 10] = [
+    (0, 1, 16.0),
+    (0, 2, 13.0),
+    (1, 2, 10.0),
+    (2, 1, 4.0),
+    (1, 3, 12.0),
+    (3, 2, 9.0),
+    (2, 4, 14.0),
+    (4, 3, 7.0),
+    (3, 5, 20.0),
+    (4, 5, 4.0),
+];
+
+fn preds(p: &[Vec<Option<usize>>]) -> String {
+    nested(
+        &p.iter()
+            .map(|row| {
+                format!(
+                    "[{}]",
+                    row.iter()
+                        .map(|v| v.map_or(-9999, |x| x as i64).to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+fn matrix_text(m: &[Vec<f64>]) -> String {
+    nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>())
+}
+
+fn csgraph(cases: &mut Vec<Case>) {
+    use sx::csgraph as cg;
+    cases.push(case("sx.cg_components", || {
+        let g = graph(&GE, 10);
+        let one = |directed, strong| {
+            let (n, lab) = cg::connected_components(&g, directed, strong).expect("cc");
+            let labs: Vec<String> = std::iter::once(n.to_string())
+                .chain(lab.iter().map(ToString::to_string))
+                .collect();
+            format!("[{}]", labs.join(", "))
+        };
+        nested(&[one(true, false), one(true, true), one(false, false)])
+    }));
+    cases.push(case("sx.cg_paths", || {
+        let g = graph(&GE, 10);
+        let mut parts = Vec::new();
+        for m in [
+            cg::PathMethod::Dijkstra,
+            cg::PathMethod::FloydWarshall,
+            cg::PathMethod::BellmanFord,
+            cg::PathMethod::Johnson,
+        ] {
+            for d in [true, false] {
+                parts.push(matrix_text(
+                    &cg::shortest_path(&g, m, d, false).expect("sp").0,
+                ));
+            }
+        }
+        parts.push(matrix_text(
+            &cg::shortest_path(&g, cg::PathMethod::Dijkstra, true, true)
+                .expect("sp")
+                .0,
+        ));
+        for m in [
+            cg::PathMethod::Dijkstra,
+            cg::PathMethod::FloydWarshall,
+            cg::PathMethod::BellmanFord,
+        ] {
+            parts.push(preds(&cg::shortest_path(&g, m, true, false).expect("sp").1));
+        }
+        nested(&parts)
+    }));
+    cases.push(case("sx.cg_negative", || {
+        let g = graph(&GN, 5);
+        let mut parts: Vec<String> = [
+            cg::PathMethod::FloydWarshall,
+            cg::PathMethod::BellmanFord,
+            cg::PathMethod::Johnson,
+        ]
+        .iter()
+        .map(|&m| matrix_text(&cg::shortest_path(&g, m, true, false).expect("sp").0))
+        .collect();
+        parts.push(preds(
+            &cg::shortest_path(&g, cg::PathMethod::BellmanFord, true, false)
+                .expect("sp")
+                .1,
+        ));
+        nested(&parts)
+    }));
+    cases.push(case("sx.cg_mst", || {
+        let t = cg::minimum_spanning_tree(&graph(&GE, 10)).expect("mst");
+        nested(
+            &t.iter()
+                .map(|&(i, j, w)| format!("[{i}, {j}, {}]", w.py_repr()))
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sx.cg_laplacian", || {
+        let g = graph(&GS, 5);
+        nested(&[
+            matrix_text(&cg::laplacian(&g, false).expect("lap")),
+            matrix_text(&cg::laplacian(&g, true).expect("lap")),
+        ])
+    }));
+    cases.push(case("sx.cg_flow", || {
+        let g = graph(&GF, 6);
+        format!(
+            "[{}, {}, {}]",
+            cg::maximum_flow(&g, 0, 5).expect("flow") as i64,
+            cg::maximum_flow(&g, 0, 4).expect("flow") as i64,
+            cg::maximum_flow(&g, 1, 3).expect("flow") as i64
+        )
+    }));
+    cases.push(case("sx.cg_orders", || {
+        let g = graph(&GE, 10);
+        let s = graph(&GS, 5);
+        let show = |r: (Vec<usize>, Vec<Option<usize>>)| {
+            let p: Vec<String> =
+                r.1.iter()
+                    .map(|v| v.map_or(-9999, |x| x as i64).to_string())
+                    .collect();
+            format!(
+                "[[{}], [{}]]",
+                r.0.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                p.join(", ")
+            )
+        };
+        let mut parts = Vec::new();
+        for start in [0, 6] {
+            for d in [true, false] {
+                parts.push(show(cg::breadth_first_order(&g, start, d).expect("bfs")));
+            }
+        }
+        for start in [0, 6] {
+            for d in [true, false] {
+                parts.push(show(cg::depth_first_order(&g, start, d).expect("dfs")));
+            }
+        }
+        parts.push(show(cg::depth_first_order(&s, 0, true).expect("dfs")));
+        nested(&parts)
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     cases.push(case("sx.csr_arrays", || {
@@ -278,6 +472,7 @@ fn all_cases() -> Vec<Case> {
         let n = csr(&general());
         list(&[sx::norm_fro(&n), sx::norm_one(&n)])
     }));
+    csgraph(&mut cases);
     cases
 }
 

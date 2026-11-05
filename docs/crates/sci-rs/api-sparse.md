@@ -11,6 +11,15 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `connected_components` | fn | `connected_components(csgraph, directed, connection)`: the number of components and the label of each node (numbered in order of the first node of each component). |
+| `PathMethod` | enum | The method of `shortest_path`. |
+| `Paths` | type | The distances and predecessors from the given sources (all nodes if `None`); a predecessor of `None` marks the source and the unreachable. |
+| `shortest_path` | fn | `scipy.sparse.csgraph.shortest_path(csgraph, method, directed, unweighted)`: the distance matrix (infinite for no path) and the predecessors (`None` for none; with ties the predecessor depends on the method). |
+| `minimum_spanning_tree` | fn | `minimum_spanning_tree(csgraph)`: the edges `(i, j, weight)` of a minimum spanning forest, taking the graph as undirected, by Kruskal's algorithm (edges in order of weight, then position). |
+| `laplacian` | fn | `laplacian(csgraph, normed)` of a symmetric graph, dense: `D - A`, or `I - D^{-1/2} A D^{-1/2}` when `normed`. |
+| `maximum_flow` | fn | `maximum_flow(csgraph, source, sink).flow_value` for integer capacities (Edmonds-Karp). |
+| `breadth_first_order` | fn | `breadth_first_order(csgraph, i_start, directed)`: the nodes in the order a breadth-first search reaches them, and each node's predecessor (`None` for the start and the unreached). |
+| `depth_first_order` | fn | `depth_first_order(csgraph, i_start, directed)`: the nodes in the order a depth-first search (visiting neighbours in index order) reaches them, and the predecessors. |
 | `spsolve` | fn | `scipy.sparse.linalg.spsolve(A, b)`: solves `A x = b` for a square sparse matrix by sparse LU (with partial pivoting). |
 | `IterativeResult` | struct | The outcome of an iterative solver. |
 | `cg` | fn | `scipy.sparse.linalg.cg(A, b, x0, rtol, atol, maxiter)`: conjugate gradients for a symmetric positive definite matrix. |
@@ -34,6 +43,208 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `vstack` | fn | `scipy.sparse.vstack(blocks)`. |
 | `tril` | fn | `scipy.sparse.tril(A, k)`. |
 | `triu` | fn | `scipy.sparse.triu(A, k)`. |
+
+## `connected_components`
+
+`sci_rs::sparse::csgraph::connected_components`
+
+```rust
+pub fn connected_components(g: &CsrMatrix, directed: bool, strong: bool) -> Result<(usize, Vec<usize>)>
+```
+
+`connected_components(csgraph, directed, connection)`: the number of components and the label of each node (numbered in order
+of the first node of each component).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `directed` | `bool` |
+| `strong` | `bool` |
+
+Returns `Result<(usize, Vec<usize>)>`.
+
+### Errors
+`ValueError` for a graph that is not square.
+
+## `PathMethod`
+
+`sci_rs::sparse::csgraph::PathMethod`
+
+```rust
+pub enum PathMethod {
+    Dijkstra,
+    FloydWarshall,
+    BellmanFord,
+    Johnson,
+}
+```
+
+The method of `shortest_path`.
+
+| Variant | Meaning |
+|---|---|
+| `Dijkstra` | Dijkstra (non-negative weights). |
+| `FloydWarshall` | Floyd-Warshall. |
+| `BellmanFord` | Bellman-Ford (negative weights allowed). |
+| `Johnson` | Johnson (negative weights allowed). |
+
+### Trait implementations
+
+```rust
+impl Clone for PathMethod
+impl Copy for PathMethod
+impl Debug for PathMethod
+impl Eq for PathMethod
+impl PartialEq for PathMethod
+impl StructuralPartialEq for PathMethod
+```
+
+## `Paths`
+
+`sci_rs::sparse::csgraph::Paths`
+
+```rust
+pub type Paths = (Vec<Vec<f64>>, Vec<Vec<Option<usize>>>);
+```
+
+The distances and predecessors from the given sources (all nodes if `None`); a predecessor of `None` marks the source and the
+unreachable.
+
+## `shortest_path`
+
+`sci_rs::sparse::csgraph::shortest_path`
+
+```rust
+pub fn shortest_path(g: &CsrMatrix, method: PathMethod, directed: bool, unweighted: bool) -> Result<Paths>
+```
+
+`scipy.sparse.csgraph.shortest_path(csgraph, method, directed, unweighted)`: the distance matrix (infinite for no path) and the
+predecessors (`None` for none; with ties the predecessor depends on the method).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `method` | `PathMethod` |
+| `directed` | `bool` |
+| `unweighted` | `bool` |
+
+Returns `Result<Paths>`.
+
+### Errors
+`ValueError` for a graph that is not square or has a negative cycle (or a negative weight with `Dijkstra`).
+
+## `minimum_spanning_tree`
+
+`sci_rs::sparse::csgraph::minimum_spanning_tree`
+
+```rust
+pub fn minimum_spanning_tree(g: &CsrMatrix) -> Result<Vec<(usize, usize, f64)>>
+```
+
+`minimum_spanning_tree(csgraph)`: the edges `(i, j, weight)` of a minimum spanning forest, taking the graph as undirected, by
+Kruskal's algorithm (edges in order of weight, then position).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+
+Returns `Result<Vec<(usize, usize, f64)>>`.
+
+### Errors
+`ValueError` for a graph that is not square or has a negative weight.
+
+## `laplacian`
+
+`sci_rs::sparse::csgraph::laplacian`
+
+```rust
+pub fn laplacian(g: &CsrMatrix, normed: bool) -> Result<Vec<Vec<f64>>>
+```
+
+`laplacian(csgraph, normed)` of a symmetric graph, dense: `D - A`, or `I - D^{-1/2} A D^{-1/2}` when `normed`.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `normed` | `bool` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for a graph that is not square.
+
+## `maximum_flow`
+
+`sci_rs::sparse::csgraph::maximum_flow`
+
+```rust
+pub fn maximum_flow(g: &CsrMatrix, source: usize, sink: usize) -> Result<f64>
+```
+
+`maximum_flow(csgraph, source, sink).flow_value` for integer capacities (Edmonds-Karp).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `source` | `usize` |
+| `sink` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for a graph that is not square, equal source and sink, or nodes out of range.
+
+## `breadth_first_order`
+
+`sci_rs::sparse::csgraph::breadth_first_order`
+
+```rust
+pub fn breadth_first_order(
+    g: &CsrMatrix,
+    start: usize,
+    directed: bool,
+) -> Result<(Vec<usize>, Vec<Option<usize>>)>
+```
+
+`breadth_first_order(csgraph, i_start, directed)`: the nodes in the order a breadth-first search reaches them, and each node's
+predecessor (`None` for the start and the unreached).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `start` | `usize` |
+| `directed` | `bool` |
+
+Returns `Result<(Vec<usize>, Vec<Option<usize>>)>`.
+
+### Errors
+`ValueError` for a graph that is not square or a start out of range.
+
+## `depth_first_order`
+
+`sci_rs::sparse::csgraph::depth_first_order`
+
+```rust
+pub fn depth_first_order(
+    g: &CsrMatrix,
+    start: usize,
+    directed: bool,
+) -> Result<(Vec<usize>, Vec<Option<usize>>)>
+```
+
+`depth_first_order(csgraph, i_start, directed)`: the nodes in the order a depth-first search (visiting neighbours in index order)
+reaches them, and the predecessors.
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `start` | `usize` |
+| `directed` | `bool` |
+
+Returns `Result<(Vec<usize>, Vec<Option<usize>>)>`.
+
+### Errors
+As `breadth_first_order`.
 
 ## `spsolve`
 

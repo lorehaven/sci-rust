@@ -1397,6 +1397,27 @@ _WV = {"i16": "np.array([[0, 1], [-2, 300], [32767, -32768]], dtype=np.int16)", 
 for _k, _v in _WV.items():
     case(f"io.wav_write_{_k}", f"r=_wavw(8000, {_v})")
     case(f"io.wav_read_{_k}", f"r=_wavr(22050, {_v})")
+import scipy.sparse.csgraph as csg_
+def _cg(edges, n):
+    r, c, d = zip(*edges)
+    return sps_.csr_matrix((d, (r, c)), shape=(n, n))
+def _canon(lab):
+    seen = {}
+    return [seen.setdefault(int(v), len(seen)) for v in lab]
+def _pm(a):
+    return [[int(v) for v in row] for row in a]
+_MENV.update({"csg_": csg_, "_cg": _cg, "_canon": _canon, "_pm": _pm})
+_GE = [(0,1,4.0),(0,2,1.5),(1,3,2.5),(2,1,0.5),(2,3,6.0),(3,4,1.0),(4,5,3.0),(5,3,2.0),(6,7,1.0),(7,8,2.0),(8,6,4.0),(4,8,7.5),(1,5,9.0)]
+_GN = [(0,1,2.0),(1,2,-1.0),(0,2,4.0),(2,3,2.5),(3,4,-0.5),(1,4,5.0)]
+_GS = [(0,1,2.0),(1,0,2.0),(1,2,3.5),(2,1,3.5),(0,2,1.25),(2,0,1.25),(2,3,0.75),(3,2,0.75),(3,4,6.0),(4,3,6.0),(1,4,4.5),(4,1,4.5)]
+_GF = [(0,1,16),(0,2,13),(1,2,10),(2,1,4),(1,3,12),(3,2,9),(2,4,14),(4,3,7),(3,5,20),(4,5,4)]
+case("sx.cg_components", f"_g=_cg({_GE!r}, 10); r=[[int(v) for v in (lambda z: (z[0], *_canon(z[1])))(csg_.connected_components(_g, directed=d, connection=c))] for d, c in ((True, 'weak'), (True, 'strong'), (False, 'weak'))]")
+case("sx.cg_paths", f"_g=_cg({_GE!r}, 10); r=[csg_.shortest_path(_g, method=m, directed=d).tolist() for m in ('D', 'FW', 'BF', 'J') for d in (True, False)] + [csg_.shortest_path(_g, method='D', unweighted=True).tolist(), _pm(csg_.dijkstra(_g, return_predecessors=True)[1]), _pm(csg_.floyd_warshall(_g, return_predecessors=True)[1]), _pm(csg_.bellman_ford(_g, return_predecessors=True)[1])]")
+case("sx.cg_negative", f"_g=_cg({_GN!r}, 5); r=[csg_.shortest_path(_g, method=m).tolist() for m in ('FW', 'BF', 'J')] + [_pm(csg_.bellman_ford(_g, return_predecessors=True)[1])]")
+case("sx.cg_mst", f"_g=_cg({_GE!r}, 10); _t=csg_.minimum_spanning_tree(_g).tocoo(); r=sorted([int(a), int(b), float(w)] for a, b, w in zip(_t.row, _t.col, _t.data))")
+case("sx.cg_laplacian", f"_g=_cg({_GS!r}, 5); r=[csg_.laplacian(_g).toarray().tolist(), csg_.laplacian(_g, normed=True).toarray().tolist()]")
+case("sx.cg_flow", f"_g=_cg({_GF!r}, 6).astype(np.int32); r=[int(csg_.maximum_flow(_g, 0, 5).flow_value), int(csg_.maximum_flow(_g, 0, 4).flow_value), int(csg_.maximum_flow(_g, 1, 3).flow_value)]")
+case("sx.cg_orders", f"_g=_cg({_GE!r}, 10); _s=_cg({_GS!r}, 5); r=[[a.tolist() if k == 0 else _pm([a])[0] for k, a in enumerate(csg_.breadth_first_order(_g, s, directed=d))] for s in (0, 6) for d in (True, False)] + [[a.tolist() if k == 0 else _pm([a])[0] for k, a in enumerate(csg_.depth_first_order(_g, s, directed=d))] for s in (0, 6) for d in (True, False)] + [[a.tolist() if k == 0 else _pm([a])[0] for k, a in enumerate(csg_.depth_first_order(_s, 0))]]")
 case("sx.eigsh", f"_a=sps_.csr_matrix({_ES!r}); r=[spl.eigsh(_a, k=3, which=w, tol=1e-12)[0].tolist() for w in ('LA', 'SA', 'LM')] + [spl.eigsh(_a, k=5, which='LA', tol=1e-12)[0].tolist()]")
 _EG = [[(0.5 * (i + 1) if i == j else (1.0 if j == i + 1 else (-0.7 if j == i - 1 else (0.3 if (i * 5 + j) % 11 == 0 else 0.0)))) for j in range(30)] for i in range(30)]
 _MENV["_cplx"] = lambda v: sorted([[round(float(z.real), 7), round(float(z.imag), 7)] for z in v])

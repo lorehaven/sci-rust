@@ -1,0 +1,509 @@
+//! `scipy.sparse.csgraph`: connected components, shortest paths (Dijkstra, Floyd-Warshall, Bellman-Ford, Johnson), the minimum
+//! spanning tree, the Laplacian, maximum flow and the breadth-first and depth-first orders. A graph is a square [`CsrMatrix`]; a
+//! stored entry is an edge with that weight, an absent entry no edge.
+
+#![allow(clippy::needless_range_loop)]
+
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+
+use super::matrix::CsrMatrix;
+use crate::{ErrorKind, NumError, Result};
+
+fn value_error(message: impl Into<String>) -> NumError {
+    NumError::new(ErrorKind::Value, message)
+}
+
+fn square(g: &CsrMatrix) -> Result<usize> {
+    if g.nrows != g.ncols {
+        return Err(value_error(
+            "graph should have two dimensions with equal length",
+        ));
+    }
+    Ok(g.nrows)
+}
+
+/// The edges `(from, to, weight)` in row-major order.
+fn edges(g: &CsrMatrix) -> Vec<(usize, usize, f64)> {
+    let mut out = Vec::with_capacity(g.data.len());
+    for i in 0..g.nrows {
+        for k in g.indptr[i]..g.indptr[i + 1] {
+            out.push((i, g.indices[k], g.data[k]));
+        }
+    }
+    out
+}
+
+/// The adjacency lists (sorted by target), with every edge also reversed when the graph is undirected (keeping the smaller weight
+/// of an edge present in both directions).
+fn adjacency(g: &CsrMatrix, directed: bool) -> Vec<Vec<(usize, f64)>> {
+    let mut adj = vec![Vec::<(usize, f64)>::new(); g.nrows];
+    for (i, j, w) in edges(g) {
+        adj[i].push((j, w));
+        if !directed {
+            adj[j].push((i, w));
+        }
+    }
+    for row in &mut adj {
+        row.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        row.dedup_by(|later, earlier| later.0 == earlier.0);
+    }
+    adj
+}
+
+/// The neighbours in the order a search visits them: the outgoing edges by target, then (for an undirected search) the incoming by
+/// source, as SciPy walks the compressed rows and then the columns.
+fn search_adjacency(g: &CsrMatrix, directed: bool) -> Vec<Vec<(usize, f64)>> {
+    let mut adj = vec![Vec::<(usize, f64)>::new(); g.nrows];
+    for (i, j, w) in edges(g) {
+        adj[i].push((j, w));
+    }
+    if !directed {
+        let mut incoming = vec![Vec::<(usize, f64)>::new(); g.nrows];
+        for (i, j, w) in edges(g) {
+            incoming[j].push((i, w));
+        }
+        for (row, inc) in adj.iter_mut().zip(incoming) {
+            let mut inc = inc;
+            inc.sort_by_key(|e| e.0);
+            row.extend(inc);
+        }
+    }
+    adj
+}
+
+/// `connected_components(csgraph, directed, connection)`: the number of components and the label of each node (numbered in order
+/// of the first node of each component).
+///
+/// # Errors
+/// `ValueError` for a graph that is not square.
+pub fn connected_components(
+    g: &CsrMatrix,
+    directed: bool,
+    strong: bool,
+) -> Result<(usize, Vec<usize>)> {
+    let n = square(g)?;
+    let weak = !directed || !strong;
+    if weak {
+        let adj = adjacency(g, false);
+        let mut label = vec![usize::MAX; n];
+        let mut count = 0;
+        for s in 0..n {
+            if label[s] != usize::MAX {
+                continue;
+            }
+            let mut stack = vec![s];
+            label[s] = count;
+            while let Some(u) = stack.pop() {
+                for &(v, _) in &adj[u] {
+                    if label[v] == usize::MAX {
+                        label[v] = count;
+                        stack.push(v);
+                    }
+                }
+            }
+            count += 1;
+        }
+        return Ok((count, label));
+    }
+    // strong components by reachability (the graphs here are small): u and v are together iff each reaches the other
+    let adj = adjacency(g, true);
+    let reach: Vec<Vec<bool>> = (0..n)
+        .map(|s| {
+            let mut seen = vec![false; n];
+            let mut stack = vec![s];
+            seen[s] = true;
+            while let Some(u) = stack.pop() {
+                for &(v, _) in &adj[u] {
+                    if !seen[v] {
+                        seen[v] = true;
+                        stack.push(v);
+                    }
+                }
+            }
+            seen
+        })
+        .collect();
+    let mut label = vec![usize::MAX; n];
+    let mut count = 0;
+    for s in 0..n {
+        if label[s] != usize::MAX {
+            continue;
+        }
+        for t in 0..n {
+            if reach[s][t] && reach[t][s] {
+                label[t] = count;
+            }
+        }
+        count += 1;
+    }
+    Ok((count, label))
+}
+
+/// The method of [`shortest_path`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PathMethod {
+    /// Dijkstra (non-negative weights).
+    Dijkstra,
+    /// Floyd-Warshall.
+    FloydWarshall,
+    /// Bellman-Ford (negative weights allowed).
+    BellmanFord,
+    /// Johnson (negative weights allowed).
+    Johnson,
+}
+
+#[derive(PartialEq)]
+struct Node(f64, usize);
+
+impl Eq for Node {}
+
+impl Ord for Node {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other.0.total_cmp(&self.0).then(other.1.cmp(&self.1))
+    }
+}
+
+impl PartialOrd for Node {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+fn dijkstra_from(adj: &[Vec<(usize, f64)>], s: usize) -> (Vec<f64>, Vec<Option<usize>>) {
+    let n = adj.len();
+    let mut dist = vec![f64::INFINITY; n];
+    let mut pred = vec![None; n];
+    let mut heap = BinaryHeap::new();
+    dist[s] = 0.0;
+    heap.push(Node(0.0, s));
+    while let Some(Node(d, u)) = heap.pop() {
+        if d > dist[u] {
+            continue;
+        }
+        for &(v, w) in &adj[u] {
+            if d + w < dist[v] {
+                dist[v] = d + w;
+                pred[v] = Some(u);
+                heap.push(Node(d + w, v));
+            }
+        }
+    }
+    (dist, pred)
+}
+
+fn bellman_ford_from(
+    adj: &[Vec<(usize, f64)>],
+    s: usize,
+) -> Result<(Vec<f64>, Vec<Option<usize>>)> {
+    let n = adj.len();
+    let mut dist = vec![f64::INFINITY; n];
+    let mut pred = vec![None; n];
+    dist[s] = 0.0;
+    for _ in 0..n {
+        let mut changed = false;
+        for u in 0..n {
+            if dist[u].is_finite() {
+                for &(v, w) in &adj[u] {
+                    if dist[u] + w < dist[v] {
+                        dist[v] = dist[u] + w;
+                        pred[v] = Some(u);
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if !changed {
+            return Ok((dist, pred));
+        }
+    }
+    Err(NumError::new(
+        ErrorKind::Value,
+        "Negative cycle detected on graph",
+    ))
+}
+
+/// The distances and predecessors from the given sources (all nodes if `None`); a predecessor of `None` marks the source and the
+/// unreachable.
+pub type Paths = (Vec<Vec<f64>>, Vec<Vec<Option<usize>>>);
+
+/// `scipy.sparse.csgraph.shortest_path(csgraph, method, directed, unweighted)`: the distance matrix (infinite for no path) and the
+/// predecessors (`None` for none; with ties the predecessor depends on the method).
+///
+/// # Errors
+/// `ValueError` for a graph that is not square or has a negative cycle (or a negative weight with `Dijkstra`).
+pub fn shortest_path(
+    g: &CsrMatrix,
+    method: PathMethod,
+    directed: bool,
+    unweighted: bool,
+) -> Result<Paths> {
+    let n = square(g)?;
+    let mut adj = adjacency(g, directed);
+    if unweighted {
+        for row in &mut adj {
+            for e in row {
+                e.1 = 1.0;
+            }
+        }
+    }
+    let negative = adj.iter().flatten().any(|e| e.1 < 0.0);
+    match method {
+        PathMethod::Dijkstra => {
+            if negative {
+                return Err(value_error(
+                    "Graph has negative weights: dijkstra requires non-negative weights",
+                ));
+            }
+            Ok((0..n).map(|s| dijkstra_from(&adj, s)).unzip())
+        }
+        PathMethod::BellmanFord => {
+            let mut d = Vec::new();
+            let mut p = Vec::new();
+            for s in 0..n {
+                let (dd, pp) = bellman_ford_from(&adj, s)?;
+                d.push(dd);
+                p.push(pp);
+            }
+            Ok((d, p))
+        }
+        PathMethod::Johnson => {
+            // reweight with the Bellman-Ford potentials from a virtual source, then Dijkstra
+            let mut aug = adj.clone();
+            aug.push((0..n).map(|v| (v, 0.0)).collect());
+            let (h, _) = bellman_ford_from(&aug, n)?;
+            let rew: Vec<Vec<(usize, f64)>> = adj
+                .iter()
+                .enumerate()
+                .map(|(u, row)| row.iter().map(|&(v, w)| (v, w + h[u] - h[v])).collect())
+                .collect();
+            let mut d = Vec::new();
+            let mut p = Vec::new();
+            for s in 0..n {
+                let (dd, pp) = dijkstra_from(&rew, s);
+                d.push(
+                    (0..n)
+                        .map(|t| {
+                            if dd[t].is_finite() {
+                                dd[t] - h[s] + h[t]
+                            } else {
+                                dd[t]
+                            }
+                        })
+                        .collect(),
+                );
+                p.push(pp);
+            }
+            Ok((d, p))
+        }
+        PathMethod::FloydWarshall => {
+            let mut d = vec![vec![f64::INFINITY; n]; n];
+            let mut pred = vec![vec![None; n]; n];
+            for u in 0..n {
+                d[u][u] = 0.0;
+                for &(v, w) in &adj[u] {
+                    if u != v && w < d[u][v] {
+                        d[u][v] = w;
+                        pred[u][v] = Some(u);
+                    }
+                }
+            }
+            for k in 0..n {
+                for i in 0..n {
+                    for j in 0..n {
+                        if d[i][k] + d[k][j] < d[i][j] {
+                            d[i][j] = d[i][k] + d[k][j];
+                            pred[i][j] = pred[k][j];
+                        }
+                    }
+                }
+            }
+            if (0..n).any(|i| d[i][i] < 0.0) {
+                return Err(value_error("Negative cycle detected on graph"));
+            }
+            Ok((d, pred))
+        }
+    }
+}
+
+/// `minimum_spanning_tree(csgraph)`: the edges `(i, j, weight)` of a minimum spanning forest, taking the graph as undirected, by
+/// Kruskal's algorithm (edges in order of weight, then position).
+///
+/// # Errors
+/// `ValueError` for a graph that is not square or has a negative weight.
+pub fn minimum_spanning_tree(g: &CsrMatrix) -> Result<Vec<(usize, usize, f64)>> {
+    let n = square(g)?;
+    let mut es = edges(g);
+    es.sort_by(|a, b| a.2.total_cmp(&b.2));
+    let mut parent: Vec<usize> = (0..n).collect();
+    fn find(p: &mut [usize], mut x: usize) -> usize {
+        while p[x] != x {
+            p[x] = p[p[x]];
+            x = p[x];
+        }
+        x
+    }
+    let mut tree = Vec::new();
+    for (i, j, w) in es {
+        let (a, b) = (find(&mut parent, i), find(&mut parent, j));
+        if a != b {
+            parent[a] = b;
+            tree.push((i, j, w));
+        }
+    }
+    tree.sort_by_key(|e| (e.0, e.1));
+    Ok(tree)
+}
+
+/// `laplacian(csgraph, normed)` of a symmetric graph, dense: `D - A`, or `I - D^{-1/2} A D^{-1/2}` when `normed`.
+///
+/// # Errors
+/// `ValueError` for a graph that is not square.
+pub fn laplacian(g: &CsrMatrix, normed: bool) -> Result<Vec<Vec<f64>>> {
+    let n = square(g)?;
+    let a = g.to_dense();
+    let mut a2 = a.clone();
+    for i in 0..n {
+        a2[i][i] = 0.0;
+    }
+    let deg: Vec<f64> = a2.iter().map(|r| r.iter().sum()).collect();
+    let mut l = vec![vec![0.0; n]; n];
+    for i in 0..n {
+        for j in 0..n {
+            if normed {
+                let (di, dj) = (
+                    if deg[i] == 0.0 { 1.0 } else { deg[i].sqrt() },
+                    if deg[j] == 0.0 { 1.0 } else { deg[j].sqrt() },
+                );
+                l[i][j] = -a2[i][j] / (di * dj);
+                if i == j {
+                    l[i][j] += if deg[i] == 0.0 { 0.0 } else { 1.0 };
+                }
+            } else {
+                l[i][j] = -a2[i][j];
+                if i == j {
+                    l[i][j] += deg[i];
+                }
+            }
+        }
+    }
+    Ok(l)
+}
+
+/// `maximum_flow(csgraph, source, sink).flow_value` for integer capacities (Edmonds-Karp).
+///
+/// # Errors
+/// `ValueError` for a graph that is not square, equal source and sink, or nodes out of range.
+pub fn maximum_flow(g: &CsrMatrix, source: usize, sink: usize) -> Result<f64> {
+    let n = square(g)?;
+    if source == sink {
+        return Err(value_error("source and sink vertices must differ"));
+    }
+    if source >= n || sink >= n {
+        return Err(value_error(
+            "source and sink vertices must be within the graph",
+        ));
+    }
+    let mut cap = g.to_dense();
+    let mut flow = 0.0;
+    loop {
+        let mut pred = vec![usize::MAX; n];
+        pred[source] = source;
+        let mut queue = std::collections::VecDeque::from([source]);
+        while let Some(u) = queue.pop_front() {
+            for v in 0..n {
+                if pred[v] == usize::MAX && cap[u][v] > 0.0 {
+                    pred[v] = u;
+                    queue.push_back(v);
+                }
+            }
+        }
+        if pred[sink] == usize::MAX {
+            return Ok(flow);
+        }
+        let mut bottleneck = f64::INFINITY;
+        let mut v = sink;
+        while v != source {
+            bottleneck = bottleneck.min(cap[pred[v]][v]);
+            v = pred[v];
+        }
+        v = sink;
+        while v != source {
+            cap[pred[v]][v] -= bottleneck;
+            cap[v][pred[v]] += bottleneck;
+            v = pred[v];
+        }
+        flow += bottleneck;
+    }
+}
+
+/// `breadth_first_order(csgraph, i_start, directed)`: the nodes in the order a breadth-first search reaches them, and each node's
+/// predecessor (`None` for the start and the unreached).
+///
+/// # Errors
+/// `ValueError` for a graph that is not square or a start out of range.
+pub fn breadth_first_order(
+    g: &CsrMatrix,
+    start: usize,
+    directed: bool,
+) -> Result<(Vec<usize>, Vec<Option<usize>>)> {
+    let n = square(g)?;
+    if start >= n {
+        return Err(value_error("i_start must be within the graph"));
+    }
+    let adj = search_adjacency(g, directed);
+    let mut seen = vec![false; n];
+    let mut pred = vec![None; n];
+    let mut order = vec![start];
+    seen[start] = true;
+    let mut head = 0;
+    while head < order.len() {
+        let u = order[head];
+        head += 1;
+        for &(v, _) in &adj[u] {
+            if !seen[v] {
+                seen[v] = true;
+                pred[v] = Some(u);
+                order.push(v);
+            }
+        }
+    }
+    Ok((order, pred))
+}
+
+/// `depth_first_order(csgraph, i_start, directed)`: the nodes in the order a depth-first search (visiting neighbours in index order)
+/// reaches them, and the predecessors.
+///
+/// # Errors
+/// As [`breadth_first_order`].
+pub fn depth_first_order(
+    g: &CsrMatrix,
+    start: usize,
+    directed: bool,
+) -> Result<(Vec<usize>, Vec<Option<usize>>)> {
+    let n = square(g)?;
+    if start >= n {
+        return Err(value_error("i_start must be within the graph"));
+    }
+    let adj = search_adjacency(g, directed);
+    let mut seen = vec![false; n];
+    let mut pred = vec![None; n];
+    let mut order = vec![start];
+    seen[start] = true;
+    let mut stack = vec![(start, 0usize)];
+    while let Some(&(u, next)) = stack.last() {
+        if let Some(&(v, _)) = adj[u][next..].iter().find(|(v, _)| !seen[*v]) {
+            let pos = adj[u].iter().position(|e| e.0 == v).unwrap_or(next);
+            if let Some(top) = stack.last_mut() {
+                top.1 = pos + 1;
+            }
+            seen[v] = true;
+            pred[v] = Some(u);
+            order.push(v);
+            stack.push((v, 0));
+        } else {
+            stack.pop();
+        }
+    }
+    Ok((order, pred))
+}

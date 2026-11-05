@@ -1,6 +1,7 @@
 //! `scipy.sparse`: sparse matrices (`CooMatrix`, `CsrMatrix`, `CscMatrix`), construction (`eye`, `diags`, `kron`, `hstack`, `vstack`,
 //! `tril`, `triu`) and `scipy.sparse.linalg` solvers (`spsolve`, `cg`, `bicgstab`, `gmres`, `eigsh`, `svds`, `norm`).
 
+pub mod csgraph;
 mod linalg;
 mod matrix;
 

@@ -313,6 +313,65 @@ pub fn quantile(x: &[f64], p: &[f64], method: QuantileMethod) -> Result<Vec<f64>
         .collect())
 }
 
+/// `scipy.stats.estimated_cdf(x, y, method=...)` for a sample without NaN: the
+/// inverse of [`quantile`] on its invertible domain.
+///
+/// # Errors
+/// `ValueError` for an empty sample or for [`QuantileMethod::HarrellDavis`] (which SciPy
+/// does not support here either).
+pub fn estimated_cdf(x: &[f64], y: &[f64], method: QuantileMethod) -> Result<Vec<f64>> {
+    if x.is_empty() {
+        return Err(value_error("`x` must not be empty"));
+    }
+    let mut s = x.to_vec();
+    s.sort_by(f64::total_cmp);
+    let n = s.len();
+    let nf = n as f64;
+    let discontinuous = match method {
+        QuantileMethod::InvertedCdf | QuantileMethod::AveragedInvertedCdf => Some(0.0),
+        QuantileMethod::ClosestObservation => Some(0.5),
+        _ => None,
+    };
+    let (a, b) = match method {
+        QuantileMethod::InterpolatedInvertedCdf => (0.0, 1.0),
+        QuantileMethod::Hazen => (0.5, 0.5),
+        QuantileMethod::Weibull => (0.0, 0.0),
+        QuantileMethod::Linear => (1.0, 1.0),
+        QuantileMethod::MedianUnbiased => (1.0 / 3.0, 1.0 / 3.0),
+        QuantileMethod::NormalUnbiased => (0.375, 0.375),
+        _ if discontinuous.is_some() => (0.0, 0.0),
+        _ => return Err(value_error("unsupported `method` for `estimated_cdf`")),
+    };
+    Ok(y.iter()
+        .map(|&v| {
+            if v.is_nan() {
+                return f64::NAN;
+            }
+            if v < s[0] {
+                return 0.0;
+            }
+            if v > s[n - 1] {
+                return 1.0;
+            }
+            let jp1 = s.partition_point(|&e| e <= v);
+            let p = if let Some(dp) = discontinuous {
+                (jp1 as f64 + dp) / nf
+            } else {
+                let jp1 = jp1.clamp(1.min(n - 1), n - 1);
+                let j = jp1.saturating_sub(1);
+                let (xj, xjp1) = (s[j], s[jp1]);
+                let delta = if xjp1 > xj && xj.is_finite() {
+                    (v - xj) / (xjp1 - xj)
+                } else {
+                    1.0
+                };
+                (jp1 as f64 + delta - a) / (nf + 1.0 - a - b)
+            };
+            p.clamp(0.0, 1.0)
+        })
+        .collect())
+}
+
 /// The frozen distributions of [`mvsdist`].
 #[derive(Clone, Copy, Debug)]
 pub enum MvsDist {

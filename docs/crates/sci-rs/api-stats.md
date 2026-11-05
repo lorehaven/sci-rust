@@ -368,6 +368,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `VectorFunction` | type | A function of the rows of an array of inputs returning rows of outputs. |
 | `SobolIndices` | struct | The first- and total-order Sobol' indices of `sobol_indices`, each indexed `[output][input]` (SciPy squeezes a single output away). |
 | `sobol_indices` | fn | `scipy.stats.sobol_indices(func=, n=, dists=, method='saltelli_2010', rng=seed)`: variance-based sensitivity indices of `func`, which takes the `d x m` array of inputs (as rows) and returns the `s x m` array of outputs. |
+| `QuadEngine` | trait | An engine that `integrate::qmc_quad` can restart with an independent scrambling. |
 | `RealMatrix` | type | A real square matrix, row by row. |
 | `ComplexMatrix` | type | A complex square matrix, row by row. |
 | `ortho_group_rvs` | fn | `scipy.stats.ortho_group.rvs(dim, size, random_state)`: `size` Haar-distributed orthogonal matrices. |
@@ -406,6 +407,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `ecdf` | fn | `scipy.stats.ecdf(sample)` for an uncensored sample. |
 | `QuantileMethod` | enum | The estimation method of `quantile`. |
 | `quantile` | fn | `scipy.stats.quantile(x, p, method)` for a sample without NaN. |
+| `estimated_cdf` | fn | `scipy.stats.estimated_cdf(x, y, method=...)` for a sample without NaN: the inverse of `quantile` on its invertible domain. |
 | `MvsDist` | enum | The frozen distributions of `mvsdist`. |
 | `mvsdist` | fn | `scipy.stats.mvsdist(data)`: the posterior distributions of the mean, variance and standard deviation. |
 | `BayesEstimate` | struct | One estimate of [`bayes_mvs`]: the posterior mean and the credible interval. |
@@ -10617,6 +10619,7 @@ Returns `Self`.
 impl Clone for LatinHypercube
 impl Debug for LatinHypercube
 impl QmcEngine for LatinHypercube
+impl QuadEngine for LatinHypercube
 ```
 
 ## `Sobol`
@@ -10654,6 +10657,26 @@ Returns `Result<Self>`.
 ##### Errors
 `ValueError` for more than 1000 dimensions or `bits` outside `1..=63`.
 
+#### `from_generator`
+
+```rust
+pub fn from_generator(d: usize, scramble: bool, bits: Option<usize>, rng: Generator<PCG64>) -> Result<Self>
+```
+
+A Sobol' engine drawing its scrambling from the given generator (used as is, not spawned from).
+
+| Parameter | Type |
+|---|---|
+| `d` | `usize` |
+| `scramble` | `bool` |
+| `bits` | `Option<usize>` |
+| `rng` | `Generator<PCG64>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+As `Sobol::new`.
+
 #### `random_base2`
 
 ```rust
@@ -10677,6 +10700,7 @@ Returns `Result<Vec<Vec<f64>>>`.
 impl Clone for Sobol
 impl Debug for Sobol
 impl QmcEngine for Sobol
+impl QuadEngine for Sobol
 ```
 
 ## `PoissonDisk`
@@ -10913,6 +10937,42 @@ Returns `Result<SobolIndices>`.
 
 ### Errors
 `ValueError` if `n` is not a power of two, or the function returns the wrong shape.
+
+## `QuadEngine`
+
+`sci_rs::stats::QuadEngine`
+
+```rust
+pub trait QuadEngine: QmcEngine + Sized
+```
+
+An engine that `integrate::qmc_quad` can restart with an independent scrambling.
+
+### `spawn_rngs` (required)
+
+```rust
+fn spawn_rngs(&mut self, n: usize) -> Result<Vec<Generator<PCG64>>>
+```
+
+Spawns `n` independent generators from this engine's own generator.
+
+#### Errors
+Propagated from the generator.
+
+### `rebuild` (required)
+
+```rust
+fn rebuild(&self, rng: Generator<PCG64>) -> Result<Self>
+```
+
+A new engine of the same kind and settings drawing from `rng`.
+
+#### Errors
+As the engine's constructor.
+
+### Implemented for
+
+`LatinHypercube`, `Sobol`
 
 ## `RealMatrix`
 
@@ -12359,6 +12419,29 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for an empty sample or a probability outside `[0, 1]`.
+
+## `estimated_cdf`
+
+`sci_rs::stats::estimated_cdf`
+
+```rust
+pub fn estimated_cdf(x: &[f64], y: &[f64], method: QuantileMethod) -> Result<Vec<f64>>
+```
+
+`scipy.stats.estimated_cdf(x, y, method=...)` for a sample without NaN: the
+inverse of `quantile` on its invertible domain.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `method` | `QuantileMethod` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty sample or for `QuantileMethod::HarrellDavis` (which SciPy
+does not support here either).
 
 ## `MvsDist`
 

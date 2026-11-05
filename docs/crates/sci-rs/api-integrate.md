@@ -11,6 +11,13 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `CubatureRule` | enum | The rule applied on each subregion. |
+| `CubatureResult` | struct | The outcome of `cubature`. |
+| `cubature` | fn | `scipy.integrate.cubature(f, a, b, rule=, rtol=, atol=, max_subdivisions=, points=)` for a scalar integrand `f(x)` of the point `x`. |
+| `QmcQuadResult` | struct | The result of `qmc_quad`. |
+| `qmc_quad` | fn | `scipy.integrate.qmc_quad(func, a, b, n_estimates=, n_points=, qrng=)`: a quasi-Monte Carlo estimate of the integral of `func` (called with the `d x n_points` array of points, one row per coordinate, returning `n_points` values) over a box, |
+| `LEBEDEV_ORDERS` | const | The orders for which `lebedev_rule` has a rule. |
+| `lebedev_rule` | fn | `scipy.integrate.lebedev_rule(n)`: the points `(x, y, z)` on the unit sphere and the weights (summing to `4 pi`) of the Lebedev quadrature that integrates spherical harmonics up to order `n` exactly. |
 | `newton_cotes` | fn | `scipy.integrate.newton_cotes(rn, equal)`: the weights `an` and the error coefficient `B_N` of the Newton-Cotes formula on the sample positions `rn` (equally spaced `0..=N` when `equal`; otherwise `rn` must start at 0 and end at `N`). |
 | `quad_vec` | fn | `scipy.integrate.quad_vec(f, a, b, epsabs, epsrel, limit)`: the integral of a vector-valued function by globally adaptive Gauss-Kronrod quadrature, with the 2-norm; returns the integral and the error estimate. |
 | `TanhSinh` | struct | The result of `tanhsinh`. |
@@ -42,6 +49,199 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `cumulative_simpson` | fn | `scipy.integrate.cumulative_simpson(y, x, dx, axis, initial)`: the running integral by Simpson's rule (for fewer than three samples the trapezoidal rule); `initial_zero` puts a leading zero. |
 | `romb` | fn | `scipy.integrate.romb(y, dx, axis)`: Romberg integration of `2^k + 1` equally spaced samples. |
 | `fixed_quad` | fn | `scipy.integrate.fixed_quad(func, a, b, n)`: Gauss-Legendre quadrature of order `n`. |
+
+## `CubatureRule`
+
+`sci_rs::integrate::CubatureRule`
+
+```rust
+pub enum CubatureRule {
+    Gk15,
+    Gk21,
+    GenzMalik,
+}
+```
+
+The rule applied on each subregion.
+
+| Variant | Meaning |
+|---|---|
+| `Gk15` | A product of 15-point Gauss-Kronrod rules. |
+| `Gk21` | A product of 21-point Gauss-Kronrod rules (the default). |
+| `GenzMalik` | The degree-7 Genz-Malik rule (two or more dimensions). |
+
+### Trait implementations
+
+```rust
+impl Clone for CubatureRule
+impl Copy for CubatureRule
+impl Debug for CubatureRule
+impl Eq for CubatureRule
+impl PartialEq for CubatureRule
+impl StructuralPartialEq for CubatureRule
+```
+
+## `CubatureResult`
+
+`sci_rs::integrate::CubatureResult`
+
+```rust
+pub struct CubatureResult {
+    pub estimate: f64,
+    pub error: f64,
+    pub status: &'static str,
+    pub subdivisions: usize,
+}
+```
+
+The outcome of `cubature`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `estimate` | `f64` | The estimate of the integral. |
+| `error` | `f64` | The estimate of the absolute error. |
+| `status` | `&'static str` | `"converged"` or `"not_converged"`. |
+| `subdivisions` | `usize` | The number of subdivisions made. |
+
+### Trait implementations
+
+```rust
+impl Clone for CubatureResult
+impl Debug for CubatureResult
+impl PartialEq for CubatureResult
+impl StructuralPartialEq for CubatureResult
+```
+
+## `cubature`
+
+`sci_rs::integrate::cubature`
+
+```rust
+pub fn cubature(
+    f: &dyn Fn(&[f64]) -> f64,
+    a: &[f64],
+    b: &[f64],
+    rule: CubatureRule,
+    rtol: f64,
+    atol: f64,
+    max_subdivisions: Option<usize>,
+    points: &[Vec<f64>],
+) -> Result<CubatureResult>
+```
+
+`scipy.integrate.cubature(f, a, b, rule=, rtol=, atol=, max_subdivisions=, points=)` for a scalar integrand `f(x)` of the
+point `x`. Limits may be infinite (mapped to finite ones as SciPy does); `points` are locations where the integrand is
+troublesome, which become corners of the initial subregions.
+
+| Parameter | Type |
+|---|---|
+| `f` | `&dyn Fn(&[f64]) -> f64` |
+| `a` | `&[f64]` |
+| `b` | `&[f64]` |
+| `rule` | `CubatureRule` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `max_subdivisions` | `Option<usize>` |
+| `points` | `&[Vec<f64>]` |
+
+Returns `Result<CubatureResult>`.
+
+### Errors
+`ValueError` for empty or mismatched limits, or the Genz-Malik rule in one dimension.
+
+SciPy 1.18.1 returns infinite estimates for a lower limit of `-inf` with a finite upper limit; here the integral is returned.
+
+## `QmcQuadResult`
+
+`sci_rs::integrate::QmcQuadResult`
+
+```rust
+pub struct QmcQuadResult {
+    pub integral: f64,
+    pub standard_error: f64,
+}
+```
+
+The result of `qmc_quad`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `integral` | `f64` | The estimate of the integral. |
+| `standard_error` | `f64` | The standard error of the estimate. |
+
+### Trait implementations
+
+```rust
+impl Clone for QmcQuadResult
+impl Copy for QmcQuadResult
+impl Debug for QmcQuadResult
+impl PartialEq for QmcQuadResult
+impl StructuralPartialEq for QmcQuadResult
+```
+
+## `qmc_quad`
+
+`sci_rs::integrate::qmc_quad`
+
+```rust
+pub fn qmc_quad<E: QuadEngine>(
+    func: &dyn Fn(&[Vec<f64>]) -> Vec<f64>,
+    a: &[f64],
+    b: &[f64],
+    n_estimates: usize,
+    n_points: usize,
+    qrng: E,
+) -> Result<QmcQuadResult>
+```
+
+`scipy.integrate.qmc_quad(func, a, b, n_estimates=, n_points=, qrng=)`: a quasi-Monte Carlo estimate of the integral of `func`
+(called with the `d x n_points` array of points, one row per coordinate, returning `n_points` values) over a box, as the mean
+of `n_estimates` independently scrambled estimates. `qrng` is the first engine; later ones are rebuilt from generators spawned
+from its generator, as SciPy does.
+
+| Parameter | Type |
+|---|---|
+| `func` | `&dyn Fn(&[Vec<f64>]) -> Vec<f64>` |
+| `a` | `&[f64]` |
+| `b` | `&[f64]` |
+| `n_estimates` | `usize` |
+| `n_points` | `usize` |
+| `qrng` | `E` |
+
+Returns `Result<QmcQuadResult>`.
+
+### Errors
+`ValueError` for mismatched limits or an engine of the wrong dimension.
+
+## `LEBEDEV_ORDERS`
+
+`sci_rs::integrate::LEBEDEV_ORDERS`
+
+```rust
+pub const LEBEDEV_ORDERS: [usize; 32] = _;
+```
+
+The orders for which `lebedev_rule` has a rule.
+
+## `lebedev_rule`
+
+`sci_rs::integrate::lebedev_rule`
+
+```rust
+pub fn lebedev_rule(n: usize) -> Result<(Vec<[f64; 3]>, Vec<f64>)>
+```
+
+`scipy.integrate.lebedev_rule(n)`: the points `(x, y, z)` on the unit sphere and the weights (summing to `4 pi`) of the Lebedev
+quadrature that integrates spherical harmonics up to order `n` exactly.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<(Vec<[f64; 3]>, Vec<f64>)>`.
+
+### Errors
+`NotImplementedError`-style `ValueError` unless `n` is one of `LEBEDEV_ORDERS`.
 
 ## `newton_cotes`
 

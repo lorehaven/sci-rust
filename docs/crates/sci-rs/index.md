@@ -20,7 +20,7 @@ The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.lin
 | Version | 0.1.0, edition 2024, MIT |
 | Dependencies | `lapack-rs`, `num-core`, `num-rs` (dev: `python-array`) |
 | Unsafe | forbidden |
-| Checked against | SciPy 1.18.1: 6540 cases; construction-only routines equal bit for bit (signed zeros included), LAPACK-backed ones to ten significant digits, special functions to 1e-11, distributions and interpolants to 1e-9 |
+| Checked against | SciPy 1.18.1: 6544 cases; construction-only routines equal bit for bit (signed zeros included), LAPACK-backed ones to ten significant digits, special functions to 1e-11, distributions and interpolants to 1e-9 |
 
 ## Speed
 

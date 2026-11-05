@@ -1210,6 +1210,28 @@ fn tests(cases: &mut Vec<Case>) {
             u(&x2, &s2, 0.5),
         ])
     }));
+    cases.push(case("st.t_estimated_cdf", || {
+        use st::QuantileMethod as Q;
+        let x = [
+            0.1, 0.4, 0.5, 0.9, 0.35, 0.7, 0.2, 0.55, 0.8, 0.62, 0.5, 0.4,
+        ];
+        let y = [-1.0, 0.1, 0.2, 0.4, 0.45, 0.5, 0.6, 0.62, 0.9, 1.5];
+        let rows: Vec<String> = [
+            Q::InvertedCdf,
+            Q::AveragedInvertedCdf,
+            Q::ClosestObservation,
+            Q::InterpolatedInvertedCdf,
+            Q::Hazen,
+            Q::Weibull,
+            Q::Linear,
+            Q::MedianUnbiased,
+            Q::NormalUnbiased,
+        ]
+        .iter()
+        .map(|&m| list(&st::estimated_cdf(&x, &y, m).expect("cdf")))
+        .collect();
+        nested(&rows)
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

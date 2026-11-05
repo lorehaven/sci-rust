@@ -150,6 +150,189 @@ fn odeint_cases(cases: &mut Vec<Case>) {
                 .join(", ")
         )
     };
+    cases.push(case("it.lebedev", || {
+        let list = |v: &[f64]| {
+            format!(
+                "[{}]",
+                v.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+            )
+        };
+        let mut parts: Vec<String> = [3usize, 5, 7, 9, 15, 23, 29, 41, 59, 89, 131]
+            .iter()
+            .map(|&n| {
+                let (x, w) = si::lebedev_rule(n).expect("lebedev");
+                let cols = |r: std::ops::Range<usize>| {
+                    format!(
+                        "[{}]",
+                        (0..3)
+                            .map(|c| list(&x[r.clone()].iter().map(|p| p[c]).collect::<Vec<_>>()))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                };
+                let q: f64 = x
+                    .iter()
+                    .zip(&w)
+                    .map(|(p, w)| w * (p[0] * p[0] + p[1] * p[1] - p[2] * p[2]))
+                    .sum();
+                let q4: f64 = x.iter().zip(&w).map(|(p, w)| w * p[0].powi(4)).sum();
+                let k = x.len();
+                format!(
+                    "[{}, {}, {}, {}, {}, {}, {}, {}]",
+                    k,
+                    w.iter().sum::<f64>().py_repr(),
+                    cols(0..4),
+                    cols(k - 3..k),
+                    list(&w[..4]),
+                    list(&w[k - 2..]),
+                    q.py_repr(),
+                    q4.py_repr()
+                )
+            })
+            .collect();
+        parts.push(if si::lebedev_rule(4).is_err() {
+            "'NotImplementedError'".to_string()
+        } else {
+            "'ok'".to_string()
+        });
+        format!("[{}]", parts.join(", "))
+    }));
+    cases.push(case("it.qmc_quad", || {
+        use sci_rs::stats::Sobol;
+        let run = |f: &dyn Fn(&[Vec<f64>]) -> Vec<f64>,
+                   a: &[f64],
+                   b: &[f64],
+                   ne: usize,
+                   np: usize,
+                   d: usize,
+                   seed: u128| {
+            let q = si::qmc_quad(
+                f,
+                a,
+                b,
+                ne,
+                np,
+                Sobol::new(d, true, None, seed).expect("sobol"),
+            )
+            .expect("qmc_quad");
+            format!("[{}, {}]", q.integral.py_repr(), q.standard_error.py_repr())
+        };
+        let f1 = |x: &[Vec<f64>]| -> Vec<f64> {
+            (0..x[0].len())
+                .map(|k| (-x[0][k].powi(2) - x[1][k].powi(2)).exp())
+                .collect()
+        };
+        let f2 = |x: &[Vec<f64>]| -> Vec<f64> {
+            (0..x[0].len()).map(|k| x[0][k].sin() * x[1][k]).collect()
+        };
+        let f3 = |x: &[Vec<f64>]| -> Vec<f64> {
+            (0..x[0].len())
+                .map(|k| x[0][k].powi(2) + x[1][k] * x[2][k])
+                .collect()
+        };
+        format!(
+            "[{}, {}, {}]",
+            run(&f1, &[0.0, 0.0], &[1.0, 2.0], 4, 256, 2, 3),
+            run(&f2, &[2.0, 0.0], &[0.0, 3.0], 3, 128, 2, 9),
+            run(&f3, &[0.0; 3], &[1.0; 3], 5, 64, 3, 1)
+        )
+    }));
+    cases.push(case("it.cubature", || {
+        use si::{CubatureRule, cubature};
+        let inf = f64::INFINITY;
+        let go = |f: &dyn Fn(&[f64]) -> f64,
+                  a: &[f64],
+                  b: &[f64],
+                  rule: CubatureRule,
+                  rtol: f64,
+                  max: Option<usize>,
+                  pts: &[Vec<f64>]| {
+            let r = cubature(f, a, b, rule, rtol, 0.0, max, pts).expect("cubature");
+            format!(
+                "[{}, {}, '{}', {}]",
+                r.estimate.py_repr(),
+                r.error.py_repr(),
+                r.status,
+                r.subdivisions
+            )
+        };
+        let gk = CubatureRule::Gk21;
+        let parts = [
+            go(
+                &|x| x[0].sin() * x[0].exp(),
+                &[0.0],
+                &[3.0],
+                gk,
+                1e-8,
+                Some(10000),
+                &[],
+            ),
+            go(
+                &|x| x[0].sin() * x[1],
+                &[0.0, 0.0],
+                &[2.0, 3.0],
+                CubatureRule::GenzMalik,
+                1e-8,
+                Some(10000),
+                &[],
+            ),
+            go(
+                &|x| (-x[0] * x[0] - x[1] * x[1]).exp(),
+                &[0.0, 0.0],
+                &[inf, inf],
+                gk,
+                1e-8,
+                Some(10000),
+                &[],
+            ),
+            go(
+                &|x| (-x[0] * x[0]).exp(),
+                &[-inf],
+                &[inf],
+                gk,
+                1e-8,
+                Some(10000),
+                &[],
+            ),
+            go(
+                &|x| 1.0 / (1.0 + x[0] * x[0] + x[1] * x[1] + x[2] * x[2]),
+                &[0.0; 3],
+                &[1.0; 3],
+                CubatureRule::Gk15,
+                1e-8,
+                Some(10000),
+                &[],
+            ),
+            go(
+                &|x| (x[0] - 0.3).abs(),
+                &[0.0],
+                &[1.0],
+                gk,
+                1e-8,
+                Some(10000),
+                &[vec![0.3]],
+            ),
+            go(
+                &|x| x[0] * x[1],
+                &[1.0, 3.0],
+                &[0.0, 1.0],
+                gk,
+                1e-8,
+                Some(10000),
+                &[],
+            ),
+            go(
+                &|x| x[0].ln() * x[1].ln(),
+                &[0.0, 0.0],
+                &[1.0, 1.0],
+                gk,
+                1e-6,
+                Some(40),
+                &[],
+            ),
+        ];
+        format!("[{}]", parts.join(", "))
+    }));
     cases.push(case("it.ode_solver", || {
         use si::{IvpOptions, Lsoda, Method, OdeSolver, SolverStatus};
         let f = |_t: f64, y: &[f64]| vec![y[1], -y[0] - 0.1 * y[1]];

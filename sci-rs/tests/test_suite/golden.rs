@@ -229,6 +229,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.c_gausshyper") {
                 // SciPy inverts its numerically integrated distribution function, which leaves about 1e-7 in the quantiles
                 close(want, &got, 1e-6, 1e-9)
+            } else if name == "it.cubature" {
+                // the error estimates are differences of nearly equal sums, so their rounding differs
+                close(want, &got, 1e-5, 1e-13)
             } else if name == "it.ode_solver" {
                 // the LSODA entry is another algorithm that meets the same tolerance
                 close(want, &got, 1e-5, 1e-8)

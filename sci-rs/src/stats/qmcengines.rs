@@ -115,6 +115,7 @@ impl QmcEngine for LatinHypercube {
 pub struct Sobol {
     d: usize,
     bits: usize,
+    scramble_flag: bool,
     sv: Vec<Vec<u64>>,
     shift: Vec<u64>,
     quasi: Vec<u64>,
@@ -139,10 +140,32 @@ impl Sobol {
         if bits == 0 || bits > 64 {
             return Err(value_error("Maximum supported 'bits' is 64"));
         }
-        let rng = seeded(seed);
+        Self::from_generator(d, scramble, Some(bits), seeded(seed))
+    }
+
+    /// A Sobol' engine drawing its scrambling from the given generator (used as is, not spawned from).
+    ///
+    /// # Errors
+    /// As [`Sobol::new`].
+    pub fn from_generator(
+        d: usize,
+        scramble: bool,
+        bits: Option<usize>,
+        rng: Generator<PCG64>,
+    ) -> Result<Self> {
+        let bits = bits.unwrap_or(30);
+        if d > DIMENSIONS {
+            return Err(value_error(format!(
+                "Maximum supported dimensionality is {DIMENSIONS}."
+            )));
+        }
+        if bits == 0 || bits > 64 {
+            return Err(value_error("Maximum supported 'bits' is 64"));
+        }
         let mut s = Self {
             d,
             bits,
+            scramble_flag: scramble,
             sv: initial_directions(d, bits),
             shift: vec![0; d],
             quasi: vec![0; d],
@@ -785,4 +808,45 @@ pub fn sobol_indices(
         first_order: first,
         total_order: total,
     })
+}
+
+/// An engine that [`crate::integrate::qmc_quad`] can restart with an independent scrambling.
+pub trait QuadEngine: QmcEngine + Sized {
+    /// Spawns `n` independent generators from this engine's own generator.
+    ///
+    /// # Errors
+    /// Propagated from the generator.
+    fn spawn_rngs(&mut self, n: usize) -> Result<Vec<Generator<PCG64>>>;
+    /// A new engine of the same kind and settings drawing from `rng`.
+    ///
+    /// # Errors
+    /// As the engine's constructor.
+    fn rebuild(&self, rng: Generator<PCG64>) -> Result<Self>;
+}
+
+impl QuadEngine for Sobol {
+    fn spawn_rngs(&mut self, n: usize) -> Result<Vec<Generator<PCG64>>> {
+        self.rng.spawn(n)
+    }
+    fn rebuild(&self, mut rng: Generator<PCG64>) -> Result<Self> {
+        // an engine handed a generator spawns its own child from it
+        let child = rng.spawn(1)?.pop().unwrap_or(rng);
+        Self::from_generator(self.d, self.scramble_flag, Some(self.bits), child)
+    }
+}
+
+impl QuadEngine for LatinHypercube {
+    fn spawn_rngs(&mut self, n: usize) -> Result<Vec<Generator<PCG64>>> {
+        self.rng.spawn(n)
+    }
+    fn rebuild(&self, mut rng: Generator<PCG64>) -> Result<Self> {
+        let child = rng.spawn(1)?.pop().unwrap_or(rng);
+        Ok(Self {
+            d: self.d,
+            scramble: true,
+            rng_seed: child.clone(),
+            rng: child,
+            generated: 0,
+        })
+    }
 }

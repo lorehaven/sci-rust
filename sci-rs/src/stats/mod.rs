@@ -90,8 +90,8 @@ pub use probplot::{
     probplot_norm, yeojohnson_normmax, yeojohnson_normplot,
 };
 pub use qmcengines::{
-    LatinHypercube, MultinomialQmc, MultivariateNormalQmc, PoissonDisk, QmcEngine, Sobol,
-    SobolIndices, VectorFunction, sobol_indices,
+    LatinHypercube, MultinomialQmc, MultivariateNormalQmc, PoissonDisk, QmcEngine, QuadEngine,
+    Sobol, SobolIndices, VectorFunction, sobol_indices,
 };
 pub use randmat::{
     ComplexMatrix, RealMatrix, ortho_group_rvs, random_correlation_rvs, special_ortho_group_rvs,
@@ -105,7 +105,7 @@ pub use resampling::{
 pub use rvhist::RvHistogram;
 pub use summary::{
     BayesEstimate, BinnedDd, Ecdf, MvsDist, QuantileMethod, bayes_mvs, binned_statistic_2d,
-    binned_statistic_dd, ecdf, mvsdist, quantile,
+    binned_statistic_dd, ecdf, estimated_cdf, mvsdist, quantile,
 };
 pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult, TheilSlopes,

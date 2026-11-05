@@ -1433,7 +1433,7 @@ impl LaplacianNd {
                         LaplacianBc::Dirichlet => {
                             m[node][node] -= 1.0;
                             if inside {
-                                m[node][node + (step * strides[d] as i64) as usize] += 1.0;
+                                m[node][(node as i64 + step * strides[d] as i64) as usize] += 1.0;
                             }
                         }
                         LaplacianBc::Neumann => {

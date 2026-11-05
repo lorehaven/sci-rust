@@ -440,6 +440,12 @@ _WZ = [0.0 + 0.0j, 1.0 + 0.5j, -1.0 + 0.5j, 0.1 + 0.1j, 2.0 + 0.0j, 3.0 + 1.0j, 
 case("sp.x_wofz", f"r=sp.wofz(np.array({_WZ!r}))\nr=(r.real.tolist(),r.imag.tolist())")
 
 
+_KV = [0.0, 0.1, 0.5, 1.0, 2.0, 3.5, 5.0, 7.0, 8.0]
+for _f in ["ber", "bei", "ker", "kei"]:
+    case(f"sp.x_{_f}", f"r=sp.{_f}(np.array({_KV!r}))")
+_SV = [(0.0, 0.5), (1.0, 1.0), (0.5, 2.5), (2.0, 3.0), (-0.5, 1.5), (3.0, 6.0), (1.5, 0.0), (0.0, 8.0)]
+case("sp.x_struve", f"r=sp.struve(np.array({[v for v, x in _SV]!r}),np.array({[x for v, x in _SV]!r}))")
+case("sp.x_modstruve", f"r=sp.modstruve(np.array({[v for v, x in _SV]!r}),np.array({[x for v, x in _SV]!r}))")
 G_ERF = [-30.0, -10.0, -5.0, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, -0.1, -1e-10, 0.0, 1e-10, 0.1, 0.5, 1.0, 1.5, 1.9999, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 27.0, 30.0, INF, -INF, NAN]
 for _f in ["erf", "erfc", "erfcx", "erfi", "dawsn"]:
     case(f"sp.{_f}", f"r=sp.{_f}(np.array({G_ERF!r}))")

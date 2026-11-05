@@ -121,6 +121,12 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `betaincc` | fn | `betaincc(a, b, x) = 1 - betainc(a, b, x)`. |
 | `betaincinv` | fn | `betaincinv(a, b, y)`: the `x` with `betainc(a, b, x) = y`. |
 | `betainccinv` | fn | `betainccinv(a, b, y)`: the `x` with `betaincc(a, b, x) = y`. |
+| `ber` | fn | `ber(x)`. |
+| `bei` | fn | `bei(x)`. |
+| `ker` | fn | `ker(x)`, NaN for `x < 0`, `inf` at 0. |
+| `kei` | fn | `kei(x)`, NaN for `x < 0`, `-pi/4` at 0. |
+| `struve` | fn | The Struve function `H_v(x)` for `x >= 0`. |
+| `modstruve` | fn | The modified Struve function `L_v(x)` for `x >= 0`. |
 | `expit` | fn | `expit(x) = 1 / (1 + e^-x)`: the logistic sigmoid. |
 | `logit` | fn | `logit(p) = ln(p / (1 - p))`. |
 | `log_expit` | fn | `log_expit(x) = ln(expit(x))`, without overflow. |
@@ -2044,6 +2050,104 @@ pub fn betainccinv(a: f64, b: f64, y: f64) -> f64
 | `a` | `f64` |
 | `b` | `f64` |
 | `y` | `f64` |
+
+Returns `f64`.
+
+## `ber`
+
+`sci_rs::special::ber`
+
+```rust
+pub fn ber(x: f64) -> f64
+```
+
+`ber(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `bei`
+
+`sci_rs::special::bei`
+
+```rust
+pub fn bei(x: f64) -> f64
+```
+
+`bei(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `ker`
+
+`sci_rs::special::ker`
+
+```rust
+pub fn ker(x: f64) -> f64
+```
+
+`ker(x)`, NaN for `x < 0`, `inf` at 0.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `kei`
+
+`sci_rs::special::kei`
+
+```rust
+pub fn kei(x: f64) -> f64
+```
+
+`kei(x)`, NaN for `x < 0`, `-pi/4` at 0.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `struve`
+
+`sci_rs::special::struve`
+
+```rust
+pub fn struve(v: f64, x: f64) -> f64
+```
+
+The Struve function `H_v(x)` for `x >= 0`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `modstruve`
+
+`sci_rs::special::modstruve`
+
+```rust
+pub fn modstruve(v: f64, x: f64) -> f64
+```
+
+The modified Struve function `L_v(x)` for `x >= 0`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
 
 Returns `f64`.
 

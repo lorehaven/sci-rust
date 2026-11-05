@@ -370,6 +370,36 @@ fn all_cases() -> Vec<Case> {
             list(r.iter().map(|p| p.1))
         )
     }));
+    for (name, f) in [
+        ("ber", sp::ber as fn(f64) -> f64),
+        ("bei", sp::bei),
+        ("ker", sp::ker),
+        ("kei", sp::kei),
+    ] {
+        cases.push(case(format!("sp.x_{name}"), move || {
+            list([0.0, 0.1, 0.5, 1.0, 2.0, 3.5, 5.0, 7.0, 8.0].map(f))
+        }));
+    }
+    for (name, f) in [
+        ("struve", sp::struve as fn(f64, f64) -> f64),
+        ("modstruve", sp::modstruve),
+    ] {
+        cases.push(case(format!("sp.x_{name}"), move || {
+            list(
+                [
+                    (0.0, 0.5),
+                    (1.0, 1.0),
+                    (0.5, 2.5),
+                    (2.0, 3.0),
+                    (-0.5, 1.5),
+                    (3.0, 6.0),
+                    (1.5, 0.0),
+                    (0.0, 8.0),
+                ]
+                .map(|(v, x)| f(v, x)),
+            )
+        }));
+    }
     let g_sig = || {
         vec![
             -800.0, -40.0, -5.0, -1.0, -1e-10, 0.0, 1e-10, 1.0, 5.0, 40.0, 800.0, INF, -INF, NAN,

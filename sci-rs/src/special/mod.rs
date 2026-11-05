@@ -12,6 +12,7 @@ mod expint;
 mod gamma;
 mod hyper;
 mod incomplete;
+mod kelvin;
 mod misc;
 mod ortho;
 
@@ -23,6 +24,7 @@ pub use expint::*;
 pub use gamma::*;
 pub use hyper::*;
 pub use incomplete::*;
+pub use kelvin::*;
 pub use misc::*;
 pub use ortho::*;
 

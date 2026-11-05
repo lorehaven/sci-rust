@@ -97,6 +97,17 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
 | `ks_1samp` | fn | `scipy.stats.ks_1samp(x, cdf, method)` for a continuous `cdf`, two-sided. |
 | `ks_2samp` | fn | `scipy.stats.ks_2samp(data1, data2, method)`, two-sided. |
+| `alexandergovern` | fn | `scipy.stats.alexandergovern(*samples)`: the Alexander-Govern test of equal means under unequal variances. |
+| `brunnermunzel` | fn | `scipy.stats.brunnermunzel(x, y, alternative, distribution)`: the Brunner-Munzel test; the `t` reference when `normal` is false. |
+| `CombineMethod` | enum | The method of `combine_pvalues`. |
+| `combine_pvalues` | fn | `scipy.stats.combine_pvalues(pvalues, method, weights)`. |
+| `false_discovery_control` | fn | `scipy.stats.false_discovery_control(ps, method)`: Benjamini-Hochberg (or Benjamini-Yekutieli when `by`) adjusted p-values. |
+| `obrientransform` | fn | `scipy.stats.obrientransform(*samples)`: the O'Brien transform of each sample, for a test of equal variances. |
+| `gzscore` | fn | `scipy.stats.gzscore(a, ddof)`: the z-scores of the logarithms (the geometric z-score). |
+| `expectile` | fn | `scipy.stats.expectile(a, alpha, weights)`: the `alpha`-expectile, the root of the asymmetric first-order condition. |
+| `directional_stats` | fn | `scipy.stats.directional_stats(samples)`: the mean direction (a unit vector) and the mean resultant length of the rows (each normalised first). |
+| `EntropyMethod` | enum | The estimator of `differential_entropy`. |
+| `differential_entropy` | fn | `scipy.stats.differential_entropy(values, window_length, base, method)` for the Vasicek and Van Es estimators; a `window_length` of `None` takes `floor(sqrt(n) + 0.5)`. |
 | `halton` | fn | `qmc.Halton(d, scramble=False).random(n)` after skipping `start` points: `n` points of the Halton sequence in `d` dimensions. |
 | `scale` | fn | `qmc.scale(sample, l_bounds, u_bounds, reverse)`: maps the unit hypercube to the bounds (or back with `reverse`). |
 | `Discrepancy` | enum | The measure of `discrepancy`. |
@@ -2650,6 +2661,254 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for an empty sample.
+
+## `alexandergovern`
+
+`sci_rs::stats::alexandergovern`
+
+```rust
+pub fn alexandergovern(groups: &[&[f64]]) -> Result<TestResult>
+```
+
+`scipy.stats.alexandergovern(*samples)`: the Alexander-Govern test of equal means under unequal variances.
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&[f64]]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than two groups or a group of fewer than two values.
+
+## `brunnermunzel`
+
+`sci_rs::stats::brunnermunzel`
+
+```rust
+pub fn brunnermunzel(x: &[f64], y: &[f64], alternative: Alternative, normal: bool) -> Result<TestResult>
+```
+
+`scipy.stats.brunnermunzel(x, y, alternative, distribution)`: the Brunner-Munzel test; the `t` reference when `normal` is false.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `alternative` | `Alternative` |
+| `normal` | `bool` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for samples shorter than two values.
+
+## `CombineMethod`
+
+`sci_rs::stats::CombineMethod`
+
+```rust
+pub enum CombineMethod {
+    Fisher,
+    Pearson,
+    MudholkarGeorge,
+    Tippett,
+    Stouffer,
+}
+```
+
+The method of `combine_pvalues`.
+
+| Variant | Meaning |
+|---|---|
+| `Fisher` | Fisher's. |
+| `Pearson` | Pearson's. |
+| `MudholkarGeorge` | Mudholkar and George's. |
+| `Tippett` | Tippett's. |
+| `Stouffer` | Stouffer's (with optional weights). |
+
+### Trait implementations
+
+```rust
+impl Clone for CombineMethod
+impl Copy for CombineMethod
+impl Debug for CombineMethod
+impl Eq for CombineMethod
+impl PartialEq for CombineMethod
+impl StructuralPartialEq for CombineMethod
+```
+
+## `combine_pvalues`
+
+`sci_rs::stats::combine_pvalues`
+
+```rust
+pub fn combine_pvalues(pvalues: &[f64], method: CombineMethod, weights: Option<&[f64]>) -> Result<TestResult>
+```
+
+`scipy.stats.combine_pvalues(pvalues, method, weights)`.
+
+| Parameter | Type |
+|---|---|
+| `pvalues` | `&[f64]` |
+| `method` | `CombineMethod` |
+| `weights` | `Option<&[f64]>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for an empty input or weights of the wrong length.
+
+## `false_discovery_control`
+
+`sci_rs::stats::false_discovery_control`
+
+```rust
+pub fn false_discovery_control(ps: &[f64], by: bool) -> Result<Vec<f64>>
+```
+
+`scipy.stats.false_discovery_control(ps, method)`: Benjamini-Hochberg (or Benjamini-Yekutieli when `by`) adjusted p-values.
+
+| Parameter | Type |
+|---|---|
+| `ps` | `&[f64]` |
+| `by` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` unless every p-value lies in `[0, 1]`.
+
+## `obrientransform`
+
+`sci_rs::stats::obrientransform`
+
+```rust
+pub fn obrientransform(groups: &[&[f64]]) -> Vec<Vec<f64>>
+```
+
+`scipy.stats.obrientransform(*samples)`: the O'Brien transform of each sample, for a test of equal variances.
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&[f64]]` |
+
+Returns `Vec<Vec<f64>>`.
+
+## `gzscore`
+
+`sci_rs::stats::gzscore`
+
+```rust
+pub fn gzscore(a: &[f64], ddof: usize) -> Vec<f64>
+```
+
+`scipy.stats.gzscore(a, ddof)`: the z-scores of the logarithms (the geometric z-score).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `ddof` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `expectile`
+
+`sci_rs::stats::expectile`
+
+```rust
+pub fn expectile(a: &[f64], alpha: f64, weights: Option<&[f64]>) -> Result<f64>
+```
+
+`scipy.stats.expectile(a, alpha, weights)`: the `alpha`-expectile, the root of the asymmetric first-order condition.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `alpha` | `f64` |
+| `weights` | `Option<&[f64]>` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for an empty input, `alpha` outside `[0, 1]` or weights of the wrong length.
+
+## `directional_stats`
+
+`sci_rs::stats::directional_stats`
+
+```rust
+pub fn directional_stats(samples: &[Vec<f64>]) -> Result<(Vec<f64>, f64)>
+```
+
+`scipy.stats.directional_stats(samples)`: the mean direction (a unit vector) and the mean resultant length of the rows
+(each normalised first).
+
+| Parameter | Type |
+|---|---|
+| `samples` | `&[Vec<f64>]` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+`ValueError` for no rows or rows of unequal length.
+
+## `EntropyMethod`
+
+`sci_rs::stats::EntropyMethod`
+
+```rust
+pub enum EntropyMethod {
+    Vasicek,
+    VanEs,
+}
+```
+
+The estimator of `differential_entropy`.
+
+| Variant | Meaning |
+|---|---|
+| `Vasicek` | Vasicek's. |
+| `VanEs` | Van Es's. |
+
+### Trait implementations
+
+```rust
+impl Clone for EntropyMethod
+impl Copy for EntropyMethod
+impl Debug for EntropyMethod
+impl Eq for EntropyMethod
+impl PartialEq for EntropyMethod
+impl StructuralPartialEq for EntropyMethod
+```
+
+## `differential_entropy`
+
+`sci_rs::stats::differential_entropy`
+
+```rust
+pub fn differential_entropy(
+    values: &[f64],
+    window_length: Option<usize>,
+    base: Option<f64>,
+    method: EntropyMethod,
+) -> Result<f64>
+```
+
+`scipy.stats.differential_entropy(values, window_length, base, method)` for the Vasicek and Van Es estimators; a `window_length`
+of `None` takes `floor(sqrt(n) + 0.5)`.
+
+| Parameter | Type |
+|---|---|
+| `values` | `&[f64]` |
+| `window_length` | `Option<usize>` |
+| `base` | `Option<f64>` |
+| `method` | `EntropyMethod` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` unless `2 <= 2 * window_length < n`, or for a non-positive `base`.
 
 ## `halton`
 

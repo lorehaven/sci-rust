@@ -1189,6 +1189,15 @@ _TESTS = {
     "binstat": "_x=np.array([1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0]); r=[[b.statistic.tolist(), b.bin_edges.tolist(), b.binnumber.tolist()] for b in (st.binned_statistic(_x, _x**2, s, bins=4) for s in ('mean', 'sum', 'count', 'median', 'std', 'min', 'max'))] + [st.binned_statistic(_x, _x, 'mean', bins=12).statistic.tolist()]",
     "binomtest": "r=[[float(st.binomtest(k, n, p, alternative=a).pvalue) for a in ('two-sided', 'less', 'greater')] for k, n, p in ((7, 20, 0.5), (3, 20, 0.5), (10, 20, 0.5), (0, 10, 0.3), (10, 10, 0.9), (55, 100, 0.4))]",
     "ks": "_n=st.norm(loc=2.0, scale=1.0).cdf; r=[[float(v) for v in f] for f in (st.ks_1samp(_SL, _n, method='asymp'), st.ks_1samp(_SL, _n), st.ks_1samp(_SA, _n, method='exact'), st.ks_2samp(_SA, _SB, method='asymp'), st.ks_2samp(_SA, _SL, method='asymp'), st.ks_2samp(_SA, _SB), st.ks_2samp(_SA, _SL), st.ks_2samp(_SL[:7], _SA), st.ks_2samp(_SB, _SB[::-1]))]",
+    "alexandergovern": "_f=lambda *g: (lambda z: [float(z.statistic), float(z.pvalue)])(st.alexandergovern(*map(np.array, g))); r=[_f(_SA, _SB), _f(_SA, _SB, _ST), _f(_SL[:8], _SL[8:16], _SL[16:])]",
+    "brunnermunzel": "r=[[float(v) for v in st.brunnermunzel(x, y, alternative=a, distribution=d)] for x, y in ((_SA, _SB), (_SA, _SC), (_ST, [2.0, 3.0, 5.0, 6.0, 6.0, 9.0])) for a in ('two-sided', 'less', 'greater') for d in ('t', 'normal')]",
+    "combine": "_p=[0.01, 0.2, 0.3, 0.045, 0.6]; r=[[float(v) for v in st.combine_pvalues(_p, method=m)] for m in ('fisher', 'pearson', 'mudholkar_george', 'tippett', 'stouffer')] + [[float(v) for v in st.combine_pvalues(_p, method='stouffer', weights=[1, 2, 3, 2, 1])]]",
+    "fdr": "_p=[0.01, 0.2, 0.3, 0.045, 0.6, 0.001, 0.04, 0.9]; r=[st.false_discovery_control(_p).tolist(), st.false_discovery_control(_p, method='by').tolist()]",
+    "obrien": "r=[[v.tolist() for v in st.obrientransform(_SA, _SB)], st.obrientransform(_ST)[0].tolist()]",
+    "gzscore": "r=[st.gzscore(_SA).tolist(), st.gzscore(_SB, ddof=1).tolist()]",
+    "expectile": "r=[float(st.expectile(_SA, alpha=a)) for a in (0.0, 0.1, 0.5, 0.75, 1.0)] + [float(st.expectile(_SA, alpha=0.3, weights=[1+(i%3) for i in range(12)]))]",
+    "directional": "_d=[[1.0, 0.2, 0.1], [0.8, 0.5, -0.3], [0.3, 1.2, 0.5], [-0.2, 0.9, 1.0]]; _r=st.directional_stats(_d); r=[_r.mean_direction.tolist(), float(_r.mean_resultant_length)]",
+    "diffentropy": "r=[float(st.differential_entropy(x, method=m, **k)) for x in (_SL, _SA + _SB) for m in ('vasicek', 'van es') for k in ({}, {'window_length': 2}, {'base': 2.0})]",
     "kolmogorov": "import scipy.special as _sp; r=[[float(_sp.kolmogorov(y)) for y in (0.0, 0.1, 0.3, 0.5, 0.8, 1.0, 1.3, 2.0, 3.0, 5.0)], [float(_sp.kolmogi(p)) for p in (0.99, 0.5, 0.1, 0.05, 0.001)]]",
 }
 for _n, _c in _TESTS.items():

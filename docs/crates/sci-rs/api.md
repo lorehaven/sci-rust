@@ -26,4 +26,4 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [sparse](api-sparse.md) | 43 |
 | [spatial](api-spatial.md) | 37 |
 | [special](api-special.md) | 221 |
-| [stats](api-stats.md) | 145 |
+| [stats](api-stats.md) | 156 |

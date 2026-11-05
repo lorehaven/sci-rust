@@ -102,6 +102,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.t_boxcox") || name.starts_with("st.t_yeojohnson") {
                 // the maximiser of a flat likelihood: the last digits of `lmbda` depend on the rounding of the objective
                 close(want, &got, 1e-6, 1e-9)
+            } else if name.starts_with("st.t_expectile") {
+                // SciPy stops its root finder at about 1e-9
+                close(want, &got, 1e-7, 1e-9)
             } else if name.starts_with("st.m_")
                 || name.starts_with("st.e_")
                 || name.starts_with("st.de_")

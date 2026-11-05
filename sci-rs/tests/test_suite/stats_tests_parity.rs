@@ -754,10 +754,108 @@ fn tests(cases: &mut Vec<Case>) {
     }));
 }
 
+fn more_tests(cases: &mut Vec<Case>) {
+    use st::{CombineMethod, EntropyMethod};
+    let extra: [f64; 6] = [2.0, 3.0, 5.0, 6.0, 6.0, 9.0];
+    cases.push(case("st.t_alexandergovern", || {
+        nested(&[
+            pair(st::alexandergovern(&[&SA, &SB]).unwrap()),
+            pair(st::alexandergovern(&[&SA, &SB, &ST]).unwrap()),
+            pair(st::alexandergovern(&[&SL[..8], &SL[8..16], &SL[16..]]).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_brunnermunzel", move || {
+        let mut out = Vec::new();
+        for (x, y) in [
+            (&SA[..], &SB[..]),
+            (&SA[..], &SC[..]),
+            (&ST[..], &extra[..]),
+        ] {
+            for a in ALTS {
+                for normal in [false, true] {
+                    out.push(pair(st::brunnermunzel(x, y, a, normal).unwrap()));
+                }
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_combine", || {
+        let p = [0.01, 0.2, 0.3, 0.045, 0.6];
+        let mut out: Vec<String> = [
+            CombineMethod::Fisher,
+            CombineMethod::Pearson,
+            CombineMethod::MudholkarGeorge,
+            CombineMethod::Tippett,
+            CombineMethod::Stouffer,
+        ]
+        .iter()
+        .map(|&m| pair(st::combine_pvalues(&p, m, None).unwrap()))
+        .collect();
+        out.push(pair(
+            st::combine_pvalues(
+                &p,
+                CombineMethod::Stouffer,
+                Some(&[1.0, 2.0, 3.0, 2.0, 1.0]),
+            )
+            .unwrap(),
+        ));
+        nested(&out)
+    }));
+    cases.push(case("st.t_fdr", || {
+        let p = [0.01, 0.2, 0.3, 0.045, 0.6, 0.001, 0.04, 0.9];
+        nested(&[
+            list(&st::false_discovery_control(&p, false).unwrap()),
+            list(&st::false_discovery_control(&p, true).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_obrien", || {
+        let t = st::obrientransform(&[&SA, &SB]);
+        nested(&[
+            nested(&[list(&t[0]), list(&t[1])]),
+            list(&st::obrientransform(&[&ST])[0]),
+        ])
+    }));
+    cases.push(case("st.t_gzscore", || {
+        nested(&[list(&st::gzscore(&SA, 0)), list(&st::gzscore(&SB, 1))])
+    }));
+    cases.push(case("st.t_expectile", || {
+        let mut out: Vec<String> = [0.0, 0.1, 0.5, 0.75, 1.0]
+            .iter()
+            .map(|&a| f(st::expectile(&SA, a, None).unwrap()))
+            .collect();
+        let w: Vec<f64> = (0..12).map(|i| 1.0 + f64::from(i % 3)).collect();
+        out.push(f(st::expectile(&SA, 0.3, Some(&w)).unwrap()));
+        format!("[{}]", out.join(", "))
+    }));
+    cases.push(case("st.t_directional", || {
+        let d = vec![
+            vec![1.0, 0.2, 0.1],
+            vec![0.8, 0.5, -0.3],
+            vec![0.3, 1.2, 0.5],
+            vec![-0.2, 0.9, 1.0],
+        ];
+        let (m, r) = st::directional_stats(&d).unwrap();
+        nested(&[list(&m), f(r)])
+    }));
+    cases.push(case("st.t_diffentropy", || {
+        let both: Vec<f64> = SA.iter().chain(&SB).copied().collect();
+        let mut out = Vec::new();
+        for x in [&SL[..], &both[..]] {
+            for m in [EntropyMethod::Vasicek, EntropyMethod::VanEs] {
+                for (w, b) in [(None, None), (Some(2), None), (None, Some(2.0))] {
+                    out.push(f(st::differential_entropy(x, w, b, m).unwrap()));
+                }
+            }
+        }
+        format!("[{}]", out.join(", "))
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     descriptive(&mut cases);
     tests(&mut cases);
+    more_tests(&mut cases);
     cases
 }
 

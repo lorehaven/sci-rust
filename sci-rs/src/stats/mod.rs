@@ -4,6 +4,7 @@ mod describe;
 mod discrete;
 mod dist;
 mod ks;
+mod more;
 pub mod qmc;
 mod tests;
 mod transforms;
@@ -24,6 +25,11 @@ pub use dist::{
     PowerLaw, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin,
 };
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
+pub use more::{
+    CombineMethod, EntropyMethod, alexandergovern, brunnermunzel, combine_pvalues,
+    differential_entropy, directional_stats, expectile, false_discovery_control, gzscore,
+    obrientransform,
+};
 pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult, TheilSlopes,
     WilcoxonMethod, bartlett, binomtest, chi2_contingency, chisquare, energy_distance, f_oneway,

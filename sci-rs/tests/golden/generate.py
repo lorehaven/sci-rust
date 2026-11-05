@@ -1291,6 +1291,9 @@ case("sx.iterative", f"_s=sps_.csr_matrix({_SA!r}); _n=sps_.csr_matrix({_SN!r});
 _ES = [[(2.0 + 0.3 * i if i == j else (1.0 if abs(i - j) == 1 else (0.5 if abs(i - j) == 5 else 0.0))) for j in range(30)] for i in range(30)]
 _SG = [[(((i * 3 + j * 5) % 7) - 3.0) * (1.0 if (i + 2 * j) % 3 else 0.0) for j in range(8)] for i in range(12)]
 case("sx.eigsh", f"_a=sps_.csr_matrix({_ES!r}); r=[spl.eigsh(_a, k=3, which=w, tol=1e-12)[0].tolist() for w in ('LA', 'SA', 'LM')] + [spl.eigsh(_a, k=5, which='LA', tol=1e-12)[0].tolist()]")
+_EG = [[(0.5 * (i + 1) if i == j else (1.0 if j == i + 1 else (-0.7 if j == i - 1 else (0.3 if (i * 5 + j) % 11 == 0 else 0.0)))) for j in range(30)] for i in range(30)]
+_MENV["_cplx"] = lambda v: sorted([[round(float(z.real), 7), round(float(z.imag), 7)] for z in v])
+case("sx.eigs", f"_a=sps_.csr_matrix({_EG!r}); r=[_cplx(spl.eigs(_a, k=3, which=w, tol=1e-12)[0]) for w in ('LM', 'LR', 'SR')]")
 case("sx.svds", f"_a=sps_.csr_matrix({_SG!r}); r=sorted(spl.svds(_a, k=3, tol=1e-12)[1].tolist(), reverse=True)")
 case("sx.spsolve_banded", "_n=60; _a=sps_.diags([[-1.0]*(_n-1), [4.0+0.01*i for i in range(_n)], [-1.5]*(_n-2), [0.5]*(_n-1)], [-1, 0, 2, 1], format='csc'); r=spl.spsolve(_a, np.array([float((i*7)%5)-2 for i in range(_n)])).tolist()")
 case("sx.norms", f"_n=sps_.csr_matrix({_SN!r}); r=[float(spl.norm(_n, 'fro')), float(spl.norm(_n, 1))]")

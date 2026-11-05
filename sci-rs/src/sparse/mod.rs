@@ -5,7 +5,7 @@ mod linalg;
 mod matrix;
 
 pub use linalg::{
-    EigshResult, IterativeResult, Which, bicgstab, cg, eigsh, gmres, norm_fro, norm_one, spsolve,
-    svds,
+    EigshResult, IterativeResult, Which, WhichEigs, bicgstab, cg, eigs, eigsh, gmres, norm_fro,
+    norm_one, spsolve, svds,
 };
 pub use matrix::{CooMatrix, CscMatrix, CsrMatrix, diags, eye, hstack, kron, tril, triu, vstack};

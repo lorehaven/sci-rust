@@ -188,6 +188,43 @@ fn all_cases() -> Vec<Case> {
             run(5, sx::Which::LargestAlgebraic),
         ])
     }));
+    cases.push(case("sx.eigs", || {
+        let n: usize = 30;
+        let dense: Vec<Vec<f64>> = (0..n)
+            .map(|i| {
+                (0..n)
+                    .map(|j| {
+                        if i == j {
+                            0.5 * (i + 1) as f64
+                        } else if j == i + 1 {
+                            1.0
+                        } else if j + 1 == i {
+                            -0.7
+                        } else if (i * 5 + j) % 11 == 0 {
+                            0.3
+                        } else {
+                            0.0
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        let a = csr(&dense);
+        let run = |w| {
+            let mut v: Vec<(f64, f64)> = sx::eigs(&a, 3, w, 1e-12)
+                .expect("eigs")
+                .into_iter()
+                .map(|(r, i)| ((r * 1e7).round() / 1e7 + 0.0, (i * 1e7).round() / 1e7 + 0.0))
+                .collect();
+            v.sort_by(|x, y| x.partial_cmp(y).expect("finite"));
+            nested(&v.iter().map(|p| list(&[p.0, p.1])).collect::<Vec<_>>())
+        };
+        nested(&[
+            run(sx::WhichEigs::LargestMagnitude),
+            run(sx::WhichEigs::LargestReal),
+            run(sx::WhichEigs::SmallestReal),
+        ])
+    }));
     cases.push(case("sx.svds", || {
         let dense: Vec<Vec<f64>> = (0..12)
             .map(|i| {

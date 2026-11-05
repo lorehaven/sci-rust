@@ -22,6 +22,8 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `EigshResult` | struct | The eigenvalues (ascending) and the eigenvectors (the columns of an `n x k` matrix, row-major) that `eigsh` found. |
 | `eigsh` | fn | `scipy.sparse.linalg.eigsh(A, k, which, tol)`: `k` eigenvalues and eigenvectors of a symmetric operator, by the Lanczos process with full reorthogonalisation, grown until the Ritz pairs sought have residuals below `tol * \|lambda\|` (or the w |
 | `svds` | fn | `scipy.sparse.linalg.svds(A, k)`: the `k` largest singular values (descending) of a sparse matrix, from the eigenvalues of `A^T A` (so the small singular values are less accurate than the large). |
+| `WhichEigs` | enum | Which eigenvalues `eigs` finds. |
+| `eigs` | fn | `scipy.sparse.linalg.eigs(A, k, which, tol)`, eigenvalues only: `k` eigenvalues of a general square matrix as `(re, im)` pairs, by the Arnoldi process with full reorthogonalisation, grown until the sought Ritz values have residuals below `t |
 | `CooMatrix` | struct | A sparse matrix in coordinate format: triplets `(row, col, value)`, duplicates allowed (they are summed on conversion). |
 | `CsrMatrix` | struct | A sparse matrix in compressed sparse row format. |
 | `CscMatrix` | struct | A sparse matrix in compressed sparse column format. |
@@ -312,6 +314,61 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 As `eigsh`.
+
+## `WhichEigs`
+
+`sci_rs::sparse::WhichEigs`
+
+```rust
+pub enum WhichEigs {
+    LargestMagnitude,
+    LargestReal,
+    SmallestReal,
+}
+```
+
+Which eigenvalues `eigs` finds.
+
+| Variant | Meaning |
+|---|---|
+| `LargestMagnitude` | Largest in magnitude. |
+| `LargestReal` | Largest real part. |
+| `SmallestReal` | Smallest real part. |
+
+### Trait implementations
+
+```rust
+impl Clone for WhichEigs
+impl Copy for WhichEigs
+impl Debug for WhichEigs
+impl Eq for WhichEigs
+impl PartialEq for WhichEigs
+impl StructuralPartialEq for WhichEigs
+```
+
+## `eigs`
+
+`sci_rs::sparse::eigs`
+
+```rust
+pub fn eigs(a: &CsrMatrix, k: usize, which: WhichEigs, tol: f64) -> Result<Vec<(f64, f64)>>
+```
+
+`scipy.sparse.linalg.eigs(A, k, which, tol)`, eigenvalues only: `k` eigenvalues of a general square matrix as `(re, im)` pairs,
+by the Arnoldi process with full reorthogonalisation, grown until the sought Ritz values have residuals below `tol * |lambda|`
+(or the whole space is spanned). The order of the values is by decreasing rank in `which`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `k` | `usize` |
+| `which` | `WhichEigs` |
+| `tol` | `f64` |
+
+Returns `Result<Vec<(f64, f64)>>`.
+
+### Errors
+`ValueError` unless `0 < k < n - 1`, or for a non-square matrix.
 
 ## `CooMatrix`
 

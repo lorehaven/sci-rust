@@ -510,3 +510,96 @@ pub fn svds(a: &CsrMatrix, k: usize, tol: f64) -> Result<Vec<f64>> {
     let r = eigsh(&gram, k, Which::LargestAlgebraic, tol)?;
     Ok(r.values.iter().rev().map(|v| v.max(0.0).sqrt()).collect())
 }
+
+/// Which eigenvalues `eigs` finds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WhichEigs {
+    /// Largest in magnitude.
+    LargestMagnitude,
+    /// Largest real part.
+    LargestReal,
+    /// Smallest real part.
+    SmallestReal,
+}
+
+/// `scipy.sparse.linalg.eigs(A, k, which, tol)`, eigenvalues only: `k` eigenvalues of a general square matrix as `(re, im)` pairs,
+/// by the Arnoldi process with full reorthogonalisation, grown until the sought Ritz values have residuals below `tol * |lambda|`
+/// (or the whole space is spanned). The order of the values is by decreasing rank in `which`.
+///
+/// # Errors
+/// `ValueError` unless `0 < k < n - 1`, or for a non-square matrix.
+pub fn eigs(a: &CsrMatrix, k: usize, which: WhichEigs, tol: f64) -> Result<Vec<(f64, f64)>> {
+    let (n, nc) = a.shape();
+    if n != nc {
+        return Err(value_error("expected square matrix"));
+    }
+    if k == 0 || k + 1 >= n {
+        return Err(value_error(format!(
+            "k must be between 1 and ndim(A) - 2, k={k}"
+        )));
+    }
+    let tol = if tol == 0.0 { f64::EPSILON } else { tol };
+    let mut m = (2 * k + 1).max(20).min(n);
+    let mut previous: Option<Vec<(f64, f64)>> = None;
+    loop {
+        let mut v: Vec<Vec<f64>> = Vec::with_capacity(m + 1);
+        let mut start: Vec<f64> = (0..n)
+            .map(|i| 1.0 + 0.1 * ((i * 7 + 3) % 11) as f64)
+            .collect();
+        let s = nrm2(&start);
+        start.iter_mut().for_each(|x| *x /= s);
+        v.push(start);
+        let mut h = vec![0.0; m * m];
+        let mut steps = 0;
+        let mut last = 0.0;
+        for j in 0..m {
+            let mut w = a.matvec(&v[j])?;
+            for _ in 0..2 {
+                for (i, q) in v.iter().enumerate() {
+                    let c = dot(&w, q);
+                    h[i * m + j] += c;
+                    for (wi, qi) in w.iter_mut().zip(q) {
+                        *wi -= c * qi;
+                    }
+                }
+            }
+            steps = j + 1;
+            last = nrm2(&w);
+            if j + 1 == m || last < 1e-14 {
+                break;
+            }
+            h[(j + 1) * m + j] = last;
+            v.push(w.iter().map(|x| x / last).collect());
+        }
+        let size = steps;
+        let mut hm = vec![0.0; size * size];
+        for i in 0..size {
+            for j in 0..size {
+                hm[i * size + j] = h[i * m + j];
+            }
+        }
+        let ev = crate::linalg::eigvals(&num_rs::ndarray::NdArray::from_vec(hm, &[size, size])?)?
+            .to_vec();
+        let key = |z: &num_core::Complex<f64>| match which {
+            WhichEigs::LargestMagnitude => z.re.hypot(z.im),
+            WhichEigs::LargestReal => z.re,
+            WhichEigs::SmallestReal => -z.re,
+        };
+        let mut order: Vec<usize> = (0..size).collect();
+        order.sort_by(|&x, &y| key(&ev[y]).total_cmp(&key(&ev[x])));
+        let wanted: Vec<usize> = order.into_iter().take(k).collect();
+        let found: Vec<(f64, f64)> = wanted.iter().map(|&i| (ev[i].re, ev[i].im)).collect();
+        // converged when the space is spanned, the process broke down, or the sought values stopped moving as m grew
+        let moved = previous.as_ref().is_none_or(|p: &Vec<(f64, f64)>| {
+            p.len() != found.len()
+                || p.iter().zip(&found).any(|(x, y)| {
+                    (x.0 - y.0).hypot(x.1 - y.1) > tol.max(1e-12) * y.0.hypot(y.1).max(1.0)
+                })
+        });
+        if size >= n || last < 1e-14 || !moved {
+            return Ok(found);
+        }
+        previous = Some(found);
+        m = (m * 2).min(n);
+    }
+}

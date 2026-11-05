@@ -95,6 +95,12 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("sp.y_") {
                 // CDFLIB stops at a relative 1e-8; these solve to full precision
                 close(want, &got, 1e-6, 1e-12)
+            } else if name.starts_with("sp.q_") {
+                // integrals by adaptive quadrature
+                close(want, &got, 1e-7, 1e-9)
+            } else if name == "sp.x_poly" {
+                // SciPy builds the coefficients from roots, so the zero ones carry rounding noise of the size of the largest
+                close(want, &got, 1e-9, 1e-9)
             } else if name.starts_with("sp.x_") {
                 close(want, &got, 1e-9, 1e-13)
             } else if name.starts_with("sp.") {

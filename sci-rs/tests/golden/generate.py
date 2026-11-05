@@ -445,6 +445,14 @@ for _d in [1, 2, 3, 5]:
 case("sp.multigammaln_bad", "r=sp.multigammaln(0.5,3)")
 
 
+_POLYS = "[sp.chebyt, sp.chebyu, sp.chebyc, sp.chebys, sp.legendre, sp.hermite, sp.hermitenorm, sp.laguerre, sp.sh_legendre, sp.sh_chebyt, sp.sh_chebyu]"
+case("sp.x_poly", f"r=[[f(n).coeffs.tolist() for n in range(0, 9)] for f in {_POLYS}] + [[f(n, *a).coeffs.tolist() for n in range(0, 7)] for f, a in ((sp.genlaguerre, (0.7,)), (sp.gegenbauer, (1.3,)), (sp.jacobi, (0.5, 1.5)), (sp.jacobi, (-0.3, 2.0)), (sp.sh_jacobi, (2.5, 1.5)))]")
+case("sp.x_airy_zeros", "r=[[a.tolist() for a in sp.ai_zeros(6)], [a.tolist() for a in sp.bi_zeros(6)]] + [f(5).tolist() for f in (sp.ber_zeros, sp.bei_zeros, sp.ker_zeros, sp.kei_zeros, sp.berp_zeros, sp.beip_zeros, sp.kerp_zeros, sp.keip_zeros)]")
+case("sp.q_integrals", "r=[[[float(v) for v in f(x)] if f not in (sp.itstruve0, sp.itmodstruve0) else float(f(x)) for x in (0.3, 1.0, 2.5, 6.0)] for f in (sp.iti0k0, sp.it2i0k0, sp.itj0y0, sp.it2j0y0, sp.itstruve0, sp.itmodstruve0)]")
+case("sp.x_riccati", "r=[[a.tolist() for a in f(5, x)] for f in (sp.riccati_jn, sp.riccati_yn) for x in (0.5, 2.0, 7.3)]")
+case("sp.x_lmbda", "r=[[a.tolist() for a in sp.lmbda(v, x)] for v in (0.0, 2.5, 3.0) for x in (0.7, 2.0, 5.0)]")
+case("sp.x_hankelp", "r=[[float(np.real(z)), float(np.imag(z))] for f in (sp.h1vp, sp.h2vp) for v, x, n in ((0.0, 1.5, 1), (1.5, 2.0, 1), (2.0, 3.0, 2), (0.5, 4.0, 3), (1.0, 2.5, 0)) for z in [f(v, x, n)]]")
+case("sp.x_small", "r=[[float(sp.besselpoly(a, l, nu)) for a, l, nu in ((1.0, 0.0, 0.0), (0.5, 1.0, 2.0), (2.0, 0.5, 1.5), (1.5, 0.2, 0.3), (3.0, 2.0, 0.0))], [float(sp.diric(x, n)) for x, n in ((0.3, 5), (1.0, 4), (np.pi, 5), (2 * np.pi, 5), (2 * np.pi, 4), (0.0, 3), (1.0, 0), (1.0, 2.5))], [float(sp.nbdtri(k, n, p)) for k, n, p in ((2, 3, 0.4), (5, 2, 0.9), (0, 4, 0.1))], sp.bernoulli(10).tolist(), sp.euler(10).tolist(), [float(sp.stirling2(n, k)) for n, k in ((5, 2), (10, 3), (0, 0), (6, 6), (4, 7), (12, 5))], [float(sp.softplus(x)) for x in (-40.0, -1.0, 0.0, 2.0, 50.0)], [float(sp.sinc(x)) for x in (0.0, 0.3, -1.5, 2.0)], sp.softmax(np.array([1.0, 2.0, -1.0, 0.5])).tolist(), sp.log_softmax(np.array([1.0, 2.0, -1.0, 0.5])).tolist(), float(sp.logsumexp(np.array([1000.0, 1000.5, 999.0]))), float(sp.logsumexp(np.array([-1000.0, -1001.0]))), [float(sp.expm1(x)) for x in (1e-10, 1.0)], [float(sp.log1p(x)) for x in (1e-10, 1.0)]]")
 # hypergeometric family (sp.x_*: compared to 1e-9 and a small absolute tolerance)
 _H1 = [(0.5, 1.5, -3.0), (1.0, 2.0, 0.5), (2.5, 1.5, 4.0), (-2.0, 3.0, 1.7), (0.3, 4.5, -10.0), (1.5, 1.5, 2.0), (3.0, 2.0, -0.2), (0.7, 0.2, 5.0), (1.2, 3.4, 20.0), (-0.5, 2.5, -6.0)]
 case("sp.x_hyp1f1", f"r=sp.hyp1f1(np.array({[a for a, b, x in _H1]!r}),np.array({[b for a, b, x in _H1]!r}),np.array({[x for a, b, x in _H1]!r}))")

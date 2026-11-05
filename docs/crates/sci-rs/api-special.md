@@ -203,6 +203,56 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `factorialk` | fn | `factorialk(n, k)`: the multifactorial `n(n - k)(n - 2k)...` (floating point; zero for negative `n`). |
 | `map` | fn | A one-argument function applied to every element of an array (the ufunc form). |
 | `map2` | fn | A two-argument function applied to two arrays, broadcast against each other. |
+| `chebyt` | fn | `scipy.special.chebyt(n)`: the coefficients of the Chebyshev polynomial of the first kind (highest power first). |
+| `chebyu` | fn | `scipy.special.chebyu(n)`: the Chebyshev polynomial of the second kind. |
+| `chebyc` | fn | `scipy.special.chebyc(n)`: `C_n(x) = 2 T_n(x / 2)`. |
+| `chebys` | fn | `scipy.special.chebys(n)`: `S_n(x) = U_n(x / 2)`. |
+| `legendre` | fn | `scipy.special.legendre(n)`. |
+| `hermite` | fn | `scipy.special.hermite(n)`: the physicists' Hermite polynomial. |
+| `hermitenorm` | fn | `scipy.special.hermitenorm(n)`: the probabilists' Hermite polynomial. |
+| `genlaguerre` | fn | `scipy.special.genlaguerre(n, alpha)`. |
+| `laguerre` | fn | `scipy.special.laguerre(n)`. |
+| `gegenbauer` | fn | `scipy.special.gegenbauer(n, alpha)`. |
+| `jacobi` | fn | `scipy.special.jacobi(n, alpha, beta)`. |
+| `sh_legendre` | fn | `scipy.special.sh_legendre(n)`. |
+| `sh_chebyt` | fn | `scipy.special.sh_chebyt(n)`. |
+| `sh_chebyu` | fn | `scipy.special.sh_chebyu(n)`. |
+| `sh_jacobi` | fn | `scipy.special.sh_jacobi(n, p, q)`. |
+| `ai_zeros` | fn | `scipy.special.ai_zeros(nt)`: the first `nt` zeros `a` of `Ai`, of `Ai'` (`ap`), and `Ai(ap)`, `Ai'(a)`. |
+| `bi_zeros` | fn | `scipy.special.bi_zeros(nt)`: the first `nt` zeros of `Bi`, of `Bi'`, and `Bi(b')`, `Bi'(b)`. |
+| `ber_zeros` | fn | `scipy.special.ber_zeros(nt)`. |
+| `bei_zeros` | fn | `scipy.special.bei_zeros(nt)`. |
+| `ker_zeros` | fn | `scipy.special.ker_zeros(nt)`. |
+| `kei_zeros` | fn | `scipy.special.kei_zeros(nt)`. |
+| `berp_zeros` | fn | `scipy.special.berp_zeros(nt)`. |
+| `beip_zeros` | fn | `scipy.special.beip_zeros(nt)`. |
+| `kerp_zeros` | fn | `scipy.special.kerp_zeros(nt)`. |
+| `keip_zeros` | fn | `scipy.special.keip_zeros(nt)`. |
+| `iti0k0` | fn | `scipy.special.iti0k0(x)`: the integrals of `I0` and `K0` from 0 to `x`. |
+| `it2i0k0` | fn | `scipy.special.it2i0k0(x)`: the integral of `(I0(t) - 1) / t` from 0 to `x` and of `K0(t) / t` from `x` to infinity. |
+| `itj0y0` | fn | `scipy.special.itj0y0(x)`: the integrals of `J0` and `Y0` from 0 to `x`. |
+| `it2j0y0` | fn | `scipy.special.it2j0y0(x)`: the integral of `(1 - J0(t)) / t` from 0 to `x` and of `Y0(t) / t` from `x` to infinity. |
+| `itstruve0` | fn | `scipy.special.itstruve0(x)`: the integral of the Struve function `H0` from 0 to `x`. |
+| `itmodstruve0` | fn | `scipy.special.itmodstruve0(x)`: the integral of the modified Struve function `L0` from 0 to `x`. |
+| `riccati_jn` | fn | `scipy.special.riccati_jn(n, x)`: `x j_k(x)` and its derivative for `k = 0..=n`. |
+| `riccati_yn` | fn | `scipy.special.riccati_yn(n, x)`: `x y_k(x)` and its derivative for `k = 0..=n`. |
+| `lmbda` | fn | `scipy.special.lmbda(v, x)`: the Lambda functions `Λ_u(x) = Γ(u + 1) (2 / x)^u J_u(x)` and their derivatives for `u = v0, v0 + 1, ..., v` where `v0 = v - floor(v)`. |
+| `h1vp` | fn | `scipy.special.h1vp(v, z, n)`: the `n`-th derivative of the Hankel function of the first kind (real and imaginary parts). |
+| `h2vp` | fn | `scipy.special.h2vp(v, z, n)`: the `n`-th derivative of the Hankel function of the second kind. |
+| `besselpoly` | fn | `scipy.special.besselpoly(a, lam, nu)`: the integral of `x^lam J_nu(2 a x)` from 0 to 1. |
+| `diric` | fn | `scipy.special.diric(x, n)`: the periodic sinc (Dirichlet) function `sin(n x / 2) / (n sin(x / 2))`. |
+| `nbdtri` | fn | `scipy.special.nbdtri(k, n, p)`: the inverse of `nbdtr` in the probability. |
+| `digamma` | fn | `scipy.special.digamma(x)`: the digamma function. |
+| `bernoulli` | fn | `scipy.special.bernoulli(n)`: `B_0, ..., B_n` (with `B_1 = -1/2`). |
+| `euler` | fn | `scipy.special.euler(n)`: the Euler numbers `E_0, ..., E_n`. |
+| `stirling2` | fn | `scipy.special.stirling2(n, k)`: the number of ways to partition `n` elements into `k` non-empty sets. |
+| `softplus` | fn | `scipy.special.softplus(x)`: `log(1 + exp(x))`. |
+| `sinc` | fn | `scipy.special.sinc(x)`: `sin(pi x) / (pi x)`. |
+| `expm1` | fn | `scipy.special.expm1(x)`. |
+| `log1p` | fn | `scipy.special.log1p(x)`. |
+| `logsumexp` | fn | `scipy.special.logsumexp(a)`: `log(sum(exp(a)))` without overflow. |
+| `softmax` | fn | `scipy.special.softmax(x)`. |
+| `log_softmax` | fn | `scipy.special.log_softmax(x)`. |
 | `eval_legendre` | fn | `eval_legendre(n, x)`: the Legendre polynomial `P_n(x)`. |
 | `eval_chebyt` | fn | `eval_chebyt(n, x)`: the Chebyshev polynomial of the first kind. |
 | `eval_chebyu` | fn | `eval_chebyu(n, x)`: the Chebyshev polynomial of the second kind. |
@@ -3484,6 +3534,880 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 `ValueError` if the shapes do not broadcast.
+
+## `chebyt`
+
+`sci_rs::special::chebyt`
+
+```rust
+pub fn chebyt(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.chebyt(n)`: the coefficients of the Chebyshev polynomial of the first kind (highest power first).
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `chebyu`
+
+`sci_rs::special::chebyu`
+
+```rust
+pub fn chebyu(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.chebyu(n)`: the Chebyshev polynomial of the second kind.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `chebyc`
+
+`sci_rs::special::chebyc`
+
+```rust
+pub fn chebyc(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.chebyc(n)`: `C_n(x) = 2 T_n(x / 2)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `chebys`
+
+`sci_rs::special::chebys`
+
+```rust
+pub fn chebys(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.chebys(n)`: `S_n(x) = U_n(x / 2)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `legendre`
+
+`sci_rs::special::legendre`
+
+```rust
+pub fn legendre(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.legendre(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `hermite`
+
+`sci_rs::special::hermite`
+
+```rust
+pub fn hermite(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.hermite(n)`: the physicists' Hermite polynomial.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `hermitenorm`
+
+`sci_rs::special::hermitenorm`
+
+```rust
+pub fn hermitenorm(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.hermitenorm(n)`: the probabilists' Hermite polynomial.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `genlaguerre`
+
+`sci_rs::special::genlaguerre`
+
+```rust
+pub fn genlaguerre(n: i64, alpha: f64) -> Result<Vec<f64>>
+```
+
+`scipy.special.genlaguerre(n, alpha)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+| `alpha` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n` or `alpha <= -1`.
+
+## `laguerre`
+
+`sci_rs::special::laguerre`
+
+```rust
+pub fn laguerre(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.laguerre(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `gegenbauer`
+
+`sci_rs::special::gegenbauer`
+
+```rust
+pub fn gegenbauer(n: i64, alpha: f64) -> Result<Vec<f64>>
+```
+
+`scipy.special.gegenbauer(n, alpha)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+| `alpha` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n` or `alpha <= -1/2`.
+
+## `jacobi`
+
+`sci_rs::special::jacobi`
+
+```rust
+pub fn jacobi(n: i64, alpha: f64, beta: f64) -> Result<Vec<f64>>
+```
+
+`scipy.special.jacobi(n, alpha, beta)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+| `alpha` | `f64` |
+| `beta` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`, or `alpha` or `beta` at most `-1`.
+
+## `sh_legendre`
+
+`sci_rs::special::sh_legendre`
+
+```rust
+pub fn sh_legendre(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.sh_legendre(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `sh_chebyt`
+
+`sci_rs::special::sh_chebyt`
+
+```rust
+pub fn sh_chebyt(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.sh_chebyt(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `sh_chebyu`
+
+`sci_rs::special::sh_chebyu`
+
+```rust
+pub fn sh_chebyu(n: i64) -> Result<Vec<f64>>
+```
+
+`scipy.special.sh_chebyu(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `sh_jacobi`
+
+`sci_rs::special::sh_jacobi`
+
+```rust
+pub fn sh_jacobi(n: i64, p: f64, q: f64) -> Result<Vec<f64>>
+```
+
+`scipy.special.sh_jacobi(n, p, q)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+| `p` | `f64` |
+| `q` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a negative `n` or `p - q <= -1` or `q <= 0`.
+
+## `ai_zeros`
+
+`sci_rs::special::ai_zeros`
+
+```rust
+pub fn ai_zeros(nt: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)
+```
+
+`scipy.special.ai_zeros(nt)`: the first `nt` zeros `a` of `Ai`, of `Ai'` (`ap`), and `Ai(ap)`, `Ai'(a)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)`.
+
+## `bi_zeros`
+
+`sci_rs::special::bi_zeros`
+
+```rust
+pub fn bi_zeros(nt: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)
+```
+
+`scipy.special.bi_zeros(nt)`: the first `nt` zeros of `Bi`, of `Bi'`, and `Bi(b')`, `Bi'(b)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)`.
+
+## `ber_zeros`
+
+`sci_rs::special::ber_zeros`
+
+```rust
+pub fn ber_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.ber_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `bei_zeros`
+
+`sci_rs::special::bei_zeros`
+
+```rust
+pub fn bei_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.bei_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `ker_zeros`
+
+`sci_rs::special::ker_zeros`
+
+```rust
+pub fn ker_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.ker_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `kei_zeros`
+
+`sci_rs::special::kei_zeros`
+
+```rust
+pub fn kei_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.kei_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `berp_zeros`
+
+`sci_rs::special::berp_zeros`
+
+```rust
+pub fn berp_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.berp_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `beip_zeros`
+
+`sci_rs::special::beip_zeros`
+
+```rust
+pub fn beip_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.beip_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `kerp_zeros`
+
+`sci_rs::special::kerp_zeros`
+
+```rust
+pub fn kerp_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.kerp_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `keip_zeros`
+
+`sci_rs::special::keip_zeros`
+
+```rust
+pub fn keip_zeros(nt: usize) -> Vec<f64>
+```
+
+`scipy.special.keip_zeros(nt)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `iti0k0`
+
+`sci_rs::special::iti0k0`
+
+```rust
+pub fn iti0k0(x: f64) -> (f64, f64)
+```
+
+`scipy.special.iti0k0(x)`: the integrals of `I0` and `K0` from 0 to `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `it2i0k0`
+
+`sci_rs::special::it2i0k0`
+
+```rust
+pub fn it2i0k0(x: f64) -> (f64, f64)
+```
+
+`scipy.special.it2i0k0(x)`: the integral of `(I0(t) - 1) / t` from 0 to `x` and of `K0(t) / t` from `x` to infinity.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `itj0y0`
+
+`sci_rs::special::itj0y0`
+
+```rust
+pub fn itj0y0(x: f64) -> (f64, f64)
+```
+
+`scipy.special.itj0y0(x)`: the integrals of `J0` and `Y0` from 0 to `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `it2j0y0`
+
+`sci_rs::special::it2j0y0`
+
+```rust
+pub fn it2j0y0(x: f64) -> (f64, f64)
+```
+
+`scipy.special.it2j0y0(x)`: the integral of `(1 - J0(t)) / t` from 0 to `x` and of `Y0(t) / t` from `x` to infinity.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `itstruve0`
+
+`sci_rs::special::itstruve0`
+
+```rust
+pub fn itstruve0(x: f64) -> f64
+```
+
+`scipy.special.itstruve0(x)`: the integral of the Struve function `H0` from 0 to `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `itmodstruve0`
+
+`sci_rs::special::itmodstruve0`
+
+```rust
+pub fn itmodstruve0(x: f64) -> f64
+```
+
+`scipy.special.itmodstruve0(x)`: the integral of the modified Struve function `L0` from 0 to `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `riccati_jn`
+
+`sci_rs::special::riccati_jn`
+
+```rust
+pub fn riccati_jn(n: i64, x: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.special.riccati_jn(n, x)`: `x j_k(x)` and its derivative for `k = 0..=n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+| `x` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `riccati_yn`
+
+`sci_rs::special::riccati_yn`
+
+```rust
+pub fn riccati_yn(n: i64, x: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.special.riccati_yn(n, x)`: `x y_k(x)` and its derivative for `k = 0..=n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i64` |
+| `x` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for a negative `n`.
+
+## `lmbda`
+
+`sci_rs::special::lmbda`
+
+```rust
+pub fn lmbda(v: f64, x: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.special.lmbda(v, x)`: the Lambda functions `Λ_u(x) = Γ(u + 1) (2 / x)^u J_u(x)` and their derivatives for
+`u = v0, v0 + 1, ..., v` where `v0 = v - floor(v)`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for a negative `v` or `x`.
+
+## `h1vp`
+
+`sci_rs::special::h1vp`
+
+```rust
+pub fn h1vp(v: f64, z: f64, n: u32) -> (f64, f64)
+```
+
+`scipy.special.h1vp(v, z, n)`: the `n`-th derivative of the Hankel function of the first kind (real and imaginary parts).
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `z` | `f64` |
+| `n` | `u32` |
+
+Returns `(f64, f64)`.
+
+## `h2vp`
+
+`sci_rs::special::h2vp`
+
+```rust
+pub fn h2vp(v: f64, z: f64, n: u32) -> (f64, f64)
+```
+
+`scipy.special.h2vp(v, z, n)`: the `n`-th derivative of the Hankel function of the second kind.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `z` | `f64` |
+| `n` | `u32` |
+
+Returns `(f64, f64)`.
+
+## `besselpoly`
+
+`sci_rs::special::besselpoly`
+
+```rust
+pub fn besselpoly(a: f64, lam: f64, nu: f64) -> f64
+```
+
+`scipy.special.besselpoly(a, lam, nu)`: the integral of `x^lam J_nu(2 a x)` from 0 to 1.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `lam` | `f64` |
+| `nu` | `f64` |
+
+Returns `f64`.
+
+## `diric`
+
+`sci_rs::special::diric`
+
+```rust
+pub fn diric(x: f64, n: f64) -> f64
+```
+
+`scipy.special.diric(x, n)`: the periodic sinc (Dirichlet) function `sin(n x / 2) / (n sin(x / 2))`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `n` | `f64` |
+
+Returns `f64`.
+
+## `nbdtri`
+
+`sci_rs::special::nbdtri`
+
+```rust
+pub fn nbdtri(k: u32, n: u32, p: f64) -> f64
+```
+
+`scipy.special.nbdtri(k, n, p)`: the inverse of `nbdtr` in the probability.
+
+| Parameter | Type |
+|---|---|
+| `k` | `u32` |
+| `n` | `u32` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `digamma`
+
+`sci_rs::special::digamma`
+
+```rust
+pub fn digamma(x: f64) -> f64
+```
+
+`scipy.special.digamma(x)`: the digamma function (`psi`).
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `bernoulli`
+
+`sci_rs::special::bernoulli`
+
+```rust
+pub fn bernoulli(n: usize) -> Vec<f64>
+```
+
+`scipy.special.bernoulli(n)`: `B_0, ..., B_n` (with `B_1 = -1/2`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `euler`
+
+`sci_rs::special::euler`
+
+```rust
+pub fn euler(n: usize) -> Vec<f64>
+```
+
+`scipy.special.euler(n)`: the Euler numbers `E_0, ..., E_n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `stirling2`
+
+`sci_rs::special::stirling2`
+
+```rust
+pub fn stirling2(n: usize, k: usize) -> f64
+```
+
+`scipy.special.stirling2(n, k)`: the number of ways to partition `n` elements into `k` non-empty sets.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `k` | `usize` |
+
+Returns `f64`.
+
+## `softplus`
+
+`sci_rs::special::softplus`
+
+```rust
+pub fn softplus(x: f64) -> f64
+```
+
+`scipy.special.softplus(x)`: `log(1 + exp(x))`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `sinc`
+
+`sci_rs::special::sinc`
+
+```rust
+pub fn sinc(x: f64) -> f64
+```
+
+`scipy.special.sinc(x)`: `sin(pi x) / (pi x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `expm1`
+
+`sci_rs::special::expm1`
+
+```rust
+pub fn expm1(x: f64) -> f64
+```
+
+`scipy.special.expm1(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `log1p`
+
+`sci_rs::special::log1p`
+
+```rust
+pub fn log1p(x: f64) -> f64
+```
+
+`scipy.special.log1p(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `logsumexp`
+
+`sci_rs::special::logsumexp`
+
+```rust
+pub fn logsumexp(a: &[f64]) -> f64
+```
+
+`scipy.special.logsumexp(a)`: `log(sum(exp(a)))` without overflow.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+
+Returns `f64`.
+
+## `softmax`
+
+`sci_rs::special::softmax`
+
+```rust
+pub fn softmax(x: &[f64]) -> Vec<f64>
+```
+
+`scipy.special.softmax(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+## `log_softmax`
+
+`sci_rs::special::log_softmax`
+
+```rust
+pub fn log_softmax(x: &[f64]) -> Vec<f64>
+```
+
+`scipy.special.log_softmax(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Vec<f64>`.
 
 ## `eval_legendre`
 

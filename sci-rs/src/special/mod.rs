@@ -16,6 +16,7 @@ mod hyper;
 mod incomplete;
 mod kelvin;
 mod misc;
+mod more;
 mod ortho;
 
 pub use bessel::*;
@@ -30,6 +31,7 @@ pub use hyper::*;
 pub use incomplete::*;
 pub use kelvin::*;
 pub use misc::*;
+pub use more::*;
 pub use ortho::*;
 
 use num_rs::ndarray::NdArray;

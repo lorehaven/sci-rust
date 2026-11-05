@@ -1,6 +1,6 @@
 //! The Kelvin functions `ber`, `bei`, `ker`, `kei` and the Struve functions `struve` (`H_v`), `modstruve` (`L_v`), by their power
 //! series. The series cancel for large arguments (the Kelvin ones lose about `0.13 x` digits, `struve` about `0.43 x`), so they are
-//! accurate to a dozen digits for `x` up to about 8 and degrade beyond.
+//! accurate to a dozen digits for `x` up to about 8 and degrade beyond (`ker`, `kei`, `kerp`, `keip` switch at `x = 2` to the integral representation, which holds to full accuracy).
 
 #![allow(clippy::cast_precision_loss)]
 
@@ -54,6 +54,9 @@ pub fn ker(x: f64) -> f64 {
     if x == 0.0 {
         return f64::INFINITY;
     }
+    if x >= 2.0 {
+        return kelvin_k_integral(x).0;
+    }
     let (b, i, k, _) = kelvin_series(x);
     -(x / 2.0).ln() * b + PI / 4.0 * i + k
 }
@@ -67,8 +70,41 @@ pub fn kei(x: f64) -> f64 {
     if x == 0.0 {
         return -PI / 4.0;
     }
+    if x >= 2.0 {
+        return kelvin_k_integral(x).1;
+    }
     let (b, i, _, k) = kelvin_series(x);
     -(x / 2.0).ln() * i - PI / 4.0 * b + k
+}
+
+/// `ker`, `kei`, `kerp`, `keip` for `x >= 2` from `K_nu(x e^{i pi/4}) = int_0^inf exp(-z cosh t) cosh(nu t) dt` by the trapezoidal rule, which
+/// converges geometrically for this integrand and does not cancel as the power series do.
+pub(super) fn kelvin_k_integral(x: f64) -> (f64, f64, f64, f64) {
+    let a = x / std::f64::consts::SQRT_2;
+    let h = 0.05;
+    let (mut c0, mut s0, mut c1, mut s1) = (0.0, 0.0, 0.0, 0.0);
+    let mut t = 0.0_f64;
+    loop {
+        let ch = t.cosh();
+        if a * ch > 745.0 {
+            break;
+        }
+        let w = if t == 0.0 { 0.5 } else { 1.0 };
+        let e = w * (-a * ch).exp();
+        let (sn, cs) = (a * ch).sin_cos();
+        c0 += e * cs;
+        s0 += e * sn;
+        c1 += e * ch * cs;
+        s1 += e * ch * sn;
+        t += h;
+    }
+    let (k1r, k1i) = (h * c1, -h * s1);
+    (
+        h * c0,
+        -h * s0,
+        -(k1r - k1i) / std::f64::consts::SQRT_2,
+        -(k1r + k1i) / std::f64::consts::SQRT_2,
+    )
 }
 
 fn struve_series(v: f64, x: f64, alternate: bool) -> f64 {

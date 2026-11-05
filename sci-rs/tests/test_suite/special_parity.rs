@@ -56,6 +56,180 @@ fn triples(name: &'static str, xs: Vec<(f64, f64, f64)>, f: fn(f64, f64, f64) ->
 
 type Eval = fn(f64, f64) -> f64;
 
+fn nest(parts: Vec<String>) -> String {
+    format!("[{}]", parts.join(", "))
+}
+
+fn v(values: &[f64]) -> String {
+    list(values.iter().copied())
+}
+
+type Poly = fn(i64) -> sci_rs::Result<Vec<f64>>;
+
+fn more_cases(cases: &mut Vec<Case>) {
+    cases.push(case("sp.x_poly", || {
+        let fam: [Poly; 11] = [
+            sp::chebyt,
+            sp::chebyu,
+            sp::chebyc,
+            sp::chebys,
+            sp::legendre,
+            sp::hermite,
+            sp::hermitenorm,
+            sp::laguerre,
+            sp::sh_legendre,
+            sp::sh_chebyt,
+            sp::sh_chebyu,
+        ];
+        let mut out: Vec<String> = fam
+            .iter()
+            .map(|f| nest((0..9).map(|n| v(&f(n).unwrap())).collect()))
+            .collect();
+        out.push(nest(
+            (0..7)
+                .map(|n| v(&sp::genlaguerre(n, 0.7).unwrap()))
+                .collect(),
+        ));
+        out.push(nest(
+            (0..7)
+                .map(|n| v(&sp::gegenbauer(n, 1.3).unwrap()))
+                .collect(),
+        ));
+        out.push(nest(
+            (0..7)
+                .map(|n| v(&sp::jacobi(n, 0.5, 1.5).unwrap()))
+                .collect(),
+        ));
+        out.push(nest(
+            (0..7)
+                .map(|n| v(&sp::jacobi(n, -0.3, 2.0).unwrap()))
+                .collect(),
+        ));
+        out.push(nest(
+            (0..7)
+                .map(|n| v(&sp::sh_jacobi(n, 2.5, 1.5).unwrap()))
+                .collect(),
+        ));
+        nest(out)
+    }));
+    cases.push(case("sp.x_airy_zeros", || {
+        let (a, ap, ai, aip) = sp::ai_zeros(6);
+        let (b, bp, bi, bip) = sp::bi_zeros(6);
+        let mut out = vec![
+            nest(vec![v(&a), v(&ap), v(&ai), v(&aip)]),
+            nest(vec![v(&b), v(&bp), v(&bi), v(&bip)]),
+        ];
+        for f in [
+            sp::ber_zeros,
+            sp::bei_zeros,
+            sp::ker_zeros,
+            sp::kei_zeros,
+            sp::berp_zeros,
+            sp::beip_zeros,
+            sp::kerp_zeros,
+            sp::keip_zeros,
+        ] {
+            out.push(v(&f(5)));
+        }
+        nest(out)
+    }));
+    cases.push(case("sp.q_integrals", || {
+        let xs = [0.3, 1.0, 2.5, 6.0];
+        let pair =
+            |f: fn(f64) -> (f64, f64)| nest(xs.iter().map(|&x| v(&[f(x).0, f(x).1])).collect());
+        nest(vec![
+            pair(sp::iti0k0),
+            pair(sp::it2i0k0),
+            pair(sp::itj0y0),
+            pair(sp::it2j0y0),
+            v(&xs.map(sp::itstruve0)),
+            v(&xs.map(sp::itmodstruve0)),
+        ])
+    }));
+    cases.push(case("sp.x_riccati", || {
+        let mut out = Vec::new();
+        for yn in [false, true] {
+            for x in [0.5, 2.0, 7.3] {
+                let (a, b) = if yn {
+                    sp::riccati_yn(5, x)
+                } else {
+                    sp::riccati_jn(5, x)
+                }
+                .unwrap();
+                out.push(nest(vec![v(&a), v(&b)]));
+            }
+        }
+        nest(out)
+    }));
+    cases.push(case("sp.x_lmbda", || {
+        let mut out = Vec::new();
+        for vv in [0.0, 2.5, 3.0] {
+            for x in [0.7, 2.0, 5.0] {
+                let (a, b) = sp::lmbda(vv, x).unwrap();
+                out.push(nest(vec![v(&a), v(&b)]));
+            }
+        }
+        nest(out)
+    }));
+    cases.push(case("sp.x_hankelp", || {
+        let mut out = Vec::new();
+        for second in [false, true] {
+            for (vv, x, n) in [
+                (0.0, 1.5, 1),
+                (1.5, 2.0, 1),
+                (2.0, 3.0, 2),
+                (0.5, 4.0, 3),
+                (1.0, 2.5, 0),
+            ] {
+                let (re, im) = if second {
+                    sp::h2vp(vv, x, n)
+                } else {
+                    sp::h1vp(vv, x, n)
+                };
+                out.push(v(&[re, im]));
+            }
+        }
+        nest(out)
+    }));
+    cases.push(case("sp.x_small", || {
+        let xs = [1.0, 2.0, -1.0, 0.5];
+        nest(vec![
+            v(&[
+                (1.0, 0.0, 0.0),
+                (0.5, 1.0, 2.0),
+                (2.0, 0.5, 1.5),
+                (1.5, 0.2, 0.3),
+                (3.0, 2.0, 0.0),
+            ]
+            .map(|(a, l, n)| sp::besselpoly(a, l, n))),
+            v(&[
+                (0.3, 5.0),
+                (1.0, 4.0),
+                (std::f64::consts::PI, 5.0),
+                (2.0 * std::f64::consts::PI, 5.0),
+                (2.0 * std::f64::consts::PI, 4.0),
+                (0.0, 3.0),
+                (1.0, 0.0),
+                (1.0, 2.5),
+            ]
+            .map(|(x, n)| sp::diric(x, n))),
+            v(&[(2, 3, 0.4), (5, 2, 0.9), (0, 4, 0.1)].map(|(k, n, p)| sp::nbdtri(k, n, p))),
+            v(&sp::bernoulli(10)),
+            v(&sp::euler(10)),
+            v(&[(5, 2), (10, 3), (0, 0), (6, 6), (4, 7), (12, 5)]
+                .map(|(n, k)| sp::stirling2(n, k))),
+            v(&[-40.0, -1.0, 0.0, 2.0, 50.0].map(sp::softplus)),
+            v(&[0.0, 0.3, -1.5, 2.0].map(sp::sinc)),
+            v(&sp::softmax(&xs.map(|t| if t == 2.0 { 2.0 } else { t }))),
+            v(&sp::log_softmax(&xs)),
+            sp::logsumexp(&[1000.0, 1000.5, 999.0]).py_repr(),
+            sp::logsumexp(&[-1000.0, -1001.0]).py_repr(),
+            v(&[1e-10, 1.0].map(sp::expm1)),
+            v(&[1e-10, 1.0].map(sp::log1p)),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases: Vec<Case> = vec![
         unary("gamma", g_gamma, sp::gamma),
@@ -1489,6 +1663,7 @@ fn all_cases() -> Vec<Case> {
     cases.push(case("sp.multigammaln_bad", || {
         sp::multigammaln(0.5, 3).map_or_else(|e| e.kind().name().to_string(), |_| String::new())
     }));
+    more_cases(&mut cases);
     cases
 }
 

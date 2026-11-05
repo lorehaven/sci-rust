@@ -223,6 +223,9 @@ pub fn kerp(x: f64) -> f64 {
     if x == 0.0 {
         return f64::NEG_INFINITY;
     }
+    if x >= 2.0 {
+        return super::kelvin::kelvin_k_integral(x).2;
+    }
     let (db, di, dk, _) = kelvin_derivative_series(x);
     let h = x / 2.0;
     -ber(x) / x - h.ln() * db + PI / 4.0 * di + dk
@@ -236,6 +239,9 @@ pub fn keip(x: f64) -> f64 {
     }
     if x == 0.0 {
         return 0.0;
+    }
+    if x >= 2.0 {
+        return super::kelvin::kelvin_k_integral(x).3;
     }
     let (db, di, _, dkei) = kelvin_derivative_series(x);
     let h = x / 2.0;

@@ -527,6 +527,49 @@ fn tests(cases: &mut Vec<Case>) {
             .expect("t")),
         ])
     }));
+    cases.push(case("st.t_ranksums", || {
+        nested(&[
+            pair(st::ranksums(&SA, &SB).expect("r")),
+            pair(st::ranksums(&ST, &[2.0, 3.0, 5.0, 6.0, 6.0, 9.0]).expect("r")),
+        ])
+    }));
+    cases.push(case("st.t_mood", || {
+        nested(&[
+            pair(
+                st::mood(
+                    &[1.2, 0.4, 2.2, 1.7, 3.1],
+                    &[2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0],
+                )
+                .expect("m"),
+            ),
+            pair(st::mood(&SA, &SC).expect("m")),
+        ])
+    }));
+    cases.push(case("st.t_fligner", || {
+        nested(&[
+            pair(st::fligner(&[&SA, &SB], st::LeveneCenter::Median).expect("f")),
+            pair(st::fligner(&[&SA, &SB], st::LeveneCenter::Mean).expect("f")),
+            pair(st::fligner(&[&SA, &SB, &ST], st::LeveneCenter::Median).expect("f")),
+        ])
+    }));
+    cases.push(case("st.t_pointbiserial", || {
+        pair(
+            st::pointbiserialr(&[0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0], &SB)
+                .expect("p"),
+        )
+    }));
+    cases.push(case("st.t_siegel", || {
+        let sl = |r: (f64, f64)| list(&[r.0, r.1]);
+        nested(&[
+            sl(st::siegelslopes(&SA, None).expect("s")),
+            sl(st::siegelslopes(&SC, Some(&SA)).expect("s")),
+            sl(st::siegelslopes(
+                &[1.0, 3.0, 2.0, 5.0, 4.0, 4.0],
+                Some(&[1.0, 1.0, 2.0, 3.0, 3.0, 4.0]),
+            )
+            .expect("s")),
+        ])
+    }));
     cases.push(case("st.t_binomtest", || {
         let cfg = [
             (7, 20, 0.5),

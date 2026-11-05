@@ -1359,6 +1359,152 @@ pub fn theilslopes(y: &[f64], x: Option<&[f64]>, alpha: f64) -> Result<TheilSlop
     })
 }
 
+/// `scipy.stats.ranksums(x, y)`: the Wilcoxon rank-sum test (normal approximation, two-sided).
+///
+/// # Errors
+/// `ValueError` for an empty sample.
+pub fn ranksums(x: &[f64], y: &[f64]) -> Result<TestResult> {
+    if x.is_empty() || y.is_empty() {
+        return Err(value_error("Samples must not be empty"));
+    }
+    let (n1, n2) = (x.len() as f64, y.len() as f64);
+    let all: Vec<f64> = x.iter().chain(y).copied().collect();
+    let ranks = rankdata(&all, RankMethod::Average);
+    let s: f64 = ranks[..x.len()].iter().sum();
+    let z = (s - n1 * (n1 + n2 + 1.0) / 2.0) / (n1 * n2 * (n1 + n2 + 1.0) / 12.0).sqrt();
+    Ok(TestResult {
+        statistic: z,
+        pvalue: 2.0 * Frozen::new(Norm, 0.0, 1.0).sf(z.abs()),
+    })
+}
+
+/// `scipy.stats.mood(x, y)`: Mood's two-sample test of scale (two-sided, with Mielke's correction for ties).
+///
+/// # Errors
+/// `ValueError` for fewer than three observations in all.
+pub fn mood(x: &[f64], y: &[f64]) -> Result<TestResult> {
+    let (m, n) = (x.len() as f64, y.len() as f64);
+    let big_n = m + n;
+    if x.is_empty() || y.is_empty() || big_n < 3.0 {
+        return Err(value_error("Not enough observations."));
+    }
+    // the pooled sample in order, each value tagged with whether it came from x
+    let mut pooled: Vec<(f64, bool)> = x.iter().map(|&v| (v, true)).collect();
+    pooled.extend(y.iter().map(|&v| (v, false)));
+    pooled.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let c = (big_n + 1.0) / 2.0;
+    let e0 = m * (big_n * big_n - 1.0) / 12.0;
+    let (mut stat, mut tie_sum, mut start, mut any_ties) = (0.0, 0.0, 0usize, false);
+    while start < pooled.len() {
+        let mut end = start + 1;
+        while end < pooled.len() && pooled[end].0 == pooled[start].0 {
+            end += 1;
+        }
+        let t = (end - start) as f64;
+        any_ties |= t > 1.0;
+        let in_x = pooled[start..end].iter().filter(|p| p.1).count() as f64;
+        let phi: f64 = (start + 1..=end)
+            .map(|i| (i as f64 - c).powi(2))
+            .sum::<f64>()
+            / t;
+        stat += in_x * phi;
+        let (s_prev, s_cur) = (start as f64, end as f64);
+        tie_sum += t * (t * t - 1.0) * (t * t - 4.0 + 15.0 * (big_n - s_cur - s_prev).powi(2));
+        start = end;
+    }
+    let var_m = if any_ties {
+        m * n * (big_n + 1.0) * (big_n * big_n - 4.0) / 180.0
+            - m * n / (180.0 * big_n * (big_n - 1.0)) * tie_sum
+    } else {
+        m * n * (big_n + 1.0) * (big_n + 2.0) * (big_n - 2.0) / 180.0
+    };
+    let z = (stat - e0) / var_m.sqrt();
+    Ok(TestResult {
+        statistic: z,
+        pvalue: 2.0 * Frozen::new(Norm, 0.0, 1.0).sf(z.abs()),
+    })
+}
+
+/// `scipy.stats.fligner(*samples, center)`: the Fligner-Killeen test of equal variances (`center` is `Median` or `Mean`).
+///
+/// # Errors
+/// `ValueError` for fewer than two samples or an empty sample.
+pub fn fligner(groups: &[&[f64]], center: LeveneCenter) -> Result<TestResult> {
+    let k = groups.len();
+    if k < 2 {
+        return Err(value_error("Must enter at least two input sample vectors."));
+    }
+    if groups.iter().any(|g| g.is_empty()) {
+        return Err(value_error("Samples must not be empty"));
+    }
+    let mut z: Vec<f64> = Vec::new();
+    for g in groups {
+        let c = match center {
+            LeveneCenter::Median => median(g),
+            _ => mean(g),
+        };
+        z.extend(g.iter().map(|v| (v - c).abs()));
+    }
+    let n = z.len() as f64;
+    let ranks = rankdata(&z, RankMethod::Average);
+    let a: Vec<f64> = ranks
+        .iter()
+        .map(|r| sp::ndtri(r / (2.0 * (n + 1.0)) + 0.5))
+        .collect();
+    let anbar = mean(&a);
+    let varsq = var(&a, 1);
+    let mut start = 0;
+    let mut stat = 0.0;
+    for g in groups {
+        let ai = mean(&a[start..start + g.len()]);
+        stat += g.len() as f64 * (ai - anbar).powi(2);
+        start += g.len();
+    }
+    stat /= varsq;
+    Ok(TestResult {
+        statistic: stat,
+        pvalue: Frozen::new(Chi2 { df: k as f64 - 1.0 }, 0.0, 1.0).sf(stat),
+    })
+}
+
+/// `scipy.stats.pointbiserialr(x, y)`: the Pearson correlation of a binary and a continuous variable.
+///
+/// # Errors
+/// As [`pearsonr`].
+pub fn pointbiserialr(x: &[f64], y: &[f64]) -> Result<TestResult> {
+    pearsonr(x, y)
+}
+
+/// `scipy.stats.siegelslopes(y, x)` (method `hierarchical`): the repeated-medians slope and intercept.
+///
+/// # Errors
+/// `ValueError` for lengths that differ or no two distinct `x`.
+pub fn siegelslopes(y: &[f64], x: Option<&[f64]>) -> Result<(f64, f64)> {
+    let n = y.len();
+    let xs: Vec<f64> = x.map_or_else(|| (0..n).map(|i| i as f64).collect(), <[f64]>::to_vec);
+    if xs.len() != n {
+        return Err(value_error(
+            "Array shapes are incompatible for broadcasting.",
+        ));
+    }
+    let mut per_point = Vec::new();
+    for j in 0..n {
+        let slopes: Vec<f64> = (0..n)
+            .filter(|&i| xs[i] != xs[j])
+            .map(|i| (y[i] - y[j]) / (xs[i] - xs[j]))
+            .collect();
+        if !slopes.is_empty() {
+            per_point.push(median(&slopes));
+        }
+    }
+    if per_point.is_empty() {
+        return Err(value_error("Need at least two distinct x values"));
+    }
+    let slope = median(&per_point);
+    let resid: Vec<f64> = (0..n).map(|i| y[i] - slope * xs[i]).collect();
+    Ok((slope, median(&resid)))
+}
+
 /// `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. Returns the proportion estimate `k / n`
 /// as the statistic.
 ///

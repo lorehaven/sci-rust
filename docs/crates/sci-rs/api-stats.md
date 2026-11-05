@@ -120,6 +120,11 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `friedmanchisquare` | fn | `scipy.stats.friedmanchisquare(*samples)`: the Friedman test of repeated measures. |
 | `TheilSlopes` | struct | The Theil-Sen estimate of `scipy.stats.theilslopes` (method `separate`). |
 | `theilslopes` | fn | `scipy.stats.theilslopes(y, x, alpha)` (`x = 0, 1, ...` when `None`). |
+| `ranksums` | fn | `scipy.stats.ranksums(x, y)`: the Wilcoxon rank-sum test (normal approximation, two-sided). |
+| `mood` | fn | `scipy.stats.mood(x, y)`: Mood's two-sample test of scale (two-sided, with Mielke's correction for ties). |
+| `fligner` | fn | `scipy.stats.fligner(*samples, center)`: the Fligner-Killeen test of equal variances (`center` is `Median` or `Mean`). |
+| `pointbiserialr` | fn | `scipy.stats.pointbiserialr(x, y)`: the Pearson correlation of a binary and a continuous variable. |
+| `siegelslopes` | fn | `scipy.stats.siegelslopes(y, x)` (method `hierarchical`): the repeated-medians slope and intercept. |
 | `binomtest` | fn | `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. |
 | `standard_normal` | fn | The standard normal distribution as a `Frozen` for use in tests. |
 
@@ -3149,6 +3154,106 @@ Returns `Result<TheilSlopes>`.
 
 ### Errors
 `ValueError` for lengths that differ or fewer than two points.
+
+## `ranksums`
+
+`sci_rs::stats::ranksums`
+
+```rust
+pub fn ranksums(x: &[f64], y: &[f64]) -> Result<TestResult>
+```
+
+`scipy.stats.ranksums(x, y)`: the Wilcoxon rank-sum test (normal approximation, two-sided).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for an empty sample.
+
+## `mood`
+
+`sci_rs::stats::mood`
+
+```rust
+pub fn mood(x: &[f64], y: &[f64]) -> Result<TestResult>
+```
+
+`scipy.stats.mood(x, y)`: Mood's two-sample test of scale (two-sided, with Mielke's correction for ties).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than three observations in all.
+
+## `fligner`
+
+`sci_rs::stats::fligner`
+
+```rust
+pub fn fligner(groups: &[&[f64]], center: LeveneCenter) -> Result<TestResult>
+```
+
+`scipy.stats.fligner(*samples, center)`: the Fligner-Killeen test of equal variances (`center` is `Median` or `Mean`).
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&[f64]]` |
+| `center` | `LeveneCenter` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than two samples or an empty sample.
+
+## `pointbiserialr`
+
+`sci_rs::stats::pointbiserialr`
+
+```rust
+pub fn pointbiserialr(x: &[f64], y: &[f64]) -> Result<TestResult>
+```
+
+`scipy.stats.pointbiserialr(x, y)`: the Pearson correlation of a binary and a continuous variable.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `pearsonr`.
+
+## `siegelslopes`
+
+`sci_rs::stats::siegelslopes`
+
+```rust
+pub fn siegelslopes(y: &[f64], x: Option<&[f64]>) -> Result<(f64, f64)>
+```
+
+`scipy.stats.siegelslopes(y, x)` (method `hierarchical`): the repeated-medians slope and intercept.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+| `x` | `Option<&[f64]>` |
+
+Returns `Result<(f64, f64)>`.
+
+### Errors
+`ValueError` for lengths that differ or no two distinct `x`.
 
 ## `binomtest`
 

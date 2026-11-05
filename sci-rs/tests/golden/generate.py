@@ -1005,6 +1005,15 @@ def _bgrid(x):
     step = (b - a) / 20
     return [a + i * step for i in range(20)] + [b]
 _MENV["_bgrid"] = _bgrid
+_SX = [0.0, 0.4, 1.1, 1.5, 2.3, 3.0, 3.2, 4.1, 4.4, 5.0, 5.9, 6.5]
+_SY = [0.1, 0.9, 1.2, 0.7, -0.2, -0.6, 0.1, 0.8, 1.3, 0.9, 0.2, -0.4]
+for _lam in (1e-4, 1e-2, 1.0, 100.0):
+    case(f"ip.smooth_{_lam}", f"_b=sip.make_smoothing_spline({_SX!r}, {_SY!r}, lam={_lam!r}); _tg=_bgrid([0.0, 6.5]); r=[_b.c.tolist(), _b(_tg).tolist(), _b(_tg, 2).tolist()]")
+case("ip.smooth_w", f"_b=sip.make_smoothing_spline({_SX!r}, {_SY!r}, w=[1+(i%3) for i in range(12)], lam=0.05); r=[_b.c.tolist()]")
+_BXI = [0.0, 1.0, 2.5, 4.0]
+for _nm, _yi in (("2", [[1, 2], [0, -1], [3, 0.5], [2, 1]]), ("3", [[1, 2, 0.5], [0, -1, 1], [3, 0.5, -2], [2, 1, 0]]), ("1", [[1], [0], [3], [2]])):
+    case(f"ip.bpoly_deriv{_nm}", f"_p=sip.BPoly.from_derivatives({_BXI!r}, {_yi!r}); _tg=_bgrid([0.0, 4.0]); r=[_p.c.tolist(), _p(_tg).tolist(), _p.derivative()(_tg).tolist(), float(_p.integrate(0.3, 3.7)), float(_p.integrate(-1.0, 5.0))]")
+case("ip.bpoly_power", "_pp=sip.PPoly([[1.0, -0.5, 2.0], [0.3, 0.2, -1.0], [2.0, 1.0, 0.0], [-1.0, 0.5, 1.0]], [0.0, 1.0, 2.5, 4.0]); _p=sip.BPoly.from_power_basis(_pp); _tg=_bgrid([0.0, 4.0]); r=[_p.c.tolist(), _p(_tg).tolist(), _pp(_tg).tolist()]")
 for _k in [0, 1, 2, 3, 4, 5]:
     for _n in [8, 6]:
         case(f"ip.bs_k{_k}_{_n}", f"_x={_BX[:_n]!r}; _b=sip.make_interp_spline(_x, {_BY[:_n]!r}, k={_k}); _t=_bgrid(_x); r=[_b.t.tolist(), _b.c.tolist(), _b(_t).tolist(), _b(_t, 1).tolist() if {_k}>0 else [], (float(_b.integrate(_x[0], _x[-1])) if {_k}>0 else 0.0), (float(_b.integrate(0.3, 2.2)) if {_k}>0 else 0.0), (_b.antiderivative()(_t).tolist() if {_k}>0 else []), _b.derivative()(_t).tolist() if {_k}>0 else []]")

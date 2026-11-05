@@ -51,6 +51,8 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `RectBivariateSpline` | struct | `scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid. |
 | `GridDataMethod` | enum | The method of `griddata`. |
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
+| `make_smoothing_spline` | fn | `scipy.interpolate.make_smoothing_spline(x, y, w, lam)` for a given `lam`: the cubic spline minimising `sum w_i (y_i - f(x_i))^2 + lam * integral f''(t)^2 dt`, with knots at the data. |
+| `BPoly` | struct | `scipy.interpolate.BPoly`: a piecewise polynomial in the Bernstein basis; on `x[i] <= t < x[i + 1]` it is `sum_a c[a][i] C(k-1, a) s^a (1-s)^(k-1-a)` with `s = (t - x[i]) / (x[i + 1] - x[i])`. |
 
 ## `BSpline`
 
@@ -1764,4 +1766,175 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for points that are not two-dimensional or values that do not match.
+
+## `make_smoothing_spline`
+
+`sci_rs::interpolate::make_smoothing_spline`
+
+```rust
+pub fn make_smoothing_spline(x: &[f64], y: &[f64], w: Option<&[f64]>, lam: f64) -> Result<BSpline>
+```
+
+`scipy.interpolate.make_smoothing_spline(x, y, w, lam)` for a given `lam`: the cubic spline minimising
+`sum w_i (y_i - f(x_i))^2 + lam * integral f''(t)^2 dt`, with knots at the data.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `lam` | `f64` |
+
+Returns `Result<BSpline>`.
+
+### Errors
+`ValueError` for fewer than 5 points, non-increasing `x`, mismatched lengths, negative `lam` or non-positive weights.
+
+## `BPoly`
+
+`sci_rs::interpolate::BPoly`
+
+```rust
+pub struct BPoly {
+    pub c: Vec<Vec<f64>>,
+    pub x: Vec<f64>,
+    pub extrapolate: Extrapolate,
+}
+```
+
+`scipy.interpolate.BPoly`: a piecewise polynomial in the Bernstein basis; on `x[i] <= t < x[i + 1]` it is
+`sum_a c[a][i] C(k-1, a) s^a (1-s)^(k-1-a)` with `s = (t - x[i]) / (x[i + 1] - x[i])`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `Vec<Vec<f64>>` | Coefficients: `c[a][i]`. |
+| `x` | `Vec<f64>` | The breakpoints, strictly increasing. |
+| `extrapolate` | `Extrapolate` | What happens outside the span. |
+
+### `impl BPoly`
+
+#### `new`
+
+```rust
+pub fn new(c: Vec<Vec<f64>>, x: Vec<f64>, extrapolate: Extrapolate) -> Result<Self>
+```
+
+Builds it from coefficients and breakpoints.
+
+| Parameter | Type |
+|---|---|
+| `c` | `Vec<Vec<f64>>` |
+| `x` | `Vec<f64>` |
+| `extrapolate` | `Extrapolate` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for bad shapes or breakpoints that do not increase.
+
+#### `from_derivatives`
+
+```rust
+pub fn from_derivatives(xi: &[f64], yi: &[Vec<f64>], extrapolate: Extrapolate) -> Result<Self>
+```
+
+`BPoly.from_derivatives(xi, yi)`: the piecewise polynomial with the values and derivatives `yi[i]` (`yi[i][q]` is the
+`q`-th derivative) at `xi[i]`, of the lowest degree that fits; every point must give the same number of derivatives.
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[f64]` |
+| `yi` | `&[Vec<f64>]` |
+| `extrapolate` | `Extrapolate` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for bad shapes or unequal derivative counts.
+
+#### `from_power_basis`
+
+```rust
+pub fn from_power_basis(pp: &PPoly) -> Result<Self>
+```
+
+`BPoly.from_power_basis(pp)`: the same function in the Bernstein basis.
+
+| Parameter | Type |
+|---|---|
+| `pp` | `&PPoly` |
+
+Returns `Result<Self>`.
+
+##### Errors
+None for a valid `PPoly`.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, t: f64) -> f64
+```
+
+The value at `t`.
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `f64`.
+
+#### `eval_all`
+
+```rust
+pub fn eval_all(&self, t: &[f64]) -> Vec<f64>
+```
+
+The value at every `t`.
+
+| Parameter | Type |
+|---|---|
+| `t` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+#### `derivative`
+
+```rust
+pub fn derivative(&self, nu: usize) -> Self
+```
+
+The derivative of order `nu`.
+
+| Parameter | Type |
+|---|---|
+| `nu` | `usize` |
+
+Returns `Self`.
+
+#### `integrate`
+
+```rust
+pub fn integrate(&self, a: f64, b: f64) -> Result<f64>
+```
+
+The integral over `[a, b]` (extrapolating if the polynomial does).
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` outside the span when extrapolation is off.
+
+### Trait implementations
+
+```rust
+impl Clone for BPoly
+impl Debug for BPoly
+impl PartialEq for BPoly
+impl StructuralPartialEq for BPoly
+```
 

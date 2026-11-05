@@ -650,8 +650,90 @@ fn scatter(cases: &mut Vec<Case>) {
     }));
 }
 
+fn smoothing_cases(cases: &mut Vec<Case>) {
+    let sx = vec![0.0, 0.4, 1.1, 1.5, 2.3, 3.0, 3.2, 4.1, 4.4, 5.0, 5.9, 6.5];
+    let sy = vec![
+        0.1, 0.9, 1.2, 0.7, -0.2, -0.6, 0.1, 0.8, 1.3, 0.9, 0.2, -0.4,
+    ];
+    for lam in [1e-4, 1e-2, 1.0, 100.0] {
+        let (x, y) = (sx.clone(), sy.clone());
+        cases.push(case(format!("ip.smooth_{}", lam.py_repr()), move || {
+            let b = ip::make_smoothing_spline(&x, &y, None, lam).expect("smooth");
+            let g = bgrid(0.0, 6.5);
+            format!("[{}, {}, {}]", list(&b.c), bat(&b, &g, 0), bat(&b, &g, 2))
+        }));
+    }
+    cases.push(case("ip.smooth_w", move || {
+        let w: Vec<f64> = (0..12).map(|i| 1.0 + f64::from(i % 3)).collect();
+        let b = ip::make_smoothing_spline(&sx, &sy, Some(&w), 0.05).expect("smooth");
+        format!("[{}]", list(&b.c))
+    }));
+    let xi = vec![0.0, 1.0, 2.5, 4.0];
+    let sets: [(&str, Vec<Vec<f64>>); 3] = [
+        (
+            "2",
+            vec![
+                vec![1.0, 2.0],
+                vec![0.0, -1.0],
+                vec![3.0, 0.5],
+                vec![2.0, 1.0],
+            ],
+        ),
+        (
+            "3",
+            vec![
+                vec![1.0, 2.0, 0.5],
+                vec![0.0, -1.0, 1.0],
+                vec![3.0, 0.5, -2.0],
+                vec![2.0, 1.0, 0.0],
+            ],
+        ),
+        ("1", vec![vec![1.0], vec![0.0], vec![3.0], vec![2.0]]),
+    ];
+    for (nm, yi) in sets {
+        let xi = xi.clone();
+        cases.push(case(format!("ip.bpoly_deriv{nm}"), move || {
+            let p = ip::BPoly::from_derivatives(&xi, &yi, Extrapolate::Yes).expect("bpoly");
+            let g = bgrid(0.0, 4.0);
+            let d = p.derivative(1);
+            let rows: Vec<String> = p.c.iter().map(|r| list(r)).collect();
+            format!(
+                "[[{}], {}, {}, {}, {}]",
+                rows.join(", "),
+                list(&p.eval_all(&g)),
+                list(&d.eval_all(&g)),
+                p.integrate(0.3, 3.7).expect("int").py_repr(),
+                p.integrate(-1.0, 5.0).expect("int").py_repr()
+            )
+        }));
+    }
+    cases.push(case("ip.bpoly_power", || {
+        let pp = PPoly::new(
+            vec![
+                vec![1.0, -0.5, 2.0],
+                vec![0.3, 0.2, -1.0],
+                vec![2.0, 1.0, 0.0],
+                vec![-1.0, 0.5, 1.0],
+            ],
+            vec![0.0, 1.0, 2.5, 4.0],
+            Extrapolate::Yes,
+        )
+        .expect("pp");
+        let p = ip::BPoly::from_power_basis(&pp).expect("bpoly");
+        let g = bgrid(0.0, 4.0);
+        let rows: Vec<String> = p.c.iter().map(|r| list(r)).collect();
+        format!(
+            "[[{}], {}, {}]",
+            rows.join(", "),
+            list(&p.eval_all(&g)),
+            list(&pp.eval_all(&g))
+        )
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
+    smoothing_cases(&mut cases);
     bspline_cases(&mut cases);
     interp1d_cases(&mut cases);
     grid_cases(&mut cases);

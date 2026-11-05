@@ -232,6 +232,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name == "st.t_exact_tables" {
                 // SciPy maximises over the nuisance parameter with shgo on 32 Sobol points
                 close(want, &got, 1e-6, 1e-9)
+            } else if name == "st.t_fit" {
+                // the optimum of a smooth likelihood: SciPy's polished differential evolution stops about 1e-6 from it
+                close(want, &got, 1e-5, 1e-6)
             } else if name == "st.t_newdist" {
                 // SciPy integrates the moments and entropies of derived variables numerically
                 close(want, &got, 1e-6, 1e-8)

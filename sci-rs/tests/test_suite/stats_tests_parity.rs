@@ -1257,6 +1257,24 @@ fn tests(cases: &mut Vec<Case>) {
         }
         nested(&rows)
     }));
+    cases.push(case("st.t_fit", || {
+        use st::{Frozen, Laplace, Logistic, Norm};
+        let d = [
+            1.2, 2.7, 3.1, 0.4, 5.6, 4.4, 2.2, 3.8, 1.9, 6.3, 2.5, 3.3, 4.9, 0.9, 3.0,
+        ];
+        let b = [(-5.0, 10.0), (0.1, 10.0)];
+        let one = |r: st::FitResult| nested(&[list(&r.params), r.nllf.py_repr()]);
+        let norm = |p: &[f64], x: f64| Frozen::new(Norm, p[0], p[1]).logpdf(x);
+        let lap = |p: &[f64], x: f64| Frozen::new(Laplace, p[0], p[1]).logpdf(x);
+        let lgs = |p: &[f64], x: f64| Frozen::new(Logistic, p[0], p[1]).logpdf(x);
+        let gum = |p: &[f64], x: f64| Frozen::new(st::GumbelR, p[0], p[1]).logpdf(x);
+        nested(&[
+            one(st::fit(norm, &d, &b, 3).expect("norm")),
+            one(st::fit(lap, &d, &b, 3).expect("laplace")),
+            one(st::fit(lgs, &d, &b, 3).expect("logistic")),
+            one(st::fit(gum, &d, &b, 3).expect("gumbel")),
+        ])
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

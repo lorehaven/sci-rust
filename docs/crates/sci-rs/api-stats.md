@@ -208,6 +208,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `order_statistic` | fn | `scipy.stats.order_statistic(X, r=, n=)`. |
 | `FromContinuous` | struct | `make_distribution(dist)` applied to a classic distribution with its parameters: the new-interface object. |
 | `make_distribution` | fn | `scipy.stats.make_distribution(dist)`: wraps a classic continuous distribution (with its location and scale) as a `Distribution`. |
+| `FitResult` | struct | What `fit` returns (`scipy.stats.FitResult`). |
+| `fit` | fn | `scipy.stats.fit(dist, data, bounds)` with `method='mle'`. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -6152,6 +6154,71 @@ pub fn make_distribution<D: ContinuousDist + Debug>(dist: D, loc: f64, scale: f6
 | `scale` | `f64` |
 
 Returns `FromContinuous<D>`.
+
+## `FitResult`
+
+`sci_rs::stats::FitResult`
+
+```rust
+pub struct FitResult {
+    pub params: Vec<f64>,
+    pub nllf: f64,
+    pub success: bool,
+    pub message: String,
+}
+```
+
+What `fit` returns (`scipy.stats.FitResult`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `params` | `Vec<f64>` | The fitted parameters, in the order of `bounds`. |
+| `nllf` | `f64` | The negative log-likelihood of the data at `params`. |
+| `success` | `bool` | Whether the optimiser converged. |
+| `message` | `String` | Describes the status. |
+
+### Trait implementations
+
+```rust
+impl Clone for FitResult
+impl Debug for FitResult
+impl PartialEq for FitResult
+impl StructuralPartialEq for FitResult
+```
+
+## `fit`
+
+`sci_rs::stats::fit`
+
+```rust
+pub fn fit(
+    logpdf: impl Fn(&[f64], f64) -> f64,
+    data: &[f64],
+    bounds: &[(f64, f64)],
+    seed: u64,
+) -> Result<FitResult>
+```
+
+`scipy.stats.fit(dist, data, bounds)` with `method='mle'`.
+
+`logpdf(params, x)` is the log of the density of the distribution with the parameters `params` (its shapes,
+then location and scale, in the order of `bounds`); a data point outside the support makes the likelihood
+zero, as in SciPy. The objective is minimised by differential evolution, which is then polished by
+Nelder-Mead with tight tolerances inside the bounds, so the result is the maximum-likelihood estimate to
+about 1e-9; SciPy's default optimiser is an unseeded differential evolution polished by L-BFGS-B, which
+agrees to its own tolerance.
+
+| Parameter | Type |
+|---|---|
+| `logpdf` | `impl Fn(&[f64], f64) -> f64` |
+| `data` | `&[f64]` |
+| `bounds` | `&[(f64, f64)]` |
+| `seed` | `u64` |
+
+Returns `Result<FitResult>`.
+
+### Errors
+`ValueError` for empty `data` or `bounds`, or a bound with `lb >= ub`.
 
 ## `AndersonDist`
 

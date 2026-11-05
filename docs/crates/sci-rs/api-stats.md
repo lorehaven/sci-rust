@@ -177,6 +177,11 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `quantile_test` | fn | `scipy.stats.quantile_test(x, q, p, alternative)`: whether `q` is the `p`-th quantile of the population. |
 | `cramervonmises` | fn | `scipy.stats.cramervonmises(rvs, cdf)`: the Cramer-von Mises test against the distribution function `cdf`. |
 | `chatterjeexi` | fn | `scipy.stats.chatterjeexi(x, y, y_continuous)` with the asymptotic p-value: Chatterjee's rank correlation. |
+| `TwoSampleMethod` | enum | Which p-value `ansari` and `cramervonmises_2samp` compute. |
+| `cramervonmises_2samp` | fn | `scipy.stats.cramervonmises_2samp(x, y, method)`: the two-sample Cramer-von Mises test. |
+| `ansari` | fn | `scipy.stats.ansari(x, y, alternative, method)`: the Ansari-Bradley test of equal scales. |
+| `Tail` | enum | Which end `trim1` cuts. |
+| `trim1` | fn | `scipy.stats.trim1(a, proportiontocut, tail)`: `a` without a proportion of one end (returned in ascending order; SciPy's order is unspecified). |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -4809,6 +4814,128 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for unequal lengths or fewer than two pairs.
+
+## `TwoSampleMethod`
+
+`sci_rs::stats::TwoSampleMethod`
+
+```rust
+pub enum TwoSampleMethod {
+    Auto,
+    Asymptotic,
+    Exact,
+}
+```
+
+Which p-value `ansari` and `cramervonmises_2samp` compute.
+
+| Variant | Meaning |
+|---|---|
+| `Auto` | Exact for small samples (and, for `ansari`, no ties), asymptotic otherwise. |
+| `Asymptotic` | Compare against the normal (`ansari`) or limiting (`cramervonmises_2samp`) distribution. |
+| `Exact` | Count the arrangements. |
+
+### Trait implementations
+
+```rust
+impl Clone for TwoSampleMethod
+impl Copy for TwoSampleMethod
+impl Debug for TwoSampleMethod
+impl Eq for TwoSampleMethod
+impl PartialEq for TwoSampleMethod
+impl StructuralPartialEq for TwoSampleMethod
+```
+
+## `cramervonmises_2samp`
+
+`sci_rs::stats::cramervonmises_2samp`
+
+```rust
+pub fn cramervonmises_2samp(x: &[f64], y: &[f64], method: TwoSampleMethod) -> Result<TestResult>
+```
+
+`scipy.stats.cramervonmises_2samp(x, y, method)`: the two-sample Cramer-von Mises test.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `method` | `TwoSampleMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than two observations in a sample.
+
+## `ansari`
+
+`sci_rs::stats::ansari`
+
+```rust
+pub fn ansari(x: &[f64], y: &[f64], alternative: Alternative, method: TwoSampleMethod) -> Result<TestResult>
+```
+
+`scipy.stats.ansari(x, y, alternative, method)`: the Ansari-Bradley test of equal scales.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `alternative` | `Alternative` |
+| `method` | `TwoSampleMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for an empty sample.
+
+## `Tail`
+
+`sci_rs::stats::Tail`
+
+```rust
+pub enum Tail {
+    Left,
+    Right,
+}
+```
+
+Which end `trim1` cuts.
+
+| Variant | Meaning |
+|---|---|
+| `Left` | The lowest values. |
+| `Right` | The highest values. |
+
+### Trait implementations
+
+```rust
+impl Clone for Tail
+impl Copy for Tail
+impl Debug for Tail
+impl Eq for Tail
+impl PartialEq for Tail
+impl StructuralPartialEq for Tail
+```
+
+## `trim1`
+
+`sci_rs::stats::trim1`
+
+```rust
+pub fn trim1(a: &[f64], proportiontocut: f64, tail: Tail) -> Vec<f64>
+```
+
+`scipy.stats.trim1(a, proportiontocut, tail)`: `a` without a proportion of one end (returned in ascending order; SciPy's order is
+unspecified).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `proportiontocut` | `f64` |
+| `tail` | `Tail` |
+
+Returns `Vec<f64>`.
 
 ## `kstwo_cdf`
 

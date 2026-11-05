@@ -203,6 +203,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.c_rdist") {
                 // SciPy inverts the distribution function numerically, to about 1e-11
                 close(want, &got, 1e-9, 1e-10)
+            } else if name.starts_with("st.t_ansari") {
+                // SciPy's exact counts (forced on a sample with ties) carry rounding of about 1e-8
+                close(want, &got, 1e-7, 1e-10)
             } else if name.starts_with("st.c_norminvgauss") {
                 // SciPy integrates the density numerically, to about 2e-7 in the far tail (checked against a 30-digit integral)
                 close(want, &got, 1e-6, 1e-10)

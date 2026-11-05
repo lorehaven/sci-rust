@@ -1136,6 +1136,53 @@ fn hyp_cases(cases: &mut Vec<Case>) {
             pair(st::cramervonmises(&SA[..6], |v| n4.cdf(v)).unwrap()),
         ])
     }));
+    cases.push(case("st.t_cvm2", || {
+        use st::TwoSampleMethod::{Asymptotic, Auto, Exact};
+        let sl: Vec<f64> = SL.to_vec();
+        nested(&[
+            pair(st::cramervonmises_2samp(&SA, &SB, Exact).unwrap()),
+            pair(st::cramervonmises_2samp(&SA, &SB, Asymptotic).unwrap()),
+            pair(st::cramervonmises_2samp(&SA, &SC, Exact).unwrap()),
+            pair(st::cramervonmises_2samp(&sl, &SA, Asymptotic).unwrap()),
+            pair(st::cramervonmises_2samp(&ST, &SB, Asymptotic).unwrap()),
+            pair(st::cramervonmises_2samp(&ST, &SB, Exact).unwrap()),
+            pair(st::cramervonmises_2samp(&SA[..5], &SB[..4], Exact).unwrap()),
+            pair(st::cramervonmises_2samp(&sl, &SB, Auto).unwrap()),
+            pair(st::cramervonmises_2samp(&SA[..7], &SB[..6], Auto).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_ansari", || {
+        use st::TwoSampleMethod::{Asymptotic, Auto, Exact};
+        let sl: Vec<f64> = SL.to_vec();
+        let sets: [(&[f64], &[f64]); 5] = [
+            (&SA, &SB),
+            (&SA, &SC),
+            (&sl, &SA),
+            (&ST, &SB),
+            (&SA[..7], &SB[..4]),
+        ];
+        let mut out = Vec::new();
+        for (a, b) in sets {
+            for alt in ALTS {
+                for m in [Auto, Asymptotic, Exact] {
+                    out.push(pair(st::ansari(a, b, alt, m).unwrap()));
+                }
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_trim1", || {
+        use st::Tail::{Left, Right};
+        let sl: Vec<f64> = SL.to_vec();
+        nested(&[
+            list(&st::trim1(&SA, 0.2, Left)),
+            list(&st::trim1(&SA, 0.2, Right)),
+            list(&st::trim1(&sl, 0.1, Right)),
+            list(&st::trim1(&sl, 0.35, Left)),
+            list(&st::trim1(&SB, 0.05, Right)),
+            list(&st::trim1(&SB, 1.0, Left)),
+        ])
+    }));
     cases.push(case("st.t_chatterjee", || {
         let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
         let mut rot = SB[3..].to_vec();

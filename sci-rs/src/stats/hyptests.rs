@@ -473,3 +473,236 @@ pub fn chatterjeexi(x: &[f64], y: &[f64], y_continuous: bool) -> Result<TestResu
         pvalue: p,
     })
 }
+
+/// Which p-value `ansari` and `cramervonmises_2samp` compute.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TwoSampleMethod {
+    /// Exact for small samples (and, for `ansari`, no ties), asymptotic otherwise.
+    Auto,
+    /// Compare against the normal (`ansari`) or limiting (`cramervonmises_2samp`) distribution.
+    Asymptotic,
+    /// Count the arrangements.
+    Exact,
+}
+
+/// `scipy.stats.cramervonmises_2samp(x, y, method)`: the two-sample Cramer-von Mises test.
+///
+/// # Errors
+/// `ValueError` for fewer than two observations in a sample.
+pub fn cramervonmises_2samp(x: &[f64], y: &[f64], method: TwoSampleMethod) -> Result<TestResult> {
+    if x.len() <= 1 || y.len() <= 1 {
+        return Err(value_error(
+            "x and y must contain at least two observations.",
+        ));
+    }
+    let (nx, ny) = (x.len(), y.len());
+    let method = match method {
+        TwoSampleMethod::Auto if nx.max(ny) > 20 => TwoSampleMethod::Asymptotic,
+        TwoSampleMethod::Auto => TwoSampleMethod::Exact,
+        other => other,
+    };
+    let mut xs = x.to_vec();
+    let mut ys = y.to_vec();
+    xs.sort_by(f64::total_cmp);
+    ys.sort_by(f64::total_cmp);
+    let mut z = xs.clone();
+    z.extend_from_slice(&ys);
+    let r = rankdata(&z, RankMethod::Average);
+    let (nxf, nyf) = (nx as f64, ny as f64);
+    let u = nxf
+        * r[..nx]
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (v - (i + 1) as f64).powi(2))
+            .sum::<f64>()
+        + nyf
+            * r[nx..]
+                .iter()
+                .enumerate()
+                .map(|(i, v)| (v - (i + 1) as f64).powi(2))
+                .sum::<f64>();
+    let (k, n) = (nxf * nyf, nxf + nyf);
+    let t = u / (k * n) - (4.0 * k - 1.0) / (6.0 * n);
+    let p = if method == TwoSampleMethod::Exact {
+        cvm_2samp_exact(u, nx, ny)
+    } else {
+        let et = (1.0 + 1.0 / n) / 6.0;
+        let vt = (n + 1.0) * (4.0 * k * n - 3.0 * (nxf * nxf + nyf * nyf) - 2.0 * k)
+            / (45.0 * n * n * 4.0 * k);
+        let tn = 1.0 / 6.0 + (t - et) / (45.0 * vt).sqrt();
+        if tn >= 0.003 {
+            (1.0 - cvm_cdf_inf(tn)).max(0.0)
+        } else {
+            1.0
+        }
+    };
+    Ok(TestResult {
+        statistic: t,
+        pvalue: p,
+    })
+}
+
+fn gcd(a: usize, b: usize) -> usize {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
+
+/// The exact p-value: the frequency table of the statistic over all lattice paths (Xiao, Gordon and Yakovlev).
+fn cvm_2samp_exact(s: f64, m: usize, n: usize) -> f64 {
+    use std::collections::BTreeMap;
+    let lcm = m / gcd(m, n) * n;
+    let (a, b) = ((lcm / m) as i128, (lcm / n) as i128);
+    let mn = (m * n) as f64;
+    let lcm_f = lcm as f64;
+    let zeta = (lcm_f * lcm_f * (m + n) as f64 * (6.0 * s - mn * (4.0 * mn - 1.0))
+        / (6.0 * mn * mn))
+        .floor();
+    let mut gs: Vec<BTreeMap<i128, f64>> = vec![BTreeMap::new(); m + 1];
+    gs[0].insert(0, 1.0);
+    for u in 0..=n {
+        let mut tmp: BTreeMap<i128, f64> = BTreeMap::new();
+        let mut next = Vec::with_capacity(m + 1);
+        for (v, g) in gs.iter().enumerate() {
+            for (key, freq) in g {
+                *tmp.entry(*key).or_insert(0.0) += freq;
+            }
+            let res = (a * v as i128 - b * u as i128).pow(2);
+            tmp = tmp.into_iter().map(|(key, f)| (key + res, f)).collect();
+            next.push(tmp.clone());
+        }
+        gs = next;
+    }
+    let mut combos = 1.0_f64;
+    for i in 0..m {
+        combos = combos * (n + 1 + i) as f64 / (i + 1) as f64;
+    }
+    let hit: f64 = gs[m]
+        .iter()
+        .filter(|(key, _)| **key as f64 >= zeta)
+        .map(|(_, f)| f)
+        .sum();
+    hit / combos.round()
+}
+
+/// `scipy.stats.ansari(x, y, alternative, method)`: the Ansari-Bradley test of equal scales.
+///
+/// # Errors
+/// `ValueError` for an empty sample.
+pub fn ansari(
+    x: &[f64],
+    y: &[f64],
+    alternative: Alternative,
+    method: TwoSampleMethod,
+) -> Result<TestResult> {
+    let (n, m) = (x.len(), y.len());
+    if n < 1 || m < 1 {
+        return Err(value_error("Not enough observations."));
+    }
+    let big_n = n + m;
+    let nf = big_n as f64;
+    let mut xy = x.to_vec();
+    xy.extend_from_slice(y);
+    let rank = rankdata(&xy, RankMethod::Average);
+    let symrank: Vec<f64> = rank.iter().map(|r| r.min(nf - r + 1.0)).collect();
+    let ab: f64 = symrank[..n].iter().sum();
+    let mut sorted = xy.clone();
+    sorted.sort_by(f64::total_cmp);
+    let repeats = sorted.windows(2).any(|w| w[0] == w[1]);
+    let method = match method {
+        TwoSampleMethod::Auto if m < 55 && n < 55 && !repeats => TwoSampleMethod::Exact,
+        TwoSampleMethod::Auto => TwoSampleMethod::Asymptotic,
+        other => other,
+    };
+    if method == TwoSampleMethod::Exact {
+        // the frequencies of the statistic over every choice of n of the N scores
+        let scores: Vec<usize> = (1..=big_n).map(|i| i.min(big_n + 1 - i)).collect();
+        let top: usize = scores.iter().sum();
+        let mut table = vec![vec![0.0_f64; top + 1]; n + 1];
+        table[0][0] = 1.0;
+        for &s in &scores {
+            for j in (0..n).rev() {
+                for t in (0..=top - s).rev() {
+                    let c = table[j][t];
+                    if c != 0.0 {
+                        table[j + 1][t + s] += c;
+                    }
+                }
+            }
+        }
+        let freqs = &table[n];
+        let astart = freqs.iter().position(|c| *c != 0.0).unwrap_or(0);
+        let freqs = &freqs[astart..];
+        let total: f64 = freqs.iter().sum();
+        let cdf = {
+            let ind = (ab - astart as f64).ceil().max(0.0) as usize;
+            freqs[..(ind + 1).min(freqs.len())].iter().sum::<f64>() / total
+        };
+        let sf = {
+            let ind = (ab - astart as f64).floor().max(0.0) as usize;
+            freqs[ind.min(freqs.len())..].iter().sum::<f64>() / total
+        };
+        let p = match alternative {
+            Alternative::TwoSided => 2.0 * cdf.min(sf),
+            Alternative::Greater => cdf,
+            Alternative::Less => sf,
+        };
+        return Ok(TestResult {
+            statistic: ab,
+            pvalue: p.min(1.0),
+        });
+    }
+    let (nn, mm) = (n as f64, m as f64);
+    let mn_ab = if big_n % 2 == 1 {
+        nn * (nf + 1.0).powi(2) / 4.0 / nf
+    } else {
+        nn * (nf + 2.0) / 4.0
+    };
+    let var_ab = if repeats {
+        let fac: f64 = symrank.iter().map(|v| v * v).sum();
+        if big_n % 2 == 1 {
+            mm * nn * (16.0 * nf * fac - (nf + 1.0).powi(4)) / (16.0 * nf * nf * (nf - 1.0))
+        } else {
+            mm * nn * (16.0 * fac - nf * (nf + 2.0).powi(2)) / (16.0 * nf * (nf - 1.0))
+        }
+    } else if big_n % 2 == 1 {
+        nn * mm * (nf + 1.0) * (3.0 + nf * nf) / (48.0 * nf * nf)
+    } else {
+        mm * nn * (nf + 2.0) * (nf - 2.0) / 48.0 / (nf - 1.0)
+    };
+    let z = (mn_ab - ab) / var_ab.sqrt();
+    let norm = Frozen::new(Norm, 0.0, 1.0);
+    let p = match alternative {
+        Alternative::Greater => norm.sf(z),
+        Alternative::Less => norm.cdf(z),
+        Alternative::TwoSided => 2.0 * norm.sf(z.abs()),
+    };
+    Ok(TestResult {
+        statistic: ab,
+        pvalue: p.min(1.0),
+    })
+}
+
+/// Which end `trim1` cuts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tail {
+    /// The lowest values.
+    Left,
+    /// The highest values.
+    Right,
+}
+
+/// `scipy.stats.trim1(a, proportiontocut, tail)`: `a` without a proportion of one end (returned in ascending order; SciPy's order is
+/// unspecified).
+#[must_use]
+pub fn trim1(a: &[f64], proportiontocut: f64, tail: Tail) -> Vec<f64> {
+    if proportiontocut >= 1.0 {
+        return Vec::new();
+    }
+    let nobs = a.len();
+    let cut = (proportiontocut * nobs as f64) as usize;
+    let mut v = a.to_vec();
+    v.sort_by(f64::total_cmp);
+    match tail {
+        Tail::Right => v[..nobs - cut].to_vec(),
+        Tail::Left => v[cut..].to_vec(),
+    }
+}

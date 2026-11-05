@@ -542,6 +542,58 @@ fn all_cases() -> Vec<Case> {
         }
         format!("[{}]", parts.join(", "))
     }));
+    cases.push(case("sp.y_inverse", || {
+        list([
+            sp::bdtrik(0.4, 10.0, 0.3),
+            sp::bdtrik(0.9, 25.0, 0.6),
+            sp::bdtrin(3.0, 0.4, 0.3),
+            sp::bdtrin(1.0, 0.1, 0.05),
+            sp::pdtrik(0.4, 3.2),
+            sp::pdtrik(0.95, 12.0),
+            sp::gdtria(0.4, 2.0, 1.5),
+            sp::gdtria(0.9, 0.7, 3.0),
+            sp::gdtrib(1.2, 0.4, 1.5),
+            sp::gdtrib(0.3, 0.8, 9.0),
+            sp::gdtrix(1.2, 2.0, 0.4),
+            sp::gdtrix(0.5, 3.5, 0.99),
+            sp::chdtriv(0.4, 3.0),
+            sp::chdtriv(0.05, 12.0),
+            sp::stdtridf(0.65, 0.5),
+            sp::stdtridf(0.975, 2.0),
+            sp::fdtridfd(3.0, 0.4, 1.2),
+            sp::fdtridfd(5.0, 0.9, 3.0),
+            sp::btdtria(0.4, 2.0, 0.3),
+            sp::btdtria(0.9, 0.5, 0.8),
+            sp::btdtrib(1.5, 0.4, 0.3),
+            sp::btdtrib(3.0, 0.8, 0.5),
+            sp::nbdtrik(0.4, 3.0, 0.5),
+            sp::nbdtrik(0.9, 7.5, 0.3),
+            sp::nbdtrin(4.0, 0.4, 0.5),
+            sp::nbdtrin(10.0, 0.7, 0.2),
+        ])
+    }));
+    cases.push(case("sp.y_chndtr", || {
+        format!(
+            "[{}, {}, {}, {}]",
+            list(
+                [
+                    (3.0, 4.0, 1.5),
+                    (0.5, 1.0, 0.1),
+                    (10.0, 3.0, 5.0),
+                    (50.0, 10.0, 30.0),
+                    (1.0, 2.0, 0.0),
+                    (25.0, 6.5, 12.0)
+                ]
+                .map(|(x, d, n)| sp::chndtr(x, d, n))
+            ),
+            list(
+                [(0.4, 4.0, 1.5), (0.95, 2.0, 7.0), (0.05, 8.0, 3.0)]
+                    .map(|(p, d, n)| sp::chndtrix(p, d, n))
+            ),
+            list([(3.0, 0.4, 1.5), (12.0, 0.5, 4.0)].map(|(x, p, n)| sp::chndtridf(x, p, n))),
+            list([(3.0, 4.0, 0.4), (9.0, 3.0, 0.2)].map(|(x, d, p)| sp::chndtrinc(x, d, p)))
+        )
+    }));
     let g_sig = || {
         vec![
             -800.0, -40.0, -5.0, -1.0, -1e-10, 0.0, 1e-10, 1.0, 5.0, 40.0, 800.0, INF, -INF, NAN,

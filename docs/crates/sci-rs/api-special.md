@@ -48,6 +48,23 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `jnp_zeros` | fn | `jnp_zeros(n, nt)`: the first `nt` positive zeros of `J_n'`. |
 | `yn_zeros` | fn | `yn_zeros(n, nt)`: the first `nt` positive zeros of `Y_n`. |
 | `ynp_zeros` | fn | `ynp_zeros(n, nt)`: the first `nt` positive zeros of `Y_n'`. |
+| `bdtrik` | fn | `bdtrik(y, n, p)`: the `k` with `bdtr(k, n, p) = y`. |
+| `bdtrin` | fn | `bdtrin(k, y, p)`: the `n` with `bdtr(k, n, p) = y`. |
+| `pdtrik` | fn | `pdtrik(p, m)`: the `k` with `pdtr(k, m) = p`. |
+| `gdtria` | fn | `gdtria(p, b, x)`: the `a` with `gdtr(a, b, x) = p`. |
+| `gdtrib` | fn | `gdtrib(a, p, x)`: the `b` with `gdtr(a, b, x) = p`. |
+| `gdtrix` | fn | `gdtrix(a, b, p)`: the `x` with `gdtr(a, b, x) = p`. |
+| `chdtriv` | fn | `chdtriv(p, x)`: the degrees of freedom `v` with `chdtr(v, x) = p`. |
+| `stdtridf` | fn | `stdtridf(p, t)`: the degrees of freedom with `stdtr(df, t) = p`. |
+| `fdtridfd` | fn | `fdtridfd(dfn, p, f)`: the denominator degrees of freedom with `fdtr(dfn, dfd, f) = p`. |
+| `btdtria` | fn | `btdtria(p, b, x)`: the `a` with `betainc(a, b, x) = p`. |
+| `btdtrib` | fn | `btdtrib(a, p, x)`: the `b` with `betainc(a, b, x) = p`. |
+| `nbdtrik` | fn | `nbdtrik(y, n, p)`: the `k` with `nbdtr(k, n, p) = y`. |
+| `nbdtrin` | fn | `nbdtrin(k, y, p)`: the `n` with `nbdtr(k, n, p) = y`. |
+| `chndtr` | fn | `chndtr(x, df, nc)`: the distribution function of the non-central chi-squared distribution. |
+| `chndtrix` | fn | `chndtrix(p, df, nc)`: the `x` with `chndtr(x, df, nc) = p`. |
+| `chndtridf` | fn | `chndtridf(x, p, nc)`: the `df` with `chndtr(x, df, nc) = p`. |
+| `chndtrinc` | fn | `chndtrinc(x, df, p)`: the `nc` with `chndtr(x, df, nc) = p`. |
 | `bdtr` | fn | `bdtr(k, n, p)`: the binomial distribution function, the probability of at most `k` successes in `n` trials of probability `p`. |
 | `bdtrc` | fn | `bdtrc(k, n, p)`: the probability of more than `k` successes. |
 | `bdtri` | fn | `bdtri(k, n, y)`: the `p` with `bdtr(k, n, p) = y`. |
@@ -834,6 +851,309 @@ pub fn ynp_zeros(n: i32, nt: usize) -> Vec<f64>
 | `nt` | `usize` |
 
 Returns `Vec<f64>`.
+
+## `bdtrik`
+
+`sci_rs::special::bdtrik`
+
+```rust
+pub fn bdtrik(y: f64, n: f64, p: f64) -> f64
+```
+
+`bdtrik(y, n, p)`: the `k` with `bdtr(k, n, p) = y`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `f64` |
+| `n` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `bdtrin`
+
+`sci_rs::special::bdtrin`
+
+```rust
+pub fn bdtrin(k: f64, y: f64, p: f64) -> f64
+```
+
+`bdtrin(k, y, p)`: the `n` with `bdtr(k, n, p) = y`.
+
+| Parameter | Type |
+|---|---|
+| `k` | `f64` |
+| `y` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `pdtrik`
+
+`sci_rs::special::pdtrik`
+
+```rust
+pub fn pdtrik(p: f64, m: f64) -> f64
+```
+
+`pdtrik(p, m)`: the `k` with `pdtr(k, m) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `m` | `f64` |
+
+Returns `f64`.
+
+## `gdtria`
+
+`sci_rs::special::gdtria`
+
+```rust
+pub fn gdtria(p: f64, b: f64, x: f64) -> f64
+```
+
+`gdtria(p, b, x)`: the `a` with `gdtr(a, b, x) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `b` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `gdtrib`
+
+`sci_rs::special::gdtrib`
+
+```rust
+pub fn gdtrib(a: f64, p: f64, x: f64) -> f64
+```
+
+`gdtrib(a, p, x)`: the `b` with `gdtr(a, b, x) = p`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `p` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `gdtrix`
+
+`sci_rs::special::gdtrix`
+
+```rust
+pub fn gdtrix(a: f64, b: f64, p: f64) -> f64
+```
+
+`gdtrix(a, b, p)`: the `x` with `gdtr(a, b, x) = p`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `chdtriv`
+
+`sci_rs::special::chdtriv`
+
+```rust
+pub fn chdtriv(p: f64, x: f64) -> f64
+```
+
+`chdtriv(p, x)`: the degrees of freedom `v` with `chdtr(v, x) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `stdtridf`
+
+`sci_rs::special::stdtridf`
+
+```rust
+pub fn stdtridf(p: f64, t: f64) -> f64
+```
+
+`stdtridf(p, t)`: the degrees of freedom with `stdtr(df, t) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `t` | `f64` |
+
+Returns `f64`.
+
+## `fdtridfd`
+
+`sci_rs::special::fdtridfd`
+
+```rust
+pub fn fdtridfd(dfn: f64, p: f64, f: f64) -> f64
+```
+
+`fdtridfd(dfn, p, f)`: the denominator degrees of freedom with `fdtr(dfn, dfd, f) = p`.
+
+| Parameter | Type |
+|---|---|
+| `dfn` | `f64` |
+| `p` | `f64` |
+| `f` | `f64` |
+
+Returns `f64`.
+
+## `btdtria`
+
+`sci_rs::special::btdtria`
+
+```rust
+pub fn btdtria(p: f64, b: f64, x: f64) -> f64
+```
+
+`btdtria(p, b, x)`: the `a` with `betainc(a, b, x) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `b` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `btdtrib`
+
+`sci_rs::special::btdtrib`
+
+```rust
+pub fn btdtrib(a: f64, p: f64, x: f64) -> f64
+```
+
+`btdtrib(a, p, x)`: the `b` with `betainc(a, b, x) = p`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `p` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `nbdtrik`
+
+`sci_rs::special::nbdtrik`
+
+```rust
+pub fn nbdtrik(y: f64, n: f64, p: f64) -> f64
+```
+
+`nbdtrik(y, n, p)`: the `k` with `nbdtr(k, n, p) = y`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `f64` |
+| `n` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `nbdtrin`
+
+`sci_rs::special::nbdtrin`
+
+```rust
+pub fn nbdtrin(k: f64, y: f64, p: f64) -> f64
+```
+
+`nbdtrin(k, y, p)`: the `n` with `nbdtr(k, n, p) = y`.
+
+| Parameter | Type |
+|---|---|
+| `k` | `f64` |
+| `y` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `chndtr`
+
+`sci_rs::special::chndtr`
+
+```rust
+pub fn chndtr(x: f64, df: f64, nc: f64) -> f64
+```
+
+`chndtr(x, df, nc)`: the distribution function of the non-central chi-squared distribution.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `df` | `f64` |
+| `nc` | `f64` |
+
+Returns `f64`.
+
+## `chndtrix`
+
+`sci_rs::special::chndtrix`
+
+```rust
+pub fn chndtrix(p: f64, df: f64, nc: f64) -> f64
+```
+
+`chndtrix(p, df, nc)`: the `x` with `chndtr(x, df, nc) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `df` | `f64` |
+| `nc` | `f64` |
+
+Returns `f64`.
+
+## `chndtridf`
+
+`sci_rs::special::chndtridf`
+
+```rust
+pub fn chndtridf(x: f64, p: f64, nc: f64) -> f64
+```
+
+`chndtridf(x, p, nc)`: the `df` with `chndtr(x, df, nc) = p`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `p` | `f64` |
+| `nc` | `f64` |
+
+Returns `f64`.
+
+## `chndtrinc`
+
+`sci_rs::special::chndtrinc`
+
+```rust
+pub fn chndtrinc(x: f64, df: f64, p: f64) -> f64
+```
+
+`chndtrinc(x, df, p)`: the `nc` with `chndtr(x, df, nc) = p`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `df` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
 
 ## `bdtr`
 

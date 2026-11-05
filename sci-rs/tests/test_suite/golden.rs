@@ -86,7 +86,10 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
         .filter_map(|(name, run)| {
             let got = run();
             let want = golden.get(name)?;
-            let same = if name.starts_with("sp.x_") {
+            let same = if name.starts_with("sp.y_") {
+                // CDFLIB stops at a relative 1e-8; these solve to full precision
+                close(want, &got, 1e-6, 1e-12)
+            } else if name.starts_with("sp.x_") {
                 close(want, &got, 1e-9, 1e-13)
             } else if name.starts_with("sp.") {
                 close(want, &got, 1e-11, 0.0)

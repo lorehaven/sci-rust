@@ -5,6 +5,7 @@
 //! place, which is what the tests against SciPy check (twelve significant digits).
 
 mod bessel;
+mod cdfinv;
 mod dist;
 mod elliptic;
 mod erf;
@@ -18,6 +19,7 @@ mod misc;
 mod ortho;
 
 pub use bessel::*;
+pub use cdfinv::*;
 pub use dist::*;
 pub use elliptic::*;
 pub use erf::*;

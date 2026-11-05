@@ -56,6 +56,32 @@ const ALTS: [Alternative; 3] = [
     Alternative::Greater,
 ];
 
+type MvSet = (Vec<f64>, Vec<Vec<f64>>, Vec<Vec<f64>>);
+
+fn mv_sets() -> Vec<MvSet> {
+    vec![
+        (
+            vec![0.0, 1.0],
+            vec![vec![2.0, 0.3], vec![0.3, 1.0]],
+            vec![vec![0.0, 0.0], vec![1.0, 2.0], vec![-1.5, 0.5]],
+        ),
+        (
+            vec![1.0, -1.0, 0.5],
+            vec![
+                vec![2.0, 0.5, 0.1],
+                vec![0.5, 1.5, 0.3],
+                vec![0.1, 0.3, 1.0],
+            ],
+            vec![
+                vec![1.0, -1.0, 0.5],
+                vec![0.0, 0.0, 0.0],
+                vec![2.0, -2.0, 1.0],
+            ],
+        ),
+        (vec![2.0], vec![vec![0.7]], vec![vec![1.0], vec![2.5]]),
+    ]
+}
+
 fn descriptive(cases: &mut Vec<Case>) {
     cases.push(case("st.f_describe", || {
         let d = st::describe(&SA, 1, true).expect("describe");
@@ -1323,6 +1349,134 @@ fn hyp_cases(cases: &mut Vec<Case>) {
             for alt in ALTS {
                 out.push(pair(st::spearmanrho(x, y, alt).unwrap()));
             }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_mv_dirichlet", || {
+        let flat = |m: Vec<Vec<f64>>| m.concat();
+        let sets: [(&[f64], Vec<Vec<f64>>); 3] = [
+            (
+                &[1.5, 2.5, 3.0],
+                vec![
+                    vec![0.2, 0.3, 0.5],
+                    vec![0.6, 0.1, 0.3],
+                    vec![0.05, 0.9, 0.05],
+                ],
+            ),
+            (&[0.8, 1.2], vec![vec![0.3, 0.7], vec![0.9, 0.1]]),
+            (
+                &[4.0, 1.0, 2.0, 6.5],
+                vec![vec![0.1, 0.2, 0.3, 0.4], vec![0.25, 0.25, 0.25, 0.25]],
+            ),
+        ];
+        let mut out = Vec::new();
+        for (a, xs) in sets {
+            let d = st::Dirichlet::new(a).unwrap();
+            out.push(list(
+                &xs.iter().map(|x| d.pdf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(
+                &xs.iter().map(|x| d.logpdf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(&d.mean()));
+            out.push(list(&d.var()));
+            out.push(list(&flat(d.cov())));
+            out.push(list(&[d.entropy()]));
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_mv_multinomial", || {
+        type MultiSet<'a> = (u64, &'a [f64], Vec<Vec<f64>>);
+        let sets: [MultiSet; 3] = [
+            (
+                10,
+                &[0.2, 0.3, 0.5],
+                vec![
+                    vec![2.0, 3.0, 5.0],
+                    vec![0.0, 0.0, 10.0],
+                    vec![4.0, 4.0, 2.0],
+                ],
+            ),
+            (7, &[0.5, 0.5], vec![vec![3.0, 4.0], vec![7.0, 0.0]]),
+            (
+                12,
+                &[0.1, 0.2, 0.3, 0.4],
+                vec![vec![1.0, 2.0, 4.0, 5.0], vec![3.0, 3.0, 3.0, 3.0]],
+            ),
+        ];
+        let mut out = Vec::new();
+        for (n, p, xs) in sets {
+            let d = st::Multinomial::new(n, p).unwrap();
+            out.push(list(
+                &xs.iter().map(|x| d.pmf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(
+                &xs.iter().map(|x| d.logpmf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(&d.mean()));
+            out.push(list(&d.cov().concat()));
+            out.push(list(&[d.entropy()]));
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_mv_dirmult", || {
+        type DirMultSet<'a> = (&'a [f64], u64, Vec<Vec<f64>>);
+        let sets: [DirMultSet; 3] = [
+            (
+                &[1.5, 2.5, 3.0],
+                10,
+                vec![
+                    vec![2.0, 3.0, 5.0],
+                    vec![0.0, 0.0, 10.0],
+                    vec![4.0, 4.0, 2.0],
+                ],
+            ),
+            (&[0.8, 1.2], 7, vec![vec![3.0, 4.0], vec![7.0, 0.0]]),
+            (
+                &[4.0, 1.0, 2.0, 6.5],
+                12,
+                vec![vec![1.0, 2.0, 4.0, 5.0], vec![3.0, 3.0, 3.0, 3.0]],
+            ),
+        ];
+        let mut out = Vec::new();
+        for (a, n, xs) in sets {
+            let d = st::DirichletMultinomial::new(a, n).unwrap();
+            out.push(list(
+                &xs.iter().map(|x| d.pmf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(
+                &xs.iter().map(|x| d.logpmf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(&d.mean()));
+            out.push(list(&d.var()));
+            out.push(list(&d.cov().concat()));
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_mv_normal", || {
+        let mut out = Vec::new();
+        for (m, c, xs) in mv_sets() {
+            let d = st::MultivariateNormal::new(&m, &c).unwrap();
+            out.push(list(
+                &xs.iter().map(|x| d.pdf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(
+                &xs.iter().map(|x| d.logpdf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(&[d.entropy()]));
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_mv_t", || {
+        let mut out = Vec::new();
+        for ((m, c, xs), df) in mv_sets().into_iter().zip([5.0, 2.5, 12.0]) {
+            let d = st::MultivariateT::new(&m, &c, df).unwrap();
+            out.push(list(
+                &xs.iter().map(|x| d.pdf(x).unwrap()).collect::<Vec<_>>(),
+            ));
+            out.push(list(
+                &xs.iter().map(|x| d.logpdf(x).unwrap()).collect::<Vec<_>>(),
+            ));
         }
         nested(&out)
     }));

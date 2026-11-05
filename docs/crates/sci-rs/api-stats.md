@@ -256,6 +256,11 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `count_tied_groups` | fn | `mstats.count_tied_groups(x, use_missing)`: for each size of a group of ties, how many groups there are (ascending by size). |
 | `zscore` | fn | `mstats.zscore(a, ddof)`: the standard scores, masked where the data are. |
 | `zmap` | fn | `mstats.zmap(scores, compare, ddof)`. |
+| `Dirichlet` | struct | `scipy.stats.dirichlet(alpha)`. |
+| `Multinomial` | struct | `scipy.stats.multinomial(n, p)`. |
+| `DirichletMultinomial` | struct | `scipy.stats.dirichlet_multinomial(alpha, n)`. |
+| `MultivariateNormal` | struct | `scipy.stats.multivariate_normal(mean, cov)` (non-singular covariance). |
+| `MultivariateT` | struct | `scipy.stats.multivariate_t(loc, shape, df)`. |
 | `halton` | fn | `qmc.Halton(d, scramble=False).random(n)` after skipping `start` points: `n` points of the Halton sequence in `d` dimensions. |
 | `scale` | fn | `qmc.scale(sample, l_bounds, u_bounds, reverse)`: maps the unit hypercube to the bounds (or back with `reverse`). |
 | `Discrepancy` | enum | The measure of `discrepancy`. |
@@ -6531,6 +6536,481 @@ Returns `Result<MaskedArray<f64>>`.
 
 ### Errors
 None for valid input.
+
+## `Dirichlet`
+
+`sci_rs::stats::Dirichlet`
+
+```rust
+pub struct Dirichlet {
+    // private fields
+}
+```
+
+`scipy.stats.dirichlet(alpha)`.
+
+### `impl Dirichlet`
+
+#### `new`
+
+```rust
+pub fn new(alpha: &[f64]) -> Result<Self>
+```
+
+The distribution with concentration `alpha`.
+
+| Parameter | Type |
+|---|---|
+| `alpha` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless there are at least two parameters, all positive.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &[f64]) -> Result<f64>
+```
+
+The log of the density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` unless `x` lies on the simplex.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &[f64]) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `Dirichlet::logpdf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Vec<f64>
+```
+
+The mean.
+
+Returns `Vec<f64>`.
+
+#### `var`
+
+```rust
+pub fn var(&self) -> Vec<f64>
+```
+
+The variances.
+
+Returns `Vec<f64>`.
+
+#### `cov`
+
+```rust
+pub fn cov(&self) -> Vec<Vec<f64>>
+```
+
+The covariance matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `entropy`
+
+```rust
+pub fn entropy(&self) -> f64
+```
+
+The differential entropy.
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for Dirichlet
+impl Debug for Dirichlet
+```
+
+## `Multinomial`
+
+`sci_rs::stats::Multinomial`
+
+```rust
+pub struct Multinomial {
+    // private fields
+}
+```
+
+`scipy.stats.multinomial(n, p)`.
+
+### `impl Multinomial`
+
+#### `new`
+
+```rust
+pub fn new(n: u64, p: &[f64]) -> Result<Self>
+```
+
+`n` trials with cell probabilities `p` (normalised to sum to one when they are within a tolerance, like SciPy).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u64` |
+| `p` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for probabilities outside `[0, 1]` or not summing to one.
+
+#### `logpmf`
+
+```rust
+pub fn logpmf(&self, x: &[f64]) -> Result<f64>
+```
+
+The log of the probability mass at the counts `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a wrong length.
+
+#### `pmf`
+
+```rust
+pub fn pmf(&self, x: &[f64]) -> Result<f64>
+```
+
+The probability mass at the counts `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `Multinomial::logpmf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Vec<f64>
+```
+
+The mean.
+
+Returns `Vec<f64>`.
+
+#### `cov`
+
+```rust
+pub fn cov(&self) -> Vec<Vec<f64>>
+```
+
+The covariance matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `entropy`
+
+```rust
+pub fn entropy(&self) -> f64
+```
+
+The entropy.
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for Multinomial
+impl Debug for Multinomial
+```
+
+## `DirichletMultinomial`
+
+`sci_rs::stats::DirichletMultinomial`
+
+```rust
+pub struct DirichletMultinomial {
+    // private fields
+}
+```
+
+`scipy.stats.dirichlet_multinomial(alpha, n)`.
+
+### `impl DirichletMultinomial`
+
+#### `new`
+
+```rust
+pub fn new(alpha: &[f64], n: u64) -> Result<Self>
+```
+
+`n` trials with concentration `alpha`.
+
+| Parameter | Type |
+|---|---|
+| `alpha` | `&[f64]` |
+| `n` | `u64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless `alpha` has positive entries.
+
+#### `logpmf`
+
+```rust
+pub fn logpmf(&self, x: &[f64]) -> Result<f64>
+```
+
+The log of the probability mass at the counts `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a wrong length.
+
+#### `pmf`
+
+```rust
+pub fn pmf(&self, x: &[f64]) -> Result<f64>
+```
+
+The probability mass at the counts `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `DirichletMultinomial::logpmf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Vec<f64>
+```
+
+The mean.
+
+Returns `Vec<f64>`.
+
+#### `var`
+
+```rust
+pub fn var(&self) -> Vec<f64>
+```
+
+The variances.
+
+Returns `Vec<f64>`.
+
+#### `cov`
+
+```rust
+pub fn cov(&self) -> Vec<Vec<f64>>
+```
+
+The covariance matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for DirichletMultinomial
+impl Debug for DirichletMultinomial
+```
+
+## `MultivariateNormal`
+
+`sci_rs::stats::MultivariateNormal`
+
+```rust
+pub struct MultivariateNormal {
+    // private fields
+}
+```
+
+`scipy.stats.multivariate_normal(mean, cov)` (non-singular covariance).
+
+### `impl MultivariateNormal`
+
+#### `new`
+
+```rust
+pub fn new(mean: &[f64], cov: &[Vec<f64>]) -> Result<Self>
+```
+
+The distribution with the given mean and covariance.
+
+| Parameter | Type |
+|---|---|
+| `mean` | `&[f64]` |
+| `cov` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for mismatched shapes or a covariance that is not positive definite.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &[f64]) -> Result<f64>
+```
+
+The log of the density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a point of the wrong dimension.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &[f64]) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `MultivariateNormal::logpdf`.
+
+#### `entropy`
+
+```rust
+pub fn entropy(&self) -> f64
+```
+
+The differential entropy.
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for MultivariateNormal
+impl Debug for MultivariateNormal
+```
+
+## `MultivariateT`
+
+`sci_rs::stats::MultivariateT`
+
+```rust
+pub struct MultivariateT {
+    // private fields
+}
+```
+
+`scipy.stats.multivariate_t(loc, shape, df)`.
+
+### `impl MultivariateT`
+
+#### `new`
+
+```rust
+pub fn new(loc: &[f64], shape: &[Vec<f64>], df: f64) -> Result<Self>
+```
+
+The distribution with location `loc`, scale matrix `shape` and `df` degrees of freedom.
+
+| Parameter | Type |
+|---|---|
+| `loc` | `&[f64]` |
+| `shape` | `&[Vec<f64>]` |
+| `df` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for mismatched shapes, a shape that is not positive definite, or `df <= 0`.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &[f64]) -> Result<f64>
+```
+
+The log of the density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a point of the wrong dimension.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &[f64]) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `MultivariateT::logpdf`.
+
+### Trait implementations
+
+```rust
+impl Clone for MultivariateT
+impl Debug for MultivariateT
+```
 
 ## `halton`
 

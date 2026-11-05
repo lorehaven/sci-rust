@@ -9,6 +9,7 @@ mod hyptests;
 mod ks;
 mod more;
 pub mod mstats;
+mod multivariate;
 pub mod qmc;
 mod tests;
 mod transforms;
@@ -50,6 +51,9 @@ pub use more::{
     CombineMethod, EntropyMethod, alexandergovern, brunnermunzel, combine_pvalues,
     differential_entropy, directional_stats, expectile, false_discovery_control, gzscore, lmoment,
     obrientransform, spearmanrho,
+};
+pub use multivariate::{
+    Dirichlet, DirichletMultinomial, Multinomial, MultivariateNormal, MultivariateT,
 };
 pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult, TheilSlopes,

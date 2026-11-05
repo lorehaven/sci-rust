@@ -40,6 +40,9 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `KroghInterpolator` | struct | `scipy.interpolate.KroghInterpolator` for distinct abscissae: the interpolating polynomial in Newton form. |
 | `Extrapolate` | enum | What a piecewise polynomial does outside its breakpoints. |
 | `PPoly` | struct | A piecewise polynomial: on `x[i] <= t < x[i + 1]` it is `sum_m c[k - m - 1][i] (t - x[i])^m`. |
+| `RectBivariateSpline` | struct | `scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid. |
+| `GridDataMethod` | enum | The method of `griddata`. |
+| `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
 
 ## `BSpline`
 
@@ -1227,4 +1230,140 @@ impl Debug for PPoly
 impl PartialEq for PPoly
 impl StructuralPartialEq for PPoly
 ```
+
+## `RectBivariateSpline`
+
+`sci_rs::interpolate::RectBivariateSpline`
+
+```rust
+pub struct RectBivariateSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid.
+
+### `impl RectBivariateSpline`
+
+#### `new`
+
+```rust
+pub fn new(x: &[f64], y: &[f64], z: &[Vec<f64>], kx: usize, ky: usize) -> Result<Self>
+```
+
+Fits the spline to `z[i][j]` at `(x[i], y[j])`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `z` | `&[Vec<f64>]` |
+| `kx` | `usize` |
+| `ky` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for shapes that do not fit, unsorted grids, or too few points for the degrees.
+
+#### `ev`
+
+```rust
+pub fn ev(&self, xi: f64, yi: f64, dx: usize, dy: usize) -> Result<f64>
+```
+
+The `(dx, dy)`-th partial derivative at one point (values outside the grid are clamped to its edge, as FITPACK does).
+
+| Parameter | Type |
+|---|---|
+| `xi` | `f64` |
+| `yi` | `f64` |
+| `dx` | `usize` |
+| `dy` | `usize` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` unless `dx < kx` and `dy < ky`.
+
+#### `grid`
+
+```rust
+pub fn grid(&self, xs: &[f64], ys: &[f64]) -> Vec<Vec<f64>>
+```
+
+The values on the grid of `xs` times `ys` (`__call__`).
+
+| Parameter | Type |
+|---|---|
+| `xs` | `&[f64]` |
+| `ys` | `&[f64]` |
+
+Returns `Vec<Vec<f64>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for RectBivariateSpline
+impl Debug for RectBivariateSpline
+```
+
+## `GridDataMethod`
+
+`sci_rs::interpolate::GridDataMethod`
+
+```rust
+pub enum GridDataMethod {
+    Nearest,
+    Linear,
+}
+```
+
+The method of `griddata`.
+
+| Variant | Meaning |
+|---|---|
+| `Nearest` | The value of the nearest data point. |
+| `Linear` | Linear interpolation on the Delaunay triangulation. |
+
+### Trait implementations
+
+```rust
+impl Clone for GridDataMethod
+impl Copy for GridDataMethod
+impl Debug for GridDataMethod
+impl Eq for GridDataMethod
+impl PartialEq for GridDataMethod
+impl StructuralPartialEq for GridDataMethod
+```
+
+## `griddata`
+
+`sci_rs::interpolate::griddata`
+
+```rust
+pub fn griddata(
+    points: &[Vec<f64>],
+    values: &[f64],
+    xi: &[Vec<f64>],
+    method: GridDataMethod,
+    fill_value: f64,
+) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. `Linear` gives
+`fill_value` (NaN by default) outside the convex hull.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+| `values` | `&[f64]` |
+| `xi` | `&[Vec<f64>]` |
+| `method` | `GridDataMethod` |
+| `fill_value` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for points that are not two-dimensional or values that do not match.
 

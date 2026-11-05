@@ -931,6 +931,21 @@ _SPY = [0.3, -0.4, 0.9, 0.2, -0.7, 0.5, 1.2, -0.3, -1.1, 0.6]
 _SPQ = [-0.5, 0.0, 0.3, 1.1, 2.5, 4.4, 5.6, 6.1]
 for _k in [1, 2, 3, 4, 5]:
     case(f"ip.splrep_{_k}", f"_t,_c,_kk=sip.splrep({_SPX!r}, {_SPY!r}, k={_k}, s=0); r=[_t.tolist(), _c.tolist(), int(_kk), [sip.splev({_SPQ!r}, (_t, _c, _kk), der=d).tolist() for d in range(0, {_k} + 1)], float(sip.splint(0.4, 4.9, (_t, _c, _kk))), [x.tolist() for x in sip.splder((_t, _c, _kk))[:2]], [x.tolist() if hasattr(x, 'tolist') else x for x in sip.splantider((_t, _c, _kk))]]")
+def _try(f):
+    try:
+        return f()
+    except Exception as e:
+        return type(e).__name__
+_MENV['_try'] = _try
+_RX = [0.0, 0.5, 1.2, 2.0, 2.6, 3.5, 4.0]
+_RY = [0.0, 1.0, 1.5, 2.7, 3.0, 4.4]
+_RZ = [[float(np.sin(x) * np.cos(0.7 * y) + 0.1 * x * y) for y in _RY] for x in _RX]
+for _kx, _ky in [(3, 3), (1, 1), (2, 3), (5, 4), (3, 1)]:
+    case(f"ip.rbs_{_kx}{_ky}", f"_r=sip.RectBivariateSpline({_RX!r}, {_RY!r}, {_RZ!r}, kx={_kx}, ky={_ky}); r=[_r([-0.5, 0.3, 1.7, 3.9, 4.0], [0.2, 2.2, 4.0, 5.0]).tolist(), _r.ev([0.3, 1.7, 3.9], [0.2, 2.2, 4.0]).tolist(), _try(lambda: _r.ev([0.3, 1.7], [0.2, 2.2], dx=1).tolist()), _try(lambda: _r.ev([0.3, 1.7], [0.2, 2.2], dy=1).tolist()), _try(lambda: _r.ev([0.3, 1.7], [0.2, 2.2], dx=1, dy=1).tolist())]")
+_GP = [[0.12, 0.83], [0.91, 0.27], [0.38, 0.52], [0.77, 0.94], [0.05, 0.14], [0.62, 0.41], [0.29, 0.68], [0.84, 0.05], [0.47, 0.36], [0.96, 0.79], [0.21, 0.97], [0.58, 0.11], [0.33, 0.21], [0.71, 0.63], [0.52, 0.88], [0.15, 0.49]]
+_GV = [float(np.sin(3 * p[0]) + np.cos(2 * p[1]) + p[0] * p[1]) for p in _GP]
+_GQ = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.7], [0.45, 0.9], [0.99, 0.99], [0.02, 0.5], [0.6, 0.3]]
+case("ip.griddata", f"r=[sip.griddata(np.array({_GP!r}), np.array({_GV!r}), np.array({_GQ!r}), method='linear').tolist(), sip.griddata(np.array({_GP!r}), np.array({_GV!r}), np.array({_GQ!r}), method='linear', fill_value=-1.0).tolist(), sip.griddata(np.array({_GP!r}), np.array({_GV!r}), np.array({_GQ!r}), method='nearest').tolist()]")
 case("ip.sproot", f"_tck=sip.splrep({_SPX!r}, {_SPY!r}, k=3, s=0); r=sip.sproot(_tck).tolist()")
 case("ip.cs_bad_x", "r=sip.CubicSpline([0.0, 1.0, 1.0], [1.0, 2.0, 3.0])")
 case("ip.cs_bad_periodic", "r=sip.CubicSpline([0.0, 1.0, 2.0], [1.0, 2.0, 3.0], bc_type='periodic')")

@@ -219,22 +219,22 @@ fn interp1d_cases(cases: &mut Vec<Case>) {
         cases.push(case(format!("ip.i1d_{name}"), move || {
             mk(Fill::Nan, None)
                 .eval(&IKN)
-                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+                .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
         }));
         cases.push(case(format!("ip.i1d_{name}_fill"), move || {
             mk(Fill::Value(-9.0), Some(false))
                 .eval(&wide())
-                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+                .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
         }));
         cases.push(case(format!("ip.i1d_{name}_pair"), move || {
             mk(Fill::Pair(-1.0, 7.0), Some(false))
                 .eval(&wide())
-                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+                .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
         }));
         cases.push(case(format!("ip.i1d_{name}_extrap"), move || {
             mk(Fill::Extrapolate, None)
                 .eval(&wide())
-                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+                .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
         }));
         cases.push(case(format!("ip.i1d_{name}_oob"), move || {
             err(mk(Fill::Nan, None).eval(&[-1.0, 2.0]))
@@ -243,7 +243,7 @@ fn interp1d_cases(cases: &mut Vec<Case>) {
     cases.push(case("ip.i1d_nan", || {
         let f = Interp1d::new(&IKX, &IKY, Kind::Linear, Fill::Nan, None, false).expect("interp1d");
         f.eval(&[f64::NAN, 2.0])
-            .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+            .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
     }));
     let xs = [0.0, 1.0, 2.5, 4.0, 5.5];
     let ys = [1.0, -0.5, 2.0, 0.3, 1.1];
@@ -293,7 +293,7 @@ fn grid_cases(cases: &mut Vec<Case>) {
             let (g, v) = rgi_grid();
             ip::RegularGridInterpolator::new(g, v, method, be, fill)
                 .and_then(|f| f.eval(&points(extra)))
-                .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+                .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
         }
     };
     let out: &'static [[f64; 2]] = &[[-1.0, 2.0], [2.0, 9.0]];
@@ -342,7 +342,7 @@ fn grid_cases(cases: &mut Vec<Case>) {
             vec![1.9, 1.9, 1.1],
             vec![1.0, 0.5, 3.0],
         ])
-        .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+        .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
     }));
     let rbx: Vec<Vec<f64>> = vec![
         vec![0.0, 0.1],
@@ -388,7 +388,7 @@ fn grid_cases(cases: &mut Vec<Case>) {
             cases.push(case(format!("ip.rbf_{name}{suffix}"), move || {
                 ip::RbfInterpolator::new(&rbx, &rbd, kernel, eps, degree, smoothing)
                     .and_then(|f| f.eval(&rbq))
-                    .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+                    .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
             }));
         }
     }
@@ -438,12 +438,92 @@ fn fitpack(cases: &mut Vec<Case>) {
     }));
 }
 
+fn scatter(cases: &mut Vec<Case>) {
+    use sci_rs::interpolate::{GridDataMethod, RectBivariateSpline, griddata};
+    let rx: [f64; 7] = [0.0, 0.5, 1.2, 2.0, 2.6, 3.5, 4.0];
+    let ry: [f64; 6] = [0.0, 1.0, 1.5, 2.7, 3.0, 4.4];
+    let z: Vec<Vec<f64>> = rx
+        .iter()
+        .map(|x| {
+            ry.iter()
+                .map(|y| x.sin() * (0.7 * y).cos() + 0.1 * x * y)
+                .collect()
+        })
+        .collect();
+    for (kx, ky) in [(3, 3), (1, 1), (2, 3), (5, 4), (3, 1)] {
+        let z = z.clone();
+        cases.push(case(format!("ip.rbs_{kx}{ky}"), move || {
+            let r = RectBivariateSpline::new(&rx, &ry, &z, kx, ky).expect("rbs");
+            let g = r.grid(&[-0.5, 0.3, 1.7, 3.9, 4.0], &[0.2, 2.2, 4.0, 5.0]);
+            let ev = |dx, dy, n: usize| {
+                let (xs, ys) = ([0.3, 1.7, 3.9], [0.2, 2.2, 4.0]);
+                (0..n)
+                    .map(|i| r.ev(xs[i], ys[i], dx, dy))
+                    .collect::<sci_rs::Result<Vec<f64>>>()
+                    .map_or_else(|e| format!("'{}'", e.kind().name()), |v| list(&v))
+            };
+            format!(
+                "[[{}], {}, {}, {}, {}]",
+                g.iter().map(|row| list(row)).collect::<Vec<_>>().join(", "),
+                ev(0, 0, 3),
+                ev(1, 0, 2),
+                ev(0, 1, 2),
+                ev(1, 1, 2)
+            )
+        }));
+    }
+    cases.push(case("ip.griddata", || {
+        let pts: Vec<Vec<f64>> = [
+            [0.12, 0.83],
+            [0.91, 0.27],
+            [0.38, 0.52],
+            [0.77, 0.94],
+            [0.05, 0.14],
+            [0.62, 0.41],
+            [0.29, 0.68],
+            [0.84, 0.05],
+            [0.47, 0.36],
+            [0.96, 0.79],
+            [0.21, 0.97],
+            [0.58, 0.11],
+            [0.33, 0.21],
+            [0.71, 0.63],
+            [0.52, 0.88],
+            [0.15, 0.49],
+        ]
+        .iter()
+        .map(|p| p.to_vec())
+        .collect();
+        let vals: Vec<f64> = pts
+            .iter()
+            .map(|p| (3.0 * p[0]).sin() + (2.0 * p[1]).cos() + p[0] * p[1])
+            .collect();
+        let q: Vec<Vec<f64>> = [
+            [0.5, 0.5],
+            [0.2, 0.2],
+            [0.8, 0.7],
+            [0.45, 0.9],
+            [0.99, 0.99],
+            [0.02, 0.5],
+            [0.6, 0.3],
+        ]
+        .iter()
+        .map(|p| p.to_vec())
+        .collect();
+        let a = griddata(&pts, &vals, &q, GridDataMethod::Linear, f64::NAN).expect("griddata");
+        let b = griddata(&pts, &vals, &q, GridDataMethod::Linear, -1.0).expect("griddata");
+        let c = griddata(&pts, &vals, &q, GridDataMethod::Nearest, f64::NAN).expect("griddata");
+        format!("[{}, {}, {}]", list(&a), list(&b), list(&c))
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     bspline_cases(&mut cases);
     interp1d_cases(&mut cases);
     grid_cases(&mut cases);
     fitpack(&mut cases);
+    scatter(&mut cases);
     for n in [2usize, 3, 4, 6, 9] {
         for (name, bc) in bcs() {
             if name == "periodic" && n < 3 {

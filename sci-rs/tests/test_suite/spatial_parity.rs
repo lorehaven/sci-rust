@@ -688,6 +688,141 @@ fn extras(cases: &mut Vec<Case>) {
     }));
 }
 
+fn more_spatial(cases: &mut Vec<Case>) {
+    let vp: Vec<Vec<f64>> = [
+        [0.12, 0.83],
+        [0.91, 0.27],
+        [0.38, 0.52],
+        [0.77, 0.94],
+        [0.05, 0.14],
+        [0.62, 0.41],
+        [0.29, 0.68],
+        [0.84, 0.05],
+        [0.47, 0.36],
+        [0.96, 0.79],
+        [0.21, 0.97],
+        [0.58, 0.11],
+        [0.33, 0.21],
+        [0.71, 0.66],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect();
+    cases.push(case("sd.minkowski_distance", || {
+        let x = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![0.0, -1.0, 4.5],
+            vec![2.5, 2.5, 2.5],
+            vec![-1.0, 0.5, 0.0],
+        ];
+        let y = vec![
+            vec![0.5, 2.5, 1.0],
+            vec![1.0, 1.0, 1.0],
+            vec![2.5, 0.0, 2.5],
+            vec![3.0, -0.5, 0.25],
+        ];
+        nested(&[1.0, 2.0, 3.0, 0.5, 1.5, f64::INFINITY].map(|p| {
+            nested(&[
+                list(&sd::minkowski_distance(&x, &y, p).unwrap()),
+                list(&sd::minkowski_distance_p(&x, &y, p).unwrap()),
+            ])
+        }))
+    }));
+    cases.push(case("sd.rectangle", || {
+        let a = sd::Rectangle::new(&[2.0, 1.0, 3.0], &[0.0, 0.5, -1.0]).unwrap();
+        let b = sd::Rectangle::new(&[5.0, 0.0, 1.0], &[3.5, 2.0, 0.0]).unwrap();
+        let x = [1.0, 3.0, -2.0];
+        let (lo, hi) = a.split(1, 0.8);
+        nested(&[
+            a.volume().py_repr(),
+            nested(&[1.0, 2.0, 3.0, f64::INFINITY].map(|p| {
+                list(&[
+                    a.min_distance_point(&x, p),
+                    a.max_distance_point(&x, p),
+                    a.min_distance_rectangle(&b, p),
+                    a.max_distance_rectangle(&b, p),
+                ])
+            })),
+            nested(&[&lo, &hi].map(|r| nested(&[list(&r.maxes), list(&r.mins)]))),
+            list(&[a.min_distance_point(&[1.0, 0.7, 0.0], 2.0)]),
+        ])
+    }));
+    let vp1 = vp.clone();
+    cases.push(case("sd.tsearch", move || {
+        let t = sd::Delaunay::new(&vp1).unwrap();
+        let q: Vec<Vec<f64>> = [
+            [0.5, 0.5],
+            [0.1, 0.1],
+            [0.9, 0.9],
+            [0.3, 0.3],
+            [2.0, 2.0],
+            [0.97, 0.5],
+            [0.6, 0.55],
+            [0.2, 0.9],
+            [-0.5, 0.5],
+        ]
+        .iter()
+        .map(|r| r.to_vec())
+        .collect();
+        nested(
+            &sd::tsearch(&t, &q)
+                .unwrap()
+                .iter()
+                .map(|k| {
+                    k.map_or("None".to_string(), |i| {
+                        let mut tri = t.simplices[i];
+                        tri.sort_unstable();
+                        ints(&tri)
+                    })
+                })
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sd.voronoi", move || {
+        let v = sd::Voronoi::new(&vp).unwrap();
+        let key = |c: &[f64; 2]| ((c[0] * 1e8).round() as i64, (c[1] * 1e8).round() as i64);
+        let coord = |i: i64| {
+            if i < 0 {
+                [f64::INFINITY, f64::INFINITY]
+            } else {
+                v.vertices[i as usize]
+            }
+        };
+        let sorted_coords = |ids: &[i64]| {
+            let mut c: Vec<[f64; 2]> = ids.iter().map(|&i| coord(i)).collect();
+            c.sort_by_key(key);
+            nested(&c.iter().map(|p| list(p)).collect::<Vec<_>>())
+        };
+        let mut verts = v.vertices.clone();
+        verts.sort_by_key(key);
+        let mut ridges: Vec<([usize; 2], String)> = v
+            .ridge_points
+            .iter()
+            .zip(&v.ridge_vertices)
+            .map(|(rp, rv)| {
+                let mut p = *rp;
+                p.sort_unstable();
+                (p, sorted_coords(rv))
+            })
+            .collect();
+        ridges.sort_by_key(|r| r.0);
+        nested(&[
+            nested(&verts.iter().map(|p| list(p)).collect::<Vec<_>>()),
+            nested(
+                &ridges
+                    .iter()
+                    .map(|(p, c)| nested(&[ints(p), c.clone()]))
+                    .collect::<Vec<_>>(),
+            ),
+            nested(
+                &(0..v.points.len())
+                    .map(|j| sorted_coords(&v.regions[v.point_region[j]]))
+                    .collect::<Vec<_>>(),
+            ),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     distances(&mut cases);
@@ -696,6 +831,7 @@ fn all_cases() -> Vec<Case> {
     rotations(&mut cases);
     hulls(&mut cases);
     extras(&mut cases);
+    more_spatial(&mut cases);
     cases
 }
 

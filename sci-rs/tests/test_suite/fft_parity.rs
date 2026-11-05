@@ -27,8 +27,67 @@ fn grid() -> NdArray<f64> {
     NdArray::from_vec((0..12).map(|i| f64::from(i * i)).collect(), &[3, 4]).expect("shape")
 }
 
+fn hx(n: usize) -> NdArray<num_core::Complex<f64>> {
+    let v: Vec<num_core::Complex<f64>> = (0..n)
+        .map(|k| num_core::Complex {
+            re: (k * 7 % 5) as f64 - 2.0,
+            im: (k * 3 % 4) as f64 - 1.5,
+        })
+        .collect();
+    NdArray::from_values(v)
+}
+
+fn cx(a: sci_rs::Result<NdArray<num_core::Complex<f64>>>) -> String {
+    a.map_or_else(
+        |e| e.kind().name().to_string(),
+        |z| format!("[{}, {}]", rep(&z.map(|c| c.re)), rep(&z.map(|c| c.im))),
+    )
+}
+
+fn hermitian_cases(cases: &mut Vec<Case>) {
+    for (label, norm) in [
+        ("backward", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ] {
+        cases.push(case(format!("ft.hfft_nd_{label}"), move || {
+            let x = hx(12).reshape(&[3, 4]).unwrap();
+            let y = hx(24).reshape(&[2, 3, 4]).unwrap();
+            let parts = [
+                arr(fft::hfft2(&x, None, None, norm)),
+                arr(fft::hfft2(&x, Some(&[4, 6]), None, norm)),
+                arr(fft::hfftn(&y, None, None, norm)),
+                arr(fft::hfftn(&y, None, Some(&[0, 2]), norm)),
+                arr(fft::hfftn(&y, Some(&[3, 5]), Some(&[1, 2]), norm)),
+                arr(fft::hfft2(&x, None, Some(&[0, 1]), norm)),
+            ];
+            format!("[{}]", parts.join(", "))
+        }));
+        cases.push(case(format!("ft.ihfft_nd_{label}"), move || {
+            let r = |n: usize, f: &dyn Fn(usize) -> f64| {
+                NdArray::from_values((0..n).map(f).collect::<Vec<f64>>())
+            };
+            let x = r(12, &|k| ((k * k) % 7) as f64 - 3.0)
+                .reshape(&[3, 4])
+                .unwrap();
+            let y = r(24, &|k| ((k * 5) % 11) as f64 - 5.0)
+                .reshape(&[2, 3, 4])
+                .unwrap();
+            let parts = [
+                cx(fft::ihfft2(&x, None, None, norm)),
+                cx(fft::ihfft2(&x, Some(&[4, 6]), None, norm)),
+                cx(fft::ihfftn(&y, None, None, norm)),
+                cx(fft::ihfftn(&y, None, Some(&[0, 2]), norm)),
+                cx(fft::ihfftn(&y, Some(&[3, 5]), Some(&[1, 2]), norm)),
+            ];
+            format!("[{}]", parts.join(", "))
+        }));
+    }
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
+    hermitian_cases(&mut cases);
     let transforms: [(&str, Transform); 4] = [
         ("dct", fft::dct),
         ("dst", fft::dst),

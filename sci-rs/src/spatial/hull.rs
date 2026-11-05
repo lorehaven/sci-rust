@@ -186,3 +186,103 @@ impl Delaunay {
         })
     }
 }
+
+/// The Voronoi diagram of planar points (`scipy.spatial.Voronoi`), from the Delaunay triangulation: the vertices are the
+/// circumcentres of the triangles. The order of vertices, ridges and regions follows the triangulation, not Qhull's.
+#[derive(Clone, Debug)]
+pub struct Voronoi {
+    /// The input points.
+    pub points: Vec<[f64; 2]>,
+    /// The Voronoi vertices, one per Delaunay triangle.
+    pub vertices: Vec<[f64; 2]>,
+    /// The pairs of input points whose cells share a ridge.
+    pub ridge_points: Vec<[usize; 2]>,
+    /// The vertex indices at the ends of each ridge; `-1` for a ridge that goes to infinity.
+    pub ridge_vertices: Vec<[i64; 2]>,
+    /// The vertex indices of each region (`-1` marks an unbounded region), ordered around the point.
+    pub regions: Vec<Vec<i64>>,
+    /// The region of each input point.
+    pub point_region: Vec<usize>,
+}
+
+fn circumcentre(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> [f64; 2] {
+    let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+    let (a2, b2, c2) = (
+        a[0] * a[0] + a[1] * a[1],
+        b[0] * b[0] + b[1] * b[1],
+        c[0] * c[0] + c[1] * c[1],
+    );
+    [
+        (a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2 * (a[1] - b[1])) / d,
+        (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d,
+    ]
+}
+
+impl Voronoi {
+    /// The diagram of `points`.
+    ///
+    /// # Errors
+    /// `ValueError` unless the points are planar and at least three.
+    #[allow(clippy::needless_range_loop)]
+    pub fn new(points: &[Vec<f64>]) -> Result<Self> {
+        let tri = Delaunay::new(points)?;
+        let pts = tri.points.clone();
+        let vertices: Vec<[f64; 2]> = tri
+            .simplices
+            .iter()
+            .map(|t| circumcentre(pts[t[0]], pts[t[1]], pts[t[2]]))
+            .collect();
+        let mut edges: std::collections::BTreeMap<(usize, usize), Vec<usize>> =
+            std::collections::BTreeMap::new();
+        for (ti, t) in tri.simplices.iter().enumerate() {
+            for k in 0..3 {
+                let (a, b) = (t[k], t[(k + 1) % 3]);
+                edges.entry((a.min(b), a.max(b))).or_default().push(ti);
+            }
+        }
+        let (mut ridge_points, mut ridge_vertices) = (Vec::new(), Vec::new());
+        for (&(a, b), ts) in &edges {
+            ridge_points.push([a, b]);
+            ridge_vertices.push(match ts.as_slice() {
+                [t] => [-1, *t as i64],
+                [t, u, ..] => [*t as i64, *u as i64],
+                [] => [-1, -1],
+            });
+        }
+        let mut regions = Vec::with_capacity(pts.len());
+        for i in 0..pts.len() {
+            let mut around: Vec<usize> = (0..tri.simplices.len())
+                .filter(|&t| tri.simplices[t].contains(&i))
+                .collect();
+            around.sort_by(|&t, &u| {
+                let ang = |w: usize| (vertices[w][1] - pts[i][1]).atan2(vertices[w][0] - pts[i][0]);
+                ang(t).total_cmp(&ang(u))
+            });
+            let on_hull = edges
+                .iter()
+                .any(|(&(a, b), ts)| ts.len() == 1 && (a == i || b == i));
+            let mut region: Vec<i64> = around.iter().map(|&t| t as i64).collect();
+            if on_hull {
+                region.push(-1);
+            }
+            regions.push(region);
+        }
+        let point_region = (0..pts.len()).collect();
+        Ok(Self {
+            points: pts,
+            vertices,
+            ridge_points,
+            ridge_vertices,
+            regions,
+            point_region,
+        })
+    }
+}
+
+/// `scipy.spatial.tsearch(tri, xi)`: for each point the index of the triangle that contains it, or `None` outside the hull.
+///
+/// # Errors
+/// `ValueError` unless the points are planar.
+pub fn tsearch(tri: &Delaunay, xi: &[Vec<f64>]) -> Result<Vec<Option<usize>>> {
+    Ok(xy(xi)?.into_iter().map(|p| tri.find_simplex(p)).collect())
+}

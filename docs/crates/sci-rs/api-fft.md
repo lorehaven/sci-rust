@@ -11,6 +11,10 @@ Public items defined in `sci-rs/src/fft`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `hfftn` | fn | `scipy.fft.hfftn(x, s, axes, norm)`. |
+| `hfft2` | fn | `scipy.fft.hfft2(x, s, axes, norm)`: `hfftn` over the last two axes by default. |
+| `ihfftn` | fn | `scipy.fft.ihfftn(x, s, axes, norm)`. |
+| `ihfft2` | fn | `scipy.fft.ihfft2(x, s, axes, norm)`. |
 | `next_fast_len` | fn | `scipy.fft.next_fast_len(target, real)`: the smallest length not below `target` that the transforms handle quickly (a product of 2, 3 and 5, and for complex transforms also 7 and 11). |
 | `prev_fast_len` | fn | `scipy.fft.prev_fast_len(target, real)`: the largest fast length not above `target` (0 for a target of 0). |
 | `dct` | fn | `scipy.fft.dct(x, type, axis, norm)`: the discrete cosine transform of type 1 to 4. |
@@ -21,6 +25,114 @@ Public items defined in `sci-rs/src/fft`, in source order.
 | `idctn` | fn | `scipy.fft.idctn(x, type, axes, norm)`. |
 | `dstn` | fn | `scipy.fft.dstn(x, type, axes, norm)`: the sine transform over several axes (all by default). |
 | `idstn` | fn | `scipy.fft.idstn(x, type, axes, norm)`. |
+
+## `hfftn`
+
+`sci_rs::fft::hfftn`
+
+```rust
+pub fn hfftn(
+    x: &NdArray<Complex<f64>>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.fft.hfftn(x, s, axes, norm)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<Complex<f64>>` |
+| `s` | `Option<&[usize]>` |
+| `axes` | `Option<&[isize]>` |
+| `norm` | `Norm` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for a bad `s` or `n < 1`; `AxisError`.
+
+## `hfft2`
+
+`sci_rs::fft::hfft2`
+
+```rust
+pub fn hfft2(
+    x: &NdArray<Complex<f64>>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.fft.hfft2(x, s, axes, norm)`: `hfftn` over the last two axes by default.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<Complex<f64>>` |
+| `s` | `Option<&[usize]>` |
+| `axes` | `Option<&[isize]>` |
+| `norm` | `Norm` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `hfftn`.
+
+## `ihfftn`
+
+`sci_rs::fft::ihfftn`
+
+```rust
+pub fn ihfftn(
+    x: &NdArray<f64>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<Complex<f64>>>
+```
+
+`scipy.fft.ihfftn(x, s, axes, norm)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<f64>` |
+| `s` | `Option<&[usize]>` |
+| `axes` | `Option<&[isize]>` |
+| `norm` | `Norm` |
+
+Returns `Result<NdArray<Complex<f64>>>`.
+
+### Errors
+As `hfftn`.
+
+## `ihfft2`
+
+`sci_rs::fft::ihfft2`
+
+```rust
+pub fn ihfft2(
+    x: &NdArray<f64>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<Complex<f64>>>
+```
+
+`scipy.fft.ihfft2(x, s, axes, norm)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<f64>` |
+| `s` | `Option<&[usize]>` |
+| `axes` | `Option<&[isize]>` |
+| `norm` | `Norm` |
+
+Returns `Result<NdArray<Complex<f64>>>`.
+
+### Errors
+As `hfftn`.
 
 ## `next_fast_len`
 

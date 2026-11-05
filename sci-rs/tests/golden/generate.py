@@ -655,6 +655,12 @@ for _f in ["dct", "dst", "idct", "idst"]:
         for _nm in [None, "ortho", "forward"]:
             _xs = _FX + _FM
             case(f"ft.{_f}_{_t}_{_nm}", f"r=[sp_fft.{_f}(np.array(x),{_t},norm={_nm!r}).tolist() for x in {_xs!r}]")
+_HX = "(lambda i: (np.array([(k * 7 % 5) - 2.0 for k in range(i)]) + 1j * np.array([(k * 3 % 4) - 1.5 for k in range(i)])))"
+_HR = "np.array([((k * k) % 7) - 3.0 for k in range(12)]).reshape(3, 4)"
+_HR3 = "np.array([((k * 5) % 11) - 5.0 for k in range(24)]).reshape(2, 3, 4)"
+for _nm in ("backward", "ortho", "forward"):
+    case(f"ft.hfft_nd_{_nm}", f"_x={_HX}(12).reshape(3, 4); _y={_HX}(24).reshape(2, 3, 4); r=[sp_fft.hfft2(_x, norm='{_nm}').tolist(), sp_fft.hfft2(_x, s=(4, 6), norm='{_nm}').tolist(), sp_fft.hfftn(_y, norm='{_nm}').tolist(), sp_fft.hfftn(_y, axes=(0, 2), norm='{_nm}').tolist(), sp_fft.hfftn(_y, s=(3, 5), axes=(1, 2), norm='{_nm}').tolist(), sp_fft.hfft2(_x, axes=(0, 1), norm='{_nm}').tolist()]")
+    case(f"ft.ihfft_nd_{_nm}", f"_c=lambda y: [np.real(y).tolist(), np.imag(y).tolist()]; _x={_HR}; _y={_HR3}; r=[_c(sp_fft.ihfft2(_x, norm='{_nm}')), _c(sp_fft.ihfft2(_x, s=(4, 6), norm='{_nm}')), _c(sp_fft.ihfftn(_y, norm='{_nm}')), _c(sp_fft.ihfftn(_y, axes=(0, 2), norm='{_nm}')), _c(sp_fft.ihfftn(_y, s=(3, 5), axes=(1, 2), norm='{_nm}'))]")
 case("ft.dct_axis0", "r=sp_fft.dct(np.arange(12.0).reshape(3,4)**2,2,axis=0)")
 case("ft.dst_axis_last", "r=sp_fft.dst(np.arange(12.0).reshape(3,4)**2,3,axis=-1,norm='ortho')")
 case("ft.dctn", "r=sp_fft.dctn(np.arange(12.0).reshape(3,4)**2,2)")
@@ -1486,6 +1492,13 @@ case("sd.hausdorff", f"r=[list(map(float, sps.distance.directed_hausdorff({_PA!r
 case("sd.slerp", "_s=np.array([1.0, 0.0, 0.0]); _e=np.array([0.0, 0.6, 0.8]); r=[sps.geometric_slerp(_s, _e, np.linspace(0, 1, 6)).tolist(), sps.geometric_slerp(_s, _e, np.array([-0.5, 0.25, 1.5])).tolist(), sps.geometric_slerp([1.0, 0.0], [0.0, 1.0], np.array([0.0, 0.3, 0.5, 1.0])).tolist(), sps.geometric_slerp(_s, _s, np.array([0.1, 0.9])).tolist()]")
 case("sd.hull", f"_h=sps.ConvexHull({_HP!r}); r=[sorted(_h.vertices.tolist()), float(_h.area), float(_h.volume), sorted(sorted(e) for e in _h.simplices.tolist())]")
 case("sd.hull_sq", "_h=sps.ConvexHull([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.5, 0.5], [0.2, 0.7]]); r=[sorted(_h.vertices.tolist()), float(_h.area), float(_h.volume)]")
+_VP = [[0.12, 0.83], [0.91, 0.27], [0.38, 0.52], [0.77, 0.94], [0.05, 0.14], [0.62, 0.41], [0.29, 0.68], [0.84, 0.05], [0.47, 0.36], [0.96, 0.79], [0.21, 0.97], [0.58, 0.11], [0.33, 0.21], [0.71, 0.66]]
+_MX = [[1.0, 2.0, 3.0], [0.0, -1.0, 4.5], [2.5, 2.5, 2.5], [-1.0, 0.5, 0.0]]
+_MY = [[0.5, 2.5, 1.0], [1.0, 1.0, 1.0], [2.5, 0.0, 2.5], [3.0, -0.5, 0.25]]
+case("sd.minkowski_distance", f"r=[[sps.minkowski_distance(np.array({_MX!r}), np.array({_MY!r}), p).tolist(), sps.minkowski_distance_p(np.array({_MX!r}), np.array({_MY!r}), p).tolist()] for p in (1, 2, 3, 0.5, 1.5, np.inf)]")
+case("sd.rectangle", "_a=sps.Rectangle([2.0, 1.0, 3.0], [0.0, 0.5, -1.0]); _b=sps.Rectangle([5.0, 0.0, 1.0], [3.5, 2.0, 0.0]); _x=[1.0, 3.0, -2.0]; _s=_a.split(1, 0.8); r=[float(_a.volume()), [[float(_a.min_distance_point(_x, p)), float(_a.max_distance_point(_x, p)), float(_a.min_distance_rectangle(_b, p)), float(_a.max_distance_rectangle(_b, p))] for p in (1, 2, 3, np.inf)], [[r_.maxes.tolist(), r_.mins.tolist()] for r_ in _s], [float(_a.min_distance_point([1.0, 0.7, 0.0], 2))]]")
+case("sd.tsearch", f"_t=sps.Delaunay({_VP!r}); _q=[[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.3, 0.3], [2.0, 2.0], [0.97, 0.5], [0.6, 0.55], [0.2, 0.9], [-0.5, 0.5]]; r=[None if k < 0 else sorted(_t.simplices[k].tolist()) for k in sps.tsearch(_t, np.array(_q)).tolist()]")
+case("sd.voronoi", f"_v=sps.Voronoi({_VP!r}); _k=lambda c: tuple(round(x, 8) for x in c); _c=lambda i: [float('inf'), float('inf')] if i < 0 else _v.vertices[i].tolist(); r=[sorted(_v.vertices.tolist(), key=_k), sorted(([sorted(map(int, rp)), sorted((_c(i) for i in rv), key=_k)] for rp, rv in zip(_v.ridge_points, _v.ridge_vertices)), key=lambda e: e[0]), [sorted((_c(i) for i in _v.regions[_v.point_region[j]]), key=_k) for j in range({len(_VP)})]]")
 case("sd.delaunay", f"_d=sps.Delaunay({_HP!r}); r=[sorted(sorted(s) for s in _d.simplices.tolist()), [int(_d.find_simplex(q) >= 0) for q in [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.3, 0.3], [2.0, 2.0], [0.97, 0.5]]]]")
 case("sd.kdtree_query", f"_t=sps.KDTree({_KD!r}); r=[[ [np.atleast_1d(a).tolist() for a in _t.query(q, k=k, p=p)] for q in {_KQ!r}] for k, p in ((1, 2), (3, 2), (4, 1), (5, float('inf')), (20, 3))]")
 case("sd.kdtree_bound", f"_t=sps.KDTree({_KD!r}); r=[[a.tolist() for a in _t.query(q, k=4, distance_upper_bound=0.5)] for q in {_KQ!r}]")

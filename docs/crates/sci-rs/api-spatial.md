@@ -42,8 +42,13 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `procrustes` | fn | `scipy.spatial.procrustes(data1, data2)`. |
 | `directed_hausdorff` | fn | `scipy.spatial.distance.directed_hausdorff(u, v)`: the directed Hausdorff distance from `u` to `v` and the indices of the pair that attains it. |
 | `geometric_slerp` | fn | `scipy.spatial.geometric_slerp(start, end, t)`: points along the great-circle arc between two points of the unit sphere. |
+| `minkowski_distance_p` | fn | `scipy.spatial.minkowski_distance_p(x, y, p)`: the `p`-th power of the Minkowski distance between corresponding rows (`inf` gives the maximum, `1` the sum of absolute differences). |
+| `minkowski_distance` | fn | `scipy.spatial.minkowski_distance(x, y, p)`: the Minkowski distance between corresponding rows. |
+| `Rectangle` | struct | `scipy.spatial.Rectangle(maxes, mins)`: a hyperrectangle. |
 | `ConvexHull` | struct | The convex hull of planar points (`scipy.spatial.ConvexHull`). |
 | `Delaunay` | struct | The Delaunay triangulation of planar points (`scipy.spatial.Delaunay`). |
+| `Voronoi` | struct | The Voronoi diagram of planar points (`scipy.spatial.Voronoi`), from the Delaunay triangulation: the vertices are the circumcentres of the triangles. |
+| `tsearch` | fn | `scipy.spatial.tsearch(tri, xi)`: for each point the index of the triangle that contains it, or `None` outside the hull. |
 | `KdTree` | struct | A set of points with nearest-neighbour queries. |
 | `Neighbors` | struct | The nearest neighbours of a point: distances and indices (`inf` and `n` where there are fewer than asked for). |
 | `Rotation` | struct | A rotation in three dimensions. |
@@ -752,6 +757,181 @@ Returns `Result<Vec<Vec<f64>>>`.
 ### Errors
 `ValueError` for points off the unit sphere, of different or too small a dimension, or antipodal.
 
+## `minkowski_distance_p`
+
+`sci_rs::spatial::minkowski_distance_p`
+
+```rust
+pub fn minkowski_distance_p(x: &[Vec<f64>], y: &[Vec<f64>], p: f64) -> Result<Vec<f64>>
+```
+
+`scipy.spatial.minkowski_distance_p(x, y, p)`: the `p`-th power of the Minkowski distance between corresponding rows (`inf` gives
+the maximum, `1` the sum of absolute differences).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `y` | `&[Vec<f64>]` |
+| `p` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for rows of different sizes or lengths.
+
+## `minkowski_distance`
+
+`sci_rs::spatial::minkowski_distance`
+
+```rust
+pub fn minkowski_distance(x: &[Vec<f64>], y: &[Vec<f64>], p: f64) -> Result<Vec<f64>>
+```
+
+`scipy.spatial.minkowski_distance(x, y, p)`: the Minkowski distance between corresponding rows.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `y` | `&[Vec<f64>]` |
+| `p` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `minkowski_distance_p`.
+
+## `Rectangle`
+
+`sci_rs::spatial::Rectangle`
+
+```rust
+pub struct Rectangle {
+    pub maxes: Vec<f64>,
+    pub mins: Vec<f64>,
+}
+```
+
+`scipy.spatial.Rectangle(maxes, mins)`: a hyperrectangle.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `maxes` | `Vec<f64>` | The upper bounds. |
+| `mins` | `Vec<f64>` | The lower bounds. |
+
+### `impl Rectangle`
+
+#### `new`
+
+```rust
+pub fn new(maxes: &[f64], mins: &[f64]) -> Result<Self>
+```
+
+A rectangle with the larger of each pair of bounds as the upper one.
+
+| Parameter | Type |
+|---|---|
+| `maxes` | `&[f64]` |
+| `mins` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for bounds of different lengths.
+
+#### `volume`
+
+```rust
+pub fn volume(&self) -> f64
+```
+
+The volume.
+
+Returns `f64`.
+
+#### `split`
+
+```rust
+pub fn split(&self, d: usize, split: f64) -> (Rectangle, Rectangle)
+```
+
+The two rectangles from cutting at `split` along dimension `d`.
+
+| Parameter | Type |
+|---|---|
+| `d` | `usize` |
+| `split` | `f64` |
+
+Returns `(Rectangle, Rectangle)`.
+
+#### `min_distance_point`
+
+```rust
+pub fn min_distance_point(&self, x: &[f64], p: f64) -> f64
+```
+
+The smallest Minkowski distance from `x` to a point of the rectangle.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+#### `max_distance_point`
+
+```rust
+pub fn max_distance_point(&self, x: &[f64], p: f64) -> f64
+```
+
+The largest Minkowski distance from `x` to a point of the rectangle.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+#### `min_distance_rectangle`
+
+```rust
+pub fn min_distance_rectangle(&self, other: &Rectangle, p: f64) -> f64
+```
+
+The smallest Minkowski distance between a point of this rectangle and one of `other`.
+
+| Parameter | Type |
+|---|---|
+| `other` | `&Rectangle` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+#### `max_distance_rectangle`
+
+```rust
+pub fn max_distance_rectangle(&self, other: &Rectangle, p: f64) -> f64
+```
+
+The largest Minkowski distance between a point of this rectangle and one of `other`.
+
+| Parameter | Type |
+|---|---|
+| `other` | `&Rectangle` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for Rectangle
+impl Debug for Rectangle
+impl PartialEq for Rectangle
+impl StructuralPartialEq for Rectangle
+```
+
 ## `ConvexHull`
 
 `sci_rs::spatial::ConvexHull`
@@ -856,6 +1036,79 @@ Returns `Option<usize>`.
 impl Clone for Delaunay
 impl Debug for Delaunay
 ```
+
+## `Voronoi`
+
+`sci_rs::spatial::Voronoi`
+
+```rust
+pub struct Voronoi {
+    pub points: Vec<[f64; 2]>,
+    pub vertices: Vec<[f64; 2]>,
+    pub ridge_points: Vec<[usize; 2]>,
+    pub ridge_vertices: Vec<[i64; 2]>,
+    pub regions: Vec<Vec<i64>>,
+    pub point_region: Vec<usize>,
+}
+```
+
+The Voronoi diagram of planar points (`scipy.spatial.Voronoi`), from the Delaunay triangulation: the vertices are the
+circumcentres of the triangles. The order of vertices, ridges and regions follows the triangulation, not Qhull's.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `points` | `Vec<[f64; 2]>` | The input points. |
+| `vertices` | `Vec<[f64; 2]>` | The Voronoi vertices, one per Delaunay triangle. |
+| `ridge_points` | `Vec<[usize; 2]>` | The pairs of input points whose cells share a ridge. |
+| `ridge_vertices` | `Vec<[i64; 2]>` | The vertex indices at the ends of each ridge; `-1` for a ridge that goes to infinity. |
+| `regions` | `Vec<Vec<i64>>` | The vertex indices of each region (`-1` marks an unbounded region), ordered around the point. |
+| `point_region` | `Vec<usize>` | The region of each input point. |
+
+### `impl Voronoi`
+
+#### `new`
+
+```rust
+pub fn new(points: &[Vec<f64>]) -> Result<Self>
+```
+
+The diagram of `points`.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless the points are planar and at least three.
+
+### Trait implementations
+
+```rust
+impl Clone for Voronoi
+impl Debug for Voronoi
+```
+
+## `tsearch`
+
+`sci_rs::spatial::tsearch`
+
+```rust
+pub fn tsearch(tri: &Delaunay, xi: &[Vec<f64>]) -> Result<Vec<Option<usize>>>
+```
+
+`scipy.spatial.tsearch(tri, xi)`: for each point the index of the triangle that contains it, or `None` outside the hull.
+
+| Parameter | Type |
+|---|---|
+| `tri` | `&Delaunay` |
+| `xi` | `&[Vec<f64>]` |
+
+Returns `Result<Vec<Option<usize>>>`.
+
+### Errors
+`ValueError` unless the points are planar.
 
 ## `KdTree`
 

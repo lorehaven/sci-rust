@@ -165,3 +165,149 @@ pub fn geometric_slerp(start: &[f64], end: &[f64], t: &[f64]) -> Result<Vec<Vec<
         })
         .collect())
 }
+
+/// `scipy.spatial.minkowski_distance_p(x, y, p)`: the `p`-th power of the Minkowski distance between corresponding rows (`inf` gives
+/// the maximum, `1` the sum of absolute differences).
+///
+/// # Errors
+/// `ValueError` for rows of different sizes or lengths.
+pub fn minkowski_distance_p(x: &[Vec<f64>], y: &[Vec<f64>], p: f64) -> Result<Vec<f64>> {
+    if x.len() != y.len() || x.iter().zip(y).any(|(a, b)| a.len() != b.len()) {
+        return Err(value_error("x and y must have the same shape"));
+    }
+    Ok(x.iter()
+        .zip(y)
+        .map(|(a, b)| {
+            let diffs = a.iter().zip(b).map(|(u, v)| (u - v).abs());
+            if p.is_infinite() {
+                diffs.fold(0.0, f64::max)
+            } else if p == 1.0 {
+                diffs.sum()
+            } else {
+                diffs.map(|d| d.powf(p)).sum()
+            }
+        })
+        .collect())
+}
+
+/// `scipy.spatial.minkowski_distance(x, y, p)`: the Minkowski distance between corresponding rows.
+///
+/// # Errors
+/// As [`minkowski_distance_p`].
+pub fn minkowski_distance(x: &[Vec<f64>], y: &[Vec<f64>], p: f64) -> Result<Vec<f64>> {
+    let d = minkowski_distance_p(x, y, p)?;
+    Ok(if p.is_infinite() || p == 1.0 {
+        d
+    } else {
+        d.into_iter().map(|v| v.powf(1.0 / p)).collect()
+    })
+}
+
+/// `scipy.spatial.Rectangle(maxes, mins)`: a hyperrectangle.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rectangle {
+    /// The upper bounds.
+    pub maxes: Vec<f64>,
+    /// The lower bounds.
+    pub mins: Vec<f64>,
+}
+
+impl Rectangle {
+    /// A rectangle with the larger of each pair of bounds as the upper one.
+    ///
+    /// # Errors
+    /// `ValueError` for bounds of different lengths.
+    pub fn new(maxes: &[f64], mins: &[f64]) -> Result<Self> {
+        if maxes.len() != mins.len() {
+            return Err(value_error("maxes and mins must have the same length"));
+        }
+        Ok(Self {
+            maxes: maxes.iter().zip(mins).map(|(a, b)| a.max(*b)).collect(),
+            mins: maxes.iter().zip(mins).map(|(a, b)| a.min(*b)).collect(),
+        })
+    }
+
+    /// The volume.
+    #[must_use]
+    pub fn volume(&self) -> f64 {
+        self.maxes
+            .iter()
+            .zip(&self.mins)
+            .map(|(a, b)| a - b)
+            .product()
+    }
+
+    /// The two rectangles from cutting at `split` along dimension `d`.
+    #[must_use]
+    pub fn split(&self, d: usize, split: f64) -> (Rectangle, Rectangle) {
+        let mut less_max = self.maxes.clone();
+        less_max[d] = split;
+        let mut greater_min = self.mins.clone();
+        greater_min[d] = split;
+        (
+            Rectangle {
+                maxes: less_max,
+                mins: self.mins.clone(),
+            },
+            Rectangle {
+                maxes: self.maxes.clone(),
+                mins: greater_min,
+            },
+        )
+    }
+
+    fn norm(parts: impl Iterator<Item = f64>, p: f64) -> f64 {
+        if p.is_infinite() {
+            parts.fold(0.0, f64::max)
+        } else if p == 1.0 {
+            parts.sum()
+        } else {
+            parts.map(|v| v.powf(p)).sum::<f64>().powf(1.0 / p)
+        }
+    }
+
+    /// The smallest Minkowski distance from `x` to a point of the rectangle.
+    #[must_use]
+    pub fn min_distance_point(&self, x: &[f64], p: f64) -> f64 {
+        Self::norm(
+            x.iter()
+                .zip(self.mins.iter().zip(&self.maxes))
+                .map(|(xi, (lo, hi))| (lo - xi).max(xi - hi).max(0.0)),
+            p,
+        )
+    }
+
+    /// The largest Minkowski distance from `x` to a point of the rectangle.
+    #[must_use]
+    pub fn max_distance_point(&self, x: &[f64], p: f64) -> f64 {
+        Self::norm(
+            x.iter()
+                .zip(self.mins.iter().zip(&self.maxes))
+                .map(|(xi, (lo, hi))| (hi - xi).max(xi - lo)),
+            p,
+        )
+    }
+
+    /// The smallest Minkowski distance between a point of this rectangle and one of `other`.
+    #[must_use]
+    pub fn min_distance_rectangle(&self, other: &Rectangle, p: f64) -> f64 {
+        Self::norm(
+            (0..self.maxes.len()).map(|i| {
+                (self.mins[i] - other.maxes[i])
+                    .max(other.mins[i] - self.maxes[i])
+                    .max(0.0)
+            }),
+            p,
+        )
+    }
+
+    /// The largest Minkowski distance between a point of this rectangle and one of `other`.
+    #[must_use]
+    pub fn max_distance_rectangle(&self, other: &Rectangle, p: f64) -> f64 {
+        Self::norm(
+            (0..self.maxes.len())
+                .map(|i| (self.maxes[i] - other.mins[i]).max(other.maxes[i] - self.mins[i])),
+            p,
+        )
+    }
+}

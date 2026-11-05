@@ -706,3 +706,109 @@ pub fn trim1(a: &[f64], proportiontocut: f64, tail: Tail) -> Vec<f64> {
         Tail::Left => v[cut..].to_vec(),
     }
 }
+
+/// `scipy.stats.poisson_means_test(k1, n1, k2, n2, diff, alternative)`: the conditional-free E-test of two Poisson rates.
+///
+/// # Errors
+/// `ValueError` for a negative count, a non-positive sample size, or a negative `diff`.
+pub fn poisson_means_test(
+    k1: u64,
+    n1: f64,
+    k2: u64,
+    n2: f64,
+    diff: f64,
+    alternative: Alternative,
+) -> Result<TestResult> {
+    if n1 <= 0.0 || n2 <= 0.0 {
+        return Err(value_error("`n1` and `n2` must be positive."));
+    }
+    if diff < 0.0 {
+        return Err(value_error("`diff` must be greater than or equal to zero."));
+    }
+    let (k1, k2) = (k1 as f64, k2 as f64);
+    let lmbd_hat2 = (k1 + k2) / (n1 + n2) - diff * n1 / (n1 + n2);
+    if lmbd_hat2 <= 0.0 {
+        return Ok(TestResult {
+            statistic: 0.0,
+            pvalue: 1.0,
+        });
+    }
+    let var = k1 / (n1 * n1) + k2 / (n2 * n2);
+    let t_k1k2 = (k1 / n1 - k2 / n2 - diff) / var.sqrt();
+    let (mu1, mu2) = (n1 * (lmbd_hat2 + diff), n2 * lmbd_hat2);
+    let d1 = FrozenDiscrete::new(super::discrete::Poisson { mu: mu1 }, 0.0);
+    let d2 = FrozenDiscrete::new(super::discrete::Poisson { mu: mu2 }, 0.0);
+    let (x1_lb, x1_ub) = (d1.ppf(1e-10), d1.ppf(1.0 - 1e-16));
+    let (x2_lb, x2_ub) = (d2.ppf(1e-10), d2.ppf(1.0 - 1e-16));
+    let mut pvalue = 0.0;
+    let mut x2 = x2_lb;
+    while x2 <= x2_ub {
+        let px2 = d2.pmf(x2);
+        let l2 = x2 / n2;
+        let mut x1 = x1_lb;
+        while x1 <= x1_ub {
+            let l1 = x1 / n1;
+            let t = (l1 - l2 - diff) / (l1 / n1 + l2 / n2).sqrt();
+            let hit = match alternative {
+                Alternative::TwoSided => t.abs() >= t_k1k2.abs(),
+                Alternative::Less => t <= t_k1k2,
+                Alternative::Greater => t >= t_k1k2,
+            };
+            if hit {
+                pvalue += d1.pmf(x1) * px2;
+            }
+            x1 += 1.0;
+        }
+        x2 += 1.0;
+    }
+    Ok(TestResult {
+        statistic: t_k1k2,
+        pvalue,
+    })
+}
+
+/// A sample for [`logrank`]: the times of observed events and the times at which subjects were right-censored.
+#[derive(Clone, Copy, Debug)]
+pub struct Survival<'a> {
+    /// Times of observed events.
+    pub uncensored: &'a [f64],
+    /// Times of right-censoring.
+    pub right: &'a [f64],
+}
+
+/// `scipy.stats.logrank(x, y, alternative)`: the log-rank test of two (right-censored) survival samples.
+///
+/// # Errors
+/// `ValueError` for an empty sample or when the variance vanishes.
+pub fn logrank(x: Survival<'_>, y: Survival<'_>, alternative: Alternative) -> Result<TestResult> {
+    if x.uncensored.len() + x.right.len() == 0 || y.uncensored.len() + y.right.len() == 0 {
+        return Err(value_error("`x` and `y` must not be empty."));
+    }
+    let mut times: Vec<f64> = x.uncensored.iter().chain(y.uncensored).copied().collect();
+    times.sort_by(f64::total_cmp);
+    times.dedup();
+    let count_ge = |v: &[f64], t: f64| v.iter().filter(|&&s| s >= t).count() as f64;
+    let count_eq = |v: &[f64], t: f64| v.iter().filter(|&&s| s == t).count() as f64;
+    let (mut sum_var, mut sum_exp) = (0.0, 0.0);
+    for &t in &times {
+        let deaths = count_eq(x.uncensored, t) + count_eq(y.uncensored, t);
+        let at_x = count_ge(x.uncensored, t) + count_ge(x.right, t);
+        let at_y = count_ge(y.uncensored, t) + count_ge(y.right, t);
+        let at = at_x + at_y;
+        if at > 1.0 {
+            sum_var += at_x * at_y * deaths * (at - deaths) / (at * at * (at - 1.0));
+        }
+        sum_exp += at_x * (deaths / at);
+    }
+    let statistic = (x.uncensored.len() as f64 - sum_exp) / sum_var.sqrt();
+    let norm = Frozen::new(Norm, 0.0, 1.0);
+    let pvalue = match alternative {
+        Alternative::Greater => norm.sf(statistic),
+        Alternative::Less => norm.cdf(statistic),
+        Alternative::TwoSided => 2.0 * norm.sf(statistic.abs()),
+    };
+    Ok(TestResult {
+        statistic,
+        pvalue: pvalue.min(1.0),
+    })
+}

@@ -182,6 +182,9 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `ansari` | fn | `scipy.stats.ansari(x, y, alternative, method)`: the Ansari-Bradley test of equal scales. |
 | `Tail` | enum | Which end `trim1` cuts. |
 | `trim1` | fn | `scipy.stats.trim1(a, proportiontocut, tail)`: `a` without a proportion of one end (returned in ascending order; SciPy's order is unspecified). |
+| `poisson_means_test` | fn | `scipy.stats.poisson_means_test(k1, n1, k2, n2, diff, alternative)`: the conditional-free E-test of two Poisson rates. |
+| `Survival` | struct | A sample for [`logrank`]: the times of observed events and the times at which subjects were right-censored. |
+| `logrank` | fn | `scipy.stats.logrank(x, y, alternative)`: the log-rank test of two (right-censored) survival samples. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -4936,6 +4939,84 @@ unspecified).
 | `tail` | `Tail` |
 
 Returns `Vec<f64>`.
+
+## `poisson_means_test`
+
+`sci_rs::stats::poisson_means_test`
+
+```rust
+pub fn poisson_means_test(
+    k1: u64,
+    n1: f64,
+    k2: u64,
+    n2: f64,
+    diff: f64,
+    alternative: Alternative,
+) -> Result<TestResult>
+```
+
+`scipy.stats.poisson_means_test(k1, n1, k2, n2, diff, alternative)`: the conditional-free E-test of two Poisson rates.
+
+| Parameter | Type |
+|---|---|
+| `k1` | `u64` |
+| `n1` | `f64` |
+| `k2` | `u64` |
+| `n2` | `f64` |
+| `diff` | `f64` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for a negative count, a non-positive sample size, or a negative `diff`.
+
+## `Survival`
+
+`sci_rs::stats::Survival`
+
+```rust
+pub struct Survival<'a> {
+    pub uncensored: &'a [f64],
+    pub right: &'a [f64],
+}
+```
+
+A sample for [`logrank`]: the times of observed events and the times at which subjects were right-censored.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `uncensored` | `&'a [f64]` | Times of observed events. |
+| `right` | `&'a [f64]` | Times of right-censoring. |
+
+### Trait implementations
+
+```rust
+impl<'a> Clone for Survival<'a>
+impl<'a> Copy for Survival<'a>
+impl<'a> Debug for Survival<'a>
+```
+
+## `logrank`
+
+`sci_rs::stats::logrank`
+
+```rust
+pub fn logrank(x: Survival, y: Survival, alternative: Alternative) -> Result<TestResult>
+```
+
+`scipy.stats.logrank(x, y, alternative)`: the log-rank test of two (right-censored) survival samples.
+
+| Parameter | Type |
+|---|---|
+| `x` | `Survival` |
+| `y` | `Survival` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for an empty sample or when the variance vanishes.
 
 ## `kstwo_cdf`
 

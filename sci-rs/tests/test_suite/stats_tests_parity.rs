@@ -1183,6 +1183,59 @@ fn hyp_cases(cases: &mut Vec<Case>) {
             list(&st::trim1(&SB, 1.0, Left)),
         ])
     }));
+    cases.push(case("st.t_poisson_means", || {
+        let sets: [(u64, f64, u64, f64, f64); 6] = [
+            (10, 20.0, 15, 25.0, 0.0),
+            (50, 7.5, 30, 6.2, 0.0),
+            (3, 4.0, 8, 3.0, 0.0),
+            (20, 10.0, 10, 9.0, 0.5),
+            (0, 5.0, 4, 6.0, 0.0),
+            (6, 2.0, 1, 3.0, 3.0),
+        ];
+        let mut out = Vec::new();
+        for (k1, n1, k2, n2, d) in sets {
+            for alt in ALTS {
+                out.push(pair(
+                    st::poisson_means_test(k1, n1, k2, n2, d, alt).unwrap(),
+                ));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_logrank", || {
+        type Four<'a> = (&'a [f64], &'a [f64], &'a [f64], &'a [f64]);
+        let sets: [Four; 4] = [
+            (
+                &[1.0, 3.0, 4.0, 7.0, 9.0],
+                &[5.0, 8.0],
+                &[2.0, 6.0, 6.0, 10.0, 12.0],
+                &[11.0, 13.0],
+            ),
+            (&SA[..6], &[4.5, 5.5], &SB[..6], &[4.0]),
+            (&SL[..12], &[], &SL[12..], &[1.0, 2.0, 3.0]),
+            (
+                &[2.0, 2.0, 3.0, 5.0],
+                &[3.0],
+                &[1.0, 4.0, 4.0, 6.0, 7.0],
+                &[4.0, 9.0],
+            ),
+        ];
+        let mut out = Vec::new();
+        for (u1, c1, u2, c2) in sets {
+            for alt in ALTS {
+                let x = st::Survival {
+                    uncensored: u1,
+                    right: c1,
+                };
+                let y = st::Survival {
+                    uncensored: u2,
+                    right: c2,
+                };
+                out.push(pair(st::logrank(x, y, alt).unwrap()));
+            }
+        }
+        nested(&out)
+    }));
     cases.push(case("st.t_chatterjee", || {
         let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
         let mut rot = SB[3..].to_vec();

@@ -10,6 +10,7 @@ mod io_parity;
 mod linalg_balance_parity;
 mod linalg_banded_parity;
 mod linalg_basic_parity;
+mod linalg_cossin_parity;
 mod linalg_decomp_parity;
 mod linalg_frechet_parity;
 mod linalg_logm_parity;

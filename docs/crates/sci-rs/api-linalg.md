@@ -41,6 +41,7 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 | `cholesky` | fn | `scipy.linalg.cholesky(a, lower)`: the Cholesky factor of a positive definite matrix, upper triangular unless `lower`; the other triangle is zero. |
 | `cho_factor` | fn | `scipy.linalg.cho_factor(a, lower)`: the Cholesky factor and whether it is the lower one (the other triangle is zero here, as SciPy 1.18 gives it). |
 | `cho_solve` | fn | `scipy.linalg.cho_solve((c, lower), b)`: solves `a x = b` from the factor of `cho_factor`. |
+| `cossin` | fn | `scipy.linalg.cossin(X, p, q, swap_sign)`: `X = U CS VDH` for an orthogonal `X` split after `p` rows and `q` columns; returns `(U, CS, VDH)`, all square of the order of `X`. |
 | `svd` | fn | `scipy.linalg.svd(a, full_matrices, compute_uv)`: `a = u diag(s) vh`. |
 | `svdvals` | fn | `scipy.linalg.svdvals(a)`: the singular values, descending. |
 | `diagsvd` | fn | `scipy.linalg.diagsvd(s, M, N)`: the `M` by `N` matrix with the singular values `s` on its diagonal. |
@@ -852,6 +853,34 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 `ValueError` if the shapes do not fit, or `b` has infinities or NaNs.
+
+## `cossin`
+
+`sci_rs::linalg::cossin`
+
+```rust
+pub fn cossin(
+    x: &NdArray<f64>,
+    p: usize,
+    q: usize,
+    swap_sign: bool,
+) -> Result<(NdArray<f64>, NdArray<f64>, NdArray<f64>)>
+```
+
+`scipy.linalg.cossin(X, p, q, swap_sign)`: `X = U CS VDH` for an orthogonal `X` split after `p` rows and `q` columns; returns
+`(U, CS, VDH)`, all square of the order of `X`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<f64>` |
+| `p` | `usize` |
+| `q` | `usize` |
+| `swap_sign` | `bool` |
+
+Returns `Result<(NdArray<f64>, NdArray<f64>, NdArray<f64>)>`.
+
+### Errors
+`ValueError` unless `X` is square and `0 < p, q < m`; `LinAlgError` if the iteration does not converge.
 
 ## `svd`
 

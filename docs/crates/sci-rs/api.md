@@ -18,7 +18,7 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [integrate](api-integrate.md) | 18 |
 | [interpolate](api-interpolate.md) | 29 |
 | [io](api-io.md) | 6 |
-| [linalg](api-linalg.md) | 114 |
+| [linalg](api-linalg.md) | 115 |
 | [ndimage](api-ndimage.md) | 55 |
 | [optimize](api-optimize.md) | 61 |
 | [signal](api-signal.md) | 107 |

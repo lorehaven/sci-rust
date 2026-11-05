@@ -366,6 +366,12 @@ for _a, _b in QZP:
     case(f"la.qz_{_a}_{_b}", MATS4 + Q4 + f"r=sl.qz({_a},{_b})")
     for _s in ["lhp", "rhp", "iuc", "ouc"]:
         case(f"la.ordqz_{_s}_{_a}_{_b}", MATS4 + Q4 + f"AA,BB,al,be,Q,Z=sl.ordqz({_a},{_b},sort={_s!r}); r=(AA,BB,c2(al),be,Q,Z)")
+_HX = ("def _hh(v):\n    v = np.array(v, dtype=float); return np.eye(len(v)) - 2*np.outer(v, v)/v.dot(v)\n"
+       "X6 = _hh([1, 2, 3, 4, 5, 6]) @ _hh([2, -1, 0, 3, 1, -2]); ")
+for _p, _q in [(3, 3), (2, 4), (4, 2), (1, 5), (5, 3), (3, 2)]:
+    for _sw in (False, True):
+        case(f"la.cossin_{_p}_{_q}_{'sw' if _sw else 'def'}", _HX + f"r=sl.cossin(X6, p={_p}, q={_q}, swap_sign={_sw})")
+case("la.cossin_bad", _HX + "r=sl.cossin(X6, p=6, q=2)")
 case("la.qz_shape", MATS4 + "r=sl.qz(A,M3)")
 case("la.ordqz_bad_sort", MATS4 + "r=sl.ordqz(A,S,sort='x')")
 

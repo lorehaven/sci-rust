@@ -315,6 +315,70 @@ fn more_cases(cases: &mut Vec<Case>) {
         }
         nest(rows)
     }));
+    cases.push(case("sp.x_spheroidal_ang", || {
+        let mut rows = Vec::new();
+        for (m, n, c) in [
+            (0, 0, 1.0),
+            (0, 2, 2.0),
+            (1, 3, 3.0),
+            (2, 4, 1.5),
+            (1, 2, 2.0),
+            (0, 1, 2.0),
+            (3, 5, 4.0),
+            (0, 6, 8.0),
+        ] {
+            for x in [-0.7, -0.2, 0.0, 0.4, 0.85] {
+                let (pcv, ocv) = (sp::pro_cv(m, n, c), sp::obl_cv(m, n, c));
+                let parts = [
+                    sp::pro_ang1(m, n, c, x),
+                    sp::obl_ang1(m, n, c, x),
+                    sp::pro_ang1_cv(m, n, c, pcv, x),
+                    sp::obl_ang1_cv(m, n, c, ocv, x),
+                ];
+                let flat: Vec<f64> = parts.iter().flat_map(|&(a, b)| [a, b]).collect();
+                rows.push(v(&flat));
+            }
+        }
+        let bad: Vec<f64> = [
+            sp::pro_ang1(0, 2, 1.0, 1.0),
+            sp::pro_ang1(0, 2, 1.0, 1.5),
+            sp::pro_ang1(3, 2, 1.0, 0.3),
+            sp::obl_ang1(-1, 2, 1.0, 0.3),
+        ]
+        .iter()
+        .flat_map(|&(a, b)| [a, b])
+        .collect();
+        rows.push(v(&bad));
+        nest(rows)
+    }));
+    cases.push(case("sp.x_spheroidal_cv", || {
+        let mut rows = Vec::new();
+        for (m, n, c) in [
+            (0, 0, 1.0),
+            (0, 1, 2.0),
+            (1, 3, 3.0),
+            (2, 2, 0.5),
+            (2, 6, 5.0),
+            (0, 4, 10.0),
+            (3, 9, 7.5),
+            (1, 1, 0.0),
+            (2, 2, 100.0),
+            (0, 12, 20.0),
+        ] {
+            rows.push(nest(vec![
+                format!("{:?}", sp::pro_cv(m, n, c)),
+                format!("{:?}", sp::obl_cv(m, n, c)),
+                v(&sp::pro_cv_seq(m, n, c)),
+                v(&sp::obl_cv_seq(m, n, c)),
+            ]));
+        }
+        rows.push(nest(vec![
+            format!("{:?}", sp::pro_cv(3, 2, 1.0)),
+            format!("{:?}", sp::obl_cv(3, 2, 1.0)),
+            v(&sp::pro_cv_seq(3, 2, 1.0)),
+        ]));
+        nest(rows)
+    }));
     cases.push(case("sp.x_pbd", || {
         let pts = [
             (1.5, 0.7),

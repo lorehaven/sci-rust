@@ -25,6 +25,7 @@ mod more;
 mod more2;
 mod ortho;
 mod pbd;
+mod spheroidal;
 mod zeros;
 
 pub use bessel::*;
@@ -51,6 +52,9 @@ pub use more::*;
 pub use more2::{hyperu, itairy, log_wright_bessel, modfresnelm, modfresnelp};
 pub use ortho::*;
 pub use pbd::{pbdn_seq, pbdv, pbdv_seq, pbvv, pbvv_seq, pbwa};
+pub use spheroidal::{
+    obl_ang1, obl_ang1_cv, obl_cv, obl_cv_seq, pro_ang1, pro_ang1_cv, pro_cv, pro_cv_seq,
+};
 pub use zeros::*;
 
 use num_rs::ndarray::NdArray;

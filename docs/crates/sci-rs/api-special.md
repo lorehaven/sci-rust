@@ -337,6 +337,14 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `pbvv_seq` | fn | `pbvv_seq(v, x)`: `V` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`). |
 | `pbdn_seq` | fn | `pbdn_seq(n, z)`: `D_k(z)` and `D_k'(z)` for `k = 0..=max(\|n\|, 1)` at a complex `z` (as SciPy, the sequence has at least two entries and a negative `n` is read as `\|n\|`). |
 | `pbwa` | fn | `pbwa(a, x)`: the parabolic cylinder function `W(a, x)` and its `x`-derivative for `\|a\|, \|x\| <= 5` (NaN outside, as SciPy). |
+| `pro_cv` | fn | `scipy.special.pro_cv(m, n, c)`: the characteristic value of the prolate spheroidal function of order `m` and degree `n`. |
+| `obl_cv` | fn | `scipy.special.obl_cv(m, n, c)`: the characteristic value of the oblate spheroidal function. |
+| `pro_cv_seq` | fn | `scipy.special.pro_cv_seq(m, n, c)`: the prolate characteristic values of the degrees `m` to `n` (empty unless `0 <= m <= n`). |
+| `obl_cv_seq` | fn | `scipy.special.obl_cv_seq(m, n, c)`: the oblate characteristic values of the degrees `m` to `n`. |
+| `pro_ang1` | fn | `scipy.special.pro_ang1(m, n, c, x)`: the prolate angular function of the first kind and its derivative. |
+| `obl_ang1` | fn | `scipy.special.obl_ang1(m, n, c, x)`: the oblate angular function of the first kind and its derivative. |
+| `pro_ang1_cv` | fn | `scipy.special.pro_ang1_cv(m, n, c, cv, x)`: `pro_ang1` for a given characteristic value. |
+| `obl_ang1_cv` | fn | `scipy.special.obl_ang1_cv(m, n, c, cv, x)`: `obl_ang1` for a given characteristic value. |
 | `y0_zeros` | fn | `y0_zeros(nt)`: the first `nt` zeros of `Y_0` and, as SciPy returns them, the values of `Y_1` at them. |
 | `y1_zeros` | fn | `y1_zeros(nt)`: the first `nt` zeros of `Y_1` and the values of `Y_1'` at them. |
 | `y1p_zeros` | fn | `y1p_zeros(nt)`: the first `nt` zeros of `Y_1'` and the values of `Y_1` at them. |
@@ -6034,6 +6042,160 @@ pub fn pbwa(a: f64, x: f64) -> (f64, f64)
 | Parameter | Type |
 |---|---|
 | `a` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `pro_cv`
+
+`sci_rs::special::pro_cv`
+
+```rust
+pub fn pro_cv(m: i64, n: i64, c: f64) -> f64
+```
+
+`scipy.special.pro_cv(m, n, c)`: the characteristic value of the prolate spheroidal function of order `m`
+and degree `n`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+
+Returns `f64`.
+
+## `obl_cv`
+
+`sci_rs::special::obl_cv`
+
+```rust
+pub fn obl_cv(m: i64, n: i64, c: f64) -> f64
+```
+
+`scipy.special.obl_cv(m, n, c)`: the characteristic value of the oblate spheroidal function.
+
+SciPy returns `n (n + 1)` for a negative `c`; the value depends on `c^2` only here.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+
+Returns `f64`.
+
+## `pro_cv_seq`
+
+`sci_rs::special::pro_cv_seq`
+
+```rust
+pub fn pro_cv_seq(m: i64, n: i64, c: f64) -> Vec<f64>
+```
+
+`scipy.special.pro_cv_seq(m, n, c)`: the prolate characteristic values of the degrees `m` to `n` (empty
+unless `0 <= m <= n`).
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `obl_cv_seq`
+
+`sci_rs::special::obl_cv_seq`
+
+```rust
+pub fn obl_cv_seq(m: i64, n: i64, c: f64) -> Vec<f64>
+```
+
+`scipy.special.obl_cv_seq(m, n, c)`: the oblate characteristic values of the degrees `m` to `n`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `pro_ang1`
+
+`sci_rs::special::pro_ang1`
+
+```rust
+pub fn pro_ang1(m: i64, n: i64, c: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.pro_ang1(m, n, c, x)`: the prolate angular function of the first kind and its derivative.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `obl_ang1`
+
+`sci_rs::special::obl_ang1`
+
+```rust
+pub fn obl_ang1(m: i64, n: i64, c: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.obl_ang1(m, n, c, x)`: the oblate angular function of the first kind and its derivative.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `pro_ang1_cv`
+
+`sci_rs::special::pro_ang1_cv`
+
+```rust
+pub fn pro_ang1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.pro_ang1_cv(m, n, c, cv, x)`: `pro_ang1` for a given characteristic value.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `cv` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `obl_ang1_cv`
+
+`sci_rs::special::obl_ang1_cv`
+
+```rust
+pub fn obl_ang1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.obl_ang1_cv(m, n, c, cv, x)`: `obl_ang1` for a given characteristic value.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `cv` | `f64` |
 | `x` | `f64` |
 
 Returns `(f64, f64)`.

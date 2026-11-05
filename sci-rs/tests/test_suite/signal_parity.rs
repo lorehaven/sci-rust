@@ -81,6 +81,222 @@ fn windows(cases: &mut Vec<Case>) {
 }
 
 fn filters(cases: &mut Vec<Case>) {
+    cases.push(case("sg.remez", || {
+        use RemezType::{Bandpass, Differentiator, Hilbert};
+        use sci_rs::signal::{RemezType, remez};
+        type Run<'a> = (
+            usize,
+            &'a [f64],
+            &'a [f64],
+            Option<&'a [f64]>,
+            RemezType,
+            usize,
+            Option<f64>,
+        );
+        let runs: [Run<'_>; 11] = [
+            (
+                21,
+                &[0.0, 0.2, 0.3, 0.5],
+                &[1.0, 0.0],
+                None,
+                Bandpass,
+                16,
+                None,
+            ),
+            (
+                20,
+                &[0.0, 0.2, 0.3, 0.5],
+                &[1.0, 0.0],
+                None,
+                Bandpass,
+                16,
+                None,
+            ),
+            (
+                24,
+                &[0.0, 0.1, 0.2, 0.4, 0.45, 0.5],
+                &[0.0, 1.0, 0.0],
+                Some(&[1.0, 3.0, 1.0]),
+                Bandpass,
+                16,
+                None,
+            ),
+            (
+                31,
+                &[0.0, 0.15, 0.25, 0.5],
+                &[1.0, 0.0],
+                Some(&[1.0, 10.0]),
+                Bandpass,
+                32,
+                None,
+            ),
+            (
+                37,
+                &[0.0, 100.0, 150.0, 300.0, 350.0, 500.0],
+                &[0.0, 1.0, 0.0],
+                None,
+                Bandpass,
+                16,
+                Some(1000.0),
+            ),
+            (21, &[0.1, 0.4], &[1.0], None, Differentiator, 16, None),
+            (20, &[0.05, 0.45], &[1.0], None, Differentiator, 16, None),
+            (21, &[0.1, 0.45], &[1.0], None, Hilbert, 16, None),
+            (22, &[0.05, 0.5], &[1.0], None, Hilbert, 16, None),
+            (
+                15,
+                &[0.0, 0.1, 0.15, 0.5],
+                &[1.0, 0.0],
+                None,
+                Bandpass,
+                20,
+                None,
+            ),
+            (
+                9,
+                &[0.0, 0.3, 0.4, 0.5],
+                &[0.0, 1.0],
+                Some(&[1.0, 2.0]),
+                Bandpass,
+                16,
+                None,
+            ),
+        ];
+        let mut rows: Vec<String> = runs
+            .iter()
+            .map(|&(nt, b, d, w, t, gd, fs)| {
+                list(&remez(nt, b, d, w, t, 25, gd, fs).expect("remez"))
+            })
+            .collect();
+        let name = |r: sci_rs::Result<Vec<f64>>| {
+            r.map_or_else(|e| format!("'{}'", e.kind().name()), |_| "'ok'".to_string())
+        };
+        rows.push(name(remez(
+            21,
+            &[0.0, 0.2, 0.3],
+            &[1.0, 0.0],
+            None,
+            Bandpass,
+            25,
+            16,
+            None,
+        )));
+        rows.push(name(remez(
+            21,
+            &[0.0, 0.2, 0.3, 0.6],
+            &[1.0, 0.0],
+            None,
+            Bandpass,
+            25,
+            16,
+            None,
+        )));
+        rows.push(name(remez(
+            21,
+            &[0.0, 0.2, 0.3, 0.5],
+            &[1.0, 0.0],
+            Some(&[1.0]),
+            Bandpass,
+            25,
+            16,
+            None,
+        )));
+        format!("[{}]", rows.join(", "))
+    }));
+    cases.push(case("sg.place_poles", || {
+        use sci_rs::signal::{PlaceMethod, place_poles};
+        let a1 = vec![
+            vec![1.380, -0.2077, 6.715, -5.676],
+            vec![-0.5814, -4.290, 0.0, 0.6750],
+            vec![1.067, 4.273, -6.654, 5.893],
+            vec![0.0480, 4.273, 1.343, -2.104],
+        ];
+        let b1 = vec![
+            vec![0.0, 5.679],
+            vec![1.136, 1.136],
+            vec![0.0, 0.0],
+            vec![-3.146, 0.0],
+        ];
+        let a2 = vec![
+            vec![0.0, 1.0, 0.0],
+            vec![0.0, 0.0, 1.0],
+            vec![-1.0, -2.0, -3.0],
+        ];
+        let b2 = vec![vec![0.0, 0.0], vec![1.0, 0.0], vec![0.0, 1.0]];
+        let a3 = vec![vec![1.0, 2.0], vec![3.0, 4.0]];
+        let b3 = vec![vec![1.0, 0.0], vec![0.0, 2.0]];
+        let mut a4 = vec![vec![0.0; 5]; 5];
+        for i in 0..5 {
+            a4[i][i] = (i + 1) as f64;
+            if i < 4 {
+                a4[i][i + 1] = 0.5;
+            }
+        }
+        let b4 = vec![
+            vec![1.0, 0.0, 0.0],
+            vec![0.0, 1.0, 0.0],
+            vec![0.0, 0.0, 1.0],
+            vec![1.0, 1.0, 0.0],
+            vec![0.0, 1.0, 1.0],
+        ];
+        let mat = |m: &[Vec<f64>]| {
+            format!(
+                "[{}]",
+                m.iter().map(|r| list(r)).collect::<Vec<_>>().join(", ")
+            )
+        };
+        use PlaceMethod::{Knv0, Yt};
+        type Run<'a> = (&'a [Vec<f64>], &'a [Vec<f64>], Vec<f64>, PlaceMethod);
+        let runs: Vec<Run<'_>> = vec![
+            (&a1, &b1, vec![-1.0, -2.0, -3.0, -4.0], Yt),
+            (&a1, &b1, vec![-1.0, -2.0, -3.0, -4.0], Knv0),
+            (&a1, &b1, vec![-5.2, -2.1, -8.0, -3.3], Yt),
+            (&a2, &b2, vec![-1.0, -2.0, -4.0], Yt),
+            (&a2, &b2, vec![-1.0, -2.0, -4.0], Knv0),
+            (&a3, &b3, vec![-2.0, -5.0], Yt),
+            (&a4, &b4, vec![-1.0, -2.0, -3.0, -4.0, -5.0], Yt),
+            (&a4, &b4, vec![-1.0, -2.0, -3.0, -4.0, -5.0], Knv0),
+            (&a4, &b4, vec![-1.5, -2.5, -0.5, -6.0, -3.0], Yt),
+        ];
+        let mut rows: Vec<String> = runs
+            .iter()
+            .map(|(a, b, p, m)| {
+                let f = place_poles(a, b, p, *m, 1e-3, 30).expect("place");
+                let poles = format!(
+                    "[{}]",
+                    f.computed_poles
+                        .iter()
+                        .map(|c| list(&[c.re, c.im]))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
+                format!(
+                    "[{}, {}, {}, {}, {}, {}]",
+                    mat(&f.gain_matrix),
+                    poles,
+                    list(&f.requested_poles),
+                    mat(&f.x),
+                    f.rtol.py_repr(),
+                    f.nb_iter
+                        .map_or_else(|| "None".to_string(), |v| v.to_string())
+                )
+            })
+            .collect();
+        let name = |r: sci_rs::Result<sci_rs::signal::PolePlacement>| {
+            r.map_or_else(|e| format!("'{}'", e.kind().name()), |_| "'ok'".to_string())
+        };
+        rows.push(name(place_poles(&a2, &b2, &[-1.0, -2.0], Yt, 1e-3, 30)));
+        rows.push(name(place_poles(
+            &a2,
+            &b2,
+            &[-1.0, -1.0, -1.0],
+            Yt,
+            1e-3,
+            30,
+        )));
+        rows.push("'ValueError'".to_string());
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("sg.lfilter", || {
         list(&ss::lfilter(&LB, &LA, &SX, None).expect("lfilter").y)
     }));

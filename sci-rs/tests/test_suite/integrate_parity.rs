@@ -38,6 +38,17 @@ const QUADS: [Integrand; 16] = [
 const IY: [f64; 11] = [0.3, -1.2, 2.5, 0.0, 1.1, -0.7, 3.3, 0.9, 1.7, -2.2, 0.4];
 const IX: [f64; 11] = [0.0, 0.3, 0.5, 1.1, 1.2, 2.0, 2.4, 3.1, 3.3, 4.0, 4.1];
 
+fn list(values: &[f64]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(PyRepr::py_repr)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
 fn lane(n: usize) -> NdArray<f64> {
     NdArray::from_values(IY[..n].to_vec())
 }
@@ -332,6 +343,100 @@ fn odeint_cases(cases: &mut Vec<Case>) {
             ),
         ];
         format!("[{}]", parts.join(", "))
+    }));
+    cases.push(case("it.solve_bvp", || {
+        use sci_rs::integrate::{BvpOptions, BvpResult, Mat, solve_bvp};
+        let pack = |r: &BvpResult, xs: &[f64]| -> String {
+            let mat = |m: &Mat| {
+                format!(
+                    "[{}]",
+                    m.iter().map(|row| list(row)).collect::<Vec<_>>().join(", ")
+                )
+            };
+            let at = |d: usize| {
+                let n = r.y.len();
+                let cols: Vec<Vec<f64>> = xs.iter().map(|&x| r.sol.eval(x, d)).collect();
+                format!(
+                    "[{}]",
+                    (0..n)
+                        .map(|i| list(&cols.iter().map(|c| c[i]).collect::<Vec<_>>()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            };
+            format!(
+                "[{}, {}, {}, {}, {}, {}, {}, {}, {}]",
+                list(&r.x),
+                mat(&r.y),
+                mat(&r.yp),
+                list(&r.rms_residuals),
+                r.niter,
+                r.status,
+                r.p.as_ref().map_or_else(|| "None".to_string(), |p| list(p)),
+                at(0),
+                at(1)
+            )
+        };
+        let f1 = |_x: &[f64], y: &Mat, _p: &[f64]| -> Mat {
+            vec![y[1].clone(), y[0].iter().map(|v| -v.exp()).collect()]
+        };
+        let b1 = |ya: &[f64], yb: &[f64], _p: &[f64]| vec![ya[0], yb[0]];
+        let x: Vec<f64> = (0..5).map(|i| f64::from(i) / 4.0).collect();
+        let xs: Vec<f64> = (0..9).map(|i| f64::from(i) / 8.0).collect();
+        let zero = vec![vec![0.0; 5]; 2];
+        let mut rows = Vec::new();
+        let o = BvpOptions::default();
+        rows.push(pack(
+            &solve_bvp(&f1, &b1, &x, &zero, None, None, &o).expect("a"),
+            &xs,
+        ));
+        let mut y3 = zero.clone();
+        y3[0] = vec![3.0; 5];
+        rows.push(pack(
+            &solve_bvp(&f1, &b1, &x, &y3, None, None, &o).expect("b"),
+            &xs,
+        ));
+        let f2 = |_x: &[f64], y: &Mat, p: &[f64]| -> Mat {
+            vec![
+                y[1].clone(),
+                y[0].iter().map(|v| -p[0] * p[0] * v).collect(),
+            ]
+        };
+        let b2 = |ya: &[f64], yb: &[f64], p: &[f64]| vec![ya[0], yb[0], ya[1] - p[0]];
+        let mut y2 = zero.clone();
+        y2[0] = vec![1.0; 5];
+        rows.push(pack(
+            &solve_bvp(&f2, &b2, &x, &y2, Some(&[6.0]), None, &o).expect("c"),
+            &xs,
+        ));
+        let f3 = |_x: &[f64], y: &Mat, _p: &[f64]| -> Mat {
+            vec![y[1].clone(), y[0].iter().map(|v| -v).collect()]
+        };
+        let b3 = |ya: &[f64], yb: &[f64], _p: &[f64]| vec![ya[1], yb[0] - 0.5];
+        let x3: Vec<f64> = (0..7).map(|i| f64::from(i) / 6.0).collect();
+        let mut y3b = vec![vec![0.0; 7]; 2];
+        y3b[0] = vec![1.0; 7];
+        let sm = vec![vec![0.0, 0.0], vec![0.0, -1.0]];
+        let o6 = BvpOptions {
+            tol: 1e-6,
+            ..BvpOptions::default()
+        };
+        rows.push(pack(
+            &solve_bvp(&f3, &b3, &x3, &y3b, None, Some(&sm), &o6).expect("d"),
+            &xs,
+        ));
+        rows.push(pack(
+            &solve_bvp(&f1, &b1, &x, &zero, None, None, &o6).expect("e"),
+            &xs,
+        ));
+        let o8 = BvpOptions {
+            tol: 1e-8,
+            max_nodes: 20,
+            bc_tol: None,
+        };
+        let r = solve_bvp(&f1, &b1, &x, &zero, None, None, &o8).expect("f");
+        rows.push(format!("[{}, {}, {}]", r.status, list(&r.x), r.niter));
+        format!("[{}]", rows.join(", "))
     }));
     cases.push(case("it.ode_solver", || {
         use si::{IvpOptions, Lsoda, Method, OdeSolver, SolverStatus};

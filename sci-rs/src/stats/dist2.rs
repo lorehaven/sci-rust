@@ -3587,3 +3587,297 @@ impl ContinuousDist for Landau {
         2.372_636_440_004_481_8
     }
 }
+
+/// `scipy.stats.levy_stable` in the default S1 parameterisation with `loc = 0` and `scale = 1`: the stable
+/// distribution with stability `alpha` in `(0, 2]` and skewness `beta` in `[-1, 1]`.
+///
+/// Density and distribution function follow Nolan's integral representations as SciPy's `'piecewise'` method does,
+/// including its rounding of `x` near `zeta`, of `alpha` near 1, and its closed forms for the normal, Levy, Cauchy
+/// and symmetric `alpha = 1/2` cases. For `alpha = 1` and a scale other than 1, SciPy shifts the location by
+/// `2 beta scale ln(scale) / pi`; that shift is not applied by [`Frozen`].
+#[derive(Clone, Copy, Debug)]
+pub struct LevyStable {
+    /// The stability parameter.
+    pub alpha: f64,
+    /// The skewness parameter.
+    pub beta: f64,
+}
+
+/// Nolan's `g(theta)` and constants for `x0 > zeta`.
+struct Nolan {
+    zeta: f64,
+    xi: f64,
+    c1: f64,
+    c2: f64,
+    c3: f64,
+    alpha: f64,
+    beta: f64,
+    x0: f64,
+}
+
+impl Nolan {
+    fn new(alpha: f64, beta: f64, x0: f64) -> Self {
+        let zeta = -beta * (PI * alpha / 2.0).tan();
+        if alpha != 1.0 {
+            let xi = (-zeta).atan() / alpha;
+            Self {
+                zeta,
+                xi,
+                c1: if alpha < 1.0 {
+                    (PI / 2.0 - xi) / PI
+                } else {
+                    1.0
+                },
+                c2: alpha / (PI * (alpha - 1.0).abs() * (x0 - zeta)),
+                c3: (1.0 - alpha).signum() / PI,
+                alpha,
+                beta,
+                x0,
+            }
+        } else {
+            Self {
+                zeta,
+                xi: PI / 2.0,
+                c1: 0.0,
+                c2: 1.0 / (2.0 * beta.abs()),
+                c3: 1.0 / PI,
+                alpha,
+                beta,
+                x0,
+            }
+        }
+    }
+
+    fn g(&self, t: f64) -> f64 {
+        let (alpha, beta) = (self.alpha, self.beta);
+        if alpha != 1.0 {
+            let cosatt = (alpha * self.xi).cos();
+            let v = cosatt.powf(1.0 / (alpha - 1.0))
+                * (t.cos() / (alpha * (self.xi + t)).sin()).powf(alpha / (alpha - 1.0))
+                * (alpha * self.xi + (alpha - 1.0) * t).cos()
+                / t.cos();
+            (self.x0 - self.zeta).powf(alpha / (alpha - 1.0)) * v
+        } else {
+            let v = (2.0 / PI)
+                * ((PI / 2.0 + beta * t) / t.cos())
+                * ((1.0 / beta) * (PI / 2.0 + beta * t) * t.tan()).exp();
+            (-PI * self.x0 / (2.0 * beta)).exp() * v
+        }
+    }
+}
+
+/// The root of `f` in `[a, b]` by bisection, if the signs at the ends differ.
+fn bisect_root(f: &dyn Fn(f64) -> f64, mut a: f64, mut b: f64) -> Option<f64> {
+    let (mut fa, fb) = (f(a), f(b));
+    if fa.is_nan() || fb.is_nan() || fa * fb > 0.0 {
+        return None;
+    }
+    for _ in 0..200 {
+        let mid = 0.5 * (a + b);
+        let fm = f(mid);
+        if fm.is_nan() {
+            return None;
+        }
+        if fm == 0.0 || (b - a) < 1e-15 {
+            return Some(mid);
+        }
+        if fa * fm < 0.0 {
+            b = mid;
+        } else {
+            a = mid;
+            fa = fm;
+        }
+    }
+    Some(0.5 * (a + b))
+}
+
+fn levy_round(x0: f64, alpha: f64, beta: f64) -> (f64, f64) {
+    let zeta = -beta * (PI * alpha / 2.0).tan();
+    let alpha = if (alpha - 1.0).abs() < 0.005 {
+        1.0
+    } else {
+        alpha
+    };
+    let zeta = if alpha == 1.0 {
+        -beta * (PI / 2.0).tan()
+    } else {
+        zeta
+    };
+    let _ = zeta;
+    let zeta2 = -beta * (PI * alpha / 2.0).tan();
+    let x0 = if (x0 - zeta2).abs() < 0.005 * alpha.powf(1.0 / alpha) {
+        zeta2
+    } else {
+        x0
+    };
+    (x0, alpha)
+}
+
+fn levy_pdf_z0(x0: f64, alpha: f64, beta: f64) -> f64 {
+    let (x0, alpha) = levy_round(x0, alpha, beta);
+    if alpha == 2.0 {
+        return (-0.25 * x0 * x0).exp() / (2.0 * PI.sqrt());
+    }
+    if alpha == 0.5 && beta == 1.0 {
+        let x = x0 + 1.0;
+        return if x <= 0.0 {
+            0.0
+        } else {
+            1.0 / (2.0 * PI * x).sqrt() / x * (-1.0 / (2.0 * x)).exp()
+        };
+    }
+    if alpha == 0.5 && beta == 0.0 && x0 != 0.0 {
+        let (s, c) = sp::fresnel(1.0 / (2.0 * PI * x0.abs()).sqrt());
+        let arg = 1.0 / (4.0 * x0.abs());
+        return (arg.sin() * (0.5 - s) + arg.cos() * (0.5 - c))
+            / (2.0 * PI * x0.abs().powi(3)).sqrt();
+    }
+    if alpha == 1.0 && beta == 0.0 {
+        return 1.0 / (1.0 + x0 * x0) / PI;
+    }
+    levy_pdf_rounded(x0, alpha, beta)
+}
+
+fn levy_pdf_rounded(x0: f64, alpha: f64, beta: f64) -> f64 {
+    let nol = Nolan::new(alpha, beta, x0);
+    let zeta = nol.zeta;
+    let x0 = if (x0 - zeta).abs() < 0.005 * alpha.powf(1.0 / alpha) {
+        zeta
+    } else {
+        x0
+    };
+    if x0 == zeta {
+        return sp::gamma(1.0 + 1.0 / alpha) * nol.xi.cos()
+            / PI
+            / (1.0 + zeta * zeta).powf(1.0 / alpha / 2.0);
+    }
+    if x0 < zeta {
+        return levy_pdf_rounded(-x0, alpha, -beta);
+    }
+    let nol = Nolan::new(alpha, beta, x0);
+    if (-nol.xi - PI / 2.0).abs() <= 1e-14 + 1e-14 * (PI / 2.0) {
+        return 0.0;
+    }
+    let integrand = |t: f64| {
+        let g1 = nol.g(t);
+        let g1 = if g1.is_finite() && g1 >= 0.0 { g1 } else { 0.0 };
+        g1 * (-g1).exp()
+    };
+    let root_of = |h: f64| bisect_root(&|t: f64| nol.g(t) - h, -nol.xi, PI / 2.0);
+    let peak = root_of(1.0);
+    let mut pts = vec![-nol.xi, PI / 2.0];
+    if beta != -1.0 {
+        pts.push(0.0);
+    }
+    if let Some(p) = peak {
+        pts.push(p);
+    }
+    for h in [100.0, 10.0, 5.0] {
+        if let Some(p) = root_of(h) {
+            pts.push(p);
+        }
+    }
+    pts.retain(|v| (-nol.xi..=PI / 2.0).contains(v));
+    pts.sort_by(f64::total_cmp);
+    pts.dedup();
+    let total: f64 = pts
+        .windows(2)
+        .map(|w| quad_with(integrand, w[0], w[1], 0.0, 1.2e-14, 100).value)
+        .sum();
+    nol.c2 * total
+}
+
+fn levy_cdf_z0(x0: f64, alpha: f64, beta: f64) -> f64 {
+    let (x0, alpha) = levy_round(x0, alpha, beta);
+    if alpha == 2.0 {
+        return 0.5 * sp::erfc(-x0 / 2.0);
+    }
+    if alpha == 0.5 && beta == 1.0 {
+        let x = x0 + 1.0;
+        return if x <= 0.0 {
+            0.0
+        } else {
+            sp::erfc((0.5 / x).sqrt())
+        };
+    }
+    if alpha == 1.0 && beta == 0.0 {
+        return 0.5 + x0.atan() / PI;
+    }
+    levy_cdf_rounded(x0, alpha, beta)
+}
+
+fn levy_cdf_rounded(x0: f64, alpha: f64, beta: f64) -> f64 {
+    let nol = Nolan::new(alpha, beta, x0);
+    let zeta = nol.zeta;
+    let x0 = if (x0 - zeta).abs() < 0.005 * alpha.powf(1.0 / alpha) {
+        zeta
+    } else {
+        x0
+    };
+    if (alpha == 1.0 && beta < 0.0) || x0 < zeta {
+        return 1.0 - levy_cdf_rounded(-x0, alpha, -beta);
+    }
+    if x0 == zeta {
+        return 0.5 - nol.xi / PI;
+    }
+    let nol = Nolan::new(alpha, beta, x0);
+    if (-nol.xi - PI / 2.0).abs() <= 1e-14 + 1e-14 * (PI / 2.0) {
+        return nol.c1;
+    }
+    let integrand = |t: f64| (-nol.g(t)).exp();
+    let (mut a, mut b) = (-nol.xi, PI / 2.0);
+    // the integrand exp(-g) is monotone between 0 and 1; drop the part where it underflows
+    if let Some(cut) = bisect_root(&|t: f64| nol.g(t) - 700.0, a, b) {
+        if alpha > 1.0 {
+            a = cut;
+        } else {
+            b = cut;
+        }
+    }
+    let parts = 16;
+    let total: f64 = (0..parts)
+        .map(|i| {
+            let lo = a + (b - a) * i as f64 / parts as f64;
+            let hi = a + (b - a) * (i + 1) as f64 / parts as f64;
+            quad_with(integrand, lo, hi, 0.0, 1.2e-14, 100).value
+        })
+        .sum();
+    nol.c1 + nol.c3 * total
+}
+
+impl ContinuousDist for LevyStable {
+    fn args_ok(&self) -> bool {
+        self.alpha > 0.0 && self.alpha <= 2.0 && (-1.0..=1.0).contains(&self.beta)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let x0 = if self.alpha != 1.0 {
+            x - self.beta * (PI * self.alpha / 2.0).tan()
+        } else {
+            x
+        };
+        levy_pdf_z0(x0, self.alpha, self.beta)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let x0 = if self.alpha != 1.0 {
+            x - self.beta * (PI * self.alpha / 2.0).tan()
+        } else {
+            x
+        };
+        levy_cdf_z0(x0, self.alpha, self.beta).clamp(0.0, 1.0)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let a = self.alpha;
+        (
+            if a > 1.0 { 0.0 } else { f64::NAN },
+            if a == 2.0 { 2.0 } else { f64::INFINITY },
+            if a == 2.0 { 0.0 } else { f64::NAN },
+            if a == 2.0 { 0.0 } else { f64::NAN },
+        )
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}

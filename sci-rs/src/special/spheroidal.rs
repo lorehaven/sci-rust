@@ -231,13 +231,21 @@ pub fn obl_ang1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
 
 /// The radial function of the first kind and its derivative in `xi` (Flammer 4.1.5 and 4.2.5): a series of
 /// spherical Bessel functions with the Legendre-expansion coefficients; the normalisation of those cancels.
-fn radial1(m: i64, n: i64, c: f64, xi: f64, prolate: bool, lambda: Option<f64>) -> (f64, f64) {
+fn radial(
+    m: i64,
+    n: i64,
+    c: f64,
+    xi: f64,
+    prolate: bool,
+    lambda: Option<f64>,
+    second: bool,
+) -> (f64, f64) {
     const NAN: (f64, f64) = (f64::NAN, f64::NAN);
     if m < 0 || n < m || c.is_nan() || xi.is_nan() || (prolate && xi <= 1.0) || xi < 0.0 {
         return NAN;
     }
     if c == 0.0 {
-        return (0.0, 0.0);
+        return if second { NAN } else { (0.0, 0.0) };
     }
     let sigma = if prolate { 1.0 } else { -1.0 };
     let Some((ls, d)) = expansion(m, n, c, sigma, lambda) else {
@@ -258,13 +266,20 @@ fn radial1(m: i64, n: i64, c: f64, xi: f64, prolate: bool, lambda: Option<f64>) 
             g *= (2 * m + r - 1) as f64 / (r - 1) as f64 * (2 * m + r) as f64 / r as f64;
         }
         let k = l as i32;
-        let jk = super::bessel::spherical_jn(k, x);
+        let bes = |kk: i32, xx: f64| {
+            if second {
+                super::bessel::spherical_yn(kk, xx)
+            } else {
+                super::bessel::spherical_jn(kk, xx)
+            }
+        };
+        let jk = bes(k, x);
         let djk = if x == 0.0 {
             if k == 1 { 1.0 / 3.0 } else { 0.0 }
         } else if k == 0 {
-            -super::bessel::spherical_jn(1, x)
+            -bes(1, x)
         } else {
-            super::bessel::spherical_jn(k - 1, x) - f64::from(k + 1) / x * jk
+            bes(k - 1, x) - f64::from(k + 1) / x * jk
         };
         let sign = if prolate {
             // i^(r + m - n) is real: (-1)^((r + m - n) / 2)
@@ -300,23 +315,52 @@ fn radial1(m: i64, n: i64, c: f64, xi: f64, prolate: bool, lambda: Option<f64>) 
 /// `scipy.special.pro_rad1(m, n, c, x)`: the prolate radial function of the first kind (`x > 1`) and its derivative.
 #[must_use]
 pub fn pro_rad1(m: i64, n: i64, c: f64, x: f64) -> (f64, f64) {
-    radial1(m, n, c, x, true, None)
+    radial(m, n, c, x, true, None, false)
 }
 
 /// `scipy.special.obl_rad1(m, n, c, x)`: the oblate radial function of the first kind (`x >= 0`) and its derivative.
 #[must_use]
 pub fn obl_rad1(m: i64, n: i64, c: f64, x: f64) -> (f64, f64) {
-    radial1(m, n, c, x, false, None)
+    radial(m, n, c, x, false, None, false)
 }
 
 /// `scipy.special.pro_rad1_cv(m, n, c, cv, x)`: [`pro_rad1`] for a given characteristic value.
 #[must_use]
 pub fn pro_rad1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
-    radial1(m, n, c, x, true, Some(cv))
+    radial(m, n, c, x, true, Some(cv), false)
 }
 
 /// `scipy.special.obl_rad1_cv(m, n, c, cv, x)`: [`obl_rad1`] for a given characteristic value.
 #[must_use]
 pub fn obl_rad1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
-    radial1(m, n, c, x, false, Some(cv))
+    radial(m, n, c, x, false, Some(cv), false)
+}
+
+/// `scipy.special.pro_rad2(m, n, c, x)`: the prolate radial function of the second kind (`x > 1`) and its derivative.
+///
+/// Computed from the spherical Neumann series of Flammer's formula 4.1.6; SciPy's Fortran switches to other expansions
+/// near `x = 1`, where its values are not reliable (its Wronskian with `pro_rad1` is off by up to 20% for `x` below about
+/// 1.5), so the two agree for larger `x`.
+#[must_use]
+pub fn pro_rad2(m: i64, n: i64, c: f64, x: f64) -> (f64, f64) {
+    radial(m, n, c, x, true, None, true)
+}
+
+/// `scipy.special.obl_rad2(m, n, c, x)`: the oblate radial function of the second kind (`x >= 0`) and its derivative;
+/// see [`pro_rad2`] for the range of agreement with SciPy.
+#[must_use]
+pub fn obl_rad2(m: i64, n: i64, c: f64, x: f64) -> (f64, f64) {
+    radial(m, n, c, x, false, None, true)
+}
+
+/// `scipy.special.pro_rad2_cv(m, n, c, cv, x)`: [`pro_rad2`] for a given characteristic value.
+#[must_use]
+pub fn pro_rad2_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
+    radial(m, n, c, x, true, Some(cv), true)
+}
+
+/// `scipy.special.obl_rad2_cv(m, n, c, cv, x)`: [`obl_rad2`] for a given characteristic value.
+#[must_use]
+pub fn obl_rad2_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64) {
+    radial(m, n, c, x, false, Some(cv), true)
 }

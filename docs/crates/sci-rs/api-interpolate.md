@@ -11,6 +11,9 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `bisplev` | fn | `scipy.interpolate.bisplev(x, y, tck, dx, dy)`: the surface with knots `tx`, `ty`, coefficients `c` (row-major, `x` index first) and degrees `kx`, `ky`, or one of its partial derivatives, at a point. |
+| `BivariateSpline` | struct | `scipy.interpolate.BivariateSpline` and `LSQBivariateSpline`: a tensor-product spline surface. |
+| `LsqBivariateSpline` | type | `scipy.interpolate.LSQBivariateSpline`: see `BivariateSpline::lsq`. |
 | `BSpline` | struct | A B-spline of degree `k` with knots `t` and coefficients `c`. |
 | `design_matrix` | fn | The matrix of the B-spline basis functions at `x`: `B[i][j] = B_j(x_i)` (dense). |
 | `SplineBc` | enum | A boundary condition of `make_interp_spline` at one end. |
@@ -70,6 +73,204 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
 | `make_smoothing_spline` | fn | `scipy.interpolate.make_smoothing_spline(x, y, w, lam)` for a given `lam`: the cubic spline minimising `sum w_i (y_i - f(x_i))^2 + lam * integral f''(t)^2 dt`, with knots at the data. |
 | `BPoly` | struct | `scipy.interpolate.BPoly`: a piecewise polynomial in the Bernstein basis; on `x[i] <= t < x[i + 1]` it is `sum_a c[a][i] C(k-1, a) s^a (1-s)^(k-1-a)` with `s = (t - x[i]) / (x[i + 1] - x[i])`. |
+
+## `bisplev`
+
+`sci_rs::interpolate::bisplev`
+
+```rust
+pub fn bisplev(
+    x: f64,
+    y: f64,
+    tx: &[f64],
+    ty: &[f64],
+    c: &[f64],
+    kx: usize,
+    ky: usize,
+    dx: usize,
+    dy: usize,
+) -> Result<f64>
+```
+
+`scipy.interpolate.bisplev(x, y, tck, dx, dy)`: the surface with knots `tx`, `ty`, coefficients `c` (row-major,
+`x` index first) and degrees `kx`, `ky`, or one of its partial derivatives, at a point.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `y` | `f64` |
+| `tx` | `&[f64]` |
+| `ty` | `&[f64]` |
+| `c` | `&[f64]` |
+| `kx` | `usize` |
+| `ky` | `usize` |
+| `dx` | `usize` |
+| `dy` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for inconsistent knot and coefficient counts or derivative orders above the degree.
+
+## `BivariateSpline`
+
+`sci_rs::interpolate::BivariateSpline`
+
+```rust
+pub struct BivariateSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.BivariateSpline` and `LSQBivariateSpline`: a tensor-product spline surface.
+
+### `impl BivariateSpline`
+
+#### `from_tck`
+
+```rust
+pub fn from_tck(tx: Vec<f64>, ty: Vec<f64>, c: Vec<f64>, kx: usize, ky: usize) -> Result<Self>
+```
+
+A surface from its full knot vectors, coefficients (`x` index first) and degrees.
+
+| Parameter | Type |
+|---|---|
+| `tx` | `Vec<f64>` |
+| `ty` | `Vec<f64>` |
+| `c` | `Vec<f64>` |
+| `kx` | `usize` |
+| `ky` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent counts.
+
+#### `lsq`
+
+```rust
+pub fn lsq(
+    x: &[f64],
+    y: &[f64],
+    z: &[f64],
+    tx: &[f64],
+    ty: &[f64],
+    w: Option<&[f64]>,
+    bbox: Option<[f64; 4]>,
+    kx: usize,
+    ky: usize,
+) -> Result<Self>
+```
+
+`LSQBivariateSpline(x, y, z, tx, ty, w=w, bbox=bbox, kx=kx, ky=ky)`: the weighted least-squares surface with the
+interior knots `tx` and `ty`. `bbox` is `[xb, xe, yb, ye]` (the data range if `None`).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `z` | `&[f64]` |
+| `tx` | `&[f64]` |
+| `ty` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bbox` | `Option<[f64; 4]>` |
+| `kx` | `usize` |
+| `ky` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent data, knots outside the box, or fewer points than coefficients.
+
+#### `ev`
+
+```rust
+pub fn ev(&self, x: f64, y: f64, dx: usize, dy: usize) -> Result<f64>
+```
+
+The surface at a point (`__call__`), clamped to the box.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `y` | `f64` |
+| `dx` | `usize` |
+| `dy` | `usize` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `bisplev`.
+
+#### `integral`
+
+```rust
+pub fn integral(&self, xa: f64, xb: f64, ya: f64, yb: f64) -> Result<f64>
+```
+
+The integral over `[xa, xb] x [ya, yb]`.
+
+| Parameter | Type |
+|---|---|
+| `xa` | `f64` |
+| `xb` | `f64` |
+| `ya` | `f64` |
+| `yb` | `f64` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` if the surface is inconsistent.
+
+#### `get_knots`
+
+```rust
+pub fn get_knots(&self) -> (Vec<f64>, Vec<f64>)
+```
+
+The full knot vectors, boundary knots repeated (`get_knots`).
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+#### `get_coeffs`
+
+```rust
+pub fn get_coeffs(&self) -> Vec<f64>
+```
+
+The coefficients (`get_coeffs`).
+
+Returns `Vec<f64>`.
+
+#### `get_residual`
+
+```rust
+pub fn get_residual(&self) -> f64
+```
+
+The weighted sum of squared residuals (`get_residual`).
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for BivariateSpline
+impl Debug for BivariateSpline
+impl PartialEq for BivariateSpline
+impl StructuralPartialEq for BivariateSpline
+```
+
+## `LsqBivariateSpline`
+
+`sci_rs::interpolate::LsqBivariateSpline`
+
+```rust
+pub type LsqBivariateSpline = BivariateSpline;
+```
+
+`scipy.interpolate.LSQBivariateSpline`: see `BivariateSpline::lsq`.
 
 ## `BSpline`
 

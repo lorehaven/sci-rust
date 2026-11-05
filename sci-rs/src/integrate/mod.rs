@@ -1,6 +1,7 @@
 //! `scipy.integrate`: adaptive quadrature (QUADPACK's `qags` and `qagi`), integration of sampled data, and ordinary differential
 //! equations.
 
+mod bvp;
 mod cubature;
 mod dop853_coefficients;
 mod extras;
@@ -14,6 +15,7 @@ mod quad;
 mod quadrature;
 mod stiff;
 
+pub use bvp::{BvpBc, BvpFun, BvpOptions, BvpResult, BvpSolution, Mat, solve_bvp};
 pub use cubature::{
     CubatureResult, CubatureRule, LEBEDEV_ORDERS, QmcQuadResult, cubature, lebedev_rule, qmc_quad,
 };

@@ -349,6 +349,10 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `obl_rad1` | fn | `scipy.special.obl_rad1(m, n, c, x)`: the oblate radial function of the first kind (`x >= 0`) and its derivative. |
 | `pro_rad1_cv` | fn | `scipy.special.pro_rad1_cv(m, n, c, cv, x)`: `pro_rad1` for a given characteristic value. |
 | `obl_rad1_cv` | fn | `scipy.special.obl_rad1_cv(m, n, c, cv, x)`: `obl_rad1` for a given characteristic value. |
+| `pro_rad2` | fn | `scipy.special.pro_rad2(m, n, c, x)`: the prolate radial function of the second kind (`x > 1`) and its derivative. |
+| `obl_rad2` | fn | `scipy.special.obl_rad2(m, n, c, x)`: the oblate radial function of the second kind (`x >= 0`) and its derivative; see `pro_rad2` for the range of agreement with SciPy. |
+| `pro_rad2_cv` | fn | `scipy.special.pro_rad2_cv(m, n, c, cv, x)`: `pro_rad2` for a given characteristic value. |
+| `obl_rad2_cv` | fn | `scipy.special.obl_rad2_cv(m, n, c, cv, x)`: `obl_rad2` for a given characteristic value. |
 | `y0_zeros` | fn | `y0_zeros(nt)`: the first `nt` zeros of `Y_0` and, as SciPy returns them, the values of `Y_1` at them. |
 | `y1_zeros` | fn | `y1_zeros(nt)`: the first `nt` zeros of `Y_1` and the values of `Y_1'` at them. |
 | `y1p_zeros` | fn | `y1p_zeros(nt)`: the first `nt` zeros of `Y_1'` and the values of `Y_1` at them. |
@@ -6271,6 +6275,89 @@ pub fn obl_rad1_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64)
 ```
 
 `scipy.special.obl_rad1_cv(m, n, c, cv, x)`: `obl_rad1` for a given characteristic value.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `cv` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `pro_rad2`
+
+`sci_rs::special::pro_rad2`
+
+```rust
+pub fn pro_rad2(m: i64, n: i64, c: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.pro_rad2(m, n, c, x)`: the prolate radial function of the second kind (`x > 1`) and its derivative.
+
+Computed from the spherical Neumann series of Flammer's formula 4.1.6; SciPy's Fortran switches to other expansions
+near `x = 1`, where its values are not reliable (its Wronskian with `pro_rad1` is off by up to 20% for `x` below about
+1.5), so the two agree for larger `x`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `obl_rad2`
+
+`sci_rs::special::obl_rad2`
+
+```rust
+pub fn obl_rad2(m: i64, n: i64, c: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.obl_rad2(m, n, c, x)`: the oblate radial function of the second kind (`x >= 0`) and its derivative;
+see `pro_rad2` for the range of agreement with SciPy.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `pro_rad2_cv`
+
+`sci_rs::special::pro_rad2_cv`
+
+```rust
+pub fn pro_rad2_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.pro_rad2_cv(m, n, c, cv, x)`: `pro_rad2` for a given characteristic value.
+
+| Parameter | Type |
+|---|---|
+| `m` | `i64` |
+| `n` | `i64` |
+| `c` | `f64` |
+| `cv` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `obl_rad2_cv`
+
+`sci_rs::special::obl_rad2_cv`
+
+```rust
+pub fn obl_rad2_cv(m: i64, n: i64, c: f64, cv: f64, x: f64) -> (f64, f64)
+```
+
+`scipy.special.obl_rad2_cv(m, n, c, cv, x)`: `obl_rad2` for a given characteristic value.
 
 | Parameter | Type |
 |---|---|

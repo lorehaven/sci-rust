@@ -171,6 +171,75 @@ fn bspline_cases(cases: &mut Vec<Case>) {
         let t = vec![0.0, 0.0, 0.0, 0.0, 1.5, 3.0, 5.0, 5.0, 5.0, 5.0];
         (x, y, t)
     };
+    cases.push(case("ip.bivariate_lsq", || {
+        let mut g = num_rs::random::default_rng(Some(0));
+        let x: Vec<f64> = g.random(&[120]).to_vec().iter().map(|v| v * 4.0).collect();
+        let y: Vec<f64> = g.random(&[120]).to_vec().iter().map(|v| v * 3.0).collect();
+        let noise = g.standard_normal(&[120]).to_vec();
+        let z: Vec<f64> = (0..120)
+            .map(|i| x[i].sin() * y[i].cos() + 0.01 * noise[i])
+            .collect();
+        let w: Vec<f64> = g.random(&[120]).to_vec().iter().map(|v| 0.5 + v).collect();
+        let pts = [
+            (1.5, 1.2),
+            (0.3, 2.7),
+            (3.9, 0.1),
+            (2.0, 2.0),
+            (-0.5, 1.0),
+            (4.5, 3.5),
+        ];
+        type Run<'a> = (&'a [f64], &'a [f64], usize, usize, Option<&'a [f64]>);
+        let runs: [Run<'_>; 5] = [
+            (&[1.0, 2.0, 3.0], &[1.0, 2.0], 3, 3, None),
+            (&[1.5, 2.5], &[1.0, 2.0], 3, 3, Some(&w)),
+            (&[2.0], &[1.5], 2, 2, None),
+            (&[1.0, 2.0, 3.0], &[1.0, 2.0], 1, 1, None),
+            (&[1.3, 2.6], &[0.8, 1.6, 2.3], 4, 3, None),
+        ];
+        let rows: Vec<String> = runs
+            .iter()
+            .map(|&(tx, ty, kx, ky, ww)| {
+                let s = ip::BivariateSpline::lsq(
+                    &x,
+                    &y,
+                    &z,
+                    tx,
+                    ty,
+                    ww,
+                    Some([0.0, 4.0, 0.0, 3.0]),
+                    kx,
+                    ky,
+                )
+                .expect("lsq");
+                let (kxs, kys) = s.get_knots();
+                let ev = |dx: usize, dy: usize| {
+                    list(
+                        &pts.iter()
+                            .map(|&(a, b)| s.ev(a, b, dx, dy).expect("ev"))
+                            .collect::<Vec<_>>(),
+                    )
+                };
+                format!(
+                    "[[{}, {}], {}, {}, {}, {}, {}, {}, {}, {}]",
+                    list(&kxs),
+                    list(&kys),
+                    list(&s.get_coeffs()),
+                    s.get_residual().py_repr(),
+                    ev(0, 0),
+                    if kx > 1 { ev(1, 0) } else { "[]".to_string() },
+                    if ky > 1 { ev(0, 1) } else { "[]".to_string() },
+                    s.integral(0.5, 3.5, 0.2, 2.5).expect("integral").py_repr(),
+                    ev(0, 0),
+                    if kx > 1 && ky > 1 {
+                        ev(1, 1)
+                    } else {
+                        "[]".to_string()
+                    }
+                )
+            })
+            .collect();
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("ip.univariate_spline", || {
         let mut g = num_rs::random::default_rng(Some(8));
         let mut x = g.random(&[45]).to_vec();

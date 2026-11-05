@@ -1,0 +1,258 @@
+//! `scipy.signal.remez`: the Parks-McClellan optimal equiripple FIR filter.
+//!
+//! The Remez exchange runs on SciPy's grid (`grid_density` points per extremum, band edges included) with the same
+//! transformations of the desired response and weight for the four filter types, so the optimum found is the same
+//! discrete minimax solution, to rounding. The exchange is done with a direct solve of the reference system instead of
+//! the barycentric formulae of the C code.
+
+use num_rs::ndarray::NdArray;
+
+use crate::linalg::{AssumeA, solve};
+use crate::{ErrorKind, NumError, Result};
+
+fn value_error(m: impl Into<String>) -> NumError {
+    NumError::new(ErrorKind::Value, m)
+}
+
+/// The type of filter of [`remez`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RemezType {
+    /// Symmetric impulse response, piecewise constant desired gain.
+    Bandpass,
+    /// Antisymmetric, gain proportional to frequency, weighted by `1 / f`.
+    Differentiator,
+    /// Antisymmetric (Hilbert transformer).
+    Hilbert,
+}
+
+/// `scipy.signal.remez(numtaps, bands, desired, weight=weight, type=type, maxiter=maxiter, grid_density=grid_density, fs=fs)`.
+///
+/// # Errors
+/// `ValueError` for inconsistent band, gain or weight lengths, bands outside `[0, fs / 2]` or not increasing, or an
+/// exchange that does not find enough extremal frequencies.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::needless_range_loop,
+    clippy::many_single_char_names
+)]
+pub fn remez(
+    numtaps: usize,
+    bands: &[f64],
+    desired: &[f64],
+    weight: Option<&[f64]>,
+    ty: RemezType,
+    maxiter: usize,
+    grid_density: usize,
+    fs: Option<f64>,
+) -> Result<Vec<f64>> {
+    let fs = fs.unwrap_or(1.0);
+    let nb = desired.len();
+    if numtaps < 1 || nb == 0 || bands.len() != 2 * nb {
+        return Err(value_error(
+            "The number of bands must match `desired` and `bands` must hold two edges per band.",
+        ));
+    }
+    let weight: Vec<f64> = weight.map_or_else(|| vec![1.0; nb], <[f64]>::to_vec);
+    if weight.len() != nb {
+        return Err(value_error("`weight` must have one value per band."));
+    }
+    let mut edges: Vec<f64> = bands.iter().map(|b| b / fs).collect();
+    if edges.windows(2).any(|w| w[1] < w[0]) || edges[0] < 0.0 || edges[edges.len() - 1] > 0.5 {
+        return Err(value_error(
+            "Band edges must be increasing and lie in [0, fs/2].",
+        ));
+    }
+    let neg = ty != RemezType::Bandpass;
+    let nodd = numtaps % 2 == 1;
+    let mut nfcns = numtaps / 2;
+    if nodd && !neg {
+        nfcns += 1;
+    }
+    let delf = 0.5 / (grid_density as f64 * nfcns as f64);
+    if neg && edges[0] < delf {
+        edges[0] = delf;
+    }
+    let (mut g, mut d, mut w, mut seg) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for b in 0..nb {
+        let (mut lowf, highf) = (edges[2 * b], edges[2 * b + 1]);
+        let k = ((highf - lowf) / delf + 0.5) as usize;
+        for _ in 0..k {
+            d.push(desired[b]);
+            w.push(weight[b]);
+            g.push(lowf);
+            seg.push(b);
+            lowf += delf;
+        }
+        if let Some(last) = g.last_mut() {
+            *last = highf;
+        }
+    }
+    let m = g.len();
+    if m == 0 {
+        return Err(value_error("The bands are too narrow for the grid."));
+    }
+    if ((neg && nodd) || (!neg && !nodd)) && g[m - 1] > 0.5 - delf {
+        g[m - 1] = 0.5 - delf;
+    }
+    if ty == RemezType::Differentiator {
+        for i in 0..m {
+            d[i] *= g[i];
+            w[i] /= g[i];
+        }
+    }
+    for i in 0..m {
+        let ch = if neg {
+            if nodd {
+                (2.0 * std::f64::consts::PI * g[i]).sin()
+            } else {
+                (std::f64::consts::PI * g[i]).sin()
+            }
+        } else if nodd {
+            1.0
+        } else {
+            (std::f64::consts::PI * g[i]).cos()
+        };
+        if ch != 1.0 {
+            d[i] /= ch;
+            w[i] *= ch;
+        }
+    }
+    let n = nfcns;
+    if m < n + 1 {
+        return Err(value_error(
+            "The grid has fewer points than the filter has free coefficients.",
+        ));
+    }
+    let basis: Vec<Vec<f64>> = g
+        .iter()
+        .map(|&f| {
+            (0..n)
+                .map(|k| (2.0 * std::f64::consts::PI * f * k as f64).cos())
+                .collect()
+        })
+        .collect();
+    let mut reference: Vec<usize> = (0..n)
+        .map(|j| (j as f64 * (m - 1) as f64 / n as f64) as usize)
+        .collect();
+    reference.push(m - 1);
+    let mut q = vec![0.0; n];
+    for _ in 0..maxiter.max(300) {
+        let mut mat = Vec::with_capacity((n + 1) * (n + 1));
+        for (row, &r) in reference.iter().enumerate() {
+            mat.extend_from_slice(&basis[r]);
+            mat.push(if row % 2 == 0 { 1.0 } else { -1.0 } / w[r]);
+        }
+        let rhs: Vec<f64> = reference.iter().map(|&r| d[r]).collect();
+        let sol = solve(
+            &NdArray::from_vec(mat, &[n + 1, n + 1])?,
+            &NdArray::from_vec(rhs, &[n + 1])?,
+            AssumeA::General,
+            false,
+            false,
+        )?
+        .to_vec();
+        q.copy_from_slice(&sol[..n]);
+        let e: Vec<f64> = (0..m)
+            .map(|i| w[i] * (d[i] - basis[i].iter().zip(&q).map(|(a, b)| a * b).sum::<f64>()))
+            .collect();
+        let mut sel: Vec<usize> = Vec::new();
+        for i in 0..m {
+            let first = i == 0 || seg[i - 1] != seg[i];
+            let last = i == m - 1 || seg[i + 1] != seg[i];
+            let is_max = (first || e[i] >= e[i - 1]) && (last || e[i] >= e[i + 1]);
+            let is_min = (first || e[i] <= e[i - 1]) && (last || e[i] <= e[i + 1]);
+            if (is_max && e[i] > 0.0) || (is_min && e[i] < 0.0) || first || last {
+                match sel.last().copied() {
+                    Some(p) if (e[p] > 0.0) == (e[i] > 0.0) && e[p] != 0.0 && e[i] != 0.0 => {
+                        if e[i].abs() > e[p].abs() {
+                            let l = sel.len() - 1;
+                            sel[l] = i;
+                        }
+                    }
+                    _ => sel.push(i),
+                }
+            }
+        }
+        while sel.len() > n + 1 {
+            if sel.len() == n + 2 {
+                if e[sel[0]].abs() < e[sel[sel.len() - 1]].abs() {
+                    sel.remove(0);
+                } else {
+                    sel.pop();
+                }
+            } else {
+                let k = (0..sel.len())
+                    .min_by(|&a, &b| e[sel[a]].abs().total_cmp(&e[sel[b]].abs()))
+                    .unwrap_or(0);
+                sel.remove(k);
+                // neighbours of the same sign: keep the larger
+                let mut j = k.saturating_sub(1);
+                while j + 1 < sel.len() {
+                    if (e[sel[j]] > 0.0) == (e[sel[j + 1]] > 0.0) {
+                        if e[sel[j]].abs() >= e[sel[j + 1]].abs() {
+                            sel.remove(j + 1);
+                        } else {
+                            sel.remove(j);
+                        }
+                    } else {
+                        j += 1;
+                    }
+                }
+            }
+        }
+        let max_err = e.iter().fold(0.0_f64, |acc, v| acc.max(v.abs()));
+        if sel.len() < n + 1 || sel == reference || max_err <= sol[n].abs() * (1.0 + 1e-13) {
+            break;
+        }
+        reference = sel;
+    }
+    let mut h = vec![0.0; numtaps];
+    let qq = |j: usize| if j < n { q[j] } else { 0.0 };
+    match (neg, nodd) {
+        (false, true) => {
+            let mid = (numtaps - 1) / 2;
+            h[mid] = q[0];
+            for k in 1..n {
+                h[mid - k] = q[k] / 2.0;
+                h[mid + k] = q[k] / 2.0;
+            }
+        }
+        (false, false) => {
+            let l = numtaps / 2;
+            for k in 0..n {
+                let a = if k == 0 {
+                    qq(0) + qq(1) / 2.0
+                } else {
+                    (qq(k) + qq(k + 1)) / 2.0
+                };
+                h[l - 1 - k] = a / 2.0;
+                h[l + k] = a / 2.0;
+            }
+        }
+        (true, true) => {
+            let mid = (numtaps - 1) / 2;
+            for j in 1..=mid {
+                let c = if j == 1 {
+                    qq(0) - qq(2) / 2.0
+                } else {
+                    (qq(j - 1) - qq(j + 1)) / 2.0
+                };
+                h[mid - j] = c / 2.0;
+                h[mid + j] = -c / 2.0;
+            }
+        }
+        (true, false) => {
+            let l = numtaps / 2;
+            for k in 0..n {
+                let a = if k == 0 {
+                    qq(0) - qq(1) / 2.0
+                } else {
+                    (qq(k) - qq(k + 1)) / 2.0
+                };
+                h[l - 1 - k] = a / 2.0;
+                h[l + k] = -a / 2.0;
+            }
+        }
+    }
+    Ok(h)
+}

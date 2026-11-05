@@ -229,6 +229,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             {
                 // SciPy integrates the density numerically for these (to about 1e-6), so the last digits are its own
                 close(want, &got, 1e-5, 1e-8)
+            } else if name == "st.t_levy_stable" {
+                // Nolan's integrals by QUADPACK in both; SciPy's far tails are only good to a few digits
+                close(want, &got, 1e-6, 1e-10)
             } else if name == "st.t_exact_tables" {
                 // SciPy maximises over the nuisance parameter with shgo on 32 Sobol points
                 close(want, &got, 1e-6, 1e-9)
@@ -244,6 +247,15 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name == "it.cubature" {
                 // the error estimates are differences of nearly equal sums, so their rounding differs
                 close(want, &got, 1e-5, 1e-13)
+            } else if name == "sg.remez" {
+                // the same discrete minimax optimum; SciPy stops its exchange at a relative ripple spread of 1e-6
+                close(want, &got, 1e-6, 1e-8)
+            } else if name == "sg.place_poles" {
+                // the iteration is a fixed point of LAPACK factorisations; compare to the tolerance of its stopping rule
+                close(want, &got, 1e-6, 1e-8)
+            } else if name == "it.solve_bvp" {
+                // the same collocation iteration with a dense LU in place of SuperLU
+                close(want, &got, 1e-6, 1e-9)
             } else if name == "it.ode_solver" {
                 // the LSODA entry is another algorithm that meets the same tolerance
                 close(want, &got, 1e-5, 1e-8)

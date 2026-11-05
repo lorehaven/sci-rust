@@ -9,6 +9,8 @@ mod misc;
 mod more;
 mod order;
 mod peaks;
+mod place_poles;
+mod remez;
 mod spectral;
 mod splines;
 mod stft_class;
@@ -55,6 +57,8 @@ pub use peaks::{
     Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, find_peaks_cwt,
     peak_prominences, peak_widths,
 };
+pub use place_poles::{PlaceMethod, PolePlacement, place_poles};
+pub use remez::{RemezType, remez};
 pub use spectral::{
     SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
 };

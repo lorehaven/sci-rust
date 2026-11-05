@@ -187,6 +187,11 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `Peaks` | struct | The peaks found and their properties (as far as the conditions asked for them). |
 | `find_peaks` | fn | `scipy.signal.find_peaks(x, height, threshold, distance, prominence, width, wlen, rel_height, plateau_size)`. |
 | `find_peaks_cwt` | fn | `scipy.signal.find_peaks_cwt(vector, widths, max_distances=, gap_thresh=, min_length=, min_snr=1, noise_perc=10, window_size=)`: peaks found as ridge lines of the continuous wavelet transform with the Ricker wavelet. |
+| `PolePlacement` | struct | The result of `place_poles`. |
+| `PlaceMethod` | enum | The method of `place_poles`. |
+| `place_poles` | fn | `scipy.signal.place_poles(A, B, poles, method, rtol, maxiter)` for real poles. |
+| `RemezType` | enum | The type of filter of `remez`. |
+| `remez` | fn | `scipy.signal.remez(numtaps, bands, desired, weight=weight, type=type, maxiter=maxiter, grid_density=grid_density, fs=fs)`. |
 | `SpectralOptions` | struct | The parameters shared by the segment-based estimates. |
 | `csd` | fn | `scipy.signal.csd(x, y, ...)`: the cross power spectral density `conj(X) Y`, averaged over segments; returns `(frequencies, real part, imaginary part)`. |
 | `coherence` | fn | `scipy.signal.coherence(x, y, ...)`: `\|Pxy\|^2 / (Pxx Pyy)`. |
@@ -4623,6 +4628,169 @@ Returns `Result<Vec<usize>>`.
 
 ### Errors
 `ValueError` for an empty `vector` or `widths`, or fewer `max_distances` than widths.
+
+## `PolePlacement`
+
+`sci_rs::signal::PolePlacement`
+
+```rust
+pub struct PolePlacement {
+    pub gain_matrix: Vec<Vec<f64>>,
+    pub computed_poles: Vec<Complex<f64>>,
+    pub requested_poles: Vec<f64>,
+    pub x: Vec<Vec<f64>>,
+    pub rtol: f64,
+    pub nb_iter: Option<usize>,
+    pub converged: bool,
+}
+```
+
+The result of `place_poles`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `gain_matrix` | `Vec<Vec<f64>>` | The gain `K` with `A - B K` having the requested poles. |
+| `computed_poles` | `Vec<Complex<f64>>` | The poles obtained, ordered as SciPy does. |
+| `requested_poles` | `Vec<f64>` | The poles asked for, sorted. |
+| `x` | `Vec<Vec<f64>>` | The transfer matrix. |
+| `rtol` | `f64` | The relative tolerance reached (`NaN` when no iteration was needed). |
+| `nb_iter` | `Option<usize>` | The number of iterations (`None` when none were needed). |
+| `converged` | `bool` | Whether the iteration converged (`true` when none were needed). |
+
+### Trait implementations
+
+```rust
+impl Clone for PolePlacement
+impl Debug for PolePlacement
+```
+
+## `PlaceMethod`
+
+`sci_rs::signal::PlaceMethod`
+
+```rust
+pub enum PlaceMethod {
+    Yt,
+    Knv0,
+}
+```
+
+The method of `place_poles`.
+
+| Variant | Meaning |
+|---|---|
+| `Yt` | Tits and Yang (the default). |
+| `Knv0` | Kautsky, Nichols and Van Dooren, algorithm 0. |
+
+### Trait implementations
+
+```rust
+impl Clone for PlaceMethod
+impl Copy for PlaceMethod
+impl Debug for PlaceMethod
+impl Eq for PlaceMethod
+impl PartialEq for PlaceMethod
+impl StructuralPartialEq for PlaceMethod
+```
+
+## `place_poles`
+
+`sci_rs::signal::place_poles`
+
+```rust
+pub fn place_poles(
+    a: &[Vec<f64>],
+    b: &[Vec<f64>],
+    poles: &[f64],
+    method: PlaceMethod,
+    rtol: f64,
+    maxiter: usize,
+) -> Result<PolePlacement>
+```
+
+`scipy.signal.place_poles(A, B, poles, method, rtol, maxiter)` for real poles.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[Vec<f64>]` |
+| `b` | `&[Vec<f64>]` |
+| `poles` | `&[f64]` |
+| `method` | `PlaceMethod` |
+| `rtol` | `f64` |
+| `maxiter` | `usize` |
+
+Returns `Result<PolePlacement>`.
+
+### Errors
+`ValueError` for inconsistent shapes, a pole repeated more than `rank(B)` times, complex poles, or poles that cannot
+be placed.
+
+## `RemezType`
+
+`sci_rs::signal::RemezType`
+
+```rust
+pub enum RemezType {
+    Bandpass,
+    Differentiator,
+    Hilbert,
+}
+```
+
+The type of filter of `remez`.
+
+| Variant | Meaning |
+|---|---|
+| `Bandpass` | Symmetric impulse response, piecewise constant desired gain. |
+| `Differentiator` | Antisymmetric, gain proportional to frequency, weighted by `1 / f`. |
+| `Hilbert` | Antisymmetric (Hilbert transformer). |
+
+### Trait implementations
+
+```rust
+impl Clone for RemezType
+impl Copy for RemezType
+impl Debug for RemezType
+impl Eq for RemezType
+impl PartialEq for RemezType
+impl StructuralPartialEq for RemezType
+```
+
+## `remez`
+
+`sci_rs::signal::remez`
+
+```rust
+pub fn remez(
+    numtaps: usize,
+    bands: &[f64],
+    desired: &[f64],
+    weight: Option<&[f64]>,
+    ty: RemezType,
+    maxiter: usize,
+    grid_density: usize,
+    fs: Option<f64>,
+) -> Result<Vec<f64>>
+```
+
+`scipy.signal.remez(numtaps, bands, desired, weight=weight, type=type, maxiter=maxiter, grid_density=grid_density, fs=fs)`.
+
+| Parameter | Type |
+|---|---|
+| `numtaps` | `usize` |
+| `bands` | `&[f64]` |
+| `desired` | `&[f64]` |
+| `weight` | `Option<&[f64]>` |
+| `ty` | `RemezType` |
+| `maxiter` | `usize` |
+| `grid_density` | `usize` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for inconsistent band, gain or weight lengths, bands outside `[0, fs / 2]` or not increasing, or an
+exchange that does not find enough extremal frequencies.
 
 ## `SpectralOptions`
 

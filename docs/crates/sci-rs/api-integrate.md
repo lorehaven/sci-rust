@@ -11,6 +11,13 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `Mat` | type | A matrix as rows (`y` is `n` rows by `m` mesh points). |
+| `BvpFun` | type | The right-hand side `f(x, y, p)`: `x` holds the `m` mesh points, `y` is `n` by `m`, the result is `n` by `m`. |
+| `BvpBc` | type | The boundary conditions `bc(ya, yb, p)`, `n + k` residuals. |
+| `BvpOptions` | struct | The options of `solve_bvp`. |
+| `BvpSolution` | struct | The cubic spline solution (`PPoly`, one cubic per mesh interval and component). |
+| `BvpResult` | struct | What `solve_bvp` returns. |
+| `solve_bvp` | fn | `scipy.integrate.solve_bvp(fun, bc, x, y, p, S, tol=tol, max_nodes=max_nodes, bc_tol=bc_tol)`. |
 | `CubatureRule` | enum | The rule applied on each subregion. |
 | `CubatureResult` | struct | The outcome of `cubature`. |
 | `cubature` | fn | `scipy.integrate.cubature(f, a, b, rule=, rtol=, atol=, max_subdivisions=, points=)` for a scalar integrand `f(x)` of the point `x`. |
@@ -49,6 +56,179 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `cumulative_simpson` | fn | `scipy.integrate.cumulative_simpson(y, x, dx, axis, initial)`: the running integral by Simpson's rule (for fewer than three samples the trapezoidal rule); `initial_zero` puts a leading zero. |
 | `romb` | fn | `scipy.integrate.romb(y, dx, axis)`: Romberg integration of `2^k + 1` equally spaced samples. |
 | `fixed_quad` | fn | `scipy.integrate.fixed_quad(func, a, b, n)`: Gauss-Legendre quadrature of order `n`. |
+
+## `Mat`
+
+`sci_rs::integrate::Mat`
+
+```rust
+pub type Mat = Vec<Vec<f64>>;
+```
+
+A matrix as rows (`y` is `n` rows by `m` mesh points).
+
+## `BvpFun`
+
+`sci_rs::integrate::BvpFun`
+
+```rust
+pub type BvpFun<'a> = &'a dyn Fn(&[f64], &Mat, &[f64]) -> Mat;
+```
+
+The right-hand side `f(x, y, p)`: `x` holds the `m` mesh points, `y` is `n` by `m`, the result is `n` by `m`.
+
+## `BvpBc`
+
+`sci_rs::integrate::BvpBc`
+
+```rust
+pub type BvpBc<'a> = &'a dyn Fn(&[f64], &[f64], &[f64]) -> Vec<f64>;
+```
+
+The boundary conditions `bc(ya, yb, p)`, `n + k` residuals.
+
+## `BvpOptions`
+
+`sci_rs::integrate::BvpOptions`
+
+```rust
+pub struct BvpOptions {
+    pub tol: f64,
+    pub max_nodes: usize,
+    pub bc_tol: Option<f64>,
+}
+```
+
+The options of `solve_bvp`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `tol` | `f64` | The relative tolerance of the residuals (`1e-3`). |
+| `max_nodes` | `usize` | The largest number of mesh nodes. |
+| `bc_tol` | `Option<f64>` | The tolerance of the boundary conditions (`tol` if `None`). |
+
+### Trait implementations
+
+```rust
+impl Clone for BvpOptions
+impl Debug for BvpOptions
+impl Default for BvpOptions
+```
+
+## `BvpSolution`
+
+`sci_rs::integrate::BvpSolution`
+
+```rust
+pub struct BvpSolution {
+    // private fields
+}
+```
+
+The cubic spline solution (`PPoly`, one cubic per mesh interval and component).
+
+### `impl BvpSolution`
+
+#### `eval`
+
+```rust
+pub fn eval(&self, x: f64, deriv: usize) -> Vec<f64>
+```
+
+The `deriv`-th derivative of every component at `x` (extrapolating outside the mesh).
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `deriv` | `usize` |
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for BvpSolution
+impl Debug for BvpSolution
+impl PartialEq for BvpSolution
+impl StructuralPartialEq for BvpSolution
+```
+
+## `BvpResult`
+
+`sci_rs::integrate::BvpResult`
+
+```rust
+pub struct BvpResult {
+    pub sol: BvpSolution,
+    pub p: Option<Vec<f64>>,
+    pub x: Vec<f64>,
+    pub y: Mat,
+    pub yp: Mat,
+    pub rms_residuals: Vec<f64>,
+    pub niter: usize,
+    pub status: i32,
+    pub message: String,
+    pub success: bool,
+}
+```
+
+What `solve_bvp` returns.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `sol` | `BvpSolution` | The cubic spline solution. |
+| `p` | `Option<Vec<f64>>` | The found parameters. |
+| `x` | `Vec<f64>` | The final mesh. |
+| `y` | `Mat` | The solution at the mesh (`n` by `m`). |
+| `yp` | `Mat` | The derivative at the mesh. |
+| `rms_residuals` | `Vec<f64>` | The relative residual on every interval. |
+| `niter` | `usize` | The number of iterations. |
+| `status` | `i32` | 0: converged; 1: too many nodes; 2: singular Jacobian; 3: boundary conditions not satisfied. |
+| `message` | `String` | Describes the status. |
+| `success` | `bool` | Whether the solver converged. |
+
+### Trait implementations
+
+```rust
+impl Clone for BvpResult
+impl Debug for BvpResult
+```
+
+## `solve_bvp`
+
+`sci_rs::integrate::solve_bvp`
+
+```rust
+pub fn solve_bvp(
+    fun: BvpFun,
+    bc: BvpBc,
+    x: &[f64],
+    y: &Mat,
+    p: Option<&[f64]>,
+    s: Option<&Mat>,
+    options: &BvpOptions,
+) -> Result<BvpResult>
+```
+
+`scipy.integrate.solve_bvp(fun, bc, x, y, p, S, tol=tol, max_nodes=max_nodes, bc_tol=bc_tol)`.
+
+`y` is the initial guess (`n` by `m`), `p` the initial guess of the unknown parameters, `s` the matrix of the
+singular term `S y / (x - a)`.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `BvpFun` |
+| `bc` | `BvpBc` |
+| `x` | `&[f64]` |
+| `y` | `&Mat` |
+| `p` | `Option<&[f64]>` |
+| `s` | `Option<&Mat>` |
+| `options` | `&BvpOptions` |
+
+Returns `Result<BvpResult>`.
+
+### Errors
+`ValueError` for inconsistent shapes or a mesh that is not strictly increasing.
 
 ## `CubatureRule`
 

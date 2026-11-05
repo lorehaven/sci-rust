@@ -195,6 +195,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `GenHyperbolic` | struct | `scipy.stats.genhyperbolic` (generalized hyperbolic). |
 | `KsTwo` | struct | `scipy.stats.kstwo`: the distribution of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `Landau` | struct | `scipy.stats.landau`: the Landau distribution (Boost's scaling, `scale = 1` giving the density `(pi/2) phi(pi/2 x + ln(pi/2))` of the classical `phi`). |
+| `LevyStable` | struct | `scipy.stats.levy_stable` in the default S1 parameterisation with `loc = 0` and `scale = 1`: the stable distribution with stability `alpha` in `(0, 2]` and skewness `beta` in `[-1, 1]`. |
 | `Distribution` | trait | A random variable with a density (or mass function), distribution function and quantile function. |
 | `Normal` | struct | `scipy.stats.Normal(mu=, sigma=)`. |
 | `Binomial` | struct | `scipy.stats.Binomial(n=, p=)`. |
@@ -5809,6 +5810,39 @@ impl Clone for Landau
 impl ContinuousDist for Landau
 impl Copy for Landau
 impl Debug for Landau
+```
+
+## `LevyStable`
+
+`sci_rs::stats::LevyStable`
+
+```rust
+pub struct LevyStable {
+    pub alpha: f64,
+    pub beta: f64,
+}
+```
+
+`scipy.stats.levy_stable` in the default S1 parameterisation with `loc = 0` and `scale = 1`: the stable
+distribution with stability `alpha` in `(0, 2]` and skewness `beta` in `[-1, 1]`.
+
+Density and distribution function follow Nolan's integral representations as SciPy's `'piecewise'` method does,
+including its rounding of `x` near `zeta`, of `alpha` near 1, and its closed forms for the normal, Levy, Cauchy
+and symmetric `alpha = 1/2` cases. For `alpha = 1` and a scale other than 1, SciPy shifts the location by
+`2 beta scale ln(scale) / pi`; that shift is not applied by `Frozen`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `alpha` | `f64` | The stability parameter. |
+| `beta` | `f64` | The skewness parameter. |
+
+### Trait implementations
+
+```rust
+impl Clone for LevyStable
+impl ContinuousDist for LevyStable
+impl Copy for LevyStable
+impl Debug for LevyStable
 ```
 
 ## `Distribution`

@@ -1,6 +1,7 @@
 //! `scipy.interpolate`: piecewise polynomials, cubic splines, B-splines, one-dimensional interpolation, polynomial interpolation,
 //! grids and radial basis functions.
 
+mod bivariate;
 mod bspline;
 mod cubic;
 mod extras;
@@ -14,6 +15,7 @@ mod repro;
 mod scatter;
 mod smoothing;
 
+pub use bivariate::{BivariateSpline, LsqBivariateSpline, bisplev};
 pub use bspline::{BSpline, SplineBc, design_matrix, make_interp_spline, make_lsq_spline};
 pub use cubic::{CubicBc, akima, cubic_hermite_spline, cubic_spline, pchip};
 pub use extras::{

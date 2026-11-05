@@ -1337,6 +1337,44 @@ fn tests(cases: &mut Vec<Case>) {
         );
         nested(&rows)
     }));
+    cases.push(case("st.t_levy_stable", || {
+        use st::{ContinuousDist, LevyStable};
+        let xg = [-30.0, -8.0, -3.0, -1.2, -0.4, 0.0, 0.3, 1.0, 2.5, 6.0, 25.0];
+        let rows: Vec<String> = [
+            (1.5, 0.5),
+            (0.7, 0.3),
+            (1.2, -0.6),
+            (1.0, 0.4),
+            (1.0, -0.4),
+            (1.8, 0.9),
+            (0.5, 1.0),
+            (0.5, 0.0),
+            (1.0, 0.0),
+            (2.0, 0.0),
+            (0.6, -0.5),
+            (1.3, 0.0),
+            (0.9, 0.5),
+        ]
+        .iter()
+        .map(|&(alpha, beta)| {
+            let d = LevyStable { alpha, beta };
+            let (m, v, s, k) = d.stats0();
+            nested(&[
+                list(&xg.iter().map(|&x| d.pdf0(x)).collect::<Vec<_>>()),
+                list(&xg.iter().map(|&x| d.cdf0(x)).collect::<Vec<_>>()),
+                list(&xg.iter().map(|&x| d.sf0(x)).collect::<Vec<_>>()),
+                list(
+                    &[0.05, 0.3, 0.5, 0.8, 0.95]
+                        .iter()
+                        .map(|&q| d.ppf0(q))
+                        .collect::<Vec<_>>(),
+                ),
+                list(&[m, v, s, k]),
+            ])
+        })
+        .collect();
+        nested(&rows)
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

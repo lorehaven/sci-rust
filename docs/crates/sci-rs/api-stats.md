@@ -358,6 +358,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `discrepancy` | fn | `qmc.discrepancy(sample, method)` for a sample in the unit hypercube. |
 | `GeometricMethod` | enum | The method of `geometric_discrepancy`. |
 | `geometric_discrepancy` | fn | `qmc.geometric_discrepancy(sample, method, metric)`: the geometric quality of a sample in the unit hypercube. |
+| `update_discrepancy` | fn | `scipy.stats.qmc.update_discrepancy(x_new, sample, initial_disc)`: SciPy's incremental update of the centered discrepancy when the point `x_new` is added to `sample`: `initial_disc` plus the terms `-2 t1 / (n + 1) + (2 sum t2 + t3) / (n + 1 |
 | `QmcEngine` | trait | `scipy.stats.qmc.QMCEngine`: a source of points in the unit hypercube. |
 | `LatinHypercube` | struct | `scipy.stats.qmc.LatinHypercube(d, scramble, strength=1, rng=seed)`. |
 | `Sobol` | struct | `scipy.stats.qmc.Sobol(d, scramble, bits, rng=seed)`: Sobol' points with Joe and Kuo's direction numbers (up to 1000 dimensions here), optionally with Owen-style linear matrix scrambling and a digital shift. |
@@ -387,6 +388,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `BootstrapResult` | struct | The result of `bootstrap`. |
 | `bootstrap` | fn | `scipy.stats.bootstrap(data, statistic, n_resamples, paired, confidence_level, alternative, method, rng)`. |
 | `bws_test` | fn | `scipy.stats.bws_test(x, y, alternative, method)`: the Baumgartner-Weiss-Schindler two-sample test, by permutation. |
+| `PowerResult` | struct | The result of `power`. |
+| `power` | fn | `scipy.stats.power(test, rvs, n_observations, significance=, n_resamples=)`: the power of `test` (a function from samples to a p-value) estimated by simulation. |
 | `RvHistogram` | struct | A distribution defined by a histogram: constant density within each bin (`scipy.stats.rv_histogram`). |
 | `RatioUniforms` | struct | `scipy.stats.sampling.RatioUniforms(pdf, umax=, vmin=, vmax=, c=)`: the ratio-of-uniforms rejection method. |
 | `SimpleRatioUniforms` | struct | `scipy.stats.sampling.SimpleRatioUniforms(dist, mode=, domain=)`: ratio of uniforms with bounds found from the density's mode and its extremes of `(x - mode) sqrt(pdf(x))` over the domain. |
@@ -10495,6 +10498,29 @@ Returns `Result<f64>`.
 ### Errors
 `ValueError` for fewer than two points or points outside the unit hypercube.
 
+## `update_discrepancy`
+
+`sci_rs::stats::qmc::update_discrepancy`
+
+```rust
+pub fn update_discrepancy(x_new: &[f64], sample: &[Vec<f64>], initial_disc: f64) -> Result<f64>
+```
+
+`scipy.stats.qmc.update_discrepancy(x_new, sample, initial_disc)`: SciPy's incremental update of the centered discrepancy when
+the point `x_new` is added to `sample`: `initial_disc` plus the terms `-2 t1 / (n + 1) + (2 sum t2 + t3) / (n + 1)^2` (the
+formula as SciPy implements it, which is not the full centered discrepancy of the enlarged sample).
+
+| Parameter | Type |
+|---|---|
+| `x_new` | `&[f64]` |
+| `sample` | `&[Vec<f64>]` |
+| `initial_disc` | `f64` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` if `sample` is not a rectangular array in the unit hypercube, `x_new` is not in it, or their dimensions differ.
+
 ## `QmcEngine`
 
 `sci_rs::stats::QmcEngine`
@@ -11383,6 +11409,64 @@ Returns `Result<ResamplingTest>`.
 
 ### Errors
 `ValueError` for a sample with fewer than two observations.
+
+## `PowerResult`
+
+`sci_rs::stats::PowerResult`
+
+```rust
+pub struct PowerResult {
+    pub power: f64,
+    pub pvalues: Vec<f64>,
+}
+```
+
+The result of `power`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `power` | `f64` | The fraction of simulated p-values below the significance level. |
+| `pvalues` | `Vec<f64>` | The simulated p-values. |
+
+### Trait implementations
+
+```rust
+impl Clone for PowerResult
+impl Debug for PowerResult
+impl PartialEq for PowerResult
+impl StructuralPartialEq for PowerResult
+```
+
+## `power`
+
+`sci_rs::stats::power`
+
+```rust
+pub fn power(
+    test: &dyn Fn(&[&[f64]]) -> f64,
+    rvs: &mut [Rvs],
+    n_observations: &[usize],
+    significance: f64,
+    n_resamples: usize,
+) -> Result<PowerResult>
+```
+
+`scipy.stats.power(test, rvs, n_observations, significance=, n_resamples=)`: the power of `test` (a function from samples to a
+p-value) estimated by simulation. `rvs[i](rows, cols)` draws the `i`-th sample (`rows * cols` values, row by row); one sample
+of `n_observations[i]` values is drawn per resample, all resamples of one sample at once.
+
+| Parameter | Type |
+|---|---|
+| `test` | `&dyn Fn(&[&[f64]]) -> f64` |
+| `rvs` | `&mut [Rvs]` |
+| `n_observations` | `&[usize]` |
+| `significance` | `f64` |
+| `n_resamples` | `usize` |
+
+Returns `Result<PowerResult>`.
+
+### Errors
+`ValueError` if `rvs` and `n_observations` differ in length, `significance` is outside `[0, 1]` or `n_resamples == 0`.
 
 ## `RvHistogram`
 

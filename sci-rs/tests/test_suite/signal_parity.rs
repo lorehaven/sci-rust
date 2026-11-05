@@ -1086,6 +1086,33 @@ fn extras_cases(cases: &mut Vec<Case>) {
         ss::symiirorder1(&x, 0.7, 1.5, -1.0)
             .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
     }));
+    cases.push(case("sg.y_symiir2", || {
+        let mut g = num_rs::random::default_rng(Some(1));
+        let x = g.standard_normal(&[60]).to_vec();
+        let a: Vec<Vec<f64>> = g
+            .standard_normal(&[30 * 34])
+            .to_vec()
+            .chunks(34)
+            .map(<[f64]>::to_vec)
+            .collect();
+        let b: Vec<Vec<f64>> = g
+            .standard_normal(&[40 * 28])
+            .to_vec()
+            .chunks(28)
+            .map(<[f64]>::to_vec)
+            .collect();
+        let mat = |m: Vec<Vec<f64>>| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let mut parts: Vec<String> = [(0.5, 0.7), (0.3, 1.2), (0.6, 2.5), (0.4, 0.1)]
+            .iter()
+            .map(|&(r, o)| list(&ss::symiirorder2(&x, r, o, -1.0).expect("s2")))
+            .collect();
+        parts.push(mat(ss::cspline2d(&a, 0.5, -1.0).expect("c")));
+        parts.push(mat(ss::cspline2d(&b, 0.05, -1.0).expect("c")));
+        parts.push(mat(ss::spline_filter(&a, 5.0).expect("f")));
+        parts.push(mat(ss::spline_filter(&b, 0.2).expect("f")));
+        parts.push(mat(ss::spline_filter(&a, 0.0).expect("f")));
+        nested(&parts)
+    }));
     cases.push(case("sg.x_find_peaks_cwt", || {
         let mut g = num_rs::random::default_rng(Some(4));
         let nz = g.standard_normal(&[800]).to_vec();

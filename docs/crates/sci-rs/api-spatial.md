@@ -60,6 +60,7 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `Rotation` | struct | A rotation in three dimensions. |
 | `Slerp` | struct | `scipy.spatial.transform.Slerp(times, rotations)`: spherical linear interpolation between key rotations. |
 | `RotationSpline` | struct | A cubic spline of rotations (`scipy.spatial.transform.RotationSpline`). |
+| `SphericalVoronoi` | struct | The Voronoi diagram of generators on a circle or sphere (`scipy.spatial.SphericalVoronoi`). |
 
 ## `minkowski`
 
@@ -1962,5 +1963,90 @@ Returns `[f64; 3]`.
 ```rust
 impl Clone for RotationSpline
 impl Debug for RotationSpline
+```
+
+## `SphericalVoronoi`
+
+`sci_rs::spatial::SphericalVoronoi`
+
+```rust
+pub struct SphericalVoronoi {
+    pub points: Vec<Vec<f64>>,
+    pub radius: f64,
+    pub center: Vec<f64>,
+    pub vertices: Vec<Vec<f64>>,
+    pub regions: Vec<Vec<usize>>,
+    // private fields
+}
+```
+
+The Voronoi diagram of generators on a circle or sphere (`scipy.spatial.SphericalVoronoi`).
+
+The convex hull of the generators is found by testing every triple of points (3D) or sorting by angle (2D), so it is meant for
+moderate numbers of generators in general position; the order of the vertices is not Qhull's.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `points` | `Vec<Vec<f64>>` | The generators. |
+| `radius` | `f64` | The radius of the sphere. |
+| `center` | `Vec<f64>` | The centre of the sphere. |
+| `vertices` | `Vec<Vec<f64>>` | The Voronoi vertices: the circumcentres of the hull facets projected onto the sphere. |
+| `regions` | `Vec<Vec<usize>>` | For each generator, the indices of the vertices of its region. |
+
+### `impl SphericalVoronoi`
+
+#### `new`
+
+```rust
+pub fn new(points: &[Vec<f64>], radius: f64, center: Option<&[f64]>, threshold: f64) -> Result<Self>
+```
+
+The diagram for `points` on the sphere of `radius` about `center` (the origin if `None`); `threshold` is the relative
+tolerance for duplicates and for the points lying on the sphere.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+| `radius` | `f64` |
+| `center` | `Option<&[f64]>` |
+| `threshold` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for fewer than 2 dimensions or a dimension other than 2 or 3, degenerate (low-rank) input, duplicate generators
+or points off the sphere.
+
+#### `sort_vertices_of_regions`
+
+```rust
+pub fn sort_vertices_of_regions(&mut self) -> Result<()>
+```
+
+`sort_vertices_of_regions()` (3D): orders the vertices of each region around its generator.
+
+Returns `Result<()>`.
+
+##### Errors
+`TypeError`-style `ValueError` for 2D input.
+
+#### `calculate_areas`
+
+```rust
+pub fn calculate_areas(&mut self) -> Result<Vec<f64>>
+```
+
+`calculate_areas()`: the area of each region (the arc length on a circle).
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `SphericalVoronoi::sort_vertices_of_regions`.
+
+### Trait implementations
+
+```rust
+impl Clone for SphericalVoronoi
+impl Debug for SphericalVoronoi
 ```
 

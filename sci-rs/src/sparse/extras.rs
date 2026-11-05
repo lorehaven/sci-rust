@@ -1655,3 +1655,50 @@ pub fn rand<B: num_rs::random::BitGenerator>(
 ) -> Result<CooMatrix> {
     random_array((m, n), density, rng)
 }
+
+/// A sparse N-dimensional array in coordinate format (the `coo_array` of SciPy with `ndim` possibly above two).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CooNd {
+    /// The shape.
+    pub shape: Vec<usize>,
+    /// One coordinate vector per dimension.
+    pub coords: Vec<Vec<usize>>,
+    /// The stored values.
+    pub data: Vec<f64>,
+}
+
+impl From<&CooMatrix> for CooNd {
+    fn from(m: &CooMatrix) -> Self {
+        Self {
+            shape: vec![m.nrows, m.ncols],
+            coords: vec![m.row.clone(), m.col.clone()],
+            data: m.data.clone(),
+        }
+    }
+}
+
+/// `scipy.sparse.expand_dims(A, axis=)`: inserts a new axis of length one at position `axis` (negative values count from the end of
+/// the new shape).
+///
+/// # Errors
+/// `ValueError` if `axis` is outside `[-N-1, N]` for an array of `N` dimensions.
+pub fn expand_dims(a: &CooNd, axis: isize) -> Result<CooNd> {
+    let ndim = a.shape.len() as isize;
+    let idx = if axis >= 0 { axis } else { axis + ndim + 1 };
+    if idx < 0 || idx > ndim {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            format!("Invalid axis {axis} for N={ndim}. Must be in [-N-1, N]."),
+        ));
+    }
+    let idx = idx as usize;
+    let mut shape = a.shape.clone();
+    shape.insert(idx, 1);
+    let mut coords = a.coords.clone();
+    coords.insert(idx, vec![0; a.data.len()]);
+    Ok(CooNd {
+        shape,
+        coords,
+        data: a.data.clone(),
+    })
+}

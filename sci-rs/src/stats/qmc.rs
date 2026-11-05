@@ -184,3 +184,49 @@ pub fn geometric_discrepancy(
         }
     }
 }
+
+/// `scipy.stats.qmc.update_discrepancy(x_new, sample, initial_disc)`: SciPy's incremental update of the centered discrepancy when
+/// the point `x_new` is added to `sample`: `initial_disc` plus the terms `-2 t1 / (n + 1) + (2 sum t2 + t3) / (n + 1)^2` (the
+/// formula as SciPy implements it, which is not the full centered discrepancy of the enlarged sample).
+///
+/// # Errors
+/// `ValueError` if `sample` is not a rectangular array in the unit hypercube, `x_new` is not in it, or their dimensions differ.
+pub fn update_discrepancy(x_new: &[f64], sample: &[Vec<f64>], initial_disc: f64) -> Result<f64> {
+    let d = x_new.len();
+    if sample.is_empty() || sample.iter().any(|r| r.len() != d) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "x_new and sample must be broadcastable".to_string(),
+        ));
+    }
+    if sample.iter().flatten().any(|v| !(0.0..=1.0).contains(v)) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "Sample is not in unit hypercube".to_string(),
+        ));
+    }
+    if x_new.iter().any(|v| !(0.0..=1.0).contains(v)) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "x_new is not in unit hypercube".to_string(),
+        ));
+    }
+    let n = sample.len() as f64;
+    let ab = |v: f64| (v - 0.5).abs();
+    let t1: f64 = x_new
+        .iter()
+        .map(|&x| 1.0 + 0.5 * ab(x) - 0.5 * ab(x) * ab(x))
+        .product();
+    let t2: f64 = sample
+        .iter()
+        .map(|s| {
+            x_new
+                .iter()
+                .zip(s)
+                .map(|(&x, &sj)| 1.0 + 0.5 * ab(x) + 0.5 * ab(sj) - 0.5 * (x - sj).abs())
+                .product::<f64>()
+        })
+        .sum();
+    let t3: f64 = x_new.iter().map(|&x| 1.0 + ab(x)).product();
+    Ok(initial_disc - 2.0 * t1 / (n + 1.0) + (2.0 * t2 + t3) / ((n + 1.0) * (n + 1.0)))
+}

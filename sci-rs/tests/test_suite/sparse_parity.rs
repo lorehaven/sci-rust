@@ -891,6 +891,31 @@ fn all_cases() -> Vec<Case> {
         let d = sx::random_array((3, 4), 0.0, &mut rng()).expect("d");
         format!("[{}, {}, {}, {}]", show(&a), show(&b), show(&c), show(&d))
     }));
+    cases.push(case("sx.expand_dims", || {
+        let a = sx::CooNd::from(
+            &CooMatrix::new((2, 3), vec![0, 1, 1], vec![1, 0, 2], vec![2.0, 1.5, 3.0])
+                .expect("coo"),
+        );
+        let show = |x: &sx::CooNd| {
+            format!(
+                "[{}, [{}], {}]",
+                ints(&x.shape),
+                x.coords
+                    .iter()
+                    .map(|c| ints(c))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                list(&x.data)
+            )
+        };
+        let mut parts: Vec<String> = [0, 1, 2, -1, -2, -3]
+            .iter()
+            .map(|&ax| show(&sx::expand_dims(&a, ax).expect("ed")))
+            .collect();
+        let twice = sx::expand_dims(&sx::expand_dims(&a, 0).expect("e1"), -1).expect("e2");
+        parts.push(show(&twice));
+        format!("[{}]", parts.join(", "))
+    }));
     cases.push(case("sx.onenormest", || {
         let n = |a: &[Vec<f64>]| sx::onenormest(&CsrMatrix::from_dense(a));
         list(&[

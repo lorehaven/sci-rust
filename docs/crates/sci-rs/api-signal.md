@@ -201,7 +201,9 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `cspline1d_eval` | fn | `scipy.signal.cspline1d_eval(cj, newx, dx, x0)`: the cubic spline with coefficients `cj` at the points `newx`. |
 | `qspline1d_eval` | fn | `scipy.signal.qspline1d_eval(cj, newx, dx, x0)`: the quadratic spline with coefficients `cj` at the points `newx`. |
 | `symiirorder1` | fn | `scipy.signal.symiirorder1(signal, c0, z1, precision)`: the first-order symmetric recursive filter `c0 / ((1 - z1 / z)(1 - z1 z))` with mirror-symmetric boundary conditions. |
-| `cspline2d` | fn | `scipy.signal.cspline2d(image, lamb, precision)` for `lamb <= 1/144` (plain cubic spline coefficients): the first-order symmetric filter along each axis. |
+| `symiirorder2` | fn | `scipy.signal.symiirorder2(input, r, omega, precision)`: the second-order symmetric recursive filter `cs / ((1 - 2 r cos(omega) z^-1 + r^2 z^-2)(1 - 2 r cos(omega) z + r^2 z^2))` with mirror-symmetric boundary conditions. |
+| `cspline2d` | fn | `scipy.signal.cspline2d(image, lamb, precision)`: the cubic spline coefficients of an image, smoothed when `lamb > 1/144` (through `symiirorder2`, so within about `precision` of SciPy). |
+| `spline_filter` | fn | `scipy.signal.spline_filter(Iin, lmbda)`: the cubic spline coefficients of an image smoothed with `lmbda`, followed by the separable filter `[1, 4, 1] / 6` (held in single precision as SciPy does). |
 | `qspline2d` | fn | `scipy.signal.qspline2d(image, lamb, precision)`: quadratic spline coefficients of an image. |
 | `TransferFunction` | struct | `scipy.signal.TransferFunction(num, den, dt)`. |
 | `ZerosPolesGain` | struct | `scipy.signal.ZerosPolesGain(zeros, poles, gain, dt)`. |
@@ -4921,6 +4923,34 @@ Returns `Result<Vec<f64>>`.
 `ValueError` for `|z1| >= 1`, an empty signal, or a signal too short for the boundary sum to converge to `precision`
 (default 1e-11 when `precision <= 0`, the threshold SciPy's behaviour implies); the boundary sum keeps `ceil(ln precision / ln |z1|)` terms, as SciPy's does.
 
+## `symiirorder2`
+
+`sci_rs::signal::symiirorder2`
+
+```rust
+pub fn symiirorder2(input: &[f64], r: f64, omega: f64, precision: f64) -> Result<Vec<f64>>
+```
+
+`scipy.signal.symiirorder2(input, r, omega, precision)`: the second-order symmetric recursive filter
+`cs / ((1 - 2 r cos(omega) z^-1 + r^2 z^-2)(1 - 2 r cos(omega) z + r^2 z^2))` with mirror-symmetric boundary conditions.
+
+The boundary sums are evaluated in full (with the signal extended by half-sample symmetry). SciPy cuts them after a number of
+terms that depends on `precision`; with its default the results agree to about 1e-6, and with a coarse `precision` such as the
+1e-6 that `cspline2d` passes the smoothed images differ by up to about 1e-2.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&[f64]` |
+| `r` | `f64` |
+| `omega` | `f64` |
+| `precision` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for `r >= 1`, fewer than three samples or `omega` a multiple of pi. (SciPy also refuses some signals whose boundary
+sums it judges not to have converged; the rule is not reproduced.)
+
 ## `cspline2d`
 
 `sci_rs::signal::cspline2d`
@@ -4929,8 +4959,8 @@ Returns `Result<Vec<f64>>`.
 pub fn cspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>>
 ```
 
-`scipy.signal.cspline2d(image, lamb, precision)` for `lamb <= 1/144` (plain cubic spline coefficients): the first-order
-symmetric filter along each axis. Smoothing with a larger `lamb` needs the second-order filter and is not supported.
+`scipy.signal.cspline2d(image, lamb, precision)`: the cubic spline coefficients of an image, smoothed when `lamb > 1/144`
+(through `symiirorder2`, so within about `precision` of SciPy).
 
 | Parameter | Type |
 |---|---|
@@ -4941,7 +4971,28 @@ symmetric filter along each axis. Smoothing with a larger `lamb` needs the secon
 Returns `Result<Vec<Vec<f64>>>`.
 
 ### Errors
-`ValueError` for `lamb > 1/144`, an empty or ragged image, or a side too short for the boundary sums to converge.
+`ValueError` for an empty or ragged image, or a side too short for the boundary sums to converge.
+
+## `spline_filter`
+
+`sci_rs::signal::spline_filter`
+
+```rust
+pub fn spline_filter(image: &[Vec<f64>], lmbda: f64) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.spline_filter(Iin, lmbda)`: the cubic spline coefficients of an image smoothed with `lmbda`, followed by the
+separable filter `[1, 4, 1] / 6` (held in single precision as SciPy does).
+
+| Parameter | Type |
+|---|---|
+| `image` | `&[Vec<f64>]` |
+| `lmbda` | `f64` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+As `cspline2d`.
 
 ## `qspline2d`
 

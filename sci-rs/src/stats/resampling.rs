@@ -503,3 +503,56 @@ pub fn bws_test<B: BitGenerator>(
     };
     permutation_test(&[rx, ry], &stat, method.n_resamples, alt, rng)
 }
+
+/// The result of [`power`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct PowerResult {
+    /// The fraction of simulated p-values below the significance level.
+    pub power: f64,
+    /// The simulated p-values.
+    pub pvalues: Vec<f64>,
+}
+
+/// `scipy.stats.power(test, rvs, n_observations, significance=, n_resamples=)`: the power of `test` (a function from samples to a
+/// p-value) estimated by simulation. `rvs[i](rows, cols)` draws the `i`-th sample (`rows * cols` values, row by row); one sample
+/// of `n_observations[i]` values is drawn per resample, all resamples of one sample at once.
+///
+/// # Errors
+/// `ValueError` if `rvs` and `n_observations` differ in length, `significance` is outside `[0, 1]` or `n_resamples == 0`.
+pub fn power(
+    test: &dyn Fn(&[&[f64]]) -> f64,
+    rvs: &mut [Rvs<'_>],
+    n_observations: &[usize],
+    significance: f64,
+    n_resamples: usize,
+) -> Result<PowerResult> {
+    if rvs.len() != n_observations.len() {
+        return Err(value_error(
+            "If `rvs` is a sequence, `len(rvs)` must equal `len(n_observations)`.",
+        ));
+    }
+    if !(0.0..=1.0).contains(&significance) {
+        return Err(value_error(
+            "All elements of `significance` must be between 0. and 1.",
+        ));
+    }
+    if n_resamples == 0 {
+        return Err(value_error("`n_resamples` must be a positive integer."));
+    }
+    let draws: Vec<Vec<f64>> = rvs
+        .iter_mut()
+        .zip(n_observations)
+        .map(|(f, &n)| f(n_resamples, n))
+        .collect();
+    let mut pvalues = Vec::with_capacity(n_resamples);
+    for r in 0..n_resamples {
+        let parts: Vec<&[f64]> = draws
+            .iter()
+            .zip(n_observations)
+            .map(|(d, &n)| &d[r * n..(r + 1) * n])
+            .collect();
+        pvalues.push(test(&parts));
+    }
+    let power = pvalues.iter().filter(|&&p| p < significance).count() as f64 / n_resamples as f64;
+    Ok(PowerResult { power, pvalues })
+}

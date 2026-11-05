@@ -58,7 +58,8 @@ pub use spectral::{
     SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
 };
 pub use splines::{
-    cspline1d, cspline1d_eval, cspline2d, qspline1d, qspline1d_eval, qspline2d, symiirorder1,
+    cspline1d, cspline1d_eval, cspline2d, qspline1d, qspline1d_eval, qspline2d, spline_filter,
+    symiirorder1, symiirorder2,
 };
 pub use systems::{LtiSystem, TransferFunction, ZerosPolesGain};
 pub use windows::{

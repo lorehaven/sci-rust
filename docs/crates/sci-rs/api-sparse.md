@@ -81,6 +81,8 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `random_array` | fn | `scipy.sparse.random_array(shape, density=, rng=)` for two dimensions: a COO matrix with `round(density * m * n)` entries at distinct random positions (drawn as `Generator.choice(m * n, size, replace=False)` and unravelled in Fortran order) |
 | `random` | fn | `scipy.sparse.random(m, n, density=, rng=)`: as `random_array` (SciPy returns a `coo_matrix` instead of a `coo_array`). |
 | `rand` | fn | `scipy.sparse.rand(m, n, density=, rng=)`: an alias of `random`. |
+| `CooNd` | struct | A sparse N-dimensional array in coordinate format (the `coo_array` of SciPy with `ndim` possibly above two). |
+| `expand_dims` | fn | `scipy.sparse.expand_dims(A, axis=)`: inserts a new axis of length one at position `axis` (negative values count from the end of the new shape). |
 | `DiaMatrix` | struct | `scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal `offsets[k]` (that is `A[j - offsets[k], j]`). |
 | `LilMatrix` | struct | `scipy.sparse.lil_matrix`: for each row the sorted column indices and the values. |
 | `DokMatrix` | struct | `scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value. |
@@ -1784,6 +1786,57 @@ Returns `Result<CooMatrix>`.
 ### Errors
 As `random_array`.
 
+## `CooNd`
+
+`sci_rs::sparse::CooNd`
+
+```rust
+pub struct CooNd {
+    pub shape: Vec<usize>,
+    pub coords: Vec<Vec<usize>>,
+    pub data: Vec<f64>,
+}
+```
+
+A sparse N-dimensional array in coordinate format (the `coo_array` of SciPy with `ndim` possibly above two).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `shape` | `Vec<usize>` | The shape. |
+| `coords` | `Vec<Vec<usize>>` | One coordinate vector per dimension. |
+| `data` | `Vec<f64>` | The stored values. |
+
+### Trait implementations
+
+```rust
+impl Clone for CooNd
+impl Debug for CooNd
+impl From<&CooMatrix> for CooNd
+impl PartialEq for CooNd
+impl StructuralPartialEq for CooNd
+```
+
+## `expand_dims`
+
+`sci_rs::sparse::expand_dims`
+
+```rust
+pub fn expand_dims(a: &CooNd, axis: isize) -> Result<CooNd>
+```
+
+`scipy.sparse.expand_dims(A, axis=)`: inserts a new axis of length one at position `axis` (negative values count from the end of
+the new shape).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CooNd` |
+| `axis` | `isize` |
+
+Returns `Result<CooNd>`.
+
+### Errors
+`ValueError` if `axis` is outside `[-N-1, N]` for an array of `N` dimensions.
+
 ## `DiaMatrix`
 
 `sci_rs::sparse::DiaMatrix`
@@ -2629,6 +2682,7 @@ Returns `Vec<Vec<f64>>`.
 ```rust
 impl Clone for CooMatrix
 impl Debug for CooMatrix
+impl From<&CooMatrix> for CooNd
 impl PartialEq for CooMatrix
 impl StructuralPartialEq for CooMatrix
 ```

@@ -1007,6 +1007,65 @@ fn mat3(m: &[Vec<f64>]) -> String {
 }
 
 fn rotations(cases: &mut Vec<Case>) {
+    cases.push(case("sd.spherical_voronoi", || {
+        let mut g = num_rs::random::default_rng(Some(12));
+        let unit = |v: Vec<f64>, d: usize, r: f64, c: &[f64]| -> Vec<Vec<f64>> {
+            v.chunks(d)
+                .map(|p| {
+                    let n = p.iter().map(|x| x * x).sum::<f64>().sqrt();
+                    p.iter().zip(c).map(|(x, ci)| r * x / n + ci).collect()
+                })
+                .collect()
+        };
+        let p = unit(g.standard_normal(&[42]).to_vec(), 3, 1.0, &[0.0; 3]);
+        let q = unit(g.standard_normal(&[27]).to_vec(), 3, 2.5, &[1.0, -2.0, 0.5]);
+        let mut t = g
+            .uniform(0.0, 2.0 * std::f64::consts::PI, &[7])
+            .expect("t")
+            .to_vec();
+        t.sort_by(f64::total_cmp);
+        let c: Vec<Vec<f64>> = t.iter().map(|a| vec![a.cos(), a.sin()]).collect();
+        let mut t2 = g.uniform(0.0, 2.5, &[6]).expect("t2").to_vec();
+        t2.sort_by(f64::total_cmp);
+        let c2: Vec<Vec<f64>> = t2
+            .iter()
+            .map(|a| vec![3.0 * a.cos() + 0.5, 3.0 * a.sin() + 0.5])
+            .collect();
+        let round = |x: f64| (x * 1e9).round() / 1e9;
+        let rows = |m: &[Vec<f64>]| -> Vec<Vec<f64>> {
+            let mut r: Vec<Vec<f64>> = m
+                .iter()
+                .map(|row| row.iter().map(|&v| round(v)).collect())
+                .collect();
+            r.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            r
+        };
+        let show_rows = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let one = |pts: &[Vec<f64>], rad: f64, cen: Option<&[f64]>| {
+            let mut v = sd::SphericalVoronoi::new(pts, rad, cen, 1e-6).expect("sv");
+            let mut areas = v.calculate_areas().expect("areas");
+            if pts[0].len() == 2 {
+                areas.sort_by(f64::total_cmp);
+            }
+            let verts = v.vertices.clone();
+            let reg: Vec<String> = v
+                .regions
+                .iter()
+                .map(|r| {
+                    show_rows(&rows(
+                        &r.iter().map(|&i| verts[i].clone()).collect::<Vec<_>>(),
+                    ))
+                })
+                .collect();
+            nested(&[show_rows(&rows(&verts)), nested(&reg), list(&areas)])
+        };
+        nested(&[
+            one(&p, 1.0, None),
+            one(&q, 2.5, Some(&[1.0, -2.0, 0.5])),
+            one(&c, 1.0, None),
+            one(&c2, 3.0, Some(&[0.5, 0.5])),
+        ])
+    }));
     cases.push(case("rot.rigid", || {
         use sd::{RigidTransform as T, Rotation as R};
         let deg = |a: f64| a.to_radians();

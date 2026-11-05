@@ -229,6 +229,13 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.c_gausshyper") {
                 // SciPy inverts its numerically integrated distribution function, which leaves about 1e-7 in the quantiles
                 close(want, &got, 1e-6, 1e-9)
+            } else if name == "it.ode_solver" {
+                // the LSODA entry is another algorithm that meets the same tolerance
+                close(want, &got, 1e-5, 1e-8)
+            } else if name == "sg.y_symiir2" {
+                // SciPy cuts the boundary sums after a handful of terms when `precision` (1e-6, as `cspline2d` passes) is given, which
+                // shifts the smoothed images by up to about 1e-2; these are summed in full
+                close(want, &got, 2e-2, 2e-2)
             } else if name.starts_with("st.c_kstwo") {
                 // the density is differentiated numerically here; SciPy's piecewise polynomials are exact
                 close(want, &got, 1e-6, 1e-12)

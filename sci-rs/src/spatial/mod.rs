@@ -7,6 +7,7 @@ mod kdtree;
 mod rigid;
 mod rotation;
 mod rotation_spline;
+mod spherical;
 
 pub use distance::{
     Metric, braycurtis, canberra, cdist, chebyshev, cityblock, correlation, cosine, dice,
@@ -23,3 +24,4 @@ pub use kdtree::{KdTree, Neighbors};
 pub use rigid::RigidTransform;
 pub use rotation::{Rotation, Slerp};
 pub use rotation_spline::RotationSpline;
+pub use spherical::SphericalVoronoi;

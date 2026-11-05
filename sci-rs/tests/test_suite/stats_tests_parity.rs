@@ -1188,6 +1188,65 @@ fn tests(cases: &mut Vec<Case>) {
                 .pvalue,
         ])
     }));
+    cases.push(case("st.t_update_disc", || {
+        let mut g = num_rs::random::default_rng(Some(1));
+        let flat = g.random(&[21]).to_vec();
+        let s: Vec<Vec<f64>> = flat.chunks(3).map(<[f64]>::to_vec).collect();
+        let x = g.random(&[3]).to_vec();
+        let d0 = st::qmc::discrepancy(&s, st::qmc::Discrepancy::Cd).expect("d");
+        let u =
+            |x: &[f64], s: &[Vec<f64>], d: f64| st::qmc::update_discrepancy(x, s, d).expect("u");
+        let x2 = g.random(&[3]).to_vec();
+        let s2: Vec<Vec<f64>> = g
+            .random(&[12])
+            .to_vec()
+            .chunks(3)
+            .map(<[f64]>::to_vec)
+            .collect();
+        list(&[
+            u(&x, &s, 0.0),
+            u(&x, &s, 0.123),
+            u(&x, &s, d0),
+            u(&x2, &s2, 0.5),
+        ])
+    }));
+    cases.push(case("st.t_power", || {
+        let rg = || num_rs::random::default_rng(Some(42));
+        let ttest = |p: &[&[f64]]| {
+            st::ttest_ind(p[0], p[1], true, st::Alternative::TwoSided)
+                .expect("t")
+                .pvalue
+        };
+        let mut g = rg();
+        let cell = std::cell::RefCell::new(&mut g);
+        let mut r0 = |r: usize, c: usize| {
+            cell.borrow_mut()
+                .normal(0.0, 1.0, &[r * c])
+                .expect("n")
+                .to_vec()
+        };
+        let mut r1 = |r: usize, c: usize| {
+            cell.borrow_mut()
+                .normal(0.8, 1.0, &[r * c])
+                .expect("n")
+                .to_vec()
+        };
+        let p1 = st::power(&ttest, &mut [&mut r0, &mut r1], &[12, 12], 0.05, 500).expect("p1");
+        let mut g2 = rg();
+        let mut r2 = |r: usize, c: usize| {
+            let t = g2.standard_t(5.0, &[r * c]).expect("t").to_vec();
+            t.iter().map(|v| v + 0.3).collect::<Vec<_>>()
+        };
+        let t1 = |p: &[&[f64]]| {
+            st::ttest_1samp(p[0], 0.0, st::Alternative::TwoSided)
+                .expect("t1")
+                .pvalue
+        };
+        let p2 = st::power(&t1, &mut [&mut r2], &[20], 0.1, 300).expect("p2");
+        let show =
+            |r: &st::PowerResult| format!("[{}, {}]", r.power.py_repr(), list(&r.pvalues[..6]));
+        nested(&[show(&p1), show(&p2)])
+    }));
     cases.push(case("st.t_theilslopes", || {
         let ts = |r: st::TheilSlopes| list(&[r.slope, r.intercept, r.low_slope, r.high_slope]);
         let idx: Vec<f64> = (0..10).map(f64::from).collect();

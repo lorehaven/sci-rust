@@ -42,6 +42,8 @@ pub struct IvpOptions {
     pub first_step: Option<f64>,
     /// The largest step (`inf`).
     pub max_step: f64,
+    /// Whether to build a continuous solution (`dense_output`, off by default).
+    pub dense_output: bool,
 }
 
 impl Default for IvpOptions {
@@ -53,6 +55,7 @@ impl Default for IvpOptions {
             atol: 1e-6,
             first_step: None,
             max_step: f64::INFINITY,
+            dense_output: false,
         }
     }
 }
@@ -72,6 +75,8 @@ pub struct OdeResult {
     pub message: String,
     /// Whether the integration succeeded.
     pub success: bool,
+    /// The continuous solution, when `dense_output` was requested.
+    pub sol: Option<OdeSolution>,
 }
 
 /// The coefficients of a method.
@@ -234,6 +239,7 @@ pub(super) trait Stepper {
 }
 
 /// A local interpolant over the last step.
+#[derive(Clone)]
 pub(super) enum Dense {
     Radau {
         t_old: f64,
@@ -312,7 +318,7 @@ impl Dense {
 }
 
 struct Solver<'f> {
-    fun: &'f mut dyn FnMut(f64, &[f64]) -> Vec<f64>,
+    fun: super::stiff::Fun<'f>,
     method: Method,
     tab: Tableau,
     e: Vec<f64>,
@@ -639,6 +645,67 @@ impl Stepper for Solver<'_> {
     }
 }
 
+/// Builds the stepper of `method` for `fun` from `t0` to `t_bound`.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn make_stepper<'f>(
+    fun: super::stiff::Fun<'f>,
+    method: Method,
+    t0: f64,
+    y0: &[f64],
+    tf: f64,
+    max_step: f64,
+    rtol: f64,
+    atol: f64,
+    first_step: Option<f64>,
+) -> Box<dyn Stepper + 'f> {
+    let n = y0.len();
+    let direction = if tf == t0 { 1.0 } else { (tf - t0).signum() };
+    match method {
+        Method::Radau => Box::new(Radau::new(
+            fun, t0, y0, tf, max_step, rtol, atol, first_step,
+        )),
+        Method::Bdf => Box::new(Bdf::new(fun, t0, y0, tf, max_step, rtol, atol, first_step)),
+        _ => {
+            let (tab, e, p) = match method {
+                Method::Rk23 => rk23(),
+                Method::Rk45 => rk45(),
+                _ => (dop853_tableau(), Vec::new(), Vec::new()),
+            };
+            let stages = tab.n_stages;
+            let mut rk = Solver {
+                fun,
+                method,
+                tab,
+                e,
+                p,
+                t: t0,
+                t_old: t0,
+                y: y0.to_vec(),
+                y_old: y0.to_vec(),
+                t_bound: tf,
+                direction,
+                f: Vec::new(),
+                k: vec![vec![0.0; n]; stages + 1],
+                h_abs: 0.0,
+                h_previous: 0.0,
+                max_step,
+                rtol,
+                atol,
+                nfev: 0,
+                running: true,
+                failed: false,
+                n,
+            };
+            rk.f = rk.call(t0, y0);
+            rk.h_abs = match first_step {
+                Some(fs) => fs,
+                None => rk.select_initial_step(),
+            };
+            Box::new(rk)
+        }
+    }
+}
+
 /// `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`.
 ///
 /// # Errors
@@ -651,7 +718,6 @@ pub fn solve_ivp(
     options: &IvpOptions,
 ) -> Result<OdeResult> {
     let (t0, tf) = t_span;
-    let direction = if tf == t0 { 1.0 } else { (tf - t0).signum() };
     let mut t_eval = options.t_eval.clone();
     let mut t_eval_i = 0usize;
     if let Some(te) = &mut t_eval {
@@ -687,66 +753,17 @@ pub fn solve_ivp(
         return Err(value_error("`atol` must be positive."));
     }
     let n = y0.len();
-    let mut solver: Box<dyn Stepper + '_> = match options.method {
-        Method::Radau => Box::new(Radau::new(
-            &mut fun,
-            t0,
-            y0,
-            tf,
-            options.max_step,
-            rtol,
-            options.atol,
-            options.first_step,
-        )),
-        Method::Bdf => Box::new(Bdf::new(
-            &mut fun,
-            t0,
-            y0,
-            tf,
-            options.max_step,
-            rtol,
-            options.atol,
-            options.first_step,
-        )),
-        _ => {
-            let (tab, e, p) = match options.method {
-                Method::Rk23 => rk23(),
-                Method::Rk45 => rk45(),
-                _ => (dop853_tableau(), Vec::new(), Vec::new()),
-            };
-            let stages = tab.n_stages;
-            let mut rk = Solver {
-                fun: &mut fun,
-                method: options.method,
-                tab,
-                e,
-                p,
-                t: t0,
-                t_old: t0,
-                y: y0.to_vec(),
-                y_old: y0.to_vec(),
-                t_bound: tf,
-                direction,
-                f: Vec::new(),
-                k: vec![vec![0.0; n]; stages + 1],
-                h_abs: 0.0,
-                h_previous: 0.0,
-                max_step: options.max_step,
-                rtol,
-                atol: options.atol,
-                nfev: 0,
-                running: true,
-                failed: false,
-                n,
-            };
-            rk.f = rk.call(t0, y0);
-            rk.h_abs = match options.first_step {
-                Some(fs) => fs,
-                None => rk.select_initial_step(),
-            };
-            Box::new(rk)
-        }
-    };
+    let mut solver = make_stepper(
+        Box::new(&mut fun),
+        options.method,
+        t0,
+        y0,
+        tf,
+        options.max_step,
+        rtol,
+        options.atol,
+        options.first_step,
+    );
     let mut ts: Vec<f64> = Vec::new();
     let mut ys: Vec<Vec<f64>> = Vec::new();
     if t_eval.is_none() {
@@ -754,13 +771,24 @@ pub fn solve_ivp(
         ys.push(y0.to_vec());
     }
     let mut status = 0;
+    let mut sol_ts = vec![t0];
+    let mut sol_parts: Vec<DenseOutput> = Vec::new();
     while solver.running() {
+        let t_prev = solver.t();
         solver.step();
         if solver.failed() {
             status = -1;
             break;
         }
         let (t, y) = (solver.t(), solver.y());
+        if options.dense_output {
+            sol_ts.push(t);
+            sol_parts.push(DenseOutput {
+                dense: solver.dense_output(),
+                t_old: t_prev,
+                t,
+            });
+        }
         match &t_eval {
             None => {
                 ts.push(t);
@@ -808,5 +836,343 @@ pub fn solve_ivp(
         status,
         message,
         success: status >= 0,
+        sol: (options.dense_output && !sol_parts.is_empty())
+            .then(|| OdeSolution::new(sol_ts, sol_parts)),
     })
+}
+
+/// `scipy.integrate.DenseOutput`: the local interpolant over one step of a solver.
+#[derive(Clone)]
+pub struct DenseOutput {
+    dense: Dense,
+    t_old: f64,
+    t: f64,
+}
+
+impl std::fmt::Debug for DenseOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DenseOutput")
+            .field("t_old", &self.t_old)
+            .field("t", &self.t)
+            .finish_non_exhaustive()
+    }
+}
+
+impl DenseOutput {
+    /// The start of the step.
+    #[must_use]
+    pub fn t_old(&self) -> f64 {
+        self.t_old
+    }
+
+    /// The end of the step.
+    #[must_use]
+    pub fn t(&self) -> f64 {
+        self.t
+    }
+
+    /// `call(t)`: the interpolated solution at `t` (extrapolated outside the step).
+    #[must_use]
+    pub fn call(&self, t: f64) -> Vec<f64> {
+        self.dense.eval(t)
+    }
+}
+
+/// `scipy.integrate.OdeSolution`: a continuous solution assembled from the interpolants of the steps.
+#[derive(Clone, Debug)]
+pub struct OdeSolution {
+    ts: Vec<f64>,
+    interpolants: Vec<DenseOutput>,
+}
+
+impl OdeSolution {
+    fn new(ts: Vec<f64>, interpolants: Vec<DenseOutput>) -> Self {
+        Self { ts, interpolants }
+    }
+
+    /// `OdeSolution(ts, interpolants)`.
+    ///
+    /// # Errors
+    /// `ValueError` if `ts` is not strictly monotone or does not have one more entry than `interpolants`.
+    pub fn from_parts(ts: Vec<f64>, interpolants: Vec<DenseOutput>) -> Result<Self> {
+        if ts.len() != interpolants.len() + 1 || interpolants.is_empty() {
+            return Err(value_error(
+                "`ts` must have one more entry than `interpolants`",
+            ));
+        }
+        let d: Vec<f64> = ts.windows(2).map(|w| w[1] - w[0]).collect();
+        if !(d.iter().all(|&x| x > 0.0) || d.iter().all(|&x| x < 0.0)) {
+            return Err(value_error(
+                "`ts` must be strictly increasing or decreasing.",
+            ));
+        }
+        Ok(Self { ts, interpolants })
+    }
+
+    /// The time points of the steps.
+    #[must_use]
+    pub fn ts(&self) -> &[f64] {
+        &self.ts
+    }
+
+    /// `sol(t)`: the solution at `t`.
+    #[must_use]
+    pub fn call(&self, t: f64) -> Vec<f64> {
+        let n = self.interpolants.len();
+        let ascending = self.ts[self.ts.len() - 1] >= self.ts[0];
+        let segment = if ascending {
+            let ind = self.ts.partition_point(|&x| x < t);
+            ind.saturating_sub(1).min(n - 1)
+        } else {
+            // ts descending: search the reversed array on the right
+            let rev: Vec<f64> = self.ts.iter().rev().copied().collect();
+            let ind = rev.partition_point(|&x| x <= t);
+            n - 1 - ind.saturating_sub(1).min(n - 1)
+        };
+        self.interpolants[segment].call(t)
+    }
+}
+
+/// The state of an [`OdeSolver`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SolverStatus {
+    /// More steps can be taken.
+    Running,
+    /// The end of the interval was reached.
+    Finished,
+    /// The step size became too small.
+    Failed,
+}
+
+/// `scipy.integrate.OdeSolver` (as `RK23`, `RK45`, `DOP853`, `Radau` and `BDF` instances): a solver that advances one step at a time.
+pub struct OdeSolver {
+    stepper: Box<dyn Stepper>,
+    t_old: Option<f64>,
+}
+
+impl std::fmt::Debug for OdeSolver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OdeSolver")
+            .field("t", &self.stepper.t())
+            .finish_non_exhaustive()
+    }
+}
+
+impl OdeSolver {
+    /// A solver for `y' = fun(t, y)` from `t0` towards `t_bound`, with the method and tolerances of `options`.
+    ///
+    /// # Errors
+    /// `ValueError` for a non-positive `max_step` or `first_step`, or a negative `atol`.
+    pub fn new(
+        fun: impl FnMut(f64, &[f64]) -> Vec<f64> + 'static,
+        t0: f64,
+        y0: &[f64],
+        t_bound: f64,
+        options: &IvpOptions,
+    ) -> Result<Self> {
+        if options.max_step <= 0.0 {
+            return Err(value_error("`max_step` must be positive."));
+        }
+        if options.first_step.is_some_and(|f| f <= 0.0) {
+            return Err(value_error("`first_step` must be positive."));
+        }
+        if options.atol < 0.0 {
+            return Err(value_error("`atol` must be positive."));
+        }
+        let stepper = make_stepper(
+            Box::new(fun),
+            options.method,
+            t0,
+            y0,
+            t_bound,
+            options.max_step,
+            options.rtol.max(100.0 * f64::EPSILON),
+            options.atol,
+            options.first_step,
+        );
+        Ok(Self {
+            stepper,
+            t_old: None,
+        })
+    }
+
+    /// `step()`: takes one step (nothing once finished or failed).
+    pub fn step(&mut self) {
+        if self.stepper.running() {
+            self.t_old = Some(self.stepper.t());
+            self.stepper.step();
+        }
+    }
+
+    /// The state: running, finished or failed.
+    #[must_use]
+    pub fn status(&self) -> SolverStatus {
+        if self.stepper.failed() {
+            SolverStatus::Failed
+        } else if self.stepper.running() {
+            SolverStatus::Running
+        } else {
+            SolverStatus::Finished
+        }
+    }
+
+    /// The current time.
+    #[must_use]
+    pub fn t(&self) -> f64 {
+        self.stepper.t()
+    }
+
+    /// The time before the last step.
+    #[must_use]
+    pub fn t_old(&self) -> Option<f64> {
+        self.t_old
+    }
+
+    /// The current solution.
+    #[must_use]
+    pub fn y(&self) -> Vec<f64> {
+        self.stepper.y()
+    }
+
+    /// The number of evaluations of the right-hand side.
+    #[must_use]
+    pub fn nfev(&self) -> usize {
+        self.stepper.nfev()
+    }
+
+    /// The direction of integration (`1` or `-1`).
+    #[must_use]
+    pub fn direction(&self) -> f64 {
+        self.stepper.direction()
+    }
+
+    /// `dense_output()`: the interpolant over the last step.
+    ///
+    /// # Errors
+    /// `RuntimeError`-style `ValueError` before the first step, or after a failed one.
+    pub fn dense_output(&mut self) -> Result<DenseOutput> {
+        let Some(t_old) = self.t_old else {
+            return Err(value_error(
+                "Dense output is available after a successful step was made.",
+            ));
+        };
+        if self.stepper.failed() {
+            return Err(value_error(
+                "Dense output is available after a successful step was made.",
+            ));
+        }
+        let t = self.stepper.t();
+        Ok(DenseOutput {
+            dense: self.stepper.dense_output(),
+            t_old,
+            t,
+        })
+    }
+}
+
+type SharedRhs = std::rc::Rc<std::cell::RefCell<Box<dyn FnMut(f64, &[f64]) -> Vec<f64>>>>;
+
+/// `scipy.integrate.LSODA`: a solver that switches between a non-stiff and a stiff method. SciPy wraps ODEPACK's `lsoda`; this one
+/// starts with `RK45` and moves to `BDF` when 500 steps have covered less than 1% of the interval (the signature of stiffness), so
+/// it solves the same problems with the same interface but takes different steps.
+pub struct Lsoda {
+    inner: OdeSolver,
+    switched: bool,
+    steps: usize,
+    t0: f64,
+    t_bound: f64,
+    options: IvpOptions,
+    rhs: SharedRhs,
+}
+
+impl std::fmt::Debug for Lsoda {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Lsoda")
+            .field("switched_to_stiff", &self.switched)
+            .field("t", &self.inner.t())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Lsoda {
+    /// A solver for `y' = fun(t, y)` from `t0` towards `t_bound`.
+    ///
+    /// # Errors
+    /// As [`OdeSolver::new`].
+    pub fn new(
+        fun: impl FnMut(f64, &[f64]) -> Vec<f64> + 'static,
+        t0: f64,
+        y0: &[f64],
+        t_bound: f64,
+        options: &IvpOptions,
+    ) -> Result<Self> {
+        let rhs: SharedRhs = std::rc::Rc::new(std::cell::RefCell::new(Box::new(fun)));
+        let r = rhs.clone();
+        let mut opts = options.clone();
+        opts.method = Method::Rk45;
+        let inner = OdeSolver::new(move |t, y| (r.borrow_mut())(t, y), t0, y0, t_bound, &opts)?;
+        Ok(Self {
+            inner,
+            switched: false,
+            steps: 0,
+            t0,
+            t_bound,
+            options: opts,
+            rhs,
+        })
+    }
+
+    /// `step()`.
+    pub fn step(&mut self) {
+        self.inner.step();
+        self.steps += 1;
+        if !self.switched && self.steps >= 500 && self.inner.status() == SolverStatus::Running {
+            let covered = (self.inner.t() - self.t0).abs() / (self.t_bound - self.t0).abs();
+            if covered < 0.01 {
+                let r = self.rhs.clone();
+                let mut opts = self.options.clone();
+                opts.method = Method::Bdf;
+                if let Ok(s) = OdeSolver::new(
+                    move |t, y| (r.borrow_mut())(t, y),
+                    self.inner.t(),
+                    &self.inner.y(),
+                    self.t_bound,
+                    &opts,
+                ) {
+                    self.inner = s;
+                    self.switched = true;
+                }
+            }
+        }
+    }
+
+    /// The state.
+    #[must_use]
+    pub fn status(&self) -> SolverStatus {
+        self.inner.status()
+    }
+
+    /// The current time.
+    #[must_use]
+    pub fn t(&self) -> f64 {
+        self.inner.t()
+    }
+
+    /// The current solution.
+    #[must_use]
+    pub fn y(&self) -> Vec<f64> {
+        self.inner.y()
+    }
+
+    /// Whether the stiff method has taken over.
+    #[must_use]
+    pub fn is_stiff(&self) -> bool {
+        self.switched
+    }
+
+    /// The number of evaluations of the right-hand side.
+    #[must_use]
+    pub fn nfev(&self) -> usize {
+        self.inner.nfev()
+    }
 }

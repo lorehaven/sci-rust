@@ -99,7 +99,8 @@ pub use randmat::{
 };
 pub use resampling::{
     BootstrapKind, BootstrapMethod, BootstrapResult, MonteCarloMethod, PermutationMethod,
-    ResamplingTest, Rvs, Statistic, bootstrap, bws_test, monte_carlo_test, permutation_test,
+    PowerResult, ResamplingTest, Rvs, Statistic, bootstrap, bws_test, monte_carlo_test,
+    permutation_test, power,
 };
 pub use rvhist::RvHistogram;
 pub use summary::{

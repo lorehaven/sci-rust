@@ -20,6 +20,11 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `IvpOptions` | struct | The options of `solve_ivp`. |
 | `OdeResult` | struct | The result of `solve_ivp`. |
 | `solve_ivp` | fn | `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`. |
+| `DenseOutput` | struct | `scipy.integrate.DenseOutput`: the local interpolant over one step of a solver. |
+| `OdeSolution` | struct | `scipy.integrate.OdeSolution`: a continuous solution assembled from the interpolants of the steps. |
+| `SolverStatus` | enum | The state of an `OdeSolver`. |
+| `OdeSolver` | struct | `scipy.integrate.OdeSolver` (as `RK23`, `RK45`, `DOP853`, `Radau` and `BDF` instances): a solver that advances one step at a time. |
+| `Lsoda` | struct | `scipy.integrate.LSODA`: a solver that switches between a non-stiff and a stiff method. |
 | `Integrator` | enum | The integrators named by SciPy's `ode.set_integrator`. |
 | `Ode` | struct | `scipy.integrate.ode(f)`: a real ODE `dy/dt = f(t, y)` integrated step by step on request. |
 | `ComplexOde` | struct | `scipy.integrate.complex_ode(f)`: a complex ODE, integrated as the real system of real and imaginary parts. |
@@ -218,6 +223,7 @@ pub struct IvpOptions {
     pub atol: f64,
     pub first_step: Option<f64>,
     pub max_step: f64,
+    pub dense_output: bool,
 }
 ```
 
@@ -231,6 +237,7 @@ The options of `solve_ivp`.
 | `atol` | `f64` | Absolute tolerance (`1e-6`). |
 | `first_step` | `Option<f64>` | The size of the first step; `None` to choose it. |
 | `max_step` | `f64` | The largest step. |
+| `dense_output` | `bool` | Whether to build a continuous solution (`dense_output`, off by default). |
 
 ### Trait implementations
 
@@ -252,6 +259,7 @@ pub struct OdeResult {
     pub status: i32,
     pub message: String,
     pub success: bool,
+    pub sol: Option<OdeSolution>,
 }
 ```
 
@@ -265,6 +273,7 @@ The result of `solve_ivp`.
 | `status` | `i32` | 0 when the end of the span was reached, -1 when the step size became too small. |
 | `message` | `String` | Describes the status. |
 | `success` | `bool` | Whether the integration succeeded. |
+| `sol` | `Option<OdeSolution>` | The continuous solution, when `dense_output` was requested. |
 
 ### Trait implementations
 
@@ -300,6 +309,390 @@ Returns `Result<OdeResult>`.
 ### Errors
 `ValueError` for a `t_eval` outside the span or unsorted, a non-positive `max_step` or `first_step`, or a `first_step` larger than
 the span.
+
+## `DenseOutput`
+
+`sci_rs::integrate::DenseOutput`
+
+```rust
+pub struct DenseOutput {
+    // private fields
+}
+```
+
+`scipy.integrate.DenseOutput`: the local interpolant over one step of a solver.
+
+### `impl DenseOutput`
+
+#### `t_old`
+
+```rust
+pub fn t_old(&self) -> f64
+```
+
+The start of the step.
+
+Returns `f64`.
+
+#### `t`
+
+```rust
+pub fn t(&self) -> f64
+```
+
+The end of the step.
+
+Returns `f64`.
+
+#### `call`
+
+```rust
+pub fn call(&self, t: f64) -> Vec<f64>
+```
+
+`call(t)`: the interpolated solution at `t` (extrapolated outside the step).
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for DenseOutput
+impl Debug for DenseOutput
+```
+
+## `OdeSolution`
+
+`sci_rs::integrate::OdeSolution`
+
+```rust
+pub struct OdeSolution {
+    // private fields
+}
+```
+
+`scipy.integrate.OdeSolution`: a continuous solution assembled from the interpolants of the steps.
+
+### `impl OdeSolution`
+
+#### `from_parts`
+
+```rust
+pub fn from_parts(ts: Vec<f64>, interpolants: Vec<DenseOutput>) -> Result<Self>
+```
+
+`OdeSolution(ts, interpolants)`.
+
+| Parameter | Type |
+|---|---|
+| `ts` | `Vec<f64>` |
+| `interpolants` | `Vec<DenseOutput>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` if `ts` is not strictly monotone or does not have one more entry than `interpolants`.
+
+#### `ts`
+
+```rust
+pub fn ts(&self) -> &[f64]
+```
+
+The time points of the steps.
+
+Returns `&[f64]`.
+
+#### `call`
+
+```rust
+pub fn call(&self, t: f64) -> Vec<f64>
+```
+
+`sol(t)`: the solution at `t`.
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for OdeSolution
+impl Debug for OdeSolution
+```
+
+## `SolverStatus`
+
+`sci_rs::integrate::SolverStatus`
+
+```rust
+pub enum SolverStatus {
+    Running,
+    Finished,
+    Failed,
+}
+```
+
+The state of an `OdeSolver`.
+
+| Variant | Meaning |
+|---|---|
+| `Running` | More steps can be taken. |
+| `Finished` | The end of the interval was reached. |
+| `Failed` | The step size became too small. |
+
+### Trait implementations
+
+```rust
+impl Clone for SolverStatus
+impl Copy for SolverStatus
+impl Debug for SolverStatus
+impl Eq for SolverStatus
+impl PartialEq for SolverStatus
+impl StructuralPartialEq for SolverStatus
+```
+
+## `OdeSolver`
+
+`sci_rs::integrate::OdeSolver`
+
+```rust
+pub struct OdeSolver {
+    // private fields
+}
+```
+
+`scipy.integrate.OdeSolver` (as `RK23`, `RK45`, `DOP853`, `Radau` and `BDF` instances): a solver that advances one step at a time.
+
+### `impl OdeSolver`
+
+#### `new`
+
+```rust
+pub fn new(
+    fun: impl FnMut(f64, &[f64]) -> Vec<f64> + 'static,
+    t0: f64,
+    y0: &[f64],
+    t_bound: f64,
+    options: &IvpOptions,
+) -> Result<Self>
+```
+
+A solver for `y' = fun(t, y)` from `t0` towards `t_bound`, with the method and tolerances of `options`.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(f64, &[f64]) -> Vec<f64> + 'static` |
+| `t0` | `f64` |
+| `y0` | `&[f64]` |
+| `t_bound` | `f64` |
+| `options` | `&IvpOptions` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for a non-positive `max_step` or `first_step`, or a negative `atol`.
+
+#### `step`
+
+```rust
+pub fn step(&mut self)
+```
+
+`step()`: takes one step (nothing once finished or failed).
+
+#### `status`
+
+```rust
+pub fn status(&self) -> SolverStatus
+```
+
+The state: running, finished or failed.
+
+Returns `SolverStatus`.
+
+#### `t`
+
+```rust
+pub fn t(&self) -> f64
+```
+
+The current time.
+
+Returns `f64`.
+
+#### `t_old`
+
+```rust
+pub fn t_old(&self) -> Option<f64>
+```
+
+The time before the last step.
+
+Returns `Option<f64>`.
+
+#### `y`
+
+```rust
+pub fn y(&self) -> Vec<f64>
+```
+
+The current solution.
+
+Returns `Vec<f64>`.
+
+#### `nfev`
+
+```rust
+pub fn nfev(&self) -> usize
+```
+
+The number of evaluations of the right-hand side.
+
+Returns `usize`.
+
+#### `direction`
+
+```rust
+pub fn direction(&self) -> f64
+```
+
+The direction of integration (`1` or `-1`).
+
+Returns `f64`.
+
+#### `dense_output`
+
+```rust
+pub fn dense_output(&mut self) -> Result<DenseOutput>
+```
+
+`dense_output()`: the interpolant over the last step.
+
+Returns `Result<DenseOutput>`.
+
+##### Errors
+`RuntimeError`-style `ValueError` before the first step, or after a failed one.
+
+### Trait implementations
+
+```rust
+impl Debug for OdeSolver
+```
+
+## `Lsoda`
+
+`sci_rs::integrate::Lsoda`
+
+```rust
+pub struct Lsoda {
+    // private fields
+}
+```
+
+`scipy.integrate.LSODA`: a solver that switches between a non-stiff and a stiff method. SciPy wraps ODEPACK's `lsoda`; this one
+starts with `RK45` and moves to `BDF` when 500 steps have covered less than 1% of the interval (the signature of stiffness), so
+it solves the same problems with the same interface but takes different steps.
+
+### `impl Lsoda`
+
+#### `new`
+
+```rust
+pub fn new(
+    fun: impl FnMut(f64, &[f64]) -> Vec<f64> + 'static,
+    t0: f64,
+    y0: &[f64],
+    t_bound: f64,
+    options: &IvpOptions,
+) -> Result<Self>
+```
+
+A solver for `y' = fun(t, y)` from `t0` towards `t_bound`.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(f64, &[f64]) -> Vec<f64> + 'static` |
+| `t0` | `f64` |
+| `y0` | `&[f64]` |
+| `t_bound` | `f64` |
+| `options` | `&IvpOptions` |
+
+Returns `Result<Self>`.
+
+##### Errors
+As `OdeSolver::new`.
+
+#### `step`
+
+```rust
+pub fn step(&mut self)
+```
+
+`step()`.
+
+#### `status`
+
+```rust
+pub fn status(&self) -> SolverStatus
+```
+
+The state.
+
+Returns `SolverStatus`.
+
+#### `t`
+
+```rust
+pub fn t(&self) -> f64
+```
+
+The current time.
+
+Returns `f64`.
+
+#### `y`
+
+```rust
+pub fn y(&self) -> Vec<f64>
+```
+
+The current solution.
+
+Returns `Vec<f64>`.
+
+#### `is_stiff`
+
+```rust
+pub fn is_stiff(&self) -> bool
+```
+
+Whether the stiff method has taken over.
+
+Returns `bool`.
+
+#### `nfev`
+
+```rust
+pub fn nfev(&self) -> usize
+```
+
+The number of evaluations of the right-hand side.
+
+Returns `usize`.
+
+### Trait implementations
+
+```rust
+impl Debug for Lsoda
+```
 
 ## `Integrator`
 

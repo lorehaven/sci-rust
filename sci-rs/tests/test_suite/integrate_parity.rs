@@ -150,6 +150,102 @@ fn odeint_cases(cases: &mut Vec<Case>) {
                 .join(", ")
         )
     };
+    cases.push(case("it.ode_solver", || {
+        use si::{IvpOptions, Lsoda, Method, OdeSolver, SolverStatus};
+        let f = |_t: f64, y: &[f64]| vec![y[1], -y[0] - 0.1 * y[1]];
+        let list = |v: &[f64]| {
+            format!(
+                "[{}]",
+                v.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+            )
+        };
+        let opts = |m: Method| IvpOptions {
+            method: m,
+            rtol: 1e-6,
+            atol: 1e-9,
+            ..IvpOptions::default()
+        };
+        let run = |m: Method| {
+            let mut s = OdeSolver::new(f, 0.0, &[1.0, 0.0], 5.0, &opts(m)).expect("s");
+            let mut rows: Vec<String> = Vec::new();
+            while s.status() == SolverStatus::Running {
+                s.step();
+                let d = s.dense_output().expect("d");
+                let mid = d.call(0.5 * (d.t_old() + d.t()));
+                rows.push(format!(
+                    "[{}, {}, {}]",
+                    s.t().py_repr(),
+                    list(&s.y()),
+                    list(&mid)
+                ));
+            }
+            let n = rows.len();
+            format!(
+                "['finished', [{}], [{}], {}]",
+                rows[..6].join(", "),
+                rows[n - 2..].join(", "),
+                n
+            )
+        };
+        let mut parts: Vec<String> = [
+            Method::Rk45,
+            Method::Rk23,
+            Method::Dop853,
+            Method::Radau,
+            Method::Bdf,
+        ]
+        .map(run)
+        .to_vec();
+        let o = IvpOptions {
+            method: Method::Dop853,
+            rtol: 1e-6,
+            atol: 1e-9,
+            dense_output: true,
+            ..IvpOptions::default()
+        };
+        let sol = si::solve_ivp(f, (0.0, 5.0), &[1.0, 0.0], &o)
+            .expect("sol")
+            .sol
+            .expect("dense");
+        parts.push(format!(
+            "[{}]",
+            [0.0, 0.7, 2.5, 4.99, 5.0]
+                .iter()
+                .map(|&t| list(&sol.call(t)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+        let o2 = IvpOptions {
+            method: Method::Rk45,
+            rtol: 1e-6,
+            atol: 1e-9,
+            dense_output: true,
+            ..IvpOptions::default()
+        };
+        let sol2 = si::solve_ivp(f, (5.0, 0.0), &[0.3, -0.2], &o2)
+            .expect("sol2")
+            .sol
+            .expect("dense");
+        parts.push(format!(
+            "[{}]",
+            [5.0, 3.3, 0.1, 0.0]
+                .iter()
+                .map(|&t| list(&sol2.call(t)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+        let lo = IvpOptions {
+            rtol: 1e-9,
+            atol: 1e-12,
+            ..IvpOptions::default()
+        };
+        let mut l = Lsoda::new(f, 0.0, &[1.0, 0.0], 5.0, &lo).expect("l");
+        while l.status() == SolverStatus::Running {
+            l.step();
+        }
+        parts.push(format!("['finished', {}]", list(&l.y())));
+        format!("[{}]", parts.join(", "))
+    }));
     cases.push(case("it.ode_class", || {
         use num_core::Complex;
         let list = |v: &[f64]| {

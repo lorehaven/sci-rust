@@ -265,22 +265,121 @@ fn symiir_axes(image: &[Vec<f64>], c0: f64, z1: f64, precision: f64) -> Result<V
     Ok(out)
 }
 
-/// `scipy.signal.cspline2d(image, lamb, precision)` for `lamb <= 1/144` (plain cubic spline coefficients): the first-order
-/// symmetric filter along each axis. Smoothing with a larger `lamb` needs the second-order filter and is not supported.
+/// `scipy.signal.symiirorder2(input, r, omega, precision)`: the second-order symmetric recursive filter
+/// `cs / ((1 - 2 r cos(omega) z^-1 + r^2 z^-2)(1 - 2 r cos(omega) z + r^2 z^2))` with mirror-symmetric boundary conditions.
+///
+/// The boundary sums are evaluated in full (with the signal extended by half-sample symmetry). SciPy cuts them after a number of
+/// terms that depends on `precision`; with its default the results agree to about 1e-6, and with a coarse `precision` such as the
+/// 1e-6 that `cspline2d` passes the smoothed images differ by up to about 1e-2.
 ///
 /// # Errors
-/// `ValueError` for `lamb > 1/144`, an empty or ragged image, or a side too short for the boundary sums to converge.
-pub fn cspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>> {
-    if lamb > 1.0 / 144.0 {
-        return Err(value_error("smoothing with lamb > 1/144 is not supported"));
+/// `ValueError` for `r >= 1`, fewer than three samples or `omega` a multiple of pi. (SciPy also refuses some signals whose boundary
+/// sums it judges not to have converged; the rule is not reproduced.)
+pub fn symiirorder2(input: &[f64], r: f64, omega: f64, precision: f64) -> Result<Vec<f64>> {
+    if r >= 1.0 {
+        return Err(value_error("r must be less than 1.0"));
     }
+    let k = input.len();
+    if k < 3 || omega.sin() == 0.0 {
+        return Err(value_error(
+            "the signal needs three samples and omega must not be a multiple of pi",
+        ));
+    }
+    let _ = precision;
+    let cs = 1.0 - 2.0 * r * omega.cos() + r * r;
+    let (a2, a3) = (2.0 * r * omega.cos(), -r * r);
+    let h = |n: i64| hc(n, cs, r, omega);
+    // the signal is extended with half-sample symmetry; the geometric weights are summed until they are below rounding
+    let terms = if r > 0.0 {
+        ((-40.0_f64) / r.ln()).ceil() as usize + 2
+    } else {
+        2
+    };
+    let at = |seq: &dyn Fn(usize) -> f64, j: i64| -> f64 {
+        let period = 2 * k as i64;
+        let m = j.rem_euclid(period);
+        let idx = if m < k as i64 { m } else { period - 1 - m };
+        seq(idx as usize)
+    };
+    let fwd = |idx: usize| input[idx];
+    let y0 = h(0) * input[0]
+        + (1..=terms as i64)
+            .map(|j| h(j) * at(&fwd, j - 1))
+            .sum::<f64>();
+    let ym1: f64 = (0..=terms as i64).map(|j| h(j) * at(&fwd, j)).sum();
+    let y1 = cs * input[1] + a2 * y0 + a3 * ym1;
+    let mut yf = vec![0.0; k];
+    yf[0] = y0;
+    yf[1] = y1;
+    for n in 2..k {
+        yf[n] = cs * input[n] + a2 * yf[n - 1] + a3 * yf[n - 2];
+    }
+    let rev = |idx: usize| input[k - 1 - idx];
+    let (mut z2, mut z1) = (0.0, 0.0);
+    for i in 0..=terms as i64 {
+        let x = at(&rev, i);
+        z2 += (hs(i, cs, r, omega) + hs(i + 1, cs, r, omega)) * x;
+        z1 += (hs(i - 1, cs, r, omega) + hs(i + 2, cs, r, omega)) * x;
+    }
+    let mut out = vec![0.0; k];
+    out[k - 1] = z2;
+    out[k - 2] = z1;
+    for n in (0..k - 2).rev() {
+        out[n] = cs * yf[n] + a2 * out[n + 1] + a3 * out[n + 2];
+    }
+    Ok(out)
+}
+
+fn symiir2_axes(image: &[Vec<f64>], r: f64, omega: f64, precision: f64) -> Result<Vec<Vec<f64>>> {
+    let rows = image.len();
+    let cols = image.first().map_or(0, Vec::len);
+    if rows == 0 || cols == 0 || image.iter().any(|x| x.len() != cols) {
+        return Err(value_error(
+            "the image must be a non-empty rectangular array",
+        ));
+    }
+    let mut out: Vec<Vec<f64>> = image
+        .iter()
+        .map(|x| symiirorder2(x, r, omega, precision))
+        .collect::<Result<_>>()?;
+    for j in 0..cols {
+        let col: Vec<f64> = out.iter().map(|x| x[j]).collect();
+        let f = symiirorder2(&col, r, omega, precision)?;
+        for (i, v) in f.into_iter().enumerate() {
+            out[i][j] = v;
+        }
+    }
+    Ok(out)
+}
+
+/// `scipy.signal.cspline2d(image, lamb, precision)`: the cubic spline coefficients of an image, smoothed when `lamb > 1/144`
+/// (through [`symiirorder2`], so within about `precision` of SciPy).
+///
+/// # Errors
+/// `ValueError` for an empty or ragged image, or a side too short for the boundary sums to converge.
+pub fn cspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>> {
     let precision = if (0.0..1.0).contains(&precision) {
         precision
     } else {
         1e-6
     };
-    let r = -2.0 + 3.0_f64.sqrt();
-    symiir_axes(image, -r * 6.0, r, precision)
+    if lamb <= 1.0 / 144.0 {
+        let r = -2.0 + 3.0_f64.sqrt();
+        return symiir_axes(image, -r * 6.0, r, precision);
+    }
+    let (rho, omega) = smooth_params(lamb);
+    symiir2_axes(image, rho, omega, precision)
+}
+
+/// `scipy.signal.spline_filter(Iin, lmbda)`: the cubic spline coefficients of an image smoothed with `lmbda`, followed by the
+/// separable filter `[1, 4, 1] / 6` (held in single precision as SciPy does).
+///
+/// # Errors
+/// As [`cspline2d`].
+pub fn spline_filter(image: &[Vec<f64>], lmbda: f64) -> Result<Vec<Vec<f64>>> {
+    let ck = cspline2d(image, lmbda, -1.0)?;
+    let h = [1.0_f32 / 6.0, 4.0_f32 / 6.0, 1.0_f32 / 6.0].map(f64::from);
+    super::extras::sepfir2d(&ck, &h, &h)
 }
 
 /// `scipy.signal.qspline2d(image, lamb, precision)`: quadratic spline coefficients of an image.

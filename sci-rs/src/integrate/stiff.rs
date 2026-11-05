@@ -20,7 +20,7 @@ const NEWTON_MAXITER_BDF: usize = 4;
 const MIN_FACTOR: f64 = 0.2;
 const MAX_FACTOR: f64 = 10.0;
 
-type Fun<'f> = &'f mut dyn FnMut(f64, &[f64]) -> Vec<f64>;
+pub(super) type Fun<'f> = Box<dyn FnMut(f64, &[f64]) -> Vec<f64> + 'f>;
 
 /// A partially pivoted LU of a square matrix.
 struct Lu {
@@ -428,7 +428,7 @@ impl<'f> Radau<'f> {
         let f = c.call(t0, y0);
         let h_abs = first_step.unwrap_or_else(|| {
             initial_step(
-                c.fun,
+                &mut *c.fun,
                 &mut c.nfev,
                 t0,
                 y0,
@@ -442,7 +442,7 @@ impl<'f> Radau<'f> {
             )
         });
         let mut jac_factor = None;
-        let jac = num_jac(c.fun, t0, y0, &f, atol, &mut jac_factor);
+        let jac = num_jac(&mut *c.fun, t0, y0, &f, atol, &mut jac_factor);
         let n = y0.len();
         Self {
             c,
@@ -643,7 +643,14 @@ impl<'f> Radau<'f> {
                     if current_jac {
                         break;
                     }
-                    self.jac = num_jac(self.c.fun, t, &y, &f, self.c.atol, &mut self.jac_factor);
+                    self.jac = num_jac(
+                        &mut *self.c.fun,
+                        t,
+                        &y,
+                        &f,
+                        self.c.atol,
+                        &mut self.jac_factor,
+                    );
                     current_jac = true;
                     lu_real = None;
                     lu_complex = None;
@@ -697,7 +704,7 @@ impl<'f> Radau<'f> {
         let f_new = self.c.call(t_new, &y_new);
         if recompute_jac {
             self.jac = num_jac(
-                self.c.fun,
+                &mut *self.c.fun,
                 t_new,
                 &y_new,
                 &f_new,
@@ -868,7 +875,7 @@ impl<'f> Bdf<'f> {
         let f = c.call(t0, y0);
         let h_abs = first_step.unwrap_or_else(|| {
             initial_step(
-                c.fun,
+                &mut *c.fun,
                 &mut c.nfev,
                 t0,
                 y0,
@@ -884,7 +891,7 @@ impl<'f> Bdf<'f> {
         // the numerical Jacobian evaluates the right-hand side once more at the start (not counted in `nfev`)
         let f0 = (c.fun)(t0, y0);
         let mut jac_factor = None;
-        let jac = num_jac(c.fun, t0, y0, &f0, atol, &mut jac_factor);
+        let jac = num_jac(&mut *c.fun, t0, y0, &f0, atol, &mut jac_factor);
         let kappa = [0.0, -0.1850, -1.0 / 9.0, -0.0823, -0.0415, 0.0];
         let mut gamma = [0.0; MAX_ORDER + 1];
         for i in 1..=MAX_ORDER {
@@ -1030,7 +1037,7 @@ impl<'f> Bdf<'f> {
                     }
                     let f_here = (self.c.fun)(t_new, &y_predict);
                     self.jac = num_jac(
-                        self.c.fun,
+                        &mut *self.c.fun,
                         t_new,
                         &y_predict,
                         &f_here,

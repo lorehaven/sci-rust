@@ -191,6 +191,8 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `assoc_laguerre` | fn | `assoc_laguerre(x, n, k)`: the generalised Laguerre polynomial `L_n^(k)(x)`. |
 | `mathieu_a` | fn | `mathieu_a(m, q)`: the characteristic value `a_m(q)` of the even Mathieu functions of order `m` (`NaN` for negative or non-integer `m`). |
 | `mathieu_b` | fn | `mathieu_b(m, q)`: the characteristic value `b_m(q)` of the odd Mathieu functions of order `m` (`NaN` unless `m >= 1` is an integer). |
+| `mathieu_cem` | fn | `mathieu_cem(m, q, x)`: the even Mathieu function `ce_m(x, q)` for `x` in degrees, and its derivative with respect to the angle in radians, normalised so that the mean square over a period is 1/2 and `ce_m(0) > 0` (`NaN`s for invalid `m` or |
+| `mathieu_sem` | fn | `mathieu_sem(m, q, x)`: the odd Mathieu function `se_m(x, q)` for `x` in degrees, and its derivative with respect to the angle in radians, with `se_m'(0) > 0` (`NaN`s unless `m >= 1` is an integer). |
 | `expit` | fn | `expit(x) = 1 / (1 + e^-x)`: the logistic sigmoid. |
 | `logit` | fn | `logit(p) = ln(p / (1 - p))`. |
 | `log_expit` | fn | `log_expit(x) = ln(expit(x))`, without overflow. |
@@ -3435,6 +3437,44 @@ pub fn mathieu_b(m: f64, q: f64) -> f64
 | `q` | `f64` |
 
 Returns `f64`.
+
+## `mathieu_cem`
+
+`sci_rs::special::mathieu_cem`
+
+```rust
+pub fn mathieu_cem(m: f64, q: f64, x: f64) -> (f64, f64)
+```
+
+`mathieu_cem(m, q, x)`: the even Mathieu function `ce_m(x, q)` for `x` in degrees, and its derivative with respect to the
+angle in radians, normalised so that the mean square over a period is 1/2 and `ce_m(0) > 0` (`NaN`s for invalid `m` or `q`).
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `mathieu_sem`
+
+`sci_rs::special::mathieu_sem`
+
+```rust
+pub fn mathieu_sem(m: f64, q: f64, x: f64) -> (f64, f64)
+```
+
+`mathieu_sem(m, q, x)`: the odd Mathieu function `se_m(x, q)` for `x` in degrees, and its derivative with respect to the angle in
+radians, with `se_m'(0) > 0` (`NaN`s unless `m >= 1` is an integer).
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
 
 ## `expit`
 

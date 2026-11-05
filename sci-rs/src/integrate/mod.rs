@@ -6,6 +6,7 @@ mod extras;
 mod gk_nodes;
 mod ivp;
 mod lanes;
+mod ode;
 mod odeint;
 mod quad;
 mod quadrature;
@@ -13,6 +14,7 @@ mod stiff;
 
 pub use extras::{TanhSinh, newton_cotes, nsum, quad_vec, tanhsinh};
 pub use ivp::{IvpOptions, Method, OdeResult, solve_ivp};
+pub use ode::{ComplexOde, Integrator, Ode};
 pub use odeint::odeint;
 pub use quad::{QuadResult, dblquad, nquad, quad, quad_with, tplquad};
 pub use quadrature::{

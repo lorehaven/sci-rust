@@ -1051,6 +1051,48 @@ fn extras_cases(cases: &mut Vec<Case>) {
         ]));
         nested(&out)
     }));
+    cases.push(case("sg.x_splines1d", || {
+        let sigs: [Vec<f64>; 4] = [
+            vec![1.0],
+            vec![2.0, -1.0],
+            vec![1.0, 3.0, 2.0, 5.0, 4.0],
+            vec![0.5, 1.5, -0.5, 2.0, 3.5, 1.0, -1.0, 0.0, 2.5, 4.0, 3.0, 1.0],
+        ];
+        let x = [-1.5, -0.2, 0.0, 0.4, 1.0, 1.7, 2.5, 3.0, 4.2, 6.0, 13.0];
+        let mut cubic: Vec<String> = Vec::new();
+        let mut quad: Vec<String> = Vec::new();
+        let mut smooth: Vec<String> = Vec::new();
+        for sg in &sigs {
+            cubic.push(list(&ss::cspline1d(sg, 0.0).expect("c")));
+            quad.push(list(&ss::qspline1d(sg, 0.0).expect("q")));
+        }
+        for sg in &sigs[2..] {
+            for l in [0.3, 2.0] {
+                smooth.push(list(&ss::cspline1d(sg, l).expect("s")));
+            }
+        }
+        let ce: Vec<String> = sigs[2..]
+            .iter()
+            .map(|sg| {
+                let c = ss::cspline1d(sg, 0.0).expect("c");
+                list(&ss::cspline1d_eval(&c, &x, 1.0, 0.0).expect("e"))
+            })
+            .collect();
+        let qe: Vec<String> = sigs[2..]
+            .iter()
+            .map(|sg| {
+                let c = ss::qspline1d(sg, 0.0).expect("q");
+                list(&ss::qspline1d_eval(&c, &x, 0.5, -1.0).expect("e"))
+            })
+            .collect();
+        nested(&[
+            nested(&cubic),
+            nested(&quad),
+            nested(&smooth),
+            nested(&ce),
+            nested(&qe),
+        ])
+    }));
     cases.push(case("sg.x_minphase_hilbert", || {
         use ss::MinPhaseMethod::Hilbert;
         let h1 = ss::firwin(31, &[0.3], Window::Hamming, true, true, None).unwrap();

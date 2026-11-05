@@ -78,6 +78,9 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `onenormest` | fn | `scipy.sparse.linalg.onenormest(A)`: the 1-norm of `A`. |
 | `save_npz` | fn | `scipy.sparse.save_npz(file, matrix, compressed)` for a CSR matrix: the bytes of the `.npz` archive with the members `indices`, `indptr`, `format`, `shape`, `data` and `_is_array`. |
 | `load_npz` | fn | `scipy.sparse.load_npz(file)` for archives of CSR matrices. |
+| `random_array` | fn | `scipy.sparse.random_array(shape, density=, rng=)` for two dimensions: a COO matrix with `round(density * m * n)` entries at distinct random positions (drawn as `Generator.choice(m * n, size, replace=False)` and unravelled in Fortran order) |
+| `random` | fn | `scipy.sparse.random(m, n, density=, rng=)`: as `random_array` (SciPy returns a `coo_matrix` instead of a `coo_array`). |
+| `rand` | fn | `scipy.sparse.rand(m, n, density=, rng=)`: an alias of `random`. |
 | `DiaMatrix` | struct | `scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal `offsets[k]` (that is `A[j - offsets[k], j]`). |
 | `LilMatrix` | struct | `scipy.sparse.lil_matrix`: for each row the sorted column indices and the values. |
 | `DokMatrix` | struct | `scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value. |
@@ -1709,6 +1712,77 @@ Returns `Result<CsrMatrix>`.
 
 ### Errors
 `ValueError` for a bad archive, missing members or a format other than `csr`.
+
+## `random_array`
+
+`sci_rs::sparse::random_array`
+
+```rust
+pub fn random_array<B: BitGenerator>(
+    shape: (usize, usize),
+    density: f64,
+    rng: &mut Generator<B>,
+) -> Result<CooMatrix>
+```
+
+`scipy.sparse.random_array(shape, density=, rng=)` for two dimensions: a COO matrix with `round(density * m * n)` entries at
+distinct random positions (drawn as `Generator.choice(m * n, size, replace=False)` and unravelled in Fortran order) holding
+uniform values, in the order SciPy draws them.
+
+| Parameter | Type |
+|---|---|
+| `shape` | `(usize, usize)` |
+| `density` | `f64` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<CooMatrix>`.
+
+### Errors
+`ValueError` for a density outside `[0, 1]`.
+
+## `random`
+
+`sci_rs::sparse::random`
+
+```rust
+pub fn random<B: BitGenerator>(m: usize, n: usize, density: f64, rng: &mut Generator<B>) -> Result<CooMatrix>
+```
+
+`scipy.sparse.random(m, n, density=, rng=)`: as `random_array` (SciPy returns a `coo_matrix` instead of a `coo_array`).
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `n` | `usize` |
+| `density` | `f64` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<CooMatrix>`.
+
+### Errors
+As `random_array`.
+
+## `rand`
+
+`sci_rs::sparse::rand`
+
+```rust
+pub fn rand<B: BitGenerator>(m: usize, n: usize, density: f64, rng: &mut Generator<B>) -> Result<CooMatrix>
+```
+
+`scipy.sparse.rand(m, n, density=, rng=)`: an alias of `random`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `n` | `usize` |
+| `density` | `f64` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<CooMatrix>`.
+
+### Errors
+As `random_array`.
 
 ## `DiaMatrix`
 

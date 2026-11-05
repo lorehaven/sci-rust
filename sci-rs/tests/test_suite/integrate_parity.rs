@@ -150,6 +150,59 @@ fn odeint_cases(cases: &mut Vec<Case>) {
                 .join(", ")
         )
     };
+    cases.push(case("it.ode_class", || {
+        use num_core::Complex;
+        let list = |v: &[f64]| {
+            format!(
+                "[{}]",
+                v.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+            )
+        };
+        use si::{ComplexOde, Integrator, Ode};
+        let rhs = |_t: f64, y: &[f64]| vec![y[1], -y[0]];
+        let mut o = Ode::new(rhs)
+            .set_integrator(Integrator::Dopri5, 1e-11, 1e-12)
+            .set_initial_value(&[1.0, 0.0], 0.0);
+        let a: Vec<String> = [1.0, 2.5, 4.0, 10.0]
+            .iter()
+            .map(|&t| list(&o.integrate(t).expect("a")))
+            .collect();
+        let mut o = Ode::new(rhs)
+            .set_integrator(Integrator::Dop853, 1e-12, 1e-13)
+            .set_initial_value(&[0.5, 1.0], 2.0);
+        let b: Vec<String> = [1.0, 0.0, -1.5]
+            .iter()
+            .map(|&t| list(&o.integrate(t).expect("b")))
+            .collect();
+        let mut c = ComplexOde::new(|_t, y: &[Complex<f64>]| {
+            vec![
+                Complex::new(0.0, 1.0) * y[0],
+                Complex::new(0.0, -2.0) * y[1],
+            ]
+        })
+        .set_integrator(Integrator::Dopri5, 1e-11, 1e-12)
+        .set_initial_value(&[Complex::new(1.0, 0.0), Complex::new(1.0, 1.0)], 0.0);
+        let d: Vec<String> = [0.5, 1.0, 3.0]
+            .iter()
+            .map(|&t| {
+                let z = c.integrate(t).expect("c");
+                format!(
+                    "[{}]",
+                    z.iter()
+                        .map(|w| list(&[w.re, w.im]))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
+            .collect();
+        format!(
+            "[[{}], [{}], [{}], {}]",
+            a.join(", "),
+            b.join(", "),
+            d.join(", "),
+            if o.successful() { "True" } else { "False" }
+        )
+    }));
     cases.push(case("it.odeint_osc", move || {
         rows(
             si::odeint(

@@ -1591,3 +1591,67 @@ pub fn load_npz(bytes: &[u8]) -> Result<CsrMatrix> {
         data: data.to_vec(),
     })
 }
+
+/// `scipy.sparse.random_array(shape, density=, rng=)` for two dimensions: a COO matrix with `round(density * m * n)` entries at
+/// distinct random positions (drawn as `Generator.choice(m * n, size, replace=False)` and unravelled in Fortran order) holding
+/// uniform values, in the order SciPy draws them.
+///
+/// # Errors
+/// `ValueError` for a density outside `[0, 1]`.
+pub fn random_array<B: num_rs::random::BitGenerator>(
+    shape: (usize, usize),
+    density: f64,
+    rng: &mut num_rs::random::Generator<B>,
+) -> Result<CooMatrix> {
+    if !(0.0..=1.0).contains(&density) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "density expected to be 0 <= density <= 1".to_string(),
+        ));
+    }
+    let (m, n) = shape;
+    let size = (density * (m * n) as f64).round_ties_even() as usize;
+    let picked = rng
+        .choice_indices(m * n, &[size], false, None, true)?
+        .to_vec();
+    let (mut row, mut col) = (Vec::with_capacity(size), Vec::with_capacity(size));
+    for p in picked {
+        let p = usize::try_from(p).unwrap_or(0);
+        row.push(p % m);
+        col.push(p / m);
+    }
+    let data = rng.uniform(0.0, 1.0, &[size])?.to_vec();
+    Ok(CooMatrix {
+        nrows: m,
+        ncols: n,
+        row,
+        col,
+        data,
+    })
+}
+
+/// `scipy.sparse.random(m, n, density=, rng=)`: as [`random_array`] (SciPy returns a `coo_matrix` instead of a `coo_array`).
+///
+/// # Errors
+/// As [`random_array`].
+pub fn random<B: num_rs::random::BitGenerator>(
+    m: usize,
+    n: usize,
+    density: f64,
+    rng: &mut num_rs::random::Generator<B>,
+) -> Result<CooMatrix> {
+    random_array((m, n), density, rng)
+}
+
+/// `scipy.sparse.rand(m, n, density=, rng=)`: an alias of [`random`].
+///
+/// # Errors
+/// As [`random_array`].
+pub fn rand<B: num_rs::random::BitGenerator>(
+    m: usize,
+    n: usize,
+    density: f64,
+    rng: &mut num_rs::random::Generator<B>,
+) -> Result<CooMatrix> {
+    random_array((m, n), density, rng)
+}

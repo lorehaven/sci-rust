@@ -20,6 +20,9 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `IvpOptions` | struct | The options of `solve_ivp`. |
 | `OdeResult` | struct | The result of `solve_ivp`. |
 | `solve_ivp` | fn | `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`. |
+| `Integrator` | enum | The integrators named by SciPy's `ode.set_integrator`. |
+| `Ode` | struct | `scipy.integrate.ode(f)`: a real ODE `dy/dt = f(t, y)` integrated step by step on request. |
+| `ComplexOde` | struct | `scipy.integrate.complex_ode(f)`: a complex ODE, integrated as the real system of real and imaginary parts. |
 | `odeint` | fn | Solves `y' = fun(y, t)` from `y0` at `t[0]`, returning the solution at every `t` (one row per time). |
 | `QuadResult` | struct | The outcome of `quad`. |
 | `quad` | fn | `scipy.integrate.quad(func, a, b)` with the defaults of SciPy (`epsabs = epsrel = 1.49e-8`, `limit = 50`), for finite and infinite limits. |
@@ -297,6 +300,264 @@ Returns `Result<OdeResult>`.
 ### Errors
 `ValueError` for a `t_eval` outside the span or unsorted, a non-positive `max_step` or `first_step`, or a `first_step` larger than
 the span.
+
+## `Integrator`
+
+`sci_rs::integrate::Integrator`
+
+```rust
+pub enum Integrator {
+    Vode,
+    Zvode,
+    Lsoda,
+    Dopri5,
+    Dop853,
+}
+```
+
+The integrators named by SciPy's `ode.set_integrator`.
+
+| Variant | Meaning |
+|---|---|
+| `Vode` | `'vode'` (Adams or BDF), run as BDF. |
+| `Zvode` | `'zvode'`, the complex `vode`, run as BDF. |
+| `Lsoda` | `'lsoda'`, run as BDF. |
+| `Dopri5` | `'dopri5'`: Dormand-Prince 5(4). |
+| `Dop853` | `'dop853'`: Dormand-Prince 8(5, 3). |
+
+### `impl Integrator`
+
+#### `from_name`
+
+```rust
+pub fn from_name(name: &str) -> Result<Self>
+```
+
+The integrator called `name` in SciPy.
+
+| Parameter | Type |
+|---|---|
+| `name` | `&str` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an unknown name.
+
+### Trait implementations
+
+```rust
+impl Clone for Integrator
+impl Copy for Integrator
+impl Debug for Integrator
+impl Eq for Integrator
+impl PartialEq for Integrator
+impl StructuralPartialEq for Integrator
+```
+
+## `Ode`
+
+`sci_rs::integrate::Ode`
+
+```rust
+pub struct Ode {
+    // private fields
+}
+```
+
+`scipy.integrate.ode(f)`: a real ODE `dy/dt = f(t, y)` integrated step by step on request.
+
+### `impl Ode`
+
+#### `new`
+
+```rust
+pub fn new(f: impl FnMut(f64, &[f64]) -> Vec<f64> + 'static) -> Self
+```
+
+An ODE with right-hand side `f` (default integrator `vode`, `rtol = 1e-6`, `atol = 1e-12`).
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64, &[f64]) -> Vec<f64> + 'static` |
+
+Returns `Self`.
+
+#### `set_integrator`
+
+```rust
+pub fn set_integrator(self, integrator: Integrator, rtol: f64, atol: f64) -> Self
+```
+
+`set_integrator(name, rtol=, atol=)`.
+
+| Parameter | Type |
+|---|---|
+| `integrator` | `Integrator` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+
+Returns `Self`.
+
+#### `set_initial_value`
+
+```rust
+pub fn set_initial_value(self, y: &[f64], t: f64) -> Self
+```
+
+`set_initial_value(y, t)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+| `t` | `f64` |
+
+Returns `Self`.
+
+#### `t`
+
+```rust
+pub fn t(&self) -> f64
+```
+
+The current time.
+
+Returns `f64`.
+
+#### `y`
+
+```rust
+pub fn y(&self) -> &[f64]
+```
+
+The current solution.
+
+Returns `&[f64]`.
+
+#### `successful`
+
+```rust
+pub fn successful(&self) -> bool
+```
+
+Whether the last `integrate` succeeded.
+
+Returns `bool`.
+
+#### `integrate`
+
+```rust
+pub fn integrate(&mut self, t: f64) -> Result<Vec<f64>>
+```
+
+`integrate(t)`: advances the solution to `t` and returns it.
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` if no initial value was set or the integration fails.
+
+### Trait implementations
+
+```rust
+impl Debug for Ode
+```
+
+## `ComplexOde`
+
+`sci_rs::integrate::ComplexOde`
+
+```rust
+pub struct ComplexOde {
+    // private fields
+}
+```
+
+`scipy.integrate.complex_ode(f)`: a complex ODE, integrated as the real system of real and imaginary parts.
+
+### `impl ComplexOde`
+
+#### `new`
+
+```rust
+pub fn new(f: impl FnMut(f64, &[Complex<f64>]) -> Vec<Complex<f64>> + 'static) -> Self
+```
+
+A complex ODE with right-hand side `f`.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64, &[Complex<f64>]) -> Vec<Complex<f64>> + 'static` |
+
+Returns `Self`.
+
+#### `set_integrator`
+
+```rust
+pub fn set_integrator(self, integrator: Integrator, rtol: f64, atol: f64) -> Self
+```
+
+`set_integrator(name, rtol=, atol=)`.
+
+| Parameter | Type |
+|---|---|
+| `integrator` | `Integrator` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+
+Returns `Self`.
+
+#### `set_initial_value`
+
+```rust
+pub fn set_initial_value(self, y: &[Complex<f64>], t: f64) -> Self
+```
+
+`set_initial_value(y, t)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[Complex<f64>]` |
+| `t` | `f64` |
+
+Returns `Self`.
+
+#### `t`
+
+```rust
+pub fn t(&self) -> f64
+```
+
+The current time.
+
+Returns `f64`.
+
+#### `integrate`
+
+```rust
+pub fn integrate(&mut self, t: f64) -> Result<Vec<Complex<f64>>>
+```
+
+`integrate(t)`: advances the solution to `t` and returns it.
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+##### Errors
+As `Ode::integrate`.
+
+### Trait implementations
+
+```rust
+impl Debug for ComplexOde
+```
 
 ## `odeint`
 

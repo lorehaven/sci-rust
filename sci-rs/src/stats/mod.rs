@@ -1,6 +1,8 @@
 //! `scipy.stats`: probability distributions, descriptive statistics and statistical tests.
 
+mod censored;
 mod contingency;
+mod covariance;
 mod describe;
 mod discrete;
 mod discrete2;
@@ -15,16 +17,22 @@ pub mod mstats;
 mod multivariate;
 mod probplot;
 pub mod qmc;
+mod qmcengines;
+mod randmat;
+mod resampling;
 mod rvhist;
+mod sobol_data;
 mod summary;
 mod tests;
 mod transforms;
 mod tukey;
 
+pub use censored::CensoredData;
 pub use contingency::{
     AssociationMethod, Crosstab, NcHypergeomFisher, NcHypergeomWallenius, OddsKind, OddsRatio,
     RelativeRisk, association, crosstab, expected_freq, margins, odds_ratio, relative_risk,
 };
+pub use covariance::Covariance;
 pub use describe::{
     Describe, PercentileInterpolation, RankMethod, ScoreKind, circmean, circstd, circvar, describe,
     entropy, gmean, gstd, hmean, iqr, kstat, kurtosis, mean, median, median_abs_deviation, mode,
@@ -77,6 +85,18 @@ pub use multivariate::{
 pub use probplot::{
     NormMaxMethod, ProbPlot, boxcox_normmax, boxcox_normplot, ppcc_max, ppcc_plot, probplot,
     probplot_norm, yeojohnson_normmax, yeojohnson_normplot,
+};
+pub use qmcengines::{
+    LatinHypercube, MultinomialQmc, MultivariateNormalQmc, PoissonDisk, QmcEngine, Sobol,
+    SobolIndices, VectorFunction, sobol_indices,
+};
+pub use randmat::{
+    ComplexMatrix, RealMatrix, ortho_group_rvs, random_correlation_rvs, special_ortho_group_rvs,
+    uniform_direction_rvs, unitary_group_rvs,
+};
+pub use resampling::{
+    BootstrapKind, BootstrapMethod, BootstrapResult, MonteCarloMethod, PermutationMethod,
+    ResamplingTest, Rvs, Statistic, bootstrap, bws_test, monte_carlo_test, permutation_test,
 };
 pub use rvhist::RvHistogram;
 pub use summary::{

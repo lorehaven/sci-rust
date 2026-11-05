@@ -11,6 +11,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `CensoredData` | struct | A sample in which some values are known only to lie below, above or between bounds (`scipy.stats.CensoredData`). |
 | `margins` | fn | The sums of a C-ordered array of the given `shape` over all axes but one, for each axis (`scipy.stats.contingency.margins`). |
 | `expected_freq` | fn | The expected frequencies under independence, in the layout of `data` (`scipy.stats.contingency.expected_freq`). |
 | `AssociationMethod` | enum | The measure of association of `scipy.stats.contingency.association`. |
@@ -24,6 +25,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `OddsKind` | enum | How the odds ratio is estimated. |
 | `OddsRatio` | struct | The result of `odds_ratio`. |
 | `odds_ratio` | fn | `scipy.stats.contingency.odds_ratio(table, kind)` for a 2x2 table of counts. |
+| `Covariance` | struct | A covariance matrix held as its diagonal, Cholesky factor or eigendecomposition (`scipy.stats.Covariance`). |
 | `mean` | fn | The arithmetic mean. |
 | `var` | fn | The variance with `ddof` degrees of freedom removed (`numpy.var`). |
 | `std` | fn | The standard deviation (`numpy.std`). |
@@ -340,6 +342,34 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `discrepancy` | fn | `qmc.discrepancy(sample, method)` for a sample in the unit hypercube. |
 | `GeometricMethod` | enum | The method of `geometric_discrepancy`. |
 | `geometric_discrepancy` | fn | `qmc.geometric_discrepancy(sample, method, metric)`: the geometric quality of a sample in the unit hypercube. |
+| `QmcEngine` | trait | `scipy.stats.qmc.QMCEngine`: a source of points in the unit hypercube. |
+| `LatinHypercube` | struct | `scipy.stats.qmc.LatinHypercube(d, scramble, strength=1, rng=seed)`. |
+| `Sobol` | struct | `scipy.stats.qmc.Sobol(d, scramble, bits, rng=seed)`: Sobol' points with Joe and Kuo's direction numbers (up to 1000 dimensions here), optionally with Owen-style linear matrix scrambling and a digital shift. |
+| `PoissonDisk` | struct | `scipy.stats.qmc.PoissonDisk(d, radius, hypersphere, ncandidates, rng=seed)`: points at least `radius` apart, by Bridson's algorithm. |
+| `MultinomialQmc` | struct | `scipy.stats.qmc.MultinomialQMC(pvals, n_trials, engine)`: multinomial counts from a one-dimensional engine. |
+| `MultivariateNormalQmc` | struct | `scipy.stats.qmc.MultivariateNormalQMC(mean, cov, inv_transform, engine)`: normal points from a Sobol'-like engine. |
+| `VectorFunction` | type | A function of the rows of an array of inputs returning rows of outputs. |
+| `SobolIndices` | struct | The first- and total-order Sobol' indices of `sobol_indices`, each indexed `[output][input]` (SciPy squeezes a single output away). |
+| `sobol_indices` | fn | `scipy.stats.sobol_indices(func=, n=, dists=, method='saltelli_2010', rng=seed)`: variance-based sensitivity indices of `func`, which takes the `d x m` array of inputs (as rows) and returns the `s x m` array of outputs. |
+| `RealMatrix` | type | A real square matrix, row by row. |
+| `ComplexMatrix` | type | A complex square matrix, row by row. |
+| `ortho_group_rvs` | fn | `scipy.stats.ortho_group.rvs(dim, size, random_state)`: `size` Haar-distributed orthogonal matrices. |
+| `special_ortho_group_rvs` | fn | `scipy.stats.special_ortho_group.rvs(dim, size, random_state)`: Haar-distributed rotation matrices (determinant 1). |
+| `unitary_group_rvs` | fn | `scipy.stats.unitary_group.rvs(dim, size, random_state)`: Haar-distributed unitary matrices. |
+| `uniform_direction_rvs` | fn | `scipy.stats.uniform_direction.rvs(dim, size, random_state)`: `size` unit vectors uniform on the sphere. |
+| `random_correlation_rvs` | fn | `scipy.stats.random_correlation.rvs(eigs, random_state, tol, diag_tol)`: a random correlation matrix with the given eigenvalues. |
+| `Statistic` | type | A statistic of several samples. |
+| `PermutationMethod` | struct | `scipy.stats.PermutationMethod`: how a resampling test computes its p-value. |
+| `MonteCarloMethod` | struct | `scipy.stats.MonteCarloMethod`: the number of Monte Carlo samples. |
+| `BootstrapKind` | enum | The kind of confidence interval of `bootstrap`. |
+| `BootstrapMethod` | struct | `scipy.stats.BootstrapMethod`: how a test or interval uses the bootstrap. |
+| `ResamplingTest` | struct | The result of `permutation_test`, `monte_carlo_test` and `bws_test`. |
+| `permutation_test` | fn | `scipy.stats.permutation_test(data, statistic, permutation_type='independent', n_resamples, alternative, rng)`. |
+| `Rvs` | type | A source of simulated samples: called with `(rows, cols)`, it returns `rows * cols` values in row-major order. |
+| `monte_carlo_test` | fn | `scipy.stats.monte_carlo_test(data, rvs, statistic, n_resamples, alternative)`. |
+| `BootstrapResult` | struct | The result of `bootstrap`. |
+| `bootstrap` | fn | `scipy.stats.bootstrap(data, statistic, n_resamples, paired, confidence_level, alternative, method, rng)`. |
+| `bws_test` | fn | `scipy.stats.bws_test(x, y, alternative, method)`: the Baumgartner-Weiss-Schindler two-sample test, by permutation. |
 | `RvHistogram` | struct | A distribution defined by a histogram: constant density within each bin (`scipy.stats.rv_histogram`). |
 | `BinnedDd` | struct | The result of `binned_statistic_dd`. |
 | `binned_statistic_dd` | fn | `scipy.stats.binned_statistic_dd(sample, values, statistic, bins)` with an equal-width number of `bins` per dimension over the range of the data; `sample[i]` is the coordinate list of dimension `i`. |
@@ -411,6 +441,198 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Intervals` | type | The `(low, high)` bounds of confidence intervals, indexed `[i][j]` like the statistic. |
 | `TukeyHsd` | struct | The result of [`tukey_hsd`]: matrices indexed `[i][j]` for group `i` against group `j`. |
 | `tukey_hsd` | fn | `scipy.stats.tukey_hsd(*args)`: Tukey's honestly significant difference test for equal means of several groups. |
+
+## `CensoredData`
+
+`sci_rs::stats::CensoredData`
+
+```rust
+pub struct CensoredData {
+    pub uncensored: Vec<f64>,
+    pub left: Vec<f64>,
+    pub right: Vec<f64>,
+    pub interval: Vec<[f64; 2]>,
+}
+```
+
+A sample in which some values are known only to lie below, above or between bounds (`scipy.stats.CensoredData`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `uncensored` | `Vec<f64>` | The exactly observed values. |
+| `left` | `Vec<f64>` | Upper bounds of left-censored values. |
+| `right` | `Vec<f64>` | Lower bounds of right-censored values. |
+| `interval` | `Vec<[f64; 2]>` | Finite intervals `[low, high]` with `low < high`. |
+
+### `impl CensoredData`
+
+#### `new`
+
+```rust
+pub fn new(uncensored: &[f64], left: &[f64], right: &[f64], interval: &[[f64; 2]]) -> Result<Self>
+```
+
+`CensoredData(uncensored, left=, right=, interval=)`; intervals with equal ends are exact values, with an infinite end
+they are one-sided.
+
+| Parameter | Type |
+|---|---|
+| `uncensored` | `&[f64]` |
+| `left` | `&[f64]` |
+| `right` | `&[f64]` |
+| `interval` | `&[[f64; 2]]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for NaNs, infinite values outside `interval`, an interval with both ends infinite or reversed.
+
+#### `right_censored`
+
+```rust
+pub fn right_censored(x: &[f64], censored: &[bool]) -> Result<Self>
+```
+
+`CensoredData.right_censored(x, censored)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `censored` | `&[bool]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for non-finite `x` or mismatched lengths.
+
+#### `left_censored`
+
+```rust
+pub fn left_censored(x: &[f64], censored: &[bool]) -> Result<Self>
+```
+
+`CensoredData.left_censored(x, censored)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `censored` | `&[bool]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for non-finite `x` or mismatched lengths.
+
+#### `interval_censored`
+
+```rust
+pub fn interval_censored(low: &[f64], high: &[f64]) -> Result<Self>
+```
+
+`CensoredData.interval_censored(low, high)`.
+
+| Parameter | Type |
+|---|---|
+| `low` | `&[f64]` |
+| `high` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for NaNs, mismatched lengths or invalid intervals.
+
+#### `len`
+
+```rust
+pub fn len(&self) -> usize
+```
+
+The number of values.
+
+Returns `usize`.
+
+#### `is_empty`
+
+```rust
+pub fn is_empty(&self) -> bool
+```
+
+Whether there are no values.
+
+Returns `bool`.
+
+#### `num_censored`
+
+```rust
+pub fn num_censored(&self) -> usize
+```
+
+`num_censored()`.
+
+Returns `usize`.
+
+#### `uncensor`
+
+```rust
+pub fn uncensor(&self) -> Vec<f64>
+```
+
+`_uncensor()`: the data with every censored value replaced by its bound (the midpoint for intervals).
+
+Returns `Vec<f64>`.
+
+#### `supported`
+
+```rust
+pub fn supported(&self, a: f64, b: f64) -> Self
+```
+
+`_supported(a, b)`: the part of the data that can lie in the open interval `(a, b)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+
+Returns `Self`.
+
+#### `sub`
+
+```rust
+pub fn sub(&self, c: f64) -> Self
+```
+
+`data - c`.
+
+| Parameter | Type |
+|---|---|
+| `c` | `f64` |
+
+Returns `Self`.
+
+#### `div`
+
+```rust
+pub fn div(&self, c: f64) -> Self
+```
+
+`data / c`.
+
+| Parameter | Type |
+|---|---|
+| `c` | `f64` |
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Clone for CensoredData
+impl Debug for CensoredData
+impl Default for CensoredData
+impl PartialEq for CensoredData
+impl StructuralPartialEq for CensoredData
+```
 
 ## `margins`
 
@@ -794,6 +1016,149 @@ Returns `Result<OddsRatio>`.
 
 ### Errors
 `ValueError` for a negative entry.
+
+## `Covariance`
+
+`sci_rs::stats::Covariance`
+
+```rust
+pub struct Covariance {
+    // private fields
+}
+```
+
+A covariance matrix held as its diagonal, Cholesky factor or eigendecomposition (`scipy.stats.Covariance`).
+
+### `impl Covariance`
+
+#### `from_diagonal`
+
+```rust
+pub fn from_diagonal(diagonal: &[f64]) -> Result<Self>
+```
+
+`Covariance.from_diagonal(diagonal)`.
+
+| Parameter | Type |
+|---|---|
+| `diagonal` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty diagonal.
+
+#### `from_cholesky`
+
+```rust
+pub fn from_cholesky(cholesky: &[Vec<f64>]) -> Result<Self>
+```
+
+`Covariance.from_cholesky(cholesky)`: `cholesky` is the lower-triangular factor `L` with `covariance = L L^T`.
+
+| Parameter | Type |
+|---|---|
+| `cholesky` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless `cholesky` is a non-empty square matrix.
+
+#### `from_eigendecomposition`
+
+```rust
+pub fn from_eigendecomposition(eigenvalues: &[f64], eigenvectors: &[Vec<f64>]) -> Result<Self>
+```
+
+`Covariance.from_eigendecomposition((eigenvalues, eigenvectors))`: the columns of `eigenvectors` are the eigenvectors.
+
+| Parameter | Type |
+|---|---|
+| `eigenvalues` | `&[f64]` |
+| `eigenvectors` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for incompatible shapes.
+
+#### `covariance`
+
+```rust
+pub fn covariance(&self) -> Vec<Vec<f64>>
+```
+
+The covariance matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `log_pdet`
+
+```rust
+pub fn log_pdet(&self) -> f64
+```
+
+`log_pdet`: the log of the pseudo-determinant.
+
+Returns `f64`.
+
+#### `rank`
+
+```rust
+pub fn rank(&self) -> usize
+```
+
+`rank`.
+
+Returns `usize`.
+
+#### `dim`
+
+```rust
+pub fn dim(&self) -> usize
+```
+
+`shape`: the dimension `n` of the `n x n` matrix.
+
+Returns `usize`.
+
+#### `whiten`
+
+```rust
+pub fn whiten(&self, x: &[Vec<f64>]) -> Vec<Vec<f64>>
+```
+
+`whiten(x)`: transforms the rows of `x` so that their covariance is the identity.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+
+Returns `Vec<Vec<f64>>`.
+
+#### `colorize`
+
+```rust
+pub fn colorize(&self, x: &[Vec<f64>]) -> Vec<Vec<f64>>
+```
+
+`colorize(x)`: the inverse of `Covariance::whiten` on the support.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+
+Returns `Vec<Vec<f64>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for Covariance
+impl Debug for Covariance
+impl PartialEq for Covariance
+impl StructuralPartialEq for Covariance
+```
 
 ## `mean`
 
@@ -9674,6 +10039,867 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` for fewer than two points or points outside the unit hypercube.
+
+## `QmcEngine`
+
+`sci_rs::stats::QmcEngine`
+
+```rust
+pub trait QmcEngine
+```
+
+`scipy.stats.qmc.QMCEngine`: a source of points in the unit hypercube.
+
+### `dim` (required)
+
+```rust
+fn dim(&self) -> usize
+```
+
+The dimension of the points.
+
+### `num_generated` (required)
+
+```rust
+fn num_generated(&self) -> usize
+```
+
+The number of points drawn so far.
+
+### `random` (required)
+
+```rust
+fn random(&mut self, n: usize) -> Result<Vec<Vec<f64>>>
+```
+
+`random(n)`: the next `n` points.
+
+#### Errors
+`ValueError` if the engine cannot supply that many.
+
+### `reset` (required)
+
+```rust
+fn reset(&mut self)
+```
+
+`reset()`: restarts the sequence from the beginning.
+
+### `fast_forward` (provided)
+
+```rust
+fn fast_forward(&mut self, n: usize) -> Result<()>
+```
+
+`fast_forward(n)`: skips `n` points.
+
+#### Errors
+As `QmcEngine::random`.
+
+### Implemented for
+
+`LatinHypercube`, `PoissonDisk`, `Sobol`
+
+## `LatinHypercube`
+
+`sci_rs::stats::LatinHypercube`
+
+```rust
+pub struct LatinHypercube {
+    // private fields
+}
+```
+
+`scipy.stats.qmc.LatinHypercube(d, scramble, strength=1, rng=seed)`.
+
+### `impl LatinHypercube`
+
+#### `new`
+
+```rust
+pub fn new(d: usize, scramble: bool, seed: u128) -> Self
+```
+
+A strength-1 Latin hypercube sampler seeded like `numpy.random.default_rng(seed)`.
+
+| Parameter | Type |
+|---|---|
+| `d` | `usize` |
+| `scramble` | `bool` |
+| `seed` | `u128` |
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Clone for LatinHypercube
+impl Debug for LatinHypercube
+impl QmcEngine for LatinHypercube
+```
+
+## `Sobol`
+
+`sci_rs::stats::Sobol`
+
+```rust
+pub struct Sobol {
+    // private fields
+}
+```
+
+`scipy.stats.qmc.Sobol(d, scramble, bits, rng=seed)`: Sobol' points with Joe and Kuo's direction numbers (up to 1000
+dimensions here), optionally with Owen-style linear matrix scrambling and a digital shift.
+
+### `impl Sobol`
+
+#### `new`
+
+```rust
+pub fn new(d: usize, scramble: bool, bits: Option<usize>, seed: u128) -> Result<Self>
+```
+
+A Sobol' engine; `bits` defaults to 30.
+
+| Parameter | Type |
+|---|---|
+| `d` | `usize` |
+| `scramble` | `bool` |
+| `bits` | `Option<usize>` |
+| `seed` | `u128` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for more than 1000 dimensions or `bits` outside `1..=63`.
+
+#### `random_base2`
+
+```rust
+pub fn random_base2(&mut self, m: u32) -> Result<Vec<Vec<f64>>>
+```
+
+`random_base2(m)`: `2^m` points.
+
+| Parameter | Type |
+|---|---|
+| `m` | `u32` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+##### Errors
+`ValueError` if the total drawn would not be a power of two.
+
+### Trait implementations
+
+```rust
+impl Clone for Sobol
+impl Debug for Sobol
+impl QmcEngine for Sobol
+```
+
+## `PoissonDisk`
+
+`sci_rs::stats::PoissonDisk`
+
+```rust
+pub struct PoissonDisk {
+    // private fields
+}
+```
+
+`scipy.stats.qmc.PoissonDisk(d, radius, hypersphere, ncandidates, rng=seed)`: points at least `radius` apart, by Bridson's
+algorithm.
+
+### `impl PoissonDisk`
+
+#### `new`
+
+```rust
+pub fn new(d: usize, radius: f64, surface: bool, ncandidates: usize, seed: u128) -> Self
+```
+
+A Poisson-disk sampler in the unit cube; `surface` chooses `hypersphere='surface'`.
+
+| Parameter | Type |
+|---|---|
+| `d` | `usize` |
+| `radius` | `f64` |
+| `surface` | `bool` |
+| `ncandidates` | `usize` |
+| `seed` | `u128` |
+
+Returns `Self`.
+
+#### `fill_space`
+
+```rust
+pub fn fill_space(&mut self) -> Result<Vec<Vec<f64>>>
+```
+
+`fill_space()`: draws until no more points fit.
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+##### Errors
+Never in practice; propagated from the generator.
+
+### Trait implementations
+
+```rust
+impl Clone for PoissonDisk
+impl Debug for PoissonDisk
+impl QmcEngine for PoissonDisk
+```
+
+## `MultinomialQmc`
+
+`sci_rs::stats::MultinomialQmc`
+
+```rust
+pub struct MultinomialQmc<E: QmcEngine> {
+    // private fields
+}
+```
+
+`scipy.stats.qmc.MultinomialQMC(pvals, n_trials, engine)`: multinomial counts from a one-dimensional engine.
+
+### `impl<E: QmcEngine> MultinomialQmc<E>`
+
+#### `new`
+
+```rust
+pub fn new(pvals: &[f64], n_trials: usize, engine: E) -> Result<Self>
+```
+
+Counts with probabilities `pvals` over `n_trials` trials.
+
+| Parameter | Type |
+|---|---|
+| `pvals` | `&[f64]` |
+| `n_trials` | `usize` |
+| `engine` | `E` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for negative `pvals`, a sum other than one or an engine that is not one-dimensional.
+
+#### `random`
+
+```rust
+pub fn random(&mut self, n: usize) -> Result<Vec<Vec<f64>>>
+```
+
+`random(n)`: `n` count vectors.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+##### Errors
+As `QmcEngine::random`.
+
+### Trait implementations
+
+```rust
+impl<E: Debug + QmcEngine> Debug for MultinomialQmc<E>
+```
+
+## `MultivariateNormalQmc`
+
+`sci_rs::stats::MultivariateNormalQmc`
+
+```rust
+pub struct MultivariateNormalQmc<E: QmcEngine> {
+    // private fields
+}
+```
+
+`scipy.stats.qmc.MultivariateNormalQMC(mean, cov, inv_transform, engine)`: normal points from a Sobol'-like engine.
+
+### `impl<E: QmcEngine> MultivariateNormalQmc<E>`
+
+#### `new`
+
+```rust
+pub fn new(mean: &[f64], cov: Option<&[Vec<f64>]>, inv_transform: bool, engine: E) -> Result<Self>
+```
+
+Points with the given mean and covariance (`None` for the identity); `engine` must have dimension `d` (or `2 ceil(d/2)`
+without `inv_transform`).
+
+| Parameter | Type |
+|---|---|
+| `mean` | `&[f64]` |
+| `cov` | `Option<&[Vec<f64>]>` |
+| `inv_transform` | `bool` |
+| `engine` | `E` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for a covariance of the wrong shape, not symmetric or not positive semi-definite, or an engine of the wrong
+dimension.
+
+#### `random`
+
+```rust
+pub fn random(&mut self, n: usize) -> Result<Vec<Vec<f64>>>
+```
+
+`random(n)`: `n` points.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+##### Errors
+As `QmcEngine::random`.
+
+### Trait implementations
+
+```rust
+impl<E: Debug + QmcEngine> Debug for MultivariateNormalQmc<E>
+```
+
+## `VectorFunction`
+
+`sci_rs::stats::VectorFunction`
+
+```rust
+pub type VectorFunction<'a> = &'a dyn Fn(&[Vec<f64>]) -> Vec<Vec<f64>>;
+```
+
+A function of the rows of an array of inputs returning rows of outputs.
+
+## `SobolIndices`
+
+`sci_rs::stats::SobolIndices`
+
+```rust
+pub struct SobolIndices {
+    pub first_order: Vec<Vec<f64>>,
+    pub total_order: Vec<Vec<f64>>,
+}
+```
+
+The first- and total-order Sobol' indices of `sobol_indices`, each indexed `[output][input]` (SciPy squeezes a single output away).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `first_order` | `Vec<Vec<f64>>` | First-order indices. |
+| `total_order` | `Vec<Vec<f64>>` | Total-order indices. |
+
+### Trait implementations
+
+```rust
+impl Clone for SobolIndices
+impl Debug for SobolIndices
+impl PartialEq for SobolIndices
+impl StructuralPartialEq for SobolIndices
+```
+
+## `sobol_indices`
+
+`sci_rs::stats::sobol_indices`
+
+```rust
+pub fn sobol_indices(
+    func: VectorFunction,
+    n: usize,
+    ppfs: &[&dyn Fn(f64) -> f64],
+    seed: u128,
+) -> Result<SobolIndices>
+```
+
+`scipy.stats.sobol_indices(func=, n=, dists=, method='saltelli_2010', rng=seed)`: variance-based sensitivity indices of
+`func`, which takes the `d x m` array of inputs (as rows) and returns the `s x m` array of outputs. The inputs are
+`ppfs[k]` applied to the points of a scrambled 64-bit Sobol' sequence.
+
+| Parameter | Type |
+|---|---|
+| `func` | `VectorFunction` |
+| `n` | `usize` |
+| `ppfs` | `&[&dyn Fn(f64) -> f64]` |
+| `seed` | `u128` |
+
+Returns `Result<SobolIndices>`.
+
+### Errors
+`ValueError` if `n` is not a power of two, or the function returns the wrong shape.
+
+## `RealMatrix`
+
+`sci_rs::stats::RealMatrix`
+
+```rust
+pub type RealMatrix = Vec<Vec<f64>>;
+```
+
+A real square matrix, row by row.
+
+## `ComplexMatrix`
+
+`sci_rs::stats::ComplexMatrix`
+
+```rust
+pub type ComplexMatrix = Vec<Vec<Complex<f64>>>;
+```
+
+A complex square matrix, row by row.
+
+## `ortho_group_rvs`
+
+`sci_rs::stats::ortho_group_rvs`
+
+```rust
+pub fn ortho_group_rvs<B: BitGenerator>(
+    dim: usize,
+    size: usize,
+    rng: &mut Generator<B>,
+) -> Result<Vec<RealMatrix>>
+```
+
+`scipy.stats.ortho_group.rvs(dim, size, random_state)`: `size` Haar-distributed orthogonal matrices.
+
+| Parameter | Type |
+|---|---|
+| `dim` | `usize` |
+| `size` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<RealMatrix>>`.
+
+### Errors
+`ValueError` for `dim == 0`.
+
+## `special_ortho_group_rvs`
+
+`sci_rs::stats::special_ortho_group_rvs`
+
+```rust
+pub fn special_ortho_group_rvs<B: BitGenerator>(
+    dim: usize,
+    size: usize,
+    rng: &mut Generator<B>,
+) -> Result<Vec<RealMatrix>>
+```
+
+`scipy.stats.special_ortho_group.rvs(dim, size, random_state)`: Haar-distributed rotation matrices (determinant 1).
+
+| Parameter | Type |
+|---|---|
+| `dim` | `usize` |
+| `size` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<RealMatrix>>`.
+
+### Errors
+`ValueError` for `dim == 0`.
+
+## `unitary_group_rvs`
+
+`sci_rs::stats::unitary_group_rvs`
+
+```rust
+pub fn unitary_group_rvs<B: BitGenerator>(
+    dim: usize,
+    size: usize,
+    rng: &mut Generator<B>,
+) -> Result<Vec<ComplexMatrix>>
+```
+
+`scipy.stats.unitary_group.rvs(dim, size, random_state)`: Haar-distributed unitary matrices.
+
+| Parameter | Type |
+|---|---|
+| `dim` | `usize` |
+| `size` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<ComplexMatrix>>`.
+
+### Errors
+`ValueError` for `dim == 0`.
+
+## `uniform_direction_rvs`
+
+`sci_rs::stats::uniform_direction_rvs`
+
+```rust
+pub fn uniform_direction_rvs<B: BitGenerator>(
+    dim: usize,
+    size: usize,
+    rng: &mut Generator<B>,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.stats.uniform_direction.rvs(dim, size, random_state)`: `size` unit vectors uniform on the sphere.
+
+| Parameter | Type |
+|---|---|
+| `dim` | `usize` |
+| `size` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for `dim == 0`.
+
+## `random_correlation_rvs`
+
+`sci_rs::stats::random_correlation_rvs`
+
+```rust
+pub fn random_correlation_rvs<B: BitGenerator>(
+    eigs: &[f64],
+    rng: &mut Generator<B>,
+    tol: f64,
+    diag_tol: f64,
+) -> Result<RealMatrix>
+```
+
+`scipy.stats.random_correlation.rvs(eigs, random_state, tol, diag_tol)`: a random correlation matrix with the given
+eigenvalues.
+
+| Parameter | Type |
+|---|---|
+| `eigs` | `&[f64]` |
+| `rng` | `&mut Generator<B>` |
+| `tol` | `f64` |
+| `diag_tol` | `f64` |
+
+Returns `Result<RealMatrix>`.
+
+### Errors
+`ValueError` for fewer than two eigenvalues, a sum other than the dimension or a negative eigenvalue; `RuntimeError`-style
+`ValueError` if the result does not have a unit diagonal.
+
+## `Statistic`
+
+`sci_rs::stats::Statistic`
+
+```rust
+pub type Statistic<'a> = &'a dyn Fn(&[&[f64]]) -> f64;
+```
+
+A statistic of several samples.
+
+## `PermutationMethod`
+
+`sci_rs::stats::PermutationMethod`
+
+```rust
+pub struct PermutationMethod {
+    pub n_resamples: usize,
+}
+```
+
+`scipy.stats.PermutationMethod`: how a resampling test computes its p-value.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n_resamples` | `usize` | The number of random permutations (the test is exact when this reaches the number of distinct ones). |
+
+### Trait implementations
+
+```rust
+impl Clone for PermutationMethod
+impl Copy for PermutationMethod
+impl Debug for PermutationMethod
+impl Default for PermutationMethod
+impl Eq for PermutationMethod
+impl PartialEq for PermutationMethod
+impl StructuralPartialEq for PermutationMethod
+```
+
+## `MonteCarloMethod`
+
+`sci_rs::stats::MonteCarloMethod`
+
+```rust
+pub struct MonteCarloMethod {
+    pub n_resamples: usize,
+}
+```
+
+`scipy.stats.MonteCarloMethod`: the number of Monte Carlo samples.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n_resamples` | `usize` | The number of simulated data sets. |
+
+### Trait implementations
+
+```rust
+impl Clone for MonteCarloMethod
+impl Copy for MonteCarloMethod
+impl Debug for MonteCarloMethod
+impl Default for MonteCarloMethod
+impl Eq for MonteCarloMethod
+impl PartialEq for MonteCarloMethod
+impl StructuralPartialEq for MonteCarloMethod
+```
+
+## `BootstrapKind`
+
+`sci_rs::stats::BootstrapKind`
+
+```rust
+pub enum BootstrapKind {
+    Bca,
+    Percentile,
+    Basic,
+}
+```
+
+The kind of confidence interval of `bootstrap`.
+
+| Variant | Meaning |
+|---|---|
+| `Bca` | Bias-corrected and accelerated (the default). |
+| `Percentile` | Percentile. |
+| `Basic` | Basic (reverse percentile). |
+
+### Trait implementations
+
+```rust
+impl Clone for BootstrapKind
+impl Copy for BootstrapKind
+impl Debug for BootstrapKind
+impl Default for BootstrapKind
+impl Eq for BootstrapKind
+impl PartialEq for BootstrapKind
+impl StructuralPartialEq for BootstrapKind
+```
+
+## `BootstrapMethod`
+
+`sci_rs::stats::BootstrapMethod`
+
+```rust
+pub struct BootstrapMethod {
+    pub n_resamples: usize,
+    pub method: BootstrapKind,
+}
+```
+
+`scipy.stats.BootstrapMethod`: how a test or interval uses the bootstrap.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n_resamples` | `usize` | The number of resamples. |
+| `method` | `BootstrapKind` | The kind of interval. |
+
+### Trait implementations
+
+```rust
+impl Clone for BootstrapMethod
+impl Copy for BootstrapMethod
+impl Debug for BootstrapMethod
+impl Default for BootstrapMethod
+impl Eq for BootstrapMethod
+impl PartialEq for BootstrapMethod
+impl StructuralPartialEq for BootstrapMethod
+```
+
+## `ResamplingTest`
+
+`sci_rs::stats::ResamplingTest`
+
+```rust
+pub struct ResamplingTest {
+    pub statistic: f64,
+    pub pvalue: f64,
+    pub null_distribution: Vec<f64>,
+}
+```
+
+The result of `permutation_test`, `monte_carlo_test` and `bws_test`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The statistic of the observed data. |
+| `pvalue` | `f64` | The p-value. |
+| `null_distribution` | `Vec<f64>` | The statistic under the null hypothesis. |
+
+### Trait implementations
+
+```rust
+impl Clone for ResamplingTest
+impl Debug for ResamplingTest
+impl PartialEq for ResamplingTest
+impl StructuralPartialEq for ResamplingTest
+```
+
+## `permutation_test`
+
+`sci_rs::stats::permutation_test`
+
+```rust
+pub fn permutation_test<B: BitGenerator>(
+    data: &[&[f64]],
+    statistic: Statistic,
+    n_resamples: usize,
+    alternative: Alternative,
+    rng: &mut Generator<B>,
+) -> Result<ResamplingTest>
+```
+
+`scipy.stats.permutation_test(data, statistic, permutation_type='independent', n_resamples, alternative, rng)`.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[&[f64]]` |
+| `statistic` | `Statistic` |
+| `n_resamples` | `usize` |
+| `alternative` | `Alternative` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<ResamplingTest>`.
+
+### Errors
+`ValueError` for fewer than two samples, a sample with fewer than two observations, or `n_resamples == 0`.
+
+## `Rvs`
+
+`sci_rs::stats::Rvs`
+
+```rust
+pub type Rvs<'a> = &'a mut dyn FnMut(usize, usize) -> Vec<f64>;
+```
+
+A source of simulated samples: called with `(rows, cols)`, it returns `rows * cols` values in row-major order.
+
+## `monte_carlo_test`
+
+`sci_rs::stats::monte_carlo_test`
+
+```rust
+pub fn monte_carlo_test(
+    data: &[&[f64]],
+    rvs: &mut [Rvs],
+    statistic: Statistic,
+    n_resamples: usize,
+    alternative: Alternative,
+) -> Result<ResamplingTest>
+```
+
+`scipy.stats.monte_carlo_test(data, rvs, statistic, n_resamples, alternative)`.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[&[f64]]` |
+| `rvs` | `&mut [Rvs]` |
+| `statistic` | `Statistic` |
+| `n_resamples` | `usize` |
+| `alternative` | `Alternative` |
+
+Returns `Result<ResamplingTest>`.
+
+### Errors
+`ValueError` if `rvs` and `data` differ in length, or `n_resamples == 0`.
+
+## `BootstrapResult`
+
+`sci_rs::stats::BootstrapResult`
+
+```rust
+pub struct BootstrapResult {
+    pub low: f64,
+    pub high: f64,
+    pub bootstrap_distribution: Vec<f64>,
+    pub standard_error: f64,
+}
+```
+
+The result of `bootstrap`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `low` | `f64` | The lower end of the confidence interval. |
+| `high` | `f64` | The upper end of the confidence interval. |
+| `bootstrap_distribution` | `Vec<f64>` | The bootstrap distribution of the statistic. |
+| `standard_error` | `f64` | Its standard deviation (`ddof = 1`). |
+
+### Trait implementations
+
+```rust
+impl Clone for BootstrapResult
+impl Debug for BootstrapResult
+impl PartialEq for BootstrapResult
+impl StructuralPartialEq for BootstrapResult
+```
+
+## `bootstrap`
+
+`sci_rs::stats::bootstrap`
+
+```rust
+pub fn bootstrap<B: BitGenerator>(
+    data: &[&[f64]],
+    statistic: Statistic,
+    method: BootstrapMethod,
+    paired: bool,
+    confidence_level: f64,
+    alternative: Alternative,
+    rng: &mut Generator<B>,
+) -> Result<BootstrapResult>
+```
+
+`scipy.stats.bootstrap(data, statistic, n_resamples, paired, confidence_level, alternative, method, rng)`.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[&[f64]]` |
+| `statistic` | `Statistic` |
+| `method` | `BootstrapMethod` |
+| `paired` | `bool` |
+| `confidence_level` | `f64` |
+| `alternative` | `Alternative` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<BootstrapResult>`.
+
+### Errors
+`ValueError` for no samples, a sample with fewer than two observations, unequal lengths when `paired`, a confidence level
+outside `(0, 1)` or `n_resamples == 0`.
+
+## `bws_test`
+
+`sci_rs::stats::bws_test`
+
+```rust
+pub fn bws_test<B: BitGenerator>(
+    x: &[f64],
+    y: &[f64],
+    alternative: Alternative,
+    method: PermutationMethod,
+    rng: &mut Generator<B>,
+) -> Result<ResamplingTest>
+```
+
+`scipy.stats.bws_test(x, y, alternative, method)`: the Baumgartner-Weiss-Schindler two-sample test, by permutation.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `alternative` | `Alternative` |
+| `method` | `PermutationMethod` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<ResamplingTest>`.
+
+### Errors
+`ValueError` for a sample with fewer than two observations.
 
 ## `RvHistogram`
 

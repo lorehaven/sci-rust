@@ -246,6 +246,43 @@ fn more_cases(cases: &mut Vec<Case>) {
         parts.push(seq(sp::pbdv_seq(2.0, -0.4)));
         nest(parts)
     }));
+    cases.push(case("sp.x_mathieu_fun", || {
+        let c = [
+            (0.0, 1.5, 30.0),
+            (1.0, 1.5, 30.0),
+            (2.0, 0.7, 75.0),
+            (3.0, 2.5, 20.0),
+            (4.0, 3.0, 110.0),
+            (5.0, 0.4, 200.0),
+            (2.0, -1.0, 40.0),
+            (1.0, -1.5, 10.0),
+            (3.0, -0.5, 300.0),
+            (0.0, 0.0, 45.0),
+            (6.0, 8.0, 15.0),
+        ];
+        let s = [
+            (1.0, 1.5, 30.0),
+            (2.0, 1.5, 60.0),
+            (3.0, 2.5, 20.0),
+            (4.0, 0.5, 100.0),
+            (2.0, -1.0, 35.0),
+            (1.0, -1.5, 50.0),
+            (5.0, 6.0, 70.0),
+        ];
+        let pair = |(a, b): (f64, f64)| v(&[a, b]);
+        nest(vec![
+            nest(
+                c.iter()
+                    .map(|&(m, q, x)| pair(sp::mathieu_cem(m, q, x)))
+                    .collect(),
+            ),
+            nest(
+                s.iter()
+                    .map(|&(m, q, x)| pair(sp::mathieu_sem(m, q, x)))
+                    .collect(),
+            ),
+        ])
+    }));
     cases.push(case("sp.x_mathieu", || {
         let a: Vec<f64> = [
             (0.0, 1.5),

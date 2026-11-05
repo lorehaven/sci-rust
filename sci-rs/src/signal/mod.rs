@@ -10,6 +10,7 @@ mod more;
 mod order;
 mod peaks;
 mod spectral;
+mod splines;
 mod systems;
 mod windows;
 
@@ -55,6 +56,7 @@ pub use peaks::{
 pub use spectral::{
     SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
 };
+pub use splines::{cspline1d, cspline1d_eval, qspline1d, qspline1d_eval};
 pub use systems::{LtiSystem, TransferFunction, ZerosPolesGain};
 pub use windows::{
     DpssNorm, Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, chebwin,

@@ -654,6 +654,395 @@ fn tests(cases: &mut Vec<Case>) {
                 .to_string(),
         ])
     }));
+    cases.push(case("st.t_randmat", || {
+        let rng = || num_rs::random::default_rng(Some(20_240_607));
+        let mat = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let mats = |ms: &[Vec<Vec<f64>>]| nested(&ms.iter().map(|m| mat(m)).collect::<Vec<_>>());
+        // SciPy returns a single matrix for size 1 and a stack otherwise
+        let o = st::ortho_group_rvs(4, 1, &mut rng()).expect("o");
+        let o2 = st::ortho_group_rvs(3, 2, &mut rng()).expect("o2");
+        let so = st::special_ortho_group_rvs(3, 2, &mut rng()).expect("so");
+        let cflat = |ms: &[Vec<Vec<num_core::Complex<f64>>>]| {
+            let v: Vec<String> = ms
+                .iter()
+                .flatten()
+                .flatten()
+                .map(|z| list(&[z.re, z.im]))
+                .collect();
+            nested(&v)
+        };
+        let u = st::unitary_group_rvs(3, 1, &mut rng()).expect("u");
+        let u2 = st::unitary_group_rvs(2, 2, &mut rng()).expect("u2");
+        let d = st::uniform_direction_rvs(4, 3, &mut rng()).expect("d");
+        let rc =
+            st::random_correlation_rvs(&[0.5, 0.8, 1.2, 1.5], &mut rng(), 1e-13, 1e-7).expect("rc");
+        nested(&[
+            mat(&o[0]),
+            mats(&o2),
+            mats(&so),
+            cflat(&u),
+            cflat(&u2),
+            mat(&d),
+            mat(&rc),
+        ])
+    }));
+    cases.push(case("st.t_qmc_engines", || {
+        use st::QmcEngine;
+        let mat = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let mut lh = st::LatinHypercube::new(3, true, 777);
+        let a = lh.random(5).expect("a");
+        let b = lh.random(2).expect("b");
+        lh.reset();
+        let c = lh.random(3).expect("c");
+        let d = st::LatinHypercube::new(2, false, 5).random(4).expect("d");
+        let e = st::Sobol::new(3, false, None, 0)
+            .expect("so")
+            .random(8)
+            .expect("e");
+        let mut so2 = st::Sobol::new(5, false, Some(12), 0).expect("so2");
+        so2.fast_forward(3).expect("ff");
+        let f = so2.random(4).expect("f");
+        let mut sc = st::Sobol::new(4, true, None, 99).expect("sc");
+        let g = sc.random(4).expect("g");
+        let h = sc.random(4).expect("h");
+        sc.reset();
+        let i = sc.random_base2(2).expect("i");
+        let sd = st::Sobol::new(30, true, None, 3)
+            .expect("sd")
+            .random(2)
+            .expect("sd");
+        let mut pd = st::PoissonDisk::new(2, 0.15, false, 30, 21);
+        let j = pd.random(6).expect("j");
+        let k = pd.random(5).expect("k");
+        let l = st::PoissonDisk::new(2, 0.2, true, 30, 8)
+            .fill_space()
+            .expect("l");
+        let m = st::PoissonDisk::new(3, 0.3, false, 10, 4)
+            .fill_space()
+            .expect("m");
+        let mn = st::MultinomialQmc::new(
+            &[0.2, 0.3, 0.5],
+            16,
+            st::Sobol::new(1, true, None, 12).expect("e1"),
+        )
+        .expect("mn")
+        .random(3)
+        .expect("mn");
+        let mv = st::MultivariateNormalQmc::new(
+            &[1.0, -1.0],
+            Some(&[vec![2.0, 0.5], vec![0.5, 1.0]]),
+            true,
+            st::Sobol::new(2, true, None, 6).expect("e2"),
+        )
+        .expect("mv")
+        .random(4)
+        .expect("mv");
+        let mv2 = st::MultivariateNormalQmc::new(
+            &[0.0, 1.0, 2.0],
+            None,
+            false,
+            st::Sobol::new(4, true, None, 2).expect("e3"),
+        )
+        .expect("mv2")
+        .random(3)
+        .expect("mv2");
+        nested(&[
+            mat(&a),
+            mat(&b),
+            mat(&c),
+            mat(&d),
+            mat(&e),
+            mat(&f),
+            mat(&g),
+            mat(&h),
+            mat(&i),
+            mat(&sd),
+            mat(&j),
+            mat(&k),
+            mat(&l),
+            mat(&m),
+            mat(&mn),
+            mat(&mv),
+            mat(&mv2),
+        ])
+    }));
+    cases.push(case("st.t_resampling", || {
+        use st::{BootstrapKind, BootstrapMethod, PermutationMethod};
+        let x = [1.2, 3.4, 2.2, 5.1, 4.4, 3.9, 2.8];
+        let y = [2.5, 6.1, 4.9, 5.5, 7.2, 6.6];
+        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+        let diff = |p: &[&[f64]]| mean(p[0]) - mean(p[1]);
+        let g = || num_rs::random::default_rng(Some(31));
+        let sorted = |t: &st::ResamplingTest| {
+            let mut n = t.null_distribution.clone();
+            n.sort_by(f64::total_cmp);
+            format!(
+                "[{}, {}, {}]",
+                t.statistic.py_repr(),
+                t.pvalue.py_repr(),
+                list(&n)
+            )
+        };
+        let p1 = st::permutation_test(
+            &[&x[..4], &y[..4]],
+            &diff,
+            9999,
+            st::Alternative::TwoSided,
+            &mut g(),
+        )
+        .expect("p1");
+        let p2 = st::permutation_test(&[&x, &y], &diff, 500, st::Alternative::Greater, &mut g())
+            .expect("p2");
+        let var3 = |p: &[&[f64]]| {
+            let m = [mean(p[0]), mean(p[1]), mean(p[2])];
+            let mm = mean(&m);
+            m.iter().map(|v| (v - mm).powi(2)).sum::<f64>() / 3.0
+        };
+        let p3 = st::permutation_test(
+            &[&x[..3], &y[..3], &[0.5, 1.5, 2.5]],
+            &var3,
+            9999,
+            st::Alternative::Less,
+            &mut g(),
+        )
+        .expect("p3");
+        let m300 = PermutationMethod { n_resamples: 300 };
+        let b1 = st::bws_test(
+            &[1.0, 2.0, 3.0, 4.0, 6.0, 7.0, 8.0],
+            &[5.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0],
+            st::Alternative::TwoSided,
+            PermutationMethod::default(),
+            &mut g(),
+        )
+        .expect("b1");
+        let b2 = st::bws_test(&x, &y, st::Alternative::Less, m300, &mut g()).expect("b2");
+        let b3 = st::bws_test(&x, &y, st::Alternative::Greater, m300, &mut g()).expect("b3");
+        let mc = {
+            let mut rg = g();
+            let mut rvs = |r: usize, c: usize| rg.normal(3.0, 1.5, &[r * c]).expect("n").to_vec();
+            st::monte_carlo_test(
+                &[&x],
+                &mut [&mut rvs],
+                &|p: &[&[f64]]| mean(p[0]),
+                400,
+                st::Alternative::TwoSided,
+            )
+            .expect("mc")
+        };
+        let mc2 = {
+            let rg = std::cell::RefCell::new(g());
+            let mut r0 = |r: usize, c: usize| rg.borrow_mut().standard_normal(&[r * c]).to_vec();
+            let mut r1 =
+                |r: usize, c: usize| rg.borrow_mut().standard_exponential(&[r * c]).to_vec();
+            st::monte_carlo_test(
+                &[&x, &y],
+                &mut [&mut r0, &mut r1],
+                &diff,
+                300,
+                st::Alternative::Greater,
+            )
+            .expect("mc2")
+        };
+        let bt = |t: &st::BootstrapResult| {
+            format!(
+                "[{}, {}, {}, {}]",
+                t.low.py_repr(),
+                t.high.py_repr(),
+                t.standard_error.py_repr(),
+                list(&t.bootstrap_distribution[..5])
+            )
+        };
+        let meanstat = |p: &[&[f64]]| mean(p[0]);
+        let mk = |method| BootstrapMethod {
+            n_resamples: 300,
+            method,
+        };
+        let bs: Vec<String> = [
+            BootstrapKind::Bca,
+            BootstrapKind::Percentile,
+            BootstrapKind::Basic,
+        ]
+        .into_iter()
+        .map(|k| {
+            bt(&st::bootstrap(
+                &[&x],
+                &meanstat,
+                mk(k),
+                false,
+                0.95,
+                st::Alternative::TwoSided,
+                &mut g(),
+            )
+            .expect("bs"))
+        })
+        .collect();
+        let bs2 = st::bootstrap(
+            &[&x, &y],
+            &diff,
+            BootstrapMethod {
+                n_resamples: 200,
+                method: BootstrapKind::Bca,
+            },
+            false,
+            0.95,
+            st::Alternative::Less,
+            &mut g(),
+        )
+        .expect("bs2");
+        let prod = |p: &[&[f64]]| mean(p[0]) * mean(p[1]);
+        let bs3 = st::bootstrap(
+            &[&x[..6], &y],
+            &prod,
+            BootstrapMethod {
+                n_resamples: 150,
+                method: BootstrapKind::Bca,
+            },
+            false,
+            0.9,
+            st::Alternative::TwoSided,
+            &mut g(),
+        )
+        .expect("bs3");
+        let ab = |p: &[&[f64]]| {
+            p[0].iter().zip(p[1]).map(|(a, b)| a * b).sum::<f64>() / p[0].len() as f64
+        };
+        let bp = st::bootstrap(
+            &[&x[..6], &y],
+            &ab,
+            BootstrapMethod {
+                n_resamples: 120,
+                method: BootstrapKind::Percentile,
+            },
+            true,
+            0.95,
+            st::Alternative::TwoSided,
+            &mut g(),
+        )
+        .expect("bp");
+        let mut parts = vec![
+            sorted(&p1),
+            sorted(&p2),
+            sorted(&p3),
+            sorted(&b1),
+            sorted(&b2),
+            sorted(&b3),
+            sorted(&mc),
+            sorted(&mc2),
+        ];
+        parts.extend(bs);
+        parts.extend([bt(&bs2), bt(&bs3), bt(&bp)]);
+        nested(&parts)
+    }));
+    cases.push(case("st.t_sobol_indices", || {
+        let pi = std::f64::consts::PI;
+        let f = |x: &[Vec<f64>]| -> Vec<Vec<f64>> {
+            let n = x[0].len();
+            vec![
+                (0..n)
+                    .map(|k| {
+                        x[0][k].sin()
+                            + 7.0 * x[1][k].sin().powi(2)
+                            + 0.1 * x[2][k].powi(4) * x[0][k].sin()
+                    })
+                    .collect(),
+                (0..n).map(|k| x[0][k] * x[1][k] + x[2][k]).collect(),
+            ]
+        };
+        let u = |q: f64| -pi + 2.0 * pi * q;
+        let a = st::sobol_indices(&f, 256, &[&u, &u, &u], 17).expect("a");
+        let g = |x: &[Vec<f64>]| -> Vec<Vec<f64>> {
+            vec![
+                (0..x[0].len())
+                    .map(|k| x[0][k] * 2.0 + x[1][k] * x[2][k].powi(2))
+                    .collect(),
+            ]
+        };
+        let norm = sci_rs::special::ndtri;
+        let uni = |q: f64| 2.0 * q;
+        let expo = |q: f64| -(-q).ln_1p();
+        let b = st::sobol_indices(&g, 128, &[&norm, &uni, &expo], 5).expect("b");
+        let mat = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        nested(&[
+            mat(&a.first_order),
+            mat(&a.total_order),
+            list(&b.first_order[0]),
+            list(&b.total_order[0]),
+        ])
+    }));
+    cases.push(case("st.t_censored", || {
+        let inf = f64::INFINITY;
+        let show = |d: &st::CensoredData| {
+            let iv: Vec<String> = d.interval.iter().map(|p| list(p)).collect();
+            nested(&[
+                list(&d.uncensored),
+                list(&d.left),
+                list(&d.right),
+                nested(&iv),
+            ])
+        };
+        let d = st::CensoredData::new(
+            &[1.0, 2.0, 3.0],
+            &[0.5],
+            &[4.0, 5.0],
+            &[[1.0, 2.0], [3.0, 3.0], [2.5, 6.0], [-inf, 7.0], [8.0, inf]],
+        )
+        .expect("d");
+        let flags = [true, false, false, true];
+        let x = [1.0, 2.0, 3.0, 4.0];
+        let a = st::CensoredData::left_censored(&x, &flags).expect("a");
+        let b = st::CensoredData::right_censored(&x, &flags).expect("b");
+        let c = st::CensoredData::interval_censored(&[1.0, 2.0, 3.0, -inf], &[1.0, 3.0, 3.5, 9.0])
+            .expect("c");
+        nested(&[
+            show(&d),
+            d.len().to_string(),
+            d.num_censored().to_string(),
+            list(&d.uncensor()),
+            show(&a),
+            show(&b),
+            show(&c),
+            show(&d.supported(1.0, 5.5)),
+            show(&d.sub(1.5)),
+            show(&d.div(2.0)),
+        ])
+    }));
+    cases.push(case("st.t_covariance", || {
+        let x = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![0.5, -1.0, 2.5],
+            vec![2.0, 0.0, -1.0],
+        ];
+        let l = vec![
+            vec![2.0, 0.0, 0.0],
+            vec![0.5, 1.5, 0.0],
+            vec![-0.3, 0.4, 1.2],
+        ];
+        let v = vec![
+            vec![0.6, 0.8, 0.0],
+            vec![-0.8, 0.6, 0.0],
+            vec![0.0, 0.0, 1.0],
+        ];
+        let covs = [
+            st::Covariance::from_diagonal(&[4.0, 0.0, 2.25]).expect("d"),
+            st::Covariance::from_cholesky(&l).expect("c"),
+            st::Covariance::from_eigendecomposition(&[3.0, 0.0, 1.5], &v).expect("e"),
+        ];
+        let mat = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let parts: Vec<String> = covs
+            .iter()
+            .map(|c| {
+                nested(&[
+                    mat(&c.covariance()),
+                    c.log_pdet().py_repr(),
+                    c.rank().to_string(),
+                    mat(&c.whiten(&x)),
+                    mat(&c.colorize(&x)),
+                    format!("[{}, {}]", c.dim(), c.dim()),
+                ])
+            })
+            .collect();
+        nested(&parts)
+    }));
     cases.push(case("st.t_theilslopes", || {
         let ts = |r: st::TheilSlopes| list(&[r.slope, r.intercept, r.low_slope, r.high_slope]);
         let idx: Vec<f64> = (0..10).map(f64::from).collect();

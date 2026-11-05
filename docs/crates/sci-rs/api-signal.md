@@ -195,6 +195,10 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `stft` | fn | `scipy.signal.stft(x, fs, window, nperseg, noverlap, nfft, detrend, boundary, padded)` for real input, one-sided, with the `spectrum` scaling. |
 | `istft` | fn | `scipy.signal.istft(Zxx, fs, window, nperseg, noverlap, nfft, boundary)` for a one-sided transform with the `spectrum` scaling: the times and the reconstructed signal. |
 | `group_delay` | fn | `scipy.signal.group_delay((b, a), w)`: the group delay at the angular frequencies `w` (samples); singular points give 0. |
+| `cspline1d` | fn | `scipy.signal.cspline1d(signal, lamb)`: the cubic B-spline coefficients of a signal, smoothed when `lamb > 0`. |
+| `qspline1d` | fn | `scipy.signal.qspline1d(signal, lamb)`: the quadratic B-spline coefficients of a signal. |
+| `cspline1d_eval` | fn | `scipy.signal.cspline1d_eval(cj, newx, dx, x0)`: the cubic spline with coefficients `cj` at the points `newx`. |
+| `qspline1d_eval` | fn | `scipy.signal.qspline1d_eval(cj, newx, dx, x0)`: the quadratic spline with coefficients `cj` at the points `newx`. |
 | `TransferFunction` | struct | `scipy.signal.TransferFunction(num, den, dt)`. |
 | `ZerosPolesGain` | struct | `scipy.signal.ZerosPolesGain(zeros, poles, gain, dt)`. |
 | `LtiSystem` | enum | A linear time-invariant system in any of its three forms (`scipy.signal.lti` / `dlti`). |
@@ -4768,6 +4772,90 @@ pub fn group_delay(b: &[f64], a: &[f64], w: &[f64]) -> Vec<f64>
 | `w` | `&[f64]` |
 
 Returns `Vec<f64>`.
+
+## `cspline1d`
+
+`sci_rs::signal::cspline1d`
+
+```rust
+pub fn cspline1d(signal: &[f64], lamb: f64) -> Result<Vec<f64>>
+```
+
+`scipy.signal.cspline1d(signal, lamb)`: the cubic B-spline coefficients of a signal, smoothed when `lamb > 0`.
+
+| Parameter | Type |
+|---|---|
+| `signal` | `&[f64]` |
+| `lamb` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty signal, or fewer than three samples with smoothing.
+
+## `qspline1d`
+
+`sci_rs::signal::qspline1d`
+
+```rust
+pub fn qspline1d(signal: &[f64], lamb: f64) -> Result<Vec<f64>>
+```
+
+`scipy.signal.qspline1d(signal, lamb)`: the quadratic B-spline coefficients of a signal.
+
+| Parameter | Type |
+|---|---|
+| `signal` | `&[f64]` |
+| `lamb` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty signal or `lamb != 0` (smoothing quadratic splines are not supported, as in SciPy).
+
+## `cspline1d_eval`
+
+`sci_rs::signal::cspline1d_eval`
+
+```rust
+pub fn cspline1d_eval(cj: &[f64], newx: &[f64], dx: f64, x0: f64) -> Result<Vec<f64>>
+```
+
+`scipy.signal.cspline1d_eval(cj, newx, dx, x0)`: the cubic spline with coefficients `cj` at the points `newx`.
+
+| Parameter | Type |
+|---|---|
+| `cj` | `&[f64]` |
+| `newx` | `&[f64]` |
+| `dx` | `f64` |
+| `x0` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for empty coefficients.
+
+## `qspline1d_eval`
+
+`sci_rs::signal::qspline1d_eval`
+
+```rust
+pub fn qspline1d_eval(cj: &[f64], newx: &[f64], dx: f64, x0: f64) -> Result<Vec<f64>>
+```
+
+`scipy.signal.qspline1d_eval(cj, newx, dx, x0)`: the quadratic spline with coefficients `cj` at the points `newx`.
+
+| Parameter | Type |
+|---|---|
+| `cj` | `&[f64]` |
+| `newx` | `&[f64]` |
+| `dx` | `f64` |
+| `x0` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for empty coefficients.
 
 ## `TransferFunction`
 

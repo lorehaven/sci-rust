@@ -881,6 +881,16 @@ fn all_cases() -> Vec<Case> {
             sx::load_npz(include_bytes!("../golden/sparse_fixture_z.npz")).expect("compressed");
         format!("[{}, {}, {}]", mat(&a), mat(&fixture), mat(&packed))
     }));
+    cases.push(case("sx.random", || {
+        let rng = || num_rs::random::default_rng(Some(5));
+        let show =
+            |m: &CooMatrix| format!("[{}, {}, {}]", ints(&m.row), ints(&m.col), list(&m.data));
+        let a = sx::random_array((4, 5), 0.3, &mut rng()).expect("a");
+        let b = sx::random(7, 3, 0.5, &mut rng()).expect("b");
+        let c = sx::rand(6, 6, 0.25, &mut rng()).expect("c");
+        let d = sx::random_array((3, 4), 0.0, &mut rng()).expect("d");
+        format!("[{}, {}, {}, {}]", show(&a), show(&b), show(&c), show(&d))
+    }));
     cases.push(case("sx.onenormest", || {
         let n = |a: &[Vec<f64>]| sx::onenormest(&CsrMatrix::from_dense(a));
         list(&[

@@ -38,7 +38,7 @@ pub use hyper::*;
 pub use incomplete::*;
 pub use kelvin::*;
 pub use legendre::*;
-pub use mathieu::{mathieu_a, mathieu_b};
+pub use mathieu::{mathieu_a, mathieu_b, mathieu_cem, mathieu_sem};
 pub use misc::*;
 pub use more::*;
 pub use more2::{hyperu, itairy, log_wright_bessel, modfresnelm, modfresnelp};

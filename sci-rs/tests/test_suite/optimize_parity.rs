@@ -317,6 +317,214 @@ fn minimize_cases(cases: &mut Vec<Case>) {
             let r = so::minimize_constrained(f, x0, &mut cons, &o).expect("constrained");
             format!("[{}, {}]", list(&r.x), r.fun.py_repr())
         };
+        cases.push(case("op.x_classes", || {
+            use so::{
+                ApproxType, Bfgs, HessianUpdateStrategy, LbfgsInvHessProduct, LinearConstraint,
+                NonlinearConstraint, Sr1,
+            };
+            let mat = |a: &[Vec<f64>]| {
+                format!(
+                    "[{}]",
+                    a.iter().map(|r| list(r)).collect::<Vec<_>>().join(", ")
+                )
+            };
+            let run = |m: &mut dyn HessianUpdateStrategy,
+                       n: usize,
+                       t: ApproxType,
+                       pairs: &[(&[f64], &[f64])]| {
+                m.initialize(n, t);
+                for (a, b) in pairs {
+                    m.update(a, b);
+                }
+                mat(&m.get_matrix())
+            };
+            let (u, v, u2, v2, v3) = ([0.5, 0.2], [1.0, 0.1], [0.3, -0.1], [0.4, 0.2], [-1.0, 0.1]);
+            let (u3, v3b, u4, v4) = (
+                [0.5, 0.2, 0.1],
+                [1.0, 0.1, 0.4],
+                [0.3, -0.1, 0.7],
+                [0.4, 0.2, 0.9],
+            );
+            let lc = LinearConstraint::new(
+                &[vec![1.0, 2.0], vec![3.0, 4.0]],
+                &[f64::NEG_INFINITY, 0.5],
+                &[3.0, f64::INFINITY],
+            )
+            .unwrap();
+            let nc = NonlinearConstraint::new(
+                |x| vec![x[0] * x[0] + x[1], x[0] - x[1]],
+                &[0.0, -1.0],
+                &[2.0, f64::INFINITY],
+            );
+            let mut b = Bfgs::new(false, None, None);
+            b.initialize(2, ApproxType::Hess);
+            b.update(&u, &v);
+            b.update(&u2, &v2);
+            let lb = LbfgsInvHessProduct::new(
+                &[vec![0.5, 0.2], vec![0.3, -0.1], vec![0.2, 0.4]],
+                &[vec![1.0, 0.1], vec![0.4, 0.2], vec![0.5, 0.9]],
+            )
+            .unwrap();
+            format!(
+                "[[{}, {}], [{}, {}], {}, {}, {}, {}, {}, {}, {}, {}, {}, [{}, {}]]",
+                list(&lc.residual(&[1.0, 0.5]).unwrap().0),
+                list(&lc.residual(&[1.0, 0.5]).unwrap().1),
+                list(&lc.residual(&[-2.0, 0.1]).unwrap().0),
+                list(&lc.residual(&[-2.0, 0.1]).unwrap().1),
+                run(
+                    &mut Bfgs::new(false, None, None),
+                    2,
+                    ApproxType::Hess,
+                    &[(&u, &v), (&u2, &v2)]
+                ),
+                list(&b.dot(&[1.0, 2.0])),
+                run(
+                    &mut Bfgs::new(true, None, None),
+                    2,
+                    ApproxType::InvHess,
+                    &[(&u, &v3), (&u2, &v2)]
+                ),
+                run(
+                    &mut Bfgs::new(false, None, None),
+                    2,
+                    ApproxType::InvHess,
+                    &[(&u, &v), (&u2, &v2)]
+                ),
+                run(
+                    &mut Bfgs::new(false, None, Some(2.0)),
+                    2,
+                    ApproxType::Hess,
+                    &[(&u, &v3), (&u2, &v2)]
+                ),
+                run(
+                    &mut Sr1::new(1e-8, None),
+                    3,
+                    ApproxType::Hess,
+                    &[(&u3, &v3b), (&u4, &v4)]
+                ),
+                run(
+                    &mut Sr1::new(1e-8, None),
+                    3,
+                    ApproxType::InvHess,
+                    &[(&u3, &v3b), (&u4, &v4)]
+                ),
+                mat(&lb.todense()),
+                list(&lb.matvec(&[1.0, 2.0])),
+                list(&nc.residual(&[0.5, 0.2]).0),
+                list(&nc.residual(&[0.5, 0.2]).1),
+            )
+        }));
+        cases.push(case("op.x_elementwise", || {
+            use so::elementwise as el;
+            let f = |x: f64| x.powi(3) - 2.0 * x - 5.0;
+            let g = |x: f64| x.exp() - 100.0;
+            let h = |x: f64| (x - 3.0).powi(2);
+            let k = |x: f64| (x - 3.0).powi(2) + x.sin();
+            let br = |r: el::BracketRoot| {
+                format!(
+                    "[[{}, {}], [{}, {}], {}, {}, {}]",
+                    r.bracket.0.py_repr(),
+                    r.bracket.1.py_repr(),
+                    r.f_bracket.0.py_repr(),
+                    r.f_bracket.1.py_repr(),
+                    r.nit,
+                    r.nfev,
+                    r.status
+                )
+            };
+            let bm = |r: el::BracketMinimum| {
+                format!(
+                    "[[{}, {}, {}], [{}, {}, {}], {}, {}, {}]",
+                    r.bracket.0.py_repr(),
+                    r.bracket.1.py_repr(),
+                    r.bracket.2.py_repr(),
+                    r.f_bracket.0.py_repr(),
+                    r.f_bracket.1.py_repr(),
+                    r.f_bracket.2.py_repr(),
+                    r.nit,
+                    r.nfev,
+                    r.status
+                )
+            };
+            let roots = [
+                el::find_root(f, (2.0, 3.0)).unwrap().x,
+                el::find_root(|x: f64| x.cos() - x, (0.0, 1.0)).unwrap().x,
+                el::find_root(g, (0.0, 10.0)).unwrap().x,
+            ];
+            let mins = [
+                el::find_minimum(|x| (x - 1.5).powi(2) + 0.3, (0.0, 1.0, 4.0))
+                    .unwrap()
+                    .x,
+                el::find_minimum(|x: f64| x.cos() + x / 5.0, (1.0, 3.0, 5.0))
+                    .unwrap()
+                    .x,
+                el::find_minimum(|x| (x - 1.5).powi(2) + 0.3, (0.0, 1.0, 4.0))
+                    .unwrap()
+                    .f_x,
+            ];
+            format!(
+                "[{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, [{}, {}], [{}]]",
+                br(el::bracket_root(f, 2.0, Some(3.0), None, None, None, 1000).unwrap()),
+                br(el::bracket_root(f, 0.0, None, None, None, None, 1000).unwrap()),
+                br(el::bracket_root(
+                    |x| x * x + 1.0,
+                    0.0,
+                    None,
+                    Some(-3.0),
+                    Some(4.0),
+                    None,
+                    1000
+                )
+                .unwrap()),
+                br(el::bracket_root(g, -1.0, Some(0.5), None, Some(3.0), Some(1.5), 1000).unwrap()),
+                br(el::bracket_root(g, 10.0, None, None, None, None, 1000).unwrap()),
+                br(el::bracket_root(f, 1.0, Some(1.5), Some(0.5), Some(2.0), None, 1000).unwrap()),
+                bm(el::bracket_minimum(h, 0.0, None, None, None, None, None, 1000).unwrap()),
+                bm(
+                    el::bracket_minimum(k, 5.0, None, None, Some(0.5), Some(9.0), None, 1000)
+                        .unwrap()
+                ),
+                bm(el::bracket_minimum(h, 8.0, None, None, Some(1.0), None, None, 1000).unwrap()),
+                bm(el::bracket_minimum(
+                    h,
+                    0.0,
+                    Some(-0.5),
+                    Some(0.25),
+                    None,
+                    None,
+                    Some(3.0),
+                    1000
+                )
+                .unwrap()),
+                bm(
+                    el::bracket_minimum(|x| x, 1.0, None, None, Some(-5.0), Some(5.0), None, 1000)
+                        .unwrap()
+                ),
+                list(&roots),
+                el::find_root(|x| x * x + 1.0, (0.0, 3.0)).unwrap().status,
+                list(&mins),
+            )
+        }));
+        cases.push(case("op.cons_newton_krylov", || {
+            let o = so::NonlinOptions {
+                f_tol: 1e-12,
+                ..so::NonlinOptions::default()
+            };
+            let ff = |x: &[f64]| {
+                vec![
+                    2.0 * x[0] + x[1].powi(3) - 3.0,
+                    x[0].powi(3) + 2.0 * x[1] - 3.0,
+                ]
+            };
+            let circle = |x: &[f64]| vec![x[0] * x[0] + x[1] * x[1] - 4.0, x[0] - x[1]];
+            let cosx = |x: &[f64]| vec![x[0].cos() - x[0]];
+            format!(
+                "[{}, {}, {}]",
+                list(&so::newton_krylov(ff, &[0.0, 0.0], &o).unwrap()),
+                list(&so::newton_krylov(circle, &[1.0, 0.5], &o).unwrap()),
+                list(&so::newton_krylov(cosx, &[0.5], &o).unwrap())
+            )
+        }));
         cases.push(case("op.cons_legacy", || {
             type Sc = so::ScalarConstraint<'static>;
             let a = so::fmin_slsqp(

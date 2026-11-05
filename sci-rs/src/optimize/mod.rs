@@ -1,6 +1,8 @@
 //! `scipy.optimize`: scalar root finding and minimisation, multivariate minimisation, least squares, linear programming.
 
+mod classes;
 mod constrained;
+pub mod elementwise;
 mod frontends;
 mod function;
 mod global;
@@ -13,6 +15,10 @@ mod minimize;
 mod nonlin;
 mod scalar;
 
+pub use classes::{
+    ApproxType, Bfgs, ConstraintFunction, HessianUpdateStrategy, LbfgsInvHessProduct,
+    LinearConstraint, NonlinearConstraint, Sr1,
+};
 pub use constrained::{ConstrainedOptions, Constraint, ConstraintKind, minimize_constrained};
 pub use frontends::{
     MinimizeMethod, RootMethod, ScalarMethod, minimize, minimize_scalar, minimize_with_constraints,
@@ -38,7 +44,7 @@ pub use minimize::{
 };
 pub use nonlin::{
     NonlinMethod, NonlinOptions, anderson, broyden1, broyden2, diagbroyden, excitingmixing,
-    linearmixing, nonlin_solve,
+    linearmixing, newton_krylov, nonlin_solve,
 };
 pub use scalar::{
     Brack, Bracket, RootResults, ScalarMin, bisect, bracket, brent, brenth, brentq, fminbound,

@@ -223,12 +223,19 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             {
                 // SciPy integrates the density numerically for these (to about 1e-6), so the last digits are its own
                 close(want, &got, 1e-5, 1e-8)
+            } else if name.starts_with("st.c_gausshyper") {
+                // SciPy inverts its numerically integrated distribution function, which leaves about 1e-7 in the quantiles
+                close(want, &got, 1e-6, 1e-9)
             } else if name.starts_with("st.c_rdist") {
                 // SciPy inverts the distribution function numerically, to about 1e-11
                 close(want, &got, 1e-9, 1e-10)
             } else if name.starts_with("st.s_ksone") {
                 // SciPy integrates the moments numerically, to about 1e-4
                 close(want, &got, 1e-3, 1e-6)
+            } else if name.contains("nchypergeom_wallenius") {
+                // SciPy integrates the mass function numerically (to about 1e-8), so tails below 1e-9 carry its absolute error
+                // (log of 3e-10 differs in the second digit) and the moments agree to about 1e-5
+                close(want, &got, 5e-3, 1e-9)
             } else if name.contains("nchypergeom_fisher") {
                 // SciPy sums the mass function in a different order, and its moments carry rounding of about 1e-9
                 close(want, &got, 1e-7, 1e-12)

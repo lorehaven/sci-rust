@@ -77,13 +77,23 @@ pub fn hyperu(a: f64, b: f64, x: f64) -> f64 {
     if a.is_nan() || b.is_nan() || x.is_nan() || a <= 0.0 || x <= 0.0 {
         return f64::NAN;
     }
-    let f = |t: f64| (-x * t + (a - 1.0) * t.ln() + (b - a - 1.0) * t.ln_1p()).exp();
-    // split at the scale of the decay so the infinite tail is resolved
+    // for a < 1 the integrand is singular at 0 like t^(a-1): integrate in w = t^a instead, where it is smooth
+    let g = |t: f64| (-x * t + (b - a - 1.0) * t.ln_1p()).exp();
     let split = 1.0 / x;
-    let head = quad_with(f, 0.0, split, 1e-15, 1e-13, 400).value;
-    let mid = quad_with(f, split, 40.0 * split.max(1.0), 1e-15, 1e-13, 400).value;
-    let tail = quad_with(f, 40.0 * split.max(1.0), f64::INFINITY, 1e-15, 1e-13, 400).value;
-    (head + mid + tail) / gamma(a)
+    let (t1, t2) = (split, 40.0 * split.max(1.0));
+    let total = if a < 1.0 {
+        let f = |w: f64| g(w.powf(1.0 / a)) / a;
+        let (w1, w2) = (t1.powf(a), t2.powf(a));
+        quad_with(f, 0.0, w1, 1e-15, 1e-13, 400).value
+            + quad_with(f, w1, w2, 1e-15, 1e-13, 400).value
+            + quad_with(f, w2, f64::INFINITY, 1e-15, 1e-13, 400).value
+    } else {
+        let f = |t: f64| g(t) * t.powf(a - 1.0);
+        quad_with(f, 0.0, t1, 1e-15, 1e-13, 400).value
+            + quad_with(f, t1, t2, 1e-15, 1e-13, 400).value
+            + quad_with(f, t2, f64::INFINITY, 1e-15, 1e-13, 400).value
+    };
+    total / gamma(a)
 }
 
 /// `log_wright_bessel(a, b, x)`: the logarithm of the Wright generalised Bessel function.

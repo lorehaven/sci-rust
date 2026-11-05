@@ -5,6 +5,7 @@
 
 use super::discrete::DiscreteDist;
 use super::tests::{Alternative, chi2_contingency};
+use crate::integrate::quad_with;
 use crate::optimize::brentq;
 use crate::special as sp;
 use crate::{ErrorKind, NumError, Result};
@@ -319,6 +320,109 @@ impl DiscreteDist for NcHypergeomFisher {
         let m = self.masses();
         let mut raw = [0.0; 4];
         for (i, p) in m.iter().enumerate() {
+            let k = lo + i as f64;
+            for (j, r) in raw.iter_mut().enumerate() {
+                *r += p * k.powi(j as i32 + 1);
+            }
+        }
+        super::discrete::from_raw(raw[0], raw[1], raw[2], raw[3])
+    }
+}
+
+/// `scipy.stats.nchypergeom_wallenius(M, n, N, odds)`: Wallenius' non-central hypergeometric distribution.
+#[derive(Clone, Copy, Debug)]
+pub struct NcHypergeomWallenius {
+    /// The population size.
+    pub big_m: f64,
+    /// The number of type-I objects.
+    pub n: f64,
+    /// The number of draws.
+    pub big_n: f64,
+    /// The odds ratio.
+    pub odds: f64,
+}
+
+impl NcHypergeomWallenius {
+    fn bounds(&self) -> (f64, f64) {
+        (
+            (self.big_n - (self.big_m - self.n)).max(0.0),
+            self.n.min(self.big_n),
+        )
+    }
+
+    /// The mass at `k`: `C(n, k) C(M - n, N - k) int_0^1 (1 - t^(w/D))^k (1 - t^(1/D))^(N - k) dt` with
+    /// `D = w (n - k) + (M - n) - (N - k)`.
+    fn mass(&self, k: f64) -> f64 {
+        let (lo, hi) = self.bounds();
+        if k < lo || k > hi {
+            return 0.0;
+        }
+        let (m, n, nn, w) = (self.big_m, self.n, self.big_n, self.odds);
+        let d = w * (n - k) + (m - n) - (nn - k);
+        if d <= 0.0 {
+            return 1.0;
+        }
+        let lnc =
+            |a: f64, b: f64| sp::gammaln(a + 1.0) - sp::gammaln(b + 1.0) - sp::gammaln(a - b + 1.0);
+        // t = u^D removes the singular slope of t^(1/D) at 0
+        let f = |u: f64| {
+            let a = (1.0 - u.powf(w)).max(0.0).powf(k);
+            let b = (1.0 - u).max(0.0).powf(nn - k);
+            d * u.powf(d - 1.0) * a * b
+        };
+        let integral = quad_with(f, 0.0, 1.0, 1e-15, 1e-13, 400).value;
+        let p = (lnc(n, k) + lnc(m - n, nn - k)).exp() * integral;
+        // SciPy's quadrature has an absolute tolerance and returns 0 for masses this small
+        if p < 1e-30 { 0.0 } else { p }
+    }
+
+    fn masses(&self) -> Vec<f64> {
+        let (lo, hi) = self.bounds();
+        (lo as i64..=hi as i64)
+            .map(|k| self.mass(k as f64))
+            .collect()
+    }
+}
+
+impl DiscreteDist for NcHypergeomWallenius {
+    fn args_ok(&self) -> bool {
+        let (m, n, nn) = (self.big_m, self.n, self.big_n);
+        self.odds > 0.0 && m >= 0.0 && n >= 0.0 && n <= m && nn >= 0.0 && nn <= m
+    }
+    fn support(&self) -> (f64, f64) {
+        self.bounds()
+    }
+    fn pmf0(&self, k: f64) -> f64 {
+        self.mass(k)
+    }
+    fn cdf0(&self, k: f64) -> f64 {
+        let (lo, hi) = self.bounds();
+        if k < lo {
+            return 0.0;
+        }
+        let m = self.masses();
+        m[..((k.min(hi) - lo) as usize) + 1]
+            .iter()
+            .sum::<f64>()
+            .min(1.0)
+    }
+    fn sf0(&self, k: f64) -> f64 {
+        let (lo, hi) = self.bounds();
+        if k < lo {
+            return 1.0;
+        }
+        if k >= hi {
+            return 0.0;
+        }
+        self.masses()[((k - lo) as usize) + 1..]
+            .iter()
+            .sum::<f64>()
+            .min(1.0)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (lo, _) = self.bounds();
+        let mut raw = [0.0; 4];
+        for (i, p) in self.masses().iter().enumerate() {
             let k = lo + i as f64;
             for (j, r) in raw.iter_mut().enumerate() {
                 *r += p * k.powi(j as i32 + 1);

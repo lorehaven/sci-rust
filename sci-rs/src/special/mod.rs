@@ -17,10 +17,12 @@ mod hyper;
 mod incomplete;
 mod kelvin;
 mod legendre;
+mod mathieu;
 mod misc;
 mod more;
 mod more2;
 mod ortho;
+mod pbd;
 mod zeros;
 
 pub use bessel::*;
@@ -36,10 +38,12 @@ pub use hyper::*;
 pub use incomplete::*;
 pub use kelvin::*;
 pub use legendre::*;
+pub use mathieu::{mathieu_a, mathieu_b};
 pub use misc::*;
 pub use more::*;
 pub use more2::{hyperu, itairy, log_wright_bessel, modfresnelm, modfresnelp};
 pub use ortho::*;
+pub use pbd::{pbdv, pbdv_seq, pbvv, pbvv_seq};
 pub use zeros::*;
 
 use num_rs::ndarray::NdArray;

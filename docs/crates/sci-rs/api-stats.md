@@ -20,6 +20,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `RelativeRisk` | struct | The result of `relative_risk`. |
 | `relative_risk` | fn | `scipy.stats.contingency.relative_risk(exposed_cases, exposed_total, control_cases, control_total)`. |
 | `NcHypergeomFisher` | struct | `scipy.stats.nchypergeom_fisher(M, n, N, odds)`: Fisher's non-central hypergeometric distribution. |
+| `NcHypergeomWallenius` | struct | `scipy.stats.nchypergeom_wallenius(M, n, N, odds)`: Wallenius' non-central hypergeometric distribution. |
 | `OddsKind` | enum | How the odds ratio is estimated. |
 | `OddsRatio` | struct | The result of `odds_ratio`. |
 | `odds_ratio` | fn | `scipy.stats.contingency.odds_ratio(table, kind)` for a 2x2 table of counts. |
@@ -186,6 +187,10 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Kappa4` | struct | `scipy.stats.kappa4`. |
 | `VonMisesLine` | struct | `scipy.stats.vonmises_line`: the von Mises density truncated to `[-pi, pi]`, with the ordinary (non-periodic) distribution function. |
 | `KsOne` | struct | `scipy.stats.ksone`: the distribution of the one-sided Kolmogorov-Smirnov statistic for `n` observations. |
+| `JfSkewT` | struct | `scipy.stats.jf_skew_t` (Jones and Faddy's skew t). |
+| `DparetoLognorm` | struct | `scipy.stats.dpareto_lognorm` (double Pareto lognormal). |
+| `GaussHyper` | struct | `scipy.stats.gausshyper` (Gauss hypergeometric). |
+| `GenHyperbolic` | struct | `scipy.stats.genhyperbolic` (generalized hyperbolic). |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -210,11 +215,24 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `anderson_ksamp` | fn | `scipy.stats.anderson_ksamp(samples, variant=...)` with the interpolated p-value. |
 | `somersd_table` | fn | Somers' D of a contingency table (`scipy.stats.somersd(table)`; rows are the independent variable). |
 | `somersd` | fn | `scipy.stats.somersd(x, y, alternative)`: Somers' D of `y` given `x` from two rankings (via their cross-tabulation). |
+| `PageMethod` | enum | How `page_trend_test` computes the p-value. |
+| `PageTrend` | struct | The result of `page_trend_test`. |
+| `page_trend_test` | fn | `scipy.stats.page_trend_test(data, predicted_ranks, ranked, method)`: Page's L test for ordered alternatives. |
+| `wasserstein_distance_nd` | fn | `scipy.stats.wasserstein_distance_nd(u_values, v_values, u_weights, v_weights)`: the first Wasserstein distance between two weighted point clouds under the Euclidean metric, solved as the transport linear program. |
+| `Bandwidth` | enum | How the bandwidth factor of `GaussianKde` is chosen. |
+| `GaussianKde` | struct | A Gaussian kernel density estimate of a `d`-dimensional data set. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
 | `ks_1samp` | fn | `scipy.stats.ks_1samp(x, cdf, method)` for a continuous `cdf`, two-sided. |
 | `ks_2samp` | fn | `scipy.stats.ks_2samp(data1, data2, method)`, two-sided. |
+| `kstest` | fn | `scipy.stats.kstest(rvs, cdf)` for a sample against a cumulative distribution function (the one-sample test of `ks_1samp`); for two samples use `ks_2samp`. |
+| `Wishart` | struct | `scipy.stats.wishart(df, scale)`. |
+| `InvWishart` | struct | `scipy.stats.invwishart(df, scale)`. |
+| `MatrixNormal` | struct | `scipy.stats.matrix_normal(mean, rowcov, colcov)`. |
+| `MatrixT` | struct | `scipy.stats.matrix_t(mean, row_spread, col_spread, df)`. |
+| `MultivariateHypergeom` | struct | `scipy.stats.multivariate_hypergeom(m, n)`. |
+| `NormalInverseGamma` | struct | `scipy.stats.normal_inverse_gamma(mu, lmbda, a, b)`: the joint distribution of a normal mean and variance. |
 | `alexandergovern` | fn | `scipy.stats.alexandergovern(*samples)`: the Alexander-Govern test of equal means under unequal variances. |
 | `brunnermunzel` | fn | `scipy.stats.brunnermunzel(x, y, alternative, distribution)`: the Brunner-Munzel test; the `t` reference when `normal` is false. |
 | `CombineMethod` | enum | The method of `combine_pvalues`. |
@@ -290,6 +308,17 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `argstoarray` | fn | `mstats.argstoarray(*args)`: the sequences as the rows of one masked array, padded with masked values to the longest. |
 | `theilslopes` | fn | `mstats.theilslopes(y, x, alpha)` on the pairs with neither value masked. |
 | `siegelslopes` | fn | `mstats.siegelslopes(y, x)` on the pairs with neither value masked. |
+| `MaskedDescribe` | struct | The result of `describe`. |
+| `describe` | fn | `mstats.describe(a, ddof, bias)`. |
+| `scoreatpercentile` | fn | `mstats.scoreatpercentile(data, per, limit, alphap, betap)`: values outside the open interval `limit` are ignored. |
+| `friedmanchisquare` | fn | `mstats.friedmanchisquare(*args)` for groups of the same length: the columns with a masked value are dropped. |
+| `obrientransform` | fn | `mstats.obrientransform(*args)`: the O'Brien transformed groups (each padded with masked values to the longest, returned as the columns of the result). |
+| `sen_seasonal_slopes` | fn | `mstats.sen_seasonal_slopes(x)` for a masked `n x m` array: the median slope of every season (column) and overall. |
+| `SeasonalTau` | struct | The result of `kendalltau_seasonal`. |
+| `kendalltau_seasonal` | fn | `mstats.kendalltau_seasonal(x)` for a masked `n x m` array (years by seasons). |
+| `compare_medians_ms` | fn | `mstats.compare_medians_ms(group_1, group_2)`: the approximate p-value of equal medians (Mood-type test with the McKean-Schrader standard errors). |
+| `mquantiles_cimj` | fn | `mstats.mquantiles_cimj(data, prob, alpha)`: confidence limits for the quantiles (Maritz-Jarrett). |
+| `rsh` | fn | `mstats.rsh(data, points)`: the Rosenblatt-Parzen-type density estimate with a rectangular kernel of bandwidth from the ideal fourths (evaluated at the data when `points` is `None`). |
 | `Dirichlet` | struct | `scipy.stats.dirichlet(alpha)`. |
 | `Multinomial` | struct | `scipy.stats.multinomial(n, p)`. |
 | `DirichletMultinomial` | struct | `scipy.stats.dirichlet_multinomial(alpha, n)`. |
@@ -311,6 +340,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `discrepancy` | fn | `qmc.discrepancy(sample, method)` for a sample in the unit hypercube. |
 | `GeometricMethod` | enum | The method of `geometric_discrepancy`. |
 | `geometric_discrepancy` | fn | `qmc.geometric_discrepancy(sample, method, metric)`: the geometric quality of a sample in the unit hypercube. |
+| `RvHistogram` | struct | A distribution defined by a histogram: constant density within each bin (`scipy.stats.rv_histogram`). |
 | `BinnedDd` | struct | The result of `binned_statistic_dd`. |
 | `binned_statistic_dd` | fn | `scipy.stats.binned_statistic_dd(sample, values, statistic, bins)` with an equal-width number of `bins` per dimension over the range of the data; `sample[i]` is the coordinate list of dimension `i`. |
 | `binned_statistic_2d` | fn | `scipy.stats.binned_statistic_2d(x, y, values, statistic, bins)`. |
@@ -377,6 +407,10 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `relfreq` | fn | `scipy.stats.relfreq(a, numbins)`. |
 | `BinStat` | enum | The statistic of `binned_statistic`. |
 | `binned_statistic` | fn | `scipy.stats.binned_statistic(x, values, statistic, bins)` with `bins` equal-width bins over the range of `x`: the statistic per bin (NaN for an empty bin, except 0 for `Count` and `Sum`), the bin edges, and the 1-based bin number of each v |
+| `StudentizedRange` | struct | The studentized range distribution with `k` groups and `df` degrees of freedom (`scipy.stats.studentized_range`). |
+| `Intervals` | type | The `(low, high)` bounds of confidence intervals, indexed `[i][j]` like the statistic. |
+| `TukeyHsd` | struct | The result of [`tukey_hsd`]: matrices indexed `[i][j]` for group `i` against group `j`. |
+| `tukey_hsd` | fn | `scipy.stats.tukey_hsd(*args)`: Tukey's honestly significant difference test for equal means of several groups. |
 
 ## `margins`
 
@@ -632,6 +666,37 @@ impl Clone for NcHypergeomFisher
 impl Copy for NcHypergeomFisher
 impl Debug for NcHypergeomFisher
 impl DiscreteDist for NcHypergeomFisher
+```
+
+## `NcHypergeomWallenius`
+
+`sci_rs::stats::NcHypergeomWallenius`
+
+```rust
+pub struct NcHypergeomWallenius {
+    pub big_m: f64,
+    pub n: f64,
+    pub big_n: f64,
+    pub odds: f64,
+}
+```
+
+`scipy.stats.nchypergeom_wallenius(M, n, N, odds)`: Wallenius' non-central hypergeometric distribution.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `big_m` | `f64` | The population size. |
+| `n` | `f64` | The number of type-I objects. |
+| `big_n` | `f64` | The number of draws. |
+| `odds` | `f64` | The odds ratio. |
+
+### Trait implementations
+
+```rust
+impl Clone for NcHypergeomWallenius
+impl Copy for NcHypergeomWallenius
+impl Debug for NcHypergeomWallenius
+impl DiscreteDist for NcHypergeomWallenius
 ```
 
 ## `OddsKind`
@@ -1614,7 +1679,7 @@ Mean, variance, skewness and excess kurtosis.
 
 ### Implemented for
 
-`Bernoulli`, `BetaBinom`, `BetaNegBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `NHypergeom`, `NcHypergeomFisher`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
+`Bernoulli`, `BetaBinom`, `BetaNegBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `NHypergeom`, `NcHypergeomFisher`, `NcHypergeomWallenius`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
 
 ## `FrozenDiscrete`
 
@@ -2487,7 +2552,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `DparetoLognorm`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GaussHyper`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenHyperbolic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JfSkewT`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy` and more
 
 ## `Frozen`
 
@@ -5174,6 +5239,124 @@ impl Copy for KsOne
 impl Debug for KsOne
 ```
 
+## `JfSkewT`
+
+`sci_rs::stats::JfSkewT`
+
+```rust
+pub struct JfSkewT {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.jf_skew_t` (Jones and Faddy's skew t).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first shape. |
+| `b` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for JfSkewT
+impl ContinuousDist for JfSkewT
+impl Copy for JfSkewT
+impl Debug for JfSkewT
+```
+
+## `DparetoLognorm`
+
+`sci_rs::stats::DparetoLognorm`
+
+```rust
+pub struct DparetoLognorm {
+    pub u: f64,
+    pub s: f64,
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.dpareto_lognorm` (double Pareto lognormal).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `u` | `f64` | The location of the underlying normal (of the log). |
+| `s` | `f64` | Its scale. |
+| `a` | `f64` | The upper tail exponent. |
+| `b` | `f64` | The lower tail exponent. |
+
+### Trait implementations
+
+```rust
+impl Clone for DparetoLognorm
+impl ContinuousDist for DparetoLognorm
+impl Copy for DparetoLognorm
+impl Debug for DparetoLognorm
+```
+
+## `GaussHyper`
+
+`sci_rs::stats::GaussHyper`
+
+```rust
+pub struct GaussHyper {
+    pub a: f64,
+    pub b: f64,
+    pub c: f64,
+    pub z: f64,
+}
+```
+
+`scipy.stats.gausshyper` (Gauss hypergeometric).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first beta shape. |
+| `b` | `f64` | The second beta shape. |
+| `c` | `f64` | The exponent of the denominator. |
+| `z` | `f64` | The denominator weight, greater than -1. |
+
+### Trait implementations
+
+```rust
+impl Clone for GaussHyper
+impl ContinuousDist for GaussHyper
+impl Copy for GaussHyper
+impl Debug for GaussHyper
+```
+
+## `GenHyperbolic`
+
+`sci_rs::stats::GenHyperbolic`
+
+```rust
+pub struct GenHyperbolic {
+    pub p: f64,
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.genhyperbolic` (generalized hyperbolic).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `p` | `f64` | The order of the Bessel functions. |
+| `a` | `f64` | The tail heaviness. |
+| `b` | `f64` | The asymmetry. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenHyperbolic
+impl ContinuousDist for GenHyperbolic
+impl Copy for GenHyperbolic
+impl Debug for GenHyperbolic
+```
+
 ## `AndersonDist`
 
 `sci_rs::stats::AndersonDist`
@@ -5773,6 +5956,331 @@ Returns `Result<TestResult>`.
 ### Errors
 `ValueError` for rankings of unequal length.
 
+## `PageMethod`
+
+`sci_rs::stats::PageMethod`
+
+```rust
+pub enum PageMethod {
+    Auto,
+    Exact,
+    Asymptotic,
+}
+```
+
+How `page_trend_test` computes the p-value.
+
+| Variant | Meaning |
+|---|---|
+| `Auto` | Exact for small tables, normal approximation otherwise (`'auto'`). |
+| `Exact` | The exact distribution of Page's L. |
+| `Asymptotic` | The normal approximation. |
+
+### Trait implementations
+
+```rust
+impl Clone for PageMethod
+impl Copy for PageMethod
+impl Debug for PageMethod
+impl Eq for PageMethod
+impl PartialEq for PageMethod
+impl StructuralPartialEq for PageMethod
+```
+
+## `PageTrend`
+
+`sci_rs::stats::PageTrend`
+
+```rust
+pub struct PageTrend {
+    pub statistic: f64,
+    pub pvalue: f64,
+    pub method: PageMethod,
+}
+```
+
+The result of `page_trend_test`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | Page's L statistic. |
+| `pvalue` | `f64` | The one-sided p-value. |
+| `method` | `PageMethod` | The method used. |
+
+### Trait implementations
+
+```rust
+impl Clone for PageTrend
+impl Copy for PageTrend
+impl Debug for PageTrend
+impl PartialEq for PageTrend
+impl StructuralPartialEq for PageTrend
+```
+
+## `page_trend_test`
+
+`sci_rs::stats::page_trend_test`
+
+```rust
+pub fn page_trend_test(
+    data: &[&[f64]],
+    predicted_ranks: Option<&[f64]>,
+    ranked: bool,
+    method: PageMethod,
+) -> Result<PageTrend>
+```
+
+`scipy.stats.page_trend_test(data, predicted_ranks, ranked, method)`: Page's L test for ordered alternatives. `data`
+has one row per observation and one column per condition; `predicted_ranks` defaults to `1..=n`.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[&[f64]]` |
+| `predicted_ranks` | `Option<&[f64]>` |
+| `ranked` | `bool` |
+| `method` | `PageMethod` |
+
+Returns `Result<PageTrend>`.
+
+### Errors
+`ValueError` for ragged or too-small data, wrong-sized `predicted_ranks`, invalid ranks with `ranked`, or repeated
+predicted ranks.
+
+## `wasserstein_distance_nd`
+
+`sci_rs::stats::wasserstein_distance_nd`
+
+```rust
+pub fn wasserstein_distance_nd(
+    u: &[Vec<f64>],
+    v: &[Vec<f64>],
+    u_weights: Option<&[f64]>,
+    v_weights: Option<&[f64]>,
+) -> Result<f64>
+```
+
+`scipy.stats.wasserstein_distance_nd(u_values, v_values, u_weights, v_weights)`: the first Wasserstein distance between two
+weighted point clouds under the Euclidean metric, solved as the transport linear program.
+
+| Parameter | Type |
+|---|---|
+| `u` | `&[Vec<f64>]` |
+| `v` | `&[Vec<f64>]` |
+| `u_weights` | `Option<&[f64]>` |
+| `v_weights` | `Option<&[f64]>` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for empty or ragged input, mismatched dimensions or weights, or negative weights.
+
+## `Bandwidth`
+
+`sci_rs::stats::Bandwidth`
+
+```rust
+pub enum Bandwidth {
+    Scott,
+    Silverman,
+    Scalar(f64),
+}
+```
+
+How the bandwidth factor of `GaussianKde` is chosen.
+
+| Variant | Meaning |
+|---|---|
+| `Scott` | `neff^(-1 / (d + 4))`. |
+| `Silverman` | `(neff (d + 2) / 4)^(-1 / (d + 4))`. |
+| `Scalar` | A fixed factor. |
+
+### Trait implementations
+
+```rust
+impl Clone for Bandwidth
+impl Copy for Bandwidth
+impl Debug for Bandwidth
+impl PartialEq for Bandwidth
+impl StructuralPartialEq for Bandwidth
+```
+
+## `GaussianKde`
+
+`sci_rs::stats::GaussianKde`
+
+```rust
+pub struct GaussianKde {
+    // private fields
+}
+```
+
+A Gaussian kernel density estimate of a `d`-dimensional data set.
+
+### `impl GaussianKde`
+
+#### `new`
+
+```rust
+pub fn new(dataset: &[Vec<f64>], weights: Option<&[f64]>, bw: Bandwidth) -> Result<Self>
+```
+
+The estimate for `dataset` (`d` rows of `n` observations) with optional `weights`.
+
+| Parameter | Type |
+|---|---|
+| `dataset` | `&[Vec<f64>]` |
+| `weights` | `Option<&[f64]>` |
+| `bw` | `Bandwidth` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for fewer than two points, ragged data, a singular covariance, or bad weights.
+
+#### `d`
+
+```rust
+pub fn d(&self) -> usize
+```
+
+The dimension.
+
+Returns `usize`.
+
+#### `n`
+
+```rust
+pub fn n(&self) -> usize
+```
+
+The number of data points.
+
+Returns `usize`.
+
+#### `neff`
+
+```rust
+pub fn neff(&self) -> f64
+```
+
+The effective sample size.
+
+Returns `f64`.
+
+#### `factor`
+
+```rust
+pub fn factor(&self) -> f64
+```
+
+The bandwidth factor.
+
+Returns `f64`.
+
+#### `covariance`
+
+```rust
+pub fn covariance(&self) -> &[Vec<f64>]
+```
+
+The kernel covariance (data covariance times `factor^2`).
+
+Returns `&[Vec<f64>]`.
+
+#### `evaluate`
+
+```rust
+pub fn evaluate(&self, points: &[Vec<f64>]) -> Result<Vec<f64>>
+```
+
+The density at each of the points (`points[i]` the `i`-th coordinate of every point).
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` for points of the wrong dimension.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, points: &[Vec<f64>]) -> Result<Vec<f64>>
+```
+
+The log of the density.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `GaussianKde::evaluate`.
+
+#### `integrate_box_1d`
+
+```rust
+pub fn integrate_box_1d(&self, low: f64, high: f64) -> Result<f64>
+```
+
+The integral of the one-dimensional estimate between `low` and `high`.
+
+| Parameter | Type |
+|---|---|
+| `low` | `f64` |
+| `high` | `f64` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` unless the estimate is one-dimensional.
+
+#### `integrate_kde`
+
+```rust
+pub fn integrate_kde(&self, other: &Self) -> Result<f64>
+```
+
+The integral of the product of this estimate and `other`.
+
+| Parameter | Type |
+|---|---|
+| `other` | `&Self` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for estimates of different dimension.
+
+#### `integrate_gaussian`
+
+```rust
+pub fn integrate_gaussian(&self, mean: &[f64], cov: &[Vec<f64>]) -> Result<f64>
+```
+
+The integral of the estimate times a Gaussian with the given mean and covariance.
+
+| Parameter | Type |
+|---|---|
+| `mean` | `&[f64]` |
+| `cov` | `&[Vec<f64>]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a mean or covariance of the wrong size.
+
+### Trait implementations
+
+```rust
+impl Clone for GaussianKde
+impl Debug for GaussianKde
+```
+
 ## `kstwo_cdf`
 
 `sci_rs::stats::kstwo_cdf`
@@ -5880,6 +6388,609 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for an empty sample.
+
+## `kstest`
+
+`sci_rs::stats::kstest`
+
+```rust
+pub fn kstest(x: &[f64], cdf: impl Fn(f64) -> f64, method: KsMethod) -> Result<TestResult>
+```
+
+`scipy.stats.kstest(rvs, cdf)` for a sample against a cumulative distribution function (the one-sample test of
+`ks_1samp`); for two samples use `ks_2samp`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `method` | `KsMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for an empty sample.
+
+## `Wishart`
+
+`sci_rs::stats::Wishart`
+
+```rust
+pub struct Wishart {
+    // private fields
+}
+```
+
+`scipy.stats.wishart(df, scale)`.
+
+### `impl Wishart`
+
+#### `new`
+
+```rust
+pub fn new(df: f64, scale: &Vec<Vec<f64>>) -> Result<Self>
+```
+
+The Wishart distribution with `df` degrees of freedom and scale matrix `scale`.
+
+| Parameter | Type |
+|---|---|
+| `df` | `f64` |
+| `scale` | `&Vec<Vec<f64>>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless `scale` is symmetric positive definite and `df >= dim`.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The log of the density at the positive definite `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` unless `x` is positive definite of the right size.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `Wishart::logpdf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Vec<Vec<f64>>
+```
+
+The mean `df * scale`.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `mode`
+
+```rust
+pub fn mode(&self) -> Option<Vec<Vec<f64>>>
+```
+
+The mode `(df - dim - 1) * scale` (when `df >= dim + 1`).
+
+Returns `Option<Vec<Vec<f64>>>`.
+
+#### `var`
+
+```rust
+pub fn var(&self) -> Vec<Vec<f64>>
+```
+
+The elementwise variance.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `entropy`
+
+```rust
+pub fn entropy(&self) -> Result<f64>
+```
+
+The differential entropy.
+
+Returns `Result<f64>`.
+
+##### Errors
+None for a valid distribution.
+
+### Trait implementations
+
+```rust
+impl Clone for Wishart
+impl Debug for Wishart
+```
+
+## `InvWishart`
+
+`sci_rs::stats::InvWishart`
+
+```rust
+pub struct InvWishart {
+    // private fields
+}
+```
+
+`scipy.stats.invwishart(df, scale)`.
+
+### `impl InvWishart`
+
+#### `new`
+
+```rust
+pub fn new(df: f64, scale: &Vec<Vec<f64>>) -> Result<Self>
+```
+
+The inverse Wishart distribution.
+
+| Parameter | Type |
+|---|---|
+| `df` | `f64` |
+| `scale` | `&Vec<Vec<f64>>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless `scale` is symmetric positive definite and `df >= dim`.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The log of the density at the positive definite `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` unless `x` is positive definite of the right size.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `InvWishart::logpdf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Option<Vec<Vec<f64>>>
+```
+
+The mean `scale / (df - dim - 1)` (when `df > dim + 1`).
+
+Returns `Option<Vec<Vec<f64>>>`.
+
+#### `mode`
+
+```rust
+pub fn mode(&self) -> Vec<Vec<f64>>
+```
+
+The mode `scale / (df + dim + 1)`.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `var`
+
+```rust
+pub fn var(&self) -> Option<Vec<Vec<f64>>>
+```
+
+The elementwise variance (when `df > dim + 3`).
+
+Returns `Option<Vec<Vec<f64>>>`.
+
+#### `entropy`
+
+```rust
+pub fn entropy(&self) -> Result<f64>
+```
+
+The differential entropy.
+
+Returns `Result<f64>`.
+
+##### Errors
+None for a valid distribution.
+
+### Trait implementations
+
+```rust
+impl Clone for InvWishart
+impl Debug for InvWishart
+```
+
+## `MatrixNormal`
+
+`sci_rs::stats::MatrixNormal`
+
+```rust
+pub struct MatrixNormal {
+    // private fields
+}
+```
+
+`scipy.stats.matrix_normal(mean, rowcov, colcov)`.
+
+### `impl MatrixNormal`
+
+#### `new`
+
+```rust
+pub fn new(mean: &Vec<Vec<f64>>, rowcov: &Vec<Vec<f64>>, colcov: &Vec<Vec<f64>>) -> Result<Self>
+```
+
+The matrix normal distribution.
+
+| Parameter | Type |
+|---|---|
+| `mean` | `&Vec<Vec<f64>>` |
+| `rowcov` | `&Vec<Vec<f64>>` |
+| `colcov` | `&Vec<Vec<f64>>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for covariances that are not positive definite or do not match `mean`.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The log of the density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a matrix of the wrong shape.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `MatrixNormal::logpdf`.
+
+#### `entropy`
+
+```rust
+pub fn entropy(&self) -> f64
+```
+
+The differential entropy.
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for MatrixNormal
+impl Debug for MatrixNormal
+```
+
+## `MatrixT`
+
+`sci_rs::stats::MatrixT`
+
+```rust
+pub struct MatrixT {
+    // private fields
+}
+```
+
+`scipy.stats.matrix_t(mean, row_spread, col_spread, df)`.
+
+### `impl MatrixT`
+
+#### `new`
+
+```rust
+pub fn new(
+    mean: &Vec<Vec<f64>>,
+    row_spread: &Vec<Vec<f64>>,
+    col_spread: &Vec<Vec<f64>>,
+    df: f64,
+) -> Result<Self>
+```
+
+The matrix variate t distribution.
+
+| Parameter | Type |
+|---|---|
+| `mean` | `&Vec<Vec<f64>>` |
+| `row_spread` | `&Vec<Vec<f64>>` |
+| `col_spread` | `&Vec<Vec<f64>>` |
+| `df` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for spreads that are not positive definite or do not match `mean`, or `df <= 0`.
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The log of the density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a matrix of the wrong shape.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: &Vec<Vec<f64>>) -> Result<f64>
+```
+
+The density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&Vec<Vec<f64>>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `MatrixT::logpdf`.
+
+### Trait implementations
+
+```rust
+impl Clone for MatrixT
+impl Debug for MatrixT
+```
+
+## `MultivariateHypergeom`
+
+`sci_rs::stats::MultivariateHypergeom`
+
+```rust
+pub struct MultivariateHypergeom {
+    // private fields
+}
+```
+
+`scipy.stats.multivariate_hypergeom(m, n)`.
+
+### `impl MultivariateHypergeom`
+
+#### `new`
+
+```rust
+pub fn new(m: &[f64], n: f64) -> Result<Self>
+```
+
+`n` draws without replacement from a population with `m[i]` objects of colour `i`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `&[f64]` |
+| `n` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for negative counts or `n` above the population.
+
+#### `logpmf`
+
+```rust
+pub fn logpmf(&self, x: &[f64]) -> Result<f64>
+```
+
+The log of the probability mass of the counts `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a vector of the wrong length.
+
+#### `pmf`
+
+```rust
+pub fn pmf(&self, x: &[f64]) -> Result<f64>
+```
+
+The probability mass of the counts `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `MultivariateHypergeom::logpmf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Vec<f64>
+```
+
+The mean.
+
+Returns `Vec<f64>`.
+
+#### `var`
+
+```rust
+pub fn var(&self) -> Vec<f64>
+```
+
+The variances.
+
+Returns `Vec<f64>`.
+
+#### `cov`
+
+```rust
+pub fn cov(&self) -> Vec<Vec<f64>>
+```
+
+The covariance matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for MultivariateHypergeom
+impl Debug for MultivariateHypergeom
+```
+
+## `NormalInverseGamma`
+
+`sci_rs::stats::NormalInverseGamma`
+
+```rust
+pub struct NormalInverseGamma {
+    pub mu: f64,
+    pub lmbda: f64,
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.normal_inverse_gamma(mu, lmbda, a, b)`: the joint distribution of a normal mean and variance.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mu` | `f64` | The location. |
+| `lmbda` | `f64` | The precision multiplier (`lmbda > 0`). |
+| `a` | `f64` | The inverse-gamma shape (`a > 0`). |
+| `b` | `f64` | The inverse-gamma scale (`b > 0`). |
+
+### `impl NormalInverseGamma`
+
+#### `logpdf`
+
+```rust
+pub fn logpdf(&self, x: f64, s2: f64) -> f64
+```
+
+The log of the density at `(x, s2)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `s2` | `f64` |
+
+Returns `f64`.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: f64, s2: f64) -> f64
+```
+
+The density at `(x, s2)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `s2` | `f64` |
+
+Returns `f64`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> (f64, f64)
+```
+
+The mean of `x` and of `s2`.
+
+Returns `(f64, f64)`.
+
+#### `var`
+
+```rust
+pub fn var(&self) -> (f64, f64)
+```
+
+The variance of `x` and of `s2`.
+
+Returns `(f64, f64)`.
+
+### Trait implementations
+
+```rust
+impl Clone for NormalInverseGamma
+impl Copy for NormalInverseGamma
+impl Debug for NormalInverseGamma
+```
 
 ## `alexandergovern`
 
@@ -7453,6 +8564,259 @@ Returns `Result<(f64, f64)>`.
 ### Errors
 As `t::siegelslopes`.
 
+## `MaskedDescribe`
+
+`sci_rs::stats::mstats::MaskedDescribe`
+
+```rust
+pub struct MaskedDescribe {
+    pub nobs: usize,
+    pub minmax: (f64, f64),
+    pub mean: f64,
+    pub variance: f64,
+    pub skewness: f64,
+    pub kurtosis: f64,
+}
+```
+
+The result of `describe`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nobs` | `usize` | The number of unmasked values. |
+| `minmax` | `(f64, f64)` | The minimum and maximum. |
+| `mean` | `f64` | The mean. |
+| `variance` | `f64` | The variance with `ddof`. |
+| `skewness` | `f64` | The skewness. |
+| `kurtosis` | `f64` | The excess kurtosis. |
+
+### Trait implementations
+
+```rust
+impl Clone for MaskedDescribe
+impl Copy for MaskedDescribe
+impl Debug for MaskedDescribe
+impl PartialEq for MaskedDescribe
+impl StructuralPartialEq for MaskedDescribe
+```
+
+## `describe`
+
+`sci_rs::stats::mstats::describe`
+
+```rust
+pub fn describe(a: &MaskedArray<f64>, ddof: usize, bias: bool) -> MaskedDescribe
+```
+
+`mstats.describe(a, ddof, bias)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+| `ddof` | `usize` |
+| `bias` | `bool` |
+
+Returns `MaskedDescribe`.
+
+## `scoreatpercentile`
+
+`sci_rs::stats::mstats::scoreatpercentile`
+
+```rust
+pub fn scoreatpercentile(
+    data: &MaskedArray<f64>,
+    per: f64,
+    limit: Option<(f64, f64)>,
+    alphap: f64,
+    betap: f64,
+) -> Result<f64>
+```
+
+`mstats.scoreatpercentile(data, per, limit, alphap, betap)`: values outside the open interval `limit` are ignored.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `per` | `f64` |
+| `limit` | `Option<(f64, f64)>` |
+| `alphap` | `f64` |
+| `betap` | `f64` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` unless `0 <= per <= 100`.
+
+## `friedmanchisquare`
+
+`sci_rs::stats::mstats::friedmanchisquare`
+
+```rust
+pub fn friedmanchisquare(groups: &[&MaskedArray<f64>]) -> Result<TestResult>
+```
+
+`mstats.friedmanchisquare(*args)` for groups of the same length: the columns with a masked value are dropped.
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&MaskedArray<f64>]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than three groups or groups of different lengths.
+
+## `obrientransform`
+
+`sci_rs::stats::mstats::obrientransform`
+
+```rust
+pub fn obrientransform(groups: &[&MaskedArray<f64>]) -> Result<Vec<Vec<Option<f64>>>>
+```
+
+`mstats.obrientransform(*args)`: the O'Brien transformed groups (each padded with masked values to the longest, returned as the
+columns of the result).
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&MaskedArray<f64>]` |
+
+Returns `Result<Vec<Vec<Option<f64>>>>`.
+
+### Errors
+`ValueError` when the transform does not preserve the variance (a group of fewer than three values).
+
+## `sen_seasonal_slopes`
+
+`sci_rs::stats::mstats::sen_seasonal_slopes`
+
+```rust
+pub fn sen_seasonal_slopes(x: &MaskedArray<f64>) -> Result<(Vec<f64>, f64)>
+```
+
+`mstats.sen_seasonal_slopes(x)` for a masked `n x m` array: the median slope of every season (column) and overall.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+`ValueError` unless `x` is two-dimensional.
+
+## `SeasonalTau`
+
+`sci_rs::stats::mstats::SeasonalTau`
+
+```rust
+pub struct SeasonalTau {
+    pub seasonal_tau: Vec<f64>,
+    pub global_tau: f64,
+    pub global_tau_alt: f64,
+    pub seasonal_pvalue: Vec<f64>,
+    pub global_pvalue_indep: f64,
+    pub global_pvalue_dep: f64,
+    pub chi2_total: f64,
+    pub chi2_trend: f64,
+}
+```
+
+The result of `kendalltau_seasonal`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `seasonal_tau` | `Vec<f64>` | Kendall's tau of every season. |
+| `global_tau` | `f64` | The global tau. |
+| `global_tau_alt` | `f64` | The global tau with the alternative denominator. |
+| `seasonal_pvalue` | `Vec<f64>` | The p-value of every season. |
+| `global_pvalue_indep` | `f64` | The global p-value, seasons independent. |
+| `global_pvalue_dep` | `f64` | The global p-value, seasons dependent. |
+| `chi2_total` | `f64` | The total chi-square. |
+| `chi2_trend` | `f64` | The chi-square of the trend. |
+
+### Trait implementations
+
+```rust
+impl Clone for SeasonalTau
+impl Debug for SeasonalTau
+impl PartialEq for SeasonalTau
+impl StructuralPartialEq for SeasonalTau
+```
+
+## `kendalltau_seasonal`
+
+`sci_rs::stats::mstats::kendalltau_seasonal`
+
+```rust
+pub fn kendalltau_seasonal(x: &MaskedArray<f64>) -> Result<SeasonalTau>
+```
+
+`mstats.kendalltau_seasonal(x)` for a masked `n x m` array (years by seasons).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+
+Returns `Result<SeasonalTau>`.
+
+### Errors
+`ValueError` unless `x` is two-dimensional.
+
+## `compare_medians_ms`
+
+`sci_rs::stats::mstats::compare_medians_ms`
+
+```rust
+pub fn compare_medians_ms(group_1: &MaskedArray<f64>, group_2: &MaskedArray<f64>) -> f64
+```
+
+`mstats.compare_medians_ms(group_1, group_2)`: the approximate p-value of equal medians (Mood-type test with the McKean-Schrader
+standard errors).
+
+| Parameter | Type |
+|---|---|
+| `group_1` | `&MaskedArray<f64>` |
+| `group_2` | `&MaskedArray<f64>` |
+
+Returns `f64`.
+
+## `mquantiles_cimj`
+
+`sci_rs::stats::mstats::mquantiles_cimj`
+
+```rust
+pub fn mquantiles_cimj(data: &MaskedArray<f64>, prob: &[f64], alpha: f64) -> (Vec<f64>, Vec<f64>)
+```
+
+`mstats.mquantiles_cimj(data, prob, alpha)`: confidence limits for the quantiles (Maritz-Jarrett).
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `prob` | `&[f64]` |
+| `alpha` | `f64` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `rsh`
+
+`sci_rs::stats::mstats::rsh`
+
+```rust
+pub fn rsh(data: &MaskedArray<f64>, points: Option<&[f64]>) -> Vec<f64>
+```
+
+`mstats.rsh(data, points)`: the Rosenblatt-Parzen-type density estimate with a rectangular kernel of bandwidth from the ideal
+fourths (evaluated at the data when `points` is `None`).
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `points` | `Option<&[f64]>` |
+
+Returns `Vec<f64>`.
+
 ## `Dirichlet`
 
 `sci_rs::stats::Dirichlet`
@@ -8310,6 +9674,49 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` for fewer than two points or points outside the unit hypercube.
+
+## `RvHistogram`
+
+`sci_rs::stats::RvHistogram`
+
+```rust
+pub struct RvHistogram {
+    // private fields
+}
+```
+
+A distribution defined by a histogram: constant density within each bin (`scipy.stats.rv_histogram`).
+
+### `impl RvHistogram`
+
+#### `new`
+
+```rust
+pub fn new(hist: &[f64], bins: &[f64], density: Option<bool>) -> Result<Self>
+```
+
+Builds the distribution from bin contents and the `n + 1` increasing bin edges (the return value of `numpy.histogram`).
+With `density` false the contents are counts and are divided by the bin widths; with `None` the contents are taken as a
+density, as SciPy does (with a warning when the widths vary).
+
+| Parameter | Type |
+|---|---|
+| `hist` | `&[f64]` |
+| `bins` | `&[f64]` |
+| `density` | `Option<bool>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` if the lengths do not match, the edges do not increase or the total weight is not positive.
+
+### Trait implementations
+
+```rust
+impl Clone for RvHistogram
+impl ContinuousDist for RvHistogram
+impl Debug for RvHistogram
+```
 
 ## `BinnedDd`
 
@@ -9876,4 +11283,187 @@ Returns `Result<(Vec<f64>, Vec<f64>, Vec<usize>)>`.
 
 ### Errors
 `ValueError` for mismatched lengths, no data or no bins.
+
+## `StudentizedRange`
+
+`sci_rs::stats::StudentizedRange`
+
+```rust
+pub struct StudentizedRange {
+    pub k: f64,
+    pub df: f64,
+}
+```
+
+The studentized range distribution with `k` groups and `df` degrees of freedom (`scipy.stats.studentized_range`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `k` | `f64` | The number of groups (greater than one). |
+| `df` | `f64` | The degrees of freedom (greater than one). |
+
+### `impl StudentizedRange`
+
+#### `new`
+
+```rust
+pub fn new(k: f64, df: f64) -> Result<Self>
+```
+
+The distribution for `k` groups and `df` degrees of freedom.
+
+| Parameter | Type |
+|---|---|
+| `k` | `f64` |
+| `df` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless both parameters exceed one.
+
+#### `pdf`
+
+```rust
+pub fn pdf(&self, x: f64) -> f64
+```
+
+The probability density at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+#### `cdf`
+
+```rust
+pub fn cdf(&self, x: f64) -> f64
+```
+
+The cumulative distribution function at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+#### `sf`
+
+```rust
+pub fn sf(&self, x: f64) -> f64
+```
+
+The survival function at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+#### `ppf`
+
+```rust
+pub fn ppf(&self, p: f64) -> Result<f64>
+```
+
+The quantile function at probability `p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for `p` outside `[0, 1]`.
+
+### Trait implementations
+
+```rust
+impl Clone for StudentizedRange
+impl Copy for StudentizedRange
+impl Debug for StudentizedRange
+impl PartialEq for StudentizedRange
+impl StructuralPartialEq for StudentizedRange
+```
+
+## `Intervals`
+
+`sci_rs::stats::Intervals`
+
+```rust
+pub type Intervals = (Vec<Vec<f64>>, Vec<Vec<f64>>);
+```
+
+The `(low, high)` bounds of confidence intervals, indexed `[i][j]` like the statistic.
+
+## `TukeyHsd`
+
+`sci_rs::stats::TukeyHsd`
+
+```rust
+pub struct TukeyHsd {
+    pub statistic: Vec<Vec<f64>>,
+    pub pvalue: Vec<Vec<f64>>,
+    // private fields
+}
+```
+
+The result of [`tukey_hsd`]: matrices indexed `[i][j]` for group `i` against group `j`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `Vec<Vec<f64>>` | `mean_i - mean_j`. |
+| `pvalue` | `Vec<Vec<f64>>` | The p-values. |
+
+### `impl TukeyHsd`
+
+#### `confidence_interval`
+
+```rust
+pub fn confidence_interval(&self, confidence_level: f64) -> Result<Intervals>
+```
+
+The simultaneous confidence intervals `(low, high)` of the mean differences at confidence level `1 - alpha`.
+
+| Parameter | Type |
+|---|---|
+| `confidence_level` | `f64` |
+
+Returns `Result<Intervals>`.
+
+##### Errors
+`ValueError` for `alpha` outside `(0, 1)`.
+
+### Trait implementations
+
+```rust
+impl Clone for TukeyHsd
+impl Debug for TukeyHsd
+impl PartialEq for TukeyHsd
+impl StructuralPartialEq for TukeyHsd
+```
+
+## `tukey_hsd`
+
+`sci_rs::stats::tukey_hsd`
+
+```rust
+pub fn tukey_hsd(groups: &[&[f64]]) -> Result<TukeyHsd>
+```
+
+`scipy.stats.tukey_hsd(*args)`: Tukey's honestly significant difference test for equal means of several groups.
+
+| Parameter | Type |
+|---|---|
+| `groups` | `&[&[f64]]` |
+
+Returns `Result<TukeyHsd>`.
+
+### Errors
+`ValueError` for fewer than two groups, a group with fewer than two values, or no residual degrees of freedom.
 

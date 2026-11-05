@@ -607,3 +607,40 @@ pub fn distance_transform_bf(input: &NdArray<f64>, metric: DistanceMetric) -> Re
         .collect();
     NdArray::from_vec(out, input.shape())
 }
+
+/// `scipy.ndimage.distance_transform_cdt(input, metric)`: the chamfer distance of each non-zero element to the nearest zero for
+/// the `chessboard` or `taxicab` metric (the integer distances are exact, so they come from the brute-force search). An input
+/// without zeros gives `-1` everywhere, as in SciPy.
+///
+/// # Errors
+/// As [`distance_transform_bf`].
+pub fn distance_transform_cdt(
+    input: &NdArray<f64>,
+    metric: DistanceMetric,
+) -> Result<NdArray<f64>> {
+    let v = input.to_vec();
+    if !v.contains(&0.0) {
+        return NdArray::from_vec(vec![-1.0; v.len()], input.shape());
+    }
+    let metric = match metric {
+        DistanceMetric::Chessboard => DistanceMetric::Chessboard,
+        _ => DistanceMetric::CityBlock,
+    };
+    distance_transform_bf(input, metric)
+}
+
+/// `scipy.ndimage.vectorized_filter(input, function, size, mode, cval)`: applies `function` to the window around every element.
+/// SciPy hands the function all the windows at once and reduces over the last axis; for a reducing function the result is that of
+/// [`generic_filter`], which this calls.
+///
+/// # Errors
+/// As [`generic_filter`].
+pub fn vectorized_filter(
+    input: &NdArray<f64>,
+    function: impl FnMut(&[f64]) -> f64,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>> {
+    generic_filter(input, function, size, None, mode, cval)
+}

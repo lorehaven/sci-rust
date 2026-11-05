@@ -216,6 +216,68 @@ fn more_cases(cases: &mut Vec<Case>) {
             v(&g10),
         ])
     }));
+    cases.push(case("sp.x_pbd", || {
+        let pts = [
+            (1.5, 0.7),
+            (2.3, -1.2),
+            (0.4, 2.5),
+            (-0.6, 1.1),
+            (3.0, 0.9),
+            (2.0, -0.5),
+            (0.0, 1.3),
+            (5.5, 3.0),
+            (-1.5, -2.0),
+        ];
+        let pair = |(a, b): (f64, f64)| v(&[a, b]);
+        let mut parts: Vec<String> = pts.iter().map(|&(a, x)| pair(sp::pbdv(a, x))).collect();
+        parts.extend(
+            pts.iter()
+                .filter(|(a, _)| a.fract() != 0.0)
+                .map(|&(a, x)| pair(sp::pbvv(a, x))),
+        );
+        parts.extend(
+            [(2.0, 0.5), (1.0, -0.7), (0.0, 1.1)]
+                .iter()
+                .map(|&(a, x)| pair(sp::pbvv(a, x))),
+        );
+        let seq = |(a, b): (Vec<f64>, Vec<f64>)| nest(vec![v(&a), v(&b)]);
+        parts.push(seq(sp::pbdv_seq(3.4, 1.2)));
+        parts.push(seq(sp::pbvv_seq(2.5, 0.8)));
+        parts.push(seq(sp::pbdv_seq(2.0, -0.4)));
+        nest(parts)
+    }));
+    cases.push(case("sp.x_mathieu", || {
+        let a: Vec<f64> = [
+            (0.0, 1.5),
+            (1.0, 1.5),
+            (2.0, 1.5),
+            (3.0, 0.7),
+            (4.0, 3.0),
+            (5.0, 10.0),
+            (6.0, -2.0),
+            (3.0, -1.0),
+            (0.0, 0.0),
+            (2.0, 25.0),
+        ]
+        .iter()
+        .map(|&(m, q)| sp::mathieu_a(m, q))
+        .collect();
+        let b: Vec<f64> = [
+            (1.0, 1.5),
+            (2.0, 1.5),
+            (3.0, 2.5),
+            (4.0, 0.5),
+            (5.0, 10.0),
+            (2.0, -1.0),
+            (1.0, -1.0),
+            (0.0, 1.0),
+            (-1.0, 1.0),
+        ]
+        .iter()
+        .map(|&(m, q)| sp::mathieu_b(m, q))
+        .collect();
+        nest(vec![v(&a), v(&b)])
+    }));
     cases.push(case("sp.y_itairy", || {
         nest(
             [0.0, 0.3, 1.5, -1.5, -2.2, 2.0]

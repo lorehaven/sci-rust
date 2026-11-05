@@ -15,6 +15,7 @@ Every public item of `num_rs`, grouped by the source module that defines it. Ite
 | [constants](api-constants.md) | 13 |
 | [creation](api-creation.md) | 33 |
 | [datetime](api-datetime.md) | 16 |
+| [deflate](api-deflate.md) | 2 |
 | [dtype](api-dtype.md) | 28 |
 | [dtypes](api-dtypes.md) | 37 |
 | [einsum](api-einsum.md) | 7 |

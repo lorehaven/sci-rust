@@ -18,8 +18,9 @@ use sci_rs::stats::{
 
 use super::golden::{Case, check_by};
 use sci_rs::stats::{
-    BetaNegBinom, CrystalBall, GenInvGauss, IrwinHall, Kappa4, KsOne, KsTwoBign, NHypergeom,
-    NcHypergeomFisher, Nct, NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
+    BetaNegBinom, CrystalBall, DparetoLognorm, GaussHyper, GenHyperbolic, GenInvGauss, IrwinHall,
+    JfSkewT, Kappa4, KsOne, KsTwoBign, NHypergeom, NcHypergeomFisher, NcHypergeomWallenius, Nct,
+    NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
 };
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
@@ -268,6 +269,75 @@ fn all_cases() -> Vec<Case> {
         row!("kappa4", Kappa4 { h: 0.5, k: -0.3 }, "real"),
         row!("kappa4_b", Kappa4 { h: 0.7, k: 0.5 }, "real"),
         row!("kappa4_c", Kappa4 { h: -0.4, k: 0.6 }, "real"),
+        row!("jf_skew_t", JfSkewT { a: 2.5, b: 3.0 }, "real"),
+        row!("jf_skew_t_b", JfSkewT { a: 0.8, b: 1.5 }, "real"),
+        row!(
+            "dpareto_lognorm",
+            DparetoLognorm {
+                u: 0.3,
+                s: 0.7,
+                a: 3.5,
+                b: 2.0
+            },
+            "pos"
+        ),
+        row!(
+            "dpareto_lognorm_b",
+            DparetoLognorm {
+                u: -0.2,
+                s: 0.5,
+                a: 1.5,
+                b: 0.8
+            },
+            "pos"
+        ),
+        row!(
+            "genhyperbolic",
+            GenHyperbolic {
+                p: 0.5,
+                a: 2.0,
+                b: 1.0
+            },
+            "real"
+        ),
+        row!(
+            "genhyperbolic_b",
+            GenHyperbolic {
+                p: -1.5,
+                a: 1.2,
+                b: -0.4
+            },
+            "real"
+        ),
+        row!(
+            "genhyperbolic_c",
+            GenHyperbolic {
+                p: 2.0,
+                a: 3.0,
+                b: 0.0
+            },
+            "real"
+        ),
+        row!(
+            "gausshyper",
+            GaussHyper {
+                a: 1.5,
+                b: 2.0,
+                c: 0.8,
+                z: 0.5
+            },
+            "unit"
+        ),
+        row!(
+            "gausshyper_b",
+            GaussHyper {
+                a: 2.0,
+                b: 1.2,
+                c: -0.5,
+                z: 2.0
+            },
+            "unit"
+        ),
         row!("geninvgauss", GenInvGauss { p: 0.7, b: 1.3 }, "pos"),
         row!("geninvgauss_neg", GenInvGauss { p: -1.4, b: 2.2 }, "pos"),
         row!("rel_breitwigner", RelBreitWigner { rho: 36.5 }, "pos"),
@@ -434,6 +504,38 @@ fn all_cases() -> Vec<Case> {
                 )
             },
             vec![-1.0, 0.0, 1.0, 2.0, 3.0, 5.0, 6.0],
+        ),
+        (
+            "nchypergeom_wallenius",
+            |l, k| {
+                discrete(
+                    NcHypergeomWallenius {
+                        big_m: 140.0,
+                        n: 80.0,
+                        big_n: 60.0,
+                        odds: 0.5,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![10.0, 20.0, 28.0, 32.0, 36.0, 40.0, 44.0, 60.0],
+        ),
+        (
+            "nchypergeom_wallenius_b",
+            |l, k| {
+                discrete(
+                    NcHypergeomWallenius {
+                        big_m: 30.0,
+                        n: 10.0,
+                        big_n: 15.0,
+                        odds: 2.5,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![0.0, 2.0, 4.0, 6.0, 7.0, 10.0, 11.0],
         ),
         (
             "nchypergeom_fisher",

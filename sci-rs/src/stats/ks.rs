@@ -259,3 +259,12 @@ pub fn ks_2samp(data1: &[f64], data2: &[f64], method: KsMethod) -> Result<TestRe
         pvalue: pvalue.clamp(0.0, 1.0),
     })
 }
+
+/// `scipy.stats.kstest(rvs, cdf)` for a sample against a cumulative distribution function (the one-sample test of
+/// [`ks_1samp`]); for two samples use [`ks_2samp`].
+///
+/// # Errors
+/// `ValueError` for an empty sample.
+pub fn kstest(x: &[f64], cdf: impl Fn(f64) -> f64, method: KsMethod) -> Result<TestResult> {
+    ks_1samp(x, cdf, method)
+}

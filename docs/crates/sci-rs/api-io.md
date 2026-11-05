@@ -19,6 +19,19 @@ Public items defined in `sci-rs/src/io`, in source order.
 | `ArffMeta` | struct | The metadata of an ARFF file. |
 | `loadarff` | fn | `scipy.io.arff.loadarff(f)` of ARFF text with numeric, nominal and date attributes. |
 | `FortranFile` | struct | `scipy.io.FortranFile`: Fortran unformatted sequential records (each framed by a 4-byte length) held in memory. |
+| `hb_write` | fn | `scipy.io.hb_write(path, m)`: a real unsymmetric (`RUA`) Harwell-Boeing text with SciPy's default title and key. |
+| `MatClass` | enum | The element class of a numeric MATLAB array. |
+| `MatNumeric` | struct | A numeric MATLAB array (column-major). |
+| `MatStruct` | struct | A MATLAB structure array (`scipy.io.matlab.mat_struct` for the 1x1 case). |
+| `MatlabObject` | struct | A MATLAB object (`scipy.io.matlab.MatlabObject`): a structure tagged with its class name. |
+| `MatlabFunction` | struct | A MATLAB function handle (`scipy.io.matlab.MatlabFunction`), kept as its raw payload. |
+| `MatlabOpaque` | struct | An opaque MATLAB object (`scipy.io.matlab.MatlabOpaque`), kept as its raw payload. |
+| `MatValue` | enum | A value stored in a MAT file. |
+| `loadmat` | fn | `scipy.io.loadmat(file_name, variable_names=...)` for level-5 files given as bytes (compressed variables are inflated). |
+| `whosmat` | fn | `scipy.io.whosmat(file_name)`: `(name, shape, class)` of every variable without reading its data. |
+| `matfile_version` | fn | `scipy.io.matlab.matfile_version(file)`: `(major, minor)` as `(0, 0)` for version 4, `(1, 0)` for version 5 and `(2, 0)` for version 7.3 (HDF5) files. |
+| `varmats_from_mat` | fn | `scipy.io.matlab.varmats_from_mat(file)`: every variable as a stand-alone MAT-file image `(name, bytes)` (the original header followed by the unread variable element). |
+| `savemat` | fn | `scipy.io.savemat(file_name, mdict, do_compression=...)`: the bytes of a little-endian level-5 MAT-file holding `vars`. |
 | `MmMatrix` | struct | A matrix read from Matrix Market text. |
 | `mmread` | fn | `scipy.io.mmread` of Matrix Market text. |
 | `mmwrite` | fn | `scipy.io.mmwrite` of a dense matrix to text: `sparse` chooses `coordinate` over `array`; `field` is `real` or `integer`; `symmetry` is `auto` (detect it, as SciPy does by default), `general`, `symmetric` or `skew-symmetric` (the matrix mus |
@@ -352,6 +365,438 @@ impl Eq for FortranFile
 impl PartialEq for FortranFile
 impl StructuralPartialEq for FortranFile
 ```
+
+## `hb_write`
+
+`sci_rs::io::hb_write`
+
+```rust
+pub fn hb_write(m: &CscMatrix) -> String
+```
+
+`scipy.io.hb_write(path, m)`: a real unsymmetric (`RUA`) Harwell-Boeing text with SciPy's default title and key.
+
+| Parameter | Type |
+|---|---|
+| `m` | `&CscMatrix` |
+
+Returns `String`.
+
+## `MatClass`
+
+`sci_rs::io::matlab::MatClass`
+
+```rust
+pub enum MatClass {
+    Double,
+    Single,
+    Int8,
+    UInt8,
+    Int16,
+    UInt16,
+    Int32,
+    UInt32,
+    Int64,
+    UInt64,
+    Logical,
+}
+```
+
+The element class of a numeric MATLAB array.
+
+| Variant | Meaning |
+|---|---|
+| `Double` | `double`. |
+| `Single` | `single`. |
+| `Int8` | `int8`. |
+| `UInt8` | `uint8`. |
+| `Int16` | `int16`. |
+| `UInt16` | `uint16`. |
+| `Int32` | `int32`. |
+| `UInt32` | `uint32`. |
+| `Int64` | `int64`. |
+| `UInt64` | `uint64`. |
+| `Logical` | `logical`. |
+
+### `impl MatClass`
+
+#### `name`
+
+```rust
+pub fn name(self) -> &'static str
+```
+
+MATLAB's name of the class.
+
+Returns `&'static str`.
+
+### Trait implementations
+
+```rust
+impl Clone for MatClass
+impl Copy for MatClass
+impl Debug for MatClass
+impl Eq for MatClass
+impl PartialEq for MatClass
+impl StructuralPartialEq for MatClass
+```
+
+## `MatNumeric`
+
+`sci_rs::io::matlab::MatNumeric`
+
+```rust
+pub struct MatNumeric {
+    pub class: MatClass,
+    pub shape: Vec<usize>,
+    pub real: Vec<f64>,
+    pub imag: Option<Vec<f64>>,
+}
+```
+
+A numeric MATLAB array (column-major).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `class` | `MatClass` | The element class. |
+| `shape` | `Vec<usize>` | The dimensions. |
+| `real` | `Vec<f64>` | The (real parts of the) values. |
+| `imag` | `Option<Vec<f64>>` | The imaginary parts of a complex array. |
+
+### Trait implementations
+
+```rust
+impl Clone for MatNumeric
+impl Debug for MatNumeric
+impl PartialEq for MatNumeric
+impl StructuralPartialEq for MatNumeric
+```
+
+## `MatStruct`
+
+`sci_rs::io::matlab::MatStruct`
+
+```rust
+pub struct MatStruct {
+    pub shape: Vec<usize>,
+    pub fields: Vec<String>,
+    pub elements: Vec<Vec<MatValue>>,
+}
+```
+
+A MATLAB structure array (`scipy.io.matlab.mat_struct` for the 1x1 case).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `shape` | `Vec<usize>` | The dimensions (`[1, 1]` for a scalar structure). |
+| `fields` | `Vec<String>` | The field names. |
+| `elements` | `Vec<Vec<MatValue>>` | `elements[k][f]` is field `f` of element `k` (column-major). |
+
+### `impl MatStruct`
+
+#### `get`
+
+```rust
+pub fn get(&self, name: &str) -> Option<&MatValue>
+```
+
+The field `name` of the first element.
+
+| Parameter | Type |
+|---|---|
+| `name` | `&str` |
+
+Returns `Option<&MatValue>`.
+
+### Trait implementations
+
+```rust
+impl Clone for MatStruct
+impl Debug for MatStruct
+impl PartialEq for MatStruct
+impl StructuralPartialEq for MatStruct
+```
+
+## `MatlabObject`
+
+`sci_rs::io::matlab::MatlabObject`
+
+```rust
+pub struct MatlabObject {
+    pub classname: String,
+    pub fields: MatStruct,
+}
+```
+
+A MATLAB object (`scipy.io.matlab.MatlabObject`): a structure tagged with its class name.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `classname` | `String` | The name of the class. |
+| `fields` | `MatStruct` | The properties. |
+
+### Trait implementations
+
+```rust
+impl Clone for MatlabObject
+impl Debug for MatlabObject
+impl PartialEq for MatlabObject
+impl StructuralPartialEq for MatlabObject
+```
+
+## `MatlabFunction`
+
+`sci_rs::io::matlab::MatlabFunction`
+
+```rust
+pub struct MatlabFunction {
+    pub data: Vec<u8>,
+}
+```
+
+A MATLAB function handle (`scipy.io.matlab.MatlabFunction`), kept as its raw payload.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `data` | `Vec<u8>` | The raw element data. |
+
+### Trait implementations
+
+```rust
+impl Clone for MatlabFunction
+impl Debug for MatlabFunction
+impl Eq for MatlabFunction
+impl PartialEq for MatlabFunction
+impl StructuralPartialEq for MatlabFunction
+```
+
+## `MatlabOpaque`
+
+`sci_rs::io::matlab::MatlabOpaque`
+
+```rust
+pub struct MatlabOpaque {
+    pub data: Vec<u8>,
+}
+```
+
+An opaque MATLAB object (`scipy.io.matlab.MatlabOpaque`), kept as its raw payload.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `data` | `Vec<u8>` | The raw element data. |
+
+### Trait implementations
+
+```rust
+impl Clone for MatlabOpaque
+impl Debug for MatlabOpaque
+impl Eq for MatlabOpaque
+impl PartialEq for MatlabOpaque
+impl StructuralPartialEq for MatlabOpaque
+```
+
+## `MatValue`
+
+`sci_rs::io::matlab::MatValue`
+
+```rust
+pub enum MatValue {
+    Numeric(MatNumeric),
+    Char { shape: Vec<usize>, text: String },
+    Cell { shape: Vec<usize>, items: Vec<MatValue> },
+    Struct(MatStruct),
+    Object(Box<MatlabObject>),
+    Function(MatlabFunction),
+    Opaque(MatlabOpaque),
+}
+```
+
+A value stored in a MAT file.
+
+| Variant | Meaning |
+|---|---|
+| `Numeric` | A numeric or logical array. |
+| `Char` | A character array: the characters in column-major order. |
+| `Cell` | A cell array (column-major). |
+| `Struct` | A structure array. |
+| `Object` | An object. |
+| `Function` | A function handle. |
+| `Opaque` | An opaque object. |
+
+### `impl MatValue`
+
+#### `matrix`
+
+```rust
+pub fn matrix(rows: &[Vec<f64>]) -> Result<Self>
+```
+
+A real `double` matrix from rows.
+
+| Parameter | Type |
+|---|---|
+| `rows` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for ragged rows.
+
+#### `string`
+
+```rust
+pub fn string(text: &str) -> Self
+```
+
+A character row vector.
+
+| Parameter | Type |
+|---|---|
+| `text` | `&str` |
+
+Returns `Self`.
+
+#### `shape`
+
+```rust
+pub fn shape(&self) -> Vec<usize>
+```
+
+The dimensions.
+
+Returns `Vec<usize>`.
+
+#### `class_name`
+
+```rust
+pub fn class_name(&self) -> &'static str
+```
+
+MATLAB's class name.
+
+Returns `&'static str`.
+
+#### `flatten`
+
+```rust
+pub fn flatten(&self) -> Vec<f64>
+```
+
+All the numbers in the value in file order: real parts then imaginary parts of numeric arrays, character codes, and the
+contents of cells and fields in turn.
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for MatValue
+impl Debug for MatValue
+impl PartialEq for MatValue
+impl StructuralPartialEq for MatValue
+```
+
+## `loadmat`
+
+`sci_rs::io::loadmat`; also `sci_rs::io::matlab::loadmat`
+
+```rust
+pub fn loadmat(bytes: &[u8], variable_names: Option<&[&str]>) -> Result<Vec<(String, MatValue)>>
+```
+
+`scipy.io.loadmat(file_name, variable_names=...)` for level-5 files given as bytes (compressed variables are inflated).
+Returns the variables in file order.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+| `variable_names` | `Option<&[&str]>` |
+
+Returns `Result<Vec<(String, MatValue)>>`.
+
+### Errors
+`ValueError` for data that is not a level-5 MAT-file or holds unsupported arrays (sparse).
+
+## `whosmat`
+
+`sci_rs::io::whosmat`; also `sci_rs::io::matlab::whosmat`
+
+```rust
+pub fn whosmat(bytes: &[u8]) -> Result<Vec<(String, Vec<usize>, String)>>
+```
+
+`scipy.io.whosmat(file_name)`: `(name, shape, class)` of every variable without reading its data. As in SciPy, the shape of
+a character array drops its last dimension.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<Vec<(String, Vec<usize>, String)>>`.
+
+### Errors
+As for `loadmat`.
+
+## `matfile_version`
+
+`sci_rs::io::matlab::matfile_version`
+
+```rust
+pub fn matfile_version(bytes: &[u8]) -> Result<(u32, u32)>
+```
+
+`scipy.io.matlab.matfile_version(file)`: `(major, minor)` as `(0, 0)` for version 4, `(1, 0)` for version 5 and `(2, 0)` for
+version 7.3 (HDF5) files.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<(u32, u32)>`.
+
+### Errors
+`ValueError` for an empty input.
+
+## `varmats_from_mat`
+
+`sci_rs::io::matlab::varmats_from_mat`
+
+```rust
+pub fn varmats_from_mat(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>>
+```
+
+`scipy.io.matlab.varmats_from_mat(file)`: every variable as a stand-alone MAT-file image `(name, bytes)` (the original header
+followed by the unread variable element).
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<Vec<(String, Vec<u8>)>>`.
+
+### Errors
+As for `loadmat`.
+
+## `savemat`
+
+`sci_rs::io::savemat`; also `sci_rs::io::matlab::savemat`
+
+```rust
+pub fn savemat(vars: &[(&str, &MatValue)], do_compression: bool) -> Result<Vec<u8>>
+```
+
+`scipy.io.savemat(file_name, mdict, do_compression=...)`: the bytes of a little-endian level-5 MAT-file holding `vars`.
+
+| Parameter | Type |
+|---|---|
+| `vars` | `&[(&str, &MatValue)]` |
+| `do_compression` | `bool` |
+
+Returns `Result<Vec<u8>>`.
+
+### Errors
+`ValueError` for inconsistent shapes or values that cannot be written (function handles, opaque objects).
 
 ## `MmMatrix`
 

@@ -7,19 +7,23 @@ mod discrete2;
 mod dist;
 mod dist2;
 mod hyptests;
+mod kde;
 mod ks;
+mod matrixdist;
 mod more;
 pub mod mstats;
 mod multivariate;
 mod probplot;
 pub mod qmc;
+mod rvhist;
 mod summary;
 mod tests;
 mod transforms;
+mod tukey;
 
 pub use contingency::{
-    AssociationMethod, Crosstab, NcHypergeomFisher, OddsKind, OddsRatio, RelativeRisk, association,
-    crosstab, expected_freq, margins, odds_ratio, relative_risk,
+    AssociationMethod, Crosstab, NcHypergeomFisher, NcHypergeomWallenius, OddsKind, OddsRatio,
+    RelativeRisk, association, crosstab, expected_freq, margins, odds_ratio, relative_risk,
 };
 pub use describe::{
     Describe, PercentileInterpolation, RankMethod, ScoreKind, circmean, circstd, circvar, describe,
@@ -41,22 +45,27 @@ pub use dist::{
 };
 pub use dist2::{
     Alpha, Anglit, Argus, BetaPrime, Bradford, Burr, Burr12, Cosine, CrystalBall, DGamma, DWeibull,
-    ExponNorm, ExponPow, ExponWeib, FatigueLife, Fisk, FoldCauchy, FoldNorm, GenExpon, GenExtreme,
-    GenGamma, GenHalfLogistic, GenInvGauss, GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz,
-    HalfCauchy, HalfGenNorm, HalfLogistic, HypSecant, InvGauss, InvWeibull, IrwinHall, JohnsonSb,
-    JohnsonSu, Kappa3, Kappa4, KsOne, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma,
-    LogLaplace, LogUniform, Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3,
-    PowerLogNorm, PowerNorm, RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy,
-    SkewNorm, Trapezoid, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda,
-    VonMises, VonMisesLine, Wald, WrapCauchy,
+    DparetoLognorm, ExponNorm, ExponPow, ExponWeib, FatigueLife, Fisk, FoldCauchy, FoldNorm,
+    GaussHyper, GenExpon, GenExtreme, GenGamma, GenHalfLogistic, GenHyperbolic, GenInvGauss,
+    GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz, HalfCauchy, HalfGenNorm, HalfLogistic,
+    HypSecant, InvGauss, InvWeibull, IrwinHall, JfSkewT, JohnsonSb, JohnsonSu, Kappa3, Kappa4,
+    KsOne, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform, Mielke,
+    Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm, RDist,
+    RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid, TruncExpon,
+    TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, VonMisesLine, Wald, WrapCauchy,
 };
 pub use hyptests::{
-    AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies,
-    QuantileTest, Survival, Tail, TwoSampleMethod, anderson, anderson_ksamp, ansari, chatterjeexi,
-    cramervonmises, cramervonmises_2samp, epps_singleton_2samp, logrank, median_test,
-    poisson_means_test, quantile_test, somersd, somersd_table, trim1,
+    AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies, PageMethod,
+    PageTrend, QuantileTest, Survival, Tail, TwoSampleMethod, anderson, anderson_ksamp, ansari,
+    chatterjeexi, cramervonmises, cramervonmises_2samp, epps_singleton_2samp, logrank, median_test,
+    page_trend_test, poisson_means_test, quantile_test, somersd, somersd_table, trim1,
+    wasserstein_distance_nd,
 };
-pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
+pub use kde::{Bandwidth, GaussianKde};
+pub use ks::{KsMethod, ks_1samp, ks_2samp, kstest, kstwo_cdf, kstwo_sf};
+pub use matrixdist::{
+    InvWishart, MatrixNormal, MatrixT, MultivariateHypergeom, NormalInverseGamma, Wishart,
+};
 pub use more::{
     CombineMethod, EntropyMethod, alexandergovern, brunnermunzel, combine_pvalues,
     differential_entropy, directional_stats, expectile, false_discovery_control, gzscore, lmoment,
@@ -69,6 +78,7 @@ pub use probplot::{
     NormMaxMethod, ProbPlot, boxcox_normmax, boxcox_normplot, ppcc_max, ppcc_plot, probplot,
     probplot_norm, yeojohnson_normmax, yeojohnson_normplot,
 };
+pub use rvhist::RvHistogram;
 pub use summary::{
     BayesEstimate, BinnedDd, Ecdf, MvsDist, QuantileMethod, bayes_mvs, binned_statistic_2d,
     binned_statistic_dd, ecdf, mvsdist, quantile,
@@ -85,3 +95,4 @@ pub use transforms::{
     BinStat, BinnedFreq, binned_statistic, boxcox, boxcox_llf, boxcox_transform, cumfreq, relfreq,
     sigmaclip, yeojohnson, yeojohnson_llf, yeojohnson_transform, zmap,
 };
+pub use tukey::{Intervals, StudentizedRange, TukeyHsd, tukey_hsd};

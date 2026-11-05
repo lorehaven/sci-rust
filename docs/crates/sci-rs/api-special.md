@@ -189,6 +189,8 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `sph_legendre_p` | fn | `sqrt((2n + 1) (n - m)! / (4 pi (n + m)!))`-normalised `P_n^m(cos theta)` and its derivatives in `theta` (`scipy.special.sph_legendre_p`). |
 | `sph_legendre_p_all` | fn | All spherical Legendre functions for `k = 0..=n`, `j = -m..=m` with derivatives: `result[derivative][k][j]` (`scipy.special.sph_legendre_p_all`). |
 | `assoc_laguerre` | fn | `assoc_laguerre(x, n, k)`: the generalised Laguerre polynomial `L_n^(k)(x)`. |
+| `mathieu_a` | fn | `mathieu_a(m, q)`: the characteristic value `a_m(q)` of the even Mathieu functions of order `m` (`NaN` for negative or non-integer `m`). |
+| `mathieu_b` | fn | `mathieu_b(m, q)`: the characteristic value `b_m(q)` of the odd Mathieu functions of order `m` (`NaN` unless `m >= 1` is an integer). |
 | `expit` | fn | `expit(x) = 1 / (1 + e^-x)`: the logistic sigmoid. |
 | `logit` | fn | `logit(p) = ln(p / (1 - p))`. |
 | `log_expit` | fn | `log_expit(x) = ln(expit(x))`, without overflow. |
@@ -311,6 +313,10 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `roots_sh_chebyt` | fn | `roots_sh_chebyt(n)`: the nodes and weights for the shifted Chebyshev polynomials of the first kind, on `[0, 1]`. |
 | `roots_sh_chebyu` | fn | `roots_sh_chebyu(n)`: the nodes and weights for the shifted Chebyshev polynomials of the second kind, on `[0, 1]`. |
 | `roots_sh_jacobi` | fn | `roots_sh_jacobi(n, p1, q1)`: the nodes and weights for the shifted Jacobi polynomials, on `[0, 1]`. |
+| `pbdv` | fn | `pbdv(v, x)`: the parabolic cylinder function `D_v(x)` and its derivative. |
+| `pbvv` | fn | `pbvv(v, x)`: the parabolic cylinder function `V_v(x)` and its derivative. |
+| `pbdv_seq` | fn | `pbdv_seq(v, x)`: `D` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`). |
+| `pbvv_seq` | fn | `pbvv_seq(v, x)`: `V` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`). |
 | `y0_zeros` | fn | `y0_zeros(nt)`: the first `nt` zeros of `Y_0` and, as SciPy returns them, the values of `Y_1` at them. |
 | `y1_zeros` | fn | `y1_zeros(nt)`: the first `nt` zeros of `Y_1` and the values of `Y_1'` at them. |
 | `y1p_zeros` | fn | `y1p_zeros(nt)`: the first `nt` zeros of `Y_1'` and the values of `Y_1` at them. |
@@ -3396,6 +3402,40 @@ pub fn assoc_laguerre(x: f64, n: f64, k: f64) -> f64
 
 Returns `f64`.
 
+## `mathieu_a`
+
+`sci_rs::special::mathieu_a`
+
+```rust
+pub fn mathieu_a(m: f64, q: f64) -> f64
+```
+
+`mathieu_a(m, q)`: the characteristic value `a_m(q)` of the even Mathieu functions of order `m` (`NaN` for negative or non-integer `m`).
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+
+Returns `f64`.
+
+## `mathieu_b`
+
+`sci_rs::special::mathieu_b`
+
+```rust
+pub fn mathieu_b(m: f64, q: f64) -> f64
+```
+
+`mathieu_b(m, q)`: the characteristic value `b_m(q)` of the odd Mathieu functions of order `m` (`NaN` unless `m >= 1` is an integer).
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+
+Returns `f64`.
+
 ## `expit`
 
 `sci_rs::special::expit`
@@ -5538,6 +5578,75 @@ Returns `Result<Quadrature>`.
 
 ### Errors
 `ValueError` for `n < 1` or `q1 <= 0` or `p1 - q1 <= -1`.
+
+## `pbdv`
+
+`sci_rs::special::pbdv`
+
+```rust
+pub fn pbdv(v: f64, x: f64) -> (f64, f64)
+```
+
+`pbdv(v, x)`: the parabolic cylinder function `D_v(x)` and its derivative.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `pbvv`
+
+`sci_rs::special::pbvv`
+
+```rust
+pub fn pbvv(v: f64, x: f64) -> (f64, f64)
+```
+
+`pbvv(v, x)`: the parabolic cylinder function `V_v(x)` and its derivative. At non-negative integer `v` the value is the
+extrapolated average over `v +- h` (the closed form has a pole there).
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `pbdv_seq`
+
+`sci_rs::special::pbdv_seq`
+
+```rust
+pub fn pbdv_seq(v: f64, x: f64) -> (Vec<f64>, Vec<f64>)
+```
+
+`pbdv_seq(v, x)`: `D` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`).
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `pbvv_seq`
+
+`sci_rs::special::pbvv_seq`
+
+```rust
+pub fn pbvv_seq(v: f64, x: f64) -> (Vec<f64>, Vec<f64>)
+```
+
+`pbvv_seq(v, x)`: `V` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`).
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
 
 ## `y0_zeros`
 

@@ -11,10 +11,27 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `LinearConstraint` | struct | `scipy.optimize.LinearConstraint(A, lb, ub)`: `lb <= A x <= ub`. |
+| `ConstraintFunction` | type | The function of a `NonlinearConstraint`. |
+| `NonlinearConstraint` | struct | `scipy.optimize.NonlinearConstraint(fun, lb, ub)`: `lb <= fun(x) <= ub`. |
+| `ApproxType` | enum | Whether a Hessian approximation stores the Hessian or its inverse. |
+| `HessianUpdateStrategy` | trait | `scipy.optimize.HessianUpdateStrategy`: a quasi-Newton approximation of a Hessian or its inverse. |
+| `Bfgs` | struct | `scipy.optimize.BFGS(exception_strategy, min_curvature, init_scale)`. |
+| `Sr1` | struct | `scipy.optimize.SR1(min_denominator, init_scale)`. |
+| `LbfgsInvHessProduct` | struct | `scipy.optimize.LbfgsInvHessProduct(sk, yk)`: the L-BFGS approximation of the inverse Hessian as an operator. |
 | `ConstraintKind` | enum | The kind of a constraint on a vector function `c(x)`. |
 | `Constraint` | struct | A constraint: a vector function and what it must satisfy. |
 | `ConstrainedOptions` | struct | The options of `minimize_constrained`. |
 | `minimize_constrained` | fn | Minimises `fun(x)` subject to the constraints and bounds, by an augmented Lagrangian. |
+| `Status` | type | The status codes: 0 converged, -1 the limits were reached (or a missing sign change), -2 `maxiter` reached, -3 a non-finite value, -5 an invalid input bracket, 2 stopped because the other side's search had found a bracket. |
+| `BracketRoot` | struct | The result of `bracket_root`. |
+| `bracket_root` | fn | `scipy.optimize.elementwise.bracket_root(f, xl0, xr0, xmin, xmax, factor, maxiter)`: expands outward from `[xl0, xr0]` until the function changes sign. |
+| `BracketMinimum` | struct | The result of `bracket_minimum`. |
+| `bracket_minimum` | fn | `scipy.optimize.elementwise.bracket_minimum(f, xm0, xl0, xr0, xmin, xmax, factor, maxiter)`: marches downhill from `xm0` until the function turns up again. |
+| `FindRoot` | struct | The result of `find_root`. |
+| `find_root` | fn | `scipy.optimize.elementwise.find_root(f, init)`: a root from the bracket `init = (xl, xr)`. |
+| `FindMinimum` | struct | The result of `find_minimum`. |
+| `find_minimum` | fn | `scipy.optimize.elementwise.find_minimum(f, init)`: a local minimum from the bracket `init = (xl, xm, xr)` (see `bracket_minimum`). |
 | `MinimizeMethod` | enum | The method of `minimize`. |
 | `minimize` | fn | `scipy.optimize.minimize(fun, x0, method, jac, bounds, tol)` for the unconstrained and bound-constrained methods. |
 | `minimize_with_constraints` | fn | `scipy.optimize.minimize` with constraints (equality and `>= 0` inequalities) and bounds: an augmented Lagrangian that finds the minimiser SLSQP finds. |
@@ -88,6 +105,7 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `linearmixing` | fn | `scipy.optimize.linearmixing(F, xin)`. |
 | `anderson` | fn | `scipy.optimize.anderson(F, xin, M, w0)`. |
 | `excitingmixing` | fn | `scipy.optimize.excitingmixing(F, xin, alphamax)`. |
+| `newton_krylov` | fn | `scipy.optimize.newton_krylov(F, xin)`: Newton's method for `F(x) = 0` with Jacobian-vector products from finite differences (SciPy solves the Newton systems with LGMRES; the port forms the finite-difference Jacobian and solves directly, so |
 | `RootResults` | struct | How a root finder ended. |
 | `bisect` | fn | `scipy.optimize.bisect(f, a, b, xtol, rtol, maxiter)`. |
 | `ridder` | fn | `scipy.optimize.ridder(f, a, b, xtol, rtol, maxiter)`. |
@@ -102,6 +120,357 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `golden` | fn | `scipy.optimize.minimize_scalar(method='golden')` / `scipy.optimize.golden`: golden-section search. |
 | `fminbound` | fn | `scipy.optimize.fminbound(func, x1, x2, xtol, maxfun)` (`minimize_scalar(method='bounded')`): Brent's method within bounds. |
 | `toms748` | fn | `scipy.optimize.toms748(f, a, b, xtol, rtol, maxiter)`: a bracketing root finder. |
+
+## `LinearConstraint`
+
+`sci_rs::optimize::LinearConstraint`
+
+```rust
+pub struct LinearConstraint {
+    pub a: Vec<Vec<f64>>,
+    pub lb: Vec<f64>,
+    pub ub: Vec<f64>,
+}
+```
+
+`scipy.optimize.LinearConstraint(A, lb, ub)`: `lb <= A x <= ub`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `Vec<Vec<f64>>` | The matrix, one row per constraint. |
+| `lb` | `Vec<f64>` | The lower bounds (`-inf` for none). |
+| `ub` | `Vec<f64>` | The upper bounds (`inf` for none). |
+
+### `impl LinearConstraint`
+
+#### `new`
+
+```rust
+pub fn new(a: &[Vec<f64>], lb: &[f64], ub: &[f64]) -> Result<Self>
+```
+
+The constraint `lb <= A x <= ub`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[Vec<f64>]` |
+| `lb` | `&[f64]` |
+| `ub` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless `lb` and `ub` have one entry per row of `a`.
+
+#### `residual`
+
+```rust
+pub fn residual(&self, x: &[f64]) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`(A x - lb, ub - A x)`: both non-negative where the constraint holds.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+##### Errors
+`ValueError` for an `x` of the wrong length.
+
+### Trait implementations
+
+```rust
+impl Clone for LinearConstraint
+impl Debug for LinearConstraint
+impl PartialEq for LinearConstraint
+impl StructuralPartialEq for LinearConstraint
+```
+
+## `ConstraintFunction`
+
+`sci_rs::optimize::ConstraintFunction`
+
+```rust
+pub type ConstraintFunction = Box<dyn Fn(&[f64]) -> Vec<f64>>;
+```
+
+The function of a `NonlinearConstraint`.
+
+## `NonlinearConstraint`
+
+`sci_rs::optimize::NonlinearConstraint`
+
+```rust
+pub struct NonlinearConstraint {
+    pub fun: ConstraintFunction,
+    pub lb: Vec<f64>,
+    pub ub: Vec<f64>,
+}
+```
+
+`scipy.optimize.NonlinearConstraint(fun, lb, ub)`: `lb <= fun(x) <= ub`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `fun` | `ConstraintFunction` | The constraint function. |
+| `lb` | `Vec<f64>` | The lower bounds. |
+| `ub` | `Vec<f64>` | The upper bounds. |
+
+### `impl NonlinearConstraint`
+
+#### `new`
+
+```rust
+pub fn new(fun: impl Fn(&[f64]) -> Vec<f64> + 'static, lb: &[f64], ub: &[f64]) -> Self
+```
+
+The constraint `lb <= fun(x) <= ub`.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl Fn(&[f64]) -> Vec<f64> + 'static` |
+| `lb` | `&[f64]` |
+| `ub` | `&[f64]` |
+
+Returns `Self`.
+
+#### `residual`
+
+```rust
+pub fn residual(&self, x: &[f64]) -> (Vec<f64>, Vec<f64>)
+```
+
+`(fun(x) - lb, ub - fun(x))`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+### Trait implementations
+
+```rust
+impl Debug for NonlinearConstraint
+```
+
+## `ApproxType`
+
+`sci_rs::optimize::ApproxType`
+
+```rust
+pub enum ApproxType {
+    Hess,
+    InvHess,
+}
+```
+
+Whether a Hessian approximation stores the Hessian or its inverse.
+
+| Variant | Meaning |
+|---|---|
+| `Hess` | The Hessian. |
+| `InvHess` | The inverse Hessian. |
+
+### Trait implementations
+
+```rust
+impl Clone for ApproxType
+impl Copy for ApproxType
+impl Debug for ApproxType
+impl Eq for ApproxType
+impl PartialEq for ApproxType
+impl StructuralPartialEq for ApproxType
+```
+
+## `HessianUpdateStrategy`
+
+`sci_rs::optimize::HessianUpdateStrategy`
+
+```rust
+pub trait HessianUpdateStrategy
+```
+
+`scipy.optimize.HessianUpdateStrategy`: a quasi-Newton approximation of a Hessian or its inverse.
+
+### `initialize` (required)
+
+```rust
+fn initialize(&mut self, n: usize, approx_type: ApproxType)
+```
+
+Resets to the identity of order `n`.
+
+### `update` (required)
+
+```rust
+fn update(&mut self, delta_x: &[f64], delta_grad: &[f64])
+```
+
+Updates with a step and the change of the gradient.
+
+### `dot` (required)
+
+```rust
+fn dot(&self, p: &[f64]) -> Vec<f64>
+```
+
+The product of the approximation with `p`.
+
+### `get_matrix` (required)
+
+```rust
+fn get_matrix(&self) -> Vec<Vec<f64>>
+```
+
+The approximation as a dense matrix.
+
+### Implemented for
+
+`Bfgs`, `Sr1`
+
+## `Bfgs`
+
+`sci_rs::optimize::Bfgs`
+
+```rust
+pub struct Bfgs {
+    // private fields
+}
+```
+
+`scipy.optimize.BFGS(exception_strategy, min_curvature, init_scale)`.
+
+### `impl Bfgs`
+
+#### `new`
+
+```rust
+pub fn new(damp_update: bool, min_curvature: Option<f64>, init_scale: Option<f64>) -> Self
+```
+
+The BFGS update; `damp_update` interpolates instead of skipping when the curvature condition fails, and `init_scale` is the
+scale of the initial identity (automatic when `None`).
+
+| Parameter | Type |
+|---|---|
+| `damp_update` | `bool` |
+| `min_curvature` | `Option<f64>` |
+| `init_scale` | `Option<f64>` |
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Clone for Bfgs
+impl Debug for Bfgs
+impl HessianUpdateStrategy for Bfgs
+```
+
+## `Sr1`
+
+`sci_rs::optimize::Sr1`
+
+```rust
+pub struct Sr1 {
+    // private fields
+}
+```
+
+`scipy.optimize.SR1(min_denominator, init_scale)`.
+
+### `impl Sr1`
+
+#### `new`
+
+```rust
+pub fn new(min_denominator: f64, init_scale: Option<f64>) -> Self
+```
+
+The symmetric rank-one update (skipped when the denominator is below `min_denominator` times the vector norms).
+
+| Parameter | Type |
+|---|---|
+| `min_denominator` | `f64` |
+| `init_scale` | `Option<f64>` |
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Clone for Sr1
+impl Debug for Sr1
+impl HessianUpdateStrategy for Sr1
+```
+
+## `LbfgsInvHessProduct`
+
+`sci_rs::optimize::LbfgsInvHessProduct`
+
+```rust
+pub struct LbfgsInvHessProduct {
+    // private fields
+}
+```
+
+`scipy.optimize.LbfgsInvHessProduct(sk, yk)`: the L-BFGS approximation of the inverse Hessian as an operator.
+
+### `impl LbfgsInvHessProduct`
+
+#### `new`
+
+```rust
+pub fn new(sk: &[Vec<f64>], yk: &[Vec<f64>]) -> Result<Self>
+```
+
+The operator from the stored steps `sk` and gradient changes `yk` (one row per correction).
+
+| Parameter | Type |
+|---|---|
+| `sk` | `&[Vec<f64>]` |
+| `yk` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for `sk` and `yk` of different shapes.
+
+#### `matvec`
+
+```rust
+pub fn matvec(&self, x: &[f64]) -> Vec<f64>
+```
+
+The product with `x` (the two-loop recursion).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+#### `todense`
+
+```rust
+pub fn todense(&self) -> Vec<Vec<f64>>
+```
+
+The dense matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for LbfgsInvHessProduct
+impl Debug for LbfgsInvHessProduct
+impl PartialEq for LbfgsInvHessProduct
+impl StructuralPartialEq for LbfgsInvHessProduct
+```
 
 ## `ConstraintKind`
 
@@ -210,6 +579,267 @@ Returns `Result<OptimizeResult>`.
 
 ### Errors
 `ValueError` for reversed bounds.
+
+## `Status`
+
+`sci_rs::optimize::elementwise::Status`
+
+```rust
+pub type Status = i32;
+```
+
+The status codes: 0 converged, -1 the limits were reached (or a missing sign change), -2 `maxiter` reached, -3 a non-finite
+value, -5 an invalid input bracket, 2 stopped because the other side's search had found a bracket.
+
+## `BracketRoot`
+
+`sci_rs::optimize::elementwise::BracketRoot`
+
+```rust
+pub struct BracketRoot {
+    pub bracket: (f64, f64),
+    pub f_bracket: (f64, f64),
+    pub nit: usize,
+    pub nfev: usize,
+    pub status: Status,
+    pub success: bool,
+}
+```
+
+The result of `bracket_root`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `bracket` | `(f64, f64)` | The bracket `(xl, xr)`. |
+| `f_bracket` | `(f64, f64)` | The function values at the bracket. |
+| `nit` | `usize` | The number of iterations. |
+| `nfev` | `usize` | The number of function evaluations. |
+| `status` | `Status` | The status. |
+| `success` | `bool` | Whether a bracket was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for BracketRoot
+impl Copy for BracketRoot
+impl Debug for BracketRoot
+impl PartialEq for BracketRoot
+impl StructuralPartialEq for BracketRoot
+```
+
+## `bracket_root`
+
+`sci_rs::optimize::elementwise::bracket_root`
+
+```rust
+pub fn bracket_root(
+    f: impl FnMut(f64) -> f64,
+    xl0: f64,
+    xr0: Option<f64>,
+    xmin: Option<f64>,
+    xmax: Option<f64>,
+    factor: Option<f64>,
+    maxiter: usize,
+) -> Result<BracketRoot>
+```
+
+`scipy.optimize.elementwise.bracket_root(f, xl0, xr0, xmin, xmax, factor, maxiter)`: expands outward from `[xl0, xr0]` until the
+function changes sign.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `xl0` | `f64` |
+| `xr0` | `Option<f64>` |
+| `xmin` | `Option<f64>` |
+| `xmax` | `Option<f64>` |
+| `factor` | `Option<f64>` |
+| `maxiter` | `usize` |
+
+Returns `Result<BracketRoot>`.
+
+### Errors
+`ValueError` for `factor <= 1`.
+
+## `BracketMinimum`
+
+`sci_rs::optimize::elementwise::BracketMinimum`
+
+```rust
+pub struct BracketMinimum {
+    pub bracket: (f64, f64, f64),
+    pub f_bracket: (f64, f64, f64),
+    pub nit: usize,
+    pub nfev: usize,
+    pub status: Status,
+    pub success: bool,
+}
+```
+
+The result of `bracket_minimum`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `bracket` | `(f64, f64, f64)` | The bracket `(xl, xm, xr)`. |
+| `f_bracket` | `(f64, f64, f64)` | The function values at the bracket. |
+| `nit` | `usize` | The number of iterations. |
+| `nfev` | `usize` | The number of function evaluations. |
+| `status` | `Status` | The status. |
+| `success` | `bool` | Whether a bracket was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for BracketMinimum
+impl Copy for BracketMinimum
+impl Debug for BracketMinimum
+impl PartialEq for BracketMinimum
+impl StructuralPartialEq for BracketMinimum
+```
+
+## `bracket_minimum`
+
+`sci_rs::optimize::elementwise::bracket_minimum`
+
+```rust
+pub fn bracket_minimum(
+    f: impl FnMut(f64) -> f64,
+    xm0: f64,
+    xl0: Option<f64>,
+    xr0: Option<f64>,
+    xmin: Option<f64>,
+    xmax: Option<f64>,
+    factor: Option<f64>,
+    maxiter: usize,
+) -> Result<BracketMinimum>
+```
+
+`scipy.optimize.elementwise.bracket_minimum(f, xm0, xl0, xr0, xmin, xmax, factor, maxiter)`: marches downhill from `xm0` until
+the function turns up again.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `xm0` | `f64` |
+| `xl0` | `Option<f64>` |
+| `xr0` | `Option<f64>` |
+| `xmin` | `Option<f64>` |
+| `xmax` | `Option<f64>` |
+| `factor` | `Option<f64>` |
+| `maxiter` | `usize` |
+
+Returns `Result<BracketMinimum>`.
+
+### Errors
+`ValueError` for `factor <= 1`.
+
+## `FindRoot`
+
+`sci_rs::optimize::elementwise::FindRoot`
+
+```rust
+pub struct FindRoot {
+    pub x: f64,
+    pub f_x: f64,
+    pub bracket: (f64, f64),
+    pub status: Status,
+    pub success: bool,
+}
+```
+
+The result of `find_root`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `x` | `f64` | The root. |
+| `f_x` | `f64` | The function value there. |
+| `bracket` | `(f64, f64)` | The final bracket. |
+| `status` | `Status` | The status (0 on success). |
+| `success` | `bool` | Whether a root was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for FindRoot
+impl Copy for FindRoot
+impl Debug for FindRoot
+impl PartialEq for FindRoot
+impl StructuralPartialEq for FindRoot
+```
+
+## `find_root`
+
+`sci_rs::optimize::elementwise::find_root`
+
+```rust
+pub fn find_root(f: impl FnMut(f64) -> f64, init: (f64, f64)) -> Result<FindRoot>
+```
+
+`scipy.optimize.elementwise.find_root(f, init)`: a root from the bracket `init = (xl, xr)`. The port uses Brent's method, which
+finds the same root.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `init` | `(f64, f64)` |
+
+Returns `Result<FindRoot>`.
+
+### Errors
+As `brentq`.
+
+## `FindMinimum`
+
+`sci_rs::optimize::elementwise::FindMinimum`
+
+```rust
+pub struct FindMinimum {
+    pub x: f64,
+    pub f_x: f64,
+    pub status: Status,
+    pub success: bool,
+}
+```
+
+The result of `find_minimum`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `x` | `f64` | The minimiser. |
+| `f_x` | `f64` | The function value there. |
+| `status` | `Status` | The status (0 on success). |
+| `success` | `bool` | Whether a minimum was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for FindMinimum
+impl Copy for FindMinimum
+impl Debug for FindMinimum
+impl PartialEq for FindMinimum
+impl StructuralPartialEq for FindMinimum
+```
+
+## `find_minimum`
+
+`sci_rs::optimize::elementwise::find_minimum`
+
+```rust
+pub fn find_minimum(f: impl FnMut(f64) -> f64, init: (f64, f64, f64)) -> Result<FindMinimum>
+```
+
+`scipy.optimize.elementwise.find_minimum(f, init)`: a local minimum from the bracket `init = (xl, xm, xr)` (see
+`bracket_minimum`). The port uses Brent's method.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `init` | `(f64, f64, f64)` |
+
+Returns `Result<FindMinimum>`.
+
+### Errors
+As `brent`.
 
 ## `MinimizeMethod`
 
@@ -2176,6 +2806,29 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 As `nonlin_solve`.
+
+## `newton_krylov`
+
+`sci_rs::optimize::newton_krylov`
+
+```rust
+pub fn newton_krylov(f: impl FnMut(&[f64]) -> Vec<f64>, xin: &[f64], opts: &NonlinOptions) -> Result<Vec<f64>>
+```
+
+`scipy.optimize.newton_krylov(F, xin)`: Newton's method for `F(x) = 0` with Jacobian-vector products from finite differences
+(SciPy solves the Newton systems with LGMRES; the port forms the finite-difference Jacobian and solves directly, so both reach
+the same root, to the tolerance `f_tol`).
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> Vec<f64>` |
+| `xin` | `&[f64]` |
+| `opts` | `&NonlinOptions` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`RuntimeError` (`NoConvergence`) if `maxiter` is reached.
 
 ## `RootResults`
 

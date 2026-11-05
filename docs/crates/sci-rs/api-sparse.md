@@ -32,6 +32,10 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `csgraph_to_dense` | fn | `scipy.sparse.csgraph.csgraph_to_dense(csgraph, null_value)`. |
 | `structural_rank` | fn | `scipy.sparse.csgraph.structural_rank(A)`: the size of a maximum matching of the rows to the columns of the sparsity pattern. |
 | `yen` | fn | `scipy.sparse.csgraph.yen(csgraph, source, sink, K, directed, unweighted)`: the `K` shortest loop-free paths from `source` to `sink`, as their lengths and, for each path, the predecessor row (`-9999` off the path and at the source). |
+| `MaskedGraph` | struct | A dense graph with a mask, as `numpy.ma.MaskedArray` holds the output of the `csgraph_*masked*` functions: `mask[i][j]` is true where there is no edge. |
+| `csgraph_masked_from_dense` | fn | `scipy.sparse.csgraph.csgraph_masked_from_dense(graph, null_value, nan_null, infinity_null)`. |
+| `csgraph_from_masked` | fn | `scipy.sparse.csgraph.csgraph_from_masked(graph)`: the sparse graph of the unmasked entries. |
+| `csgraph_to_masked` | fn | `scipy.sparse.csgraph.csgraph_to_masked(csgraph)`: the dense graph with the absent entries masked (NaN underneath). |
 | `identity` | fn | `scipy.sparse.identity(n)`. |
 | `block_diag` | fn | `scipy.sparse.block_diag(mats)`. |
 | `bmat` | fn | `scipy.sparse.bmat(blocks)`: a matrix from a grid of blocks, `None` standing for a zero block. |
@@ -71,6 +75,9 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `funm_multiply_krylov` | fn | `scipy.sparse.linalg.funm_multiply_krylov(f, A, b, t)` for a symmetric `A`: `f(t A) b`, with `f` acting on the eigenvalues. |
 | `LaplacianBc` | enum | The boundary conditions of `LaplacianNd`. |
 | `LaplacianNd` | struct | `scipy.sparse.linalg.LaplacianNd(grid_shape, boundary_conditions)`: the discrete Laplacian on a regular grid. |
+| `onenormest` | fn | `scipy.sparse.linalg.onenormest(A)`: the 1-norm of `A`. |
+| `save_npz` | fn | `scipy.sparse.save_npz(file, matrix, compressed)` for a CSR matrix: the bytes of the `.npz` archive with the members `indices`, `indptr`, `format`, `shape`, `data` and `_is_array`. |
+| `load_npz` | fn | `scipy.sparse.load_npz(file)` for archives of CSR matrices. |
 | `DiaMatrix` | struct | `scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal `offsets[k]` (that is `A[j - offsets[k], j]`). |
 | `LilMatrix` | struct | `scipy.sparse.lil_matrix`: for each row the sorted column indices and the values. |
 | `DokMatrix` | struct | `scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value. |
@@ -583,6 +590,96 @@ Returns `Result<(Vec<f64>, Vec<Vec<i64>>)>`.
 
 ### Errors
 `ValueError` for a graph that is not square or a node out of range.
+
+## `MaskedGraph`
+
+`sci_rs::sparse::csgraph::MaskedGraph`
+
+```rust
+pub struct MaskedGraph {
+    pub data: Vec<Vec<f64>>,
+    pub mask: Vec<Vec<bool>>,
+}
+```
+
+A dense graph with a mask, as `numpy.ma.MaskedArray` holds the output of the `csgraph_*masked*` functions: `mask[i][j]` is
+true where there is no edge.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `data` | `Vec<Vec<f64>>` | The weights (the values under the mask are kept as given). |
+| `mask` | `Vec<Vec<bool>>` | True where the entry is masked, that is, where there is no edge. |
+
+### Trait implementations
+
+```rust
+impl Clone for MaskedGraph
+impl Debug for MaskedGraph
+impl PartialEq for MaskedGraph
+impl StructuralPartialEq for MaskedGraph
+```
+
+## `csgraph_masked_from_dense`
+
+`sci_rs::sparse::csgraph::csgraph_masked_from_dense`
+
+```rust
+pub fn csgraph_masked_from_dense(
+    graph: &[Vec<f64>],
+    null_value: f64,
+    nan_null: bool,
+    infinity_null: bool,
+) -> Result<MaskedGraph>
+```
+
+`scipy.sparse.csgraph.csgraph_masked_from_dense(graph, null_value, nan_null, infinity_null)`.
+
+| Parameter | Type |
+|---|---|
+| `graph` | `&[Vec<f64>]` |
+| `null_value` | `f64` |
+| `nan_null` | `bool` |
+| `infinity_null` | `bool` |
+
+Returns `Result<MaskedGraph>`.
+
+### Errors
+`ValueError` for a graph that is not square.
+
+## `csgraph_from_masked`
+
+`sci_rs::sparse::csgraph::csgraph_from_masked`
+
+```rust
+pub fn csgraph_from_masked(graph: &MaskedGraph) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.csgraph.csgraph_from_masked(graph)`: the sparse graph of the unmasked entries.
+
+| Parameter | Type |
+|---|---|
+| `graph` | `&MaskedGraph` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` for a graph that is not square or whose mask has the wrong shape.
+
+## `csgraph_to_masked`
+
+`sci_rs::sparse::csgraph::csgraph_to_masked`
+
+```rust
+pub fn csgraph_to_masked(graph: &CsrMatrix) -> MaskedGraph
+```
+
+`scipy.sparse.csgraph.csgraph_to_masked(csgraph)`: the dense graph with the absent entries masked (NaN underneath).
+
+| Parameter | Type |
+|---|---|
+| `graph` | `&CsrMatrix` |
+
+Returns `MaskedGraph`.
 
 ## `identity`
 
@@ -1559,6 +1656,60 @@ impl PartialEq for LaplacianNd
 impl StructuralPartialEq for LaplacianNd
 ```
 
+## `onenormest`
+
+`sci_rs::sparse::onenormest`
+
+```rust
+pub fn onenormest(a: &CsrMatrix) -> f64
+```
+
+`scipy.sparse.linalg.onenormest(A)`: the 1-norm of `A`. SciPy estimates it with a randomised block algorithm that is exact
+for small matrices; here it is always computed exactly (the maximum absolute column sum).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `f64`.
+
+## `save_npz`
+
+`sci_rs::sparse::save_npz`
+
+```rust
+pub fn save_npz(matrix: &CsrMatrix, compressed: bool) -> Vec<u8>
+```
+
+`scipy.sparse.save_npz(file, matrix, compressed)` for a CSR matrix: the bytes of the `.npz` archive with the members
+`indices`, `indptr`, `format`, `shape`, `data` and `_is_array`.
+
+| Parameter | Type |
+|---|---|
+| `matrix` | `&CsrMatrix` |
+| `compressed` | `bool` |
+
+Returns `Vec<u8>`.
+
+## `load_npz`
+
+`sci_rs::sparse::load_npz`
+
+```rust
+pub fn load_npz(bytes: &[u8]) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.load_npz(file)` for archives of CSR matrices.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` for a bad archive, missing members or a format other than `csr`.
+
 ## `DiaMatrix`
 
 `sci_rs::sparse::DiaMatrix`
@@ -1976,7 +2127,7 @@ impl StructuralPartialEq for BsrMatrix
 
 ## `spsolve`
 
-`sci_rs::sparse::spsolve`
+`sci_rs::sparse::spsolve`; also `sci_rs::sparse::linalg::spsolve`
 
 ```rust
 pub fn spsolve(a: &CsrMatrix, b: &[f64]) -> Result<Vec<f64>>
@@ -1996,7 +2147,7 @@ Returns `Result<Vec<f64>>`.
 
 ## `IterativeResult`
 
-`sci_rs::sparse::IterativeResult`
+`sci_rs::sparse::IterativeResult`; also `sci_rs::sparse::linalg::IterativeResult`
 
 ```rust
 pub struct IterativeResult {
@@ -2025,7 +2176,7 @@ impl StructuralPartialEq for IterativeResult
 
 ## `cg`
 
-`sci_rs::sparse::cg`
+`sci_rs::sparse::cg`; also `sci_rs::sparse::linalg::cg`
 
 ```rust
 pub fn cg(
@@ -2056,7 +2207,7 @@ Returns `Result<IterativeResult>`.
 
 ## `bicgstab`
 
-`sci_rs::sparse::bicgstab`
+`sci_rs::sparse::bicgstab`; also `sci_rs::sparse::linalg::bicgstab`
 
 ```rust
 pub fn bicgstab(
@@ -2087,7 +2238,7 @@ Returns `Result<IterativeResult>`.
 
 ## `gmres`
 
-`sci_rs::sparse::gmres`
+`sci_rs::sparse::gmres`; also `sci_rs::sparse::linalg::gmres`
 
 ```rust
 pub fn gmres(
@@ -2120,7 +2271,7 @@ Returns `Result<IterativeResult>`.
 
 ## `norm_fro`
 
-`sci_rs::sparse::norm_fro`
+`sci_rs::sparse::norm_fro`; also `sci_rs::sparse::linalg::norm_fro`
 
 ```rust
 pub fn norm_fro(a: &CsrMatrix) -> f64
@@ -2136,7 +2287,7 @@ Returns `f64`.
 
 ## `norm_one`
 
-`sci_rs::sparse::norm_one`
+`sci_rs::sparse::norm_one`; also `sci_rs::sparse::linalg::norm_one`
 
 ```rust
 pub fn norm_one(a: &CsrMatrix) -> f64
@@ -2152,7 +2303,7 @@ Returns `f64`.
 
 ## `Which`
 
-`sci_rs::sparse::Which`
+`sci_rs::sparse::Which`; also `sci_rs::sparse::linalg::Which`
 
 ```rust
 pub enum Which {
@@ -2183,7 +2334,7 @@ impl StructuralPartialEq for Which
 
 ## `EigshResult`
 
-`sci_rs::sparse::EigshResult`
+`sci_rs::sparse::EigshResult`; also `sci_rs::sparse::linalg::EigshResult`
 
 ```rust
 pub struct EigshResult {
@@ -2210,7 +2361,7 @@ impl StructuralPartialEq for EigshResult
 
 ## `eigsh`
 
-`sci_rs::sparse::eigsh`
+`sci_rs::sparse::eigsh`; also `sci_rs::sparse::linalg::eigsh`
 
 ```rust
 pub fn eigsh(a: &CsrMatrix, k: usize, which: Which, tol: f64) -> Result<EigshResult>
@@ -2234,7 +2385,7 @@ Returns `Result<EigshResult>`.
 
 ## `svds`
 
-`sci_rs::sparse::svds`
+`sci_rs::sparse::svds`; also `sci_rs::sparse::linalg::svds`
 
 ```rust
 pub fn svds(a: &CsrMatrix, k: usize, tol: f64) -> Result<Vec<f64>>
@@ -2256,7 +2407,7 @@ As `eigsh`.
 
 ## `WhichEigs`
 
-`sci_rs::sparse::WhichEigs`
+`sci_rs::sparse::WhichEigs`; also `sci_rs::sparse::linalg::WhichEigs`
 
 ```rust
 pub enum WhichEigs {
@@ -2287,7 +2438,7 @@ impl StructuralPartialEq for WhichEigs
 
 ## `eigs`
 
-`sci_rs::sparse::eigs`
+`sci_rs::sparse::eigs`; also `sci_rs::sparse::linalg::eigs`
 
 ```rust
 pub fn eigs(a: &CsrMatrix, k: usize, which: WhichEigs, tol: f64) -> Result<Vec<(f64, f64)>>

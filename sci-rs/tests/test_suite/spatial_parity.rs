@@ -325,6 +325,35 @@ fn clusters(cases: &mut Vec<Case>) {
             ])
         }));
     }
+    cases.push(case("sc.dendro", || {
+        let mut out = Vec::new();
+        for m in [
+            Linkage::Average,
+            Linkage::Single,
+            Linkage::Complete,
+            Linkage::Ward,
+        ] {
+            let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
+            let z = sc::linkage(&y, m).expect("linkage");
+            for ord in [
+                sc::LinkOrder::Natural,
+                sc::LinkOrder::CountAscending,
+                sc::LinkOrder::CountDescending,
+                sc::LinkOrder::DistanceAscending,
+                sc::LinkOrder::DistanceDescending,
+            ] {
+                let d = sc::dendrogram(&z, ord);
+                let strs: Vec<String> = d.ivl.iter().map(|s| format!("'{s}'")).collect();
+                out.push(nested(&[
+                    nested(&d.icoord.iter().map(|r| list(r)).collect::<Vec<_>>()),
+                    nested(&d.dcoord.iter().map(|r| list(r)).collect::<Vec<_>>()),
+                    format!("[{}]", strs.join(", ")),
+                    ints(&d.leaves),
+                ]));
+            }
+        }
+        nested(&out)
+    }));
     let zr = || {
         let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
         let z = sc::linkage(&y, Linkage::Average).expect("linkage");

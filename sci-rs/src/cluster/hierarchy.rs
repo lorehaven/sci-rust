@@ -881,3 +881,91 @@ pub fn fclusterdata(
     let z = linkage(&y, method)?;
     fcluster(&z, t, criterion)
 }
+
+/// How `dendrogram` orders the two children of a node.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkOrder {
+    /// The order of the linkage matrix.
+    Natural,
+    /// The child with fewer leaves on the left.
+    CountAscending,
+    /// The child with more leaves on the left.
+    CountDescending,
+    /// The child merged at the smaller distance on the left.
+    DistanceAscending,
+    /// The child merged at the larger distance on the left.
+    DistanceDescending,
+}
+
+/// The layout computed by [`dendrogram`] (`no_plot=True`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dendrogram {
+    /// The x coordinates of the four corners of each U-shaped link.
+    pub icoord: Vec<[f64; 4]>,
+    /// The y coordinates of the four corners of each link.
+    pub dcoord: Vec<[f64; 4]>,
+    /// The labels of the leaves, left to right.
+    pub ivl: Vec<String>,
+    /// The leaf indices, left to right.
+    pub leaves: Vec<usize>,
+}
+
+/// `scipy.cluster.hierarchy.dendrogram(Z, no_plot=True, count_sort, distance_sort)` without truncation or colours.
+#[must_use]
+pub fn dendrogram(z: &[[f64; 4]], order: LinkOrder) -> Dendrogram {
+    let n = z.len() + 1;
+    let mut out = Dendrogram {
+        icoord: Vec::new(),
+        dcoord: Vec::new(),
+        ivl: Vec::new(),
+        leaves: Vec::new(),
+    };
+    if n < 2 {
+        return out;
+    }
+    // returns (x of the node, distance of the node)
+    fn walk(
+        z: &[[f64; 4]],
+        n: usize,
+        node: usize,
+        order: LinkOrder,
+        out: &mut Dendrogram,
+    ) -> (f64, f64) {
+        if node < n {
+            let x = 5.0 + 10.0 * out.leaves.len() as f64;
+            out.leaves.push(node);
+            out.ivl.push(node.to_string());
+            return (x, 0.0);
+        }
+        let row = z[node - n];
+        let (mut a, mut b) = (row[0] as usize, row[1] as usize);
+        let info = |c: usize| {
+            if c >= n {
+                (z[c - n][3], z[c - n][2])
+            } else {
+                (1.0, 0.0)
+            }
+        };
+        let ((mut na, mut da), (mut nb, mut db)) = (info(a), info(b));
+        let swap = match order {
+            LinkOrder::Natural => false,
+            LinkOrder::CountAscending => na > nb,
+            LinkOrder::CountDescending => na <= nb,
+            LinkOrder::DistanceAscending => da > db,
+            LinkOrder::DistanceDescending => da <= db,
+        };
+        if swap {
+            std::mem::swap(&mut a, &mut b);
+            std::mem::swap(&mut na, &mut nb);
+            std::mem::swap(&mut da, &mut db);
+        }
+        let _ = (na, nb);
+        let (xl, yl) = walk(z, n, a, order, out);
+        let (xr, yr) = walk(z, n, b, order, out);
+        out.icoord.push([xl, xl, xr, xr]);
+        out.dcoord.push([yl, row[2], row[2], yr]);
+        (0.5 * (xl + xr), row[2])
+    }
+    walk(z, n, 2 * n - 2, order, &mut out);
+    out
+}

@@ -28,7 +28,7 @@ mod bitwise;
 mod constants;
 mod creation;
 pub mod datetime;
-mod deflate;
+pub mod deflate;
 pub mod dtype;
 pub mod dtypes;
 mod einsum;

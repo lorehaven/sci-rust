@@ -45,6 +45,7 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `GammatoneKind` | enum | The type of `gammatone`. |
 | `gammatone` | fn | `scipy.signal.gammatone(freq, ftype, order, numtaps, fs)`: a gammatone auditory filter `(b, a)`. |
 | `whittaker_henderson` | fn | `scipy.signal.whittaker_henderson(signal, lamb, order, weights)` for a given non-negative `lamb`: the smoother minimising `sum w (y - x)^2 + lamb \|D^order x\|^2` (the automatic choice `lamb = 'reml'` is not provided). |
+| `BadCoefficients` | struct | `scipy.signal.BadCoefficients`: the warning SciPy issues when filter coefficients are so close to zero in the numerator or denominator that rounding may matter (for instance when `tf2zpk` or `normalize` trims a leading coefficient that is n |
 | `Filtered` | struct | The output of [`lfilter`]: the filtered signal and the final filter state. |
 | `lfilter` | fn | `scipy.signal.lfilter(b, a, x, zi)`: the IIR or FIR filter `a y = b x` in transposed direct form II. |
 | `lfilter_zi` | fn | `scipy.signal.lfilter_zi(b, a)`: the initial state for a step response of steady state. |
@@ -1137,6 +1138,37 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for a signal shorter than `order + 1`, mismatched weights or a negative `lamb`.
+
+## `BadCoefficients`
+
+`sci_rs::signal::BadCoefficients`
+
+```rust
+pub struct BadCoefficients {
+    pub message: String,
+}
+```
+
+`scipy.signal.BadCoefficients`: the warning SciPy issues when filter coefficients are so close to zero in the numerator or
+denominator that rounding may matter (for instance when `tf2zpk` or `normalize` trims a leading coefficient that is nearly
+zero). Functions here return their results unchanged; this type names the condition for callers that check for it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `message` | `String` | What was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for BadCoefficients
+impl Debug for BadCoefficients
+impl Default for BadCoefficients
+impl Display for BadCoefficients
+impl Eq for BadCoefficients
+impl Error for BadCoefficients
+impl PartialEq for BadCoefficients
+impl StructuralPartialEq for BadCoefficients
+```
 
 ## `Filtered`
 

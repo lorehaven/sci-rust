@@ -3132,3 +3132,292 @@ impl ContinuousDist for KsOne {
     }
     numeric!();
 }
+
+dist!(
+    /// `scipy.stats.jf_skew_t` (Jones and Faddy's skew t).
+    JfSkewT {
+        /// The first shape.
+        a,
+        /// The second shape.
+        b
+    }
+);
+
+impl JfSkewT {
+    fn y(&self, x: f64) -> f64 {
+        (1.0 + x / (self.a + self.b + x * x).sqrt()) * 0.5
+    }
+
+    /// The `n`-th raw moment (`NaN` unless `a, b > n/2`).
+    fn munp(&self, n: u32) -> f64 {
+        let (a, b, nf) = (self.a, self.b, f64::from(n));
+        if !(a > 0.5 * nf && b > 0.5 * nf) {
+            return f64::NAN;
+        }
+        let mut sum = 0.0;
+        for i in 0..=n {
+            let sgn = if i % 2 == 1 { -1.0 } else { 1.0 };
+            let fi = f64::from(i);
+            sum += sp::comb(nf, fi, false) * sgn * sp::beta(a + 0.5 * nf - fi, b - 0.5 * nf + fi);
+        }
+        (a + b).powf(0.5 * nf) / (2.0_f64.powf(nf) * sp::beta(a, b)) * sum
+    }
+}
+
+impl ContinuousDist for JfSkewT {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0 && self.b > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let (a, b) = (self.a, self.b);
+        let c = 2.0_f64.powf(a + b - 1.0) * sp::beta(a, b) * (a + b).sqrt();
+        let r = x / (a + b + x * x).sqrt();
+        (1.0 + r).powf(a + 0.5) * (1.0 - r).powf(b + 0.5) / c
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::betainc(self.a, self.b, self.y(x))
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::betaincc(self.a, self.b, self.y(x))
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let d1 = sp::betaincinv(self.a, self.b, q);
+        (2.0 * d1 - 1.0) * (self.a + self.b).sqrt() / (2.0 * (d1 * (1.0 - d1)).sqrt())
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        stats_from_raw([self.munp(1), self.munp(2), self.munp(3), self.munp(4)])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.dpareto_lognorm` (double Pareto lognormal).
+    DparetoLognorm {
+        /// The location of the underlying normal (of the log).
+        u,
+        /// Its scale.
+        s,
+        /// The upper tail exponent.
+        a,
+        /// The lower tail exponent.
+        b
+    }
+);
+
+impl DparetoLognorm {
+    fn log_r(z: f64) -> f64 {
+        sp::log_ndtr(-z) - (-0.5 * z * z - 0.5 * (2.0 * PI).ln())
+    }
+
+    fn munp(&self, n: u32) -> f64 {
+        let (m, k) = (self.u, f64::from(n));
+        if self.a <= k {
+            return f64::NAN;
+        }
+        self.a * self.b / ((self.a - k) * (self.b + k))
+            * (k * m + k * k * self.s * self.s / 2.0).exp()
+    }
+}
+
+impl ContinuousDist for DparetoLognorm {
+    fn args_ok(&self) -> bool {
+        self.s > 0.0 && self.a > 0.0 && self.b > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.logpdf0(x).exp()
+    }
+    fn logpdf0(&self, x: f64) -> f64 {
+        if x <= 0.0 || x.is_infinite() {
+            return f64::NEG_INFINITY;
+        }
+        let (a, b, s) = (self.a, self.b, self.s);
+        let log_y = x.ln();
+        let z = (log_y - self.u) / s;
+        let (x1, x2) = (a * s - z, b * s + z);
+        let (l1, l2) = (Self::log_r(x1), Self::log_r(x2));
+        let hi = l1.max(l2);
+        let lse = hi + ((l1 - hi).exp() + (l2 - hi).exp()).ln();
+        a.ln() + b.ln() - (a + b).ln() - log_y - 0.5 * z * z - 0.5 * (2.0 * PI).ln() + lse
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if x <= 0.0 {
+            return 0.0;
+        }
+        if x.is_infinite() {
+            return 1.0;
+        }
+        let (a, b, s) = (self.a, self.b, self.s);
+        let z = (x.ln() - self.u) / s;
+        let (x1, x2) = (a * s - z, b * s + z);
+        let phi = (-0.5 * z * z).exp() / (2.0 * PI).sqrt();
+        let t = b * Self::log_r(x1).exp() - a * Self::log_r(x2).exp();
+        (sp::ndtr(z) - phi * t / (a + b)).clamp(0.0, 1.0)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        stats_from_raw([self.munp(1), self.munp(2), self.munp(3), self.munp(4)])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.gausshyper` (Gauss hypergeometric).
+    GaussHyper {
+        /// The first beta shape.
+        a,
+        /// The second beta shape.
+        b,
+        /// The exponent of the denominator.
+        c,
+        /// The denominator weight, greater than -1.
+        z
+    }
+);
+
+impl GaussHyper {
+    fn munp(&self, n: u32) -> f64 {
+        let (a, b, c, z, nf) = (self.a, self.b, self.c, self.z, f64::from(n));
+        sp::beta(nf + a, b) / sp::beta(a, b) * sp::hyp2f1(c, a + nf, a + b + nf, -z)
+            / sp::hyp2f1(c, a, a + b, -z)
+    }
+}
+
+impl ContinuousDist for GaussHyper {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0 && self.b > 0.0 && !self.c.is_nan() && self.z > -1.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let (a, b, c, z) = (self.a, self.b, self.c, self.z);
+        let norm = sp::beta(a, b) * sp::hyp2f1(c, a, a + b, -z);
+        x.powf(a - 1.0) * (1.0 - x).powf(b - 1.0) / (1.0 + z * x).powf(c) / norm
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        quad_with(|t| self.pdf0(t), 0.0, x, 1e-13, 1e-13, 400).value
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        quad_with(|t| self.pdf0(t), x, 1.0, 1e-13, 1e-13, 400).value
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        if !(0.0..=1.0).contains(&q) {
+            return f64::NAN;
+        }
+        if q == 0.0 {
+            return 1.0;
+        }
+        if q == 1.0 {
+            return 0.0;
+        }
+        brentq(
+            |x| self.sf0(x) - q,
+            0.0,
+            1.0,
+            1e-15,
+            4.0 * f64::EPSILON,
+            300,
+        )
+        .map_or(f64::NAN, |r| r.root)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        stats_from_raw([self.munp(1), self.munp(2), self.munp(3), self.munp(4)])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.genhyperbolic` (generalized hyperbolic).
+    GenHyperbolic {
+        /// The order of the Bessel functions.
+        p,
+        /// The tail heaviness.
+        a,
+        /// The asymmetry.
+        b
+    }
+);
+
+impl GenHyperbolic {
+    fn gamma(&self) -> f64 {
+        ((self.a + self.b) * (self.a - self.b)).sqrt()
+    }
+
+    fn integrate(&self, x0: f64, x1: f64) -> f64 {
+        let g = self.gamma();
+        let mean = self.b / g * sp::kv(self.p + 1.0, g) / sp::kv(self.p, g);
+        let f = |t: f64| self.pdf0(t);
+        let v = if x0 < mean && mean < x1 {
+            quad_with(f, x0, mean, 0.0, 1e-10, 400).value
+                + quad_with(f, mean, x1, 0.0, 1e-10, 400).value
+        } else {
+            quad_with(f, x0, x1, 0.0, 1e-10, 400).value
+        };
+        v.clamp(0.0, 1.0)
+    }
+}
+
+impl ContinuousDist for GenHyperbolic {
+    fn args_ok(&self) -> bool {
+        (self.b.abs() < self.a && self.p >= 0.0) || (self.b.abs() <= self.a && self.p < 0.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.logpdf0(x).exp()
+    }
+    fn logpdf0(&self, x: f64) -> f64 {
+        let (p, a, b) = (self.p, self.a, self.b);
+        let g = self.gamma();
+        let s = a * (1.0 + x * x).sqrt();
+        // kv(nu, z) = kve(nu, z) exp(-z)
+        0.5 * p * (g * g).ln() - 0.5 * (2.0 * PI).ln() - (p - 0.5) * a.ln() - sp::kve(p, g).ln()
+            + g
+            + b * x
+            + sp::kve(p - 0.5, s).ln()
+            - s
+            + 0.25 * (2.0 * p - 1.0) * (1.0 + x * x).ln()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        self.integrate(f64::NEG_INFINITY, x)
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        self.integrate(x, f64::INFINITY)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (p, b) = (self.p, self.b);
+        let t1 = self.gamma();
+        let t2 = 1.0 / t1;
+        let k: Vec<f64> = (0..5).map(|i| sp::kv(p + f64::from(i), t1)).collect();
+        let (b0, b1, b2, b3, b4) = (k[0], k[1], k[2], k[3], k[4]);
+        let (r1, r2, r3, r4) = (b1 / b0, b2 / b0, b3 / b0, b4 / b0);
+        let m = b * t2 * r1;
+        let v = t2 * r1 + b * b * t2 * t2 * (r2 - r1 * r1);
+        let m3e = b.powi(3) * t2.powi(3) * (r3 - 3.0 * b2 * b1 / (b0 * b0) + 2.0 * r1.powi(3))
+            + 3.0 * b * t2 * t2 * (r2 - r1 * r1);
+        let m4e = b.powi(4)
+            * t2.powi(4)
+            * (r4 - 4.0 * b3 * b1 / (b0 * b0) + 6.0 * b2 * b1 * b1 / b0.powi(3) - 3.0 * r1.powi(4))
+            + b * b * t2.powi(3) * (6.0 * r3 - 12.0 * b2 * b1 / (b0 * b0) + 6.0 * r1.powi(3))
+            + 3.0 * t2 * t2 * r2;
+        (m, v, m3e * v.powf(-1.5), m4e / (v * v) - 3.0)
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}

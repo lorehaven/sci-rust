@@ -276,7 +276,178 @@ fn all_cases() -> Vec<Case> {
             .map_or_else(|e| e.kind().name().to_string(), |m| matrix(&m.dense))
     }));
     wav_cases(&mut cases);
+    matlab_cases(&mut cases);
+    cases.push(case("io.hb_write", hb_write_case));
     cases
+}
+
+fn hb_write_case() -> String {
+    let mats: [Vec<Vec<f64>>; 4] = [
+        vec![vec![1.5, 0.0, 2.0], vec![4.0, 5.5, 0.0]],
+        vec![vec![0.0, 1e-3, 0.0], vec![2e10, 0.0, -3.5]],
+        (0..5)
+            .map(|i| (0..8).map(|j| f64::from(i * 8 + j + 1)).collect())
+            .collect(),
+        vec![vec![0.0, 0.0], vec![0.0, 0.25e-300]],
+    ];
+    format!(
+        "[{}]",
+        mats.iter()
+            .map(|m| io::hb_write(&sci_rs::sparse::CscMatrix::from_dense(m)).py_repr())
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+const MAT_FIXTURE: &[u8] = include_bytes!("../golden/matlab_fixture.mat");
+const MAT_FIXTURE_Z: &[u8] = include_bytes!("../golden/matlab_fixture_z.mat");
+
+fn matlab_vars() -> Vec<(&'static str, io::matlab::MatValue)> {
+    use io::matlab::{MatClass, MatNumeric, MatStruct, MatValue};
+    let num = |class, shape: &[usize], real: &[f64], imag: Option<&[f64]>| {
+        MatValue::Numeric(MatNumeric {
+            class,
+            shape: shape.to_vec(),
+            real: real.to_vec(),
+            imag: imag.map(<[f64]>::to_vec),
+        })
+    };
+    vec![
+        (
+            "a",
+            num(
+                MatClass::Double,
+                &[2, 3],
+                &[1.0, 4.0, 2.0, 5.0, 3.0, 6.0],
+                None,
+            ),
+        ),
+        ("bb", num(MatClass::Int32, &[1, 3], &[1.0, -2.0, 3.0], None)),
+        ("s", MatValue::string("hello")),
+        (
+            "c",
+            num(MatClass::Double, &[1, 2], &[1.0, 3.0], Some(&[2.0, -1.0])),
+        ),
+        ("t", num(MatClass::Logical, &[1, 2], &[1.0, 0.0], None)),
+        (
+            "u8",
+            num(
+                MatClass::UInt8,
+                &[2, 3],
+                &[0.0, 3.0, 1.0, 4.0, 2.0, 5.0],
+                None,
+            ),
+        ),
+        (
+            "st",
+            MatValue::Struct(MatStruct {
+                shape: vec![1, 1],
+                fields: vec!["x".into(), "y".into()],
+                elements: vec![vec![
+                    num(MatClass::Double, &[1, 1], &[1.5], None),
+                    MatValue::string("ab"),
+                ]],
+            }),
+        ),
+        (
+            "cl",
+            MatValue::Cell {
+                shape: vec![1, 2],
+                items: vec![
+                    num(MatClass::Double, &[1, 1], &[1.0], None),
+                    MatValue::string("zz"),
+                ],
+            },
+        ),
+        ("e", num(MatClass::Double, &[0, 3], &[], None)),
+        ("f32", num(MatClass::Single, &[2, 1], &[0.5, 2.25], None)),
+        ("i16", num(MatClass::Int16, &[1, 2], &[-300.0, 7.0], None)),
+        (
+            "big",
+            num(
+                MatClass::Double,
+                &[5, 8],
+                &(0..8)
+                    .flat_map(|j| (0..5).map(move |i| f64::from(i * 8 + j)))
+                    .collect::<Vec<_>>(),
+                None,
+            ),
+        ),
+    ]
+}
+
+fn matlab_cases(cases: &mut Vec<Case>) {
+    let quote = |s: &str| s.py_repr();
+    cases.push(case("io.matlab", move || {
+        let one = |bytes: &[u8]| {
+            let vars = io::loadmat(bytes, None).expect("loadmat");
+            format!(
+                "[{}]",
+                vars.iter()
+                    .map(|(n, v)| format!("[{}, {}]", quote(n), list(&v.flatten())))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        format!("[{}, {}]", one(MAT_FIXTURE), one(MAT_FIXTURE_Z))
+    }));
+    cases.push(case("io.matlab_save", || {
+        let vars = matlab_vars();
+        let refs: Vec<(&str, &io::matlab::MatValue)> = vars.iter().map(|(n, v)| (*n, v)).collect();
+        let bytes = io::savemat(&refs, false).expect("savemat");
+        list(
+            &bytes[116..]
+                .iter()
+                .map(|&b| f64::from(b))
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("io.matlab_whos", || {
+        let one = |bytes: &[u8]| {
+            format!(
+                "[{}]",
+                io::whosmat(bytes)
+                    .expect("whosmat")
+                    .iter()
+                    .map(|(n, shape, class)| format!(
+                        "[{}, [{}], {}]",
+                        quote_str(n),
+                        shape
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        quote_str(class)
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        format!("[{}, {}]", one(MAT_FIXTURE), one(MAT_FIXTURE_Z))
+    }));
+    cases.push(case("io.matlab_version", || {
+        let (a, b) = io::matlab::matfile_version(MAT_FIXTURE).expect("version");
+        list(&[f64::from(a), f64::from(b)])
+    }));
+    cases.push(case("io.matlab_varmats", || {
+        let v = io::matlab::varmats_from_mat(MAT_FIXTURE).expect("varmats");
+        format!(
+            "[{}]",
+            v.iter()
+                .map(|(n, b)| format!(
+                    "[{}, {}, {}]",
+                    quote_str(n),
+                    b.len(),
+                    b[128..].iter().map(|&x| u64::from(x)).sum::<u64>()
+                ))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+}
+
+fn quote_str(s: &str) -> String {
+    s.py_repr()
 }
 
 #[test]

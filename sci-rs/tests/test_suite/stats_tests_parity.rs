@@ -538,6 +538,122 @@ fn tests(cases: &mut Vec<Case>) {
             ),
         ])
     }));
+    cases.push(case("st.t_page_trend", || {
+        let d: [&[f64]; 3] = [
+            &[1.0, 2.0, 3.0, 4.0],
+            &[2.0, 1.0, 4.0, 3.0],
+            &[1.0, 3.0, 2.0, 4.0],
+        ];
+        let e: [&[f64]; 4] = [
+            &[1.5, 2.0, 3.0, 4.5, 3.0],
+            &[2.0, 1.0, 4.0, 3.0, 5.0],
+            &[1.0, 3.0, 2.0, 4.0, 2.5],
+            &[4.0, 3.0, 2.0, 1.0, 5.0],
+        ];
+        let run = |x: &[&[f64]], m, p: Option<&[f64]>| {
+            let r = st::page_trend_test(x, p, false, m).expect("page");
+            list(&[r.statistic, r.pvalue])
+        };
+        nested(&[
+            run(&d, st::PageMethod::Asymptotic, None),
+            run(&d, st::PageMethod::Exact, None),
+            run(&e, st::PageMethod::Asymptotic, None),
+            run(&e, st::PageMethod::Exact, None),
+            run(&d, st::PageMethod::Exact, Some(&[2.0, 1.0, 3.0, 4.0])),
+        ])
+    }));
+    cases.push(case("st.t_wasserstein_nd", || {
+        let u = vec![vec![0.0, 0.0], vec![1.0, 1.0], vec![2.0, 0.5]];
+        let v = vec![vec![0.5, 0.0], vec![1.0, 2.0], vec![3.0, 1.5]];
+        let u2 = vec![
+            vec![0.1, 0.2],
+            vec![1.3, 0.4],
+            vec![2.2, 1.5],
+            vec![0.7, 2.1],
+        ];
+        let w = |a: &[Vec<f64>], b: &[Vec<f64>], uw: Option<&[f64]>, vw: Option<&[f64]>| {
+            st::wasserstein_distance_nd(a, b, uw, vw).expect("w")
+        };
+        list(&[
+            w(&u, &v, None, None),
+            w(&u2, &v, None, None),
+            w(&u2, &v, Some(&[1.0, 2.0, 3.0, 4.0]), Some(&[3.0, 1.0, 2.0])),
+            w(&u, &u, None, None),
+        ])
+    }));
+    cases.push(case("st.t_tukey", || {
+        let a = [24.5, 23.5, 26.4, 27.1, 29.9];
+        let b = [28.4, 34.2, 29.5, 32.2, 30.1];
+        let c = [26.1, 28.3, 24.3, 26.2, 27.8];
+        let r = st::tukey_hsd(&[&a, &b, &c]).expect("tukey");
+        let (lo, hi) = r.confidence_interval(0.9).expect("ci");
+        let m = |x: &[Vec<f64>]| nested(&x.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let d = |k: f64, v: f64| st::StudentizedRange::new(k, v).expect("d");
+        nested(&[
+            m(&r.statistic),
+            m(&r.pvalue),
+            m(&lo),
+            m(&hi),
+            list(&[
+                d(2.0, 5.0).cdf(2.5),
+                d(4.0, 10.0).cdf(3.0),
+                d(3.0, 3.0).cdf(4.0),
+                d(5.0, 30.0).cdf(1.0),
+                d(8.0, 2.0).cdf(6.0),
+                d(3.5, 12.0).cdf(3.5),
+            ]),
+            list(&[
+                d(2.0, 5.0).pdf(2.5),
+                d(4.0, 10.0).pdf(3.0),
+                d(3.5, 12.0).pdf(3.5),
+            ]),
+            list(&[
+                d(3.0, 12.0).ppf(0.95).expect("p"),
+                d(5.0, 20.0).ppf(0.99).expect("p"),
+                d(3.5, 12.0).ppf(0.1).expect("p"),
+            ]),
+            list(&[d(4.0, 10.0).sf(3.0), d(6.0, 15.0).sf(5.0)]),
+        ])
+    }));
+    cases.push(case("st.t_rv_histogram", || {
+        let r = st::Frozen::new(
+            st::RvHistogram::new(
+                &[1.0, 2.0, 3.0, 2.0],
+                &[0.0, 2.0, 3.0, 5.0, 8.0],
+                Some(false),
+            )
+            .expect("r"),
+            0.0,
+            1.0,
+        );
+        let u = st::Frozen::new(
+            st::RvHistogram::new(&[2.0, 3.0, 0.0, 2.0], &[0.0, 2.5, 5.0, 7.5, 10.0], None)
+                .expect("u"),
+            0.0,
+            1.0,
+        );
+        let xs = [-1.0, 0.0, 0.5, 2.0, 2.5, 4.0, 6.0, 8.0, 9.0];
+        let qs = [0.0, 0.1, 0.5, 0.9, 1.0];
+        let (m, v, s, k) = r.stats();
+        nested(&[
+            list(&xs.map(|x| r.pdf(x))),
+            list(&xs.map(|x| r.cdf(x))),
+            list(&qs.map(|q| r.ppf(q))),
+            list(&[m, v, s, k]),
+            list(&[r.entropy()])
+                .trim_matches(|c| c == '[' || c == ']')
+                .to_string(),
+            list(&xs.map(|x| u.pdf(x))),
+            list(&xs.map(|x| u.cdf(x))),
+            list(&qs.map(|q| u.ppf(q))),
+            list(&[u.mean()])
+                .trim_matches(|c| c == '[' || c == ']')
+                .to_string(),
+            list(&[u.var().sqrt()])
+                .trim_matches(|c| c == '[' || c == ']')
+                .to_string(),
+        ])
+    }));
     cases.push(case("st.t_theilslopes", || {
         let ts = |r: st::TheilSlopes| list(&[r.slope, r.intercept, r.low_slope, r.high_slope]);
         let idx: Vec<f64> = (0..10).map(f64::from).collect();
@@ -1122,6 +1238,96 @@ fn mstats_cases(cases: &mut Vec<Case>) {
         }
         list(&out)
     }));
+    cases.push(case("st.t_ms_rest", || {
+        let a = ma(&SA, &M12);
+        let b = ma(&SC, &[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]);
+        let mut gv = SB.to_vec();
+        gv.extend([1.7, 8.2]);
+        let g = ma(&gv, &[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let c = ma(
+            &[0.3, 0.9, 0.1, 0.5, 0.8, 0.2, 0.7, 0.4, 0.6, 1.1, 1.4, 0.05],
+            &[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+        );
+        let xv = [
+            1.2, 3.4, 2.2, 2.5, 3.1, 2.9, 1.9, 4.4, 3.3, 3.7, 3.0, 2.1, 2.8, 5.2, 4.8, 4.1, 3.9,
+            3.6, 3.3, 6.1, 2.7, 5.0, 4.7, 5.5,
+        ];
+        let xm = [
+            0u8, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        let x = num_rs::ma::MaskedArray::new(
+            num_rs::ndarray::NdArray::from_vec(xv.to_vec(), &[8, 3]).unwrap(),
+            Some(
+                num_rs::ndarray::NdArray::from_vec(xm.iter().map(|m| *m != 0).collect(), &[8, 3])
+                    .unwrap(),
+            ),
+        )
+        .unwrap();
+        let d1 = ms::describe(&a, 0, true);
+        let d2 = ms::describe(&a, 1, false);
+        let sn = ms::sen_seasonal_slopes(&x).unwrap();
+        let ks = ms::kendalltau_seasonal(&x).unwrap();
+        let ob = ms::obrientransform(&[&a, &g]).unwrap();
+        let ob_cols: Vec<String> = ob
+            .iter()
+            .map(|col| {
+                format!(
+                    "[{}]",
+                    col.iter()
+                        .map(|v| v.map_or("None".to_string(), |x| x.py_repr()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
+            .collect();
+        let ci = ms::mquantiles_cimj(&a, &[0.25, 0.5, 0.75], 0.1);
+        let ac = ma(&a.compressed().to_vec(), &[0; 10]);
+        let mut sn_all = sn.0.clone();
+        sn_all.push(sn.1);
+        nested(&[
+            nested(&[
+                d1.nobs.to_string(),
+                list(&[d1.minmax.0, d1.minmax.1]),
+                d1.mean.py_repr(),
+                d1.variance.py_repr(),
+                d1.skewness.py_repr(),
+                d1.kurtosis.py_repr(),
+            ]),
+            list(&[
+                d2.nobs as f64,
+                d2.mean,
+                d2.variance,
+                d2.skewness,
+                d2.kurtosis,
+            ]),
+            list(&[
+                ms::scoreatpercentile(&a, 10.0, None, 0.4, 0.4).unwrap(),
+                ms::scoreatpercentile(&a, 40.0, None, 0.4, 0.4).unwrap(),
+                ms::scoreatpercentile(&a, 90.0, None, 0.4, 0.4).unwrap(),
+            ]),
+            ms::scoreatpercentile(&a, 50.0, Some((2.0, 5.5)), 0.5, 0.5)
+                .unwrap()
+                .py_repr(),
+            pair(ms::friedmanchisquare(&[&a, &b, &c]).unwrap()),
+            nested(&ob_cols),
+            list(&sn_all),
+            list(&ks.seasonal_tau),
+            list(&[
+                ks.global_tau,
+                ks.global_tau_alt,
+                ks.global_pvalue_indep,
+                ks.global_pvalue_dep,
+                ks.chi2_total,
+                ks.chi2_trend,
+            ]),
+            list(&ks.seasonal_pvalue),
+            ms::compare_medians_ms(&a, &g).py_repr(),
+            list(&ci.0),
+            list(&ci.1),
+            list(&ms::rsh(&ac, None)),
+            list(&ms::rsh(&a, Some(&[2.0, 3.5, 5.0]))),
+        ])
+    }));
     cases.push(case("st.t_ms_trim", || {
         let a = ma(&SA, &M12);
         let t = (true, true);
@@ -1624,6 +1830,114 @@ fn hyp_cases(cases: &mut Vec<Case>) {
             out.push(list(&[d.entropy()]));
         }
         nested(&out)
+    }));
+    cases.push(case("st.t_mv_matrix", || {
+        let s = vec![vec![2.0, 0.3], vec![0.3, 1.0]];
+        let x = vec![vec![1.5, 0.2], vec![0.2, 0.8]];
+        let x2 = vec![vec![0.9, -0.1], vec![-0.1, 2.4]];
+        let c = vec![
+            vec![1.0, 0.2, 0.0],
+            vec![0.2, 2.0, 0.4],
+            vec![0.0, 0.4, 1.5],
+        ];
+        let m = vec![vec![0.5, 1.0, -0.3], vec![0.2, 0.1, 0.9]];
+        let y = vec![vec![0.4, 1.2, -0.1], vec![0.0, 0.3, 1.1]];
+        let y2 = vec![vec![1.4, 0.2, 0.5], vec![-1.0, 0.8, 0.3]];
+        let mat = |a: &[Vec<f64>]| nested(&a.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let w = st::Wishart::new(5.0, &s).unwrap();
+        let iw = st::InvWishart::new(8.0, &s).unwrap();
+        let mn = st::MatrixNormal::new(&m, &s, &c).unwrap();
+        let mt = st::MatrixT::new(&m, &s, &c, 7.0).unwrap();
+        let mh = st::MultivariateHypergeom::new(&[5.0, 4.0, 6.0], 7.0).unwrap();
+        let ni = st::NormalInverseGamma {
+            mu: 0.5,
+            lmbda: 2.0,
+            a: 3.0,
+            b: 1.5,
+        };
+        nested(&[
+            nested(&[
+                w.pdf(&x).unwrap().py_repr(),
+                w.logpdf(&x2).unwrap().py_repr(),
+                mat(&w.mean()),
+                mat(&w.var()),
+                mat(&w.mode().unwrap()),
+                w.entropy().unwrap().py_repr(),
+            ]),
+            nested(&[
+                iw.pdf(&x).unwrap().py_repr(),
+                iw.logpdf(&x2).unwrap().py_repr(),
+                mat(&iw.mean().unwrap()),
+                mat(&iw.var().unwrap()),
+                mat(&iw.mode()),
+                iw.entropy().unwrap().py_repr(),
+            ]),
+            nested(&[
+                mn.pdf(&y).unwrap().py_repr(),
+                mn.logpdf(&y2).unwrap().py_repr(),
+                mn.entropy().py_repr(),
+            ]),
+            nested(&[
+                mt.pdf(&y).unwrap().py_repr(),
+                mt.logpdf(&y2).unwrap().py_repr(),
+            ]),
+            nested(&[
+                mh.pmf(&[2.0, 2.0, 3.0]).unwrap().py_repr(),
+                mh.logpmf(&[1.0, 2.0, 4.0]).unwrap().py_repr(),
+                mh.pmf(&[0.0, 0.0, 7.0]).unwrap().py_repr(),
+                list(&mh.mean()),
+                list(&mh.var()),
+                mat(&mh.cov()),
+            ]),
+            nested(&[
+                ni.pdf(0.2, 0.8).py_repr(),
+                ni.logpdf(-1.0, 0.3).py_repr(),
+                list(&[ni.mean().0, ni.mean().1]),
+                list(&[ni.var().0, ni.var().1]),
+            ]),
+        ])
+    }));
+    cases.push(case("st.t_kde", || {
+        use st::{Bandwidth, GaussianKde};
+        let x = vec![
+            vec![1.0, 2.1, 2.9, 4.2, 5.0, 6.3, 3.3],
+            vec![0.5, 1.1, 0.2, 2.2, 1.9, 3.1, 1.0],
+        ];
+        let p = vec![vec![2.0, 3.0, 5.5], vec![1.0, 2.0, 0.5]];
+        let w: Vec<f64> = (0..7).map(|i| 1.0 + 2.0 * f64::from(i) / 6.0).collect();
+        let k = GaussianKde::new(&x, None, Bandwidth::Scott).unwrap();
+        let k1 = GaussianKde::new(&x[..1], None, Bandwidth::Silverman).unwrap();
+        let k2 = GaussianKde::new(&x, Some(&w), Bandwidth::Scalar(0.4)).unwrap();
+        let k3 = GaussianKde::new(&x[1..], None, Bandwidth::Scott).unwrap();
+        let mat = |a: &[Vec<f64>]| nested(&a.iter().map(|r| list(r)).collect::<Vec<_>>());
+        nested(&[
+            nested(&[
+                k.factor().py_repr(),
+                mat(k.covariance()),
+                k.neff().py_repr(),
+                list(&k.evaluate(&p).unwrap()),
+                list(&k.logpdf(&p).unwrap()),
+            ]),
+            nested(&[
+                k1.factor().py_repr(),
+                mat(k1.covariance()),
+                list(&k1.evaluate(&[vec![2.0, 3.0, -1.0]]).unwrap()),
+                k1.integrate_box_1d(1.0, 4.0).unwrap().py_repr(),
+                k1.integrate_kde(&k3).unwrap().py_repr(),
+            ]),
+            nested(&[
+                k2.factor().py_repr(),
+                k2.neff().py_repr(),
+                mat(k2.covariance()),
+                list(&k2.evaluate(&p).unwrap()),
+            ]),
+            nested(&[
+                k.integrate_gaussian(&[2.0, 1.0], &[vec![1.0, 0.1], vec![0.1, 0.5]])
+                    .unwrap()
+                    .py_repr(),
+                k2.integrate_kde(&k).unwrap().py_repr(),
+            ]),
+        ])
     }));
     cases.push(case("st.t_mv_t", || {
         let mut out = Vec::new();

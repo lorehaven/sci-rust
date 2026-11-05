@@ -896,3 +896,98 @@ pub fn yen(
         .collect();
     Ok((dists, preds))
 }
+
+/// A dense graph with a mask, as `numpy.ma.MaskedArray` holds the output of the `csgraph_*masked*` functions: `mask[i][j]` is
+/// true where there is no edge.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MaskedGraph {
+    /// The weights (the values under the mask are kept as given).
+    pub data: Vec<Vec<f64>>,
+    /// True where the entry is masked, that is, where there is no edge.
+    pub mask: Vec<Vec<bool>>,
+}
+
+/// `scipy.sparse.csgraph.csgraph_masked_from_dense(graph, null_value, nan_null, infinity_null)`.
+///
+/// # Errors
+/// `ValueError` for a graph that is not square.
+pub fn csgraph_masked_from_dense(
+    graph: &[Vec<f64>],
+    null_value: f64,
+    nan_null: bool,
+    infinity_null: bool,
+) -> Result<MaskedGraph> {
+    if graph.iter().any(|r| r.len() != graph.len()) {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "compressed-sparse graph must be shape (N, N)",
+        ));
+    }
+    let is_null = |v: f64| {
+        (null_value.is_nan() && v.is_nan())
+            || v == null_value
+            || (nan_null && v.is_nan())
+            || (infinity_null && v.is_infinite())
+    };
+    Ok(MaskedGraph {
+        data: graph.to_vec(),
+        mask: graph
+            .iter()
+            .map(|r| r.iter().map(|&v| is_null(v)).collect())
+            .collect(),
+    })
+}
+
+/// `scipy.sparse.csgraph.csgraph_from_masked(graph)`: the sparse graph of the unmasked entries.
+///
+/// # Errors
+/// `ValueError` for a graph that is not square or whose mask has the wrong shape.
+pub fn csgraph_from_masked(graph: &MaskedGraph) -> Result<CsrMatrix> {
+    let n = graph.data.len();
+    if graph.data.iter().any(|r| r.len() != n)
+        || graph.mask.len() != n
+        || graph.mask.iter().any(|r| r.len() != n)
+    {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "compressed-sparse graph must be shape (N, N)",
+        ));
+    }
+    let mut indptr = vec![0];
+    let (mut indices, mut data) = (Vec::new(), Vec::new());
+    for i in 0..n {
+        for j in 0..n {
+            if !graph.mask[i][j] {
+                indices.push(j);
+                data.push(graph.data[i][j]);
+            }
+        }
+        indptr.push(indices.len());
+    }
+    Ok(CsrMatrix {
+        nrows: n,
+        ncols: n,
+        indptr,
+        indices,
+        data,
+    })
+}
+
+/// `scipy.sparse.csgraph.csgraph_to_masked(csgraph)`: the dense graph with the absent entries masked (NaN underneath).
+#[must_use]
+pub fn csgraph_to_masked(graph: &CsrMatrix) -> MaskedGraph {
+    let mut data = vec![vec![f64::NAN; graph.ncols]; graph.nrows];
+    let mut mask = vec![vec![true; graph.ncols]; graph.nrows];
+    for i in 0..graph.nrows {
+        for k in graph.indptr[i]..graph.indptr[i + 1] {
+            let slot = &mut data[i][graph.indices[k]];
+            *slot = if slot.is_nan() {
+                graph.data[k]
+            } else {
+                *slot + graph.data[k]
+            };
+            mask[i][graph.indices[k]] = false;
+        }
+    }
+    MaskedGraph { data, mask }
+}

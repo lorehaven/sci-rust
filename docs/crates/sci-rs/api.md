@@ -11,19 +11,19 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 
 | Module | Items |
 |---|---:|
-| [cluster](api-cluster.md) | 37 |
+| [cluster](api-cluster.md) | 40 |
 | [constants](api-constants.md) | 167 |
 | [differentiate](api-differentiate.md) | 5 |
 | [fft](api-fft.md) | 17 |
 | [fftpack](api-fftpack.md) | 21 |
 | [integrate](api-integrate.md) | 23 |
 | [interpolate](api-interpolate.md) | 49 |
-| [io](api-io.md) | 14 |
+| [io](api-io.md) | 27 |
 | [linalg](api-linalg.md) | 134 |
-| [ndimage](api-ndimage.md) | 77 |
-| [optimize](api-optimize.md) | 91 |
-| [signal](api-signal.md) | 214 |
-| [sparse](api-sparse.md) | 90 |
+| [ndimage](api-ndimage.md) | 79 |
+| [optimize](api-optimize.md) | 109 |
+| [signal](api-signal.md) | 215 |
+| [sparse](api-sparse.md) | 97 |
 | [spatial](api-spatial.md) | 47 |
-| [special](api-special.md) | 308 |
-| [stats](api-stats.md) | 366 |
+| [special](api-special.md) | 314 |
+| [stats](api-stats.md) | 400 |

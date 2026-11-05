@@ -682,6 +682,50 @@ fn more(cases: &mut Vec<Case>) {
             show(nd::value_indices(&a, Some(3.0))),
         ])
     }));
+    cases.push(case("nd.cdt_vectorized", || {
+        let a = NdArray::from_vec(
+            vec![
+                1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0,
+            ],
+            &[4, 4],
+        )
+        .unwrap();
+        let ones = NdArray::from_vec(vec![1.0; 9], &[3, 3]).unwrap();
+        let b =
+            NdArray::from_vec((0..20).map(|i| f64::from(i).powf(1.3)).collect(), &[4, 5]).unwrap();
+        let median = |v: &[f64]| {
+            let mut s = v.to_vec();
+            s.sort_by(f64::total_cmp);
+            let n = s.len();
+            if n % 2 == 1 {
+                s[n / 2]
+            } else {
+                0.5 * (s[n / 2 - 1] + s[n / 2])
+            }
+        };
+        nested(&[
+            fl(nd::distance_transform_cdt(&a, DistanceMetric::Chessboard)),
+            fl(nd::distance_transform_cdt(&a, DistanceMetric::CityBlock)),
+            fl(nd::distance_transform_cdt(
+                &ones,
+                DistanceMetric::Chessboard,
+            )),
+            fl(nd::vectorized_filter(
+                &b,
+                median,
+                &[3, 3],
+                BoundaryMode::Reflect,
+                0.0,
+            )),
+            fl(nd::vectorized_filter(
+                &b,
+                |v| v.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                &[2, 3],
+                BoundaryMode::Constant,
+                1.0,
+            )),
+        ])
+    }));
     cases.push(case("nd.dist_bf", || {
         let b = binary();
         let two = NdArray::from_vec(

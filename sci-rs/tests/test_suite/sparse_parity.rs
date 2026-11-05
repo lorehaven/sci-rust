@@ -809,6 +809,89 @@ fn all_cases() -> Vec<Case> {
             .collect();
         format!("[{}]", out.join(", "))
     }));
+    cases.push(case("sx.csgraph_masked", || {
+        use sci_rs::sparse::csgraph as cg;
+        let inf = f64::INFINITY;
+        let d = vec![
+            vec![0.0, 1.0, inf],
+            vec![f64::NAN, 0.0, 2.0],
+            vec![3.0, 0.0, 0.0],
+        ];
+        let bools = |m: &[Vec<bool>]| {
+            format!(
+                "[{}]",
+                m.iter()
+                    .map(|r| {
+                        format!(
+                            "[{}]",
+                            r.iter()
+                                .map(|&b| if b { "True" } else { "False" })
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let mat = |m: &[Vec<f64>]| {
+            format!(
+                "[{}]",
+                m.iter().map(|r| list(r)).collect::<Vec<_>>().join(", ")
+            )
+        };
+        let m1 = cg::csgraph_masked_from_dense(&d, 0.0, true, true).expect("m1");
+        let m2 = cg::csgraph_masked_from_dense(&d, 3.0, false, false).expect("m2");
+        let m3 = cg::csgraph_to_masked(&CsrMatrix::from_dense(&[vec![0.0, 2.0], vec![1.0, 0.0]]));
+        let c = cg::csgraph_from_masked(&m1).expect("c");
+        format!(
+            "[{}, {}, {}, {}, {}]",
+            bools(&m1.mask),
+            bools(&m2.mask),
+            bools(&m3.mask),
+            mat(&m3.data),
+            mat(&c.to_dense())
+        )
+    }));
+    cases.push(case("sx.npz", || {
+        let dense = [
+            vec![1.0, 0.0, 2.0],
+            vec![0.0, 0.0, 3.0],
+            vec![4.5, 0.0, 0.0],
+            vec![0.0, -1.0, 0.0],
+        ];
+        let mat = |m: &CsrMatrix| {
+            format!(
+                "[{}]",
+                m.to_dense()
+                    .iter()
+                    .map(|r| list(r))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let a = CsrMatrix::from_dense(&dense);
+        // an archive written here reads back the same, compressed or not
+        for compressed in [false, true] {
+            let back = sx::load_npz(&sx::save_npz(&a, compressed)).expect("round trip");
+            assert_eq!(back, a);
+        }
+        let fixture = sx::load_npz(include_bytes!("../golden/sparse_fixture.npz")).expect("stored");
+        let packed =
+            sx::load_npz(include_bytes!("../golden/sparse_fixture_z.npz")).expect("compressed");
+        format!("[{}, {}, {}]", mat(&a), mat(&fixture), mat(&packed))
+    }));
+    cases.push(case("sx.onenormest", || {
+        let n = |a: &[Vec<f64>]| sx::onenormest(&CsrMatrix::from_dense(a));
+        list(&[
+            n(&[
+                vec![1.0, -2.0, 0.0],
+                vec![0.0, 3.0, 4.0],
+                vec![5.0, 0.0, -6.0],
+            ]),
+            n(&[vec![0.5, 0.0], vec![0.0, 0.25]]),
+        ])
+    }));
     cases.push(case("sx.graph_orders", || {
         let graphs: [Vec<Vec<f64>>; 4] = [
             vec![

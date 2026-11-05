@@ -405,3 +405,65 @@ pub fn excitingmixing(
 ) -> Result<Vec<f64>> {
     nonlin_solve(f, xin, NonlinMethod::ExcitingMixing { alphamax }, opts)
 }
+
+/// `scipy.optimize.newton_krylov(F, xin)`: Newton's method for `F(x) = 0` with Jacobian-vector products from finite differences
+/// (SciPy solves the Newton systems with LGMRES; the port forms the finite-difference Jacobian and solves directly, so both reach
+/// the same root, to the tolerance `f_tol`).
+///
+/// # Errors
+/// `RuntimeError` (`NoConvergence`) if `maxiter` is reached.
+pub fn newton_krylov(
+    mut f: impl FnMut(&[f64]) -> Vec<f64>,
+    xin: &[f64],
+    opts: &NonlinOptions,
+) -> Result<Vec<f64>> {
+    let n = xin.len();
+    let maxiter = opts.maxiter.unwrap_or(100 * (n + 1));
+    let mut x = xin.to_vec();
+    let mut fx = f(&x);
+    let f0 = fx.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+    let max_abs = |v: &[f64]| v.iter().fold(0.0_f64, |m, a| m.max(a.abs()));
+    let rdiff = f64::EPSILON.sqrt();
+    for _ in 0..maxiter {
+        let fn_max = max_abs(&fx);
+        if fn_max <= opts.f_tol && fn_max <= opts.f_rtol * f0 {
+            return Ok(x);
+        }
+        // finite-difference Jacobian, column by column
+        let mut jac = vec![0.0; n * n];
+        for j in 0..n {
+            let h = rdiff * x[j].abs().max(1.0);
+            let mut xp = x.clone();
+            xp[j] += h;
+            let fp = f(&xp);
+            for i in 0..n {
+                jac[i * n + j] = (fp[i] - fx[i]) / h;
+            }
+        }
+        let rhs: Vec<f64> = fx.iter().map(|v| -v).collect();
+        let dx = crate::linalg::solve(
+            &num_rs::ndarray::NdArray::from_vec(jac, &[n, n])?,
+            &num_rs::ndarray::NdArray::from_values(rhs),
+            crate::linalg::AssumeA::General,
+            false,
+            false,
+        )
+        .map_err(|_| runtime("the Jacobian is singular"))?
+        .to_vec();
+        // halve the step until the residual decreases
+        let mut t = 1.0;
+        let norm0 = norm2(&fx);
+        let (mut xn, mut fnew) = (x.clone(), fx.clone());
+        for _ in 0..40 {
+            xn = x.iter().zip(&dx).map(|(a, d)| a + t * d).collect();
+            fnew = f(&xn);
+            if norm2(&fnew) < norm0 || t < 1e-8 {
+                break;
+            }
+            t *= 0.5;
+        }
+        x = xn;
+        fx = fnew;
+    }
+    Err(runtime("no convergence"))
+}

@@ -88,6 +88,8 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 | `value_indices` | fn | `scipy.ndimage.value_indices(arr, ignore_value)`: for each distinct value (ascending) the index arrays, one per axis, of where it occurs. |
 | `DistanceMetric` | enum | The metric of `distance_transform_bf`. |
 | `distance_transform_bf` | fn | `scipy.ndimage.distance_transform_bf(input, metric)`: the distance of each non-zero element to the nearest zero, by brute force. |
+| `distance_transform_cdt` | fn | `scipy.ndimage.distance_transform_cdt(input, metric)`: the chamfer distance of each non-zero element to the nearest zero for the `chessboard` or `taxicab` metric (the integer distances are exact, so they come from the brute-force search). |
+| `vectorized_filter` | fn | `scipy.ndimage.vectorized_filter(input, function, size, mode, cval)`: applies `function` to the window around every element. |
 
 ## `grey_erosion`
 
@@ -2026,4 +2028,57 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 `ValueError` if there is no zero element.
+
+## `distance_transform_cdt`
+
+`sci_rs::ndimage::distance_transform_cdt`
+
+```rust
+pub fn distance_transform_cdt(input: &NdArray<f64>, metric: DistanceMetric) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.distance_transform_cdt(input, metric)`: the chamfer distance of each non-zero element to the nearest zero for
+the `chessboard` or `taxicab` metric (the integer distances are exact, so they come from the brute-force search). An input
+without zeros gives `-1` everywhere, as in SciPy.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `metric` | `DistanceMetric` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `distance_transform_bf`.
+
+## `vectorized_filter`
+
+`sci_rs::ndimage::vectorized_filter`
+
+```rust
+pub fn vectorized_filter(
+    input: &NdArray<f64>,
+    function: impl FnMut(&[f64]) -> f64,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.vectorized_filter(input, function, size, mode, cval)`: applies `function` to the window around every element.
+SciPy hands the function all the windows at once and reduces over the last axis; for a reducing function the result is that of
+`generic_filter`, which this calls.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `function` | `impl FnMut(&[f64]) -> f64` |
+| `size` | `&[usize]` |
+| `mode` | `BoundaryMode` |
+| `cval` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `generic_filter`.
 

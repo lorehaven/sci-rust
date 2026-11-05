@@ -271,6 +271,16 @@ impl Npz {
         self
     }
 
+    /// Adds a member that is already a `.npy` file (for dtypes the typed API does not cover); a name used before is replaced.
+    pub fn add_raw(&mut self, name: &str, npy: Vec<u8>) -> &mut Self {
+        let file = format!("{name}.npy");
+        match self.files.iter_mut().find(|(n, _)| *n == file) {
+            Some(slot) => slot.1 = npy,
+            None => self.files.push((file, npy)),
+        }
+        self
+    }
+
     /// Adds an array under the next `arr_N` name (`savez(file, array)`).
     pub fn push<T: Bytes + HasDType + Clone>(&mut self, a: &NdArray<T>) -> &mut Self {
         let name = format!("arr_{}", self.unnamed);
@@ -496,6 +506,15 @@ impl NpzFile {
             .keys()
             .map(|n| n.strip_suffix(".npy").unwrap_or(n).to_string())
             .collect()
+    }
+
+    /// The bytes of the member `name` as stored (its `.npy` file).
+    #[must_use]
+    pub fn raw(&self, name: &str) -> Option<&[u8]> {
+        self.files
+            .get(&format!("{name}.npy"))
+            .or_else(|| self.files.get(name))
+            .map(Vec::as_slice)
     }
 
     /// `npz[name]`.

@@ -29,7 +29,8 @@ pub use measurements::{
 };
 pub use more::{
     DistanceMetric, ValueIndices, binary_hit_or_miss, binary_propagation, distance_transform_bf,
-    generate_binary_structure, generic_filter, generic_filter1d, generic_gradient_magnitude,
-    generic_laplace, geometric_transform, iterate_structure, labeled_comprehension,
-    maximum_filter1d, maximum_position, minimum_filter1d, minimum_position, value_indices,
+    distance_transform_cdt, generate_binary_structure, generic_filter, generic_filter1d,
+    generic_gradient_magnitude, generic_laplace, geometric_transform, iterate_structure,
+    labeled_comprehension, maximum_filter1d, maximum_position, minimum_filter1d, minimum_position,
+    value_indices, vectorized_filter,
 };

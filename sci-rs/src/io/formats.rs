@@ -378,3 +378,69 @@ impl FortranFile {
         Ok(chunks.iter().map(|c| i32::from_le_bytes(*c)).collect())
     }
 }
+
+/// `printf("%.16E")`: Rust's exponent without sign padding is rewritten to `E+00` form.
+fn exp16(v: f64) -> String {
+    let s = format!("{v:.16E}");
+    match s.split_once('E') {
+        Some((m, e)) => {
+            let (sign, digits) = e.strip_prefix('-').map_or(("+", e), |d| ("-", d));
+            format!("{m}E{sign}{digits:0>2}")
+        }
+        None => s,
+    }
+}
+
+/// `scipy.io.hb_write(path, m)`: a real unsymmetric (`RUA`) Harwell-Boeing text with SciPy's default title and key.
+#[must_use]
+pub fn hb_write(m: &CscMatrix) -> String {
+    let nnz = m.data.len();
+    let ptr_w = (nnz + 1).to_string().len() + 1;
+    let idx_w = m.nrows.to_string().len() + 1;
+    let (ptr_per, idx_per, val_per) = (80 / ptr_w, 80 / idx_w, 3);
+    let ptrcrd = (m.ncols + 1).div_ceil(ptr_per);
+    let indcrd = nnz.div_ceil(idx_per);
+    let valcrd = nnz.div_ceil(val_per);
+    let mut out = format!("{:<72}{:<8}\n", "Default title", "0");
+    out.push_str(&format!(
+        "{:14}{ptrcrd:14}{indcrd:14}{valcrd:14}\n",
+        ptrcrd + indcrd + valcrd
+    ));
+    out.push_str(&format!(
+        "{:<14}{:14}{:14}{nnz:14}{:14}\n",
+        "RUA", m.nrows, m.ncols, 0
+    ));
+    out.push_str(&format!(
+        "{:<16}{:<16}{:<20}\n",
+        format!("({ptr_per}I{ptr_w})"),
+        format!("({idx_per}I{idx_w})"),
+        "(3E25.16)"
+    ));
+    let ints = |values: Vec<usize>, w: usize, per: usize, out: &mut String| {
+        for chunk in values.chunks(per) {
+            for v in chunk {
+                out.push_str(&format!("{v:w$}"));
+            }
+            out.push('\n');
+        }
+    };
+    ints(
+        m.indptr.iter().map(|&p| p + 1).collect(),
+        ptr_w,
+        ptr_per,
+        &mut out,
+    );
+    ints(
+        m.indices.iter().map(|&i| i + 1).collect(),
+        idx_w,
+        idx_per,
+        &mut out,
+    );
+    for chunk in m.data.chunks(val_per) {
+        for v in chunk {
+            out.push_str(&format!("{:>24}", exp16(*v)));
+        }
+        out.push('\n');
+    }
+    out
+}

@@ -1489,3 +1489,105 @@ impl LaplacianNd {
         all[all.len() - take..].to_vec()
     }
 }
+
+/// `scipy.sparse.linalg.onenormest(A)`: the 1-norm of `A`. SciPy estimates it with a randomised block algorithm that is exact
+/// for small matrices; here it is always computed exactly (the maximum absolute column sum).
+#[must_use]
+pub fn onenormest(a: &CsrMatrix) -> f64 {
+    super::linalg::norm_one(a)
+}
+
+/// A 0-d `.npy` file holding `data` of the dtype `descr`.
+fn npy_scalar(descr: &str, data: &[u8]) -> Vec<u8> {
+    let mut header = format!("{{'descr': '{descr}', 'fortran_order': False, 'shape': (), }}");
+    while (10 + header.len() + 1) % 64 != 0 {
+        header.push(' ');
+    }
+    header.push('\n');
+    let mut out = b"\x93NUMPY\x01\x00".to_vec();
+    out.extend((header.len() as u16).to_le_bytes());
+    out.extend(header.as_bytes());
+    out.extend(data);
+    out
+}
+
+/// The text of a 0-d byte-string `.npy` member.
+fn npy_text(raw: &[u8]) -> Option<String> {
+    let hlen = usize::from(u16::from_le_bytes([*raw.get(8)?, *raw.get(9)?]));
+    Some(
+        String::from_utf8_lossy(raw.get(10 + hlen..)?)
+            .trim_end_matches('\0')
+            .to_string(),
+    )
+}
+
+/// `scipy.sparse.save_npz(file, matrix, compressed)` for a CSR matrix: the bytes of the `.npz` archive with the members
+/// `indices`, `indptr`, `format`, `shape`, `data` and `_is_array`.
+#[must_use]
+pub fn save_npz(matrix: &CsrMatrix, compressed: bool) -> Vec<u8> {
+    use num_rs::Npz;
+    let to_i32 = |v: &[usize]| -> Vec<i32> {
+        v.iter()
+            .map(|&x| i32::try_from(x).unwrap_or(i32::MAX))
+            .collect()
+    };
+    let vec1 = |n: usize| [n];
+    let mut z = Npz::new();
+    let ind = to_i32(&matrix.indices);
+    let ptr = to_i32(&matrix.indptr);
+    if let (Ok(i), Ok(p), Ok(s), Ok(d)) = (
+        NdArray::from_vec(ind.clone(), &vec1(ind.len())),
+        NdArray::from_vec(ptr.clone(), &vec1(ptr.len())),
+        NdArray::from_vec(vec![matrix.nrows as i64, matrix.ncols as i64], &[2]),
+        NdArray::from_vec(matrix.data.clone(), &vec1(matrix.data.len())),
+    ) {
+        z.add("indices", &i);
+        z.add("indptr", &p);
+        z.add_raw("format", npy_scalar("|S3", b"csr"));
+        z.add("shape", &s);
+        z.add("data", &d);
+        z.add_raw("_is_array", npy_scalar("|b1", &[1]));
+    }
+    if compressed {
+        z.to_compressed_bytes()
+    } else {
+        z.to_bytes()
+    }
+}
+
+/// `scipy.sparse.load_npz(file)` for archives of CSR matrices.
+///
+/// # Errors
+/// `ValueError` for a bad archive, missing members or a format other than `csr`.
+pub fn load_npz(bytes: &[u8]) -> Result<CsrMatrix> {
+    use num_rs::NpzFile;
+    let bad = |m: &str| NumError::new(ErrorKind::Value, m.to_string());
+    let z = NpzFile::from_bytes(bytes)?;
+    let format = z
+        .raw("format")
+        .and_then(npy_text)
+        .ok_or_else(|| bad("the archive has no `format`"))?;
+    if format != "csr" {
+        return Err(bad("only csr archives are supported"));
+    }
+    let indices: NdArray<i32> = z.get("indices")?;
+    let indptr: NdArray<i32> = z.get("indptr")?;
+    let shape: NdArray<i64> = z.get("shape")?;
+    let data: NdArray<f64> = z.get("data")?;
+    let sh = shape.to_vec();
+    if sh.len() != 2 {
+        return Err(bad("`shape` must have two entries"));
+    }
+    let us = |v: Vec<i32>| {
+        v.into_iter()
+            .map(|x| usize::try_from(x).unwrap_or(0))
+            .collect::<Vec<_>>()
+    };
+    Ok(CsrMatrix {
+        nrows: usize::try_from(sh[0]).unwrap_or(0),
+        ncols: usize::try_from(sh[1]).unwrap_or(0),
+        indptr: us(indptr.to_vec()),
+        indices: us(indices.to_vec()),
+        data: data.to_vec(),
+    })
+}

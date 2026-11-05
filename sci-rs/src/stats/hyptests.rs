@@ -1092,3 +1092,256 @@ pub fn somersd(x: &[f64], y: &[f64], alternative: Alternative) -> Result<TestRes
     }
     somersd_table(&table, alternative)
 }
+
+/// How [`page_trend_test`] computes the p-value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageMethod {
+    /// Exact for small tables, normal approximation otherwise (`'auto'`).
+    Auto,
+    /// The exact distribution of Page's L.
+    Exact,
+    /// The normal approximation.
+    Asymptotic,
+}
+
+/// The result of [`page_trend_test`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PageTrend {
+    /// Page's L statistic.
+    pub statistic: f64,
+    /// The one-sided p-value.
+    pub pvalue: f64,
+    /// The method used.
+    pub method: PageMethod,
+}
+
+/// Exact survival function `P(L >= l)` for `m` rows of `n` ranks.
+fn page_exact_sf(l: i64, m: usize, n: usize) -> f64 {
+    // distribution of L for one row: all permutations of 1..=n against 1..=n
+    let a = (n * (n + 1) * (n + 2) / 6) as i64;
+    let b = (n * (n + 1) * (2 * n + 1) / 6) as i64;
+    let width = (b - a + 1) as usize;
+    let mut single = vec![0.0; width];
+    let mut perm: Vec<usize> = (1..=n).collect();
+    // Heap's algorithm over permutations
+    let mut count = 0.0;
+    let mut c = vec![0usize; n];
+    let mut record = |p: &[usize]| {
+        let s: usize = p.iter().enumerate().map(|(i, &v)| (i + 1) * v).sum();
+        single[s - a as usize] += 1.0;
+        count += 1.0;
+    };
+    record(&perm);
+    let mut i = 0;
+    while i < n {
+        if c[i] < i {
+            if i % 2 == 0 {
+                perm.swap(0, i);
+            } else {
+                perm.swap(c[i], i);
+            }
+            record(&perm);
+            c[i] += 1;
+            i = 0;
+        } else {
+            c[i] = 0;
+            i += 1;
+        }
+    }
+    for v in &mut single {
+        *v /= count;
+    }
+    // convolve m times
+    let mut dist = single.clone();
+    for _ in 1..m {
+        let mut next = vec![0.0; dist.len() + width - 1];
+        for (i, &p) in dist.iter().enumerate() {
+            if p == 0.0 {
+                continue;
+            }
+            for (j, &q) in single.iter().enumerate() {
+                next[i + j] += p * q;
+            }
+        }
+        dist = next;
+    }
+    let lo = m as i64 * a;
+    let start = (l - lo).max(0) as usize;
+    dist.iter().skip(start).sum()
+}
+
+/// `scipy.stats.page_trend_test(data, predicted_ranks, ranked, method)`: Page's L test for ordered alternatives. `data`
+/// has one row per observation and one column per condition; `predicted_ranks` defaults to `1..=n`.
+///
+/// # Errors
+/// `ValueError` for ragged or too-small data, wrong-sized `predicted_ranks`, invalid ranks with `ranked`, or repeated
+/// predicted ranks.
+pub fn page_trend_test(
+    data: &[&[f64]],
+    predicted_ranks: Option<&[f64]>,
+    ranked: bool,
+    method: PageMethod,
+) -> Result<PageTrend> {
+    let m = data.len();
+    if m == 0 {
+        return Err(value_error("`data` must be a 2D array"));
+    }
+    let n = data[0].len();
+    if n < 3 {
+        return Err(value_error("`data` must have at least three columns"));
+    }
+    if data.iter().any(|r| r.len() != n) {
+        return Err(value_error("`data` rows must have equal length"));
+    }
+    let predicted: Vec<f64> = match predicted_ranks {
+        Some(p) => {
+            if p.len() != n {
+                return Err(value_error(
+                    "`predicted_ranks` must have one entry per column",
+                ));
+            }
+            let mut s = p.to_vec();
+            s.sort_by(f64::total_cmp);
+            if s.iter()
+                .enumerate()
+                .any(|(i, &v)| (v - (i + 1) as f64).abs() > 0.0)
+            {
+                return Err(value_error(
+                    "`predicted_ranks` must be a permutation of 1..=n",
+                ));
+            }
+            p.to_vec()
+        }
+        None => (1..=n).map(|v| v as f64).collect(),
+    };
+    let ranks: Vec<Vec<f64>> = if ranked {
+        for r in data {
+            let mut s = r.to_vec();
+            s.sort_by(f64::total_cmp);
+            if s.iter().enumerate().any(|(i, &v)| v != (i + 1) as f64) {
+                return Err(value_error("`data` is not properly ranked"));
+            }
+        }
+        data.iter().map(|r| r.to_vec()).collect()
+    } else {
+        data.iter()
+            .map(|r| rankdata(r, RankMethod::Average))
+            .collect()
+    };
+    let l: f64 = (0..n)
+        .map(|j| predicted[j] * ranks.iter().map(|r| r[j]).sum::<f64>())
+        .sum();
+    let used = match method {
+        PageMethod::Auto => {
+            if n > 8 || (m > 12 && n > 3) || m > 20 {
+                PageMethod::Asymptotic
+            } else {
+                PageMethod::Exact
+            }
+        }
+        other => other,
+    };
+    let (mf, nf) = (m as f64, n as f64);
+    let pvalue = if used == PageMethod::Asymptotic {
+        let e0 = mf * nf * (nf + 1.0).powi(2) / 4.0;
+        let v0 = mf * nf * nf * (nf + 1.0) * (nf * nf - 1.0) / 144.0;
+        1.0 - sp::ndtr((l - e0) / v0.sqrt())
+    } else {
+        page_exact_sf(l as i64, m, n)
+    };
+    let pvalue = if used == PageMethod::Asymptotic {
+        // survival function without cancellation
+        let e0 = mf * nf * (nf + 1.0).powi(2) / 4.0;
+        let v0 = mf * nf * nf * (nf + 1.0) * (nf * nf - 1.0) / 144.0;
+        sp::ndtr(-(l - e0) / v0.sqrt())
+    } else {
+        pvalue
+    };
+    Ok(PageTrend {
+        statistic: l,
+        pvalue,
+        method: used,
+    })
+}
+
+/// `scipy.stats.wasserstein_distance_nd(u_values, v_values, u_weights, v_weights)`: the first Wasserstein distance between two
+/// weighted point clouds under the Euclidean metric, solved as the transport linear program.
+///
+/// # Errors
+/// `ValueError` for empty or ragged input, mismatched dimensions or weights, or negative weights.
+pub fn wasserstein_distance_nd(
+    u: &[Vec<f64>],
+    v: &[Vec<f64>],
+    u_weights: Option<&[f64]>,
+    v_weights: Option<&[f64]>,
+) -> Result<f64> {
+    use crate::optimize::{LinearProgram, linprog};
+    use crate::spatial::{Metric, cdist};
+    let (m, n) = (u.len(), v.len());
+    if m == 0 || n == 0 {
+        return Err(value_error("distribution must contain at least one value"));
+    }
+    if u[0].len() != v[0].len() {
+        return Err(value_error(
+            "`u_values` and `v_values` must have the same number of columns",
+        ));
+    }
+    if u.iter().flatten().any(|x| x.is_infinite()) || v.iter().flatten().any(|x| x.is_infinite()) {
+        let (a, b) = (
+            u.iter().flatten().any(|x| x.is_infinite()),
+            v.iter().flatten().any(|x| x.is_infinite()),
+        );
+        return Ok(if a ^ b { f64::INFINITY } else { f64::NAN });
+    }
+    let norm = |w: Option<&[f64]>, len: usize| -> Result<Vec<f64>> {
+        match w {
+            None => Ok(vec![1.0 / len as f64; len]),
+            Some(w) => {
+                if w.len() != len || w.iter().any(|&x| x < 0.0 || x.is_nan()) {
+                    return Err(value_error("invalid weights"));
+                }
+                let s: f64 = w.iter().sum();
+                if s <= 0.0 {
+                    return Err(value_error("weights must have a positive sum"));
+                }
+                Ok(w.iter().map(|x| x / s).collect())
+            }
+        }
+    };
+    let pu = norm(u_weights, m)?;
+    let pv = norm(v_weights, n)?;
+    let d = cdist(u, v, &Metric::Euclidean)?;
+    let c: Vec<f64> = d.iter().flatten().copied().collect();
+    // one equality is redundant (both marginals sum to one), so the last column constraint is dropped
+    let mut a_eq = Vec::with_capacity(m + n - 1);
+    let mut b_eq = Vec::with_capacity(m + n - 1);
+    for i in 0..m {
+        let mut row = vec![0.0; m * n];
+        for j in 0..n {
+            row[i * n + j] = 1.0;
+        }
+        a_eq.push(row);
+        b_eq.push(pu[i]);
+    }
+    for j in 0..n - 1 {
+        let mut row = vec![0.0; m * n];
+        for i in 0..m {
+            row[i * n + j] = 1.0;
+        }
+        a_eq.push(row);
+        b_eq.push(pv[j]);
+    }
+    let lp = LinearProgram {
+        c,
+        a_ub: Vec::new(),
+        b_ub: Vec::new(),
+        a_eq,
+        b_eq,
+        bounds: None,
+    };
+    let res = linprog(&lp)?;
+    if !res.success {
+        return Err(value_error("transport problem could not be solved"));
+    }
+    Ok(res.fun)
+}

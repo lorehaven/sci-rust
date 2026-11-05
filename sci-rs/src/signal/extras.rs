@@ -1293,3 +1293,20 @@ pub fn whittaker_henderson(
     )?
     .to_vec())
 }
+
+/// `scipy.signal.BadCoefficients`: the warning SciPy issues when filter coefficients are so close to zero in the numerator or
+/// denominator that rounding may matter (for instance when `tf2zpk` or `normalize` trims a leading coefficient that is nearly
+/// zero). Functions here return their results unchanged; this type names the condition for callers that check for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BadCoefficients {
+    /// What was found.
+    pub message: String,
+}
+
+impl std::fmt::Display for BadCoefficients {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "BadCoefficients: {}", self.message)
+    }
+}
+
+impl std::error::Error for BadCoefficients {}

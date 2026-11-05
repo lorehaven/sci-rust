@@ -44,6 +44,9 @@ Public items defined in `sci-rs/src/cluster`, in source order.
 | `to_tree` | fn | `scipy.cluster.hierarchy.to_tree(Z)`: the root of the tree of the merges. |
 | `DisjointSet` | struct | `scipy.cluster.hierarchy.DisjointSet`: a partition of elements into disjoint subsets, with union and find. |
 | `fclusterdata` | fn | `scipy.cluster.hierarchy.fclusterdata(X, t, criterion, metric='euclidean', method)`: flat clusters of the rows of `x`, by Euclidean distance and the given linkage. |
+| `LinkOrder` | enum | How `dendrogram` orders the two children of a node. |
+| `Dendrogram` | struct | The layout computed by `dendrogram` (`no_plot=True`). |
+| `dendrogram` | fn | `scipy.cluster.hierarchy.dendrogram(Z, no_plot=True, count_sort, distance_sort)` without truncation or colours. |
 | `whiten` | fn | `scipy.cluster.vq.whiten(obs)`: divides every column by its standard deviation. |
 | `vq` | fn | `scipy.cluster.vq.vq(obs, code_book)`: the index of the nearest code and its distance for every observation. |
 | `kmeans` | fn | `scipy.cluster.vq.kmeans(obs, k_or_guess, thresh)` starting from the given codebook: Lloyd's iteration until the mean distortion changes by no more than `thresh`. |
@@ -821,6 +824,89 @@ Returns `Result<Vec<usize>>`.
 
 ### Errors
 As `linkage` and `fcluster`.
+
+## `LinkOrder`
+
+`sci_rs::cluster::LinkOrder`
+
+```rust
+pub enum LinkOrder {
+    Natural,
+    CountAscending,
+    CountDescending,
+    DistanceAscending,
+    DistanceDescending,
+}
+```
+
+How `dendrogram` orders the two children of a node.
+
+| Variant | Meaning |
+|---|---|
+| `Natural` | The order of the linkage matrix. |
+| `CountAscending` | The child with fewer leaves on the left. |
+| `CountDescending` | The child with more leaves on the left. |
+| `DistanceAscending` | The child merged at the smaller distance on the left. |
+| `DistanceDescending` | The child merged at the larger distance on the left. |
+
+### Trait implementations
+
+```rust
+impl Clone for LinkOrder
+impl Copy for LinkOrder
+impl Debug for LinkOrder
+impl Eq for LinkOrder
+impl PartialEq for LinkOrder
+impl StructuralPartialEq for LinkOrder
+```
+
+## `Dendrogram`
+
+`sci_rs::cluster::Dendrogram`
+
+```rust
+pub struct Dendrogram {
+    pub icoord: Vec<[f64; 4]>,
+    pub dcoord: Vec<[f64; 4]>,
+    pub ivl: Vec<String>,
+    pub leaves: Vec<usize>,
+}
+```
+
+The layout computed by `dendrogram` (`no_plot=True`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `icoord` | `Vec<[f64; 4]>` | The x coordinates of the four corners of each U-shaped link. |
+| `dcoord` | `Vec<[f64; 4]>` | The y coordinates of the four corners of each link. |
+| `ivl` | `Vec<String>` | The labels of the leaves, left to right. |
+| `leaves` | `Vec<usize>` | The leaf indices, left to right. |
+
+### Trait implementations
+
+```rust
+impl Clone for Dendrogram
+impl Debug for Dendrogram
+impl PartialEq for Dendrogram
+impl StructuralPartialEq for Dendrogram
+```
+
+## `dendrogram`
+
+`sci_rs::cluster::dendrogram`
+
+```rust
+pub fn dendrogram(z: &[[f64; 4]], order: LinkOrder) -> Dendrogram
+```
+
+`scipy.cluster.hierarchy.dendrogram(Z, no_plot=True, count_sort, distance_sort)` without truncation or colours.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `order` | `LinkOrder` |
+
+Returns `Dendrogram`.
 
 ## `whiten`
 

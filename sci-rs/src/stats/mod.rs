@@ -2,6 +2,7 @@
 
 mod describe;
 mod discrete;
+mod discrete2;
 mod dist;
 mod dist2;
 mod hyptests;
@@ -22,6 +23,7 @@ pub use discrete::{
     Bernoulli, BetaBinom, Binom, DiscreteDist, FrozenDiscrete, Geom, Hypergeom, Logser, NBinom,
     Planck, Poisson, Randint, Zipf,
 };
+pub use discrete2::{Boltzmann, DLaplace, PoissonBinom, Skellam, YuleSimon, Zipfian};
 pub use dist::{
     Arcsine, Beta, Cauchy, Chi, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL,
     GumbelR, HalfNorm, InvGamma, Laplace, Logistic, Lognorm, Lomax, Maxwell, Norm, Pareto,

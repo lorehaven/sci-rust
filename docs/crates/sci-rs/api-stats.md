@@ -64,6 +64,12 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Planck` | struct | The Planck (discrete exponential) distribution. |
 | `BetaBinom` | struct | The beta-binomial distribution. |
 | `Zipf` | struct | The Zipf distribution with exponent `a > 1`. |
+| `DLaplace` | struct | `scipy.stats.dlaplace(a)`: the discrete Laplace distribution. |
+| `Boltzmann` | struct | `scipy.stats.boltzmann(lambda, N)`: the truncated discrete exponential on `0..N`. |
+| `YuleSimon` | struct | `scipy.stats.yulesimon(alpha)`: the Yule-Simon distribution on `1, 2, ...`. |
+| `Zipfian` | struct | `scipy.stats.zipfian(a, n)`: the Zipf distribution truncated to `1..=n`. |
+| `Skellam` | struct | `scipy.stats.skellam(mu1, mu2)`: the difference of two Poisson variables. |
+| `PoissonBinom` | struct | `scipy.stats.poisson_binom(p)`: the number of successes among independent trials with probabilities `p`. |
 | `ContinuousDist` | trait | A continuous distribution in standard form (location 0, scale 1). |
 | `Frozen` | struct | A continuous distribution with a location and a scale. |
 | `Norm` | struct | The normal distribution. |
@@ -1160,7 +1166,7 @@ Mean, variance, skewness and excess kurtosis.
 
 ### Implemented for
 
-`Bernoulli`, `BetaBinom`, `Binom`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `Planck`, `Poisson`, `Randint`, `Zipf`
+`Bernoulli`, `BetaBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
 
 ## `FrozenDiscrete`
 
@@ -1694,6 +1700,161 @@ impl Clone for Zipf
 impl Copy for Zipf
 impl Debug for Zipf
 impl DiscreteDist for Zipf
+```
+
+## `DLaplace`
+
+`sci_rs::stats::DLaplace`
+
+```rust
+pub struct DLaplace {
+    pub a: f64,
+}
+```
+
+`scipy.stats.dlaplace(a)`: the discrete Laplace distribution.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for DLaplace
+impl Copy for DLaplace
+impl Debug for DLaplace
+impl DiscreteDist for DLaplace
+```
+
+## `Boltzmann`
+
+`sci_rs::stats::Boltzmann`
+
+```rust
+pub struct Boltzmann {
+    pub lambda: f64,
+    pub n: f64,
+}
+```
+
+`scipy.stats.boltzmann(lambda, N)`: the truncated discrete exponential on `0..N`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lambda` | `f64` | The rate. |
+| `n` | `f64` | The number of values. |
+
+### Trait implementations
+
+```rust
+impl Clone for Boltzmann
+impl Copy for Boltzmann
+impl Debug for Boltzmann
+impl DiscreteDist for Boltzmann
+```
+
+## `YuleSimon`
+
+`sci_rs::stats::YuleSimon`
+
+```rust
+pub struct YuleSimon {
+    pub alpha: f64,
+}
+```
+
+`scipy.stats.yulesimon(alpha)`: the Yule-Simon distribution on `1, 2, ...`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `alpha` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for YuleSimon
+impl Copy for YuleSimon
+impl Debug for YuleSimon
+impl DiscreteDist for YuleSimon
+```
+
+## `Zipfian`
+
+`sci_rs::stats::Zipfian`
+
+```rust
+pub struct Zipfian {
+    pub a: f64,
+    pub n: f64,
+}
+```
+
+`scipy.stats.zipfian(a, n)`: the Zipf distribution truncated to `1..=n`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The exponent. |
+| `n` | `f64` | The number of values. |
+
+### Trait implementations
+
+```rust
+impl Clone for Zipfian
+impl Copy for Zipfian
+impl Debug for Zipfian
+impl DiscreteDist for Zipfian
+```
+
+## `Skellam`
+
+`sci_rs::stats::Skellam`
+
+```rust
+pub struct Skellam {
+    pub mu1: f64,
+    pub mu2: f64,
+}
+```
+
+`scipy.stats.skellam(mu1, mu2)`: the difference of two Poisson variables.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mu1` | `f64` | The first mean. |
+| `mu2` | `f64` | The second mean. |
+
+### Trait implementations
+
+```rust
+impl Clone for Skellam
+impl Copy for Skellam
+impl Debug for Skellam
+impl DiscreteDist for Skellam
+```
+
+## `PoissonBinom`
+
+`sci_rs::stats::PoissonBinom`
+
+```rust
+pub struct PoissonBinom {
+    pub p: Vec<f64>,
+}
+```
+
+`scipy.stats.poisson_binom(p)`: the number of successes among independent trials with probabilities `p`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `p` | `Vec<f64>` | The success probabilities. |
+
+### Trait implementations
+
+```rust
+impl Clone for PoissonBinom
+impl Debug for PoissonBinom
+impl DiscreteDist for PoissonBinom
 ```
 
 ## `ContinuousDist`

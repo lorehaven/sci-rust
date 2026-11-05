@@ -2,16 +2,17 @@
 
 use python_array::prelude::PyRepr;
 use sci_rs::stats::{
-    Anglit, Arcsine, Bernoulli, Beta, BetaBinom, Binom, Bradford, Burr, Burr12, Cauchy, Chi, Chi2,
-    ContinuousDist, Cosine, DGamma, DWeibull, DiscreteDist, Expon, ExponNorm, ExponPow, ExponWeib,
-    FDist, FatigueLife, Fisk, FoldNorm, Frozen, FrozenDiscrete, Gamma, GenExtreme, GenGamma,
-    GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Geom, Gibrat, Gompertz, GumbelL, GumbelR,
-    HalfCauchy, HalfGenNorm, HalfLogistic, HalfNorm, HypSecant, Hypergeom, InvGamma, InvGauss,
-    InvWeibull, JohnsonSb, JohnsonSu, Laplace, LaplaceAsymmetric, Levy, LogGamma, LogLaplace,
-    LogUniform, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke, Moyal, NBinom, Nakagami, Norm,
-    Pareto, Planck, Poisson, PowerLaw, PowerLogNorm, PowerNorm, RDist, Randint, Rayleigh,
-    RecipInvGauss, Semicircular, SkewNorm, StudentT, Trapezoid, Triang, TruncExpon, TruncNorm,
-    Uniform, VonMises, Wald, WeibullMax, WeibullMin, WrapCauchy, Zipf,
+    Anglit, Arcsine, Bernoulli, Beta, BetaBinom, Binom, Boltzmann, Bradford, Burr, Burr12, Cauchy,
+    Chi, Chi2, ContinuousDist, Cosine, DGamma, DLaplace, DWeibull, DiscreteDist, Expon, ExponNorm,
+    ExponPow, ExponWeib, FDist, FatigueLife, Fisk, FoldNorm, Frozen, FrozenDiscrete, Gamma,
+    GenExtreme, GenGamma, GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Geom, Gibrat, Gompertz,
+    GumbelL, GumbelR, HalfCauchy, HalfGenNorm, HalfLogistic, HalfNorm, HypSecant, Hypergeom,
+    InvGamma, InvGauss, InvWeibull, JohnsonSb, JohnsonSu, Laplace, LaplaceAsymmetric, Levy,
+    LogGamma, LogLaplace, LogUniform, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke, Moyal,
+    NBinom, Nakagami, Norm, Pareto, Planck, Poisson, PoissonBinom, PowerLaw, PowerLogNorm,
+    PowerNorm, RDist, Randint, Rayleigh, RecipInvGauss, Semicircular, Skellam, SkewNorm, StudentT,
+    Trapezoid, Triang, TruncExpon, TruncNorm, Uniform, VonMises, Wald, WeibullMax, WeibullMin,
+    WrapCauchy, YuleSimon, Zipf, Zipfian,
 };
 
 use super::golden::{Case, check_by};
@@ -316,6 +317,62 @@ fn all_cases() -> Vec<Case> {
             "zipf",
             |l, k| discrete(Zipf { a: 6.5 }, l, k),
             vec![0.0, 1.0, 2.0, 3.0, 6.0, 15.0],
+        ),
+        (
+            "dlaplace",
+            |l, k| discrete(DLaplace { a: 0.8 }, l, k),
+            vec![-6.0, -3.0, -1.0, 0.0, 1.0, 2.0, 5.0, 9.0],
+        ),
+        (
+            "boltzmann",
+            |l, k| {
+                discrete(
+                    Boltzmann {
+                        lambda: 1.4,
+                        n: 19.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-1.0, 0.0, 1.0, 3.0, 7.0, 18.0, 19.0],
+        ),
+        (
+            "yulesimon",
+            |l, k| discrete(YuleSimon { alpha: 11.5 }, l, k),
+            vec![0.0, 1.0, 2.0, 3.0, 7.0, 30.0],
+        ),
+        (
+            "zipfian",
+            |l, k| discrete(Zipfian { a: 1.25, n: 10.0 }, l, k),
+            vec![0.0, 1.0, 2.0, 5.0, 10.0, 11.0],
+        ),
+        (
+            "skellam",
+            |l, k| {
+                discrete(
+                    Skellam {
+                        mu1: 15.0,
+                        mu2: 8.0,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-12.0, -5.0, -1.0, 0.0, 3.0, 8.0, 20.0],
+        ),
+        (
+            "poisson_binom",
+            |l, k| {
+                discrete(
+                    PoissonBinom {
+                        p: vec![0.1, 0.4, 0.7, 0.2, 0.9],
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![-1.0, 0.0, 1.0, 2.0, 3.0, 5.0, 6.0],
         ),
     ];
     for (label, make, ks) in discrete_table {

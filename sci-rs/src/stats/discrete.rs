@@ -259,7 +259,11 @@ impl<D: DiscreteDist> FrozenDiscrete<D> {
             self.dist.ppf0(1.0 - 1e-12).max(a + 1.0)
         };
         let mut h = 0.0;
-        let mut k = a;
+        let mut k = if a.is_finite() {
+            a
+        } else {
+            self.dist.ppf0(1e-12).min(hi)
+        };
         while k <= hi {
             let p = self.dist.pmf0(k);
             h -= sp::xlogy(p, p);
@@ -602,7 +606,7 @@ impl DiscreteDist for Randint {
 }
 
 /// `sum_{j = start..=k} pmf(j)`, for the distributions whose distribution function SciPy also sums.
-fn cumulative<D: DiscreteDist + ?Sized>(d: &D, k: f64) -> f64 {
+pub(super) fn cumulative<D: DiscreteDist + ?Sized>(d: &D, k: f64) -> f64 {
     let (a, _) = d.support();
     if k < a {
         return 0.0;
@@ -617,7 +621,7 @@ fn cumulative<D: DiscreteDist + ?Sized>(d: &D, k: f64) -> f64 {
 }
 
 /// The mean, variance, skewness and excess kurtosis from the raw moments `m1..m4`.
-fn from_raw(m1: f64, m2: f64, m3: f64, m4: f64) -> (f64, f64, f64, f64) {
+pub(super) fn from_raw(m1: f64, m2: f64, m3: f64, m4: f64) -> (f64, f64, f64, f64) {
     let var = m2 - m1 * m1;
     let mu3 = m3 - 3.0 * m1 * m2 + 2.0 * m1.powi(3);
     let mu4 = m4 - 4.0 * m1 * m3 + 6.0 * m1 * m1 * m2 - 3.0 * m1.powi(4);

@@ -23,9 +23,11 @@ pub use iir::{
     zpk2tf,
 };
 pub use lti::{
-    Abcd, DesignFamily, DiscreteMethod, PartialFractions, RootReduce, abcd_normalize, bode,
-    cont2discrete, cont2discrete_tf, cont2discrete_zpk, dbode, dfreqresp, freqresp, iirdesign,
-    iirdesign_zpk, invres, invresz, residue, residuez, ss2zpk, unique_roots, zpk2ss,
+    Abcd, DesignFamily, DiscreteMethod, PartialFractions, RootReduce, Simulation, abcd_normalize,
+    bode, cont2discrete, cont2discrete_tf, cont2discrete_zpk, dbode, dfreqresp, dimpulse,
+    dimpulse_tf, dlsim, dlsim_tf, dstep, dstep_tf, freqresp, iirdesign, iirdesign_zpk, impulse,
+    impulse_tf, invres, invresz, lsim, lsim_tf, residue, residuez, ss2zpk, step, step_tf,
+    unique_roots, zpk2ss,
 };
 pub use misc::{
     ChirpMethod, SavgolMode, Scaling, SegmentDetrend, Trend, chirp, decimate, detrend, firwin,

@@ -784,6 +784,133 @@ fn lti_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+type LsimRun<'a> = (Option<&'a [f64]>, &'a [f64], Option<Vec<f64>>, bool);
+
+fn sims_cases(cases: &mut Vec<Case>) {
+    let systems: Vec<(Vec<f64>, Vec<f64>)> = vec![
+        (vec![1.0, 2.0], vec![1.0, 3.0, 2.0]),
+        (vec![2.0], vec![1.0, 0.4, 4.0]),
+        (vec![1.0, 0.0, 1.0], vec![1.0, 1.0, 2.0, 1.0]),
+    ];
+    let lin = |a: f64, b: f64, n: usize| -> Vec<f64> {
+        let step = (b - a) / (n - 1) as f64;
+        let mut v: Vec<f64> = (0..n).map(|i| a + i as f64 * step).collect();
+        v[n - 1] = b;
+        v
+    };
+    let sy = systems.clone();
+    cases.push(case("sg.lsim", move || {
+        let t = lin(0.0, 5.0, 26);
+        let t2 = lin(0.5, 5.0, 19);
+        let u: Vec<f64> = t.iter().map(|x| x.sin()).collect();
+        let u2: Vec<f64> = t2.iter().map(|x| x.sin()).collect();
+        let zeros = vec![0.0; 26];
+        let out: Vec<String> = sy
+            .iter()
+            .map(|(n, d)| {
+                let ns = d.len() - 1;
+                let mut x_unit = vec![0.0; ns];
+                x_unit[0] = 1.0;
+                let mut x_mix = vec![-0.5; ns];
+                x_mix[0] = 1.0;
+                let runs: [LsimRun; 6] = [
+                    (Some(&u), &t, None, true),
+                    (Some(&u), &t, None, false),
+                    (Some(&u), &t, Some(x_unit), true),
+                    (Some(&u2), &t2, None, true),
+                    (None, &t, Some(x_mix), true),
+                    (Some(&zeros), &t, Some(vec![0.5; ns]), true),
+                ];
+                nested(
+                    &runs
+                        .iter()
+                        .map(|(uu, tt, x0, ip)| {
+                            let (tout, y, x) =
+                                ss::lsim_tf(n, d, *uu, tt, x0.as_deref(), *ip).unwrap();
+                            nested(&[list(&tout), list(&y), grid(&x)])
+                        })
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect();
+        nested(&out)
+    }));
+    let sy = systems.clone();
+    cases.push(case("sg.step_impulse", move || {
+        let t = lin(0.0, 6.0, 31);
+        let out: Vec<String> = sy
+            .iter()
+            .map(|(n, d)| {
+                let x0 = vec![0.3; d.len() - 1];
+                let show = |r: (Vec<f64>, Vec<f64>)| nested(&[list(&r.0), list(&r.1)]);
+                nested(&[
+                    show(ss::step_tf(n, d, None, Some(&t), None).unwrap()),
+                    show(ss::step_tf(n, d, None, None, Some(40)).unwrap()),
+                    show(ss::step_tf(n, d, Some(&x0), Some(&t), None).unwrap()),
+                    show(ss::impulse_tf(n, d, None, Some(&t), None).unwrap()),
+                    show(ss::impulse_tf(n, d, None, None, Some(40)).unwrap()),
+                ])
+            })
+            .collect();
+        nested(&out)
+    }));
+    cases.push(case("sg.dlsim", || {
+        let sys: [(Vec<f64>, Vec<f64>, f64); 3] = [
+            (vec![0.2, 0.4, 0.3], vec![1.0, -0.5, 0.2], 0.1),
+            (vec![1.0], vec![1.0, -0.9], 0.1),
+            (vec![1.0, 1.0], vec![1.0, 0.5, 0.5], 0.1),
+        ];
+        let u: Vec<f64> = (0..20).map(|k| f64::from(k).sin()).collect();
+        let t: Vec<f64> = (0..20).map(|k| f64::from(k) * 0.1).collect();
+        let u2: Vec<f64> = t.iter().map(|x| (2.0 * x).sin()).collect();
+        let t3: Vec<f64> = (0..15).map(|k| f64::from(k) * 0.15).collect();
+        let out: Vec<String> = sys
+            .iter()
+            .map(|(n, d, dt)| {
+                let ns = d.len() - 1;
+                let ycol = |r: ss::Simulation| col(&r.1);
+                let ssys = ss::tf2ss(n, d).unwrap();
+                let full = ss::dlsim(&ssys, *dt, &u[..8], None, Some(&vec![0.1; ns])).unwrap();
+                nested(&[
+                    ycol(ss::dlsim_tf(n, d, *dt, &u, None, None).unwrap()),
+                    ycol(ss::dlsim_tf(n, d, *dt, &u2, Some(&t), Some(&vec![0.5; ns])).unwrap()),
+                    ycol(ss::dlsim_tf(n, d, *dt, &u[..15], Some(&t3), None).unwrap()),
+                    nested(&[list(&full.0), col(&full.1), grid(&full.2)]),
+                ])
+            })
+            .collect();
+        nested(&out)
+    }));
+    cases.push(case("sg.dstep_dimpulse", || {
+        let sys: [(Vec<f64>, Vec<f64>, f64); 3] = [
+            (vec![0.2, 0.4, 0.3], vec![1.0, -0.5, 0.2], 0.1),
+            (vec![1.0], vec![1.0, -0.9], 0.05),
+            (vec![1.0, 1.0], vec![1.0, 0.5, 0.5], 0.2),
+        ];
+        let out: Vec<String> = sys
+            .iter()
+            .map(|(n, d, dt)| {
+                let ns = d.len() - 1;
+                let x0 = vec![0.2; ns];
+                let tg: Vec<f64> = (0..10).map(|k| f64::from(k) * 0.5 * dt).collect();
+                let s1 = ss::dstep_tf(n, d, *dt, None, None, Some(12)).unwrap();
+                let i1 = ss::dimpulse_tf(n, d, *dt, None, None, Some(12)).unwrap();
+                nested(&[
+                    nested(&[list(&s1.0), col(&s1.1)]),
+                    nested(&[list(&i1.0), col(&i1.1)]),
+                    col(&ss::dstep_tf(n, d, *dt, Some(&x0), Some(&tg), None)
+                        .unwrap()
+                        .1),
+                    col(&ss::dimpulse_tf(n, d, *dt, Some(&x0), None, Some(9))
+                        .unwrap()
+                        .1),
+                ])
+            })
+            .collect();
+        nested(&out)
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     windows(&mut cases);
@@ -792,6 +919,7 @@ fn all_cases() -> Vec<Case> {
     misc(&mut cases);
     more(&mut cases);
     lti_cases(&mut cases);
+    sims_cases(&mut cases);
     cases
 }
 

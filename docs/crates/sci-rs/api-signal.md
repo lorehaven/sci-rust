@@ -84,6 +84,19 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `bode` | fn | `scipy.signal.bode((num, den), w)`: the magnitude in decibels and the unwrapped phase in degrees at the frequencies `w`. |
 | `dfreqresp` | fn | `scipy.signal.dfreqresp((num, den, dt), w)`: the response of a discrete system at `w` radians per sample, as `(re, im)`; the polynomials are in positive powers of `z`. |
 | `dbode` | fn | `scipy.signal.dbode((num, den, dt), w)`: the frequencies in radians per second (`w / dt`), the magnitude in decibels and the unwrapped phase in degrees. |
+| `Simulation` | type | The response of [`lsim`]: the times, the output and the states (one row per time). |
+| `lsim` | fn | `scipy.signal.lsim(system, U, T, X0, interp)` for one input and one output; `u = None` is no input. |
+| `step` | fn | `scipy.signal.step(system, X0, T, N)` for one input and one output: the times and the response to a unit step. |
+| `impulse` | fn | `scipy.signal.impulse(system, X0, T, N)` for one input and one output: the times and the impulse response. |
+| `step_tf` | fn | `scipy.signal.step((num, den), ...)`. |
+| `impulse_tf` | fn | `scipy.signal.impulse((num, den), ...)`. |
+| `lsim_tf` | fn | `scipy.signal.lsim((num, den), ...)`. |
+| `dlsim` | fn | `scipy.signal.dlsim((A, B, C, D, dt), u, t, x0)` for one input and one output: the times, the output and the states. |
+| `dstep` | fn | `scipy.signal.dstep((A, B, C, D, dt), x0, t, n)` for one input and one output. |
+| `dimpulse` | fn | `scipy.signal.dimpulse((A, B, C, D, dt), x0, t, n)` for one input and one output. |
+| `dstep_tf` | fn | `scipy.signal.dstep((num, den, dt), ...)`. |
+| `dimpulse_tf` | fn | `scipy.signal.dimpulse((num, den, dt), ...)`. |
+| `dlsim_tf` | fn | `scipy.signal.dlsim((num, den, dt), u, t, x0)`. |
 | `savgol_coeffs` | fn | `scipy.signal.savgol_coeffs(window_length, polyorder, deriv, delta, pos, use='conv')`. |
 | `SavgolMode` | enum | How the ends are treated by `savgol_filter`. |
 | `savgol_filter` | fn | `scipy.signal.savgol_filter(x, window_length, polyorder, deriv, delta, mode, cval)`. |
@@ -1873,6 +1886,369 @@ unwrapped phase in degrees.
 | `w` | `&[f64]` |
 
 Returns `(Vec<f64>, Vec<f64>, Vec<f64>)`.
+
+## `Simulation`
+
+`sci_rs::signal::Simulation`
+
+```rust
+pub type Simulation = (Vec<f64>, Vec<f64>, Vec<Vec<f64>>);
+```
+
+The response of [`lsim`]: the times, the output and the states (one row per time).
+
+## `lsim`
+
+`sci_rs::signal::lsim`
+
+```rust
+pub fn lsim(
+    sys: &StateSpace,
+    u: Option<&[f64]>,
+    t: &[f64],
+    x0: Option<&[f64]>,
+    interp: bool,
+) -> Result<Simulation>
+```
+
+`scipy.signal.lsim(system, U, T, X0, interp)` for one input and one output; `u = None` is no input.
+
+| Parameter | Type |
+|---|---|
+| `sys` | `&StateSpace` |
+| `u` | `Option<&[f64]>` |
+| `t` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `interp` | `bool` |
+
+Returns `Result<Simulation>`.
+
+### Errors
+`ValueError` for a negative first time, unequal steps or an input of the wrong length.
+
+## `step`
+
+`sci_rs::signal::step`
+
+```rust
+pub fn step(
+    sys: &StateSpace,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.step(system, X0, T, N)` for one input and one output: the times and the response to a unit step. `t = None`
+takes `n` (100 by default) times from the system's time constants.
+
+| Parameter | Type |
+|---|---|
+| `sys` | `&StateSpace` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `lsim`.
+
+## `impulse`
+
+`sci_rs::signal::impulse`
+
+```rust
+pub fn impulse(
+    sys: &StateSpace,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.impulse(system, X0, T, N)` for one input and one output: the times and the impulse response.
+
+| Parameter | Type |
+|---|---|
+| `sys` | `&StateSpace` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `lsim`.
+
+## `step_tf`
+
+`sci_rs::signal::step_tf`
+
+```rust
+pub fn step_tf(
+    num: &[f64],
+    den: &[f64],
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.step((num, den), ...)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `step` and `tf2ss`.
+
+## `impulse_tf`
+
+`sci_rs::signal::impulse_tf`
+
+```rust
+pub fn impulse_tf(
+    num: &[f64],
+    den: &[f64],
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.impulse((num, den), ...)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `impulse` and `tf2ss`.
+
+## `lsim_tf`
+
+`sci_rs::signal::lsim_tf`
+
+```rust
+pub fn lsim_tf(
+    num: &[f64],
+    den: &[f64],
+    u: Option<&[f64]>,
+    t: &[f64],
+    x0: Option<&[f64]>,
+    interp: bool,
+) -> Result<Simulation>
+```
+
+`scipy.signal.lsim((num, den), ...)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `u` | `Option<&[f64]>` |
+| `t` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `interp` | `bool` |
+
+Returns `Result<Simulation>`.
+
+### Errors
+As `lsim` and `tf2ss`.
+
+## `dlsim`
+
+`sci_rs::signal::dlsim`
+
+```rust
+pub fn dlsim(
+    sys: &StateSpace,
+    dt: f64,
+    u: &[f64],
+    t: Option<&[f64]>,
+    x0: Option<&[f64]>,
+) -> Result<Simulation>
+```
+
+`scipy.signal.dlsim((A, B, C, D, dt), u, t, x0)` for one input and one output: the times, the output and the states.
+
+| Parameter | Type |
+|---|---|
+| `sys` | `&StateSpace` |
+| `dt` | `f64` |
+| `u` | `&[f64]` |
+| `t` | `Option<&[f64]>` |
+| `x0` | `Option<&[f64]>` |
+
+Returns `Result<Simulation>`.
+
+### Errors
+`ValueError` for a non-positive `dt`, an empty input, or `t` that does not span a sample.
+
+## `dstep`
+
+`sci_rs::signal::dstep`
+
+```rust
+pub fn dstep(
+    sys: &StateSpace,
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.dstep((A, B, C, D, dt), x0, t, n)` for one input and one output.
+
+| Parameter | Type |
+|---|---|
+| `sys` | `&StateSpace` |
+| `dt` | `f64` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `dlsim`.
+
+## `dimpulse`
+
+`sci_rs::signal::dimpulse`
+
+```rust
+pub fn dimpulse(
+    sys: &StateSpace,
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.dimpulse((A, B, C, D, dt), x0, t, n)` for one input and one output.
+
+| Parameter | Type |
+|---|---|
+| `sys` | `&StateSpace` |
+| `dt` | `f64` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `dlsim`.
+
+## `dstep_tf`
+
+`sci_rs::signal::dstep_tf`
+
+```rust
+pub fn dstep_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.dstep((num, den, dt), ...)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `dt` | `f64` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `dstep` and `tf2ss`.
+
+## `dimpulse_tf`
+
+`sci_rs::signal::dimpulse_tf`
+
+```rust
+pub fn dimpulse_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.dimpulse((num, den, dt), ...)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `dt` | `f64` |
+| `x0` | `Option<&[f64]>` |
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `dimpulse` and `tf2ss`.
+
+## `dlsim_tf`
+
+`sci_rs::signal::dlsim_tf`
+
+```rust
+pub fn dlsim_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    u: &[f64],
+    t: Option<&[f64]>,
+    x0: Option<&[f64]>,
+) -> Result<Simulation>
+```
+
+`scipy.signal.dlsim((num, den, dt), u, t, x0)`.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `dt` | `f64` |
+| `u` | `&[f64]` |
+| `t` | `Option<&[f64]>` |
+| `x0` | `Option<&[f64]>` |
+
+Returns `Result<Simulation>`.
+
+### Errors
+As `dlsim` and `tf2ss`.
 
 ## `savgol_coeffs`
 

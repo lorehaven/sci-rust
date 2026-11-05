@@ -837,3 +837,388 @@ pub fn dbode(num: &[f64], den: &[f64], dt: f64, w: &[f64]) -> (Vec<f64>, Vec<f64
     let (mag, phase) = mag_phase(&dfreqresp(num, den, w));
     (w.iter().map(|x| x / dt).collect(), mag, phase)
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// simulation of single-input single-output systems
+
+fn matvec(a: &[Vec<f64>], x: &[f64]) -> Vec<f64> {
+    a.iter()
+        .map(|r| r.iter().zip(x).map(|(p, q)| p * q).sum())
+        .collect()
+}
+
+fn dotv(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(p, q)| p * q).sum()
+}
+
+/// `linspace(0, stop, n)`.
+fn linspace(stop: f64, n: usize) -> Vec<f64> {
+    if n == 1 {
+        return vec![0.0];
+    }
+    let step = stop / (n - 1) as f64;
+    let mut v: Vec<f64> = (0..n).map(|i| i as f64 * step).collect();
+    v[n - 1] = stop;
+    v
+}
+
+/// `scipy.signal._default_response_times(A, n)`: `n` times up to seven time constants of the slowest mode.
+fn default_response_times(a: &[Vec<f64>], n: usize) -> Result<Vec<f64>> {
+    let vals = if a.is_empty() {
+        Vec::new()
+    } else {
+        crate::linalg::eigvals(&nd(a)?)?.to_vec()
+    };
+    let mut r = vals
+        .iter()
+        .map(|z| z.re.abs())
+        .fold(f64::INFINITY, f64::min);
+    if !r.is_finite() || r == 0.0 {
+        r = 1.0;
+    }
+    Ok(linspace(7.0 / r, n))
+}
+
+fn expm_vec(m: &[Vec<f64>]) -> Result<Vec<Vec<f64>>> {
+    Ok(unnd(&crate::linalg::expm(&nd(m)?)?))
+}
+
+/// The response of [`lsim`]: the times, the output and the states (one row per time).
+pub type Simulation = (Vec<f64>, Vec<f64>, Vec<Vec<f64>>);
+
+/// `scipy.signal.lsim(system, U, T, X0, interp)` for one input and one output; `u = None` is no input.
+///
+/// # Errors
+/// `ValueError` for a negative first time, unequal steps or an input of the wrong length.
+pub fn lsim(
+    sys: &StateSpace,
+    u: Option<&[f64]>,
+    t: &[f64],
+    x0: Option<&[f64]>,
+    interp: bool,
+) -> Result<Simulation> {
+    let n = sys.a.len();
+    if t.is_empty() {
+        return Err(value_error("T must not be empty"));
+    }
+    let steps = t.len();
+    let mut xout: Vec<Vec<f64>> = vec![vec![0.0; n]; steps];
+    let x_init = x0.map_or_else(|| vec![0.0; n], <[f64]>::to_vec);
+    if t[0] == 0.0 {
+        xout[0] = x_init;
+    } else if t[0] > 0.0 {
+        let scaled: Vec<Vec<f64>> = sys
+            .a
+            .iter()
+            .map(|r| r.iter().map(|v| v * t[0]).collect())
+            .collect();
+        xout[0] = matvec(&expm_vec(&scaled)?, &x_init);
+    } else {
+        return Err(value_error("Initial time must be nonnegative"));
+    }
+    let no_input = u.is_none_or(|u| u.iter().all(|v| *v == 0.0));
+    let out_of = |x: &[f64]| dotv(&sys.c, x);
+    if steps == 1 {
+        let mut y = out_of(&xout[0]);
+        if let (false, Some(u)) = (no_input, u) {
+            y += sys.d * u[0];
+        }
+        return Ok((t.to_vec(), vec![y], xout));
+    }
+    let dt = t[1] - t[0];
+    if t.windows(2)
+        .any(|w| ((w[1] - w[0]) - dt).abs() > 1e-8 + 1e-5 * dt.abs())
+    {
+        return Err(value_error("Time steps are not equally spaced."));
+    }
+    if no_input {
+        let scaled: Vec<Vec<f64>> = sys
+            .a
+            .iter()
+            .map(|r| r.iter().map(|v| v * dt).collect())
+            .collect();
+        let ad = expm_vec(&scaled)?;
+        for i in 1..steps {
+            xout[i] = matvec(&ad, &xout[i - 1]);
+        }
+        let y = xout.iter().map(|x| out_of(x)).collect();
+        return Ok((t.to_vec(), y, xout));
+    }
+    let u = u.unwrap_or(&[]);
+    if u.len() != steps {
+        return Err(value_error(
+            "U must have the same number of rows as elements in T.",
+        ));
+    }
+    if interp {
+        // [[A dt, B dt, 0], [0, 0, 1], [0, 0, 0]]
+        let mut m = vec![vec![0.0; n + 2]; n + 2];
+        for i in 0..n {
+            for j in 0..n {
+                m[i][j] = sys.a[i][j] * dt;
+            }
+            m[i][n] = sys.b[i] * dt;
+        }
+        m[n][n + 1] = 1.0;
+        let e = expm_vec(&m)?;
+        for i in 1..steps {
+            for r in 0..n {
+                let bd1 = e[r][n + 1];
+                let bd0 = e[r][n] - bd1;
+                let ax: f64 = (0..n).map(|j| e[r][j] * xout[i - 1][j]).sum();
+                xout[i][r] = ax + bd0 * u[i - 1] + bd1 * u[i];
+            }
+        }
+    } else {
+        let mut m = vec![vec![0.0; n + 1]; n + 1];
+        for i in 0..n {
+            for j in 0..n {
+                m[i][j] = sys.a[i][j] * dt;
+            }
+            m[i][n] = sys.b[i] * dt;
+        }
+        let e = expm_vec(&m)?;
+        for i in 1..steps {
+            for r in 0..n {
+                let ax: f64 = (0..n).map(|j| e[r][j] * xout[i - 1][j]).sum();
+                xout[i][r] = ax + e[r][n] * u[i - 1];
+            }
+        }
+    }
+    let y = xout
+        .iter()
+        .zip(u)
+        .map(|(x, ui)| out_of(x) + sys.d * ui)
+        .collect();
+    Ok((t.to_vec(), y, xout))
+}
+
+/// `scipy.signal.step(system, X0, T, N)` for one input and one output: the times and the response to a unit step. `t = None`
+/// takes `n` (100 by default) times from the system's time constants.
+///
+/// # Errors
+/// As [`lsim`].
+pub fn step(
+    sys: &StateSpace,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let t = match t {
+        Some(t) => t.to_vec(),
+        None => default_response_times(&sys.a, n.unwrap_or(100))?,
+    };
+    let u = vec![1.0; t.len()];
+    let (tt, y, _) = lsim(sys, Some(&u), &t, x0, false)?;
+    Ok((tt, y))
+}
+
+/// `scipy.signal.impulse(system, X0, T, N)` for one input and one output: the times and the impulse response.
+///
+/// # Errors
+/// As [`lsim`].
+pub fn impulse(
+    sys: &StateSpace,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let x: Vec<f64> = match x0 {
+        Some(x0) => sys.b.iter().zip(x0).map(|(b, x)| b + x).collect(),
+        None => sys.b.clone(),
+    };
+    let t = match t {
+        Some(t) => t.to_vec(),
+        None => default_response_times(&sys.a, n.unwrap_or(100))?,
+    };
+    let (tt, h, _) = lsim(sys, None, &t, Some(&x), false)?;
+    Ok((tt, h))
+}
+
+/// `scipy.signal.step((num, den), ...)`.
+///
+/// # Errors
+/// As [`step`] and [`tf2ss`].
+pub fn step_tf(
+    num: &[f64],
+    den: &[f64],
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    step(&tf2ss(num, den)?, x0, t, n)
+}
+
+/// `scipy.signal.impulse((num, den), ...)`.
+///
+/// # Errors
+/// As [`impulse`] and [`tf2ss`].
+pub fn impulse_tf(
+    num: &[f64],
+    den: &[f64],
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    impulse(&tf2ss(num, den)?, x0, t, n)
+}
+
+/// `scipy.signal.lsim((num, den), ...)`.
+///
+/// # Errors
+/// As [`lsim`] and [`tf2ss`].
+pub fn lsim_tf(
+    num: &[f64],
+    den: &[f64],
+    u: Option<&[f64]>,
+    t: &[f64],
+    x0: Option<&[f64]>,
+    interp: bool,
+) -> Result<Simulation> {
+    lsim(&tf2ss(num, den)?, u, t, x0, interp)
+}
+
+/// `scipy.signal.dlsim((A, B, C, D, dt), u, t, x0)` for one input and one output: the times, the output and the states.
+///
+/// # Errors
+/// `ValueError` for a non-positive `dt`, an empty input, or `t` that does not span a sample.
+pub fn dlsim(
+    sys: &StateSpace,
+    dt: f64,
+    u: &[f64],
+    t: Option<&[f64]>,
+    x0: Option<&[f64]>,
+) -> Result<Simulation> {
+    if dt <= 0.0 || u.is_empty() {
+        return Err(value_error("dt must be positive and u non-empty"));
+    }
+    let n = sys.a.len();
+    let (out_samples, stoptime) = match t {
+        None => (u.len(), (u.len() - 1) as f64 * dt),
+        Some(t) => {
+            let stop = *t.last().ok_or_else(|| value_error("t must not be empty"))?;
+            ((stop / dt).floor() as usize + 1, stop)
+        }
+    };
+    let tout = linspace(stoptime, out_samples);
+    let u_dt: Vec<f64> = match t {
+        None => u.to_vec(),
+        Some(t) => tout
+            .iter()
+            .map(|&x| {
+                // linear interpolation (and extrapolation) of the input
+                let k = t.partition_point(|v| *v <= x).clamp(1, t.len() - 1);
+                let (x0_, x1_) = (t[k - 1], t[k]);
+                u[k - 1] + (u[k] - u[k - 1]) * (x - x0_) / (x1_ - x0_)
+            })
+            .collect(),
+    };
+    let mut xout = vec![vec![0.0; n]; out_samples];
+    if let Some(x0) = x0 {
+        xout[0] = x0.to_vec();
+    }
+    let mut yout = vec![0.0; out_samples];
+    for i in 0..out_samples - 1 {
+        let ax = matvec(&sys.a, &xout[i]);
+        xout[i + 1] = ax
+            .iter()
+            .zip(&sys.b)
+            .map(|(a, b)| a + b * u_dt[i])
+            .collect();
+        yout[i] = dotv(&sys.c, &xout[i]) + sys.d * u_dt[i];
+    }
+    yout[out_samples - 1] = dotv(&sys.c, &xout[out_samples - 1]) + sys.d * u_dt[out_samples - 1];
+    Ok((tout, yout, xout))
+}
+
+fn discrete_grid(dt: f64, t: Option<&[f64]>, n: Option<usize>) -> Vec<f64> {
+    match t {
+        Some(t) => t.to_vec(),
+        None => {
+            let n = n.unwrap_or(100);
+            (0..n)
+                .map(|i| i as f64 * (n as f64 * dt) / n as f64)
+                .collect()
+        }
+    }
+}
+
+/// `scipy.signal.dstep((A, B, C, D, dt), x0, t, n)` for one input and one output.
+///
+/// # Errors
+/// As [`dlsim`].
+pub fn dstep(
+    sys: &StateSpace,
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let grid = discrete_grid(dt, t, n);
+    let u = vec![1.0; grid.len()];
+    let (tout, y, _) = dlsim(sys, dt, &u, Some(&grid), x0)?;
+    Ok((tout, y))
+}
+
+/// `scipy.signal.dimpulse((A, B, C, D, dt), x0, t, n)` for one input and one output.
+///
+/// # Errors
+/// As [`dlsim`].
+pub fn dimpulse(
+    sys: &StateSpace,
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let grid = discrete_grid(dt, t, n);
+    let mut u = vec![0.0; grid.len()];
+    u[0] = 1.0;
+    let (tout, y, _) = dlsim(sys, dt, &u, Some(&grid), x0)?;
+    Ok((tout, y))
+}
+
+/// `scipy.signal.dstep((num, den, dt), ...)`.
+///
+/// # Errors
+/// As [`dstep`] and [`tf2ss`].
+pub fn dstep_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    dstep(&tf2ss(num, den)?, dt, x0, t, n)
+}
+
+/// `scipy.signal.dimpulse((num, den, dt), ...)`.
+///
+/// # Errors
+/// As [`dimpulse`] and [`tf2ss`].
+pub fn dimpulse_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    x0: Option<&[f64]>,
+    t: Option<&[f64]>,
+    n: Option<usize>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    dimpulse(&tf2ss(num, den)?, dt, x0, t, n)
+}
+
+/// `scipy.signal.dlsim((num, den, dt), u, t, x0)`.
+///
+/// # Errors
+/// As [`dlsim`] and [`tf2ss`].
+pub fn dlsim_tf(
+    num: &[f64],
+    den: &[f64],
+    dt: f64,
+    u: &[f64],
+    t: Option<&[f64]>,
+    x0: Option<&[f64]>,
+) -> Result<Simulation> {
+    dlsim(&tf2ss(num, den)?, dt, u, t, x0)
+}

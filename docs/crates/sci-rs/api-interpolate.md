@@ -48,6 +48,13 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `KroghInterpolator` | struct | `scipy.interpolate.KroghInterpolator` for distinct abscissae: the interpolating polynomial in Newton form. |
 | `Extrapolate` | enum | What a piecewise polynomial does outside its breakpoints. |
 | `PPoly` | struct | A piecewise polynomial: on `x[i] <= t < x[i + 1]` it is `sum_m c[k - m - 1][i] (t - x[i])^m`. |
+| `BarycentricRational` | struct | A rational function in barycentric form: `r(z) = sum(w_j f_j / (z - z_j)) / sum(w_j / (z - z_j))`. |
+| `floater_hormann` | fn | `scipy.interpolate.FloaterHormannInterpolator(points, values, d=3)`. |
+| `Aaa` | struct | The result of [`aaa`]: the approximant and the maximum error after each added support point. |
+| `aaa` | fn | `scipy.interpolate.AAA(x, y, rtol, max_terms, clean_up=False)`: the AAA algorithm for real data, without the removal of Froissart doublets. |
+| `RbfFunction` | enum | The radial function of `Rbf`. |
+| `Rbf` | struct | `scipy.interpolate.Rbf(*args, function, epsilon, smooth)` in its `1-D` mode (scalar values), with the Euclidean norm. |
+| `insert` | fn | `scipy.interpolate.insert(x, tck, m)`: inserts the knot `x` `m` times. |
 | `RectBivariateSpline` | struct | `scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid. |
 | `GridDataMethod` | enum | The method of `griddata`. |
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
@@ -1630,6 +1637,268 @@ impl Debug for PPoly
 impl PartialEq for PPoly
 impl StructuralPartialEq for PPoly
 ```
+
+## `BarycentricRational`
+
+`sci_rs::interpolate::BarycentricRational`
+
+```rust
+pub struct BarycentricRational {
+    pub support_points: Vec<f64>,
+    pub support_values: Vec<f64>,
+    pub weights: Vec<f64>,
+}
+```
+
+A rational function in barycentric form: `r(z) = sum(w_j f_j / (z - z_j)) / sum(w_j / (z - z_j))`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `support_points` | `Vec<f64>` | The support points. |
+| `support_values` | `Vec<f64>` | The values at the support points. |
+| `weights` | `Vec<f64>` | The weights. |
+
+### `impl BarycentricRational`
+
+#### `eval`
+
+```rust
+pub fn eval(&self, z: f64) -> f64
+```
+
+The value at `z`, interpolating at the support points.
+
+| Parameter | Type |
+|---|---|
+| `z` | `f64` |
+
+Returns `f64`.
+
+#### `eval_all`
+
+```rust
+pub fn eval_all(&self, z: &[f64]) -> Vec<f64>
+```
+
+The values at every `z`.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for BarycentricRational
+impl Debug for BarycentricRational
+impl PartialEq for BarycentricRational
+impl StructuralPartialEq for BarycentricRational
+```
+
+## `floater_hormann`
+
+`sci_rs::interpolate::floater_hormann`
+
+```rust
+pub fn floater_hormann(points: &[f64], values: &[f64], d: usize) -> Result<BarycentricRational>
+```
+
+`scipy.interpolate.FloaterHormannInterpolator(points, values, d=3)`.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[f64]` |
+| `values` | `&[f64]` |
+| `d` | `usize` |
+
+Returns `Result<BarycentricRational>`.
+
+### Errors
+`ValueError` for mismatched sizes, non-finite points, or `d` not below the number of points.
+
+## `Aaa`
+
+`sci_rs::interpolate::Aaa`
+
+```rust
+pub struct Aaa {
+    pub rational: BarycentricRational,
+    pub errors: Vec<f64>,
+}
+```
+
+The result of [`aaa`]: the approximant and the maximum error after each added support point.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rational` | `BarycentricRational` | The rational approximant. |
+| `errors` | `Vec<f64>` | The error at each step. |
+
+### Trait implementations
+
+```rust
+impl Clone for Aaa
+impl Debug for Aaa
+impl PartialEq for Aaa
+impl StructuralPartialEq for Aaa
+```
+
+## `aaa`
+
+`sci_rs::interpolate::aaa`
+
+```rust
+pub fn aaa(x: &[f64], y: &[f64], rtol: Option<f64>, max_terms: usize) -> Result<Aaa>
+```
+
+`scipy.interpolate.AAA(x, y, rtol, max_terms, clean_up=False)`: the AAA algorithm for real data, without the removal of
+Froissart doublets.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `rtol` | `Option<f64>` |
+| `max_terms` | `usize` |
+
+Returns `Result<Aaa>`.
+
+### Errors
+`ValueError` for bad data or `max_terms` below one.
+
+## `RbfFunction`
+
+`sci_rs::interpolate::RbfFunction`
+
+```rust
+pub enum RbfFunction {
+    Multiquadric,
+    Inverse,
+    Gaussian,
+    Linear,
+    Cubic,
+    Quintic,
+    ThinPlate,
+}
+```
+
+The radial function of `Rbf`.
+
+| Variant | Meaning |
+|---|---|
+| `Multiquadric` | `sqrt((r / eps)^2 + 1)` (the default). |
+| `Inverse` | `1 / sqrt((r / eps)^2 + 1)`. |
+| `Gaussian` | `exp(-(r / eps)^2)`. |
+| `Linear` | `r`. |
+| `Cubic` | `r^3`. |
+| `Quintic` | `r^5`. |
+| `ThinPlate` | `r^2 log(r)`. |
+
+### Trait implementations
+
+```rust
+impl Clone for RbfFunction
+impl Copy for RbfFunction
+impl Debug for RbfFunction
+impl Default for RbfFunction
+impl Eq for RbfFunction
+impl PartialEq for RbfFunction
+impl StructuralPartialEq for RbfFunction
+```
+
+## `Rbf`
+
+`sci_rs::interpolate::Rbf`
+
+```rust
+pub struct Rbf {
+    pub epsilon: f64,
+    pub nodes: Vec<f64>,
+    // private fields
+}
+```
+
+`scipy.interpolate.Rbf(*args, function, epsilon, smooth)` in its `1-D` mode (scalar values), with the Euclidean norm.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `epsilon` | `f64` | The scale parameter (the default is the average distance between nodes of the bounding box). |
+| `nodes` | `Vec<f64>` | The interpolation weights. |
+
+### `impl Rbf`
+
+#### `new`
+
+```rust
+pub fn new(
+    points: &[Vec<f64>],
+    values: &[f64],
+    function: RbfFunction,
+    epsilon: Option<f64>,
+    smooth: f64,
+) -> Result<Self>
+```
+
+Fits the interpolant to `values` at the `points` (one row per point).
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+| `values` | `&[f64]` |
+| `function` | `RbfFunction` |
+| `epsilon` | `Option<f64>` |
+| `smooth` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for mismatched sizes; `LinAlgError` for a singular system.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, x: &[f64]) -> f64
+```
+
+The interpolant at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for Rbf
+impl Debug for Rbf
+impl PartialEq for Rbf
+impl StructuralPartialEq for Rbf
+```
+
+## `insert`
+
+`sci_rs::interpolate::insert`
+
+```rust
+pub fn insert(x: f64, tck: &Tck, m: usize) -> Result<Tck>
+```
+
+`scipy.interpolate.insert(x, tck, m)`: inserts the knot `x` `m` times.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `tck` | `&Tck` |
+| `m` | `usize` |
+
+Returns `Result<Tck>`.
+
+### Errors
+`ValueError` if `x` lies outside the base interval.
 
 ## `RectBivariateSpline`
 

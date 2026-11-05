@@ -1035,6 +1035,13 @@ _SX = [0.0, 0.4, 1.1, 1.5, 2.3, 3.0, 3.2, 4.1, 4.4, 5.0, 5.9, 6.5]
 _SY = [0.1, 0.9, 1.2, 0.7, -0.2, -0.6, 0.1, 0.8, 1.3, 0.9, 0.2, -0.4]
 for _lam in (1e-4, 1e-2, 1.0, 100.0):
     case(f"ip.smooth_{_lam}", f"_b=sip.make_smoothing_spline({_SX!r}, {_SY!r}, lam={_lam!r}); _tg=_bgrid([0.0, 6.5]); r=[_b.c.tolist(), _b(_tg).tolist(), _b(_tg, 2).tolist()]")
+_FHX = [0.0, 0.35, 0.8, 1.1, 1.9, 2.4, 3.0, 3.3, 4.1, 4.6, 5.2, 6.0]
+case("ip.floater_hormann", f"_x=np.array({_FHX!r}); _y=np.exp(-_x / 3) * np.sin(1.5 * _x); _q=np.array([-0.5, 0.0, 0.2, 1.1, 2.7, 3.3, 5.5, 6.0, 7.0]); r=[sip.FloaterHormannInterpolator(_x, _y, d=d)(_q).tolist() for d in (0, 1, 3, 5, 11)] + [sip.FloaterHormannInterpolator(_x, _y, d=3).weights.tolist()]")
+case("ip.aaa", "_z=np.linspace(-1, 1, 61); _q=np.array([-0.95, -0.5, -0.123, 0.0, 0.37, 0.81, 1.0]); r=[]\nfor _f, kw in ((np.exp(_z) / (1 + 25 * _z ** 2), {}), (np.exp(_z) / (1 + 25 * _z ** 2), dict(rtol=1e-6)), (np.abs(_z) + 0.1, dict(max_terms=12)), (np.tanh(5 * _z), dict(rtol=1e-9))):\n    _a = sip.AAA(_z, _f, clean_up=False, **kw)\n    r.append([_a.support_points.tolist(), _a.support_values.tolist(), _a(_q).tolist(), _a.errors.tolist()])")
+_RP2 = [[0.0, 0.0], [1.0, 0.2], [0.4, 1.1], [1.5, 1.4], [0.7, 0.5], [-0.3, 0.9], [1.1, -0.4], [0.2, -0.6]]
+_RV2 = [0.5, 1.3, -0.4, 0.9, 2.0, -1.1, 0.3, 0.7]
+case("ip.rbf_legacy", f"_x1=np.array([0.0, 0.5, 1.2, 2.0, 2.9, 3.5, 4.4]); _d1=np.sin(_x1) + 0.2 * _x1; _q1=np.array([0.25, 1.0, 2.5, 4.0, -0.5]); _P=np.array({_RP2!r}); _v=np.array({_RV2!r}); _q2=np.array([[0.5, 0.5], [1.0, 1.0], [-0.1, 0.3], [0.9, -0.2]]); r=[[sip.Rbf(_x1, _d1, function=f, **kw)(_q1).tolist(), sip.Rbf(_P[:, 0], _P[:, 1], _v, function=f, **kw)(_q2[:, 0], _q2[:, 1]).tolist(), float(sip.Rbf(_x1, _d1, function=f, **kw).epsilon)] for f in ('multiquadric', 'inverse', 'gaussian', 'linear', 'cubic', 'quintic', 'thin_plate') for kw in ({{}}, dict(epsilon=1.3), dict(smooth=0.1))]")
+case("ip.insert", "_x=np.array([0.0, 0.7, 1.4, 2.2, 3.1, 3.8, 4.5, 5.3, 6.0]); _y=np.cos(_x) + 0.1 * _x; r=[]\nfor _k in (1, 2, 3, 4):\n    _t = sip.splrep(_x, _y, k=_k)\n    for _x0, _m in ((2.5, 1), (2.5, 2), (1.4, 1), (4.0, 3 if _k > 3 else 1), (0.3, 1), (5.9, 2 if _k > 2 else 1)):\n        try:\n            _n = sip.insert(_x0, _t, m=_m); r.append([_n[0].tolist(), _n[1].tolist()[:len(_n[0]) - _k - 1], int(_n[2])])\n        except Exception as e:\n            r.append(type(e).__name__)")
 case("ip.smooth_w", f"_b=sip.make_smoothing_spline({_SX!r}, {_SY!r}, w=[1+(i%3) for i in range(12)], lam=0.05); r=[_b.c.tolist()]")
 _BXI = [0.0, 1.0, 2.5, 4.0]
 for _nm, _yi in (("2", [[1, 2], [0, -1], [3, 0.5], [2, 1]]), ("3", [[1, 2, 0.5], [0, -1, 1], [3, 0.5, -2], [2, 1, 0]]), ("1", [[1], [0], [3], [2]])):

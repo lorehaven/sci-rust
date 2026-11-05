@@ -8,6 +8,7 @@ mod fitpack;
 mod grid;
 mod interp1d;
 mod ppoly;
+mod rational;
 mod scatter;
 mod smoothing;
 
@@ -21,5 +22,6 @@ pub use fitpack::{Tck, splantider, splder, splev, splint, splrep, sproot};
 pub use grid::{GridMethod, RbfInterpolator, RbfKernel, RegularGridInterpolator};
 pub use interp1d::{BarycentricInterpolator, Fill, Interp1d, Kind, KroghInterpolator, lagrange};
 pub use ppoly::{Extrapolate, PPoly};
+pub use rational::{Aaa, BarycentricRational, Rbf, RbfFunction, aaa, floater_hormann, insert};
 pub use scatter::{GridDataMethod, RectBivariateSpline, griddata};
 pub use smoothing::{BPoly, make_smoothing_spline};

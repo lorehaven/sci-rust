@@ -731,9 +731,125 @@ fn smoothing_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+fn rational_cases(cases: &mut Vec<Case>) {
+    use ip::RbfFunction;
+    let fhx = vec![0.0, 0.35, 0.8, 1.1, 1.9, 2.4, 3.0, 3.3, 4.1, 4.6, 5.2, 6.0];
+    let fhy: Vec<f64> = fhx
+        .iter()
+        .map(|x: &f64| (-x / 3.0).exp() * (1.5 * x).sin())
+        .collect();
+    let (fx, fy) = (fhx.clone(), fhy.clone());
+    cases.push(case("ip.floater_hormann", move || {
+        let q = [-0.5, 0.0, 0.2, 1.1, 2.7, 3.3, 5.5, 6.0, 7.0];
+        let mut out: Vec<String> = [0usize, 1, 3, 5, 11]
+            .iter()
+            .map(|&d| list(&ip::floater_hormann(&fx, &fy, d).unwrap().eval_all(&q)))
+            .collect();
+        out.push(list(&ip::floater_hormann(&fx, &fy, 3).unwrap().weights));
+        format!("[{}]", out.join(", "))
+    }));
+    cases.push(case("ip.aaa", || {
+        let z: Vec<f64> = (0..61).map(|i| -1.0 + 2.0 * f64::from(i) / 60.0).collect();
+        let q = [-0.95, -0.5, -0.123, 0.0, 0.37, 0.81, 1.0];
+        let runge: Vec<f64> = z.iter().map(|x| x.exp() / (1.0 + 25.0 * x * x)).collect();
+        let kink: Vec<f64> = z.iter().map(|x| x.abs() + 0.1).collect();
+        let tanh: Vec<f64> = z.iter().map(|x| (5.0 * x).tanh()).collect();
+        let runs: [(&[f64], Option<f64>, usize); 4] = [
+            (&runge, None, 100),
+            (&runge, Some(1e-6), 100),
+            (&kink, None, 12),
+            (&tanh, Some(1e-9), 100),
+        ];
+        let out: Vec<String> = runs
+            .iter()
+            .map(|(f, rtol, mt)| {
+                let a = ip::aaa(&z, f, *rtol, *mt).unwrap();
+                format!(
+                    "[{}, {}, {}, {}]",
+                    list(&a.rational.support_points),
+                    list(&a.rational.support_values),
+                    list(&a.rational.eval_all(&q)),
+                    list(&a.errors)
+                )
+            })
+            .collect();
+        format!("[{}]", out.join(", "))
+    }));
+    cases.push(case("ip.rbf_legacy", || {
+        let x1 = [0.0, 0.5, 1.2, 2.0, 2.9, 3.5, 4.4];
+        let d1: Vec<f64> = x1.iter().map(|x: &f64| x.sin() + 0.2 * x).collect();
+        let p1: Vec<Vec<f64>> = x1.iter().map(|x| vec![*x]).collect();
+        let q1 = [0.25, 1.0, 2.5, 4.0, -0.5];
+        let p2: Vec<Vec<f64>> = [
+            [0.0, 0.0],
+            [1.0, 0.2],
+            [0.4, 1.1],
+            [1.5, 1.4],
+            [0.7, 0.5],
+            [-0.3, 0.9],
+            [1.1, -0.4],
+            [0.2, -0.6],
+        ]
+        .iter()
+        .map(|r| r.to_vec())
+        .collect();
+        let v2 = [0.5, 1.3, -0.4, 0.9, 2.0, -1.1, 0.3, 0.7];
+        let q2 = [[0.5, 0.5], [1.0, 1.0], [-0.1, 0.3], [0.9, -0.2]];
+        let mut out = Vec::new();
+        for f in [
+            RbfFunction::Multiquadric,
+            RbfFunction::Inverse,
+            RbfFunction::Gaussian,
+            RbfFunction::Linear,
+            RbfFunction::Cubic,
+            RbfFunction::Quintic,
+            RbfFunction::ThinPlate,
+        ] {
+            for (eps, smooth) in [(None, 0.0), (Some(1.3), 0.0), (None, 0.1)] {
+                let r1 = ip::Rbf::new(&p1, &d1, f, eps, smooth).unwrap();
+                let r2 = ip::Rbf::new(&p2, &v2, f, eps, smooth).unwrap();
+                out.push(format!(
+                    "[{}, {}, {}]",
+                    list(&q1.iter().map(|&x| r1.eval(&[x])).collect::<Vec<_>>()),
+                    list(&q2.iter().map(|q| r2.eval(q)).collect::<Vec<_>>()),
+                    r1.epsilon.py_repr()
+                ));
+            }
+        }
+        format!("[{}]", out.join(", "))
+    }));
+    cases.push(case("ip.insert", || {
+        let x = [0.0, 0.7, 1.4, 2.2, 3.1, 3.8, 4.5, 5.3, 6.0];
+        let y: Vec<f64> = x.iter().map(|v: &f64| v.cos() + 0.1 * v).collect();
+        let mut out = Vec::new();
+        for k in 1..=4usize {
+            let t = ip::splrep(&x, &y, k, 0.0).unwrap();
+            let jobs = [
+                (2.5, 1usize),
+                (2.5, 2),
+                (1.4, 1),
+                (4.0, if k > 3 { 3 } else { 1 }),
+                (0.3, 1),
+                (5.9, if k > 2 { 2 } else { 1 }),
+            ];
+            for (x0, m) in jobs {
+                out.push(match ip::insert(x0, &t, m) {
+                    Ok(n) => {
+                        let used = n.t.len() - k - 1;
+                        format!("[{}, {}, {}]", list(&n.t), list(&n.c[..used]), n.k)
+                    }
+                    Err(e) => e.kind().name().to_string(),
+                });
+            }
+        }
+        format!("[{}]", out.join(", "))
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     smoothing_cases(&mut cases);
+    rational_cases(&mut cases);
     bspline_cases(&mut cases);
     interp1d_cases(&mut cases);
     grid_cases(&mut cases);

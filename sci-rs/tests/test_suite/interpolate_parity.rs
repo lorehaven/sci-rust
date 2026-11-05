@@ -171,6 +171,63 @@ fn bspline_cases(cases: &mut Vec<Case>) {
         let t = vec![0.0, 0.0, 0.0, 0.0, 1.5, 3.0, 5.0, 5.0, 5.0, 5.0];
         (x, y, t)
     };
+    cases.push(case("ip.univariate_spline", || {
+        let mut g = num_rs::random::default_rng(Some(8));
+        let mut x = g.random(&[45]).to_vec();
+        x.sort_by(f64::total_cmp);
+        let x: Vec<f64> = x.iter().map(|v| v * 4.0).collect();
+        let noise = g.standard_normal(&[45]).to_vec();
+        let y: Vec<f64> = x
+            .iter()
+            .zip(&noise)
+            .map(|(a, n)| (2.0 * a).sin() * (-a / 3.0).exp() + 0.04 * n)
+            .collect();
+        let w: Vec<f64> = g.random(&[45]).to_vec().iter().map(|v| 0.5 + v).collect();
+        let grid: Vec<f64> = (0..9).map(|i| 0.1 + 3.7 * f64::from(i) / 8.0).collect();
+        let row = |u: &ip::UnivariateSpline| {
+            format!(
+                "[{}, {}, {}, {}, {}, {}]",
+                list(&u.get_knots()),
+                list(&u.get_coeffs()),
+                u.get_residual().py_repr(),
+                list(&grid.iter().map(|&v| u.eval(v)).collect::<Vec<_>>()),
+                list(&grid.iter().map(|&v| u.eval_nu(v, 1)).collect::<Vec<_>>()),
+                u.integral(0.3, 2.9).expect("integral").py_repr()
+            )
+        };
+        let none = (None, None);
+        let mut rows = Vec::new();
+        type Smooth<'a> = (usize, Option<f64>, Option<&'a [f64]>);
+        type Lsq<'a> = (&'a [f64], usize, Option<&'a [f64]>);
+        let smooth: [Smooth<'_>; 9] = [
+            (3, None, None),
+            (3, Some(0.05), None),
+            (3, Some(0.01), None),
+            (3, Some(0.2), Some(&w)),
+            (2, Some(0.03), None),
+            (4, Some(0.05), None),
+            (1, Some(0.1), None),
+            (3, Some(0.0), None),
+            (5, Some(0.02), None),
+        ];
+        for (k, s, ww) in smooth {
+            rows.push(row(
+                &ip::UnivariateSpline::new(&x, &y, ww, none, k, s).expect("us")
+            ));
+        }
+        let lsq: [Lsq<'_>; 4] = [
+            (&[0.8, 1.5, 2.2, 3.0], 3, None),
+            (&[1.0, 2.0], 2, Some(&w)),
+            (&[0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5], 3, None),
+            (&[2.0], 1, None),
+        ];
+        for (t, k, ww) in lsq {
+            rows.push(row(
+                &ip::UnivariateSpline::lsq(&x, &y, t, ww, none, k).expect("lsq")
+            ));
+        }
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("ip.splrep_repro", || {
         let mut g = num_rs::random::default_rng(Some(4));
         let normal = |g: &mut num_rs::random::Generator<num_rs::random::PCG64>, n: usize| {

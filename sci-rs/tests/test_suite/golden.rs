@@ -292,7 +292,7 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             .any(|p| name.starts_with(p))
             {
                 close(want, &got, 1e-9, 1e-12)
-            } else if name == "ip.splrep_repro" {
+            } else if name == "ip.splrep_repro" || name == "ip.univariate_spline" {
                 // FITPACK's Givens QR in SciPy against a dense SVD least squares here
                 close(want, &got, 1e-6, 1e-9)
             } else if name == "op.global_min" {

@@ -61,6 +61,8 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `generate_knots` | fn | `scipy.interpolate.generate_knots(x, y, w=w, xb=xb, xe=xe, k=k, s=s, nest=nest)`: the successive knot vectors tried on the way to the smoothing spline. |
 | `make_splrep` | fn | `scipy.interpolate.make_splrep(x, y, w=w, xb=xb, xe=xe, k=k, s=s, t=t, nest=nest)` with the default (not-a-knot) boundary condition: `s = 0` interpolates, otherwise FITPACK's smoothing spline with `sum (w (y - spl(x)))^2 <= s`. |
 | `make_splprep` | fn | `scipy.interpolate.make_splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, t=t, nest=nest)` with the default boundary condition: a smoothing spline curve through the points `x[i][d]`, and the parameter values `u` used. |
+| `UnivariateSpline` | struct | `scipy.interpolate.UnivariateSpline` and `LSQUnivariateSpline`: a FITPACK (`curfit`) spline of degree `k` fitted to weighted data, either smoothing (`s`) or by least squares on given interior knots. |
+| `LsqUnivariateSpline` | type | `scipy.interpolate.LSQUnivariateSpline`: see `UnivariateSpline::lsq`. |
 | `RectBivariateSpline` | struct | `scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid. |
 | `GridDataMethod` | enum | The method of `griddata`. |
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
@@ -2179,6 +2181,189 @@ Returns `Result<(CurveSpline, Vec<f64>)>`.
 
 ### Errors
 As `make_splrep`.
+
+## `UnivariateSpline`
+
+`sci_rs::interpolate::UnivariateSpline`
+
+```rust
+pub struct UnivariateSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.UnivariateSpline` and `LSQUnivariateSpline`: a FITPACK (`curfit`) spline of degree `k` fitted
+to weighted data, either smoothing (`s`) or by least squares on given interior knots.
+
+### `impl UnivariateSpline`
+
+#### `new`
+
+```rust
+pub fn new(
+    x: &[f64],
+    y: &[f64],
+    w: Option<&[f64]>,
+    bbox: (Option<f64>, Option<f64>),
+    k: usize,
+    s: Option<f64>,
+) -> Result<Self>
+```
+
+`UnivariateSpline(x, y, w=w, bbox=bbox, k=k, s=s)`; `s` defaults to the number of points.
+
+Unlike `make_splrep`, FITPACK adds several knots per pass from the residual sums split in proportion to the point
+counts rather than recomputed, so the knots of the two can differ.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bbox` | `(Option<f64>, Option<f64>)` |
+| `k` | `usize` |
+| `s` | `Option<f64>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent inputs, a non-increasing `x` with `s > 0`, or `k` outside `1..=5`.
+
+#### `lsq`
+
+```rust
+pub fn lsq(
+    x: &[f64],
+    y: &[f64],
+    t: &[f64],
+    w: Option<&[f64]>,
+    bbox: (Option<f64>, Option<f64>),
+    k: usize,
+) -> Result<Self>
+```
+
+`LSQUnivariateSpline(x, y, t, w=w, bbox=bbox, k=k)`: the least-squares spline with the interior knots `t`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `t` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bbox` | `(Option<f64>, Option<f64>)` |
+| `k` | `usize` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent inputs, or knots that are not strictly increasing, lie outside `bbox` or
+violate the Schoenberg-Whitney conditions.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, x: f64) -> f64
+```
+
+The spline at `x` (`ext = 0`: extrapolated).
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+#### `eval_nu`
+
+```rust
+pub fn eval_nu(&self, x: f64, nu: usize) -> f64
+```
+
+The `nu`-th derivative at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `nu` | `usize` |
+
+Returns `f64`.
+
+#### `integral`
+
+```rust
+pub fn integral(&self, a: f64, b: f64) -> Result<f64>
+```
+
+The integral over `[a, b]`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` as `BSpline::integrate`.
+
+#### `get_knots`
+
+```rust
+pub fn get_knots(&self) -> Vec<f64>
+```
+
+The knots including the two boundary knots (`get_knots`).
+
+Returns `Vec<f64>`.
+
+#### `get_coeffs`
+
+```rust
+pub fn get_coeffs(&self) -> Vec<f64>
+```
+
+The B-spline coefficients (`get_coeffs`).
+
+Returns `Vec<f64>`.
+
+#### `get_residual`
+
+```rust
+pub fn get_residual(&self) -> f64
+```
+
+The weighted sum of squared residuals (`get_residual`).
+
+Returns `f64`.
+
+#### `spline`
+
+```rust
+pub fn spline(&self) -> &BSpline
+```
+
+The underlying B-spline.
+
+Returns `&BSpline`.
+
+### Trait implementations
+
+```rust
+impl Clone for UnivariateSpline
+impl Debug for UnivariateSpline
+impl PartialEq for UnivariateSpline
+impl StructuralPartialEq for UnivariateSpline
+```
+
+## `LsqUnivariateSpline`
+
+`sci_rs::interpolate::LsqUnivariateSpline`
+
+```rust
+pub type LsqUnivariateSpline = UnivariateSpline;
+```
+
+`scipy.interpolate.LSQUnivariateSpline`: see `UnivariateSpline::lsq`.
 
 ## `RectBivariateSpline`
 

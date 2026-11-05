@@ -27,7 +27,8 @@ pub use nd::{NdBSpline, NdPPoly};
 pub use ppoly::{Extrapolate, PPoly};
 pub use rational::{Aaa, BarycentricRational, Rbf, RbfFunction, aaa, floater_hormann, insert};
 pub use repro::{
-    CurveSpline, LsqUnivariateSpline, UnivariateSpline, generate_knots, make_splprep, make_splrep,
+    CurveSpline, LsqUnivariateSpline, SplprepResult, UnivariateSpline, generate_knots,
+    make_splprep, make_splrep, splprep,
 };
 pub use scatter::{GridDataMethod, RectBivariateSpline, griddata};
 pub use smoothing::{BPoly, make_smoothing_spline};

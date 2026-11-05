@@ -355,6 +355,7 @@ fn make_impl(
     t: Option<&[f64]>,
     nest: Option<usize>,
     incremental: bool,
+    capped: bool,
 ) -> Result<CurveSpline> {
     let (x, k, s) = (p.x, p.k, p.s);
     let acc = s * TOL;
@@ -362,7 +363,7 @@ fn make_impl(
         None => {
             // `UnivariateSpline` starts with room for max(m / 2, 2 (k + 1)) knots and, if that runs out before `s` is
             // reached, starts again with the maximal number
-            let cap = incremental.then(|| (x.len() / 2).max(2 * (k + 1)));
+            let cap = (incremental && capped).then(|| (x.len() / 2).max(2 * (k + 1)));
             let (mut out, hit) = generate_impl(p, nest, incremental, cap)?;
             if hit {
                 out = generate_impl(p, nest, incremental, None)?.0;
@@ -590,7 +591,7 @@ pub fn make_splrep(
         k,
         s,
     };
-    let spl = make_impl(&p, t, nest, false)?;
+    let spl = make_impl(&p, t, nest, false, false)?;
     BSpline::new(
         spl.t,
         spl.c.iter().map(|r| r[0]).collect(),
@@ -681,7 +682,7 @@ pub fn make_splprep(
         k,
         s,
     };
-    let spl = make_impl(&p, t, nest, false)?;
+    let spl = make_impl(&p, t, nest, false, false)?;
     Ok((spl, u))
 }
 
@@ -742,7 +743,7 @@ impl UnivariateSpline {
             k,
             s,
         };
-        let fit = make_impl(&p, None, None, true)?;
+        let fit = make_impl(&p, None, None, true, true)?;
         let c: Vec<f64> = fit.c.iter().map(|r| r[0]).collect();
         let fp = lsq_solve(x, &p.y, &fit.t, k, &p.w)?;
         let _ = fp;
@@ -842,4 +843,85 @@ impl UnivariateSpline {
     pub fn spline(&self) -> &BSpline {
         &self.spline
     }
+}
+
+/// What [`splprep`] returns.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SplprepResult {
+    /// The curve.
+    pub curve: CurveSpline,
+    /// The parameter values of the data.
+    pub u: Vec<f64>,
+    /// The weighted sum of squared residuals.
+    pub fp: f64,
+}
+
+/// `scipy.interpolate.splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, nest=nest)`: FITPACK's `parcur`, a smoothing spline
+/// curve through the points `x[i][d]`. The parameter defaults to the normalised chord length, and `s` to
+/// `m - sqrt(2 m)`.
+///
+/// # Errors
+/// `ValueError` for inconsistent inputs, `k` outside `1..=5`, or fewer than `k + 1` points.
+pub fn splprep(
+    x: &[Vec<f64>],
+    w: Option<&[f64]>,
+    u: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: Option<f64>,
+    nest: Option<usize>,
+) -> Result<SplprepResult> {
+    let m = x.len();
+    if !(1..=5).contains(&k) || m <= k {
+        return Err(value_error("1 <= k <= 5 and m > k must hold"));
+    }
+    if x.iter().any(|r| r.len() != x[0].len()) {
+        return Err(value_error("all points must have the same dimension"));
+    }
+    let s = s.unwrap_or(m as f64 - (2.0 * m as f64).sqrt());
+    let (curve, u) = if s == 0.0 {
+        let (c, u) = make_splprep(x, w, u, bounds, k, 0.0, None, nest)?;
+        (c, u)
+    } else {
+        let u: Vec<f64> = if let Some(u) = u {
+            u.to_vec()
+        } else {
+            let mut acc = 0.0;
+            let mut cum = vec![0.0];
+            for pair in x.windows(2) {
+                acc += pair[0]
+                    .iter()
+                    .zip(&pair[1])
+                    .map(|(a, b)| (b - a).powi(2))
+                    .sum::<f64>()
+                    .sqrt();
+                cum.push(acc);
+            }
+            cum.iter().map(|v| v / acc).collect()
+        };
+        let w = check_inputs(&u, w, s, m)?;
+        let ub = bounds.0.unwrap_or(u[0]);
+        let ue = bounds.1.unwrap_or(u[m - 1]);
+        let p = Problem {
+            x: &u,
+            y: x.to_vec(),
+            w,
+            xb: ub,
+            xe: ue,
+            k,
+            s,
+        };
+        (make_impl(&p, None, nest, true, false)?, u)
+    };
+    let wv = w.map_or_else(|| vec![1.0; m], <[f64]>::to_vec);
+    let mut fp = 0.0;
+    for (i, &ui) in u.iter().enumerate() {
+        let pt = curve.eval(ui)?;
+        fp += pt
+            .iter()
+            .zip(&x[i])
+            .map(|(a, b)| (wv[i] * (b - a)).powi(2))
+            .sum::<f64>();
+    }
+    Ok(SplprepResult { curve, u, fp })
 }

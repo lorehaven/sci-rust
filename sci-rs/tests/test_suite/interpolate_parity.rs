@@ -228,6 +228,73 @@ fn bspline_cases(cases: &mut Vec<Case>) {
         }
         format!("[{}]", rows.join(", "))
     }));
+    cases.push(case("ip.splprep", || {
+        let mut g = num_rs::random::default_rng(Some(2));
+        let th: Vec<f64> = (0..30)
+            .map(|i| 2.0 * std::f64::consts::PI * f64::from(i) / 29.0)
+            .collect();
+        let mut noise = |sd: f64| -> Vec<f64> {
+            g.standard_normal(&[30])
+                .to_vec()
+                .iter()
+                .map(|v| sd * v)
+                .collect()
+        };
+        let (n1, n2) = (noise(0.05), noise(0.05));
+        let px: Vec<Vec<f64>> = (0..30)
+            .map(|i| vec![th[i].cos() + n1[i], th[i].sin() * 1.5 + n2[i]])
+            .collect();
+        let (m1, m2, m3) = (noise(0.03), noise(0.03), noise(0.03));
+        let pz: Vec<Vec<f64>> = (0..30)
+            .map(|i| {
+                vec![
+                    (2.0 * th[i]).cos() * th[i] + m1[i],
+                    th[i].sin() + m2[i],
+                    th[i] * 0.3 + m3[i],
+                ]
+            })
+            .collect();
+        let grid: Vec<f64> = (0..7).map(|i| f64::from(i) / 6.0).collect();
+        type Curve<'a> = (&'a [Vec<f64>], usize, Option<f64>);
+        let runs: [Curve<'_>; 9] = [
+            (&px, 3, None),
+            (&px, 3, Some(0.05)),
+            (&px, 3, Some(0.1)),
+            (&px, 3, Some(0.3)),
+            (&px, 3, Some(0.0)),
+            (&px, 2, Some(0.08)),
+            (&pz, 3, Some(0.05)),
+            (&pz, 4, Some(0.2)),
+            (&pz, 3, None),
+        ];
+        let rows: Vec<String> = runs
+            .iter()
+            .map(|&(x, k, s)| {
+                let r = ip::splprep(x, None, None, (None, None), k, s, None).expect("splprep");
+                let d = x[0].len();
+                let coef = (0..d)
+                    .map(|j| list(&r.curve.c.iter().map(|row| row[j]).collect::<Vec<_>>()))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let pts: Vec<Vec<f64>> = grid
+                    .iter()
+                    .map(|&u| r.curve.eval(u).expect("eval"))
+                    .collect();
+                let curve = (0..d)
+                    .map(|j| list(&pts.iter().map(|row| row[j]).collect::<Vec<_>>()))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!(
+                    "[{}, [{}], {}, [{}]]",
+                    list(&r.curve.t),
+                    coef,
+                    list(&r.u),
+                    curve
+                )
+            })
+            .collect();
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("ip.splrep_repro", || {
         let mut g = num_rs::random::default_rng(Some(4));
         let normal = |g: &mut num_rs::random::Generator<num_rs::random::PCG64>, n: usize| {

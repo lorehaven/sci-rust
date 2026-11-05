@@ -63,6 +63,8 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `make_splprep` | fn | `scipy.interpolate.make_splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, t=t, nest=nest)` with the default boundary condition: a smoothing spline curve through the points `x[i][d]`, and the parameter values `u` used. |
 | `UnivariateSpline` | struct | `scipy.interpolate.UnivariateSpline` and `LSQUnivariateSpline`: a FITPACK (`curfit`) spline of degree `k` fitted to weighted data, either smoothing (`s`) or by least squares on given interior knots. |
 | `LsqUnivariateSpline` | type | `scipy.interpolate.LSQUnivariateSpline`: see `UnivariateSpline::lsq`. |
+| `SplprepResult` | struct | What `splprep` returns. |
+| `splprep` | fn | `scipy.interpolate.splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, nest=nest)`: FITPACK's `parcur`, a smoothing spline curve through the points `x[i][d]`. |
 | `RectBivariateSpline` | struct | `scipy.interpolate.RectBivariateSpline(x, y, z, kx, ky, s=0)`: the tensor-product interpolating spline of values on a grid. |
 | `GridDataMethod` | enum | The method of `griddata`. |
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
@@ -2364,6 +2366,70 @@ pub type LsqUnivariateSpline = UnivariateSpline;
 ```
 
 `scipy.interpolate.LSQUnivariateSpline`: see `UnivariateSpline::lsq`.
+
+## `SplprepResult`
+
+`sci_rs::interpolate::SplprepResult`
+
+```rust
+pub struct SplprepResult {
+    pub curve: CurveSpline,
+    pub u: Vec<f64>,
+    pub fp: f64,
+}
+```
+
+What `splprep` returns.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `curve` | `CurveSpline` | The curve. |
+| `u` | `Vec<f64>` | The parameter values of the data. |
+| `fp` | `f64` | The weighted sum of squared residuals. |
+
+### Trait implementations
+
+```rust
+impl Clone for SplprepResult
+impl Debug for SplprepResult
+impl PartialEq for SplprepResult
+impl StructuralPartialEq for SplprepResult
+```
+
+## `splprep`
+
+`sci_rs::interpolate::splprep`
+
+```rust
+pub fn splprep(
+    x: &[Vec<f64>],
+    w: Option<&[f64]>,
+    u: Option<&[f64]>,
+    bounds: (Option<f64>, Option<f64>),
+    k: usize,
+    s: Option<f64>,
+    nest: Option<usize>,
+) -> Result<SplprepResult>
+```
+
+`scipy.interpolate.splprep(x, w=w, u=u, ub=ub, ue=ue, k=k, s=s, nest=nest)`: FITPACK's `parcur`, a smoothing spline
+curve through the points `x[i][d]`. The parameter defaults to the normalised chord length, and `s` to
+`m - sqrt(2 m)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `w` | `Option<&[f64]>` |
+| `u` | `Option<&[f64]>` |
+| `bounds` | `(Option<f64>, Option<f64>)` |
+| `k` | `usize` |
+| `s` | `Option<f64>` |
+| `nest` | `Option<usize>` |
+
+Returns `Result<SplprepResult>`.
+
+### Errors
+`ValueError` for inconsistent inputs, `k` outside `1..=5`, or fewer than `k + 1` points.
 
 ## `RectBivariateSpline`
 

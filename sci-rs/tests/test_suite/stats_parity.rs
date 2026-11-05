@@ -2,10 +2,10 @@
 
 use python_array::prelude::PyRepr;
 use sci_rs::stats::{
-    Bernoulli, Beta, Binom, Cauchy, Chi2, ContinuousDist, DiscreteDist, Expon, FDist, Frozen,
-    FrozenDiscrete, Gamma, Geom, GumbelL, GumbelR, HalfNorm, Hypergeom, InvGamma, Laplace,
-    Logistic, Lognorm, NBinom, Norm, Pareto, Poisson, Randint, Rayleigh, StudentT, Uniform,
-    WeibullMax, WeibullMin,
+    Arcsine, Bernoulli, Beta, Binom, Cauchy, Chi, Chi2, ContinuousDist, DiscreteDist, Expon, FDist,
+    Frozen, FrozenDiscrete, Gamma, Geom, GumbelL, GumbelR, HalfNorm, Hypergeom, InvGamma, Laplace,
+    Logistic, Lognorm, Lomax, Maxwell, NBinom, Norm, Pareto, Poisson, PowerLaw, Randint, Rayleigh,
+    StudentT, Triang, Uniform, WeibullMax, WeibullMin,
 };
 
 use super::golden::{Case, check_by};
@@ -141,6 +141,12 @@ fn all_cases() -> Vec<Case> {
         row!("rayleigh", Rayleigh, "pos"),
         row!("halfnorm", HalfNorm, "pos"),
         row!("invgamma", InvGamma { a: 3.4 }, "pos"),
+        row!("maxwell", Maxwell, "pos"),
+        row!("chi", Chi { df: 3.3 }, "pos"),
+        row!("lomax", Lomax { c: 5.5 }, "pos"),
+        row!("powerlaw", PowerLaw { a: 1.7 }, "unit"),
+        row!("triang", Triang { c: 0.3 }, "unit"),
+        row!("arcsine", Arcsine, "unit"),
     ];
     for (label, make) in table {
         for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {

@@ -1025,6 +1025,8 @@ _CONT = [
     ("weibull_min", "weibull_min", "1.7", "pos"), ("weibull_max", "weibull_max", "1.7", "neg"),
     ("pareto", "pareto", "5.2", "pareto"), ("rayleigh", "rayleigh", "", "pos"), ("halfnorm", "halfnorm", "", "pos"),
     ("invgamma", "invgamma", "3.4", "pos"),
+    ("maxwell", "maxwell", "", "pos"), ("chi", "chi", "3.3", "pos"), ("lomax", "lomax", "5.5", "pos"),
+    ("powerlaw", "powerlaw", "1.7", "unit"), ("triang", "triang", "0.3", "unit"), ("arcsine", "arcsine", "", "unit"),
 ]
 for _label, _sc, _shape, _grid in _CONT:
     for _suffix, _loc, _scale in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)]:

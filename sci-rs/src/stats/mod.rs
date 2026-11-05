@@ -17,9 +17,9 @@ pub use discrete::{
     Bernoulli, Binom, DiscreteDist, FrozenDiscrete, Geom, Hypergeom, NBinom, Poisson, Randint,
 };
 pub use dist::{
-    Beta, Cauchy, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL, GumbelR, HalfNorm,
-    InvGamma, Laplace, Logistic, Lognorm, Norm, Pareto, Rayleigh, StudentT, Uniform, WeibullMax,
-    WeibullMin,
+    Arcsine, Beta, Cauchy, Chi, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL,
+    GumbelR, HalfNorm, InvGamma, Laplace, Logistic, Lognorm, Lomax, Maxwell, Norm, Pareto,
+    PowerLaw, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin,
 };
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use tests::{

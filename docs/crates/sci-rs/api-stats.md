@@ -82,6 +82,12 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Rayleigh` | struct | The Rayleigh distribution. |
 | `HalfNorm` | struct | The half-normal distribution. |
 | `InvGamma` | struct | The inverse gamma distribution with shape `a`. |
+| `Maxwell` | struct | The Maxwell distribution (the chi distribution with three degrees of freedom). |
+| `Chi` | struct | The chi distribution with `df` degrees of freedom. |
+| `Lomax` | struct | The Lomax (Pareto type II) distribution with shape `c`. |
+| `PowerLaw` | struct | The power-law distribution on `[0, 1]` with exponent `a`. |
+| `Triang` | struct | The triangular distribution on `[0, 1]` with the mode at `c`. |
+| `Arcsine` | struct | The arcsine distribution on `[0, 1]`. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -1558,7 +1564,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Beta`, `Cauchy`, `Chi2`, `Expon`, `FDist`, `Gamma`, `GumbelL`, `GumbelR`, `HalfNorm`, `InvGamma`, `Laplace`, `Logistic`, `Lognorm`, `Norm`, `Pareto`, `Rayleigh`, `StudentT`, `Uniform`, `WeibullMax`, `WeibullMin`
+`Arcsine`, `Beta`, `Cauchy`, `Chi`, `Chi2`, `Expon`, `FDist`, `Gamma`, `GumbelL`, `GumbelR`, `HalfNorm`, `InvGamma`, `Laplace`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Norm`, `Pareto`, `PowerLaw`, `Rayleigh`, `StudentT`, `Triang`, `Uniform`, `WeibullMax`, `WeibullMin`
 
 ## `Frozen`
 
@@ -2274,6 +2280,146 @@ impl Clone for InvGamma
 impl ContinuousDist for InvGamma
 impl Copy for InvGamma
 impl Debug for InvGamma
+```
+
+## `Maxwell`
+
+`sci_rs::stats::Maxwell`
+
+```rust
+pub struct Maxwell;
+```
+
+The Maxwell distribution (the chi distribution with three degrees of freedom).
+
+### Trait implementations
+
+```rust
+impl Clone for Maxwell
+impl ContinuousDist for Maxwell
+impl Copy for Maxwell
+impl Debug for Maxwell
+impl Default for Maxwell
+```
+
+## `Chi`
+
+`sci_rs::stats::Chi`
+
+```rust
+pub struct Chi {
+    pub df: f64,
+}
+```
+
+The chi distribution with `df` degrees of freedom.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `df` | `f64` | The degrees of freedom. |
+
+### Trait implementations
+
+```rust
+impl Clone for Chi
+impl ContinuousDist for Chi
+impl Copy for Chi
+impl Debug for Chi
+```
+
+## `Lomax`
+
+`sci_rs::stats::Lomax`
+
+```rust
+pub struct Lomax {
+    pub c: f64,
+}
+```
+
+The Lomax (Pareto type II) distribution with shape `c`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Lomax
+impl ContinuousDist for Lomax
+impl Copy for Lomax
+impl Debug for Lomax
+```
+
+## `PowerLaw`
+
+`sci_rs::stats::PowerLaw`
+
+```rust
+pub struct PowerLaw {
+    pub a: f64,
+}
+```
+
+The power-law distribution on `[0, 1]` with exponent `a`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The exponent. |
+
+### Trait implementations
+
+```rust
+impl Clone for PowerLaw
+impl ContinuousDist for PowerLaw
+impl Copy for PowerLaw
+impl Debug for PowerLaw
+```
+
+## `Triang`
+
+`sci_rs::stats::Triang`
+
+```rust
+pub struct Triang {
+    pub c: f64,
+}
+```
+
+The triangular distribution on `[0, 1]` with the mode at `c`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The mode, in `[0, 1]`. |
+
+### Trait implementations
+
+```rust
+impl Clone for Triang
+impl ContinuousDist for Triang
+impl Copy for Triang
+impl Debug for Triang
+```
+
+## `Arcsine`
+
+`sci_rs::stats::Arcsine`
+
+```rust
+pub struct Arcsine;
+```
+
+The arcsine distribution on `[0, 1]`.
+
+### Trait implementations
+
+```rust
+impl Clone for Arcsine
+impl ContinuousDist for Arcsine
+impl Copy for Arcsine
+impl Debug for Arcsine
+impl Default for Arcsine
 ```
 
 ## `kstwo_cdf`

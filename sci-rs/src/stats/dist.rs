@@ -1177,3 +1177,261 @@ impl ContinuousDist for InvGamma {
         a - (1.0 + a) * sp::psi(a) + sp::gammaln(a)
     }
 }
+
+/// The Maxwell distribution (the chi distribution with three degrees of freedom).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Maxwell;
+
+impl ContinuousDist for Maxwell {
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (2.0 / PI).sqrt() * x * x * (-x * x / 2.0).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::gammainc(1.5, x * x / 2.0)
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::gammaincc(1.5, x * x / 2.0)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (2.0 * sp::gammaincinv(1.5, q)).sqrt()
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        (2.0 * sp::gammainccinv(1.5, q)).sqrt()
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let mean = 2.0 * (2.0 / PI).sqrt();
+        let var = 3.0 - 8.0 / PI;
+        let skew = 2.0 * 2f64.sqrt() * (16.0 - 5.0 * PI) / (3.0 * PI - 8.0).powf(1.5);
+        let kurt = (-12.0 * PI * PI + 160.0 * PI - 384.0) / (3.0 * PI - 8.0).powi(2);
+        (mean, var, skew, kurt)
+    }
+    fn entropy0(&self) -> f64 {
+        EULER + 0.5 * (2.0 * PI).ln() - 0.5
+    }
+}
+
+/// The chi distribution with `df` degrees of freedom.
+#[derive(Clone, Copy, Debug)]
+pub struct Chi {
+    /// The degrees of freedom.
+    pub df: f64,
+}
+
+impl ContinuousDist for Chi {
+    fn args_ok(&self) -> bool {
+        self.df > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.logpdf0(x).exp()
+    }
+    fn logpdf0(&self, x: f64) -> f64 {
+        let h = self.df / 2.0;
+        sp::xlogy(self.df - 1.0, x) - x * x / 2.0 - (h - 1.0) * 2f64.ln() - sp::gammaln(h)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::gammainc(self.df / 2.0, x * x / 2.0)
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::gammaincc(self.df / 2.0, x * x / 2.0)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (2.0 * sp::gammaincinv(self.df / 2.0, q)).sqrt()
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        (2.0 * sp::gammainccinv(self.df / 2.0, q)).sqrt()
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let df = self.df;
+        let mu = 2f64.sqrt() * (sp::gammaln(df / 2.0 + 0.5) - sp::gammaln(df / 2.0)).exp();
+        let mu2 = df - mu * mu;
+        let g1 = (2.0 * mu.powi(3) + mu * (1.0 - 2.0 * df)) / mu2.powf(1.5);
+        let g2 = (2.0 * df * (1.0 - df) - 6.0 * mu.powi(4) + 4.0 * mu * mu * (2.0 * df - 1.0))
+            / (mu2 * mu2);
+        (mu, mu2, g1, g2)
+    }
+    fn entropy0(&self) -> f64 {
+        let df = self.df;
+        sp::gammaln(0.5 * df) + 0.5 * (df - 2f64.ln() - (df - 1.0) * sp::psi(0.5 * df))
+    }
+}
+
+/// The Lomax (Pareto type II) distribution with shape `c`.
+#[derive(Clone, Copy, Debug)]
+pub struct Lomax {
+    /// The shape.
+    pub c: f64,
+}
+
+impl ContinuousDist for Lomax {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.c / (1.0 + x).powf(self.c + 1.0)
+    }
+    fn logpdf0(&self, x: f64) -> f64 {
+        self.c.ln() - (self.c + 1.0) * x.ln_1p()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        -(-self.c * x.ln_1p()).exp_m1()
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        (-self.c * x.ln_1p()).exp()
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (-(-q).ln_1p() / self.c).exp_m1()
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        (-q.ln() / self.c).exp_m1()
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let c = self.c;
+        let mean = if c > 1.0 {
+            1.0 / (c - 1.0)
+        } else {
+            f64::INFINITY
+        };
+        let var = if c > 2.0 {
+            c / ((c - 1.0).powi(2) * (c - 2.0))
+        } else {
+            f64::NAN
+        };
+        let skew = if c > 3.0 {
+            2.0 * (1.0 + c) / (c - 3.0) * ((c - 2.0) / c).sqrt()
+        } else {
+            f64::NAN
+        };
+        let kurt = if c > 4.0 {
+            6.0 * (c.powi(3) + c * c - 6.0 * c - 2.0) / (c * (c - 3.0) * (c - 4.0))
+        } else {
+            f64::NAN
+        };
+        (mean, var, skew, kurt)
+    }
+    fn entropy0(&self) -> f64 {
+        1.0 + 1.0 / self.c - self.c.ln()
+    }
+}
+
+/// The power-law distribution on `[0, 1]` with exponent `a`.
+#[derive(Clone, Copy, Debug)]
+pub struct PowerLaw {
+    /// The exponent.
+    pub a: f64,
+}
+
+impl ContinuousDist for PowerLaw {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.a * x.powf(self.a - 1.0)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        x.powf(self.a)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        q.powf(1.0 / self.a)
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        (1.0 - q).powf(1.0 / self.a)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let a = self.a;
+        let mean = a / (a + 1.0);
+        let var = a / ((a + 1.0).powi(2) * (a + 2.0));
+        let skew = 2.0 * (1.0 - a) * (a + 2.0).sqrt() / ((a + 3.0) * a.sqrt());
+        let kurt = 6.0 * (a.powi(3) - a * a - 6.0 * a + 2.0) / (a * (a + 3.0) * (a + 4.0));
+        (mean, var, skew, kurt)
+    }
+    fn entropy0(&self) -> f64 {
+        1.0 - 1.0 / self.a - self.a.ln()
+    }
+}
+
+/// The triangular distribution on `[0, 1]` with the mode at `c`.
+#[derive(Clone, Copy, Debug)]
+pub struct Triang {
+    /// The mode, in `[0, 1]`.
+    pub c: f64,
+}
+
+impl ContinuousDist for Triang {
+    fn args_ok(&self) -> bool {
+        (0.0..=1.0).contains(&self.c)
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        if x < self.c {
+            2.0 * x / self.c
+        } else {
+            2.0 * (1.0 - x) / (1.0 - self.c)
+        }
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if x < self.c {
+            x * x / self.c
+        } else {
+            1.0 - (1.0 - x).powi(2) / (1.0 - self.c)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        if q < self.c {
+            (q * self.c).sqrt()
+        } else {
+            1.0 - ((1.0 - q) * (1.0 - self.c)).sqrt()
+        }
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let c = self.c;
+        let v = 1.0 - c + c * c;
+        (
+            (1.0 + c) / 3.0,
+            v / 18.0,
+            2f64.sqrt() * (2.0 * c - 1.0) * (c + 1.0) * (c - 2.0) / (5.0 * v.powf(1.5)),
+            -0.6,
+        )
+    }
+    fn entropy0(&self) -> f64 {
+        0.5 - 2f64.ln()
+    }
+}
+
+/// The arcsine distribution on `[0, 1]`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Arcsine;
+
+impl ContinuousDist for Arcsine {
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        1.0 / (PI * (x * (1.0 - x)).sqrt())
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        2.0 / PI * x.sqrt().asin()
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (PI * q / 2.0).sin().powi(2)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        (0.5, 0.125, 0.0, -1.5)
+    }
+    fn entropy0(&self) -> f64 {
+        (PI / 4.0).ln()
+    }
+}

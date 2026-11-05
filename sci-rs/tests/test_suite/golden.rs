@@ -90,6 +90,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                 close(want, &got, 1e-9, 1e-13)
             } else if name.starts_with("sp.") {
                 close(want, &got, 1e-11, 0.0)
+            } else if name.starts_with("st.t_boxcox") || name.starts_with("st.t_yeojohnson") {
+                // the maximiser of a flat likelihood: the last digits of `lmbda` depend on the rounding of the objective
+                close(want, &got, 1e-6, 1e-9)
             } else if name.starts_with("st.m_")
                 || name.starts_with("st.e_")
                 || name.starts_with("st.de_")

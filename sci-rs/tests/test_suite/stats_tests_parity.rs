@@ -620,6 +620,96 @@ fn tests(cases: &mut Vec<Case>) {
             ),
         ])
     }));
+    cases.push(case("st.t_boxcox", || {
+        let x = [1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0];
+        let (y, l) = st::boxcox(&x).expect("boxcox");
+        nested(&[
+            list(&y),
+            l.py_repr(),
+            st::boxcox_llf(0.3, &x).expect("llf").py_repr(),
+            list(&st::boxcox_transform(&x, 0.5).expect("bc")),
+            list(&st::boxcox_transform(&x, 0.0).expect("bc")),
+        ])
+    }));
+    cases.push(case("st.t_yeojohnson", || {
+        let x = [
+            -1.2, 0.4, 2.2, -1.7, 3.1, 2.4, -0.9, 1.5, 2.8, 3.6, -1.1, 2.0,
+        ];
+        let (y, l) = st::yeojohnson(&x).expect("yj");
+        nested(&[
+            list(&y),
+            l.py_repr(),
+            st::yeojohnson_llf(0.4, &x).py_repr(),
+            list(&st::yeojohnson_transform(&x, 0.4)),
+            list(&st::yeojohnson_transform(&x, 0.0)),
+            list(&st::yeojohnson_transform(&x, 2.0)),
+        ])
+    }));
+    cases.push(case("st.t_sigmaclip", || {
+        let x = [
+            1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0, 40.0, -30.0,
+        ];
+        let (c, lo, hi) = st::sigmaclip(&x, 2.0, 2.0).expect("clip");
+        let (c2, lo2, hi2) = st::sigmaclip(&x, 4.0, 4.0).expect("clip");
+        nested(&[
+            list(&c),
+            lo.py_repr(),
+            hi.py_repr(),
+            list(&c2),
+            lo2.py_repr(),
+            hi2.py_repr(),
+        ])
+    }));
+    cases.push(case("st.t_zmap", || {
+        nested(&[
+            list(&st::zmap(&SA, &SB, 0)),
+            list(&st::zmap(&SB[..4], &SA, 1)),
+        ])
+    }));
+    cases.push(case("st.t_binfreq", || {
+        let x = [1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0];
+        let one = |f: st::BinnedFreq| {
+            format!(
+                "[{}, {}, {}, {}]",
+                list(&f.values),
+                f.lowerlimit.py_repr(),
+                f.binsize.py_repr(),
+                f.extrapoints
+            )
+        };
+        nested(&[
+            one(st::cumfreq(&x, 5).expect("c")),
+            one(st::cumfreq(&x, 3).expect("c")),
+            one(st::relfreq(&x, 5).expect("r")),
+            one(st::relfreq(&x, 7).expect("r")),
+        ])
+    }));
+    cases.push(case("st.t_binstat", || {
+        let x = [1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0];
+        let sq: Vec<f64> = x.iter().map(|v| v * v).collect();
+        let mut parts: Vec<String> = [
+            st::BinStat::Mean,
+            st::BinStat::Sum,
+            st::BinStat::Count,
+            st::BinStat::Median,
+            st::BinStat::Std,
+            st::BinStat::Min,
+            st::BinStat::Max,
+        ]
+        .iter()
+        .map(|&s| {
+            let (stat, edges, num) = st::binned_statistic(&x, &sq, s, 4).expect("bs");
+            let nums: Vec<String> = num.iter().map(ToString::to_string).collect();
+            format!("[{}, {}, [{}]]", list(&stat), list(&edges), nums.join(", "))
+        })
+        .collect();
+        parts.push(list(
+            &st::binned_statistic(&x, &x, st::BinStat::Mean, 12)
+                .expect("bs")
+                .0,
+        ));
+        nested(&parts)
+    }));
     cases.push(case("st.t_binomtest", || {
         let cfg = [
             (7, 20, 0.5),

@@ -6,6 +6,7 @@ mod dist;
 mod ks;
 pub mod qmc;
 mod tests;
+mod transforms;
 
 pub use describe::{
     Describe, PercentileInterpolation, RankMethod, ScoreKind, circmean, circstd, circvar, describe,
@@ -30,4 +31,8 @@ pub use tests::{
     levene, linregress, mannwhitneyu, mood, normaltest, pearsonr, pointbiserialr, power_divergence,
     ranksums, shapiro, siegelslopes, skewtest, spearmanr, standard_normal, theilslopes,
     ttest_1samp, ttest_ind, ttest_ind_from_stats, ttest_rel, wasserstein_distance, wilcoxon,
+};
+pub use transforms::{
+    BinStat, BinnedFreq, binned_statistic, boxcox, boxcox_llf, boxcox_transform, cumfreq, relfreq,
+    sigmaclip, yeojohnson, yeojohnson_llf, yeojohnson_transform, zmap,
 };

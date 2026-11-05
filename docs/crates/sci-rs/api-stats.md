@@ -143,6 +143,19 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `energy_distance` | fn | `scipy.stats.energy_distance(u_values, v_values)` (unweighted). |
 | `binomtest` | fn | `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. |
 | `standard_normal` | fn | The standard normal distribution as a `Frozen` for use in tests. |
+| `boxcox_transform` | fn | `scipy.stats.boxcox(x, lmbda)` for a given `lmbda`. |
+| `boxcox_llf` | fn | `scipy.stats.boxcox_llf(lmb, data)`: the log-likelihood of the Box-Cox transformation. |
+| `boxcox` | fn | `scipy.stats.boxcox(x)`: the transformed data and the `lmbda` that maximises the log-likelihood. |
+| `yeojohnson_transform` | fn | `scipy.stats.yeojohnson(x, lmbda)` for a given `lmbda`. |
+| `yeojohnson_llf` | fn | `scipy.stats.yeojohnson_llf(lmb, data)`. |
+| `yeojohnson` | fn | `scipy.stats.yeojohnson(x)`: the transformed data and the maximum-likelihood `lmbda`. |
+| `sigmaclip` | fn | `scipy.stats.sigmaclip(a, low, high)`: the values kept, and the lower and upper limits of the last pass. |
+| `zmap` | fn | `scipy.stats.zmap(scores, compare, ddof)`. |
+| `BinnedFreq` | struct | The result of `cumfreq` and `relfreq`. |
+| `cumfreq` | fn | `scipy.stats.cumfreq(a, numbins)`. |
+| `relfreq` | fn | `scipy.stats.relfreq(a, numbins)`. |
+| `BinStat` | enum | The statistic of `binned_statistic`. |
+| `binned_statistic` | fn | `scipy.stats.binned_statistic(x, values, statistic, bins)` with `bins` equal-width bins over the range of `x`: the statistic per bin (NaN for an empty bin, except 0 for `Count` and `Sum`), the bin edges, and the 1-based bin number of each v |
 
 ## `mean`
 
@@ -3685,4 +3698,293 @@ pub fn standard_normal() -> Frozen<Norm>
 The standard normal distribution as a `Frozen` for use in tests.
 
 Returns `Frozen<Norm>`.
+
+## `boxcox_transform`
+
+`sci_rs::stats::boxcox_transform`
+
+```rust
+pub fn boxcox_transform(x: &[f64], lmbda: f64) -> Result<Vec<f64>>
+```
+
+`scipy.stats.boxcox(x, lmbda)` for a given `lmbda`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `lmbda` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` unless every value is positive.
+
+## `boxcox_llf`
+
+`sci_rs::stats::boxcox_llf`
+
+```rust
+pub fn boxcox_llf(lmb: f64, data: &[f64]) -> Result<f64>
+```
+
+`scipy.stats.boxcox_llf(lmb, data)`: the log-likelihood of the Box-Cox transformation.
+
+| Parameter | Type |
+|---|---|
+| `lmb` | `f64` |
+| `data` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+### Errors
+As `boxcox_transform`.
+
+## `boxcox`
+
+`sci_rs::stats::boxcox`
+
+```rust
+pub fn boxcox(x: &[f64]) -> Result<(Vec<f64>, f64)>
+```
+
+`scipy.stats.boxcox(x)`: the transformed data and the `lmbda` that maximises the log-likelihood.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+As `boxcox_transform`.
+
+## `yeojohnson_transform`
+
+`sci_rs::stats::yeojohnson_transform`
+
+```rust
+pub fn yeojohnson_transform(x: &[f64], lmbda: f64) -> Vec<f64>
+```
+
+`scipy.stats.yeojohnson(x, lmbda)` for a given `lmbda`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `lmbda` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `yeojohnson_llf`
+
+`sci_rs::stats::yeojohnson_llf`
+
+```rust
+pub fn yeojohnson_llf(lmb: f64, data: &[f64]) -> f64
+```
+
+`scipy.stats.yeojohnson_llf(lmb, data)`.
+
+| Parameter | Type |
+|---|---|
+| `lmb` | `f64` |
+| `data` | `&[f64]` |
+
+Returns `f64`.
+
+## `yeojohnson`
+
+`sci_rs::stats::yeojohnson`
+
+```rust
+pub fn yeojohnson(x: &[f64]) -> Result<(Vec<f64>, f64)>
+```
+
+`scipy.stats.yeojohnson(x)`: the transformed data and the maximum-likelihood `lmbda`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+None for valid input; the optimiser's errors otherwise.
+
+## `sigmaclip`
+
+`sci_rs::stats::sigmaclip`
+
+```rust
+pub fn sigmaclip(a: &[f64], low: f64, high: f64) -> Result<(Vec<f64>, f64, f64)>
+```
+
+`scipy.stats.sigmaclip(a, low, high)`: the values kept, and the lower and upper limits of the last pass.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `low` | `f64` |
+| `high` | `f64` |
+
+Returns `Result<(Vec<f64>, f64, f64)>`.
+
+### Errors
+`ValueError` for an empty input.
+
+## `zmap`
+
+`sci_rs::stats::zmap`
+
+```rust
+pub fn zmap(scores: &[f64], compare: &[f64], ddof: usize) -> Vec<f64>
+```
+
+`scipy.stats.zmap(scores, compare, ddof)`.
+
+| Parameter | Type |
+|---|---|
+| `scores` | `&[f64]` |
+| `compare` | `&[f64]` |
+| `ddof` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `BinnedFreq`
+
+`sci_rs::stats::BinnedFreq`
+
+```rust
+pub struct BinnedFreq {
+    pub values: Vec<f64>,
+    pub lowerlimit: f64,
+    pub binsize: f64,
+    pub extrapoints: usize,
+}
+```
+
+The result of `cumfreq` and `relfreq`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `values` | `Vec<f64>` | The counts (cumulative or relative). |
+| `lowerlimit` | `f64` | The lower edge of the first bin. |
+| `binsize` | `f64` | The width of a bin. |
+| `extrapoints` | `usize` | The number of values outside the bins. |
+
+### Trait implementations
+
+```rust
+impl Clone for BinnedFreq
+impl Debug for BinnedFreq
+impl PartialEq for BinnedFreq
+impl StructuralPartialEq for BinnedFreq
+```
+
+## `cumfreq`
+
+`sci_rs::stats::cumfreq`
+
+```rust
+pub fn cumfreq(a: &[f64], numbins: usize) -> Result<BinnedFreq>
+```
+
+`scipy.stats.cumfreq(a, numbins)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `numbins` | `usize` |
+
+Returns `Result<BinnedFreq>`.
+
+### Errors
+`ValueError` for no data or no bins.
+
+## `relfreq`
+
+`sci_rs::stats::relfreq`
+
+```rust
+pub fn relfreq(a: &[f64], numbins: usize) -> Result<BinnedFreq>
+```
+
+`scipy.stats.relfreq(a, numbins)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `numbins` | `usize` |
+
+Returns `Result<BinnedFreq>`.
+
+### Errors
+As `cumfreq`.
+
+## `BinStat`
+
+`sci_rs::stats::BinStat`
+
+```rust
+pub enum BinStat {
+    Mean,
+    Sum,
+    Count,
+    Median,
+    Std,
+    Min,
+    Max,
+}
+```
+
+The statistic of `binned_statistic`.
+
+| Variant | Meaning |
+|---|---|
+| `Mean` | The mean of the values in the bin. |
+| `Sum` | The sum. |
+| `Count` | The number of values. |
+| `Median` | The median. |
+| `Std` | The standard deviation. |
+| `Min` | The minimum. |
+| `Max` | The maximum. |
+
+### Trait implementations
+
+```rust
+impl Clone for BinStat
+impl Copy for BinStat
+impl Debug for BinStat
+impl Eq for BinStat
+impl PartialEq for BinStat
+impl StructuralPartialEq for BinStat
+```
+
+## `binned_statistic`
+
+`sci_rs::stats::binned_statistic`
+
+```rust
+pub fn binned_statistic(
+    x: &[f64],
+    values: &[f64],
+    statistic: BinStat,
+    bins: usize,
+) -> Result<(Vec<f64>, Vec<f64>, Vec<usize>)>
+```
+
+`scipy.stats.binned_statistic(x, values, statistic, bins)` with `bins` equal-width bins over the range of `x`: the statistic per
+bin (NaN for an empty bin, except 0 for `Count` and `Sum`), the bin edges, and the 1-based bin number of each value.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `values` | `&[f64]` |
+| `statistic` | `BinStat` |
+| `bins` | `usize` |
+
+Returns `Result<(Vec<f64>, Vec<f64>, Vec<usize>)>`.
+
+### Errors
+`ValueError` for mismatched lengths, no data or no bins.
 

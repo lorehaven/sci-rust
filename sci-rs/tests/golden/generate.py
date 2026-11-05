@@ -455,6 +455,17 @@ case("sp.x_modstruve", f"r=sp.modstruve(np.array({[v for v, x in _SV]!r}),np.arr
 for _x in [0.4, 1.7, -0.5, 0.0, 5.0]:
     case(f"sp.x_lqn_{_x}", f"_q,_d=sp.lqn(5, {_x}); r=[_q.tolist(), _d.tolist()]")
 case("sp.x_zeros", "r=[sp.jn_zeros(n, 4).tolist() for n in (0, 1, 3, 7)] + [sp.yn_zeros(n, 3).tolist() for n in (0, 2)] + [sp.jnp_zeros(n, 3).tolist() for n in (0, 1, 4)] + [sp.ynp_zeros(n, 3).tolist() for n in (0, 1)]")
+case("sp.x_agm", "r=sp.agm(np.array([1.0, 2.0, 0.5, 10.0, 1e-3, 0.0, -1.0, -2.0, 3.0]), np.array([2.0, 2.0, 7.0, 1e-2, 5.0, 1.0, -3.0, 1.0, 3.0])).tolist()")
+case("sp.x_exprel", "r=sp.exprel(np.array([-30.0, -1.0, -1e-10, 0.0, 1e-10, 0.5, 1.0, 10.0, 700.0])).tolist()")
+case("sp.x_kn", "r=[sp.kn(n, np.array([0.1, 0.5, 1.0, 2.5, 8.0])).tolist() for n in (0, 1, 2, 5)]")
+case("sp.x_ndtri_exp", "r=sp.ndtri_exp(np.array([-1e-10, -1e-3, -0.05, -0.5, -1.5, -2.5, -5.0, -20.0, -100.0, -1000.0, 0.0, 0.5])).tolist()")
+case("sp.x_owens_t", "_h=np.array([0.0, 0.5, 1.0, 2.0, 3.5, -1.0, 0.7, 1.5, 0.0, 2.5]); _a=np.array([0.5, 0.5, 2.0, 0.3, 1.0, 1.5, -0.8, 10.0, 3.0, 0.0]); r=sp.owens_t(_h, _a).tolist()")
+case("sp.x_voigt", "r=[sp.voigt_profile(np.array([-3.0, -1.0, 0.0, 0.5, 2.0, 6.0]), s, g).tolist() for s, g in ((1.0, 0.5), (0.3, 2.0), (2.0, 0.0), (0.0, 1.5), (1.0, 1e-3))]")
+case("sp.x_hankel", "r=[[f(v, x).real.tolist() for v in (0.0, 1.0, 2.5)] + [f(v, x).imag.tolist() for v in (0.0, 1.0, 2.5)] for f in (sp.hankel1, sp.hankel2, sp.hankel1e, sp.hankel2e) for x in (np.array([0.5, 1.0, 3.0, 12.0]),)]")
+case("sp.x_kelvin_deriv", "_x=np.array([0.1, 0.5, 1.0, 2.0, 3.5, 5.0, 7.0]); r=[sp.berp(_x).tolist(), sp.beip(_x).tolist(), sp.kerp(_x).tolist(), sp.keip(_x).tolist(), [[c.real, c.imag] for c in sp.kelvin(2.0)]]")
+case("sp.x_wrightomega", "r=sp.wrightomega(np.array([-1000.0, -50.0, -10.0, -2.0, -0.5, 0.0, 1.0, 1.0 + 1e-8, 3.0, 20.0, 1e3, 1e8])).tolist()")
+case("sp.x_wright_bessel", "r=[sp.wright_bessel(a, b, x).tolist() for a, b in ((0.5, 1.0), (1.0, 2.0), (2.5, 0.3), (0.1, 0.0))] if False else [sp.wright_bessel(np.array([0.5, 1.0, 2.5, 0.1, 1.5]), np.array([1.0, 2.0, 0.3, 0.5, 4.0]), np.array([0.0, 0.5, -2.0, 4.0, 9.0])).tolist()]")
+case("sp.x_smirnov", "r=[[float(sp.smirnov(n, d)) for d in (0.0, 0.05, 0.2, 0.5, 0.9, 1.0)] for n in (1, 2, 5, 10, 40)] + [[float(sp.smirnovi(n, p)) for p in (0.99, 0.5, 0.1, 0.01, 1e-5)] for n in (3, 10, 40)]")
 G_ERF = [-30.0, -10.0, -5.0, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, -0.1, -1e-10, 0.0, 1e-10, 0.1, 0.5, 1.0, 1.5, 1.9999, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 27.0, 30.0, INF, -INF, NAN]
 for _f in ["erf", "erfc", "erfcx", "erfi", "dawsn"]:
     case(f"sp.{_f}", f"r=sp.{_f}(np.array({G_ERF!r}))")

@@ -97,6 +97,26 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `shichi` | fn | `shichi(x)`: the hyperbolic sine and cosine integrals `(Shi(x), Chi(x))`. |
 | `spence` | fn | `spence(z)`: Spence's function `int_1^z ln(t) / (1 - t) dt = Li_2(1 - z)`, for `z >= 0` (NaN below, as SciPy's real ufunc). |
 | `lambertw` | fn | `lambertw(z, k)`: the branch `k` of the Lambert W function, the solution of `w e^w = z`. |
+| `agm` | fn | `agm(a, b)`: the arithmetic-geometric mean. |
+| `cbrt` | fn | `cbrt(x)`. |
+| `exprel` | fn | `exprel(x) = (exp(x) - 1) / x`. |
+| `kn` | fn | `kn(n, x)`: the modified Bessel function of the second kind of integer order. |
+| `ndtri_exp` | fn | `ndtri_exp(y)`: the inverse of `log_ndtr`. |
+| `owens_t` | fn | `owens_t(h, a)`: Owen's T function. |
+| `voigt_profile` | fn | `voigt_profile(x, sigma, gamma)`: the Voigt profile, a Gaussian of standard deviation `sigma` convolved with a Cauchy distribution of half-width `gamma`. |
+| `hankel1` | fn | `hankel1(v, x)` for `x > 0`, as `(re, im)`. |
+| `hankel2` | fn | `hankel2(v, x)` for `x > 0`. |
+| `hankel1e` | fn | `hankel1e(v, x) = hankel1(v, x) exp(-i x)` for `x > 0`. |
+| `hankel2e` | fn | `hankel2e(v, x) = hankel2(v, x) exp(i x)` for `x > 0`. |
+| `berp` | fn | `berp(x)`. |
+| `beip` | fn | `beip(x)`. |
+| `kerp` | fn | `kerp(x)`, NaN for `x < 0`. |
+| `keip` | fn | `keip(x)`, NaN for `x < 0`. |
+| `kelvin` | fn | `kelvin(x)`: `(Be, Ke, Be', Ke')`, each as `(re, im)`. |
+| `wrightomega` | fn | `wrightomega(x)` for real `x`: the solution `w` of `w + ln w = x`. |
+| `wright_bessel` | fn | `wright_bessel(a, b, x)` for `x >= 0` by its power series `sum x^k / (k! Gamma(a k + b))` (accurate for moderate `x`). |
+| `smirnov` | fn | `smirnov(n, d)`: the survival function of the one-sided Kolmogorov-Smirnov statistic `D_n^+`. |
+| `smirnovi` | fn | `smirnovi(n, p)`: the inverse of `smirnov` in `d`. |
 | `gammaln` | fn | `gammaln(x)`: `ln \|Gamma(x)\|`. |
 | `gamma` | fn | `gamma(x)`: the gamma function. |
 | `gammasgn` | fn | `gammasgn(x)`: the sign of the gamma function (`1`, `-1`, and `0` at the poles). |
@@ -1642,6 +1662,340 @@ pub fn lambertw(z: Complex<f64>, k: i32) -> Complex<f64>
 | `k` | `i32` |
 
 Returns `Complex<f64>`.
+
+## `agm`
+
+`sci_rs::special::agm`
+
+```rust
+pub fn agm(a: f64, b: f64) -> f64
+```
+
+`agm(a, b)`: the arithmetic-geometric mean.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+
+Returns `f64`.
+
+## `cbrt`
+
+`sci_rs::special::cbrt`
+
+```rust
+pub fn cbrt(x: f64) -> f64
+```
+
+`cbrt(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `exprel`
+
+`sci_rs::special::exprel`
+
+```rust
+pub fn exprel(x: f64) -> f64
+```
+
+`exprel(x) = (exp(x) - 1) / x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `kn`
+
+`sci_rs::special::kn`
+
+```rust
+pub fn kn(n: i32, x: f64) -> f64
+```
+
+`kn(n, x)`: the modified Bessel function of the second kind of integer order.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `ndtri_exp`
+
+`sci_rs::special::ndtri_exp`
+
+```rust
+pub fn ndtri_exp(y: f64) -> f64
+```
+
+`ndtri_exp(y)`: the inverse of `log_ndtr`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `f64` |
+
+Returns `f64`.
+
+## `owens_t`
+
+`sci_rs::special::owens_t`
+
+```rust
+pub fn owens_t(h: f64, a: f64) -> f64
+```
+
+`owens_t(h, a)`: Owen's T function.
+
+| Parameter | Type |
+|---|---|
+| `h` | `f64` |
+| `a` | `f64` |
+
+Returns `f64`.
+
+## `voigt_profile`
+
+`sci_rs::special::voigt_profile`
+
+```rust
+pub fn voigt_profile(x: f64, sigma: f64, gamma: f64) -> f64
+```
+
+`voigt_profile(x, sigma, gamma)`: the Voigt profile, a Gaussian of standard deviation `sigma` convolved with a Cauchy
+distribution of half-width `gamma`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `sigma` | `f64` |
+| `gamma` | `f64` |
+
+Returns `f64`.
+
+## `hankel1`
+
+`sci_rs::special::hankel1`
+
+```rust
+pub fn hankel1(v: f64, x: f64) -> (f64, f64)
+```
+
+`hankel1(v, x)` for `x > 0`, as `(re, im)`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `hankel2`
+
+`sci_rs::special::hankel2`
+
+```rust
+pub fn hankel2(v: f64, x: f64) -> (f64, f64)
+```
+
+`hankel2(v, x)` for `x > 0`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `hankel1e`
+
+`sci_rs::special::hankel1e`
+
+```rust
+pub fn hankel1e(v: f64, x: f64) -> (f64, f64)
+```
+
+`hankel1e(v, x) = hankel1(v, x) exp(-i x)` for `x > 0`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `hankel2e`
+
+`sci_rs::special::hankel2e`
+
+```rust
+pub fn hankel2e(v: f64, x: f64) -> (f64, f64)
+```
+
+`hankel2e(v, x) = hankel2(v, x) exp(i x)` for `x > 0`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `berp`
+
+`sci_rs::special::berp`
+
+```rust
+pub fn berp(x: f64) -> f64
+```
+
+`berp(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `beip`
+
+`sci_rs::special::beip`
+
+```rust
+pub fn beip(x: f64) -> f64
+```
+
+`beip(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `kerp`
+
+`sci_rs::special::kerp`
+
+```rust
+pub fn kerp(x: f64) -> f64
+```
+
+`kerp(x)`, NaN for `x < 0`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `keip`
+
+`sci_rs::special::keip`
+
+```rust
+pub fn keip(x: f64) -> f64
+```
+
+`keip(x)`, NaN for `x < 0`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `kelvin`
+
+`sci_rs::special::kelvin`
+
+```rust
+pub fn kelvin(x: f64) -> [(f64, f64); 4]
+```
+
+`kelvin(x)`: `(Be, Ke, Be', Ke')`, each as `(re, im)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `[(f64, f64); 4]`.
+
+## `wrightomega`
+
+`sci_rs::special::wrightomega`
+
+```rust
+pub fn wrightomega(x: f64) -> f64
+```
+
+`wrightomega(x)` for real `x`: the solution `w` of `w + ln w = x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `wright_bessel`
+
+`sci_rs::special::wright_bessel`
+
+```rust
+pub fn wright_bessel(a: f64, b: f64, x: f64) -> f64
+```
+
+`wright_bessel(a, b, x)` for `x >= 0` by its power series `sum x^k / (k! Gamma(a k + b))` (accurate for moderate `x`).
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `smirnov`
+
+`sci_rs::special::smirnov`
+
+```rust
+pub fn smirnov(n: u32, d: f64) -> f64
+```
+
+`smirnov(n, d)`: the survival function of the one-sided Kolmogorov-Smirnov statistic `D_n^+`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `d` | `f64` |
+
+Returns `f64`.
+
+## `smirnovi`
+
+`sci_rs::special::smirnovi`
+
+```rust
+pub fn smirnovi(n: u32, p: f64) -> f64
+```
+
+`smirnovi(n, p)`: the inverse of `smirnov` in `d`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `p` | `f64` |
+
+Returns `f64`.
 
 ## `gammaln`
 

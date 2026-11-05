@@ -422,6 +422,126 @@ fn all_cases() -> Vec<Case> {
         }
         format!("[{}]", parts.join(", "))
     }));
+    cases.push(case("sp.x_agm", || {
+        let a = [1.0, 2.0, 0.5, 10.0, 1e-3, 0.0, -1.0, -2.0, 3.0];
+        let b = [2.0, 2.0, 7.0, 1e-2, 5.0, 1.0, -3.0, 1.0, 3.0];
+        list((0..9).map(|i| sp::agm(a[i], b[i])))
+    }));
+    cases.push(case("sp.x_exprel", || {
+        list([-30.0, -1.0, -1e-10, 0.0, 1e-10, 0.5, 1.0, 10.0, 700.0].map(sp::exprel))
+    }));
+    cases.push(case("sp.x_kn", || {
+        format!(
+            "[{}]",
+            [0, 1, 2, 5]
+                .iter()
+                .map(|&n| list([0.1, 0.5, 1.0, 2.5, 8.0].map(|x| sp::kn(n, x))))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("sp.x_ndtri_exp", || {
+        list(
+            [
+                -1e-10, -1e-3, -0.05, -0.5, -1.5, -2.5, -5.0, -20.0, -100.0, -1000.0, 0.0, 0.5,
+            ]
+            .map(sp::ndtri_exp),
+        )
+    }));
+    cases.push(case("sp.x_owens_t", || {
+        let h = [0.0, 0.5, 1.0, 2.0, 3.5, -1.0, 0.7, 1.5, 0.0, 2.5];
+        let a = [0.5, 0.5, 2.0, 0.3, 1.0, 1.5, -0.8, 10.0, 3.0, 0.0];
+        list((0..10).map(|i| sp::owens_t(h[i], a[i])))
+    }));
+    cases.push(case("sp.x_voigt", || {
+        let xs = [-3.0, -1.0, 0.0, 0.5, 2.0, 6.0];
+        format!(
+            "[{}]",
+            [(1.0, 0.5), (0.3, 2.0), (2.0, 0.0), (0.0, 1.5), (1.0, 1e-3)]
+                .iter()
+                .map(|&(s, g)| list(xs.map(|x| sp::voigt_profile(x, s, g))))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("sp.x_hankel", || {
+        let xs = [0.5, 1.0, 3.0, 12.0];
+        type Complex2 = fn(f64, f64) -> (f64, f64);
+        let fns: [Complex2; 4] = [sp::hankel1, sp::hankel2, sp::hankel1e, sp::hankel2e];
+        format!(
+            "[{}]",
+            fns.iter()
+                .map(|f| {
+                    let mut parts: Vec<String> = Vec::new();
+                    for part in 0..2 {
+                        for v in [0.0, 1.0, 2.5] {
+                            parts.push(list(xs.map(|x| {
+                                let z = f(v, x);
+                                if part == 0 { z.0 } else { z.1 }
+                            })));
+                        }
+                    }
+                    format!("[{}]", parts.join(", "))
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("sp.x_kelvin_deriv", || {
+        let xs = [0.1, 0.5, 1.0, 2.0, 3.5, 5.0, 7.0];
+        let k = sp::kelvin(2.0);
+        format!(
+            "[{}, {}, {}, {}, [{}]]",
+            list(xs.map(sp::berp)),
+            list(xs.map(sp::beip)),
+            list(xs.map(sp::kerp)),
+            list(xs.map(sp::keip)),
+            k.iter()
+                .map(|z| list([z.0, z.1]))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("sp.x_wrightomega", || {
+        list(
+            [
+                -1000.0,
+                -50.0,
+                -10.0,
+                -2.0,
+                -0.5,
+                0.0,
+                1.0,
+                1.0 + 1e-8,
+                3.0,
+                20.0,
+                1e3,
+                1e8,
+            ]
+            .map(sp::wrightomega),
+        )
+    }));
+    cases.push(case("sp.x_wright_bessel", || {
+        let a = [0.5, 1.0, 2.5, 0.1, 1.5];
+        let b = [1.0, 2.0, 0.3, 0.5, 4.0];
+        let x = [0.0, 0.5, -2.0, 4.0, 9.0];
+        format!(
+            "[{}]",
+            list((0..5).map(|i| sp::wright_bessel(a[i], b[i], x[i])))
+        )
+    }));
+    cases.push(case("sp.x_smirnov", || {
+        let mut parts: Vec<String> = [1_u32, 2, 5, 10, 40]
+            .iter()
+            .map(|&n| list([0.0, 0.05, 0.2, 0.5, 0.9, 1.0].map(|d| sp::smirnov(n, d))))
+            .collect();
+        for n in [3_u32, 10, 40] {
+            parts.push(list(
+                [0.99, 0.5, 0.1, 0.01, 1e-5].map(|p| sp::smirnovi(n, p)),
+            ));
+        }
+        format!("[{}]", parts.join(", "))
+    }));
     let g_sig = || {
         vec![
             -800.0, -40.0, -5.0, -1.0, -1e-10, 0.0, 1e-10, 1.0, 5.0, 40.0, 800.0, INF, -INF, NAN,

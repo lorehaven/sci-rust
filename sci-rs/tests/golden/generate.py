@@ -1252,6 +1252,11 @@ case("sd.distance_matrix", f"r=[sps.distance_matrix({_XD!r}, {_XD[::-1][:3]!r}).
 _KD = [[0.12, 0.83, 0.45], [0.91, 0.27, 0.66], [0.38, 0.52, 0.10], [0.77, 0.94, 0.31], [0.05, 0.14, 0.88], [0.62, 0.41, 0.57], [0.29, 0.68, 0.73], [0.84, 0.05, 0.19], [0.47, 0.36, 0.95], [0.96, 0.79, 0.52], [0.21, 0.97, 0.64], [0.58, 0.11, 0.42]]
 _KQ = [[0.5, 0.5, 0.5], [0.1, 0.9, 0.2], [1.2, 0.3, 0.7]]
 _HP = [[0.12, 0.83], [0.91, 0.27], [0.38, 0.52], [0.77, 0.94], [0.05, 0.14], [0.62, 0.41], [0.29, 0.68], [0.84, 0.05], [0.47, 0.36], [0.96, 0.79], [0.21, 0.97], [0.58, 0.11], [0.33, 0.21], [0.71, 0.63], [0.52, 0.88], [0.15, 0.49]]
+_PA = [[1.0, 3.0], [1.5, 4.2], [2.7, 3.8], [3.1, 1.2], [0.4, 0.9], [2.0, 2.0]]
+_PB = [[2.1, 1.0], [3.3, 1.7], [2.8, 3.1], [0.7, 3.4], [0.2, 0.3], [1.5, 1.8]]
+case("sd.procrustes", f"_a,_b,_d=sps.procrustes({_PA!r}, {_PB!r}); _a2,_b2,_d2=sps.procrustes({_HP[:8]!r}, np.array({_HP[4:12]!r})[:, ::-1] * 2.5 + 1.0); r=[_a.tolist(), _b.tolist(), float(_d), float(_d2)]")
+case("sd.hausdorff", f"r=[list(map(float, sps.distance.directed_hausdorff({_PA!r}, {_PB!r})[:1])) + list(map(int, sps.distance.directed_hausdorff({_PA!r}, {_PB!r})[1:])), list(map(float, sps.distance.directed_hausdorff({_PB!r}, {_PA!r})[:1])) + list(map(int, sps.distance.directed_hausdorff({_PB!r}, {_PA!r})[1:]))]")
+case("sd.slerp", "_s=np.array([1.0, 0.0, 0.0]); _e=np.array([0.0, 0.6, 0.8]); r=[sps.geometric_slerp(_s, _e, np.linspace(0, 1, 6)).tolist(), sps.geometric_slerp(_s, _e, np.array([-0.5, 0.25, 1.5])).tolist(), sps.geometric_slerp([1.0, 0.0], [0.0, 1.0], np.array([0.0, 0.3, 0.5, 1.0])).tolist(), sps.geometric_slerp(_s, _s, np.array([0.1, 0.9])).tolist()]")
 case("sd.hull", f"_h=sps.ConvexHull({_HP!r}); r=[sorted(_h.vertices.tolist()), float(_h.area), float(_h.volume), sorted(sorted(e) for e in _h.simplices.tolist())]")
 case("sd.hull_sq", "_h=sps.ConvexHull([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.5, 0.5], [0.2, 0.7]]); r=[sorted(_h.vertices.tolist()), float(_h.area), float(_h.volume)]")
 case("sd.delaunay", f"_d=sps.Delaunay({_HP!r}); r=[sorted(sorted(s) for s in _d.simplices.tolist()), [int(_d.find_simplex(q) >= 0) for q in [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.3, 0.3], [2.0, 2.0], [0.97, 0.5]]]]")

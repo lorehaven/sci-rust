@@ -38,6 +38,10 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `squareform` | fn | `scipy.spatial.distance.squareform` from a condensed vector to a square matrix. |
 | `squareform_to_condensed` | fn | `scipy.spatial.distance.squareform` from a square symmetric matrix with zero diagonal to a condensed vector. |
 | `distance_matrix` | fn | `scipy.spatial.distance_matrix(x, y, p)`: the Minkowski distances between the rows. |
+| `Procrustes` | struct | The Procrustes analysis of two matrices: both standardised, the second rotated onto the first, and the sum of squared differences. |
+| `procrustes` | fn | `scipy.spatial.procrustes(data1, data2)`. |
+| `directed_hausdorff` | fn | `scipy.spatial.distance.directed_hausdorff(u, v)`: the directed Hausdorff distance from `u` to `v` and the indices of the pair that attains it. |
+| `geometric_slerp` | fn | `scipy.spatial.geometric_slerp(start, end, t)`: points along the great-circle arc between two points of the unit sphere. |
 | `ConvexHull` | struct | The convex hull of planar points (`scipy.spatial.ConvexHull`). |
 | `Delaunay` | struct | The Delaunay triangulation of planar points (`scipy.spatial.Delaunay`). |
 | `KdTree` | struct | A set of points with nearest-neighbour queries. |
@@ -655,6 +659,98 @@ Returns `Result<Vec<Vec<f64>>>`.
 
 ### Errors
 `ValueError` for rows of different lengths or `p < 1`.
+
+## `Procrustes`
+
+`sci_rs::spatial::Procrustes`
+
+```rust
+pub struct Procrustes {
+    pub mtx1: Vec<Vec<f64>>,
+    pub mtx2: Vec<Vec<f64>>,
+    pub disparity: f64,
+}
+```
+
+The Procrustes analysis of two matrices: both standardised, the second rotated onto the first, and the sum of squared
+differences.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mtx1` | `Vec<Vec<f64>>` | The first matrix, centred and scaled to unit norm. |
+| `mtx2` | `Vec<Vec<f64>>` | The second matrix, standardised and transformed to fit the first. |
+| `disparity` | `f64` | The sum of squared differences between the two. |
+
+### Trait implementations
+
+```rust
+impl Clone for Procrustes
+impl Debug for Procrustes
+impl PartialEq for Procrustes
+impl StructuralPartialEq for Procrustes
+```
+
+## `procrustes`
+
+`sci_rs::spatial::procrustes`
+
+```rust
+pub fn procrustes(data1: &[Vec<f64>], data2: &[Vec<f64>]) -> Result<Procrustes>
+```
+
+`scipy.spatial.procrustes(data1, data2)`.
+
+| Parameter | Type |
+|---|---|
+| `data1` | `&[Vec<f64>]` |
+| `data2` | `&[Vec<f64>]` |
+
+Returns `Result<Procrustes>`.
+
+### Errors
+`ValueError` for empty or mismatched matrices, or a matrix whose points are all equal.
+
+## `directed_hausdorff`
+
+`sci_rs::spatial::directed_hausdorff`
+
+```rust
+pub fn directed_hausdorff(u: &[Vec<f64>], v: &[Vec<f64>]) -> Result<(f64, usize, usize)>
+```
+
+`scipy.spatial.distance.directed_hausdorff(u, v)`: the directed Hausdorff distance from `u` to `v` and the indices of the pair
+that attains it.
+
+| Parameter | Type |
+|---|---|
+| `u` | `&[Vec<f64>]` |
+| `v` | `&[Vec<f64>]` |
+
+Returns `Result<(f64, usize, usize)>`.
+
+### Errors
+`ValueError` for empty sets or points of different dimension.
+
+## `geometric_slerp`
+
+`sci_rs::spatial::geometric_slerp`
+
+```rust
+pub fn geometric_slerp(start: &[f64], end: &[f64], t: &[f64]) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.spatial.geometric_slerp(start, end, t)`: points along the great-circle arc between two points of the unit sphere.
+
+| Parameter | Type |
+|---|---|
+| `start` | `&[f64]` |
+| `end` | `&[f64]` |
+| `t` | `&[f64]` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for points off the unit sphere, of different or too small a dimension, or antipodal.
 
 ## `ConvexHull`
 

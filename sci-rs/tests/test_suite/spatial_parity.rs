@@ -445,6 +445,85 @@ fn hulls(cases: &mut Vec<Case>) {
     }));
 }
 
+fn extras(cases: &mut Vec<Case>) {
+    let pa: Vec<Vec<f64>> = [
+        [1.0, 3.0],
+        [1.5, 4.2],
+        [2.7, 3.8],
+        [3.1, 1.2],
+        [0.4, 0.9],
+        [2.0, 2.0],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect();
+    let pb: Vec<Vec<f64>> = [
+        [2.1, 1.0],
+        [3.3, 1.7],
+        [2.8, 3.1],
+        [0.7, 3.4],
+        [0.2, 0.3],
+        [1.5, 1.8],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect();
+    let hp: Vec<Vec<f64>> = [
+        [0.12, 0.83],
+        [0.91, 0.27],
+        [0.38, 0.52],
+        [0.77, 0.94],
+        [0.05, 0.14],
+        [0.62, 0.41],
+        [0.29, 0.68],
+        [0.84, 0.05],
+        [0.47, 0.36],
+        [0.96, 0.79],
+        [0.21, 0.97],
+        [0.58, 0.11],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect();
+    let (pa2, pb2) = (pa.clone(), pb.clone());
+    cases.push(case("sd.procrustes", move || {
+        let r = sd::procrustes(&pa2, &pb2).expect("procrustes");
+        let second: Vec<Vec<f64>> = hp[4..12]
+            .iter()
+            .map(|p| vec![p[1] * 2.5 + 1.0, p[0] * 2.5 + 1.0])
+            .collect();
+        let r2 = sd::procrustes(&hp[..8], &second).expect("procrustes");
+        nested(&[
+            matrix(&r.mtx1),
+            matrix(&r.mtx2),
+            r.disparity.py_repr(),
+            r2.disparity.py_repr(),
+        ])
+    }));
+    let (pa3, pb3) = (pa.clone(), pb.clone());
+    cases.push(case("sd.hausdorff", move || {
+        let one = |u: &[Vec<f64>], v: &[Vec<f64>]| {
+            let (d, i, j) = sd::directed_hausdorff(u, v).expect("hausdorff");
+            format!("[{}, {i}, {j}]", d.py_repr())
+        };
+        nested(&[one(&pa3, &pb3), one(&pb3, &pa3)])
+    }));
+    cases.push(case("sd.slerp", || {
+        let s = [1.0, 0.0, 0.0];
+        let e = [0.0, 0.6, 0.8];
+        let lin: Vec<f64> = (0..6).map(|i| f64::from(i) / 5.0).collect();
+        nested(&[
+            matrix(&sd::geometric_slerp(&s, &e, &lin).expect("slerp")),
+            matrix(&sd::geometric_slerp(&s, &e, &[-0.5, 0.25, 1.5]).expect("slerp")),
+            matrix(
+                &sd::geometric_slerp(&[1.0, 0.0], &[0.0, 1.0], &[0.0, 0.3, 0.5, 1.0])
+                    .expect("slerp"),
+            ),
+            matrix(&sd::geometric_slerp(&s, &s, &[0.1, 0.9]).expect("slerp")),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     distances(&mut cases);
@@ -452,6 +531,7 @@ fn all_cases() -> Vec<Case> {
     clusters(&mut cases);
     rotations(&mut cases);
     hulls(&mut cases);
+    extras(&mut cases);
     cases
 }
 

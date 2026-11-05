@@ -194,6 +194,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `GaussHyper` | struct | `scipy.stats.gausshyper` (Gauss hypergeometric). |
 | `GenHyperbolic` | struct | `scipy.stats.genhyperbolic` (generalized hyperbolic). |
 | `KsTwo` | struct | `scipy.stats.kstwo`: the distribution of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
+| `Landau` | struct | `scipy.stats.landau`: the Landau distribution (Boost's scaling, `scale = 1` giving the density `(pi/2) phi(pi/2 x + ln(pi/2))` of the classical `phi`). |
 | `Distribution` | trait | A random variable with a density (or mass function), distribution function and quantile function. |
 | `Normal` | struct | `scipy.stats.Normal(mu=, sigma=)`. |
 | `Binomial` | struct | `scipy.stats.Binomial(n=, p=)`. |
@@ -2950,7 +2951,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `DparetoLognorm`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GaussHyper`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenHyperbolic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JfSkewT`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwo`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `DparetoLognorm`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GaussHyper`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenHyperbolic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JfSkewT`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwo`, `KsTwoBign`, `Landau`, `Laplace` and more
 
 ## `Frozen`
 
@@ -5778,6 +5779,32 @@ impl Clone for KsTwo
 impl ContinuousDist for KsTwo
 impl Copy for KsTwo
 impl Debug for KsTwo
+```
+
+## `Landau`
+
+`sci_rs::stats::Landau`
+
+```rust
+pub struct Landau;
+```
+
+`scipy.stats.landau`: the Landau distribution (Boost's scaling, `scale = 1` giving the density
+`(pi/2) phi(pi/2 x + ln(pi/2))` of the classical `phi`).
+
+The density and distribution function come from the Laplace inversion integral
+`phi(l) = 1/(2 pi i) int exp(s ln s + l s) ds`, evaluated along the vertical line through its saddle
+point `s = exp(-1 - l)`, where nothing cancels, so the left tail keeps full relative accuracy; the
+right tail of the survival function uses the real integral `int exp(-t ln t - l t) sin(pi t) / (pi t) dt`.
+SciPy takes these from Boost's rational approximations; the two agree to about 1e-12.
+
+### Trait implementations
+
+```rust
+impl Clone for Landau
+impl ContinuousDist for Landau
+impl Copy for Landau
+impl Debug for Landau
 ```
 
 ## `Distribution`

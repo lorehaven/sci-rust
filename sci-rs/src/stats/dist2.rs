@@ -3479,3 +3479,111 @@ impl ContinuousDist for KsTwo {
     }
     numeric!();
 }
+
+/// `scipy.stats.landau`: the Landau distribution (Boost's scaling, `scale = 1` giving the density
+/// `(pi/2) phi(pi/2 x + ln(pi/2))` of the classical `phi`).
+///
+/// The density and distribution function come from the Laplace inversion integral
+/// `phi(l) = 1/(2 pi i) int exp(s ln s + l s) ds`, evaluated along the vertical line through its saddle
+/// point `s = exp(-1 - l)`, where nothing cancels, so the left tail keeps full relative accuracy; the
+/// right tail of the survival function uses the real integral `int exp(-t ln t - l t) sin(pi t) / (pi t) dt`.
+/// SciPy takes these from Boost's rational approximations; the two agree to about 1e-12.
+#[derive(Clone, Copy, Debug)]
+pub struct Landau;
+
+impl Landau {
+    const A: f64 = std::f64::consts::FRAC_PI_2;
+
+    fn lam(x: f64) -> f64 {
+        Self::A * x + Self::A.ln()
+    }
+
+    /// `phi(l)` (`divide = false`) or the distribution function (`divide = true`) from the contour integral.
+    fn contour(lam: f64, divide: bool) -> f64 {
+        let c = (-1.0 - lam).exp().clamp(1e-3, 1500.0);
+        let f = |y: f64| {
+            let r = (c * c + y * y).sqrt();
+            let (l, th) = (r.ln(), y.atan2(c));
+            let re = c * l - y * th + lam * c;
+            let im = c * th + y * l + lam * y;
+            let e = re.exp();
+            let (vr, vi) = (e * im.cos(), e * im.sin());
+            if divide {
+                // Re(v / s)
+                (vr * c + vi * y) / (r * r)
+            } else {
+                vr
+            }
+        };
+        let ymax = 40.0 + 12.0 * c.sqrt();
+        quad_with(f, 0.0, ymax, 0.0, 1e-13, 2000).value / PI
+    }
+
+    /// The survival function from the real integral (accurate for `lam >= 1`).
+    fn real_sf(lam: f64) -> f64 {
+        let umax = (40.0 * lam).min(800.0);
+        let f = |u: f64| {
+            if u <= 0.0 {
+                return 1.0 / lam; // sin(pi t)/(pi t) -> 1 and exp(-t ln t) -> 1 at t = 0
+            }
+            let t = u / lam;
+            (-u - t * t.ln()).exp() * (PI * t).sin() / (PI * t) / lam
+        };
+        quad_with(f, 0.0, umax, 0.0, 1e-13, 2000).value
+    }
+}
+
+impl ContinuousDist for Landau {
+    fn pdf0(&self, x: f64) -> f64 {
+        Self::A * Self::contour(Self::lam(x), false).max(0.0)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let lam = Self::lam(x);
+        if lam < 1.0 {
+            Self::contour(lam, true).clamp(0.0, 1.0)
+        } else {
+            1.0 - Self::real_sf(lam)
+        }
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        let lam = Self::lam(x);
+        if lam >= 1.0 {
+            Self::real_sf(lam).clamp(0.0, 1.0)
+        } else {
+            1.0 - Self::contour(lam, true)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        if !(0.0..=1.0).contains(&q) || q.is_nan() {
+            return f64::NAN;
+        }
+        if q == 0.0 {
+            return f64::INFINITY;
+        }
+        if q == 1.0 {
+            return f64::NEG_INFINITY;
+        }
+        if q > 0.5 {
+            return self.ppf0(1.0 - q);
+        }
+        let mut hi = 1.0;
+        while self.sf0(hi) > q {
+            hi *= 2.0;
+        }
+        let mut lo = -1.0;
+        while self.sf0(lo) < q {
+            lo *= 2.0;
+        }
+        brentq(|x| self.sf0(x) - q, lo, hi, 1e-15, 4.0 * f64::EPSILON, 300)
+            .map_or(f64::NAN, |r| r.root)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        (f64::NAN, f64::NAN, f64::NAN, f64::NAN)
+    }
+    fn entropy0(&self) -> f64 {
+        2.372_636_440_004_481_8
+    }
+}

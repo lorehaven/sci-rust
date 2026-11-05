@@ -59,11 +59,11 @@ pub use dist2::{
     GaussHyper, GenExpon, GenExtreme, GenGamma, GenHalfLogistic, GenHyperbolic, GenInvGauss,
     GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz, HalfCauchy, HalfGenNorm, HalfLogistic,
     HypSecant, InvGauss, InvWeibull, IrwinHall, JfSkewT, JohnsonSb, JohnsonSu, Kappa3, Kappa4,
-    KsOne, KsTwo, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform,
-    Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm,
-    RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid,
-    TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, VonMisesLine, Wald,
-    WrapCauchy,
+    KsOne, KsTwo, KsTwoBign, Landau, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace,
+    LogUniform, Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm,
+    PowerNorm, RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm,
+    Trapezoid, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises,
+    VonMisesLine, Wald, WrapCauchy,
 };
 pub use hyptests::{
     AndersonDist, AndersonKSamp, AndersonResult, ExactTableResult, KSampVariant, MedianTest,

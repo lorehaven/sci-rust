@@ -19,8 +19,8 @@ use sci_rs::stats::{
 use super::golden::{Case, check_by};
 use sci_rs::stats::{
     BetaNegBinom, CrystalBall, DparetoLognorm, GaussHyper, GenHyperbolic, GenInvGauss, IrwinHall,
-    JfSkewT, Kappa4, KsOne, KsTwo, KsTwoBign, NHypergeom, NcHypergeomFisher, NcHypergeomWallenius,
-    Nct, NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
+    JfSkewT, Kappa4, KsOne, KsTwo, KsTwoBign, Landau, NHypergeom, NcHypergeomFisher,
+    NcHypergeomWallenius, Nct, NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
 };
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
@@ -47,6 +47,7 @@ fn grid(name: &str) -> &'static [f64] {
         "wrap" => &[-1.0, 0.2, 1.0, 2.0, 3.1, 4.0, 5.5, 6.2, 7.0],
         "mid" => &[-1.0, 0.3, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "neg" => &[1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
+        "landau" => &[-4.5, -3.0, -1.5, -0.3, 0.0, 0.7, 2.0, 12.0, 300.0],
         _ => &[0.5, 1.0001, 1.2, 1.7, 2.5, 4.0, 9.0],
     }
 }
@@ -262,6 +263,7 @@ fn all_cases() -> Vec<Case> {
         row!("crystalball", CrystalBall { beta: 2.0, m: 3.0 }, "real"),
         row!("nct", Nct { df: 14.0, nc: 0.24 }, "real"),
         row!("kstwobign", KsTwoBign, "pos"),
+        row!("landau", Landau, "landau"),
         row!("irwinhall", IrwinHall { n: 5.0 }, "pos"),
         row!("vonmises_line", VonMisesLine { kappa: 3.99 }, "real"),
         row!("ksone", KsOne { n: 10.0 }, "ks"),

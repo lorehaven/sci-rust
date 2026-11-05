@@ -11,6 +11,7 @@ mod decomp;
 mod decomp2;
 mod frechet;
 mod glue;
+pub mod interpolative;
 mod logm;
 mod matfuncs;
 mod matfuncs2;

@@ -86,7 +86,13 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
         .filter_map(|(name, run)| {
             let got = run();
             let want = golden.get(name)?;
-            let same = if name.starts_with("sp.y_") {
+            let same = if name == "la.interp_norm" {
+                // SciPy's is a few steps of randomised power iteration, good to about 1e-7
+                close(want, &got, 1e-6, 1e-12)
+            } else if name.starts_with("la.interp_") {
+                // printed to ten digits on both sides: compare the numbers, not the last digit of the text
+                close(want, &got, 1e-8, 1e-10)
+            } else if name.starts_with("sp.y_") {
                 // CDFLIB stops at a relative 1e-8; these solve to full precision
                 close(want, &got, 1e-6, 1e-12)
             } else if name.starts_with("sp.x_") {

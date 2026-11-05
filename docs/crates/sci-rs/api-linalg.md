@@ -71,6 +71,17 @@ Public items defined in `sci-rs/src/linalg`, in source order.
 | `expm_frechet` | fn | `scipy.linalg.expm_frechet(A, E)`: the matrix exponential `expm(A)` and its Fréchet derivative at `A` in the direction `E`. |
 | `expm_frechet_kronform` | fn | `scipy.linalg._expm_frechet.expm_frechet_kronform(A)` (the part of `expm_cond`): the `n^2` by `n^2` matrix `K` with `vec(L(A, E)) = K vec(E)`, `vec` stacking columns. |
 | `expm_cond` | fn | `scipy.linalg.expm_cond(A)`: the relative condition number of the matrix exponential in the Frobenius norm. |
+| `EpsOrRank` | enum | What `interp_decomp` is told: an accuracy or a rank. |
+| `InterpDecomp` | type | An interpolative decomposition: the rank, the column permutation (the first `k` entries are the skeleton columns) and the `k x (n - k)` interpolation coefficients. |
+| `interp_decomp` | fn | `scipy.linalg.interpolative.interp_decomp(A, eps_or_rank, rand=False)`. |
+| `reconstruct_skel_matrix` | fn | `reconstruct_skel_matrix(A, k, idx)`: the `k` skeleton columns of `A`. |
+| `reconstruct_interp_matrix` | fn | `reconstruct_interp_matrix(idx, proj)`: the `k x n` matrix `P` with `A ~ B P`. |
+| `reconstruct_matrix_from_id` | fn | `reconstruct_matrix_from_id(B, idx, proj)`: `B P`. |
+| `SvdTriple` | type | The factors `U` (`m x k`), `S` and `V` (`n x k`) of an SVD. |
+| `id_to_svd` | fn | `id_to_svd(B, idx, proj)`: the SVD of `B P` (its singular vectors are determined up to sign). |
+| `svd` | fn | `scipy.linalg.interpolative.svd(A, eps_or_rank, rand=False)`: an approximate SVD through the interpolative decomposition. |
+| `estimate_spectral_norm` | fn | `estimate_spectral_norm(A)`: the spectral norm. |
+| `estimate_spectral_norm_diff` | fn | `estimate_spectral_norm_diff(A, B)`: the spectral norm of `A - B`. |
 | `logm` | fn | `scipy.linalg.logm(A)`: the principal matrix logarithm of a real matrix; real when the result's imaginary part is zero within SciPy's tolerance. |
 | `fractional_matrix_power` | fn | `scipy.linalg.fractional_matrix_power(A, t)`: `A` to the power `t`, by the Schur form and inverse scaling and squaring. |
 | `expm` | fn | `scipy.linalg.expm(A)`: the matrix exponential. |
@@ -1504,6 +1515,222 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` for a matrix that is not square, or has infinities or NaNs.
+
+## `EpsOrRank`
+
+`sci_rs::linalg::interpolative::EpsOrRank`
+
+```rust
+pub enum EpsOrRank {
+    Eps(f64),
+    Rank(usize),
+}
+```
+
+What `interp_decomp` is told: an accuracy or a rank.
+
+| Variant | Meaning |
+|---|---|
+| `Eps` | The relative precision: the rank is the number of leading pivots larger than `eps` times the first. |
+| `Rank` | The rank. |
+
+### Trait implementations
+
+```rust
+impl Clone for EpsOrRank
+impl Copy for EpsOrRank
+impl Debug for EpsOrRank
+impl PartialEq for EpsOrRank
+impl StructuralPartialEq for EpsOrRank
+```
+
+## `InterpDecomp`
+
+`sci_rs::linalg::interpolative::InterpDecomp`
+
+```rust
+pub type InterpDecomp = (usize, Vec<usize>, NdArray<f64>);
+```
+
+An interpolative decomposition: the rank, the column permutation (the first `k` entries are the skeleton columns) and the
+`k x (n - k)` interpolation coefficients.
+
+## `interp_decomp`
+
+`sci_rs::linalg::interpolative::interp_decomp`
+
+```rust
+pub fn interp_decomp(a: &NdArray<f64>, spec: EpsOrRank) -> Result<InterpDecomp>
+```
+
+`scipy.linalg.interpolative.interp_decomp(A, eps_or_rank, rand=False)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `spec` | `EpsOrRank` |
+
+Returns `Result<InterpDecomp>`.
+
+### Errors
+`ValueError` for a rank outside `1..=min(m, n)` or a non-positive `eps`.
+
+## `reconstruct_skel_matrix`
+
+`sci_rs::linalg::interpolative::reconstruct_skel_matrix`
+
+```rust
+pub fn reconstruct_skel_matrix(a: &NdArray<f64>, k: usize, idx: &[usize]) -> Result<NdArray<f64>>
+```
+
+`reconstruct_skel_matrix(A, k, idx)`: the `k` skeleton columns of `A`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `k` | `usize` |
+| `idx` | `&[usize]` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for indices outside `A`.
+
+## `reconstruct_interp_matrix`
+
+`sci_rs::linalg::interpolative::reconstruct_interp_matrix`
+
+```rust
+pub fn reconstruct_interp_matrix(idx: &[usize], proj: &NdArray<f64>) -> Result<NdArray<f64>>
+```
+
+`reconstruct_interp_matrix(idx, proj)`: the `k x n` matrix `P` with `A ~ B P`.
+
+| Parameter | Type |
+|---|---|
+| `idx` | `&[usize]` |
+| `proj` | `&NdArray<f64>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if `idx` does not fit `proj`.
+
+## `reconstruct_matrix_from_id`
+
+`sci_rs::linalg::interpolative::reconstruct_matrix_from_id`
+
+```rust
+pub fn reconstruct_matrix_from_id(
+    b: &NdArray<f64>,
+    idx: &[usize],
+    proj: &NdArray<f64>,
+) -> Result<NdArray<f64>>
+```
+
+`reconstruct_matrix_from_id(B, idx, proj)`: `B P`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&NdArray<f64>` |
+| `idx` | `&[usize]` |
+| `proj` | `&NdArray<f64>` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `reconstruct_interp_matrix`.
+
+## `SvdTriple`
+
+`sci_rs::linalg::interpolative::SvdTriple`
+
+```rust
+pub type SvdTriple = (NdArray<f64>, Vec<f64>, NdArray<f64>);
+```
+
+The factors `U` (`m x k`), `S` and `V` (`n x k`) of an SVD.
+
+## `id_to_svd`
+
+`sci_rs::linalg::interpolative::id_to_svd`
+
+```rust
+pub fn id_to_svd(b: &NdArray<f64>, idx: &[usize], proj: &NdArray<f64>) -> Result<SvdTriple>
+```
+
+`id_to_svd(B, idx, proj)`: the SVD of `B P` (its singular vectors are determined up to sign).
+
+| Parameter | Type |
+|---|---|
+| `b` | `&NdArray<f64>` |
+| `idx` | `&[usize]` |
+| `proj` | `&NdArray<f64>` |
+
+Returns `Result<SvdTriple>`.
+
+### Errors
+As `reconstruct_interp_matrix`.
+
+## `svd`
+
+`sci_rs::linalg::interpolative::svd`
+
+```rust
+pub fn svd(a: &NdArray<f64>, spec: EpsOrRank) -> Result<SvdTriple>
+```
+
+`scipy.linalg.interpolative.svd(A, eps_or_rank, rand=False)`: an approximate SVD through the interpolative decomposition.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `spec` | `EpsOrRank` |
+
+Returns `Result<SvdTriple>`.
+
+### Errors
+As `interp_decomp`.
+
+## `estimate_spectral_norm`
+
+`sci_rs::linalg::interpolative::estimate_spectral_norm`
+
+```rust
+pub fn estimate_spectral_norm(a: &NdArray<f64>) -> Result<f64>
+```
+
+`estimate_spectral_norm(A)`: the spectral norm. SciPy runs a few steps of randomised power iteration; this one iterates to
+convergence, so it agrees with SciPy to SciPy's own accuracy.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` unless `A` is two-dimensional.
+
+## `estimate_spectral_norm_diff`
+
+`sci_rs::linalg::interpolative::estimate_spectral_norm_diff`
+
+```rust
+pub fn estimate_spectral_norm_diff(a: &NdArray<f64>, b: &NdArray<f64>) -> Result<f64>
+```
+
+`estimate_spectral_norm_diff(A, B)`: the spectral norm of `A - B`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&NdArray<f64>` |
+| `b` | `&NdArray<f64>` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for shapes that differ.
 
 ## `logm`
 

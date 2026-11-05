@@ -149,6 +149,130 @@ fn qr_cases(cases: &mut Vec<Case>) {
     }
 }
 
+fn id_matrix() -> NdArray<f64> {
+    let mut d = Vec::new();
+    for i in 0..8 {
+        for j in 0..6 {
+            let low: f64 = (0..3)
+                .map(|l| {
+                    (0.7 * f64::from(i + 1) * f64::from(l + 1)).cos()
+                        * (0.3 * f64::from(j + 1) * f64::from(l + 2)).sin()
+                })
+                .sum();
+            d.push(low + 1e-5 * (f64::from(i) * f64::from(j) + 1.3).sin());
+        }
+    }
+    NdArray::from_vec(d, &[8, 6]).expect("a")
+}
+
+fn ints(v: &[usize]) -> String {
+    format!(
+        "[{}]",
+        v.iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn id_cases(cases: &mut Vec<Case>) {
+    use li::EpsOrRank;
+    use sl::interpolative as li;
+    cases.push(case("la.interp_decomp", || {
+        let mut parts: Vec<String> = Vec::new();
+        for e in [1e-1, 1e-3, 1e-9] {
+            let (k, idx, proj) = li::interp_decomp(&id_matrix(), EpsOrRank::Eps(e)).expect("id");
+            parts.push(format!("[{k}, {}, {}]", ints(&idx), la(&proj)));
+        }
+        for k in [2, 3, 4, 6] {
+            let (_, idx, proj) = li::interp_decomp(&id_matrix(), EpsOrRank::Rank(k)).expect("id");
+            parts.push(format!("[{}, {}]", ints(&idx), la(&proj)));
+        }
+        format!("[{}]", parts.join(", "))
+    }));
+    cases.push(case("la.interp_reconstruct", || {
+        let a = id_matrix();
+        let (_, idx, proj) = li::interp_decomp(&a, EpsOrRank::Rank(3)).expect("id");
+        let b = li::reconstruct_skel_matrix(&a, 3, &idx).expect("skel");
+        format!(
+            "[{}, {}, {}]",
+            la(&b),
+            la(&li::reconstruct_interp_matrix(&idx, &proj).expect("p")),
+            la(&li::reconstruct_matrix_from_id(&b, &idx, &proj).expect("b p"))
+        )
+    }));
+    cases.push(case("la.interp_svd", || {
+        let check = |t: li::SvdTriple| {
+            let (u, s, v) = t;
+            let (m, k) = (u.shape()[0], u.shape()[1]);
+            let n = v.shape()[0];
+            let (ud, vd) = (u.to_vec(), v.to_vec());
+            let mut prod = vec![0.0; m * n];
+            for i in 0..m {
+                for l in 0..k {
+                    for j in 0..n {
+                        prod[i * n + j] += ud[i * k + l] * s[l] * vd[j * k + l];
+                    }
+                }
+            }
+            let mut gram = vec![0.0; k * k];
+            for i in 0..k {
+                for j in 0..k {
+                    gram[i * k + j] = (0..m).map(|l| ud[l * k + i] * ud[l * k + j]).sum();
+                }
+            }
+            let sv = format!(
+                "[{}]",
+                s.iter()
+                    .map(|v| python_array::prelude::PyRepr::py_repr(&lsg(*v)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            format!(
+                "[{sv}, {}, {}]",
+                la(&mat(&prod, m, n)),
+                la(&mat(&gram, k, k))
+            )
+        };
+        let a = id_matrix();
+        let (_, idx, proj) = li::interp_decomp(&a, EpsOrRank::Rank(3)).expect("id");
+        let b = li::reconstruct_skel_matrix(&a, 3, &idx).expect("skel");
+        format!(
+            "[{}, {}, {}, {}]",
+            check(li::id_to_svd(&b, &idx, &proj).expect("svd")),
+            check(li::svd(&a, EpsOrRank::Rank(3)).expect("svd")),
+            check(li::svd(&a, EpsOrRank::Eps(1e-3)).expect("svd")),
+            check(li::svd(&a, EpsOrRank::Rank(5)).expect("svd"))
+        )
+    }));
+    cases.push(case("la.interp_norm", || {
+        let a = id_matrix();
+        let b = mat(
+            &a.to_vec()
+                .iter()
+                .map(|v| 0.9 * v + 0.01)
+                .collect::<Vec<_>>(),
+            8,
+            6,
+        );
+        let left = mat(
+            &a.to_vec()
+                .chunks(6)
+                .flat_map(|r| r[..2].to_vec())
+                .collect::<Vec<_>>(),
+            8,
+            2,
+        );
+        let r = |v: f64| python_array::prelude::PyRepr::py_repr(&lsg(v));
+        format!(
+            "[{}, {}, {}]",
+            r(li::estimate_spectral_norm(&a).expect("n")),
+            r(li::estimate_spectral_norm_diff(&a, &b).expect("n")),
+            r(li::estimate_spectral_norm(&left).expect("n"))
+        )
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     for (p, q) in [(3, 3), (2, 4), (4, 2), (1, 5), (5, 3), (3, 2)] {
@@ -161,6 +285,7 @@ fn all_cases() -> Vec<Case> {
         }
     }
     qr_cases(&mut cases);
+    id_cases(&mut cases);
     cases.push(case("la.cwt", || {
         let a: Vec<f64> = (0..36).map(|i| f64::from(i) * 0.37 - 2.0).collect();
         let a = mat(&a, 12, 3);
@@ -186,6 +311,7 @@ fn matches_scipy() {
                 || n.starts_with("la.qrx_insert")
                 || n.starts_with("la.qrx_delete")
                 || n == "la.cwt"
+                || n.starts_with("la.interp")
         },
         &all_cases(),
     );

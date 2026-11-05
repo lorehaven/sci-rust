@@ -383,6 +383,11 @@ for _mode in ("full", "economic"):
     case(f"la.qrx_insert_{_mode}", _QI + _QA + f"q,r_=sl.qr(QA, mode='{_mode}'); r=[_inv(*sl.qr_insert(q, r_, np.array([1.0, 2, 3]), k, 'row')) for k in (0, 1, 4)] + [_inv(*sl.qr_insert(q, r_, np.array([1.0, 2, 3, 4]), k, 'col')) for k in (0, 2, 3)] + [_inv(*sl.qr_insert(q, r_, np.array([[1.0, 2], [3, 4], [5, 6], [7, 8]]), 1, 'col'))]")
     case(f"la.qrx_delete_{_mode}", _QI + _QA + f"q,r_=sl.qr(QA, mode='{_mode}'); r=[_inv(*sl.qr_delete(q, r_, k, 1, 'row')) for k in (0, 1, 3)] + [_inv(*sl.qr_delete(q, r_, k, 1, 'col')) for k in (0, 1, 2)] + [_inv(*sl.qr_delete(q, r_, 0, 2, 'row')), _inv(*sl.qr_delete(q, r_, 1, 2, 'col'))]")
 case("la.cwt", "A=np.arange(36.0).reshape(12, 3) * 0.37 - 2.0; r=[sl.clarkson_woodruff_transform(A, k, rng=seed).tolist() for k, seed in ((4, 0), (5, 42), (3, 12345))]")
+_IDA = ("import scipy.linalg.interpolative as li_; A=np.array([[sum(np.cos(0.7*(i+1)*(l+1))*np.sin(0.3*(j+1)*(l+2)) for l in range(3)) + 1e-5*np.sin(i*j+1.3) for j in range(6)] for i in range(8)]); ")
+case("la.interp_decomp", _IDA + "r=[[int(k), idx.tolist(), proj.tolist()] for k, idx, proj in (li_.interp_decomp(A, e, rand=False) + () for e in ())] + [list(map(lambda z: z.tolist() if hasattr(z, 'tolist') else int(z), li_.interp_decomp(A, e, rand=False))) for e in (1e-1, 1e-3, 1e-9)] + [list(map(lambda z: z.tolist(), li_.interp_decomp(A, k, rand=False))) for k in (2, 3, 4, 6)]")
+case("la.interp_reconstruct", _IDA + "idx, proj = li_.interp_decomp(A, 3, rand=False); B = li_.reconstruct_skel_matrix(A, 3, idx); r=[B.tolist(), li_.reconstruct_interp_matrix(idx, proj).tolist(), li_.reconstruct_matrix_from_id(B, idx, proj).tolist()]")
+case("la.interp_svd", "def _chk(U, S, V):\n    return [S.tolist(), (U @ np.diag(S) @ V.conj().T).tolist(), (U.T @ U).tolist()]\n" + _IDA + "idx, proj = li_.interp_decomp(A, 3, rand=False); B = li_.reconstruct_skel_matrix(A, 3, idx); r=[_chk(*li_.id_to_svd(B, idx, proj)), _chk(*li_.svd(A, 3, rand=False)), _chk(*li_.svd(A, 1e-3, rand=False)), _chk(*li_.svd(A, 5, rand=False))]")
+case("la.interp_norm", _IDA + "r=[float(li_.estimate_spectral_norm(A)), float(li_.estimate_spectral_norm_diff(A, 0.9 * A + 0.01)), float(li_.estimate_spectral_norm(A[:, :2]))]")
 case("la.qz_shape", MATS4 + "r=sl.qz(A,M3)")
 case("la.ordqz_bad_sort", MATS4 + "r=sl.ordqz(A,S,sort='x')")
 

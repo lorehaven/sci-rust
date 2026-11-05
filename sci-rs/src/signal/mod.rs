@@ -11,6 +11,7 @@ mod order;
 mod peaks;
 mod spectral;
 mod splines;
+mod stft_class;
 mod systems;
 mod windows;
 
@@ -61,6 +62,7 @@ pub use splines::{
     cspline1d, cspline1d_eval, cspline2d, qspline1d, qspline1d_eval, qspline2d, spline_filter,
     symiirorder1, symiirorder2,
 };
+pub use stft_class::{FftMode, Padding, ShortTimeFft, StftScaling, closest_stft_dual_window};
 pub use systems::{LtiSystem, TransferFunction, ZerosPolesGain};
 pub use windows::{
     DpssNorm, Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, chebwin,

@@ -1086,6 +1086,114 @@ fn extras_cases(cases: &mut Vec<Case>) {
         ss::symiirorder1(&x, 0.7, 1.5, -1.0)
             .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
     }));
+    cases.push(case("sg.x_stft_class", || {
+        use ss::{FftMode, Padding, ShortTimeFft, StftScaling};
+        let x = num_rs::random::default_rng(Some(8))
+            .standard_normal(&[40])
+            .to_vec();
+        let hann = |n: usize| -> Vec<f64> {
+            (0..n)
+                .map(|i| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / n as f64).cos())
+                .collect()
+        };
+        let hamming = |n: usize| -> Vec<f64> {
+            (0..n)
+                .map(|i| 0.54 - 0.46 * (2.0 * std::f64::consts::PI * i as f64 / n as f64).cos())
+                .collect()
+        };
+        let cx = |m: &[Vec<num_core::Complex<f64>>]| {
+            nested(
+                &m.iter()
+                    .map(|r| nested(&r.iter().map(|z| list(&[z.re, z.im])).collect::<Vec<_>>()))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let ints = |a: &[i64]| {
+            format!(
+                "[{}]",
+                a.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let one = |win: Vec<f64>,
+                   hop: usize,
+                   mode: FftMode,
+                   mfft: Option<usize>,
+                   sc: Option<StftScaling>,
+                   ps: Option<i64>| {
+            let mut st =
+                ShortTimeFft::new(&win, hop, 10.0, mode, mfft, None, sc, ps).expect("stft");
+            let xs = st.stft(&x, None, None, 0, Padding::Zeros).expect("S");
+            let y: Vec<f64> = st.istft(&xs, 0, None).expect("istft")[..40]
+                .iter()
+                .map(|z| z.re)
+                .collect();
+            let (lb, ub) = (
+                st.lower_border_end(),
+                st.upper_border_begin(40).expect("ub"),
+            );
+            let spec: Vec<String> = st
+                .spectrogram(&x, None, None, 0, Padding::Zeros)
+                .expect("sp")
+                .iter()
+                .map(|r| list(r))
+                .collect();
+            nested(&[
+                st.p_min().to_string(),
+                st.p_max(40).expect("pm").to_string(),
+                st.k_min().to_string(),
+                st.k_max(40).expect("km").to_string(),
+                ints(&[lb.0, lb.1]),
+                ints(&[ub.0, ub.1]),
+                list(&st.f()),
+                list(&st.t(40, None, None, 0).expect("t")),
+                st.delta_t().py_repr(),
+                st.delta_f().py_repr(),
+                list(&st.dual_win().expect("dual")),
+                cx(&xs),
+                list(&y),
+                nested(&spec),
+                cx(&st.stft(&x, None, None, 0, Padding::Even).expect("e")),
+                cx(&st.stft(&x, Some(1), Some(6), 0, Padding::Edge).expect("g")),
+                cx(&st.stft(&x, None, None, 0, Padding::Odd).expect("o")),
+            ])
+        };
+        let cd = |w: &[f64], h: usize, d: Option<&[f64]>, sc: bool| {
+            let (v, a) = ss::closest_stft_dual_window(w, h, d, sc).expect("cd");
+            format!("[{}, {}]", list(&v), a.py_repr())
+        };
+        let w9 = hann(9);
+        let ramp: Vec<f64> = (1..=9).map(f64::from).collect();
+        nested(&[
+            one(w9.clone(), 3, FftMode::Onesided, None, None, Some(0)),
+            one(w9.clone(), 4, FftMode::Twosided, None, None, Some(0)),
+            one(w9.clone(), 2, FftMode::Centered, Some(12), None, Some(0)),
+            one(
+                w9.clone(),
+                3,
+                FftMode::Onesided2X,
+                None,
+                Some(StftScaling::Psd),
+                Some(0),
+            ),
+            one(
+                hann(8),
+                3,
+                FftMode::Onesided,
+                None,
+                Some(StftScaling::Magnitude),
+                Some(2),
+            ),
+            one(hamming(7), 2, FftMode::Onesided, None, None, None),
+            nested(&[
+                cd(&w9, 3, None, true),
+                cd(&w9, 2, Some(&ramp), true),
+                cd(&w9, 4, None, false),
+            ]),
+        ])
+    }));
     cases.push(case("sg.y_symiir2", || {
         let mut g = num_rs::random::default_rng(Some(1));
         let x = g.standard_normal(&[60]).to_vec();

@@ -205,6 +205,11 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `cspline2d` | fn | `scipy.signal.cspline2d(image, lamb, precision)`: the cubic spline coefficients of an image, smoothed when `lamb > 1/144` (through `symiirorder2`, so within about `precision` of SciPy). |
 | `spline_filter` | fn | `scipy.signal.spline_filter(Iin, lmbda)`: the cubic spline coefficients of an image smoothed with `lmbda`, followed by the separable filter `[1, 4, 1] / 6` (held in single precision as SciPy does). |
 | `qspline2d` | fn | `scipy.signal.qspline2d(image, lamb, precision)`: quadratic spline coefficients of an image. |
+| `FftMode` | enum | The FFT layout of a `ShortTimeFft`. |
+| `Padding` | enum | How the signal is extended beyond its ends. |
+| `StftScaling` | enum | The scaling a window is normalised to. |
+| `closest_stft_dual_window` | fn | `scipy.signal.closest_STFT_dual_window(win, hop, desired_dual, scaled=)`: the dual window closest to `desired_dual` (a window of ones by default), and the scaling factor applied. |
+| `ShortTimeFft` | struct | `scipy.signal.ShortTimeFFT`: the short-time Fourier transform with a real window, a hop and a sampling frequency. |
 | `TransferFunction` | struct | `scipy.signal.TransferFunction(num, den, dt)`. |
 | `ZerosPolesGain` | struct | `scipy.signal.ZerosPolesGain(zeros, poles, gain, dt)`. |
 | `LtiSystem` | enum | A linear time-invariant system in any of its three forms (`scipy.signal.lti` / `dlti`). |
@@ -5014,6 +5019,535 @@ Returns `Result<Vec<Vec<f64>>>`.
 
 ### Errors
 `ValueError` for `lamb > 0`, an empty or ragged image, or a side too short for the boundary sums to converge.
+
+## `FftMode`
+
+`sci_rs::signal::FftMode`
+
+```rust
+pub enum FftMode {
+    Onesided,
+    Onesided2X,
+    Twosided,
+    Centered,
+}
+```
+
+The FFT layout of a `ShortTimeFft`.
+
+| Variant | Meaning |
+|---|---|
+| `Onesided` | Non-negative frequencies only (real input). |
+| `Onesided2X` | Non-negative frequencies with the unpaired ones doubled. |
+| `Twosided` | All frequencies in FFT order. |
+| `Centered` | All frequencies with zero in the middle. |
+
+### Trait implementations
+
+```rust
+impl Clone for FftMode
+impl Copy for FftMode
+impl Debug for FftMode
+impl Eq for FftMode
+impl PartialEq for FftMode
+impl StructuralPartialEq for FftMode
+```
+
+## `Padding`
+
+`sci_rs::signal::Padding`
+
+```rust
+pub enum Padding {
+    Zeros,
+    Edge,
+    Even,
+    Odd,
+}
+```
+
+How the signal is extended beyond its ends.
+
+| Variant | Meaning |
+|---|---|
+| `Zeros` | Zeros. |
+| `Edge` | The edge value. |
+| `Even` | Even reflection. |
+| `Odd` | Odd reflection. |
+
+### Trait implementations
+
+```rust
+impl Clone for Padding
+impl Copy for Padding
+impl Debug for Padding
+impl Eq for Padding
+impl PartialEq for Padding
+impl StructuralPartialEq for Padding
+```
+
+## `StftScaling`
+
+`sci_rs::signal::StftScaling`
+
+```rust
+pub enum StftScaling {
+    Magnitude,
+    Psd,
+}
+```
+
+The scaling a window is normalised to.
+
+| Variant | Meaning |
+|---|---|
+| `Magnitude` | The magnitude of a sinusoid is preserved. |
+| `Psd` | The power spectral density is preserved. |
+
+### Trait implementations
+
+```rust
+impl Clone for StftScaling
+impl Copy for StftScaling
+impl Debug for StftScaling
+impl Eq for StftScaling
+impl PartialEq for StftScaling
+impl StructuralPartialEq for StftScaling
+```
+
+## `closest_stft_dual_window`
+
+`sci_rs::signal::closest_stft_dual_window`
+
+```rust
+pub fn closest_stft_dual_window(
+    win: &[f64],
+    hop: usize,
+    desired_dual: Option<&[f64]>,
+    scaled: bool,
+) -> Result<(Vec<f64>, f64)>
+```
+
+`scipy.signal.closest_STFT_dual_window(win, hop, desired_dual, scaled=)`: the dual window closest to `desired_dual` (a window of
+ones by default), and the scaling factor applied.
+
+| Parameter | Type |
+|---|---|
+| `win` | `&[f64]` |
+| `hop` | `usize` |
+| `desired_dual` | `Option<&[f64]>` |
+| `scaled` | `bool` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+`ValueError` for invalid arguments or a non-invertible STFT.
+
+## `ShortTimeFft`
+
+`sci_rs::signal::ShortTimeFft`
+
+```rust
+pub struct ShortTimeFft {
+    // private fields
+}
+```
+
+`scipy.signal.ShortTimeFFT`: the short-time Fourier transform with a real window, a hop and a sampling frequency.
+
+### `impl ShortTimeFft`
+
+#### `new`
+
+```rust
+pub fn new(
+    win: &[f64],
+    hop: usize,
+    fs: f64,
+    fft_mode: FftMode,
+    mfft: Option<usize>,
+    dual_win: Option<&[f64]>,
+    scale_to: Option<StftScaling>,
+    phase_shift: Option<i64>,
+) -> Result<Self>
+```
+
+`ShortTimeFFT(win, hop, fs, fft_mode=, mfft=, dual_win=, scale_to=, phase_shift=)`.
+
+| Parameter | Type |
+|---|---|
+| `win` | `&[f64]` |
+| `hop` | `usize` |
+| `fs` | `f64` |
+| `fft_mode` | `FftMode` |
+| `mfft` | `Option<usize>` |
+| `dual_win` | `Option<&[f64]>` |
+| `scale_to` | `Option<StftScaling>` |
+| `phase_shift` | `Option<i64>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty or non-finite window, `hop == 0`, or a `dual_win` of another length.
+
+#### `scale_to`
+
+```rust
+pub fn scale_to(&mut self, scaling: StftScaling)
+```
+
+`scale_to(scaling)`.
+
+| Parameter | Type |
+|---|---|
+| `scaling` | `StftScaling` |
+
+#### `fac_magnitude`
+
+```rust
+pub fn fac_magnitude(&self) -> f64
+```
+
+The magnitude scaling factor.
+
+Returns `f64`.
+
+#### `fac_psd`
+
+```rust
+pub fn fac_psd(&self) -> f64
+```
+
+The PSD scaling factor.
+
+Returns `f64`.
+
+#### `win`
+
+```rust
+pub fn win(&self) -> &[f64]
+```
+
+The window.
+
+Returns `&[f64]`.
+
+#### `dual_win`
+
+```rust
+pub fn dual_win(&mut self) -> Result<Vec<f64>>
+```
+
+The (canonical, unless given) dual window.
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` if the STFT is not invertible.
+
+#### `m_num`
+
+```rust
+pub fn m_num(&self) -> usize
+```
+
+The window length.
+
+Returns `usize`.
+
+#### `m_num_mid`
+
+```rust
+pub fn m_num_mid(&self) -> usize
+```
+
+Half the window length (rounded down).
+
+Returns `usize`.
+
+#### `t_step`
+
+```rust
+pub fn t_step(&self) -> f64
+```
+
+The sampling interval.
+
+Returns `f64`.
+
+#### `delta_t`
+
+```rust
+pub fn delta_t(&self) -> f64
+```
+
+The time between slices.
+
+Returns `f64`.
+
+#### `delta_f`
+
+```rust
+pub fn delta_f(&self) -> f64
+```
+
+The frequency resolution.
+
+Returns `f64`.
+
+#### `f_pts`
+
+```rust
+pub fn f_pts(&self) -> usize
+```
+
+The number of frequency bins.
+
+Returns `usize`.
+
+#### `f`
+
+```rust
+pub fn f(&self) -> Vec<f64>
+```
+
+The frequencies of the bins.
+
+Returns `Vec<f64>`.
+
+#### `k_min`
+
+```rust
+pub fn k_min(&self) -> i64
+```
+
+The first sample index touched by the first slice.
+
+Returns `i64`.
+
+#### `p_min`
+
+```rust
+pub fn p_min(&self) -> i64
+```
+
+The index of the first slice (not above 0).
+
+Returns `i64`.
+
+#### `k_max`
+
+```rust
+pub fn k_max(&self, n: usize) -> Result<i64>
+```
+
+`k_max(n)`: one past the last sample touched by the last slice.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<i64>`.
+
+##### Errors
+`ValueError` for a signal shorter than half the window.
+
+#### `p_max`
+
+```rust
+pub fn p_max(&self, n: usize) -> Result<i64>
+```
+
+`p_max(n)`: one past the last slice index.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<i64>`.
+
+##### Errors
+As `ShortTimeFft::k_max`.
+
+#### `p_num`
+
+```rust
+pub fn p_num(&self, n: usize) -> Result<usize>
+```
+
+`p_num(n)`: the number of slices.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<usize>`.
+
+##### Errors
+As `ShortTimeFft::k_max`.
+
+#### `p_range`
+
+```rust
+pub fn p_range(&self, n: usize, p0: Option<i64>, p1: Option<i64>) -> Result<(i64, i64)>
+```
+
+`p_range(n, p0, p1)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `p0` | `Option<i64>` |
+| `p1` | `Option<i64>` |
+
+Returns `Result<(i64, i64)>`.
+
+##### Errors
+`ValueError` unless `p_min <= p0 < p1 <= p_max`.
+
+#### `t`
+
+```rust
+pub fn t(&self, n: usize, p0: Option<i64>, p1: Option<i64>, k_offset: i64) -> Result<Vec<f64>>
+```
+
+`t(n, p0, p1, k_offset)`: the time of each slice.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `p0` | `Option<i64>` |
+| `p1` | `Option<i64>` |
+| `k_offset` | `i64` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `ShortTimeFft::p_range`.
+
+#### `lower_border_end`
+
+```rust
+pub fn lower_border_end(&self) -> (i64, i64)
+```
+
+`lower_border_end`: `(sample, slice)` where the slices stop sticking out to the left.
+
+Returns `(i64, i64)`.
+
+#### `upper_border_begin`
+
+```rust
+pub fn upper_border_begin(&self, n: usize) -> Result<(i64, i64)>
+```
+
+`upper_border_begin(n)`: `(sample, slice)` from which the slices stick out to the right.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<(i64, i64)>`.
+
+##### Errors
+`ValueError` for a signal shorter than half the window.
+
+#### `stft`
+
+```rust
+pub fn stft(
+    &self,
+    x: &[f64],
+    p0: Option<i64>,
+    p1: Option<i64>,
+    k_offset: i64,
+    padding: Padding,
+) -> Result<Vec<Vec<Complex<f64>>>>
+```
+
+`stft(x, p0, p1, k_offset=, padding=)`: the transform of a real signal, indexed `[frequency][slice]`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `p0` | `Option<i64>` |
+| `p1` | `Option<i64>` |
+| `k_offset` | `i64` |
+| `padding` | `Padding` |
+
+Returns `Result<Vec<Vec<Complex<f64>>>>`.
+
+##### Errors
+`ValueError` for a signal shorter than half the window, a bad slice range, or `Onesided` modes with a window longer than `mfft`.
+
+#### `spectrogram`
+
+```rust
+pub fn spectrogram(
+    &self,
+    x: &[f64],
+    p0: Option<i64>,
+    p1: Option<i64>,
+    k_offset: i64,
+    padding: Padding,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`spectrogram(x)`: the squared magnitude of the transform.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `p0` | `Option<i64>` |
+| `p1` | `Option<i64>` |
+| `k_offset` | `i64` |
+| `padding` | `Padding` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+##### Errors
+As `ShortTimeFft::stft`.
+
+#### `istft`
+
+```rust
+pub fn istft(&mut self, s: &[Vec<Complex<f64>>], k0: i64, k1: Option<i64>) -> Result<Vec<Complex<f64>>>
+```
+
+`istft(S, k0, k1)`: the signal from a transform `[frequency][slice]` computed with this object's window.
+
+| Parameter | Type |
+|---|---|
+| `s` | `&[Vec<Complex<f64>>]` |
+| `k0` | `i64` |
+| `k1` | `Option<i64>` |
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+##### Errors
+`ValueError` for a transform of the wrong shape or a bad sample range.
+
+#### `nearest_k_p`
+
+```rust
+pub fn nearest_k_p(&self, k: i64, left: bool) -> i64
+```
+
+`nearest_k_p(k, left)`: the multiple of the hop nearest to `k` on the given side.
+
+| Parameter | Type |
+|---|---|
+| `k` | `i64` |
+| `left` | `bool` |
+
+Returns `i64`.
+
+### Trait implementations
+
+```rust
+impl Clone for ShortTimeFft
+impl Debug for ShortTimeFft
+```
 
 ## `TransferFunction`
 

@@ -1,5 +1,6 @@
 //! `sci_rs::signal` against `scipy.signal`.
 
+use num_core::Complex;
 use python_array::prelude::PyRepr;
 use sci_rs::signal::{self as ss, Mode, Window};
 
@@ -172,12 +173,291 @@ fn filters(cases: &mut Vec<Case>) {
     }));
 }
 
+fn cx(h: &[Complex<f64>]) -> String {
+    let re: Vec<f64> = h.iter().map(|c| c.re).collect();
+    let im: Vec<f64> = h.iter().map(|c| c.im).collect();
+    nested(&[list(&re), list(&im)])
+}
+
+fn pairs(r: (Vec<f64>, Vec<f64>)) -> String {
+    nested(&[list(&r.0), list(&r.1)])
+}
+
+fn image(f: impl Fn(usize, usize) -> f64, r: usize, c: usize) -> Vec<Vec<f64>> {
+    (0..r).map(|i| (0..c).map(|j| f(i, j)).collect()).collect()
+}
+
+fn grid(m: &[Vec<f64>]) -> String {
+    nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>())
+}
+
+fn more(cases: &mut Vec<Case>) {
+    use ss::Boundary;
+    let tfs: Vec<(Vec<f64>, Vec<f64>)> = vec![
+        (vec![1.0], vec![1.0, 0.5, 1.0]),
+        (vec![1.0, 2.0, 3.0], vec![1.0, 4.0, 5.0, 2.0]),
+        (vec![0.5, 0.0, 1.0, 2.0], vec![1.0, 3.0, 3.0, 1.0]),
+        (vec![2.0, 1.0], vec![1.0, 0.0, 2.0]),
+    ];
+    cases.push(case("sg.tf_xform", move || {
+        let mut out: Vec<String> = tfs
+            .iter()
+            .map(|(b, a)| {
+                nested(&[
+                    pairs(ss::lp2lp(b, a, 1.7).unwrap()),
+                    pairs(ss::lp2hp(b, a, 1.7).unwrap()),
+                    pairs(ss::lp2hp(b, a, 1.0).unwrap()),
+                    pairs(ss::lp2bp(b, a, 1.3, 0.6).unwrap()),
+                    pairs(ss::lp2bs(b, a, 1.3, 0.6).unwrap()),
+                    pairs(ss::bilinear(b, a, 2.0).unwrap()),
+                    pairs(ss::bilinear(b, a, 10.0).unwrap()),
+                ])
+            })
+            .collect();
+        out.push(pairs(
+            ss::normalize(&[0.0, 0.0, 2.0, 4.0], &[2.0, 6.0, 8.0]).unwrap(),
+        ));
+        out.push(pairs(
+            ss::normalize(&[1e-15, 3.0, 1.0], &[0.0, 0.5, 1.0]).unwrap(),
+        ));
+        nested(&out)
+    }));
+    cases.push(case("sg.notch_peak", || {
+        let mut out = Vec::new();
+        for notch in [true, false] {
+            for (w0, q, fs) in [(0.3, 30.0, 2.0), (60.0, 10.0, 500.0), (1000.0, 2.5, 8000.0)] {
+                out.push(pairs(
+                    if notch {
+                        ss::iirnotch(w0, q, fs)
+                    } else {
+                        ss::iirpeak(w0, q, fs)
+                    }
+                    .unwrap(),
+                ));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.zpk_resp", || {
+        let c = |re, im| Complex { re, im };
+        let f = ss::Zpk {
+            z: vec![c(0.0, 0.5), c(0.0, -0.5), c(-1.0, 0.0)],
+            p: vec![c(0.6, 0.3), c(0.6, -0.3), c(-0.2, 0.0)],
+            k: 0.7,
+        };
+        let (w, h) = ss::freqz_zpk(&f, 9, false).unwrap();
+        let (w2, h2) = ss::freqz_zpk(&f, 6, true).unwrap();
+        let g = ss::Zpk {
+            z: vec![c(-0.5, 0.0), c(2.0, 0.0)],
+            p: vec![c(-1.0, 1.0), c(-1.0, -1.0), c(-3.0, 0.0)],
+            k: 2.0,
+        };
+        let h3 = ss::freqs_zpk(&g, &[0.1, 1.0, 3.0, 10.0]);
+        let (w4, h4) = ss::sosfreqz(&SOS, 9, false).unwrap();
+        let (_, h5) = ss::sosfreqz(&SOS, 6, true).unwrap();
+        nested(&[
+            list(&w),
+            cx(&h),
+            list(&w2),
+            cx(&h2),
+            cx(&h3),
+            list(&w4),
+            cx(&h4),
+            cx(&h5),
+        ])
+    }));
+    let img = image(|i, j| ((i * 3 + j * 5) % 7) as f64 - 3.0, 5, 6);
+    let kers: Vec<Vec<Vec<f64>>> = vec![
+        vec![vec![1.0, 2.0, -1.0], vec![0.5, 0.0, 1.5]],
+        vec![vec![1.0, -2.0], vec![0.5, 3.0]],
+        vec![vec![2.0]],
+    ];
+    let (img1, kers1) = (img.clone(), kers.clone());
+    cases.push(case("sg.conv2d", move || {
+        let mut out = Vec::new();
+        for k in &kers1 {
+            for mode in [Mode::Full, Mode::Same] {
+                for (b, f) in [
+                    (Boundary::Fill, 0.0),
+                    (Boundary::Fill, 1.5),
+                    (Boundary::Wrap, 0.0),
+                    (Boundary::Symm, 0.0),
+                ] {
+                    out.push(grid(&ss::convolve2d(&img1, k, mode, b, f).unwrap()));
+                }
+            }
+        }
+        for k in &kers1[..2] {
+            out.push(grid(
+                &ss::convolve2d(&img1, k, Mode::Valid, Boundary::Fill, 0.0).unwrap(),
+            ));
+        }
+        out.push(grid(
+            &ss::convolve2d(&kers1[0], &img1, Mode::Valid, Boundary::Fill, 0.0).unwrap(),
+        ));
+        nested(&out)
+    }));
+    let (img2, kers2) = (img.clone(), kers);
+    cases.push(case("sg.corr2d", move || {
+        let mut out = Vec::new();
+        for k in &kers2 {
+            for mode in [Mode::Full, Mode::Same] {
+                for (b, f) in [
+                    (Boundary::Fill, 0.0),
+                    (Boundary::Fill, 1.5),
+                    (Boundary::Wrap, 0.0),
+                    (Boundary::Symm, 0.0),
+                ] {
+                    out.push(grid(&ss::correlate2d(&img2, k, mode, b, f).unwrap()));
+                }
+            }
+        }
+        for k in &kers2[..2] {
+            out.push(grid(
+                &ss::correlate2d(&img2, k, Mode::Valid, Boundary::Fill, 0.0).unwrap(),
+            ));
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.filt2d", move || {
+        let ones = vec![vec![true; 3]; 3];
+        let cross = vec![
+            vec![true, false, true],
+            vec![false, true, false],
+            vec![true, false, true],
+        ];
+        nested(&[
+            grid(&ss::medfilt2d(&img, (3, 3)).unwrap()),
+            grid(&ss::medfilt2d(&img, (3, 5)).unwrap()),
+            grid(&ss::medfilt2d(&img, (1, 1)).unwrap()),
+            nested(&[0, 4, 8].map(|k| grid(&ss::order_filter(&img, &ones, k).unwrap()))),
+            grid(&ss::order_filter(&img, &cross, 2).unwrap()),
+        ])
+    }));
+    cases.push(case("sg.wiener", || {
+        let x = [
+            1.2, 0.4, 2.2, 1.7, 3.1, 2.4, 0.9, 1.5, 2.8, 3.6, 1.1, 2.0, 0.3, 1.8, 2.6,
+        ];
+        nested(&[
+            list(&ss::wiener(&x, 5, None).unwrap()),
+            list(&ss::wiener(&x, 3, Some(0.4)).unwrap()),
+            list(&ss::wiener(&x, 7, None).unwrap()),
+        ])
+    }));
+    cases.push(case("sg.argrel", || {
+        let x = [
+            1.0, 3.0, 2.0, 2.0, 5.0, 4.0, 0.5, 0.5, 6.0, 1.0, 7.0, 7.0, 3.0, 8.0, 2.0, 2.5, 1.0,
+        ];
+        let mut out = Vec::new();
+        for o in 1..=3 {
+            for wrap in [false, true] {
+                out.push(nested(&[
+                    ints(&ss::argrelmax(&x, o, wrap).unwrap()),
+                    ints(&ss::argrelmin(&x, o, wrap).unwrap()),
+                    ints(&ss::argrelextrema(&x, |a, b| a >= b, o, wrap).unwrap()),
+                ]));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.corrlags", || {
+        let mut out = Vec::new();
+        for (a, b) in [(7, 4), (4, 7), (6, 6), (5, 3), (8, 2)] {
+            for mode in [Mode::Full, Mode::Same, Mode::Valid] {
+                out.push(format!(
+                    "[{}]",
+                    ss::correlation_lags(a, b, mode)
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ));
+            }
+        }
+        nested(&out)
+    }));
+    cases.push(case("sg.misc2", || {
+        let (s1, p1) = ss::vectorstrength(&[0.1, 0.35, 0.62, 0.9, 1.15, 1.4], 0.27).unwrap();
+        let (s2, p2) = ss::vectorstrength(&[0.0, 0.5, 1.0], 1.0).unwrap();
+        let xs = [-2.0, -0.5, 0.0, 0.3, 1.7];
+        let t: Vec<f64> = (0..9)
+            .map(|i| -0.002 + 0.004 * f64::from(i) / 8.0)
+            .collect();
+        let (a, b, c) = ss::gausspulse(&t, 1000.0, 0.5, -6.0).unwrap();
+        let (a2, b2, c2) = ss::gausspulse(&t, 800.0, 0.3, -3.0).unwrap();
+        let pts = ss::czt_points(6, None, Complex { re: 1.0, im: 0.0 });
+        let w = Complex {
+            re: 0.9 * (-0.3_f64).cos(),
+            im: 0.9 * (-0.3_f64).sin(),
+        };
+        let aa = Complex {
+            re: 1.2 * 0.1_f64.cos(),
+            im: 1.2 * 0.1_f64.sin(),
+        };
+        let pts2 = ss::czt_points(5, Some(w), aa);
+        let split = |v: &[Complex<f64>]| {
+            (
+                v.iter().map(|z| z.re).collect::<Vec<_>>(),
+                v.iter().map(|z| z.im).collect::<Vec<_>>(),
+            )
+        };
+        let (r1, i1) = split(&pts);
+        let (r2, i2) = split(&pts2);
+        nested(&[
+            list(&[s1, p1, s2, p2]),
+            list(&ss::gauss_spline(&xs, 3.0)),
+            list(&ss::gauss_spline(&xs, 0.0)),
+            nested(&[list(&a), list(&b), list(&c)]),
+            nested(&[list(&a2), list(&b2), list(&c2)]),
+            nested(&[list(&r1), list(&i1), list(&r2), list(&i2)]),
+        ])
+    }));
+    cases.push(case("sg.cola", || {
+        let win = |name: &str, n: usize| {
+            let w = match name {
+                "hann" => Window::Hann,
+                "hamming" => Window::Hamming,
+                _ => Window::Boxcar,
+            };
+            ss::get_window(w, n, true).unwrap()
+        };
+        let b = |v: bool| if v { "True" } else { "False" };
+        let cola: Vec<String> = [
+            ("hann", 8, 4),
+            ("hann", 8, 2),
+            ("hann", 8, 6),
+            ("boxcar", 6, 3),
+            ("boxcar", 6, 2),
+            ("hamming", 10, 5),
+            ("hamming", 10, 7),
+        ]
+        .iter()
+        .map(|&(w, n, o)| b(ss::check_cola(&win(w, n), n, o, 1e-10).unwrap()).to_string())
+        .collect();
+        let mut nola: Vec<String> = [
+            ("hann", 8, 4),
+            ("hann", 8, 2),
+            ("hann", 8, 7),
+            ("boxcar", 6, 3),
+        ]
+        .iter()
+        .map(|&(w, n, o)| b(ss::check_nola(&win(w, n), n, o, 1e-10).unwrap()).to_string())
+        .collect();
+        nola.push(
+            b(ss::check_nola(&[0.0, 0.0, 1.0, 0.0, 0.0, 0.0], 6, 3, 1e-10).unwrap()).to_string(),
+        );
+        nola.push(b(ss::check_nola(&win("hamming", 10), 10, 7, 1e-10).unwrap()).to_string());
+        nested(&[nested(&cola), nested(&nola)])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     windows(&mut cases);
     filters(&mut cases);
     designs(&mut cases);
     misc(&mut cases);
+    more(&mut cases);
     cases
 }
 

@@ -4,6 +4,7 @@ mod design;
 mod filter;
 mod iir;
 mod misc;
+mod more;
 mod order;
 mod peaks;
 mod spectral;
@@ -24,6 +25,12 @@ pub use misc::{
     ChirpMethod, SavgolMode, Scaling, SegmentDetrend, Trend, chirp, decimate, detrend, firwin,
     full_convolve, hilbert, medfilt, periodogram, resample, savgol_coeffs, savgol_filter, sawtooth,
     square, unit_impulse, welch,
+};
+pub use more::{
+    Boundary, argrelextrema, argrelmax, argrelmin, bilinear, check_cola, check_nola, convolve2d,
+    correlate2d, correlation_lags, czt_points, freqs_zpk, freqz_zpk, gauss_spline, gausspulse,
+    iirnotch, iirpeak, lp2bp, lp2bs, lp2hp, lp2lp, medfilt2d, normalize, order_filter, sosfreqz,
+    vectorstrength, wiener,
 };
 pub use order::{buttord, cheb1ord, cheb2ord, ellipord, lfiltic, resample_poly, upfirdn};
 pub use peaks::{

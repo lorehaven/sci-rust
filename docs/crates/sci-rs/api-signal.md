@@ -82,6 +82,33 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `unit_impulse` | fn | `scipy.signal.unit_impulse(shape, idx)` in one dimension: a one at `idx` (the first sample for `None`). |
 | `decimate` | fn | `scipy.signal.decimate(x, q)` with the default order-8 Chebyshev type I filter and zero-phase filtering. |
 | `full_convolve` | fn | `numpy.convolve(a, v, 'full')`, exposed for the callers that want the plain convolution. |
+| `normalize` | fn | `scipy.signal.normalize(b, a)`: the denominator made monic and the leading numerator zeros dropped. |
+| `lp2lp` | fn | `scipy.signal.lp2lp(b, a, wo)`. |
+| `lp2hp` | fn | `scipy.signal.lp2hp(b, a, wo)`. |
+| `lp2bp` | fn | `scipy.signal.lp2bp(b, a, wo, bw)`. |
+| `lp2bs` | fn | `scipy.signal.lp2bs(b, a, wo, bw)`. |
+| `bilinear` | fn | `scipy.signal.bilinear(b, a, fs)`. |
+| `iirnotch` | fn | `scipy.signal.iirnotch(w0, Q, fs)`. |
+| `iirpeak` | fn | `scipy.signal.iirpeak(w0, Q, fs)`. |
+| `freqz_zpk` | fn | `scipy.signal.freqz_zpk(z, p, k, worN, whole)`: `worN` points of `[0, pi)` (or `[0, 2 pi)`). |
+| `freqs_zpk` | fn | `scipy.signal.freqs_zpk(z, p, k, worN)` at the given angular frequencies. |
+| `sosfreqz` | fn | `scipy.signal.sosfreqz(sos, worN, whole)`. |
+| `Boundary` | enum | The boundary of `convolve2d` and `correlate2d`. |
+| `convolve2d` | fn | `scipy.signal.convolve2d(in1, in2, mode, boundary, fillvalue)`. |
+| `correlate2d` | fn | `scipy.signal.correlate2d(in1, in2, mode, boundary, fillvalue)`. |
+| `medfilt2d` | fn | `scipy.signal.medfilt2d(input, kernel_size)`: the median filter with zero padding. |
+| `order_filter` | fn | `scipy.signal.order_filter(a, domain, rank)` for a 2-D array: the `rank`-th smallest value under the footprint (zero padded). |
+| `wiener` | fn | `scipy.signal.wiener(im, mysize, noise)` for a 1-D signal: the adaptive Wiener filter. |
+| `argrelextrema` | fn | `scipy.signal.argrelextrema(data, comparator, order, mode)` for 1-D data; `wrap` selects the wrap mode (else clip). |
+| `argrelmax` | fn | `scipy.signal.argrelmax(data, order, mode)`. |
+| `argrelmin` | fn | `scipy.signal.argrelmin(data, order, mode)`. |
+| `correlation_lags` | fn | `scipy.signal.correlation_lags(in1_len, in2_len, mode)`. |
+| `vectorstrength` | fn | `scipy.signal.vectorstrength(events, period)` for one period: the strength and the phase (radians) of the synchronisation. |
+| `gauss_spline` | fn | `scipy.signal.gauss_spline(x, n)`: the Gaussian approximation of the B-spline of order `n`. |
+| `gausspulse` | fn | `scipy.signal.gausspulse(t, fc, bw, bwr)` with `retquad` and `retenv`: the in-phase part, the quadrature part and the envelope. |
+| `czt_points` | fn | `scipy.signal.czt_points(m, w, a)`: the points `a * w^-k` on which the chirp z-transform is evaluated; `w` defaults to `exp(-2 pi i / m)`. |
+| `check_cola` | fn | `scipy.signal.check_COLA(window, nperseg, noverlap, tol)` for a window given as samples. |
+| `check_nola` | fn | `scipy.signal.check_NOLA(window, nperseg, noverlap, tol)` for a window given as samples. |
 | `buttord` | fn | `scipy.signal.buttord(wp, ws, gpass, gstop, analog, fs)`: the order and natural frequencies of the Butterworth filter that meets the specification. |
 | `cheb1ord` | fn | `scipy.signal.cheb1ord(wp, ws, gpass, gstop, analog, fs)`. |
 | `cheb2ord` | fn | `scipy.signal.cheb2ord(wp, ws, gpass, gstop, analog, fs)`. |
@@ -1818,6 +1845,594 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for an empty input.
+
+## `normalize`
+
+`sci_rs::signal::normalize`
+
+```rust
+pub fn normalize(b: &[f64], a: &[f64]) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.normalize(b, a)`: the denominator made monic and the leading numerator zeros dropped.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for an all-zero denominator.
+
+## `lp2lp`
+
+`sci_rs::signal::lp2lp`
+
+```rust
+pub fn lp2lp(b: &[f64], a: &[f64], wo: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.lp2lp(b, a, wo)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `wo` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `normalize`.
+
+## `lp2hp`
+
+`sci_rs::signal::lp2hp`
+
+```rust
+pub fn lp2hp(b: &[f64], a: &[f64], wo: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.lp2hp(b, a, wo)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `wo` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `normalize`.
+
+## `lp2bp`
+
+`sci_rs::signal::lp2bp`
+
+```rust
+pub fn lp2bp(b: &[f64], a: &[f64], wo: f64, bw: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.lp2bp(b, a, wo, bw)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `wo` | `f64` |
+| `bw` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `normalize`.
+
+## `lp2bs`
+
+`sci_rs::signal::lp2bs`
+
+```rust
+pub fn lp2bs(b: &[f64], a: &[f64], wo: f64, bw: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.lp2bs(b, a, wo, bw)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `wo` | `f64` |
+| `bw` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `normalize`.
+
+## `bilinear`
+
+`sci_rs::signal::bilinear`
+
+```rust
+pub fn bilinear(b: &[f64], a: &[f64], fs: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.bilinear(b, a, fs)`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `fs` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `normalize`.
+
+## `iirnotch`
+
+`sci_rs::signal::iirnotch`
+
+```rust
+pub fn iirnotch(w0: f64, q: f64, fs: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.iirnotch(w0, Q, fs)`.
+
+| Parameter | Type |
+|---|---|
+| `w0` | `f64` |
+| `q` | `f64` |
+| `fs` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for `w0` outside the Nyquist range.
+
+## `iirpeak`
+
+`sci_rs::signal::iirpeak`
+
+```rust
+pub fn iirpeak(w0: f64, q: f64, fs: f64) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.iirpeak(w0, Q, fs)`.
+
+| Parameter | Type |
+|---|---|
+| `w0` | `f64` |
+| `q` | `f64` |
+| `fs` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `iirnotch`.
+
+## `freqz_zpk`
+
+`sci_rs::signal::freqz_zpk`
+
+```rust
+pub fn freqz_zpk(f: &Zpk, worn: usize, whole: bool) -> Result<(Vec<f64>, Vec<Complex<f64>>)>
+```
+
+`scipy.signal.freqz_zpk(z, p, k, worN, whole)`: `worN` points of `[0, pi)` (or `[0, 2 pi)`).
+
+| Parameter | Type |
+|---|---|
+| `f` | `&Zpk` |
+| `worn` | `usize` |
+| `whole` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<Complex<f64>>)>`.
+
+### Errors
+`ValueError` for `worN` of zero.
+
+## `freqs_zpk`
+
+`sci_rs::signal::freqs_zpk`
+
+```rust
+pub fn freqs_zpk(f: &Zpk, w: &[f64]) -> Vec<Complex<f64>>
+```
+
+`scipy.signal.freqs_zpk(z, p, k, worN)` at the given angular frequencies.
+
+| Parameter | Type |
+|---|---|
+| `f` | `&Zpk` |
+| `w` | `&[f64]` |
+
+Returns `Vec<Complex<f64>>`.
+
+## `sosfreqz`
+
+`sci_rs::signal::sosfreqz`
+
+```rust
+pub fn sosfreqz(sos: &[Sos], worn: usize, whole: bool) -> Result<(Vec<f64>, Vec<Complex<f64>>)>
+```
+
+`scipy.signal.sosfreqz(sos, worN, whole)`.
+
+| Parameter | Type |
+|---|---|
+| `sos` | `&[Sos]` |
+| `worn` | `usize` |
+| `whole` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<Complex<f64>>)>`.
+
+### Errors
+`ValueError` for `worN` of zero.
+
+## `Boundary`
+
+`sci_rs::signal::Boundary`
+
+```rust
+pub enum Boundary {
+    Fill,
+    Wrap,
+    Symm,
+}
+```
+
+The boundary of `convolve2d` and `correlate2d`.
+
+| Variant | Meaning |
+|---|---|
+| `Fill` | Pad with a constant (the default, with the `fillvalue`). |
+| `Wrap` | Circular. |
+| `Symm` | Symmetric (mirror including the edge). |
+
+### Trait implementations
+
+```rust
+impl Clone for Boundary
+impl Copy for Boundary
+impl Debug for Boundary
+impl Default for Boundary
+impl PartialEq for Boundary
+impl StructuralPartialEq for Boundary
+```
+
+## `convolve2d`
+
+`sci_rs::signal::convolve2d`
+
+```rust
+pub fn convolve2d(
+    in1: &Vec<Vec<f64>>,
+    in2: &Vec<Vec<f64>>,
+    mode: Mode,
+    boundary: Boundary,
+    fillvalue: f64,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.convolve2d(in1, in2, mode, boundary, fillvalue)`.
+
+| Parameter | Type |
+|---|---|
+| `in1` | `&Vec<Vec<f64>>` |
+| `in2` | `&Vec<Vec<f64>>` |
+| `mode` | `Mode` |
+| `boundary` | `Boundary` |
+| `fillvalue` | `f64` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for empty inputs or `valid` mode with neither input at least as large as the other.
+
+## `correlate2d`
+
+`sci_rs::signal::correlate2d`
+
+```rust
+pub fn correlate2d(
+    in1: &Vec<Vec<f64>>,
+    in2: &Vec<Vec<f64>>,
+    mode: Mode,
+    boundary: Boundary,
+    fillvalue: f64,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.correlate2d(in1, in2, mode, boundary, fillvalue)`.
+
+| Parameter | Type |
+|---|---|
+| `in1` | `&Vec<Vec<f64>>` |
+| `in2` | `&Vec<Vec<f64>>` |
+| `mode` | `Mode` |
+| `boundary` | `Boundary` |
+| `fillvalue` | `f64` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+As `convolve2d`.
+
+## `medfilt2d`
+
+`sci_rs::signal::medfilt2d`
+
+```rust
+pub fn medfilt2d(input: &Vec<Vec<f64>>, kernel_size: (usize, usize)) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.medfilt2d(input, kernel_size)`: the median filter with zero padding.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&Vec<Vec<f64>>` |
+| `kernel_size` | `(usize, usize)` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for an even kernel size.
+
+## `order_filter`
+
+`sci_rs::signal::order_filter`
+
+```rust
+pub fn order_filter(a: &Vec<Vec<f64>>, domain: &[Vec<bool>], rank: usize) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.order_filter(a, domain, rank)` for a 2-D array: the `rank`-th smallest value under the footprint (zero padded).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&Vec<Vec<f64>>` |
+| `domain` | `&[Vec<bool>]` |
+| `rank` | `usize` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for an even footprint size or a `rank` beyond the footprint.
+
+## `wiener`
+
+`sci_rs::signal::wiener`
+
+```rust
+pub fn wiener(im: &[f64], mysize: usize, noise: Option<f64>) -> Result<Vec<f64>>
+```
+
+`scipy.signal.wiener(im, mysize, noise)` for a 1-D signal: the adaptive Wiener filter.
+
+| Parameter | Type |
+|---|---|
+| `im` | `&[f64]` |
+| `mysize` | `usize` |
+| `noise` | `Option<f64>` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an even window.
+
+## `argrelextrema`
+
+`sci_rs::signal::argrelextrema`
+
+```rust
+pub fn argrelextrema(
+    data: &[f64],
+    comparator: impl Fn(f64, f64) -> bool,
+    order: usize,
+    wrap: bool,
+) -> Result<Vec<usize>>
+```
+
+`scipy.signal.argrelextrema(data, comparator, order, mode)` for 1-D data; `wrap` selects the wrap mode (else clip).
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+| `comparator` | `impl Fn(f64, f64) -> bool` |
+| `order` | `usize` |
+| `wrap` | `bool` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+`ValueError` for an `order` below one.
+
+## `argrelmax`
+
+`sci_rs::signal::argrelmax`
+
+```rust
+pub fn argrelmax(data: &[f64], order: usize, wrap: bool) -> Result<Vec<usize>>
+```
+
+`scipy.signal.argrelmax(data, order, mode)`.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+| `order` | `usize` |
+| `wrap` | `bool` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+As `argrelextrema`.
+
+## `argrelmin`
+
+`sci_rs::signal::argrelmin`
+
+```rust
+pub fn argrelmin(data: &[f64], order: usize, wrap: bool) -> Result<Vec<usize>>
+```
+
+`scipy.signal.argrelmin(data, order, mode)`.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+| `order` | `usize` |
+| `wrap` | `bool` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+As `argrelextrema`.
+
+## `correlation_lags`
+
+`sci_rs::signal::correlation_lags`
+
+```rust
+pub fn correlation_lags(in1_len: usize, in2_len: usize, mode: Mode) -> Vec<isize>
+```
+
+`scipy.signal.correlation_lags(in1_len, in2_len, mode)`.
+
+| Parameter | Type |
+|---|---|
+| `in1_len` | `usize` |
+| `in2_len` | `usize` |
+| `mode` | `Mode` |
+
+Returns `Vec<isize>`.
+
+## `vectorstrength`
+
+`sci_rs::signal::vectorstrength`
+
+```rust
+pub fn vectorstrength(events: &[f64], period: f64) -> Result<(f64, f64)>
+```
+
+`scipy.signal.vectorstrength(events, period)` for one period: the strength and the phase (radians) of the synchronisation.
+
+| Parameter | Type |
+|---|---|
+| `events` | `&[f64]` |
+| `period` | `f64` |
+
+Returns `Result<(f64, f64)>`.
+
+### Errors
+`ValueError` for no events or a non-positive period.
+
+## `gauss_spline`
+
+`sci_rs::signal::gauss_spline`
+
+```rust
+pub fn gauss_spline(x: &[f64], n: f64) -> Vec<f64>
+```
+
+`scipy.signal.gauss_spline(x, n)`: the Gaussian approximation of the B-spline of order `n`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `n` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `gausspulse`
+
+`sci_rs::signal::gausspulse`
+
+```rust
+pub fn gausspulse(t: &[f64], fc: f64, bw: f64, bwr: f64) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.gausspulse(t, fc, bw, bwr)` with `retquad` and `retenv`: the in-phase part, the quadrature part and the envelope.
+
+| Parameter | Type |
+|---|---|
+| `t` | `&[f64]` |
+| `fc` | `f64` |
+| `bw` | `f64` |
+| `bwr` | `f64` |
+
+Returns `Result<(Vec<f64>, Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for a non-positive `fc` or `bw`, or `bwr` of 0 or above.
+
+## `czt_points`
+
+`sci_rs::signal::czt_points`
+
+```rust
+pub fn czt_points(m: usize, w: Option<Complex<f64>>, a: Complex<f64>) -> Vec<Complex<f64>>
+```
+
+`scipy.signal.czt_points(m, w, a)`: the points `a * w^-k` on which the chirp z-transform is evaluated; `w` defaults to
+`exp(-2 pi i / m)`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `w` | `Option<Complex<f64>>` |
+| `a` | `Complex<f64>` |
+
+Returns `Vec<Complex<f64>>`.
+
+## `check_cola`
+
+`sci_rs::signal::check_cola`
+
+```rust
+pub fn check_cola(window: &[f64], nperseg: usize, noverlap: usize, tol: f64) -> Result<bool>
+```
+
+`scipy.signal.check_COLA(window, nperseg, noverlap, tol)` for a window given as samples.
+
+| Parameter | Type |
+|---|---|
+| `window` | `&[f64]` |
+| `nperseg` | `usize` |
+| `noverlap` | `usize` |
+| `tol` | `f64` |
+
+Returns `Result<bool>`.
+
+### Errors
+`ValueError` for bad `nperseg`/`noverlap` or a window of the wrong length.
+
+## `check_nola`
+
+`sci_rs::signal::check_nola`
+
+```rust
+pub fn check_nola(window: &[f64], nperseg: usize, noverlap: usize, tol: f64) -> Result<bool>
+```
+
+`scipy.signal.check_NOLA(window, nperseg, noverlap, tol)` for a window given as samples.
+
+| Parameter | Type |
+|---|---|
+| `window` | `&[f64]` |
+| `nperseg` | `usize` |
+| `noverlap` | `usize` |
+| `tol` | `f64` |
+
+Returns `Result<bool>`.
+
+### Errors
+As `check_cola`.
 
 ## `buttord`
 

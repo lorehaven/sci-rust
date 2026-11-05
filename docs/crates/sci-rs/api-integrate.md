@@ -11,6 +11,11 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `newton_cotes` | fn | `scipy.integrate.newton_cotes(rn, equal)`: the weights `an` and the error coefficient `B_N` of the Newton-Cotes formula on the sample positions `rn` (equally spaced `0..=N` when `equal`; otherwise `rn` must start at 0 and end at `N`). |
+| `quad_vec` | fn | `scipy.integrate.quad_vec(f, a, b, epsabs, epsrel, limit)`: the integral of a vector-valued function by globally adaptive Gauss-Kronrod quadrature, with the 2-norm; returns the integral and the error estimate. |
+| `TanhSinh` | struct | The result of `tanhsinh`. |
+| `tanhsinh` | fn | `scipy.integrate.tanhsinh(f, a, b)`: the integral by the tanh-sinh (double-exponential) rule, endpoints singularities allowed; `a` and `b` may be infinite. |
+| `nsum` | fn | `scipy.integrate.nsum(f, a, b, step)`: the sum of `f(a), f(a + step), ...` up to `b` (which may be infinite), by direct summation for a finite range and the Euler-Maclaurin tail for an infinite one. |
 | `Method` | enum | An explicit Runge-Kutta method. |
 | `IvpOptions` | struct | The options of `solve_ivp`. |
 | `OdeResult` | struct | The result of `solve_ivp`. |
@@ -29,6 +34,139 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `cumulative_simpson` | fn | `scipy.integrate.cumulative_simpson(y, x, dx, axis, initial)`: the running integral by Simpson's rule (for fewer than three samples the trapezoidal rule); `initial_zero` puts a leading zero. |
 | `romb` | fn | `scipy.integrate.romb(y, dx, axis)`: Romberg integration of `2^k + 1` equally spaced samples. |
 | `fixed_quad` | fn | `scipy.integrate.fixed_quad(func, a, b, n)`: Gauss-Legendre quadrature of order `n`. |
+
+## `newton_cotes`
+
+`sci_rs::integrate::newton_cotes`
+
+```rust
+pub fn newton_cotes(rn: &[f64], equal: bool) -> Result<(Vec<f64>, f64)>
+```
+
+`scipy.integrate.newton_cotes(rn, equal)`: the weights `an` and the error coefficient `B_N` of the Newton-Cotes formula on the
+sample positions `rn` (equally spaced `0..=N` when `equal`; otherwise `rn` must start at 0 and end at `N`).
+
+| Parameter | Type |
+|---|---|
+| `rn` | `&[f64]` |
+| `equal` | `bool` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+`ValueError` if the positions do not start at 0 and end at `N`.
+
+## `quad_vec`
+
+`sci_rs::integrate::quad_vec`
+
+```rust
+pub fn quad_vec(
+    f: impl FnMut(f64) -> Vec<f64>,
+    a: f64,
+    b: f64,
+    epsabs: f64,
+    epsrel: f64,
+    limit: usize,
+) -> Result<(Vec<f64>, f64)>
+```
+
+`scipy.integrate.quad_vec(f, a, b, epsabs, epsrel, limit)`: the integral of a vector-valued function by globally adaptive
+Gauss-Kronrod quadrature, with the 2-norm; returns the integral and the error estimate.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> Vec<f64>` |
+| `a` | `f64` |
+| `b` | `f64` |
+| `epsabs` | `f64` |
+| `epsrel` | `f64` |
+| `limit` | `usize` |
+
+Returns `Result<(Vec<f64>, f64)>`.
+
+### Errors
+`ValueError` for non-finite limits, or when `limit` subdivisions do not reach the tolerance.
+
+## `TanhSinh`
+
+`sci_rs::integrate::TanhSinh`
+
+```rust
+pub struct TanhSinh {
+    pub integral: f64,
+    pub error: f64,
+    pub nit: usize,
+    pub nfev: usize,
+}
+```
+
+The result of `tanhsinh`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `integral` | `f64` | The integral. |
+| `error` | `f64` | An estimate of the error: the change of the last level. |
+| `nit` | `usize` | The number of levels. |
+| `nfev` | `usize` | The number of function evaluations. |
+
+### Trait implementations
+
+```rust
+impl Clone for TanhSinh
+impl Copy for TanhSinh
+impl Debug for TanhSinh
+impl PartialEq for TanhSinh
+impl StructuralPartialEq for TanhSinh
+```
+
+## `tanhsinh`
+
+`sci_rs::integrate::tanhsinh`
+
+```rust
+pub fn tanhsinh(f: impl FnMut(f64) -> f64, a: f64, b: f64, rtol: f64, maxlevel: usize) -> Result<TanhSinh>
+```
+
+`scipy.integrate.tanhsinh(f, a, b)`: the integral by the tanh-sinh (double-exponential) rule, endpoints singularities allowed;
+`a` and `b` may be infinite.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `a` | `f64` |
+| `b` | `f64` |
+| `rtol` | `f64` |
+| `maxlevel` | `usize` |
+
+Returns `Result<TanhSinh>`.
+
+### Errors
+`ValueError` for `a` or `b` NaN.
+
+## `nsum`
+
+`sci_rs::integrate::nsum`
+
+```rust
+pub fn nsum(f: impl FnMut(f64) -> f64, a: f64, b: f64, step: f64, maxterms: usize) -> Result<f64>
+```
+
+`scipy.integrate.nsum(f, a, b, step)`: the sum of `f(a), f(a + step), ...` up to `b` (which may be infinite), by direct
+summation for a finite range and the Euler-Maclaurin tail for an infinite one.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `a` | `f64` |
+| `b` | `f64` |
+| `step` | `f64` |
+| `maxterms` | `usize` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for a non-positive step, `a > b`, or a finite range of more than `maxterms` terms.
 
 ## `Method`
 

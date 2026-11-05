@@ -132,6 +132,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("it.ivp_") || name.starts_with("it.odeint_") {
                 // the steps are the same; the values agree to the tolerances of the solver, not to the last digits
                 close(want, &got, 1e-6, 1e-8)
+            } else if name.starts_with("it.q_") {
+                // adaptive quadrature and tail sums reach the same value by their own schedules
+                close(want, &got, 1e-7, 1e-9)
             } else if name.starts_with("it.") {
                 close(want, &got, 1e-9, 1e-13)
             } else if name.starts_with("ft.") {

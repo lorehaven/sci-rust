@@ -402,7 +402,84 @@ fn all_cases() -> Vec<Case> {
                 .map_or_else(|e| e.kind().name().to_string(), |v| v.py_repr())
         }));
     }
+    extras_cases(&mut cases);
     cases
+}
+
+fn vl(v: &[f64]) -> String {
+    format!(
+        "[{}]",
+        v.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+    )
+}
+
+fn extras_cases(cases: &mut Vec<Case>) {
+    for n in 2..=7usize {
+        cases.push(case(format!("it.newton_cotes_{n}"), move || {
+            let rn: Vec<f64> = (0..=n).map(|i| i as f64).collect();
+            let (an, bn) = si::newton_cotes(&rn, true).unwrap();
+            format!("[{}, {}]", vl(&an), bn.py_repr())
+        }));
+    }
+    cases.push(case("it.newton_cotes_free", || {
+        let (an, bn) = si::newton_cotes(&[0.0, 0.5, 2.0, 3.0], false).unwrap();
+        format!("[{}, {}]", vl(&an), bn.py_repr())
+    }));
+    cases.push(case("it.q_quad_vec", || {
+        let (v, _) = si::quad_vec(
+            |x| vec![x.sin(), (-x).exp(), x * x],
+            0.0,
+            3.0,
+            1e-12,
+            1e-12,
+            500,
+        )
+        .unwrap();
+        vl(&v)
+    }));
+    cases.push(case("it.q_quad_vec_osc", || {
+        let (v, _) = si::quad_vec(
+            |x| vec![(20.0 * x).cos(), x.sqrt()],
+            0.0,
+            2.0,
+            1e-12,
+            1e-12,
+            500,
+        )
+        .unwrap();
+        vl(&v)
+    }));
+    let ts = |f: fn(f64) -> f64, a: f64, b: f64| {
+        si::tanhsinh(f, a, b, 1e-13, 12).unwrap().integral.py_repr()
+    };
+    cases.push(case("it.q_tanhsinh_sqrt", move || {
+        ts(|x| 1.0 / x.sqrt(), 0.0, 1.0)
+    }));
+    cases.push(case("it.q_tanhsinh_log", move || ts(f64::ln, 0.0, 1.0)));
+    cases.push(case("it.q_tanhsinh_smooth", move || {
+        ts(|x| (-x * x).exp(), -2.0, 3.0)
+    }));
+    cases.push(case("it.q_tanhsinh_inf", move || {
+        ts(|x| (-x).exp(), 0.0, f64::INFINITY)
+    }));
+    cases.push(case("it.q_tanhsinh_both", move || {
+        ts(|x| 1.0 / (1.0 + x * x), f64::NEG_INFINITY, f64::INFINITY)
+    }));
+    cases.push(case("it.q_nsum_finite", || {
+        si::nsum(|k| 1.0 / (k * k), 1.0, 50.0, 1.0, 1_000_000)
+            .unwrap()
+            .py_repr()
+    }));
+    cases.push(case("it.q_nsum_inf", || {
+        si::nsum(|k| 1.0 / (k * k), 1.0, f64::INFINITY, 1.0, 1_000_000)
+            .unwrap()
+            .py_repr()
+    }));
+    cases.push(case("it.q_nsum_geo", || {
+        si::nsum(|k| 0.5f64.powf(k), 0.0, f64::INFINITY, 1.0, 1_000_000)
+            .unwrap()
+            .py_repr()
+    }));
 }
 
 #[test]

@@ -301,6 +301,96 @@ fn minimize_cases(cases: &mut Vec<Case>) {
         };
         report(so::nelder_mead(booth, &[0.0, 0.0], &o), false, false)
     }));
+    {
+        use so::{
+            ConstrainedOptions, Constraint,
+            ConstraintKind::{Eq, Ineq},
+        };
+        let run = |f: fn(&[f64]) -> f64,
+                   x0: &'static [f64],
+                   mut cons: Vec<Constraint<'static>>,
+                   bounds: Option<Bounds>| {
+            let o = ConstrainedOptions {
+                bounds,
+                ..ConstrainedOptions::default()
+            };
+            let r = so::minimize_constrained(f, x0, &mut cons, &o).expect("constrained");
+            format!("[{}, {}]", list(&r.x), r.fun.py_repr())
+        };
+        cases.push(case("op.cons_docs", move || {
+            run(
+                |x| (x[0] - 1.0).powi(2) + (x[1] - 2.5).powi(2),
+                &[2.0, 0.0],
+                vec![Constraint {
+                    fun: Box::new(|x| {
+                        vec![
+                            x[0] - 2.0 * x[1] + 2.0,
+                            -x[0] - 2.0 * x[1] + 6.0,
+                            -x[0] + 2.0 * x[1] + 2.0,
+                        ]
+                    }),
+                    kind: Ineq,
+                }],
+                Some(Bounds {
+                    lb: vec![0.0, 0.0],
+                    ub: vec![f64::INFINITY, f64::INFINITY],
+                }),
+            )
+        }));
+        cases.push(case("op.cons_eq", move || {
+            run(
+                |x| x[0] * x[0] + x[1] * x[1],
+                &[2.0, 0.0],
+                vec![Constraint {
+                    fun: Box::new(|x| vec![x[0] + x[1] - 1.0]),
+                    kind: Eq,
+                }],
+                None,
+            )
+        }));
+        cases.push(case("op.cons_box", move || {
+            run(
+                |x| -x[0] * x[1] * x[2],
+                &[1.0, 1.0, 1.0],
+                vec![Constraint {
+                    fun: Box::new(|x| vec![2.0 * (x[0] * x[1] + x[1] * x[2] + x[0] * x[2]) - 6.0]),
+                    kind: Eq,
+                }],
+                None,
+            )
+        }));
+        cases.push(case("op.cons_disc", move || {
+            run(
+                |x| (1.0 - x[0]).powi(2) + 100.0 * (x[1] - x[0] * x[0]).powi(2),
+                &[0.0, 0.0],
+                vec![Constraint {
+                    fun: Box::new(|x| vec![1.0 - x[0] * x[0] - x[1] * x[1]]),
+                    kind: Ineq,
+                }],
+                None,
+            )
+        }));
+        cases.push(case("op.cons_mixed", move || {
+            run(
+                |x| (x[0] - 1.0).powi(2) + (x[1] - 2.0).powi(2) + (x[2] - 3.0).powi(2),
+                &[0.0, 0.0, 0.0],
+                vec![
+                    Constraint {
+                        fun: Box::new(|x| vec![x[0] + x[1] + x[2] - 3.0]),
+                        kind: Eq,
+                    },
+                    Constraint {
+                        fun: Box::new(|x| vec![x[0] - 1.5]),
+                        kind: Ineq,
+                    },
+                ],
+                Some(Bounds {
+                    lb: vec![0.0; 3],
+                    ub: vec![5.0; 3],
+                }),
+            )
+        }));
+    }
     let lb = |f: Objective, d: Option<Gradient>, x0: &'static [f64], bounds: Option<Bounds>| {
         move || {
             let o = LbfgsbOptions {

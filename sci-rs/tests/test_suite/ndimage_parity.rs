@@ -246,10 +246,88 @@ fn morphology(cases: &mut Vec<Case>) {
     }));
 }
 
+fn interpolation(cases: &mut Vec<Case>) {
+    use nd::InterpOptions;
+    let modes = [
+        ("constant", BoundaryMode::Constant),
+        ("nearest", BoundaryMode::Nearest),
+        ("reflect", BoundaryMode::Reflect),
+        ("mirror", BoundaryMode::Mirror),
+        ("wrap", BoundaryMode::Wrap),
+        ("grid-wrap", BoundaryMode::GridWrap),
+        ("grid-constant", BoundaryMode::GridConstant),
+    ];
+    for (name, mode) in modes {
+        for order in 0..=5_usize {
+            cases.push(case(format!("nd.interp_{name}_{order}"), move || {
+                let o = InterpOptions {
+                    order,
+                    mode,
+                    cval: 1.5,
+                    prefilter: true,
+                };
+                let co = NdArray::from_vec(
+                    vec![
+                        -1.5, -0.3, 0.0, 0.7, 2.4, 3.0, 5.0, 5.5, 7.2, 0.5, 6.2, -2.0, 3.3, 8.1,
+                        3.0, 6.0, -0.5, 2.2,
+                    ],
+                    &[2, 9],
+                )
+                .expect("coords");
+                let a = image();
+                let rot = |angle, reshape| ok(nd::rotate(&a, angle, reshape, &o));
+                nested(&[
+                    ok(nd::map_coordinates(&a, &co, &o)),
+                    ok(nd::shift(&a, &[1.3, -2.2], &o)),
+                    ok(nd::zoom(&a, &[1.7, 1.7], &o, false)),
+                    ok(nd::zoom(&a, &[0.6, 0.45], &o, false)),
+                    rot(30.0, true),
+                    rot(-75.0, false),
+                    ok(nd::affine_transform(
+                        &a,
+                        &[vec![0.9, 0.2], vec![-0.3, 1.1]],
+                        &[0.5, -1.0],
+                        Some(&[5, 8]),
+                        &o,
+                    )),
+                ])
+            }));
+        }
+        for order in 2..=5_usize {
+            cases.push(case(format!("nd.spline_{name}_{order}"), move || {
+                nested(&[
+                    ok(nd::spline_filter(&image(), order, mode)),
+                    ok(nd::spline_filter1d(&image(), order, 0, mode)),
+                ])
+            }));
+        }
+    }
+    cases.push(case("nd.zoom_grid", || {
+        let a = image();
+        let o3 = InterpOptions {
+            order: 3,
+            mode: BoundaryMode::Constant,
+            cval: 0.5,
+            prefilter: true,
+        };
+        let o1 = InterpOptions {
+            order: 1,
+            mode: BoundaryMode::Nearest,
+            cval: 0.0,
+            prefilter: true,
+        };
+        nested(&[
+            ok(nd::zoom(&a, &[1.7, 1.7], &o3, true)),
+            ok(nd::zoom(&a, &[0.5, 2.0], &o1, true)),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     filters(&mut cases);
     morphology(&mut cases);
+    interpolation(&mut cases);
     cases
 }
 

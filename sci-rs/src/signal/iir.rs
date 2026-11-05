@@ -60,6 +60,22 @@ pub enum FilterType {
     Cheby1(f64),
     /// Chebyshev type II with the stop-band attenuation in dB.
     Cheby2(f64),
+    /// Elliptic (Cauer) with the pass-band ripple and the stop-band attenuation in dB.
+    Ellip(f64, f64),
+    /// Bessel with a normalisation.
+    Bessel(BesselNorm),
+}
+
+/// The frequency normalisation of a Bessel filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum BesselNorm {
+    /// The phase response reaches its midpoint at 1 rad/s (the default).
+    #[default]
+    Phase,
+    /// The group delay in the pass band is 1.
+    Delay,
+    /// The gain is -3 dB at 1 rad/s.
+    Mag,
 }
 
 /// `scipy.signal.buttap(N)`: the analog Butterworth prototype.
@@ -665,6 +681,8 @@ pub fn iirfilter_zpk(
         FilterType::Butter => buttap(n),
         FilterType::Cheby1(rp) => cheb1ap(n, rp),
         FilterType::Cheby2(rs) => cheb2ap(n, rs),
+        FilterType::Ellip(rp, rs) => ellipap(n, rp, rs)?,
+        FilterType::Bessel(norm) => besselap(n, norm)?,
     };
     let sample = 2.0;
     let warped: Vec<f64> = if analog {
@@ -782,4 +800,227 @@ pub fn cheby2(
     analog: bool,
 ) -> Result<(Vec<f64>, Vec<f64>)> {
     iirfilter_ba(n, wn, btype, analog, FilterType::Cheby2(rs), None)
+}
+
+fn pow10m1(x: f64) -> f64 {
+    (std::f64::consts::LN_10 * x).exp_m1()
+}
+
+/// Solves `n K(m) / K'(m) = K1(m1) / K1'(m1)` for `m` by nomes (Orfanidis, eq. 49).
+fn ellipdeg(n: usize, m1: f64) -> f64 {
+    let k1 = crate::special::ellipk(m1);
+    let k1p = crate::special::ellipkm1(m1);
+    let q1 = (-PI * k1p / k1).exp();
+    let q = q1.powf(1.0 / n as f64);
+    let num: f64 = (0..=7_i32).map(|m| q.powi(m * (m + 1))).sum();
+    let den = 1.0 + 2.0 * (1..=8_i32).map(|m| q.powi(m * m)).sum::<f64>();
+    16.0 * q * (num / den).powi(4)
+}
+
+/// The real inverse Jacobian `sc` with the complementary modulus: `z` in `w = sc(z, 1 - m)`.
+fn arc_jac_sc1(w: f64, m: f64) -> Result<f64> {
+    let complement = |kx: f64| ((1.0 - kx) * (1.0 + kx)).sqrt();
+    let k = m.sqrt();
+    if k > 1.0 {
+        return Ok(f64::NAN);
+    }
+    if k == 1.0 {
+        return Ok(w.atan());
+    }
+    let mut ks = vec![k];
+    while *ks.last().unwrap_or(&0.0) != 0.0 {
+        let k_ = ks[ks.len() - 1];
+        let kp = complement(k_);
+        ks.push((1.0 - kp) / (1.0 + kp));
+        if ks.len() > 11 {
+            return Err(value_error("Landen transformation not converging"));
+        }
+    }
+    let big_k = ks[1..].iter().map(|x| 1.0 + x).product::<f64>() * PI / 2.0;
+    // w = i y stays imaginary through the Landen steps
+    let mut y = w;
+    for pair in ks.windows(2) {
+        let (kn, knext) = (pair[0], pair[1]);
+        y = 2.0 * y / ((1.0 + knext) * (1.0 + (1.0 + (kn * y).powi(2)).sqrt()));
+    }
+    Ok(big_k * 2.0 / PI * y.asinh())
+}
+
+/// `scipy.signal.ellipap(N, rp, rs)`: the analog elliptic prototype.
+///
+/// # Errors
+/// `ValueError` if `rp` and `rs` cannot be met.
+pub fn ellipap(n: usize, rp: f64, rs: f64) -> Result<Zpk> {
+    use crate::special::{ellipj, ellipk, ellipkm1};
+    const EPS: f64 = 2e-16;
+    if n == 0 {
+        return Ok(Zpk {
+            z: Vec::new(),
+            p: Vec::new(),
+            k: 10f64.powf(-rp / 20.0),
+        });
+    }
+    if n == 1 {
+        let p = -(1.0 / pow10m1(0.1 * rp)).sqrt();
+        return Ok(Zpk {
+            z: Vec::new(),
+            p: vec![c(p, 0.0)],
+            k: -p,
+        });
+    }
+    let eps_sq = pow10m1(0.1 * rp);
+    let eps = eps_sq.sqrt();
+    let ck1_sq = eps_sq / pow10m1(0.1 * rs);
+    if ck1_sq == 0.0 {
+        return Err(value_error(
+            "Cannot design a filter with given rp and rs specifications.",
+        ));
+    }
+    let val0 = ellipk(ck1_sq);
+    let _ = ellipkm1(ck1_sq);
+    let m = ellipdeg(n, ck1_sq);
+    let capk = ellipk(m);
+    let nf = n as f64;
+    let js: Vec<f64> = (0..n)
+        .map(|i| (1 - n % 2) as f64 + 2.0 * i as f64)
+        .filter(|&j| j < nf)
+        .collect();
+    let sn: Vec<(f64, f64, f64)> = js
+        .iter()
+        .map(|&j| {
+            let (s, cc, d, _) = ellipj(j * capk / nf, m);
+            (s, cc, d)
+        })
+        .collect();
+    let mut z: Vec<C> = sn
+        .iter()
+        .filter(|t| t.0.abs() > EPS)
+        .map(|t| c(0.0, 1.0 / (m.sqrt() * t.0)))
+        .collect();
+    let conj_z: Vec<C> = z.iter().map(|v| c(v.re, -v.im)).collect();
+    z.extend(conj_z);
+    let r = arc_jac_sc1(1.0 / eps, ck1_sq)?;
+    let v0 = capk * r / (nf * val0);
+    let (sv, cv, dv, _) = ellipj(v0, 1.0 - m);
+    let mut p: Vec<C> = sn
+        .iter()
+        .map(|&(s, cc, d)| {
+            let den = 1.0 - (d * sv).powi(2);
+            c(-(cc * d * sv * cv) / den, -(s * dv) / den)
+        })
+        .collect();
+    if n % 2 == 1 {
+        let scale = p.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
+        let extra: Vec<C> = p
+            .iter()
+            .filter(|v| v.im.abs() > EPS * scale)
+            .map(|v| c(v.re, -v.im))
+            .collect();
+        p.extend(extra);
+    } else {
+        let extra: Vec<C> = p.iter().map(|v| c(v.re, -v.im)).collect();
+        p.extend(extra);
+    }
+    let mut k = (prod(&p.iter().map(|&v| -v).collect::<Vec<_>>())
+        / prod(&z.iter().map(|&v| -v).collect::<Vec<_>>()))
+    .re;
+    if n.is_multiple_of(2) {
+        k /= (1.0 + eps_sq).sqrt();
+    }
+    Ok(Zpk { z, p, k })
+}
+
+/// `scipy.signal.besselap(N, norm)`: the analog Bessel prototype.
+///
+/// # Errors
+/// `RuntimeError` if the -3 dB point cannot be found (`mag`).
+pub fn besselap(n: usize, norm: BesselNorm) -> Result<Zpk> {
+    if n == 0 {
+        return Ok(Zpk {
+            z: Vec::new(),
+            p: Vec::new(),
+            k: 1.0,
+        });
+    }
+    // the roots of the reverse Bessel polynomial, highest power first
+    let fact = |m: usize| -> f64 { (1..=m).map(|i| i as f64).product() };
+    let coeffs: Vec<f64> = (0..=n)
+        .map(|i| {
+            let k = n - i;
+            fact(2 * n - k) / (fact(n - k) * fact(k) * 2f64.powi((n - k) as i32))
+        })
+        .collect();
+    let mut p = roots(&coeffs)?;
+    for root in &mut p {
+        for _ in 0..8 {
+            let (mut f, mut df) = (c(0.0, 0.0), c(0.0, 0.0));
+            for &a in &coeffs {
+                df = df * *root + f;
+                f = f * *root + c(a, 0.0);
+            }
+            let step = f / df;
+            if !step.re.is_finite() {
+                break;
+            }
+            *root -= step;
+        }
+    }
+    let a_last = coeffs[n];
+    let mut k = 1.0;
+    match norm {
+        BesselNorm::Phase => {
+            let f = 10f64.powf(-a_last.log10() / n as f64);
+            for v in &mut p {
+                *v = c(v.re * f, v.im * f);
+            }
+        }
+        BesselNorm::Delay | BesselNorm::Mag => {
+            k = a_last;
+            if norm == BesselNorm::Mag {
+                let g = |w: f64| -> f64 {
+                    let d = p.iter().fold(c(1.0, 0.0), |acc, &q| acc * (c(0.0, w) - q));
+                    (k / d.norm()).abs() - 1.0 / 2f64.sqrt()
+                };
+                let nf = crate::optimize::newton(g, 1.5, None, None, None, 1.48e-8, 0.0, 50)?.root;
+                for v in &mut p {
+                    *v = c(v.re / nf, v.im / nf);
+                }
+                k = nf.powi(-(n as i32)) * a_last;
+            }
+        }
+    }
+    Ok(Zpk {
+        z: Vec::new(),
+        p,
+        k,
+    })
+}
+
+/// `scipy.signal.ellip(N, rp, rs, Wn, btype, analog, output='ba')`.
+///
+/// # Errors
+/// As [`iirfilter_zpk`].
+pub fn ellip(
+    n: usize,
+    rp: f64,
+    rs: f64,
+    wn: Wn,
+    btype: BandType,
+    analog: bool,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    iirfilter_ba(n, wn, btype, analog, FilterType::Ellip(rp, rs), None)
+}
+
+/// `scipy.signal.bessel(N, Wn, btype, analog, norm, output='ba')`.
+///
+/// # Errors
+/// As [`iirfilter_zpk`].
+pub fn bessel(
+    n: usize,
+    wn: Wn,
+    btype: BandType,
+    analog: bool,
+    norm: BesselNorm,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    iirfilter_ba(n, wn, btype, analog, FilterType::Bessel(norm), None)
 }

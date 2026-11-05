@@ -160,6 +160,50 @@ fn all_cases() -> Vec<Case> {
             d(&sx::tril(&a, 0)),
         ])
     }));
+    cases.push(case("sx.eigsh", || {
+        let n: usize = 30;
+        let dense: Vec<Vec<f64>> = (0..n)
+            .map(|i| {
+                (0..n)
+                    .map(|j| {
+                        if i == j {
+                            2.0 + 0.3 * i as f64
+                        } else if i.abs_diff(j) == 1 {
+                            1.0
+                        } else if i.abs_diff(j) == 5 {
+                            0.5
+                        } else {
+                            0.0
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        let a = csr(&dense);
+        let run = |k, w| list(&sx::eigsh(&a, k, w, 1e-12).expect("eigsh").values);
+        nested(&[
+            run(3, sx::Which::LargestAlgebraic),
+            run(3, sx::Which::SmallestAlgebraic),
+            run(3, sx::Which::LargestMagnitude),
+            run(5, sx::Which::LargestAlgebraic),
+        ])
+    }));
+    cases.push(case("sx.svds", || {
+        let dense: Vec<Vec<f64>> = (0..12)
+            .map(|i| {
+                (0..8)
+                    .map(|j| {
+                        if (i + 2 * j) % 3 == 0 {
+                            0.0
+                        } else {
+                            f64::from((i * 3 + j * 5) % 7 - 3)
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        list(&sx::svds(&csr(&dense), 3, 1e-12).expect("svds"))
+    }));
     cases.push(case("sx.spsolve", || {
         nested(&[
             list(&sx::spsolve(&csr(&general()), &V).expect("spsolve")),

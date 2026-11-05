@@ -28,6 +28,7 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `Zpk` | struct | Zeros, poles and gain. |
 | `BandType` | enum | The kind of filter. |
 | `FilterType` | enum | The analog prototype of `iirfilter`. |
+| `BesselNorm` | enum | The frequency normalisation of a Bessel filter. |
 | `buttap` | fn | `scipy.signal.buttap(N)`: the analog Butterworth prototype. |
 | `cheb1ap` | fn | `scipy.signal.cheb1ap(N, rp)`. |
 | `cheb2ap` | fn | `scipy.signal.cheb2ap(N, rs)`. |
@@ -49,6 +50,10 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `butter` | fn | `scipy.signal.butter(N, Wn, btype, analog, output='ba')`. |
 | `cheby1` | fn | `scipy.signal.cheby1(N, rp, Wn, btype, analog, output='ba')`. |
 | `cheby2` | fn | `scipy.signal.cheby2(N, rs, Wn, btype, analog, output='ba')`. |
+| `ellipap` | fn | `scipy.signal.ellipap(N, rp, rs)`: the analog elliptic prototype. |
+| `besselap` | fn | `scipy.signal.besselap(N, norm)`: the analog Bessel prototype. |
+| `ellip` | fn | `scipy.signal.ellip(N, rp, rs, Wn, btype, analog, output='ba')`. |
+| `bessel` | fn | `scipy.signal.bessel(N, Wn, btype, analog, norm, output='ba')`. |
 | `savgol_coeffs` | fn | `scipy.signal.savgol_coeffs(window_length, polyorder, deriv, delta, pos, use='conv')`. |
 | `SavgolMode` | enum | How the ends are treated by `savgol_filter`. |
 | `savgol_filter` | fn | `scipy.signal.savgol_filter(x, window_length, polyorder, deriv, delta, mode, cval)`. |
@@ -471,6 +476,8 @@ pub enum FilterType {
     Butter,
     Cheby1(f64),
     Cheby2(f64),
+    Ellip(f64, f64),
+    Bessel(BesselNorm),
 }
 ```
 
@@ -481,6 +488,8 @@ The analog prototype of `iirfilter`.
 | `Butter` | Butterworth. |
 | `Cheby1` | Chebyshev type I with the pass-band ripple in dB. |
 | `Cheby2` | Chebyshev type II with the stop-band attenuation in dB. |
+| `Ellip` | Elliptic (Cauer) with the pass-band ripple and the stop-band attenuation in dB. |
+| `Bessel` | Bessel with a normalisation. |
 
 ### Trait implementations
 
@@ -490,6 +499,38 @@ impl Copy for FilterType
 impl Debug for FilterType
 impl PartialEq for FilterType
 impl StructuralPartialEq for FilterType
+```
+
+## `BesselNorm`
+
+`sci_rs::signal::BesselNorm`
+
+```rust
+pub enum BesselNorm {
+    Phase,
+    Delay,
+    Mag,
+}
+```
+
+The frequency normalisation of a Bessel filter.
+
+| Variant | Meaning |
+|---|---|
+| `Phase` | The phase response reaches its midpoint at 1 rad/s (the default). |
+| `Delay` | The group delay in the pass band is 1. |
+| `Mag` | The gain is -3 dB at 1 rad/s. |
+
+### Trait implementations
+
+```rust
+impl Clone for BesselNorm
+impl Copy for BesselNorm
+impl Debug for BesselNorm
+impl Default for BesselNorm
+impl Eq for BesselNorm
+impl PartialEq for BesselNorm
+impl StructuralPartialEq for BesselNorm
 ```
 
 ## `buttap`
@@ -956,6 +997,107 @@ pub fn cheby2(n: usize, rs: f64, wn: Wn, btype: BandType, analog: bool) -> Resul
 | `wn` | `Wn` |
 | `btype` | `BandType` |
 | `analog` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `iirfilter_zpk`.
+
+## `ellipap`
+
+`sci_rs::signal::ellipap`
+
+```rust
+pub fn ellipap(n: usize, rp: f64, rs: f64) -> Result<Zpk>
+```
+
+`scipy.signal.ellipap(N, rp, rs)`: the analog elliptic prototype.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rp` | `f64` |
+| `rs` | `f64` |
+
+Returns `Result<Zpk>`.
+
+### Errors
+`ValueError` if `rp` and `rs` cannot be met.
+
+## `besselap`
+
+`sci_rs::signal::besselap`
+
+```rust
+pub fn besselap(n: usize, norm: BesselNorm) -> Result<Zpk>
+```
+
+`scipy.signal.besselap(N, norm)`: the analog Bessel prototype.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `norm` | `BesselNorm` |
+
+Returns `Result<Zpk>`.
+
+### Errors
+`RuntimeError` if the -3 dB point cannot be found (`mag`).
+
+## `ellip`
+
+`sci_rs::signal::ellip`
+
+```rust
+pub fn ellip(
+    n: usize,
+    rp: f64,
+    rs: f64,
+    wn: Wn,
+    btype: BandType,
+    analog: bool,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.ellip(N, rp, rs, Wn, btype, analog, output='ba')`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rp` | `f64` |
+| `rs` | `f64` |
+| `wn` | `Wn` |
+| `btype` | `BandType` |
+| `analog` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+As `iirfilter_zpk`.
+
+## `bessel`
+
+`sci_rs::signal::bessel`
+
+```rust
+pub fn bessel(
+    n: usize,
+    wn: Wn,
+    btype: BandType,
+    analog: bool,
+    norm: BesselNorm,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.bessel(N, Wn, btype, analog, norm, output='ba')`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `wn` | `Wn` |
+| `btype` | `BandType` |
+| `analog` | `bool` |
+| `norm` | `BesselNorm` |
 
 Returns `Result<(Vec<f64>, Vec<f64>)>`.
 

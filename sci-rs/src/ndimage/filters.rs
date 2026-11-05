@@ -17,6 +17,8 @@ pub enum BoundaryMode {
     Reflect,
     /// A constant value (`cval`).
     Constant,
+    /// A constant value (`cval`), interpolated with the samples inside as well (`grid-constant`; as `Constant` for filters).
+    GridConstant,
     /// The edge value repeated.
     Nearest,
     /// `d c b | a b c d | c b a`.
@@ -34,7 +36,7 @@ pub(super) fn extend_index(i: isize, n: usize, mode: BoundaryMode) -> Option<usi
         return Some(i as usize);
     }
     match mode {
-        BoundaryMode::Constant => None,
+        BoundaryMode::Constant | BoundaryMode::GridConstant => None,
         BoundaryMode::Nearest => Some(i.clamp(0, n - 1) as usize),
         BoundaryMode::Wrap | BoundaryMode::GridWrap => Some(i.rem_euclid(n) as usize),
         BoundaryMode::Reflect => {

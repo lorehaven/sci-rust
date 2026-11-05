@@ -21,6 +21,13 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `cubic_spline` | fn | `scipy.interpolate.CubicSpline(x, y, bc_type)`. |
 | `pchip` | fn | `scipy.interpolate.PchipInterpolator(x, y)`: the monotone piecewise cubic Hermite interpolant (Fritsch-Carlson). |
 | `akima` | fn | `scipy.interpolate.Akima1DInterpolator(x, y, method)`: Akima's (or the modified "makima") piecewise cubic Hermite interpolant. |
+| `Tck` | struct | A spline as FITPACK holds it: knots, coefficients (padded with zeros to the length of the knots) and the degree. |
+| `splrep` | fn | `scipy.interpolate.splrep(x, y, k, s=0)`: the interpolating spline of degree `k`. |
+| `splev` | fn | `scipy.interpolate.splev(x, tck, der, ext=0)`: the `der`-th derivative at each `x`, extrapolating. |
+| `splint` | fn | `scipy.interpolate.splint(a, b, tck)`: the integral from `a` to `b`. |
+| `splder` | fn | `scipy.interpolate.splder(tck, n)`: the spline of the `n`-th derivative. |
+| `splantider` | fn | `scipy.interpolate.splantider(tck, n)`: the spline of the `n`-fold antiderivative. |
+| `sproot` | fn | `scipy.interpolate.sproot(tck)`: the zeros of a cubic spline within its interval, ascending. |
 | `GridMethod` | enum | The method of `RegularGridInterpolator`. |
 | `RegularGridInterpolator` | struct | `scipy.interpolate.RegularGridInterpolator`: interpolation on a rectilinear grid of any dimension. |
 | `RbfKernel` | enum | The kernel of an `RbfInterpolator`. |
@@ -408,6 +415,158 @@ Returns `Result<PPoly>`.
 
 ### Errors
 `ValueError` for bad shapes or a non-increasing `x`.
+
+## `Tck`
+
+`sci_rs::interpolate::Tck`
+
+```rust
+pub struct Tck {
+    pub t: Vec<f64>,
+    pub c: Vec<f64>,
+    pub k: usize,
+}
+```
+
+A spline as FITPACK holds it: knots, coefficients (padded with zeros to the length of the knots) and the degree.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `t` | `Vec<f64>` | The knots. |
+| `c` | `Vec<f64>` | The coefficients, `len(t)` of them (the last `k + 1` are padding). |
+| `k` | `usize` | The degree. |
+
+### Trait implementations
+
+```rust
+impl Clone for Tck
+impl Debug for Tck
+impl PartialEq for Tck
+impl StructuralPartialEq for Tck
+```
+
+## `splrep`
+
+`sci_rs::interpolate::splrep`
+
+```rust
+pub fn splrep(x: &[f64], y: &[f64], k: usize, s: f64) -> Result<Tck>
+```
+
+`scipy.interpolate.splrep(x, y, k, s=0)`: the interpolating spline of degree `k`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `k` | `usize` |
+| `s` | `f64` |
+
+Returns `Result<Tck>`.
+
+### Errors
+`ValueError` for `s != 0` (the smoothing splines are not ported), `k` outside 1 to 5, unsorted `x` or too few points.
+
+## `splev`
+
+`sci_rs::interpolate::splev`
+
+```rust
+pub fn splev(x: &[f64], tck: &Tck, der: usize) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.splev(x, tck, der, ext=0)`: the `der`-th derivative at each `x`, extrapolating.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `tck` | `&Tck` |
+| `der` | `usize` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for `der > k`.
+
+## `splint`
+
+`sci_rs::interpolate::splint`
+
+```rust
+pub fn splint(a: f64, b: f64, tck: &Tck) -> Result<f64>
+```
+
+`scipy.interpolate.splint(a, b, tck)`: the integral from `a` to `b`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `tck` | `&Tck` |
+
+Returns `Result<f64>`.
+
+### Errors
+As `BSpline::integrate`.
+
+## `splder`
+
+`sci_rs::interpolate::splder`
+
+```rust
+pub fn splder(tck: &Tck, n: usize) -> Result<Tck>
+```
+
+`scipy.interpolate.splder(tck, n)`: the spline of the `n`-th derivative.
+
+| Parameter | Type |
+|---|---|
+| `tck` | `&Tck` |
+| `n` | `usize` |
+
+Returns `Result<Tck>`.
+
+### Errors
+`ValueError` for `n > k`.
+
+## `splantider`
+
+`sci_rs::interpolate::splantider`
+
+```rust
+pub fn splantider(tck: &Tck, n: usize) -> Result<Tck>
+```
+
+`scipy.interpolate.splantider(tck, n)`: the spline of the `n`-fold antiderivative.
+
+| Parameter | Type |
+|---|---|
+| `tck` | `&Tck` |
+| `n` | `usize` |
+
+Returns `Result<Tck>`.
+
+### Errors
+As `BSpline::new`.
+
+## `sproot`
+
+`sci_rs::interpolate::sproot`
+
+```rust
+pub fn sproot(tck: &Tck) -> Result<Vec<f64>>
+```
+
+`scipy.interpolate.sproot(tck)`: the zeros of a cubic spline within its interval, ascending.
+
+| Parameter | Type |
+|---|---|
+| `tck` | `&Tck` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` unless the degree is 3.
 
 ## `GridMethod`
 

@@ -38,6 +38,8 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `squareform` | fn | `scipy.spatial.distance.squareform` from a condensed vector to a square matrix. |
 | `squareform_to_condensed` | fn | `scipy.spatial.distance.squareform` from a square symmetric matrix with zero diagonal to a condensed vector. |
 | `distance_matrix` | fn | `scipy.spatial.distance_matrix(x, y, p)`: the Minkowski distances between the rows. |
+| `ConvexHull` | struct | The convex hull of planar points (`scipy.spatial.ConvexHull`). |
+| `Delaunay` | struct | The Delaunay triangulation of planar points (`scipy.spatial.Delaunay`). |
 | `KdTree` | struct | A set of points with nearest-neighbour queries. |
 | `Neighbors` | struct | The nearest neighbours of a point: distances and indices (`inf` and `n` where there are fewer than asked for). |
 | `Rotation` | struct | A rotation in three dimensions. |
@@ -653,6 +655,111 @@ Returns `Result<Vec<Vec<f64>>>`.
 
 ### Errors
 `ValueError` for rows of different lengths or `p < 1`.
+
+## `ConvexHull`
+
+`sci_rs::spatial::ConvexHull`
+
+```rust
+pub struct ConvexHull {
+    pub vertices: Vec<usize>,
+    pub simplices: Vec<[usize; 2]>,
+    pub area: f64,
+    pub volume: f64,
+}
+```
+
+The convex hull of planar points (`scipy.spatial.ConvexHull`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `vertices` | `Vec<usize>` | The indices of the points on the hull, counter-clockwise. |
+| `simplices` | `Vec<[usize; 2]>` | The edges of the hull, as pairs of point indices. |
+| `area` | `f64` | The perimeter (SciPy's `area` of a planar hull). |
+| `volume` | `f64` | The enclosed area (SciPy's `volume` of a planar hull). |
+
+### `impl ConvexHull`
+
+#### `new`
+
+```rust
+pub fn new(points: &[Vec<f64>]) -> Result<Self>
+```
+
+The hull of `points`.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless the points are planar, at least three, and not all on a line.
+
+### Trait implementations
+
+```rust
+impl Clone for ConvexHull
+impl Debug for ConvexHull
+```
+
+## `Delaunay`
+
+`sci_rs::spatial::Delaunay`
+
+```rust
+pub struct Delaunay {
+    pub simplices: Vec<[usize; 3]>,
+    // private fields
+}
+```
+
+The Delaunay triangulation of planar points (`scipy.spatial.Delaunay`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `simplices` | `Vec<[usize; 3]>` | The triangles, as counter-clockwise triples of point indices, sorted. |
+
+### `impl Delaunay`
+
+#### `new`
+
+```rust
+pub fn new(points: &[Vec<f64>]) -> Result<Self>
+```
+
+The triangulation of `points`.
+
+| Parameter | Type |
+|---|---|
+| `points` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless the points are planar and at least three.
+
+#### `find_simplex`
+
+```rust
+pub fn find_simplex(&self, point: [f64; 2]) -> Option<usize>
+```
+
+The index of the triangle that contains `point`, or `None` outside the hull.
+
+| Parameter | Type |
+|---|---|
+| `point` | `[f64; 2]` |
+
+Returns `Option<usize>`.
+
+### Trait implementations
+
+```rust
+impl Clone for Delaunay
+impl Debug for Delaunay
+```
 
 ## `KdTree`
 

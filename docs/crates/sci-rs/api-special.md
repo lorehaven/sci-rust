@@ -107,6 +107,12 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `beta` | fn | `beta(a, b)`: the beta function `Gamma(a) Gamma(b) / Gamma(a + b)`. |
 | `poch` | fn | `poch(z, m)`: the Pochhammer symbol `Gamma(z + m) / Gamma(z)`. |
 | `multigammaln` | fn | `multigammaln(a, d)`: the log of the multivariate gamma function of dimension `d`. |
+| `hyp0f1` | fn | `0F1(; v; z)`. |
+| `hyp1f1` | fn | `1F1(a; b; x)`, Kummer's confluent hypergeometric function. |
+| `hyp2f1` | fn | `2F1(a, b; c; x)` for real `x < 1` (`inf` at 1 when the series diverges there; NaN beyond). |
+| `lpmv` | fn | The associated Legendre function `P_v^m(x)` of integer order `m` and real degree `v`, with the Condon-Shortley phase, on `-1 <= x <= 1` (NaN outside, or for a non-integer `m`). |
+| `sph_harm_y` | fn | The spherical harmonic `Y_n^m(theta, phi)` with polar angle `theta` and azimuth `phi`, as (real, imaginary) parts (`sph_harm_y`); zero unless `\|m\| <= n`. |
+| `wofz` | fn | The Faddeeva function `w(z) = exp(-z^2) erfc(-iz)`, as (real, imaginary) parts. |
 | `gammainc` | fn | `gammainc(a, x)`: the regularised lower incomplete gamma function `P(a, x)`. |
 | `gammaincc` | fn | `gammaincc(a, x)`: the regularised upper incomplete gamma function `Q(a, x) = 1 - P(a, x)`. |
 | `gammaincinv` | fn | `gammaincinv(a, y)`: the `x` with `gammainc(a, x) = y`. |
@@ -1790,6 +1796,116 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` if `d` is zero or `a <= (d - 1) / 2`.
+
+## `hyp0f1`
+
+`sci_rs::special::hyp0f1`
+
+```rust
+pub fn hyp0f1(v: f64, z: f64) -> f64
+```
+
+`0F1(; v; z)`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `f64` |
+| `z` | `f64` |
+
+Returns `f64`.
+
+## `hyp1f1`
+
+`sci_rs::special::hyp1f1`
+
+```rust
+pub fn hyp1f1(a: f64, b: f64, x: f64) -> f64
+```
+
+`1F1(a; b; x)`, Kummer's confluent hypergeometric function.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `hyp2f1`
+
+`sci_rs::special::hyp2f1`
+
+```rust
+pub fn hyp2f1(a: f64, b: f64, c: f64, x: f64) -> f64
+```
+
+`2F1(a, b; c; x)` for real `x < 1` (`inf` at 1 when the series diverges there; NaN beyond).
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `c` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `lpmv`
+
+`sci_rs::special::lpmv`
+
+```rust
+pub fn lpmv(m: f64, v: f64, x: f64) -> f64
+```
+
+The associated Legendre function `P_v^m(x)` of integer order `m` and real degree `v`, with the Condon-Shortley phase, on
+`-1 <= x <= 1` (NaN outside, or for a non-integer `m`).
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `v` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `sph_harm_y`
+
+`sci_rs::special::sph_harm_y`
+
+```rust
+pub fn sph_harm_y(n: u32, m: i32, theta: f64, phi: f64) -> (f64, f64)
+```
+
+The spherical harmonic `Y_n^m(theta, phi)` with polar angle `theta` and azimuth `phi`, as (real, imaginary) parts
+(`sph_harm_y`); zero unless `|m| <= n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `m` | `i32` |
+| `theta` | `f64` |
+| `phi` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `wofz`
+
+`sci_rs::special::wofz`
+
+```rust
+pub fn wofz(re: f64, im: f64) -> (f64, f64)
+```
+
+The Faddeeva function `w(z) = exp(-z^2) erfc(-iz)`, as (real, imaginary) parts.
+
+| Parameter | Type |
+|---|---|
+| `re` | `f64` |
+| `im` | `f64` |
+
+Returns `(f64, f64)`.
 
 ## `gammainc`
 

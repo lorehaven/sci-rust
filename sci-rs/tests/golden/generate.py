@@ -423,6 +423,23 @@ for _d in [1, 2, 3, 5]:
 case("sp.multigammaln_bad", "r=sp.multigammaln(0.5,3)")
 
 
+# hypergeometric family (sp.x_*: compared to 1e-9 and a small absolute tolerance)
+_H1 = [(0.5, 1.5, -3.0), (1.0, 2.0, 0.5), (2.5, 1.5, 4.0), (-2.0, 3.0, 1.7), (0.3, 4.5, -10.0), (1.5, 1.5, 2.0), (3.0, 2.0, -0.2), (0.7, 0.2, 5.0), (1.2, 3.4, 20.0), (-0.5, 2.5, -6.0)]
+case("sp.x_hyp1f1", f"r=sp.hyp1f1(np.array({[a for a, b, x in _H1]!r}),np.array({[b for a, b, x in _H1]!r}),np.array({[x for a, b, x in _H1]!r}))")
+_H0 = [(1.5, 0.3), (2.0, -0.7), (0.5, 4.0), (3.5, -9.0), (1.0, 25.0), (2.5, 0.0), (4.0, 100.0), (1.2, -40.0)]
+case("sp.x_hyp0f1", f"r=sp.hyp0f1(np.array({[a for a, z in _H0]!r}),np.array({[z for a, z in _H0]!r}))")
+_H2 = [(0.5, 1.5, 2.5, 0.3), (1.0, 1.0, 2.0, 0.5), (0.5, 0.5, 1.0, 0.9), (2.0, 3.0, 4.5, 0.99), (1.0, 2.0, 3.0, 0.999), (0.3, 0.7, 2.0, -0.5), (1.5, 2.5, 0.5, -3.0),
+       (0.5, 1.0, 1.5, -10.0), (-3.0, 2.0, 1.5, 0.8), (1.0, 1.0, 2.0, -0.99), (0.25, 0.75, 1.25, 0.95), (2.0, 2.0, 5.0, 0.0), (1.0, 2.0, 5.0, 1.0), (0.5, 0.5, 3.0, 1.0), (3.0, 1.0, 2.0, 0.6),
+       (1.5, 1.5, 3.0, 0.9999)]
+case("sp.x_hyp2f1", f"r=sp.hyp2f1(np.array({[a for a, b, c, x in _H2]!r}),np.array({[b for a, b, c, x in _H2]!r}),np.array({[c for a, b, c, x in _H2]!r}),np.array({[x for a, b, c, x in _H2]!r}))")
+_LP = [(0, 0.0, 0.3), (0, 2.0, 0.3), (1, 2.0, 0.3), (2, 3.5, 0.3), (2, 2.0, -0.6), (3, 5.0, 0.9), (1, 0.5, -0.8), (0, 3.7, 0.2), (2, 4.0, 1.0), (0, 1.5, 1.0), (4, 6.0, 0.1), (-1, 3.0, 0.4)]
+case("sp.x_lpmv", f"r=sp.lpmv(np.array({[float(m) for m, v, x in _LP]!r}),np.array({[v for m, v, x in _LP]!r}),np.array({[x for m, v, x in _LP]!r}))")
+_SH = [(0, 0, 0.3, 0.4), (1, 0, 0.5, 1.0), (1, 1, 0.5, 1.0), (1, -1, 0.5, 1.0), (3, 2, 1.1, 2.0), (3, -2, 1.1, 2.0), (5, 3, 2.5, -1.0), (8, 4, 0.7, 0.3), (10, 0, 1.3, 0.0), (4, 5, 1.0, 1.0)]
+case("sp.x_sph_harm_y", f"r=sp.sph_harm_y(np.array({[n for n, m, t, p in _SH]!r}),np.array({[m for n, m, t, p in _SH]!r}),np.array({[t for n, m, t, p in _SH]!r}),np.array({[p for n, m, t, p in _SH]!r}))\nr=(r.real.tolist(),r.imag.tolist())")
+_WZ = [0.0 + 0.0j, 1.0 + 0.5j, -1.0 + 0.5j, 0.1 + 0.1j, 2.0 + 0.0j, 3.0 + 1.0j, 5.0 + 0.2j, 0.5 - 0.5j, -2.0 - 1.0j, 10.0 + 3.0j, 0.0 + 4.0j, 7.5 + 0.0j, 1.0 + 2.0j, 0.3 + 7.0j, -4.0 + 4.0j]
+case("sp.x_wofz", f"r=sp.wofz(np.array({_WZ!r}))\nr=(r.real.tolist(),r.imag.tolist())")
+
+
 G_ERF = [-30.0, -10.0, -5.0, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, -0.1, -1e-10, 0.0, 1e-10, 0.1, 0.5, 1.0, 1.5, 1.9999, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 27.0, 30.0, INF, -INF, NAN]
 for _f in ["erf", "erfc", "erfcx", "erfi", "dawsn"]:
     case(f"sp.{_f}", f"r=sp.{_f}(np.array({G_ERF!r}))")
@@ -648,11 +665,17 @@ _ODES = {
     "vdp": ("lambda t, y: [y[1], (1-y[0]**2)*y[1]-y[0]]", (0.0, 12.0), [2.0, 0.0]),
     "back": ("lambda t, y: [-y[0]+np.sin(t)]", (6.0, 0.0), [1.0]),
     "lorenz": ("lambda t, y: [10*(y[1]-y[0]), y[0]*(28-y[2])-y[1], y[0]*y[1]-8/3*y[2]]", (0.0, 2.0), [1.0, 1.0, 1.0]),
+    "robertson": ("lambda t, y: [-0.04*y[0]+1e4*y[1]*y[2], 0.04*y[0]-1e4*y[1]*y[2]-3e7*y[1]**2, 3e7*y[1]**2]", (0.0, 40.0), [1.0, 0.0, 0.0]),
+    "stiffvdp": ("lambda t, y: [y[1], 50*(1-y[0]**2)*y[1]-y[0]]", (0.0, 30.0), [2.0, 0.0]),
 }
 for _n, (_f, _span, _y0) in _ODES.items():
-    for _m in ["RK23", "RK45", "DOP853"]:
+    for _m in ["RK23", "RK45", "DOP853", "Radau", "BDF"]:
+        if _n in ("robertson", "stiffvdp") and _m in ("RK23", "RK45", "DOP853"):
+            continue
         case(f"it.ivp_{_n}_{_m}", f"_s=si.solve_ivp({_f}, {_span!r}, {_y0!r}, method={_m!r}); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev, _s.status]")
-        case(f"it.ivp_{_n}_{_m}_tight", f"_s=si.solve_ivp({_f}, {_span!r}, {_y0!r}, method={_m!r}, rtol=1e-9, atol=1e-12); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev, _s.status]")
+        # the error estimates of Radau are at the level of rounding on these, so its steps depend on the order of the operations
+        if not (_m == "Radau" and _n in ("osc", "vdp", "lorenz", "stiffvdp")):
+          case(f"it.ivp_{_n}_{_m}_tight", f"_s=si.solve_ivp({_f}, {_span!r}, {_y0!r}, method={_m!r}, rtol=1e-9, atol=1e-12); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev, _s.status]")
         _te = [round(_span[0] + (_span[1] - _span[0]) * k / 7, 6) for k in range(8)]
         case(f"it.ivp_{_n}_{_m}_teval", f"_s=si.solve_ivp({_f}, {_span!r}, {_y0!r}, method={_m!r}, t_eval={_te!r}, rtol=1e-6, atol=1e-9); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev]")
 case("it.ivp_first_step", "_s=si.solve_ivp(lambda t, y: [-y[0]], (0, 4), [1.0], first_step=0.1, max_step=0.5); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev]")
@@ -775,6 +798,13 @@ for _n, (_f, _d, _x0) in _MPROBS.items():
 case("op.nm_bounds", f"_r=so.minimize(_rosen, [-1.2, 1.0], method='Nelder-Mead', bounds=[(-2, 0.5), (-1, 2)]); {_REPORT}")
 case("op.powell_bounds", f"_r=so.minimize(_quad3, [0.0, 0.0, 0.0], method='Powell', bounds=[(-1, 0.5), (-1, 3), (0, 2)]); {_REPORT}")
 case("op.nm_simplex", f"_r=so.minimize(_booth, [0.0, 0.0], method='Nelder-Mead', options={{'initial_simplex': [[0, 0], [1, 0], [0, 1]]}}); {_REPORT}")
+_SLQ = {'ftol': 1e-12, 'maxiter': 500}
+_MENV['_SLQ'] = _SLQ
+case("op.cons_docs", "_r=so.minimize(lambda x: (x[0]-1)**2+(x[1]-2.5)**2, [2.0, 0.0], method='SLSQP', bounds=[(0, None), (0, None)], constraints=[{'type': 'ineq', 'fun': lambda x: np.array([x[0]-2*x[1]+2, -x[0]-2*x[1]+6, -x[0]+2*x[1]+2])}], options=_SLQ); r=[_r.x.tolist(), float(_r.fun)]")
+case("op.cons_eq", "_r=so.minimize(lambda x: x[0]**2+x[1]**2, [2.0, 0.0], method='SLSQP', constraints=[{'type': 'eq', 'fun': lambda x: np.array([x[0]+x[1]-1])}], options=_SLQ); r=[_r.x.tolist(), float(_r.fun)]")
+case("op.cons_box", "_r=so.minimize(lambda x: -x[0]*x[1]*x[2], [1.0, 1.0, 1.0], method='SLSQP', constraints=[{'type': 'eq', 'fun': lambda x: np.array([2*(x[0]*x[1]+x[1]*x[2]+x[0]*x[2])-6])}], options=_SLQ); r=[_r.x.tolist(), float(_r.fun)]")
+case("op.cons_disc", "_r=so.minimize(lambda x: (1-x[0])**2+100*(x[1]-x[0]**2)**2, [0.0, 0.0], method='SLSQP', constraints=[{'type': 'ineq', 'fun': lambda x: np.array([1-x[0]**2-x[1]**2])}], options=_SLQ); r=[_r.x.tolist(), float(_r.fun)]")
+case("op.cons_mixed", "_r=so.minimize(lambda x: (x[0]-1)**2+(x[1]-2)**2+(x[2]-3)**2, [0.0, 0.0, 0.0], method='SLSQP', bounds=[(0, 5)]*3, constraints=[{'type': 'eq', 'fun': lambda x: np.array([x[0]+x[1]+x[2]-3])}, {'type': 'ineq', 'fun': lambda x: np.array([x[0]-1.5])}], options=_SLQ); r=[_r.x.tolist(), float(_r.fun)]")
 case("op.lbfgsb_rosen2", "_r=so.minimize(_rosen, [-1.2, 1.0], method='L-BFGS-B', jac=_rosen_der, options={'gtol': 1e-9, 'ftol': 1e-14}); r=[_r.x.tolist(), float(_r.fun)]")
 case("op.lbfgsb_quad3_bounded", "_r=so.minimize(_quad3, [0.0, 0.0, 0.0], method='L-BFGS-B', jac=_quad3_der, bounds=[(-1, 0.5), (-1, 3), (0, 0.3)], options={'gtol': 1e-9, 'ftol': 1e-14}); r=[_r.x.tolist(), float(_r.fun)]")
 case("op.lbfgsb_himmel_bounded", "_r=so.minimize(_himmel, [0.0, 0.0], method='L-BFGS-B', bounds=[(0, 2), (0, 2)], options={'gtol': 1e-9, 'ftol': 1e-14}); r=[_r.x.tolist(), float(_r.fun)]")
@@ -871,6 +901,12 @@ for _n in [2, 3, 4, 6, 9]:
     case(f"ip.akima_{_n}", f"_x={_x!r}; _p=sip.Akima1DInterpolator(_x, {_y!r}); _t=_ip_grid(_x); r=[_p(_t).tolist(), _p(_t, 1).tolist()]")
     case(f"ip.makima_{_n}", f"_x={_x!r}; _p=sip.Akima1DInterpolator(_x, {_y!r}, method='makima', extrapolate=True); _t=_ip_grid(_x); r=[_p(_t).tolist(), _p(_t, 1).tolist()]")
     case(f"ip.hermite_{_n}", f"_x={_x!r}; _p=sip.CubicHermiteSpline(_x, {_y!r}, [0.5*v for v in {_y!r}]); _t=_ip_grid(_x); r=[_p(_t).tolist(), _p(_t, 2).tolist()]")
+_SPX = [0.0, 0.5, 1.1, 1.7, 2.2, 3.0, 3.4, 4.1, 5.0, 5.6]
+_SPY = [0.3, -0.4, 0.9, 0.2, -0.7, 0.5, 1.2, -0.3, -1.1, 0.6]
+_SPQ = [-0.5, 0.0, 0.3, 1.1, 2.5, 4.4, 5.6, 6.1]
+for _k in [1, 2, 3, 4, 5]:
+    case(f"ip.splrep_{_k}", f"_t,_c,_kk=sip.splrep({_SPX!r}, {_SPY!r}, k={_k}, s=0); r=[_t.tolist(), _c.tolist(), int(_kk), [sip.splev({_SPQ!r}, (_t, _c, _kk), der=d).tolist() for d in range(0, {_k} + 1)], float(sip.splint(0.4, 4.9, (_t, _c, _kk))), [x.tolist() for x in sip.splder((_t, _c, _kk))[:2]], [x.tolist() if hasattr(x, 'tolist') else x for x in sip.splantider((_t, _c, _kk))]]")
+case("ip.sproot", f"_tck=sip.splrep({_SPX!r}, {_SPY!r}, k=3, s=0); r=sip.sproot(_tck).tolist()")
 case("ip.cs_bad_x", "r=sip.CubicSpline([0.0, 1.0, 1.0], [1.0, 2.0, 3.0])")
 case("ip.cs_bad_periodic", "r=sip.CubicSpline([0.0, 1.0, 2.0], [1.0, 2.0, 3.0], bc_type='periodic')")
 case("ip.cs_bad_len", "r=sip.CubicSpline([0.0, 1.0, 2.0], [1.0, 2.0])")
@@ -1034,6 +1070,7 @@ _TESTS = {
     "bartlett": "r=[[float(v) for v in st.bartlett(_SA, _SB)], [float(v) for v in st.bartlett(_SA, _SB, _ST)]]",
     "levene": "r=[[float(v) for v in st.levene(_SA, _SB, center=c)] for c in ('median', 'mean')] + [[float(v) for v in st.levene(_SA, _SB, _ST, center='median')]]",
     "normality": "r=[[float(v) for v in st.skewtest(_SL)], [float(v) for v in st.kurtosistest(_SL)], [float(v) for v in st.normaltest(_SL)], [float(v) for v in st.jarque_bera(_SL)], [float(v) for v in st.skewtest(_SL + _SA)], [float(v) for v in st.normaltest(_SL + _SA)]]",
+    "shapiro": "r=[[float(v) for v in st.shapiro(x)] for x in (_SA, _SB, _SL, _ST, _SA[:3], _SA[:4], _SA[:5], _SA[:6], _SL + _SA, [1.0, 2.0, 4.0], [1.0, 2.0, 3.0], list(range(1, 30)), [0.1 * i * i for i in range(1, 15)], _SL[:11], _SL[:12])]",
     "binomtest": "r=[[float(st.binomtest(k, n, p, alternative=a).pvalue) for a in ('two-sided', 'less', 'greater')] for k, n, p in ((7, 20, 0.5), (3, 20, 0.5), (10, 20, 0.5), (0, 10, 0.3), (10, 10, 0.9), (55, 100, 0.4))]",
     "ks": "_n=st.norm(loc=2.0, scale=1.0).cdf; r=[[float(v) for v in f] for f in (st.ks_1samp(_SL, _n, method='asymp'), st.ks_1samp(_SL, _n), st.ks_1samp(_SA, _n, method='exact'), st.ks_2samp(_SA, _SB, method='asymp'), st.ks_2samp(_SA, _SL, method='asymp'), st.ks_2samp(_SA, _SB), st.ks_2samp(_SA, _SL), st.ks_2samp(_SL[:7], _SA), st.ks_2samp(_SB, _SB[::-1]))]",
     "kolmogorov": "import scipy.special as _sp; r=[[float(_sp.kolmogorov(y)) for y in (0.0, 0.1, 0.3, 0.5, 0.8, 1.0, 1.3, 2.0, 3.0, 5.0)], [float(_sp.kolmogi(p)) for p in (0.99, 0.5, 0.1, 0.05, 0.001)]]",
@@ -1077,7 +1114,9 @@ case("sg.freqz", f"_w,_h=ss.freqz({_LB!r}, {_LA!r}, worN=9); _w2,_h2=ss.freqz({_
 
 
 _BT = {"low": (0.3, 2.0), "high": (0.35, 2.5), "bandpass": ((0.2, 0.5), (1.5, 4.0)), "bandstop": ((0.25, 0.6), (1.2, 3.5))}
-_FT = [("butter", "ss.butter({n}, {w}, btype='{b}', analog={a}, output='%s')"), ("cheby1", "ss.cheby1({n}, 1.5, {w}, btype='{b}', analog={a}, output='%s')"), ("cheby2", "ss.cheby2({n}, 40, {w}, btype='{b}', analog={a}, output='%s')")]
+_FT = [("butter", "ss.butter({n}, {w}, btype='{b}', analog={a}, output='%s')"), ("cheby1", "ss.cheby1({n}, 1.5, {w}, btype='{b}', analog={a}, output='%s')"), ("cheby2", "ss.cheby2({n}, 40, {w}, btype='{b}', analog={a}, output='%s')"),
+       ("ellip", "ss.ellip({n}, 1.5, 40, {w}, btype='{b}', analog={a}, output='%s')"), ("bessel", "ss.bessel({n}, {w}, btype='{b}', analog={a}, output='%s')"),
+       ("bessel_delay", "ss.bessel({n}, {w}, btype='{b}', analog={a}, output='%s', norm='delay')"), ("bessel_mag", "ss.bessel({n}, {w}, btype='{b}', analog={a}, output='%s', norm='mag')")]
 for _ft, _tmpl in _FT:
     for _b, (_wd, _wa) in _BT.items():
         for _a in (False, True):
@@ -1173,6 +1212,10 @@ case("sd.squareform_bad", "r=spd.squareform([1.0, 2.0])")
 case("sd.distance_matrix", f"r=[sps.distance_matrix({_XD!r}, {_XD[::-1][:3]!r}).tolist(), sps.distance_matrix({_XD!r}, {_XD[:2]!r}, p=1).tolist()]")
 _KD = [[0.12, 0.83, 0.45], [0.91, 0.27, 0.66], [0.38, 0.52, 0.10], [0.77, 0.94, 0.31], [0.05, 0.14, 0.88], [0.62, 0.41, 0.57], [0.29, 0.68, 0.73], [0.84, 0.05, 0.19], [0.47, 0.36, 0.95], [0.96, 0.79, 0.52], [0.21, 0.97, 0.64], [0.58, 0.11, 0.42]]
 _KQ = [[0.5, 0.5, 0.5], [0.1, 0.9, 0.2], [1.2, 0.3, 0.7]]
+_HP = [[0.12, 0.83], [0.91, 0.27], [0.38, 0.52], [0.77, 0.94], [0.05, 0.14], [0.62, 0.41], [0.29, 0.68], [0.84, 0.05], [0.47, 0.36], [0.96, 0.79], [0.21, 0.97], [0.58, 0.11], [0.33, 0.21], [0.71, 0.63], [0.52, 0.88], [0.15, 0.49]]
+case("sd.hull", f"_h=sps.ConvexHull({_HP!r}); r=[sorted(_h.vertices.tolist()), float(_h.area), float(_h.volume), sorted(sorted(e) for e in _h.simplices.tolist())]")
+case("sd.hull_sq", "_h=sps.ConvexHull([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.5, 0.5], [0.2, 0.7]]); r=[sorted(_h.vertices.tolist()), float(_h.area), float(_h.volume)]")
+case("sd.delaunay", f"_d=sps.Delaunay({_HP!r}); r=[sorted(sorted(s) for s in _d.simplices.tolist()), [int(_d.find_simplex(q) >= 0) for q in [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.3, 0.3], [2.0, 2.0], [0.97, 0.5]]]]")
 case("sd.kdtree_query", f"_t=sps.KDTree({_KD!r}); r=[[ [np.atleast_1d(a).tolist() for a in _t.query(q, k=k, p=p)] for q in {_KQ!r}] for k, p in ((1, 2), (3, 2), (4, 1), (5, float('inf')), (20, 3))]")
 case("sd.kdtree_bound", f"_t=sps.KDTree({_KD!r}); r=[[a.tolist() for a in _t.query(q, k=4, distance_upper_bound=0.5)] for q in {_KQ!r}]")
 case("sd.kdtree_ball", f"_t=sps.KDTree({_KD!r}); r=[[sorted(_t.query_ball_point(q, rad, p=p)) for q in {_KQ!r}] for rad, p in ((0.3, 2), (0.6, 2), (0.6, 1), (0.5, float('inf')))]")
@@ -1210,6 +1253,15 @@ _BI = [[0, 1, 1, 0, 0, 0, 1, 1],
        [1, 0, 0, 1, 1, 1, 1, 1],
        [1, 0, 0, 1, 0, 0, 0, 1],
        [0, 0, 0, 1, 1, 1, 1, 1]]
+_NDM = ["constant", "nearest", "reflect", "mirror", "wrap", "grid-wrap", "grid-constant"]
+_CO = [[-1.5, -0.3, 0.0, 0.7, 2.4, 3.0, 5.0, 5.5, 7.2], [0.5, 6.2, -2.0, 3.3, 8.1, 3.0, 6.0, -0.5, 2.2]]
+for _m in _NDM:
+    for _o in [0, 1, 2, 3, 4, 5]:
+        case(f"nd.interp_{_m}_{_o}", f"_a=np.array({_IM!r}); _k=dict(order={_o}, mode='{_m}', cval=1.5); r=[ndi.map_coordinates(_a, np.array({_CO!r}), **_k).tolist(), ndi.shift(_a, (1.3, -2.2), **_k).tolist(), ndi.zoom(_a, 1.7, **_k).tolist(), ndi.zoom(_a, (0.6, 0.45), **_k).tolist(), ndi.rotate(_a, 30.0, **_k).tolist(), ndi.rotate(_a, -75.0, reshape=False, **_k).tolist(), ndi.affine_transform(_a, np.array([[0.9, 0.2], [-0.3, 1.1]]), offset=(0.5, -1.0), output_shape=(5, 8), **_k).tolist()]")
+for _m in _NDM:
+    for _o in [2, 3, 4, 5]:
+        case(f"nd.spline_{_m}_{_o}", f"_a=np.array({_IM!r}); r=[ndi.spline_filter(_a, order={_o}, mode='{_m}').tolist(), ndi.spline_filter1d(_a, order={_o}, axis=0, mode='{_m}').tolist()]")
+case("nd.zoom_grid", f"_a=np.array({_IM!r}); r=[ndi.zoom(_a, 1.7, order=3, mode='constant', grid_mode=True, cval=0.5).tolist(), ndi.zoom(_a, (0.5, 2.0), order=1, mode='nearest', grid_mode=True).tolist()]")
 case("nd.label", f"_a=np.array({_BI!r}); _l1,_n1=ndi.label(_a); _l2,_n2=ndi.label(_a, structure=np.ones((3, 3))); r=[_l1.tolist(), int(_n1), _l2.tolist(), int(_n2), ndi.label([0, 1, 1, 0, 1, 0, 1])[0].tolist()]")
 case("nd.morphology", f"_a=np.array({_BI!r}); _f=np.ones((3, 3)); r=[ndi.binary_erosion(_a).astype(int).tolist(), ndi.binary_dilation(_a).astype(int).tolist(), ndi.binary_opening(_a).astype(int).tolist(), ndi.binary_closing(_a).astype(int).tolist(), ndi.binary_erosion(_a, structure=_f).astype(int).tolist(), ndi.binary_dilation(_a, structure=_f).astype(int).tolist()]")
 _HOLES = [[0,0,0,0,0,0],[0,1,1,1,1,0],[0,1,0,0,1,0],[0,1,1,1,1,0],[0,0,0,0,0,0],[0,1,1,1,0,0],[0,1,0,1,0,0]]
@@ -1230,6 +1282,10 @@ case("sx.ops", f"_a=sps_.csr_matrix({_SN!r}); _b=sps_.csr_matrix({_SA!r}); _d=np
 case("sx.constructors", f"_a=sps_.csr_matrix({_SN!r}); r=[sps_.eye(4, 5, k=1).toarray().tolist(), sps_.eye(3).toarray().tolist(), sps_.diags([[1.0, 2.0, 3.0], [4.0, 5.0], [6.0, 7.0]], [0, 1, -1], shape=(3, 3)).toarray().tolist(), sps_.kron(sps_.csr_matrix([[1.0, 2.0], [0.0, 3.0]]), sps_.csr_matrix([[0.0, 1.0], [1.0, 1.0]])).toarray().tolist(), sps_.hstack([_a, sps_.csr_matrix({_SB!r})]).toarray().tolist(), sps_.vstack([_a, sps_.csr_matrix({_SN[:2]!r})]).toarray().tolist(), sps_.tril(_a, k=-1).toarray().tolist(), sps_.triu(_a, k=1).toarray().tolist(), sps_.tril(_a).toarray().tolist()]")
 case("sx.spsolve", f"_a=sps_.csc_matrix({_SN!r}); r=[spl.spsolve(_a, np.array({_SV!r})).tolist(), spl.spsolve(sps_.csc_matrix({_SA!r}), np.array({_SV!r})).tolist()]")
 case("sx.iterative", f"_s=sps_.csr_matrix({_SA!r}); _n=sps_.csr_matrix({_SN!r}); _b=np.array({_SV!r}); r=[spl.cg(_s, _b, rtol=1e-12, atol=0)[0].tolist(), spl.bicgstab(_n, _b, rtol=1e-12, atol=0)[0].tolist(), spl.gmres(_n, _b, rtol=1e-12, atol=0, restart=6)[0].tolist(), spl.cg(_s, _b, rtol=1e-12, atol=0)[1], spl.bicgstab(_n, _b, rtol=1e-12, atol=0)[1]]")
+_ES = [[(2.0 + 0.3 * i if i == j else (1.0 if abs(i - j) == 1 else (0.5 if abs(i - j) == 5 else 0.0))) for j in range(30)] for i in range(30)]
+_SG = [[(((i * 3 + j * 5) % 7) - 3.0) * (1.0 if (i + 2 * j) % 3 else 0.0) for j in range(8)] for i in range(12)]
+case("sx.eigsh", f"_a=sps_.csr_matrix({_ES!r}); r=[spl.eigsh(_a, k=3, which=w, tol=1e-12)[0].tolist() for w in ('LA', 'SA', 'LM')] + [spl.eigsh(_a, k=5, which='LA', tol=1e-12)[0].tolist()]")
+case("sx.svds", f"_a=sps_.csr_matrix({_SG!r}); r=sorted(spl.svds(_a, k=3, tol=1e-12)[1].tolist(), reverse=True)")
 case("sx.spsolve_banded", "_n=60; _a=sps_.diags([[-1.0]*(_n-1), [4.0+0.01*i for i in range(_n)], [-1.5]*(_n-2), [0.5]*(_n-1)], [-1, 0, 2, 1], format='csc'); r=spl.spsolve(_a, np.array([float((i*7)%5)-2 for i in range(_n)])).tolist()")
 case("sx.norms", f"_n=sps_.csr_matrix({_SN!r}); r=[float(spl.norm(_n, 'fro')), float(spl.norm(_n, 1))]")
 

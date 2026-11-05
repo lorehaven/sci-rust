@@ -1142,6 +1142,104 @@ pub fn jarque_bera(x: &[f64]) -> Result<TestResult> {
     })
 }
 
+/// Royston's polynomial (`poly` of AS R94): `cc[0] + cc[1] x + cc[2] x^2 + ...`.
+fn royston_poly(cc: &[f64], x: f64) -> f64 {
+    cc.iter().rev().fold(0.0, |acc, &c| acc * x + c)
+}
+
+/// `scipy.stats.shapiro(x)`: the Shapiro-Wilk test of normality (Royston's AS R94).
+///
+/// # Errors
+/// `ValueError` for fewer than three observations or a sample with no range.
+pub fn shapiro(x: &[f64]) -> Result<TestResult> {
+    let n = x.len();
+    if n < 3 {
+        return Err(value_error("Data must be at least length 3."));
+    }
+    let mut v = x.to_vec();
+    v.sort_by(f64::total_cmp);
+    let range = v[n - 1] - v[0];
+    if range < 1e-19 {
+        return Err(value_error("Range is zero (all values are equal)."));
+    }
+    let nf = n as f64;
+    let nn2 = n / 2;
+    let mut a = vec![0.0; nn2];
+    if n == 3 {
+        a[0] = 0.5f64.sqrt();
+    } else {
+        let c1 = [0.0, 0.221_157, -0.147_981, -2.071_19, 4.434_685, -2.706_056];
+        let c2 = [
+            0.0, 0.042_981, -0.293_762, -1.752_461, 5.682_633, -3.582_633,
+        ];
+        let an25 = nf + 0.25;
+        let m: Vec<f64> = (1..=nn2)
+            .map(|i| crate::special::ndtri((i as f64 - 0.375) / an25))
+            .collect();
+        let summ2 = 2.0 * m.iter().map(|v| v * v).sum::<f64>();
+        let ssumm2 = summ2.sqrt();
+        let rsn = 1.0 / nf.sqrt();
+        let a1 = royston_poly(&c1, rsn) - m[0] / ssumm2;
+        let (start, fac) = if n > 5 {
+            let a2 = -m[1] / ssumm2 + royston_poly(&c2, rsn);
+            a[1] = a2;
+            (
+                2,
+                ((summ2 - 2.0 * m[0] * m[0] - 2.0 * m[1] * m[1])
+                    / (1.0 - 2.0 * a1 * a1 - 2.0 * a2 * a2))
+                    .sqrt(),
+            )
+        } else {
+            (
+                1,
+                ((summ2 - 2.0 * m[0] * m[0]) / (1.0 - 2.0 * a1 * a1)).sqrt(),
+            )
+        };
+        a[0] = a1;
+        for i in start..nn2 {
+            a[i] = -m[i] / fac;
+        }
+    }
+    let mean_v = v.iter().sum::<f64>() / nf;
+    let ss: f64 = v.iter().map(|t| (t - mean_v).powi(2)).sum();
+    let num: f64 = (0..nn2).map(|i| a[i] * (v[n - 1 - i] - v[i])).sum();
+    let w = (num * num / ss).min(1.0);
+    let w1 = 1.0 - w;
+    let pvalue = if n == 3 {
+        let pi6 = 6.0 / std::f64::consts::PI;
+        let stqr = std::f64::consts::FRAC_PI_3;
+        (pi6 * (w.sqrt().asin() - stqr)).max(0.0)
+    } else {
+        let y = w1.ln();
+        let xx = nf.ln();
+        let (m, s, y) = if n <= 11 {
+            let gamma = royston_poly(&[-2.273, 0.459], nf);
+            if y >= gamma {
+                return Ok(TestResult {
+                    statistic: w,
+                    pvalue: 1e-99,
+                });
+            }
+            (
+                royston_poly(&[0.544, -0.399_78, 0.025_054, -6.714e-4], nf),
+                royston_poly(&[1.3822, -0.778_57, 0.062_767, -0.002_032_2], nf).exp(),
+                -(gamma - y).ln(),
+            )
+        } else {
+            (
+                royston_poly(&[-1.5861, -0.310_82, -0.083_751, 0.003_891_5], xx),
+                royston_poly(&[-0.4803, -0.082_676, 0.003_030_2], xx).exp(),
+                y,
+            )
+        };
+        1.0 - crate::special::ndtr((y - m) / s)
+    };
+    Ok(TestResult {
+        statistic: w,
+        pvalue,
+    })
+}
+
 /// `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. Returns the proportion estimate `k / n`
 /// as the statistic.
 ///

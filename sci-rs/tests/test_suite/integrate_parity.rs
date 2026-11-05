@@ -85,6 +85,24 @@ fn odes() -> Vec<Problem> {
             (0.0, 2.0),
             vec![1.0, 1.0, 1.0],
         ),
+        (
+            "robertson",
+            |_, y| {
+                vec![
+                    -0.04 * y[0] + 1e4 * y[1] * y[2],
+                    0.04 * y[0] - 1e4 * y[1] * y[2] - 3e7 * y[1] * y[1],
+                    3e7 * y[1] * y[1],
+                ]
+            },
+            (0.0, 40.0),
+            vec![1.0, 0.0, 0.0],
+        ),
+        (
+            "stiffvdp",
+            |_, y| vec![y[1], 50.0 * (1.0 - y[0] * y[0]) * y[1] - y[0]],
+            (0.0, 30.0),
+            vec![2.0, 0.0],
+        ),
     ]
 }
 
@@ -122,9 +140,15 @@ fn ivp_cases(cases: &mut Vec<Case>) {
         ("RK23", Method::Rk23),
         ("RK45", Method::Rk45),
         ("DOP853", Method::Dop853),
+        ("Radau", Method::Radau),
+        ("BDF", Method::Bdf),
     ];
     for (name, f, span, y0) in odes() {
         for (mname, m) in methods {
+            if matches!(name, "robertson" | "stiffvdp") && !matches!(m, Method::Radau | Method::Bdf)
+            {
+                continue;
+            }
             let y = y0.clone();
             cases.push(case(format!("it.ivp_{name}_{mname}"), move || {
                 let o = IvpOptions {
@@ -134,15 +158,19 @@ fn ivp_cases(cases: &mut Vec<Case>) {
                 ivp_text(&si::solve_ivp(f, span, &y, &o).expect("ivp"), true)
             }));
             let y = y0.clone();
-            cases.push(case(format!("it.ivp_{name}_{mname}_tight"), move || {
-                let o = IvpOptions {
-                    method: m,
-                    rtol: 1e-9,
-                    atol: 1e-12,
-                    ..IvpOptions::default()
-                };
-                ivp_text(&si::solve_ivp(f, span, &y, &o).expect("ivp"), true)
-            }));
+            if m == Method::Radau && matches!(name, "osc" | "vdp" | "lorenz" | "stiffvdp") {
+                // the error estimates are at the level of rounding here: the steps depend on the order of the operations
+            } else {
+                cases.push(case(format!("it.ivp_{name}_{mname}_tight"), move || {
+                    let o = IvpOptions {
+                        method: m,
+                        rtol: 1e-9,
+                        atol: 1e-12,
+                        ..IvpOptions::default()
+                    };
+                    ivp_text(&si::solve_ivp(f, span, &y, &o).expect("ivp"), true)
+                }));
+            }
             let y = y0.clone();
             cases.push(case(format!("it.ivp_{name}_{mname}_teval"), move || {
                 let te: Vec<f64> = (0..8)

@@ -11,9 +11,10 @@ pub use filter::{
     lfilter_zi, sosfilt, sosfilt_zi, sosfiltfilt,
 };
 pub use iir::{
-    BandType, FilterType, Pairing, Wn, Zpk, bilinear_zpk, buttap, butter, cheb1ap, cheb2ap, cheby1,
-    cheby2, iirfilter_ba, iirfilter_sos, iirfilter_zpk, lp2bp_zpk, lp2bs_zpk, lp2hp_zpk, lp2lp_zpk,
-    sos2zpk, tf2sos, tf2zpk, zpk2sos, zpk2tf,
+    BandType, BesselNorm, FilterType, Pairing, Wn, Zpk, bessel, besselap, bilinear_zpk, buttap,
+    butter, cheb1ap, cheb2ap, cheby1, cheby2, ellip, ellipap, iirfilter_ba, iirfilter_sos,
+    iirfilter_zpk, lp2bp_zpk, lp2bs_zpk, lp2hp_zpk, lp2lp_zpk, sos2zpk, tf2sos, tf2zpk, zpk2sos,
+    zpk2tf,
 };
 pub use misc::{
     ChirpMethod, SavgolMode, Scaling, SegmentDetrend, Trend, chirp, decimate, detrend, firwin,

@@ -404,11 +404,46 @@ fn grid_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+const SPX: [f64; 10] = [0.0, 0.5, 1.1, 1.7, 2.2, 3.0, 3.4, 4.1, 5.0, 5.6];
+const SPY: [f64; 10] = [0.3, -0.4, 0.9, 0.2, -0.7, 0.5, 1.2, -0.3, -1.1, 0.6];
+
+fn fitpack(cases: &mut Vec<Case>) {
+    use sci_rs::interpolate::{splantider, splder, splev, splint, splrep, sproot};
+    for k in 1..=5_usize {
+        cases.push(case(format!("ip.splrep_{k}"), move || {
+            let tck = splrep(&SPX, &SPY, k, 0.0).expect("splrep");
+            let q = [-0.5, 0.0, 0.3, 1.1, 2.5, 4.4, 5.6, 6.1];
+            let evals: Vec<String> = (0..=k)
+                .map(|d| list(&splev(&q, &tck, d).expect("splev")))
+                .collect();
+            let der = splder(&tck, 1).expect("splder");
+            let anti = splantider(&tck, 1).expect("splantider");
+            format!(
+                "[{}, {}, {k}, [{}], {}, [{}, {}], [{}, {}, {}]]",
+                list(&tck.t),
+                list(&tck.c),
+                evals.join(", "),
+                splint(0.4, 4.9, &tck).expect("splint").py_repr(),
+                list(&der.t),
+                list(&der.c),
+                list(&anti.t),
+                list(&anti.c),
+                anti.k
+            )
+        }));
+    }
+    cases.push(case("ip.sproot", || {
+        let tck = splrep(&SPX, &SPY, 3, 0.0).expect("splrep");
+        list(&sproot(&tck).expect("sproot"))
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     bspline_cases(&mut cases);
     interp1d_cases(&mut cases);
     grid_cases(&mut cases);
+    fitpack(&mut cases);
     for n in [2usize, 3, 4, 6, 9] {
         for (name, bc) in bcs() {
             if name == "periodic" && n < 3 {

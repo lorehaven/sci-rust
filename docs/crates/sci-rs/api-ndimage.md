@@ -29,6 +29,14 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 | `maximum_filter` | fn | `scipy.ndimage.maximum_filter(input, size, mode, cval)`. |
 | `median_filter` | fn | `scipy.ndimage.median_filter(input, size, mode, cval)`. |
 | `percentile_filter` | fn | `scipy.ndimage.percentile_filter(input, percentile, size, mode, cval)`. |
+| `InterpOptions` | struct | The options shared by the interpolating functions. |
+| `spline_filter1d` | fn | `scipy.ndimage.spline_filter1d(input, order, axis, mode)`. |
+| `spline_filter` | fn | `scipy.ndimage.spline_filter(input, order, mode)`: the filter along every axis. |
+| `map_coordinates` | fn | `scipy.ndimage.map_coordinates(input, coordinates, ...)`; `coordinates` has shape `(input.ndim, ...)` and the result the shape of the rest. |
+| `affine_transform` | fn | `scipy.ndimage.affine_transform(input, matrix, offset, output_shape, ...)`: the output at `o` is the input at `matrix @ o + offset`. |
+| `shift` | fn | `scipy.ndimage.shift(input, shift, ...)`. |
+| `zoom` | fn | `scipy.ndimage.zoom(input, zoom, ..., grid_mode)`. |
+| `rotate` | fn | `scipy.ndimage.rotate(input, angle, axes=(1, 0), reshape, ...)` for a two-dimensional input; `angle` is in degrees. |
 | `label` | fn | `scipy.ndimage.label(input, structure)`: the connected components of the non-zero elements, numbered from 1 in order of their first element. |
 | `binary_erosion` | fn | `scipy.ndimage.binary_erosion(input, structure, border_value=0)` with a cross (`connectivity` 1) or full structure. |
 | `binary_dilation` | fn | `scipy.ndimage.binary_dilation(input, structure)`. |
@@ -52,6 +60,7 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 pub enum BoundaryMode {
     Reflect,
     Constant,
+    GridConstant,
     Nearest,
     Mirror,
     Wrap,
@@ -65,6 +74,7 @@ How the input is extended beyond its edges.
 |---|---|
 | `Reflect` | `d c b a \| a b c d \| d c b a` (the default). |
 | `Constant` | A constant value. |
+| `GridConstant` | A constant value (`cval`), interpolated with the samples inside as well (`grid-constant`; as `Constant` for filters). |
 | `Nearest` | The edge value repeated. |
 | `Mirror` | `d c b \| a b c d \| c b a`. |
 | `Wrap` | `a b c d \| a b c d \| a b c d`. |
@@ -551,6 +561,206 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 As `rank_filter`.
+
+## `InterpOptions`
+
+`sci_rs::ndimage::InterpOptions`
+
+```rust
+pub struct InterpOptions {
+    pub order: usize,
+    pub mode: BoundaryMode,
+    pub cval: f64,
+    pub prefilter: bool,
+}
+```
+
+The options shared by the interpolating functions.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `order` | `usize` | The order of the spline, 0 to 5 (3 by default). |
+| `mode` | `BoundaryMode` | How the input is extended (`constant` by default). |
+| `cval` | `f64` | The value beyond the edges for the constant modes. |
+| `prefilter` | `bool` | Whether to prefilter the input into spline coefficients (needed for an order above 1). |
+
+### Trait implementations
+
+```rust
+impl Clone for InterpOptions
+impl Copy for InterpOptions
+impl Debug for InterpOptions
+impl Default for InterpOptions
+```
+
+## `spline_filter1d`
+
+`sci_rs::ndimage::spline_filter1d`
+
+```rust
+pub fn spline_filter1d(
+    input: &NdArray<f64>,
+    order: usize,
+    axis: isize,
+    mode: BoundaryMode,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.spline_filter1d(input, order, axis, mode)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `order` | `usize` |
+| `axis` | `isize` |
+| `mode` | `BoundaryMode` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for an order outside 0 to 5; `AxisError`.
+
+## `spline_filter`
+
+`sci_rs::ndimage::spline_filter`
+
+```rust
+pub fn spline_filter(input: &NdArray<f64>, order: usize, mode: BoundaryMode) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.spline_filter(input, order, mode)`: the filter along every axis.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `order` | `usize` |
+| `mode` | `BoundaryMode` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `spline_filter1d`.
+
+## `map_coordinates`
+
+`sci_rs::ndimage::map_coordinates`
+
+```rust
+pub fn map_coordinates(
+    input: &NdArray<f64>,
+    coordinates: &NdArray<f64>,
+    o: &InterpOptions,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.map_coordinates(input, coordinates, ...)`; `coordinates` has shape `(input.ndim, ...)` and the result the
+shape of the rest.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `coordinates` | `&NdArray<f64>` |
+| `o` | `&InterpOptions` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if the first axis of `coordinates` is not the rank of the input, or for an unsupported order.
+
+## `affine_transform`
+
+`sci_rs::ndimage::affine_transform`
+
+```rust
+pub fn affine_transform(
+    input: &NdArray<f64>,
+    matrix: &[Vec<f64>],
+    offset: &[f64],
+    output_shape: Option<&[usize]>,
+    o: &InterpOptions,
+) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.affine_transform(input, matrix, offset, output_shape, ...)`: the output at `o` is the input at
+`matrix @ o + offset`. `matrix` is the rows of a square matrix.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `matrix` | `&[Vec<f64>]` |
+| `offset` | `&[f64]` |
+| `output_shape` | `Option<&[usize]>` |
+| `o` | `&InterpOptions` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` for a matrix or offset that does not fit the rank.
+
+## `shift`
+
+`sci_rs::ndimage::shift`
+
+```rust
+pub fn shift(input: &NdArray<f64>, shift: &[f64], o: &InterpOptions) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.shift(input, shift, ...)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `shift` | `&[f64]` |
+| `o` | `&InterpOptions` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if `shift` does not fit the rank.
+
+## `zoom`
+
+`sci_rs::ndimage::zoom`
+
+```rust
+pub fn zoom(input: &NdArray<f64>, zoom: &[f64], o: &InterpOptions, grid_mode: bool) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.zoom(input, zoom, ..., grid_mode)`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `zoom` | `&[f64]` |
+| `o` | `&InterpOptions` |
+| `grid_mode` | `bool` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` if `zoom` does not fit the rank.
+
+## `rotate`
+
+`sci_rs::ndimage::rotate`
+
+```rust
+pub fn rotate(input: &NdArray<f64>, angle: f64, reshape: bool, o: &InterpOptions) -> Result<NdArray<f64>>
+```
+
+`scipy.ndimage.rotate(input, angle, axes=(1, 0), reshape, ...)` for a two-dimensional input; `angle` is in degrees.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<f64>` |
+| `angle` | `f64` |
+| `reshape` | `bool` |
+| `o` | `&InterpOptions` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+`ValueError` unless the input is two-dimensional.
 
 ## `label`
 

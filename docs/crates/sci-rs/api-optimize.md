@@ -11,6 +11,12 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `ConstraintKind` | enum | The kind of a constraint on a vector function `c(x)`. |
+| `Constraint` | struct | A constraint: a vector function and what it must satisfy. |
+| `ConstrainedOptions` | struct | The options of `minimize_constrained`. |
+| `minimize_constrained` | fn | Minimises `fun(x)` subject to the constraints and bounds, by an augmented Lagrangian. |
+| `DeOptions` | struct | The options of `differential_evolution`. |
+| `differential_evolution` | fn | `scipy.optimize.differential_evolution(fun, bounds)` with the `best1bin` strategy. |
 | `LinprogResult` | struct | The result of `linprog`. |
 | `LinearProgram` | struct | The linear program `min c.x` subject to `A_ub x <= b_ub`, `A_eq x = b_eq` and `bounds`. |
 | `linprog` | fn | `scipy.optimize.linprog(c, A_ub, b_ub, A_eq, b_eq, bounds)`. |
@@ -58,6 +64,175 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `brent` | fn | `scipy.optimize.minimize_scalar(method='brent')` / `scipy.optimize.brent`: Brent's method. |
 | `golden` | fn | `scipy.optimize.minimize_scalar(method='golden')` / `scipy.optimize.golden`: golden-section search. |
 | `fminbound` | fn | `scipy.optimize.fminbound(func, x1, x2, xtol, maxfun)` (`minimize_scalar(method='bounded')`): Brent's method within bounds. |
+
+## `ConstraintKind`
+
+`sci_rs::optimize::ConstraintKind`
+
+```rust
+pub enum ConstraintKind {
+    Eq,
+    Ineq,
+}
+```
+
+The kind of a constraint on a vector function `c(x)`.
+
+| Variant | Meaning |
+|---|---|
+| `Eq` | `c(x) == 0`. |
+| `Ineq` | `c(x) >= 0` (SciPy's convention). |
+
+### Trait implementations
+
+```rust
+impl Clone for ConstraintKind
+impl Copy for ConstraintKind
+impl Debug for ConstraintKind
+impl Eq for ConstraintKind
+impl PartialEq for ConstraintKind
+impl StructuralPartialEq for ConstraintKind
+```
+
+## `Constraint`
+
+`sci_rs::optimize::Constraint`
+
+```rust
+pub struct Constraint<'a> {
+    pub fun: Box<dyn FnMut(&[f64]) -> Vec<f64> + 'a>,
+    pub kind: ConstraintKind,
+}
+```
+
+A constraint: a vector function and what it must satisfy.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `fun` | `Box<dyn FnMut(&[f64]) -> Vec<f64> + 'a>` | The function `c(x)`. |
+| `kind` | `ConstraintKind` | Whether `c(x) == 0` or `c(x) >= 0`. |
+
+### Trait implementations
+
+```rust
+impl Debug for Constraint
+```
+
+## `ConstrainedOptions`
+
+`sci_rs::optimize::ConstrainedOptions`
+
+```rust
+pub struct ConstrainedOptions {
+    pub ctol: f64,
+    pub maxiter: usize,
+    pub bounds: Option<Bounds>,
+}
+```
+
+The options of `minimize_constrained`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ctol` | `f64` | The largest violation of a constraint that is accepted (`1e-8`). |
+| `maxiter` | `usize` | The largest number of outer iterations. |
+| `bounds` | `Option<Bounds>` | Bounds on the variables. |
+
+### Trait implementations
+
+```rust
+impl Clone for ConstrainedOptions
+impl Debug for ConstrainedOptions
+impl Default for ConstrainedOptions
+```
+
+## `minimize_constrained`
+
+`sci_rs::optimize::minimize_constrained`
+
+```rust
+pub fn minimize_constrained(
+    fun: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    constraints: &mut [Constraint],
+    options: &ConstrainedOptions,
+) -> Result<OptimizeResult>
+```
+
+Minimises `fun(x)` subject to the constraints and bounds, by an augmented Lagrangian.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `constraints` | `&mut [Constraint]` |
+| `options` | `&ConstrainedOptions` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+`ValueError` for reversed bounds.
+
+## `DeOptions`
+
+`sci_rs::optimize::DeOptions`
+
+```rust
+pub struct DeOptions {
+    pub seed: u64,
+    pub popsize: usize,
+    pub maxiter: usize,
+    pub tol: f64,
+    pub atol: f64,
+    pub mutation: (f64, f64),
+    pub recombination: f64,
+}
+```
+
+The options of `differential_evolution`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `seed` | `u64` | The seed of the generator. |
+| `popsize` | `usize` | The population is `popsize * n` members. |
+| `maxiter` | `usize` | The largest number of generations. |
+| `tol` | `f64` | Stop when `std(energies) <= atol + tol * \|mean(energies)\|` (`0.01`). |
+| `atol` | `f64` | Absolute tolerance of that test. |
+| `mutation` | `(f64, f64)` | The range of the mutation constant, dithered per generation (`(0.5, 1.0)`). |
+| `recombination` | `f64` | The probability of taking a parameter from the mutant (`0.7`). |
+
+### Trait implementations
+
+```rust
+impl Clone for DeOptions
+impl Debug for DeOptions
+impl Default for DeOptions
+```
+
+## `differential_evolution`
+
+`sci_rs::optimize::differential_evolution`
+
+```rust
+pub fn differential_evolution(
+    fun: impl FnMut(&[f64]) -> f64,
+    bounds: &Bounds,
+    options: &DeOptions,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.differential_evolution(fun, bounds)` with the `best1bin` strategy.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(&[f64]) -> f64` |
+| `bounds` | `&Bounds` |
+| `options` | `&DeOptions` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+`ValueError` for empty or reversed bounds.
 
 ## `LinprogResult`
 

@@ -116,6 +116,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `kurtosistest` | fn | `scipy.stats.kurtosistest(a)`: the test that the kurtosis is that of a normal distribution. |
 | `normaltest` | fn | `scipy.stats.normaltest(a)`: D'Agostino and Pearson's omnibus test of normality. |
 | `jarque_bera` | fn | `scipy.stats.jarque_bera(x)`. |
+| `shapiro` | fn | `scipy.stats.shapiro(x)`: the Shapiro-Wilk test of normality (Royston's AS R94). |
 | `binomtest` | fn | `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. |
 | `standard_normal` | fn | The standard normal distribution as a `Frozen` for use in tests. |
 
@@ -3054,6 +3055,25 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for an empty sample.
+
+## `shapiro`
+
+`sci_rs::stats::shapiro`
+
+```rust
+pub fn shapiro(x: &[f64]) -> Result<TestResult>
+```
+
+`scipy.stats.shapiro(x)`: the Shapiro-Wilk test of normality (Royston's AS R94).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than three observations or a sample with no range.
 
 ## `binomtest`
 

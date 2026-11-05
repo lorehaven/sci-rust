@@ -18,6 +18,10 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `gmres` | fn | `scipy.sparse.linalg.gmres(A, b, x0, rtol, atol, restart, maxiter)`. |
 | `norm_fro` | fn | `scipy.sparse.linalg.norm(A, 'fro')`. |
 | `norm_one` | fn | `scipy.sparse.linalg.norm(A, 1)`: the maximum absolute column sum. |
+| `Which` | enum | Which eigenvalues `eigsh` finds. |
+| `EigshResult` | struct | The eigenvalues (ascending) and the eigenvectors (the columns of an `n x k` matrix, row-major) that `eigsh` found. |
+| `eigsh` | fn | `scipy.sparse.linalg.eigsh(A, k, which, tol)`: `k` eigenvalues and eigenvectors of a symmetric operator, by the Lanczos process with full reorthogonalisation, grown until the Ritz pairs sought have residuals below `tol * \|lambda\|` (or the w |
+| `svds` | fn | `scipy.sparse.linalg.svds(A, k)`: the `k` largest singular values (descending) of a sparse matrix, from the eigenvalues of `A^T A` (so the small singular values are less accurate than the large). |
 | `CooMatrix` | struct | A sparse matrix in coordinate format: triplets `(row, col, value)`, duplicates allowed (they are summed on conversion). |
 | `CsrMatrix` | struct | A sparse matrix in compressed sparse row format. |
 | `CscMatrix` | struct | A sparse matrix in compressed sparse column format. |
@@ -204,6 +208,110 @@ pub fn norm_one(a: &CsrMatrix) -> f64
 | `a` | `&CsrMatrix` |
 
 Returns `f64`.
+
+## `Which`
+
+`sci_rs::sparse::Which`
+
+```rust
+pub enum Which {
+    LargestMagnitude,
+    LargestAlgebraic,
+    SmallestAlgebraic,
+}
+```
+
+Which eigenvalues `eigsh` finds.
+
+| Variant | Meaning |
+|---|---|
+| `LargestMagnitude` | Largest in magnitude. |
+| `LargestAlgebraic` | Largest algebraic. |
+| `SmallestAlgebraic` | Smallest algebraic. |
+
+### Trait implementations
+
+```rust
+impl Clone for Which
+impl Copy for Which
+impl Debug for Which
+impl Eq for Which
+impl PartialEq for Which
+impl StructuralPartialEq for Which
+```
+
+## `EigshResult`
+
+`sci_rs::sparse::EigshResult`
+
+```rust
+pub struct EigshResult {
+    pub values: Vec<f64>,
+    pub vectors: Vec<Vec<f64>>,
+}
+```
+
+The eigenvalues (ascending) and the eigenvectors (the columns of an `n x k` matrix, row-major) that `eigsh` found.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `values` | `Vec<f64>` | The eigenvalues, ascending. |
+| `vectors` | `Vec<Vec<f64>>` | The eigenvectors, `vectors[i][j]` the `i`-th component of the `j`-th. |
+
+### Trait implementations
+
+```rust
+impl Clone for EigshResult
+impl Debug for EigshResult
+impl PartialEq for EigshResult
+impl StructuralPartialEq for EigshResult
+```
+
+## `eigsh`
+
+`sci_rs::sparse::eigsh`
+
+```rust
+pub fn eigsh(a: &CsrMatrix, k: usize, which: Which, tol: f64) -> Result<EigshResult>
+```
+
+`scipy.sparse.linalg.eigsh(A, k, which, tol)`: `k` eigenvalues and eigenvectors of a symmetric operator, by the Lanczos process
+with full reorthogonalisation, grown until the Ritz pairs sought have residuals below `tol * |lambda|` (or the whole space is
+spanned). The eigenvectors are determined up to sign.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `k` | `usize` |
+| `which` | `Which` |
+| `tol` | `f64` |
+
+Returns `Result<EigshResult>`.
+
+### Errors
+`ValueError` unless `0 < k < n`, or for a non-square matrix.
+
+## `svds`
+
+`sci_rs::sparse::svds`
+
+```rust
+pub fn svds(a: &CsrMatrix, k: usize, tol: f64) -> Result<Vec<f64>>
+```
+
+`scipy.sparse.linalg.svds(A, k)`: the `k` largest singular values (descending) of a sparse matrix, from the eigenvalues of
+`A^T A` (so the small singular values are less accurate than the large).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `k` | `usize` |
+| `tol` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `eigsh`.
 
 ## `CooMatrix`
 

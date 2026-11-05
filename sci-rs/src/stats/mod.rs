@@ -25,6 +25,6 @@ pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult,
     WilcoxonMethod, bartlett, binomtest, chi2_contingency, chisquare, f_oneway, fisher_exact,
     jarque_bera, kendalltau, kruskal, kurtosistest, levene, linregress, mannwhitneyu, normaltest,
-    pearsonr, power_divergence, skewtest, spearmanr, standard_normal, ttest_1samp, ttest_ind,
-    ttest_ind_from_stats, ttest_rel, wilcoxon,
+    pearsonr, power_divergence, shapiro, skewtest, spearmanr, standard_normal, ttest_1samp,
+    ttest_ind, ttest_ind_from_stats, ttest_rel, wilcoxon,
 };

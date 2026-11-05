@@ -472,6 +472,32 @@ fn tests(cases: &mut Vec<Case>) {
             try_pair(st::normaltest(&big)),
         ])
     }));
+    cases.push(case("st.t_shapiro", || {
+        let mut big = SL.to_vec();
+        big.extend(SA);
+        let ramp: Vec<f64> = (1..30).map(f64::from).collect();
+        let sq: Vec<f64> = (1..15).map(|i| 0.1 * f64::from(i * i)).collect();
+        nested(
+            &[
+                &SA[..],
+                &SB[..],
+                &SL[..],
+                &ST[..],
+                &SA[..3],
+                &SA[..4],
+                &SA[..5],
+                &SA[..6],
+                &big,
+                &[1.0, 2.0, 4.0],
+                &[1.0, 2.0, 3.0],
+                &ramp,
+                &sq,
+                &SL[..11],
+                &SL[..12],
+            ]
+            .map(|x| try_pair(st::shapiro(x))),
+        )
+    }));
     cases.push(case("st.t_binomtest", || {
         let cfg = [
             (7, 20, 0.5),

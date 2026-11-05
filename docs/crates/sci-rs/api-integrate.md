@@ -14,7 +14,7 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `Method` | enum | An explicit Runge-Kutta method. |
 | `IvpOptions` | struct | The options of `solve_ivp`. |
 | `OdeResult` | struct | The result of `solve_ivp`. |
-| `solve_ivp` | fn | `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)` for the explicit Runge-Kutta methods. |
+| `solve_ivp` | fn | `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`. |
 | `QuadResult` | struct | The outcome of `quad`. |
 | `quad` | fn | `scipy.integrate.quad(func, a, b)` with the defaults of SciPy (`epsabs = epsrel = 1.49e-8`, `limit = 50`), for finite and infinite limits. |
 | `quad_with` | fn | `quad` with explicit tolerances and a limit on the number of subintervals. |
@@ -38,6 +38,8 @@ pub enum Method {
     Rk23,
     Rk45,
     Dop853,
+    Radau,
+    Bdf,
 }
 ```
 
@@ -48,6 +50,8 @@ An explicit Runge-Kutta method.
 | `Rk23` | Bogacki-Shampine, order 3(2). |
 | `Rk45` | Dormand-Prince, order 5(4): the default. |
 | `Dop853` | Dormand-Prince, order 8 (5, 3). |
+| `Radau` | Radau IIA of order 5, for stiff problems. |
+| `Bdf` | Variable-order backward differentiation formulas, for stiff problems. |
 
 ### Trait implementations
 
@@ -140,7 +144,7 @@ pub fn solve_ivp(
 ) -> Result<OdeResult>
 ```
 
-`scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)` for the explicit Runge-Kutta methods.
+`scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`.
 
 | Parameter | Type |
 |---|---|

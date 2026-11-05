@@ -7,6 +7,7 @@ mod ivp;
 mod lanes;
 mod quad;
 mod quadrature;
+mod stiff;
 
 pub use ivp::{IvpOptions, Method, OdeResult, solve_ivp};
 pub use quad::{QuadResult, dblquad, nquad, quad, quad_with, tplquad};

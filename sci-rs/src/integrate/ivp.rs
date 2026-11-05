@@ -5,6 +5,7 @@ use num_rs::ndarray::NdArray;
 
 use super::dop853_coefficients as dop;
 use super::lanes::value_error;
+use super::stiff::{Bdf, Radau};
 use crate::Result;
 
 const SAFETY: f64 = 0.9;
@@ -20,6 +21,10 @@ pub enum Method {
     Rk45,
     /// Dormand-Prince, order 8 (5, 3).
     Dop853,
+    /// Radau IIA of order 5, for stiff problems.
+    Radau,
+    /// Variable-order backward differentiation formulas, for stiff problems.
+    Bdf,
 }
 
 /// The options of [`solve_ivp`].
@@ -195,12 +200,12 @@ fn dop853_tableau() -> Tableau {
     }
 }
 
-fn rms(x: &[f64]) -> f64 {
+pub(super) fn rms(x: &[f64]) -> f64 {
     (x.iter().map(|v| v * v).sum::<f64>()).sqrt() / (x.len() as f64).sqrt()
 }
 
 /// The next representable number after `x` in the direction of `toward`.
-fn next_after(x: f64, toward: f64) -> f64 {
+pub(super) fn next_after(x: f64, toward: f64) -> f64 {
     if x.is_nan() || toward.is_nan() {
         return f64::NAN;
     }
@@ -216,8 +221,31 @@ fn next_after(x: f64, toward: f64) -> f64 {
     f64::from_bits(if up { bits + 1 } else { bits - 1 })
 }
 
+/// The part of a solver that the driver needs.
+pub(super) trait Stepper {
+    fn step(&mut self);
+    fn failed(&self) -> bool;
+    fn running(&self) -> bool;
+    fn t(&self) -> f64;
+    fn y(&self) -> Vec<f64>;
+    fn direction(&self) -> f64;
+    fn nfev(&self) -> usize;
+    fn dense_output(&mut self) -> Dense;
+}
+
 /// A local interpolant over the last step.
-enum Dense {
+pub(super) enum Dense {
+    Radau {
+        t_old: f64,
+        h: f64,
+        q: Vec<[f64; 3]>,
+        y_old: Vec<f64>,
+    },
+    Bdf {
+        t_shift: Vec<f64>,
+        denom: Vec<f64>,
+        d: Vec<Vec<f64>>,
+    },
     Rk {
         t_old: f64,
         h: f64,
@@ -233,8 +261,26 @@ enum Dense {
 }
 
 impl Dense {
-    fn eval(&self, t: f64) -> Vec<f64> {
+    pub(super) fn eval(&self, t: f64) -> Vec<f64> {
         match self {
+            Dense::Radau { t_old, h, q, y_old } => {
+                let x = (t - t_old) / h;
+                let p = [x, x * x, x * x * x];
+                (0..y_old.len())
+                    .map(|i| q[i].iter().zip(&p).map(|(a, b)| a * b).sum::<f64>() + y_old[i])
+                    .collect()
+            }
+            Dense::Bdf { t_shift, denom, d } => {
+                let mut p = Vec::with_capacity(t_shift.len());
+                let mut acc = 1.0;
+                for (ts, dn) in t_shift.iter().zip(denom) {
+                    acc *= (t - ts) / dn;
+                    p.push(acc);
+                }
+                (0..d[0].len())
+                    .map(|m| (1..d.len()).map(|k| d[k][m] * p[k - 1]).sum::<f64>() + d[0][m])
+                    .collect()
+            }
             Dense::Rk { t_old, h, q, y_old } => {
                 let x = (t - t_old) / h;
                 let order = q[0].len();
@@ -566,7 +612,34 @@ impl Solver<'_> {
     }
 }
 
-/// `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)` for the explicit Runge-Kutta methods.
+impl Stepper for Solver<'_> {
+    fn step(&mut self) {
+        Solver::step(self);
+    }
+    fn failed(&self) -> bool {
+        self.failed
+    }
+    fn running(&self) -> bool {
+        self.running
+    }
+    fn t(&self) -> f64 {
+        self.t
+    }
+    fn y(&self) -> Vec<f64> {
+        self.y.clone()
+    }
+    fn direction(&self) -> f64 {
+        self.direction
+    }
+    fn nfev(&self) -> usize {
+        self.nfev
+    }
+    fn dense_output(&mut self) -> Dense {
+        Solver::dense_output(self)
+    }
+}
+
+/// `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`.
 ///
 /// # Errors
 /// `ValueError` for a `t_eval` outside the span or unsorted, a non-positive `max_step` or `first_step`, or a `first_step` larger than
@@ -613,41 +686,66 @@ pub fn solve_ivp(
     if options.atol < 0.0 {
         return Err(value_error("`atol` must be positive."));
     }
-    let (tab, e, p) = match options.method {
-        Method::Rk23 => rk23(),
-        Method::Rk45 => rk45(),
-        Method::Dop853 => (dop853_tableau(), Vec::new(), Vec::new()),
-    };
     let n = y0.len();
-    let stages = tab.n_stages;
-    let mut solver = Solver {
-        fun: &mut fun,
-        method: options.method,
-        tab,
-        e,
-        p,
-        t: t0,
-        t_old: t0,
-        y: y0.to_vec(),
-        y_old: y0.to_vec(),
-        t_bound: tf,
-        direction,
-        f: Vec::new(),
-        k: vec![vec![0.0; n]; stages + 1],
-        h_abs: 0.0,
-        h_previous: 0.0,
-        max_step: options.max_step,
-        rtol,
-        atol: options.atol,
-        nfev: 0,
-        running: true,
-        failed: false,
-        n,
-    };
-    solver.f = solver.call(t0, y0);
-    solver.h_abs = match options.first_step {
-        Some(fs) => fs,
-        None => solver.select_initial_step(),
+    let mut solver: Box<dyn Stepper + '_> = match options.method {
+        Method::Radau => Box::new(Radau::new(
+            &mut fun,
+            t0,
+            y0,
+            tf,
+            options.max_step,
+            rtol,
+            options.atol,
+            options.first_step,
+        )),
+        Method::Bdf => Box::new(Bdf::new(
+            &mut fun,
+            t0,
+            y0,
+            tf,
+            options.max_step,
+            rtol,
+            options.atol,
+            options.first_step,
+        )),
+        _ => {
+            let (tab, e, p) = match options.method {
+                Method::Rk23 => rk23(),
+                Method::Rk45 => rk45(),
+                _ => (dop853_tableau(), Vec::new(), Vec::new()),
+            };
+            let stages = tab.n_stages;
+            let mut rk = Solver {
+                fun: &mut fun,
+                method: options.method,
+                tab,
+                e,
+                p,
+                t: t0,
+                t_old: t0,
+                y: y0.to_vec(),
+                y_old: y0.to_vec(),
+                t_bound: tf,
+                direction,
+                f: Vec::new(),
+                k: vec![vec![0.0; n]; stages + 1],
+                h_abs: 0.0,
+                h_previous: 0.0,
+                max_step: options.max_step,
+                rtol,
+                atol: options.atol,
+                nfev: 0,
+                running: true,
+                failed: false,
+                n,
+            };
+            rk.f = rk.call(t0, y0);
+            rk.h_abs = match options.first_step {
+                Some(fs) => fs,
+                None => rk.select_initial_step(),
+            };
+            Box::new(rk)
+        }
     };
     let mut ts: Vec<f64> = Vec::new();
     let mut ys: Vec<Vec<f64>> = Vec::new();
@@ -656,20 +754,20 @@ pub fn solve_ivp(
         ys.push(y0.to_vec());
     }
     let mut status = 0;
-    while solver.running {
+    while solver.running() {
         solver.step();
-        if solver.failed {
+        if solver.failed() {
             status = -1;
             break;
         }
-        let (t, y) = (solver.t, solver.y.clone());
+        let (t, y) = (solver.t(), solver.y());
         match &t_eval {
             None => {
                 ts.push(t);
                 ys.push(y);
             }
             Some(te) => {
-                let (lo, hi, rev) = if solver.direction > 0.0 {
+                let (lo, hi, rev) = if solver.direction() > 0.0 {
                     let new = te.partition_point(|&v| v <= t);
                     (t_eval_i, new, false)
                 } else {
@@ -706,7 +804,7 @@ pub fn solve_ivp(
     Ok(OdeResult {
         t: ts,
         y: NdArray::from_vec(flat, &[n, nt])?,
-        nfev: solver.nfev,
+        nfev: solver.nfev(),
         status,
         message,
         success: status >= 0,

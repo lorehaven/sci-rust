@@ -20,6 +20,7 @@ mod linalg_solvers_parity;
 mod linalg_special_parity;
 mod linalg_toeplitz_parity;
 mod ndimage_parity;
+mod optimize_global;
 mod optimize_parity;
 mod signal_parity;
 mod sparse_parity;

@@ -203,6 +203,10 @@ fn designs(cases: &mut Vec<Case>) {
         ("butter", FilterType::Butter),
         ("cheby1", FilterType::Cheby1(1.5)),
         ("cheby2", FilterType::Cheby2(40.0)),
+        ("ellip", FilterType::Ellip(1.5, 40.0)),
+        ("bessel", FilterType::Bessel(ss::BesselNorm::Phase)),
+        ("bessel_delay", FilterType::Bessel(ss::BesselNorm::Delay)),
+        ("bessel_mag", FilterType::Bessel(ss::BesselNorm::Mag)),
     ];
     for (tname, ft) in types {
         for (bname, bt, wd, wa) in bands {

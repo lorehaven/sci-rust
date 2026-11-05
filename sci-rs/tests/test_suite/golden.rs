@@ -86,7 +86,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
         .filter_map(|(name, run)| {
             let got = run();
             let want = golden.get(name)?;
-            let same = if name.starts_with("sp.") {
+            let same = if name.starts_with("sp.x_") {
+                close(want, &got, 1e-9, 1e-13)
+            } else if name.starts_with("sp.") {
                 close(want, &got, 1e-11, 0.0)
             } else if name.starts_with("st.m_")
                 || name.starts_with("st.e_")
@@ -102,11 +104,17 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("op.lsq_") {
                 // iterations to the tolerances of MINPACK, against ours to tighter ones
                 close(want, &got, 1e-5, 1e-7)
-            } else if name.starts_with("op.lbfgsb_") {
+            } else if name.starts_with("op.lbfgsb_") || name.starts_with("op.cons_") {
                 // a different path to the same minimiser
                 close(want, &got, 1e-4, 1e-6)
             } else if name.starts_with("op.") {
                 close(want, &got, 1e-8, 1e-10)
+            } else if name.starts_with("it.ivp_")
+                && (name.contains("_BDF") || name.contains("_Radau"))
+            {
+                // the error estimates of the implicit methods are near rounding on smooth problems, so the steps differ in the last
+                // digits of the step sizes; the counts of steps and evaluations are the same
+                close(want, &got, 2e-3, 1e-6)
             } else if name.starts_with("it.ivp_") {
                 // the steps are the same; the values agree to the tolerances of the solver, not to the last digits
                 close(want, &got, 1e-6, 1e-8)

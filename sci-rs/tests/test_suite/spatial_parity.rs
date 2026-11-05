@@ -360,12 +360,98 @@ fn clusters(cases: &mut Vec<Case>) {
     }));
 }
 
+fn hulls(cases: &mut Vec<Case>) {
+    let hp: Vec<Vec<f64>> = [
+        [0.12, 0.83],
+        [0.91, 0.27],
+        [0.38, 0.52],
+        [0.77, 0.94],
+        [0.05, 0.14],
+        [0.62, 0.41],
+        [0.29, 0.68],
+        [0.84, 0.05],
+        [0.47, 0.36],
+        [0.96, 0.79],
+        [0.21, 0.97],
+        [0.58, 0.11],
+        [0.33, 0.21],
+        [0.71, 0.63],
+        [0.52, 0.88],
+        [0.15, 0.49],
+    ]
+    .iter()
+    .map(|r| r.to_vec())
+    .collect();
+    let h2 = hp.clone();
+    cases.push(case("sd.hull", move || {
+        let h = sd::ConvexHull::new(&h2).expect("hull");
+        let mut v = h.vertices.clone();
+        v.sort_unstable();
+        let mut e: Vec<[usize; 2]> = h
+            .simplices
+            .iter()
+            .map(|s| if s[0] < s[1] { *s } else { [s[1], s[0]] })
+            .collect();
+        e.sort_unstable();
+        nested(&[
+            ints(&v),
+            h.area.py_repr(),
+            h.volume.py_repr(),
+            nested(&e.iter().map(|s| ints(s)).collect::<Vec<_>>()),
+        ])
+    }));
+    cases.push(case("sd.hull_sq", || {
+        let sq: Vec<Vec<f64>> = [
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [1.0, 1.0],
+            [0.0, 1.0],
+            [0.5, 0.5],
+            [0.2, 0.7],
+        ]
+        .iter()
+        .map(|r| r.to_vec())
+        .collect();
+        let h = sd::ConvexHull::new(&sq).expect("hull");
+        let mut v = h.vertices.clone();
+        v.sort_unstable();
+        nested(&[ints(&v), h.area.py_repr(), h.volume.py_repr()])
+    }));
+    cases.push(case("sd.delaunay", move || {
+        let d = sd::Delaunay::new(&hp).expect("delaunay");
+        let mut s: Vec<[usize; 3]> = d
+            .simplices
+            .iter()
+            .map(|t| {
+                let mut t = *t;
+                t.sort_unstable();
+                t
+            })
+            .collect();
+        s.sort_unstable();
+        let inside = [
+            [0.5, 0.5],
+            [0.1, 0.1],
+            [0.9, 0.9],
+            [0.3, 0.3],
+            [2.0, 2.0],
+            [0.97, 0.5],
+        ]
+        .map(|q| usize::from(d.find_simplex(q).is_some()));
+        nested(&[
+            nested(&s.iter().map(|t| ints(t)).collect::<Vec<_>>()),
+            ints(&inside),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     distances(&mut cases);
     kdtree(&mut cases);
     clusters(&mut cases);
     rotations(&mut cases);
+    hulls(&mut cases);
     cases
 }
 

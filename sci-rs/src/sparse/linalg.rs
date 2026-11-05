@@ -374,3 +374,139 @@ pub fn norm_one(a: &CsrMatrix) -> f64 {
     }
     s.into_iter().fold(0.0, f64::max)
 }
+
+/// Which eigenvalues `eigsh` finds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Which {
+    /// Largest in magnitude.
+    LargestMagnitude,
+    /// Largest algebraic.
+    LargestAlgebraic,
+    /// Smallest algebraic.
+    SmallestAlgebraic,
+}
+
+/// The eigenvalues (ascending) and the eigenvectors (the columns of an `n x k` matrix, row-major) that `eigsh` found.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EigshResult {
+    /// The eigenvalues, ascending.
+    pub values: Vec<f64>,
+    /// The eigenvectors, `vectors[i][j]` the `i`-th component of the `j`-th.
+    pub vectors: Vec<Vec<f64>>,
+}
+
+/// `scipy.sparse.linalg.eigsh(A, k, which, tol)`: `k` eigenvalues and eigenvectors of a symmetric operator, by the Lanczos process
+/// with full reorthogonalisation, grown until the Ritz pairs sought have residuals below `tol * |lambda|` (or the whole space is
+/// spanned). The eigenvectors are determined up to sign.
+///
+/// # Errors
+/// `ValueError` unless `0 < k < n`, or for a non-square matrix.
+pub fn eigsh(a: &CsrMatrix, k: usize, which: Which, tol: f64) -> Result<EigshResult> {
+    let (n, nc) = a.shape();
+    if n != nc {
+        return Err(value_error("expected square matrix"));
+    }
+    if k == 0 || k >= n {
+        return Err(value_error(format!(
+            "k must be between 1 and the order of the square input matrix minus 1, k={k}"
+        )));
+    }
+    let tol = if tol == 0.0 { f64::EPSILON } else { tol };
+    let mut m = (2 * k + 1).max(20).min(n);
+    loop {
+        // the Lanczos process of m steps with full reorthogonalisation
+        let mut v: Vec<Vec<f64>> = Vec::with_capacity(m);
+        let mut start: Vec<f64> = (0..n)
+            .map(|i| 1.0 + 0.1 * ((i * 7 + 3) % 11) as f64)
+            .collect();
+        let s = nrm2(&start);
+        start.iter_mut().for_each(|x| *x /= s);
+        v.push(start);
+        let mut alpha = Vec::new();
+        let mut beta: Vec<f64> = Vec::new();
+        let mut steps = 0;
+        for j in 0..m {
+            let mut w = a.matvec(&v[j])?;
+            let aj = dot(&w, &v[j]);
+            alpha.push(aj);
+            steps = j + 1;
+            for _ in 0..2 {
+                for q in &v {
+                    let c = dot(&w, q);
+                    for (wi, qi) in w.iter_mut().zip(q) {
+                        *wi -= c * qi;
+                    }
+                }
+            }
+            let b = nrm2(&w);
+            if j + 1 == m || b < 1e-14 {
+                beta.push(b);
+                break;
+            }
+            beta.push(b);
+            v.push(w.iter().map(|x| x / b).collect());
+        }
+        let size = steps;
+        let mut t = vec![0.0; size * size];
+        for i in 0..size {
+            t[i * size + i] = alpha[i];
+            if i + 1 < size {
+                t[i * size + i + 1] = beta[i];
+                t[(i + 1) * size + i] = beta[i];
+            }
+        }
+        let (theta, s) = crate::linalg::eigh(
+            &num_rs::ndarray::NdArray::from_vec(t, &[size, size])?,
+            false,
+        )?;
+        let theta = theta.to_vec();
+        let s = s.to_vec();
+        // the indices of the wanted Ritz values
+        let mut order: Vec<usize> = (0..size).collect();
+        match which {
+            Which::LargestAlgebraic => order.sort_by(|&x, &y| theta[y].total_cmp(&theta[x])),
+            Which::SmallestAlgebraic => order.sort_by(|&x, &y| theta[x].total_cmp(&theta[y])),
+            Which::LargestMagnitude => {
+                order.sort_by(|&x, &y| theta[y].abs().total_cmp(&theta[x].abs()));
+            }
+        }
+        let wanted: Vec<usize> = order.into_iter().take(k).collect();
+        let last_beta = beta[size - 1];
+        let converged = size == n
+            || last_beta < 1e-14
+            || wanted.iter().all(|&i| {
+                (last_beta * s[(size - 1) * size + i]).abs()
+                    <= tol * theta[i].abs().max(f64::EPSILON.powf(2.0 / 3.0))
+            });
+        if converged || size >= n {
+            let mut chosen = wanted;
+            chosen.sort_by(|&x, &y| theta[x].total_cmp(&theta[y]));
+            let values: Vec<f64> = chosen.iter().map(|&i| theta[i]).collect();
+            let mut vectors = vec![vec![0.0; chosen.len()]; n];
+            for (col, &i) in chosen.iter().enumerate() {
+                for (row, out) in vectors.iter_mut().enumerate() {
+                    out[col] = (0..size).map(|l| v[l][row] * s[l * size + i]).sum();
+                }
+            }
+            return Ok(EigshResult { values, vectors });
+        }
+        m = (m * 2).min(n);
+    }
+}
+
+/// `scipy.sparse.linalg.svds(A, k)`: the `k` largest singular values (descending) of a sparse matrix, from the eigenvalues of
+/// `A^T A` (so the small singular values are less accurate than the large).
+///
+/// # Errors
+/// As [`eigsh`].
+pub fn svds(a: &CsrMatrix, k: usize, tol: f64) -> Result<Vec<f64>> {
+    let (m, n) = a.shape();
+    let at = a.transpose();
+    let gram = if m >= n {
+        at.matmul(a)?
+    } else {
+        a.matmul(&at)?
+    };
+    let r = eigsh(&gram, k, Which::LargestAlgebraic, tol)?;
+    Ok(r.values.iter().rev().map(|v| v.max(0.0).sqrt()).collect())
+}

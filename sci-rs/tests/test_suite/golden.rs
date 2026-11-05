@@ -171,6 +171,20 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                     "gibrat",
                     "laplace_asymmetric",
                     "trapezoid",
+                    "alpha",
+                    "betaprime",
+                    "levy_l",
+                    "foldcauchy",
+                    "skewcauchy",
+                    "kappa3",
+                    "truncpareto",
+                    "truncweibull_min",
+                    "genexpon",
+                    "ncx2",
+                    "rice",
+                    "ncf",
+                    "tukeylambda",
+                    "argus",
                 ]
                 .iter()
                 .any(|l| {
@@ -184,6 +198,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.c_rdist") {
                 // SciPy inverts the distribution function numerically, to about 1e-11
                 close(want, &got, 1e-9, 1e-10)
+            } else if name.starts_with("st.c_rice") {
+                // SciPy's far-tail survival function is good to about 2e-7 (checked against a 40-digit integral)
+                close(want, &got, 1e-6, 1e-10)
             } else if name.starts_with("st.m_")
                 || name.starts_with("st.e_")
                 || name.starts_with("st.de_")

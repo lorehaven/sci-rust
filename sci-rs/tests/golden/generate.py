@@ -1169,6 +1169,20 @@ _CONT = [
     ("gibrat", "gibrat", "", "pos"),
     ("laplace_asymmetric", "laplace_asymmetric", "2.0", "real"),
     ("trapezoid", "trapezoid", "0.3, 0.8", "unit"),
+    ("alpha", "alpha", "3.57", "pos"),
+    ("betaprime", "betaprime", "5.0, 6.5", "pos"),
+    ("levy_l", "levy_l", "", "neg"),
+    ("foldcauchy", "foldcauchy", "4.7", "pos"),
+    ("skewcauchy", "skewcauchy", "0.5", "real"),
+    ("kappa3", "kappa3", "1.5", "pos"),
+    ("truncpareto", "truncpareto", "2.1, 5.0", "pos"),
+    ("truncweibull_min", "truncweibull_min", "2.5, 0.4, 4.0", "pos"),
+    ("genexpon", "genexpon", "9.1, 16.2, 3.3", "pos"),
+    ("ncx2", "ncx2", "21, 1.06", "pos"),
+    ("rice", "rice", "0.77", "pos"),
+    ("ncf", "ncf", "27, 27, 0.416", "pos"),
+    ("tukeylambda", "tukeylambda", "3.13", "real"),
+    ("argus", "argus", "1.0", "unit"),
 ]
 for _label, _sc, _shape, _grid in _CONT:
     for _suffix, _loc, _scale in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)]:

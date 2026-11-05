@@ -2,17 +2,18 @@
 
 use python_array::prelude::PyRepr;
 use sci_rs::stats::{
-    Anglit, Arcsine, Bernoulli, Beta, BetaBinom, Binom, Boltzmann, Bradford, Burr, Burr12, Cauchy,
-    Chi, Chi2, ContinuousDist, Cosine, DGamma, DLaplace, DWeibull, DiscreteDist, Expon, ExponNorm,
-    ExponPow, ExponWeib, FDist, FatigueLife, Fisk, FoldNorm, Frozen, FrozenDiscrete, Gamma,
-    GenExtreme, GenGamma, GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Geom, Gibrat, Gompertz,
-    GumbelL, GumbelR, HalfCauchy, HalfGenNorm, HalfLogistic, HalfNorm, HypSecant, Hypergeom,
-    InvGamma, InvGauss, InvWeibull, JohnsonSb, JohnsonSu, Laplace, LaplaceAsymmetric, Levy,
-    LogGamma, LogLaplace, LogUniform, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke, Moyal,
-    NBinom, Nakagami, Norm, Pareto, Planck, Poisson, PoissonBinom, PowerLaw, PowerLogNorm,
-    PowerNorm, RDist, Randint, Rayleigh, RecipInvGauss, Semicircular, Skellam, SkewNorm, StudentT,
-    Trapezoid, Triang, TruncExpon, TruncNorm, Uniform, VonMises, Wald, WeibullMax, WeibullMin,
-    WrapCauchy, YuleSimon, Zipf, Zipfian,
+    Alpha, Anglit, Arcsine, Argus, Bernoulli, Beta, BetaBinom, BetaPrime, Binom, Boltzmann,
+    Bradford, Burr, Burr12, Cauchy, Chi, Chi2, ContinuousDist, Cosine, DGamma, DLaplace, DWeibull,
+    DiscreteDist, Expon, ExponNorm, ExponPow, ExponWeib, FDist, FatigueLife, Fisk, FoldCauchy,
+    FoldNorm, Frozen, FrozenDiscrete, Gamma, GenExpon, GenExtreme, GenGamma, GenHalfLogistic,
+    GenLogistic, GenNorm, GenPareto, Geom, Gibrat, Gompertz, GumbelL, GumbelR, HalfCauchy,
+    HalfGenNorm, HalfLogistic, HalfNorm, HypSecant, Hypergeom, InvGamma, InvGauss, InvWeibull,
+    JohnsonSb, JohnsonSu, Kappa3, Laplace, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace,
+    LogUniform, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke, Moyal, NBinom, Nakagami, NcF,
+    NcX2, Norm, Pareto, Planck, Poisson, PoissonBinom, PowerLaw, PowerLogNorm, PowerNorm, RDist,
+    Randint, Rayleigh, RecipInvGauss, Rice, Semicircular, Skellam, SkewCauchy, SkewNorm, StudentT,
+    Trapezoid, Triang, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, Uniform,
+    VonMises, Wald, WeibullMax, WeibullMin, WrapCauchy, YuleSimon, Zipf, Zipfian,
 };
 
 use super::golden::{Case, check_by};
@@ -212,6 +213,44 @@ fn all_cases() -> Vec<Case> {
             "real"
         ),
         row!("trapezoid", Trapezoid { c: 0.3, d: 0.8 }, "unit"),
+        row!("alpha", Alpha { a: 3.57 }, "pos"),
+        row!("betaprime", BetaPrime { a: 5.0, b: 6.5 }, "pos"),
+        row!("levy_l", LevyL, "neg"),
+        row!("foldcauchy", FoldCauchy { c: 4.7 }, "pos"),
+        row!("skewcauchy", SkewCauchy { a: 0.5 }, "real"),
+        row!("kappa3", Kappa3 { a: 1.5 }, "pos"),
+        row!("truncpareto", TruncPareto { b: 2.1, c: 5.0 }, "pos"),
+        row!(
+            "truncweibull_min",
+            TruncWeibullMin {
+                c: 2.5,
+                a: 0.4,
+                b: 4.0
+            },
+            "pos"
+        ),
+        row!(
+            "genexpon",
+            GenExpon {
+                a: 9.1,
+                b: 16.2,
+                c: 3.3
+            },
+            "pos"
+        ),
+        row!("ncx2", NcX2 { df: 21.0, nc: 1.06 }, "pos"),
+        row!("rice", Rice { b: 0.77 }, "pos"),
+        row!(
+            "ncf",
+            NcF {
+                dfn: 27.0,
+                dfd: 27.0,
+                nc: 0.416
+            },
+            "pos"
+        ),
+        row!("tukeylambda", TukeyLambda { lam: 3.13 }, "real"),
+        row!("argus", Argus { chi: 1.0 }, "unit"),
     ];
     for (label, make) in table {
         for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {

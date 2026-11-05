@@ -30,12 +30,14 @@ pub use dist::{
     PowerLaw, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin,
 };
 pub use dist2::{
-    Anglit, Bradford, Burr, Burr12, Cosine, DGamma, DWeibull, ExponNorm, ExponPow, ExponWeib,
-    FatigueLife, Fisk, FoldNorm, GenExtreme, GenGamma, GenHalfLogistic, GenLogistic, GenNorm,
-    GenPareto, Gibrat, Gompertz, HalfCauchy, HalfGenNorm, HalfLogistic, HypSecant, InvGauss,
-    InvWeibull, JohnsonSb, JohnsonSu, LaplaceAsymmetric, Levy, LogGamma, LogLaplace, LogUniform,
-    Mielke, Moyal, Nakagami, PowerLogNorm, PowerNorm, RDist, RecipInvGauss, Semicircular, SkewNorm,
-    Trapezoid, TruncExpon, TruncNorm, VonMises, Wald, WrapCauchy,
+    Alpha, Anglit, Argus, BetaPrime, Bradford, Burr, Burr12, Cosine, DGamma, DWeibull, ExponNorm,
+    ExponPow, ExponWeib, FatigueLife, Fisk, FoldCauchy, FoldNorm, GenExpon, GenExtreme, GenGamma,
+    GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz, HalfCauchy, HalfGenNorm,
+    HalfLogistic, HypSecant, InvGauss, InvWeibull, JohnsonSb, JohnsonSu, Kappa3, LaplaceAsymmetric,
+    Levy, LevyL, LogGamma, LogLaplace, LogUniform, Mielke, Moyal, Nakagami, NcF, NcX2,
+    PowerLogNorm, PowerNorm, RDist, RecipInvGauss, Rice, Semicircular, SkewCauchy, SkewNorm,
+    Trapezoid, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, Wald,
+    WrapCauchy,
 };
 pub use hyptests::{
     AndersonDist, AndersonResult, MedianTest, MedianTies, QuantileTest, anderson, chatterjeexi,

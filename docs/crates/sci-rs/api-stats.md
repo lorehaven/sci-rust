@@ -147,6 +147,20 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Gibrat` | struct | `scipy.stats.gibrat`. |
 | `LaplaceAsymmetric` | struct | `scipy.stats.laplace_asymmetric`. |
 | `Trapezoid` | struct | `scipy.stats.trapezoid`, on `[0, 1]`. |
+| `Alpha` | struct | `scipy.stats.alpha`. |
+| `BetaPrime` | struct | `scipy.stats.betaprime`. |
+| `LevyL` | struct | `scipy.stats.levy_l`: the Levy distribution reflected to the negative axis. |
+| `FoldCauchy` | struct | `scipy.stats.foldcauchy`. |
+| `SkewCauchy` | struct | `scipy.stats.skewcauchy`. |
+| `Kappa3` | struct | `scipy.stats.kappa3`. |
+| `TruncPareto` | struct | `scipy.stats.truncpareto`, on `[1, c]`. |
+| `TruncWeibullMin` | struct | `scipy.stats.truncweibull_min`, on `[a, b]`. |
+| `GenExpon` | struct | `scipy.stats.genexpon`. |
+| `NcX2` | struct | `scipy.stats.ncx2` (non-central chi-square). |
+| `Rice` | struct | `scipy.stats.rice`. |
+| `NcF` | struct | `scipy.stats.ncf` (non-central F). |
+| `TukeyLambda` | struct | `scipy.stats.tukeylambda`. |
+| `Argus` | struct | `scipy.stats.argus`, on `(0, 1)`. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -1973,7 +1987,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Anglit`, `Arcsine`, `Beta`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldNorm`, `Gamma`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `JohnsonSb`, `JohnsonSu`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Mielke`, `Moyal`, `Nakagami`, `Norm`, `Pareto`, `PowerLaw`, `PowerLogNorm`, `PowerNorm`, `RDist` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Mielke`, `Moyal` and more
 
 ## `Frozen`
 
@@ -4016,6 +4030,368 @@ impl Clone for Trapezoid
 impl ContinuousDist for Trapezoid
 impl Copy for Trapezoid
 impl Debug for Trapezoid
+```
+
+## `Alpha`
+
+`sci_rs::stats::Alpha`
+
+```rust
+pub struct Alpha {
+    pub a: f64,
+}
+```
+
+`scipy.stats.alpha`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Alpha
+impl ContinuousDist for Alpha
+impl Copy for Alpha
+impl Debug for Alpha
+```
+
+## `BetaPrime`
+
+`sci_rs::stats::BetaPrime`
+
+```rust
+pub struct BetaPrime {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.betaprime`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first shape. |
+| `b` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for BetaPrime
+impl ContinuousDist for BetaPrime
+impl Copy for BetaPrime
+impl Debug for BetaPrime
+```
+
+## `LevyL`
+
+`sci_rs::stats::LevyL`
+
+```rust
+pub struct LevyL;
+```
+
+`scipy.stats.levy_l`: the Levy distribution reflected to the negative axis.
+
+### Trait implementations
+
+```rust
+impl Clone for LevyL
+impl ContinuousDist for LevyL
+impl Copy for LevyL
+impl Debug for LevyL
+```
+
+## `FoldCauchy`
+
+`sci_rs::stats::FoldCauchy`
+
+```rust
+pub struct FoldCauchy {
+    pub c: f64,
+}
+```
+
+`scipy.stats.foldcauchy`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for FoldCauchy
+impl ContinuousDist for FoldCauchy
+impl Copy for FoldCauchy
+impl Debug for FoldCauchy
+```
+
+## `SkewCauchy`
+
+`sci_rs::stats::SkewCauchy`
+
+```rust
+pub struct SkewCauchy {
+    pub a: f64,
+}
+```
+
+`scipy.stats.skewcauchy`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The skewness, in `(-1, 1)`. |
+
+### Trait implementations
+
+```rust
+impl Clone for SkewCauchy
+impl ContinuousDist for SkewCauchy
+impl Copy for SkewCauchy
+impl Debug for SkewCauchy
+```
+
+## `Kappa3`
+
+`sci_rs::stats::Kappa3`
+
+```rust
+pub struct Kappa3 {
+    pub a: f64,
+}
+```
+
+`scipy.stats.kappa3`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Kappa3
+impl ContinuousDist for Kappa3
+impl Copy for Kappa3
+impl Debug for Kappa3
+```
+
+## `TruncPareto`
+
+`sci_rs::stats::TruncPareto`
+
+```rust
+pub struct TruncPareto {
+    pub b: f64,
+    pub c: f64,
+}
+```
+
+`scipy.stats.truncpareto`, on `[1, c]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `b` | `f64` | The Pareto shape. |
+| `c` | `f64` | The upper end. |
+
+### Trait implementations
+
+```rust
+impl Clone for TruncPareto
+impl ContinuousDist for TruncPareto
+impl Copy for TruncPareto
+impl Debug for TruncPareto
+```
+
+## `TruncWeibullMin`
+
+`sci_rs::stats::TruncWeibullMin`
+
+```rust
+pub struct TruncWeibullMin {
+    pub c: f64,
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.truncweibull_min`, on `[a, b]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The Weibull shape. |
+| `a` | `f64` | The lower end. |
+| `b` | `f64` | The upper end. |
+
+### Trait implementations
+
+```rust
+impl Clone for TruncWeibullMin
+impl ContinuousDist for TruncWeibullMin
+impl Copy for TruncWeibullMin
+impl Debug for TruncWeibullMin
+```
+
+## `GenExpon`
+
+`sci_rs::stats::GenExpon`
+
+```rust
+pub struct GenExpon {
+    pub a: f64,
+    pub b: f64,
+    pub c: f64,
+}
+```
+
+`scipy.stats.genexpon`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first shape. |
+| `b` | `f64` | The second shape. |
+| `c` | `f64` | The third shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenExpon
+impl ContinuousDist for GenExpon
+impl Copy for GenExpon
+impl Debug for GenExpon
+```
+
+## `NcX2`
+
+`sci_rs::stats::NcX2`
+
+```rust
+pub struct NcX2 {
+    pub df: f64,
+    pub nc: f64,
+}
+```
+
+`scipy.stats.ncx2` (non-central chi-square).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `df` | `f64` | The degrees of freedom. |
+| `nc` | `f64` | The non-centrality. |
+
+### Trait implementations
+
+```rust
+impl Clone for NcX2
+impl ContinuousDist for NcX2
+impl Copy for NcX2
+impl Debug for NcX2
+```
+
+## `Rice`
+
+`sci_rs::stats::Rice`
+
+```rust
+pub struct Rice {
+    pub b: f64,
+}
+```
+
+`scipy.stats.rice`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `b` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Rice
+impl ContinuousDist for Rice
+impl Copy for Rice
+impl Debug for Rice
+```
+
+## `NcF`
+
+`sci_rs::stats::NcF`
+
+```rust
+pub struct NcF {
+    pub dfn: f64,
+    pub dfd: f64,
+    pub nc: f64,
+}
+```
+
+`scipy.stats.ncf` (non-central F).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `dfn` | `f64` | The numerator degrees of freedom. |
+| `dfd` | `f64` | The denominator degrees of freedom. |
+| `nc` | `f64` | The non-centrality. |
+
+### Trait implementations
+
+```rust
+impl Clone for NcF
+impl ContinuousDist for NcF
+impl Copy for NcF
+impl Debug for NcF
+```
+
+## `TukeyLambda`
+
+`sci_rs::stats::TukeyLambda`
+
+```rust
+pub struct TukeyLambda {
+    pub lam: f64,
+}
+```
+
+`scipy.stats.tukeylambda`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lam` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for TukeyLambda
+impl ContinuousDist for TukeyLambda
+impl Copy for TukeyLambda
+impl Debug for TukeyLambda
+```
+
+## `Argus`
+
+`sci_rs::stats::Argus`
+
+```rust
+pub struct Argus {
+    pub chi: f64,
+}
+```
+
+`scipy.stats.argus`, on `(0, 1)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `chi` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Argus
+impl ContinuousDist for Argus
+impl Copy for Argus
+impl Debug for Argus
 ```
 
 ## `AndersonDist`

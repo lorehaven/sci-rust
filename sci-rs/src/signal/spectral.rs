@@ -221,3 +221,167 @@ pub fn lombscargle(x: &[f64], y: &[f64], freqs: &[f64]) -> Result<Vec<f64>> {
         })
         .collect())
 }
+
+/// The short-time Fourier transform of [`stft`]: frequencies, segment times and the transform as `[frequency][time]` of `(re, im)`.
+pub type Stft = (Vec<f64>, Vec<f64>, Vec<Vec<(f64, f64)>>);
+
+/// `scipy.signal.stft(x, fs, window, nperseg, noverlap, nfft, detrend, boundary, padded)` for real input, one-sided, with the
+/// `spectrum` scaling. SciPy's `stft` does not detrend by default, unlike [`SpectralOptions::default`]: set `detrend` to `None`. `boundary` extends the signal by `nperseg / 2` zeros at each end; `padded` zero-pads it to a whole number of
+/// segments.
+///
+/// # Errors
+/// `ValueError` for bad segment parameters.
+pub fn stft(x: &[f64], o: &SpectralOptions, boundary: bool, padded: bool) -> Result<Stft> {
+    let nperseg = o.nperseg.unwrap_or(256).min(x.len());
+    if nperseg == 0 {
+        return Err(value_error("nperseg must be positive"));
+    }
+    let noverlap = o.noverlap.unwrap_or(nperseg / 2);
+    if noverlap >= nperseg {
+        return Err(value_error("noverlap must be less than nperseg."));
+    }
+    let nfft = o.nfft.unwrap_or(nperseg);
+    if nfft < nperseg {
+        return Err(value_error(
+            "nfft must be greater than or equal to nperseg.",
+        ));
+    }
+    let step = nperseg - noverlap;
+    let mut ext: Vec<f64> = Vec::with_capacity(x.len() + nperseg);
+    if boundary {
+        ext.extend(std::iter::repeat_n(0.0, nperseg / 2));
+    }
+    ext.extend_from_slice(x);
+    if boundary {
+        ext.extend(std::iter::repeat_n(0.0, nperseg / 2));
+    }
+    if padded {
+        let nadd = (step - (ext.len().saturating_sub(nperseg)) % step) % step;
+        ext.extend(std::iter::repeat_n(0.0, nadd));
+    }
+    if ext.len() < nperseg {
+        return Err(value_error("signal shorter than a segment"));
+    }
+    let win = get_window(o.window, nperseg, true)?;
+    let scale = 1.0 / win.iter().sum::<f64>();
+    let l = Layout {
+        nperseg,
+        step,
+        nfft,
+        win,
+        scale,
+    };
+    let spectra = segment_spectra(&ext, &l, o.detrend)?;
+    let nfreq = nfft / 2 + 1;
+    let z: Vec<Vec<(f64, f64)>> = (0..nfreq)
+        .map(|k| {
+            spectra
+                .iter()
+                .map(|s| (s[k].re * scale, s[k].im * scale))
+                .collect()
+        })
+        .collect();
+    let f = (0..nfreq).map(|k| k as f64 * o.fs / nfft as f64).collect();
+    let t = (0..spectra.len())
+        .map(|s| ((s * step) as f64 + if boundary { 0.0 } else { nperseg as f64 / 2.0 }) / o.fs)
+        .collect();
+    Ok((f, t, z))
+}
+
+/// `scipy.signal.istft(Zxx, fs, window, nperseg, noverlap, nfft, boundary)` for a one-sided transform with the `spectrum` scaling:
+/// the times and the reconstructed signal.
+///
+/// # Errors
+/// `ValueError` for bad segment parameters or an empty transform.
+pub fn istft(
+    z: &[Vec<(f64, f64)>],
+    o: &SpectralOptions,
+    boundary: bool,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let nfreq = z.len();
+    let nseg = z.first().map_or(0, Vec::len);
+    if nfreq < 2 || nseg == 0 {
+        return Err(value_error(
+            "Zxx needs at least two frequencies and one segment",
+        ));
+    }
+    let n_default = 2 * (nfreq - 1);
+    let nperseg = o.nperseg.unwrap_or(n_default);
+    let nfft = match o.nfft {
+        None if nperseg == n_default + 1 => nperseg,
+        None => n_default,
+        Some(n) if n < nperseg => {
+            return Err(value_error(
+                "nfft must be greater than or equal to nperseg.",
+            ));
+        }
+        Some(n) => n,
+    };
+    let noverlap = o.noverlap.unwrap_or(nperseg / 2);
+    if noverlap >= nperseg {
+        return Err(value_error("noverlap must be less than nperseg."));
+    }
+    let step = nperseg - noverlap;
+    let win = get_window(o.window, nperseg, true)?;
+    let wsum: f64 = win.iter().sum();
+    let out_len = nperseg + (nseg - 1) * step;
+    let mut x = vec![0.0; out_len];
+    let mut norm = vec![0.0; out_len];
+    for s in 0..nseg {
+        let col: Vec<Complex<f64>> = (0..nfreq)
+            .map(|k| Complex {
+                re: z[k][s].0,
+                im: z[k][s].1,
+            })
+            .collect();
+        let seg = fft::irfft(&NdArray::from_values(col), Some(nfft), -1, Norm::Backward)?.to_vec();
+        for i in 0..nperseg {
+            x[s * step + i] += seg[i] * wsum * win[i];
+            norm[s * step + i] += win[i] * win[i];
+        }
+    }
+    let (lo, hi) = if boundary {
+        (nperseg / 2, out_len - nperseg / 2)
+    } else {
+        (0, out_len)
+    };
+    let out: Vec<f64> = (lo..hi)
+        .map(|i| x[i] / if norm[i] > 1e-10 { norm[i] } else { 1.0 })
+        .collect();
+    let t = (0..out.len()).map(|i| i as f64 / o.fs).collect();
+    Ok((t, out))
+}
+
+/// `scipy.signal.group_delay((b, a), w)`: the group delay at the angular frequencies `w` (samples); singular points give 0.
+#[must_use]
+pub fn group_delay(b: &[f64], a: &[f64], w: &[f64]) -> Vec<f64> {
+    let mut c = vec![0.0; b.len() + a.len() - 1];
+    for (i, bv) in b.iter().enumerate() {
+        for (j, av) in a.iter().rev().enumerate() {
+            c[i + j] += bv * av;
+        }
+    }
+    let cr: Vec<f64> = c.iter().enumerate().map(|(k, v)| v * k as f64).collect();
+    let eval = |p: &[f64], z: Complex<f64>| {
+        p.iter()
+            .rev()
+            .fold(Complex { re: 0.0, im: 0.0 }, |acc, &v| {
+                acc * z + Complex { re: v, im: 0.0 }
+            })
+    };
+    w.iter()
+        .map(|&wv| {
+            let z = Complex {
+                re: wv.cos(),
+                im: -wv.sin(),
+            };
+            let den = eval(&c, z);
+            let num = eval(&cr, z);
+            if den.re.hypot(den.im) < 10.0 * f64::EPSILON {
+                return 0.0;
+            }
+            let gd = (num / den).re - a.len() as f64 + 1.0;
+            if gd.is_finite() { gd } else { 0.0 }
+        })
+        .collect()
+}

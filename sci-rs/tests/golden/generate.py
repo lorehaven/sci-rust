@@ -1255,6 +1255,12 @@ for _f in ["buttord", "cheb1ord", "cheb2ord", "ellipord"]:
 case("sg.upfirdn", "r=[ss.upfirdn([1.0, 2.0, 3.0], [1.0, 2.0, 3.0, 4.0, 5.0], up, down).tolist() for up, down in ((1, 1), (2, 1), (1, 2), (3, 2), (2, 3), (4, 5))]")
 case("sg.resample_poly", f"_x=np.sin(0.3*np.arange(40))+0.2*np.cos(1.7*np.arange(40)); r=[ss.resample_poly(_x, up, down).tolist() for up, down in ((2, 1), (1, 2), (3, 2), (2, 3), (5, 4), (4, 6))]")
 case("sg.lfiltic", "r=[ss.lfiltic([1.0, 0.5, 0.25], [1.0, -0.3, 0.2], [0.4, 0.1], [0.5, 0.3]).tolist(), ss.lfiltic([1.0, 0.5], [2.0, -0.6, 0.4, 0.1], [0.4, 0.1, -0.2]).tolist(), ss.lfiltic([0.3, 0.2, 0.1, 0.05], [1.0, -0.5], [0.7], [0.2, 0.4, 0.6]).tolist()]")
+def _cz(Z):
+    return [Z.real.tolist(), Z.imag.tolist()]
+_MENV["_cz"] = _cz
+case("sg.stft", "_x=np.array(_SPX); _f,_t,_Z=ss.stft(_x, fs=2.0, nperseg=16); _f2,_t2,_Z2=ss.stft(_x, nperseg=16, noverlap=4, boundary=None, padded=False, window='hamming', nfft=32, detrend='constant'); _f3,_t3,_Z3=ss.stft(_x, nperseg=25, window=('tukey', 0.3)); r=[_f.tolist(), _t.tolist(), _cz(_Z), _f2.tolist(), _t2.tolist(), _cz(_Z2), _t3.tolist(), _cz(_Z3)]")
+case("sg.istft", "_x=np.array(_SPX); _a=ss.istft(ss.stft(_x, nperseg=16)[2], nperseg=16); _b=ss.istft(ss.stft(_x, fs=4.0, nperseg=32, noverlap=24, window='hamming')[2], fs=4.0, nperseg=32, noverlap=24, window='hamming'); _c=ss.istft(ss.stft(_x, nperseg=20, nfft=40, boundary=None, padded=False)[2], nperseg=20, nfft=40, boundary=False); r=[_a[0].tolist(), _a[1].tolist(), _b[0].tolist(), _b[1].tolist(), _c[0].tolist(), _c[1].tolist()]")
+case("sg.group_delay", "r=[ss.group_delay(([1.0, 0.5, 0.25], [1.0, -0.3, 0.2]), w=[0.1, 0.5, 1.0, 2.0, 3.0])[1].tolist(), ss.group_delay(([0.2, 0.4, 0.2], [1.0]), w=[0.0, 0.7, 1.4, 2.8])[1].tolist(), ss.group_delay(([1.0, -0.9], [1.0, -0.5, 0.06]), w=[0.3, 1.1, 2.2])[1].tolist()]")
 case("sg.welch_options", "r=[[v.tolist() for v in ss.welch(_SPX, nperseg=50, noverlap=10, nfft=128, detrend='linear')], [v.tolist() for v in ss.welch(_SPX, nperseg=33, detrend=False)], [v.tolist() for v in ss.welch(_SPX[:100], nperseg=256)]]")
 case("sg.periodogram_nfft", "r=[[v.tolist() for v in ss.periodogram(_SPX[:51], nfft=64)], [v.tolist() for v in ss.periodogram(_SPX[:50], detrend='linear')]]")
 _TT = [i * 0.37 for i in range(40)]

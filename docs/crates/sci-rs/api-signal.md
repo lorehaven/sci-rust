@@ -102,6 +102,10 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `coherence` | fn | `scipy.signal.coherence(x, y, ...)`: `\|Pxy\|^2 / (Pxx Pyy)`. |
 | `spectrogram` | fn | `scipy.signal.spectrogram(x, ...)` (mode `psd`): `(frequencies, segment times, power[frequency][time])`. |
 | `lombscargle` | fn | `scipy.signal.lombscargle(x, y, freqs)`: the unnormalised Lomb-Scargle periodogram at the angular frequencies `freqs`. |
+| `Stft` | type | The short-time Fourier transform of [`stft`]: frequencies, segment times and the transform as `[frequency][time]` of `(re, im)`. |
+| `stft` | fn | `scipy.signal.stft(x, fs, window, nperseg, noverlap, nfft, detrend, boundary, padded)` for real input, one-sided, with the `spectrum` scaling. |
+| `istft` | fn | `scipy.signal.istft(Zxx, fs, window, nperseg, noverlap, nfft, boundary)` for a one-sided transform with the `spectrum` scaling: the times and the reconstructed signal. |
+| `group_delay` | fn | `scipy.signal.group_delay((b, a), w)`: the group delay at the angular frequencies `w` (samples); singular points give 0. |
 | `general_cosine` | fn | `scipy.signal.windows.general_cosine(M, a, sym)`. |
 | `boxcar` | fn | `boxcar(M)`: the rectangular window. |
 | `triang` | fn | `triang(M)`. |
@@ -2351,6 +2355,80 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for different lengths.
+
+## `Stft`
+
+`sci_rs::signal::Stft`
+
+```rust
+pub type Stft = (Vec<f64>, Vec<f64>, Vec<Vec<(f64, f64)>>);
+```
+
+The short-time Fourier transform of [`stft`]: frequencies, segment times and the transform as `[frequency][time]` of `(re, im)`.
+
+## `stft`
+
+`sci_rs::signal::stft`
+
+```rust
+pub fn stft(x: &[f64], o: &SpectralOptions, boundary: bool, padded: bool) -> Result<Stft>
+```
+
+`scipy.signal.stft(x, fs, window, nperseg, noverlap, nfft, detrend, boundary, padded)` for real input, one-sided, with the
+`spectrum` scaling. SciPy's `stft` does not detrend by default, unlike [`SpectralOptions::default`]: set `detrend` to `None`. `boundary` extends the signal by `nperseg / 2` zeros at each end; `padded` zero-pads it to a whole number of
+segments.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `o` | `&SpectralOptions` |
+| `boundary` | `bool` |
+| `padded` | `bool` |
+
+Returns `Result<Stft>`.
+
+### Errors
+`ValueError` for bad segment parameters.
+
+## `istft`
+
+`sci_rs::signal::istft`
+
+```rust
+pub fn istft(z: &[Vec<(f64, f64)>], o: &SpectralOptions, boundary: bool) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.istft(Zxx, fs, window, nperseg, noverlap, nfft, boundary)` for a one-sided transform with the `spectrum` scaling:
+the times and the reconstructed signal.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[Vec<(f64, f64)>]` |
+| `o` | `&SpectralOptions` |
+| `boundary` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for bad segment parameters or an empty transform.
+
+## `group_delay`
+
+`sci_rs::signal::group_delay`
+
+```rust
+pub fn group_delay(b: &[f64], a: &[f64], w: &[f64]) -> Vec<f64>
+```
+
+`scipy.signal.group_delay((b, a), w)`: the group delay at the angular frequencies `w` (samples); singular points give 0.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+| `a` | `&[f64]` |
+| `w` | `&[f64]` |
+
+Returns `Vec<f64>`.
 
 ## `general_cosine`
 

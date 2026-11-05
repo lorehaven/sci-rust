@@ -29,7 +29,9 @@ pub use order::{buttord, cheb1ord, cheb2ord, ellipord, lfiltic, resample_poly, u
 pub use peaks::{
     Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, peak_prominences, peak_widths,
 };
-pub use spectral::{SpectralOptions, coherence, csd, lombscargle, spectrogram};
+pub use spectral::{
+    SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
+};
 pub use windows::{
     Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, cosine, exponential,
     flattop, gaussian, general_cosine, general_gaussian, general_hamming, get_window, hamming,

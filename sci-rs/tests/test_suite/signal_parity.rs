@@ -895,6 +895,108 @@ fn misc(cases: &mut Vec<Case>) {
             ),
         ])
     }));
+    let cz = |z: &[Vec<(f64, f64)>]| {
+        let part = |k: usize| {
+            nested(
+                &z.iter()
+                    .map(|row| {
+                        list(
+                            &row.iter()
+                                .map(|p| if k == 0 { p.0 } else { p.1 })
+                                .collect::<Vec<_>>(),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        nested(&[part(0), part(1)])
+    };
+    cases.push(case("sg.stft", move || {
+        let a = ss::SpectralOptions {
+            fs: 2.0,
+            nperseg: Some(16),
+            detrend: ss::SegmentDetrend::None,
+            ..ss::SpectralOptions::default()
+        };
+        let b = ss::SpectralOptions {
+            window: Window::Hamming,
+            nperseg: Some(16),
+            noverlap: Some(4),
+            nfft: Some(32),
+            detrend: ss::SegmentDetrend::Constant,
+            ..ss::SpectralOptions::default()
+        };
+        let c = ss::SpectralOptions {
+            window: Window::Tukey(0.3),
+            nperseg: Some(25),
+            detrend: ss::SegmentDetrend::None,
+            ..ss::SpectralOptions::default()
+        };
+        let (f, t, z) = ss::stft(&spx(), &a, true, true).expect("stft");
+        let (f2, t2, z2) = ss::stft(&spx(), &b, false, false).expect("stft");
+        let (_, t3, z3) = ss::stft(&spx(), &c, true, true).expect("stft");
+        nested(&[
+            list(&f),
+            list(&t),
+            cz(&z),
+            list(&f2),
+            list(&t2),
+            cz(&z2),
+            list(&t3),
+            cz(&z3),
+        ])
+    }));
+    cases.push(case("sg.istft", || {
+        let a = ss::SpectralOptions {
+            nperseg: Some(16),
+            detrend: ss::SegmentDetrend::None,
+            ..ss::SpectralOptions::default()
+        };
+        let b = ss::SpectralOptions {
+            fs: 4.0,
+            window: Window::Hamming,
+            nperseg: Some(32),
+            noverlap: Some(24),
+            detrend: ss::SegmentDetrend::None,
+            ..ss::SpectralOptions::default()
+        };
+        let c = ss::SpectralOptions {
+            nperseg: Some(20),
+            nfft: Some(40),
+            detrend: ss::SegmentDetrend::None,
+            ..ss::SpectralOptions::default()
+        };
+        let round = |o: &ss::SpectralOptions, bound: bool| {
+            let z = ss::stft(&spx(), o, bound, bound).expect("stft").2;
+            let (t, x) = ss::istft(&z, o, bound).expect("istft");
+            format!("{}, {}", list(&t), list(&x))
+        };
+        format!(
+            "[{}, {}, {}]",
+            round(&a, true),
+            round(&b, true),
+            round(&c, false)
+        )
+    }));
+    cases.push(case("sg.group_delay", || {
+        nested(&[
+            list(&ss::group_delay(
+                &[1.0, 0.5, 0.25],
+                &[1.0, -0.3, 0.2],
+                &[0.1, 0.5, 1.0, 2.0, 3.0],
+            )),
+            list(&ss::group_delay(
+                &[0.2, 0.4, 0.2],
+                &[1.0],
+                &[0.0, 0.7, 1.4, 2.8],
+            )),
+            list(&ss::group_delay(
+                &[1.0, -0.9],
+                &[1.0, -0.5, 0.06],
+                &[0.3, 1.1, 2.2],
+            )),
+        ])
+    }));
     cases.push(case("sg.welch_options", || {
         let a = ss::welch(
             &spx(),

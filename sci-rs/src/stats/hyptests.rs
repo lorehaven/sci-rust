@@ -812,3 +812,209 @@ pub fn logrank(x: Survival<'_>, y: Survival<'_>, alternative: Alternative) -> Re
         pvalue: pvalue.min(1.0),
     })
 }
+
+/// The variant of the k-sample Anderson-Darling statistic.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KSampVariant {
+    /// Scholz and Stephens' mid-rank version (handles ties).
+    Midrank,
+    /// The right-continuous version.
+    Right,
+    /// The version for continuous data (no ties).
+    Continuous,
+}
+
+/// The result of [`anderson_ksamp`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct AndersonKSamp {
+    /// The normalised statistic.
+    pub statistic: f64,
+    /// The critical values at significance levels 25, 10, 5, 2.5, 1, 0.5 and 0.1 percent.
+    pub critical_values: Vec<f64>,
+    /// The p-value, interpolated (and capped to `[0.001, 0.25]`).
+    pub pvalue: f64,
+}
+
+/// The number of elements of the sorted `s` that are `<= v` (`right`) or `< v`.
+fn count_le(s: &[f64], v: f64) -> usize {
+    s.partition_point(|&x| x <= v)
+}
+
+fn count_lt(s: &[f64], v: f64) -> usize {
+    s.partition_point(|&x| x < v)
+}
+
+/// `scipy.stats.anderson_ksamp(samples, variant=...)` with the interpolated p-value.
+///
+/// # Errors
+/// `ValueError` for fewer than two samples, an empty sample, or fewer than two distinct observations.
+pub fn anderson_ksamp(samples: &[&[f64]], variant: KSampVariant) -> Result<AndersonKSamp> {
+    let k = samples.len();
+    if k < 2 {
+        return Err(value_error("anderson_ksamp needs at least two samples"));
+    }
+    if samples.iter().any(|s| s.is_empty()) {
+        return Err(value_error(
+            "anderson_ksamp encountered sample without observations",
+        ));
+    }
+    let mut z: Vec<f64> = samples.iter().flat_map(|s| s.iter().copied()).collect();
+    z.sort_by(f64::total_cmp);
+    let big_n = z.len();
+    let mut zstar = z.clone();
+    zstar.dedup();
+    if zstar.len() < 2 {
+        return Err(value_error(
+            "anderson_ksamp needs more than one distinct observation",
+        ));
+    }
+    let sorted: Vec<Vec<f64>> = samples
+        .iter()
+        .map(|s| {
+            let mut v = s.to_vec();
+            v.sort_by(f64::total_cmp);
+            v
+        })
+        .collect();
+    let n: Vec<f64> = sorted.iter().map(|s| s.len() as f64).collect();
+    let nf = big_n as f64;
+    let kf = k as f64;
+    let mut a2kn = 0.0;
+    match variant {
+        KSampVariant::Midrank => {
+            for (i, s) in sorted.iter().enumerate() {
+                let mut inner = 0.0;
+                for &zj in &zstar {
+                    let left = count_lt(&z, zj) as f64;
+                    let lj = if big_n == zstar.len() {
+                        1.0
+                    } else {
+                        count_le(&z, zj) as f64 - left
+                    };
+                    let bj = left + lj / 2.0;
+                    let right = count_le(s, zj) as f64;
+                    let fij = right - count_lt(s, zj) as f64;
+                    let mij = right - fij / 2.0;
+                    inner +=
+                        lj / nf * (nf * mij - bj * n[i]).powi(2) / (bj * (nf - bj) - nf * lj / 4.0);
+                }
+                a2kn += inner / n[i];
+            }
+            a2kn *= (nf - 1.0) / nf;
+        }
+        KSampVariant::Right => {
+            for (i, s) in sorted.iter().enumerate() {
+                let mut inner = 0.0;
+                let mut bj = 0.0;
+                for &zj in &zstar[..zstar.len() - 1] {
+                    let lj = (count_le(&z, zj) - count_lt(&z, zj)) as f64;
+                    bj += lj;
+                    let mij = count_le(s, zj) as f64;
+                    inner += lj / nf * (nf * mij - bj * n[i]).powi(2) / (bj * (nf - bj));
+                }
+                a2kn += inner / n[i];
+            }
+        }
+        KSampVariant::Continuous => {
+            for (i, s) in sorted.iter().enumerate() {
+                let mut inner = 0.0;
+                for (jm, &zj) in z[..big_n - 1].iter().enumerate() {
+                    let j = (jm + 1) as f64;
+                    let mij = count_le(s, zj) as f64;
+                    inner += (nf * mij - j * n[i]).powi(2) / (j * (nf - j));
+                }
+                a2kn += inner / n[i];
+            }
+            a2kn /= nf;
+        }
+    }
+    let h_big: f64 = n.iter().map(|v| 1.0 / v).sum();
+    let mut hs_cs = Vec::new();
+    let mut acc = 0.0;
+    for d in (2..big_n).rev() {
+        acc += 1.0 / d as f64;
+        hs_cs.push(acc);
+    }
+    let h = hs_cs.last().copied().unwrap_or(0.0) + 1.0;
+    let g: f64 = hs_cs
+        .iter()
+        .enumerate()
+        .map(|(i, v)| v / (i + 2) as f64)
+        .sum();
+    let a = (4.0 * g - 6.0) * (kf - 1.0) + (10.0 - 6.0 * g) * h_big;
+    let b = (2.0 * g - 4.0) * kf * kf + 8.0 * h * kf + (2.0 * g - 14.0 * h - 4.0) * h_big - 8.0 * h
+        + 4.0 * g
+        - 6.0;
+    let c = (6.0 * h + 2.0 * g - 2.0) * kf * kf
+        + (4.0 * h - 4.0 * g + 6.0) * kf
+        + (2.0 * h - 6.0) * h_big
+        + 4.0 * h;
+    let d = (2.0 * h + 6.0) * kf * kf - 4.0 * h * kf;
+    let sigmasq =
+        (a * nf.powi(3) + b * nf * nf + c * nf + d) / ((nf - 1.0) * (nf - 2.0) * (nf - 3.0));
+    let m = kf - 1.0;
+    let a2 = (a2kn - m) / sigmasq.sqrt();
+    let b0 = [0.675, 1.281, 1.645, 1.96, 2.326, 2.573, 3.085];
+    let b1 = [-0.245, 0.25, 0.678, 1.149, 1.822, 2.364, 3.615];
+    let b2 = [-0.105, -0.305, -0.362, -0.391, -0.396, -0.345, -0.154];
+    let critical: Vec<f64> = (0..7)
+        .map(|i| b0[i] + b1[i] / m.sqrt() + b2[i] / m)
+        .collect();
+    let sig = [0.25, 0.1, 0.05, 0.025, 0.01, 0.005, 0.001];
+    let cmin = critical.iter().copied().fold(f64::INFINITY, f64::min);
+    let cmax = critical.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let p = if a2 < cmin {
+        0.25
+    } else if a2 > cmax {
+        0.001
+    } else {
+        let ys: Vec<f64> = sig.iter().map(|s: &f64| s.ln()).collect();
+        let coef = polyfit2(&critical, &ys);
+        (coef[0] * a2 * a2 + coef[1] * a2 + coef[2]).exp()
+    };
+    Ok(AndersonKSamp {
+        statistic: a2,
+        critical_values: critical,
+        pvalue: p,
+    })
+}
+
+/// The least-squares quadratic `[c2, c1, c0]` through `(x, y)` (`numpy.polyfit(x, y, 2)`), by QR on the centred, scaled abscissa.
+fn polyfit2(x: &[f64], y: &[f64]) -> [f64; 3] {
+    let n = x.len();
+    let mean = x.iter().sum::<f64>() / n as f64;
+    let scale = x.iter().map(|v| (v - mean).abs()).fold(0.0_f64, f64::max);
+    let t: Vec<f64> = x.iter().map(|v| (v - mean) / scale).collect();
+    // modified Gram-Schmidt on the columns 1, t, t^2
+    let cols: Vec<Vec<f64>> = vec![vec![1.0; n], t.clone(), t.iter().map(|v| v * v).collect()];
+    let mut q: Vec<Vec<f64>> = Vec::new();
+    let mut r = [[0.0_f64; 3]; 3];
+    for (j, col) in cols.iter().enumerate() {
+        let mut v = col.clone();
+        for (i, qi) in q.iter().enumerate() {
+            let d: f64 = qi.iter().zip(&v).map(|(a, b)| a * b).sum();
+            r[i][j] = d;
+            for (vk, qk) in v.iter_mut().zip(qi) {
+                *vk -= d * qk;
+            }
+        }
+        let norm = v.iter().map(|a| a * a).sum::<f64>().sqrt();
+        r[j][j] = norm;
+        q.push(v.iter().map(|a| a / norm).collect());
+    }
+    let qty: Vec<f64> = q
+        .iter()
+        .map(|qi| qi.iter().zip(y).map(|(a, b)| a * b).sum())
+        .collect();
+    let mut beta = [0.0_f64; 3];
+    for i in (0..3).rev() {
+        let mut s = qty[i];
+        for j in i + 1..3 {
+            s -= r[i][j] * beta[j];
+        }
+        beta[i] = s / r[i][i];
+    }
+    // y = b0 + b1 t + b2 t^2 with t = (x - mean) / scale  ->  expand in x
+    let (b0, b1, b2) = (beta[0], beta[1] / scale, beta[2] / (scale * scale));
+    [b2, b1 - 2.0 * b2 * mean, b0 - b1 * mean + b2 * mean * mean]
+}

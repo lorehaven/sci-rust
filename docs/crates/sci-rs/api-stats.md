@@ -185,6 +185,9 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `poisson_means_test` | fn | `scipy.stats.poisson_means_test(k1, n1, k2, n2, diff, alternative)`: the conditional-free E-test of two Poisson rates. |
 | `Survival` | struct | A sample for [`logrank`]: the times of observed events and the times at which subjects were right-censored. |
 | `logrank` | fn | `scipy.stats.logrank(x, y, alternative)`: the log-rank test of two (right-censored) survival samples. |
+| `KSampVariant` | enum | The variant of the k-sample Anderson-Darling statistic. |
+| `AndersonKSamp` | struct | The result of `anderson_ksamp`. |
+| `anderson_ksamp` | fn | `scipy.stats.anderson_ksamp(samples, variant=...)` with the interpolated p-value. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -5017,6 +5020,86 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for an empty sample or when the variance vanishes.
+
+## `KSampVariant`
+
+`sci_rs::stats::KSampVariant`
+
+```rust
+pub enum KSampVariant {
+    Midrank,
+    Right,
+    Continuous,
+}
+```
+
+The variant of the k-sample Anderson-Darling statistic.
+
+| Variant | Meaning |
+|---|---|
+| `Midrank` | Scholz and Stephens' mid-rank version (handles ties). |
+| `Right` | The right-continuous version. |
+| `Continuous` | The version for continuous data (no ties). |
+
+### Trait implementations
+
+```rust
+impl Clone for KSampVariant
+impl Copy for KSampVariant
+impl Debug for KSampVariant
+impl Eq for KSampVariant
+impl PartialEq for KSampVariant
+impl StructuralPartialEq for KSampVariant
+```
+
+## `AndersonKSamp`
+
+`sci_rs::stats::AndersonKSamp`
+
+```rust
+pub struct AndersonKSamp {
+    pub statistic: f64,
+    pub critical_values: Vec<f64>,
+    pub pvalue: f64,
+}
+```
+
+The result of `anderson_ksamp`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The normalised statistic. |
+| `critical_values` | `Vec<f64>` | The critical values at significance levels 25, 10, 5, 2.5, 1, 0.5 and 0.1 percent. |
+| `pvalue` | `f64` | The p-value, interpolated (and capped to `[0.001, 0.25]`). |
+
+### Trait implementations
+
+```rust
+impl Clone for AndersonKSamp
+impl Debug for AndersonKSamp
+impl PartialEq for AndersonKSamp
+impl StructuralPartialEq for AndersonKSamp
+```
+
+## `anderson_ksamp`
+
+`sci_rs::stats::anderson_ksamp`
+
+```rust
+pub fn anderson_ksamp(samples: &[&[f64]], variant: KSampVariant) -> Result<AndersonKSamp>
+```
+
+`scipy.stats.anderson_ksamp(samples, variant=...)` with the interpolated p-value.
+
+| Parameter | Type |
+|---|---|
+| `samples` | `&[&[f64]]` |
+| `variant` | `KSampVariant` |
+
+Returns `Result<AndersonKSamp>`.
+
+### Errors
+`ValueError` for fewer than two samples, an empty sample, or fewer than two distinct observations.
 
 ## `kstwo_cdf`
 

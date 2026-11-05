@@ -40,9 +40,10 @@ pub use dist2::{
     TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, Wald, WrapCauchy,
 };
 pub use hyptests::{
-    AndersonDist, AndersonResult, MedianTest, MedianTies, QuantileTest, Survival, Tail,
-    TwoSampleMethod, anderson, ansari, chatterjeexi, cramervonmises, cramervonmises_2samp,
-    epps_singleton_2samp, logrank, median_test, poisson_means_test, quantile_test, trim1,
+    AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies,
+    QuantileTest, Survival, Tail, TwoSampleMethod, anderson, anderson_ksamp, ansari, chatterjeexi,
+    cramervonmises, cramervonmises_2samp, epps_singleton_2samp, logrank, median_test,
+    poisson_means_test, quantile_test, trim1,
 };
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use more::{

@@ -1236,6 +1236,28 @@ fn hyp_cases(cases: &mut Vec<Case>) {
         }
         nested(&out)
     }));
+    cases.push(case("st.t_anderson_ksamp", || {
+        use st::KSampVariant::{Continuous, Midrank, Right};
+        let sl: Vec<f64> = SL.to_vec();
+        let shifted: Vec<f64> = SB.iter().map(|v| v + 4.0).collect();
+        let scaled: Vec<f64> = SC.iter().map(|v| v * 2.5).collect();
+        let sets: Vec<Vec<&[f64]>> = vec![
+            vec![&SA, &SB],
+            vec![&SA, &SB, &SC],
+            vec![&sl, &SA],
+            vec![&ST, &SB, &[2.0, 3.0, 5.0, 6.0, 6.0, 9.0]],
+            vec![&SA, &shifted],
+            vec![&SA, &scaled],
+        ];
+        let mut out = Vec::new();
+        for s in &sets {
+            for v in [Midrank, Right, Continuous] {
+                let r = st::anderson_ksamp(s, v).unwrap();
+                out.push(list(&[r.statistic, r.pvalue]));
+            }
+        }
+        nested(&out)
+    }));
     cases.push(case("st.t_chatterjee", || {
         let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
         let mut rot = SB[3..].to_vec();

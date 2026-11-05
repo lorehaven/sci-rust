@@ -1505,6 +1505,43 @@ pub fn siegelslopes(y: &[f64], x: Option<&[f64]>) -> Result<(f64, f64)> {
     Ok((slope, median(&resid)))
 }
 
+/// The `p`-th root of the integral of `|U - V|^p` over the empirical distribution functions (SciPy's `_cdf_distance`).
+fn cdf_distance(p: f64, u: &[f64], v: &[f64]) -> Result<f64> {
+    if u.is_empty() || v.is_empty() {
+        return Err(value_error("Distribution can't be empty."));
+    }
+    let mut us = u.to_vec();
+    let mut vs = v.to_vec();
+    us.sort_by(f64::total_cmp);
+    vs.sort_by(f64::total_cmp);
+    let mut all: Vec<f64> = us.iter().chain(&vs).copied().collect();
+    all.sort_by(f64::total_cmp);
+    let mut total = 0.0;
+    for w in all.windows(2) {
+        let (x, delta) = (w[0], w[1] - w[0]);
+        let cu = us.partition_point(|&a| a <= x) as f64 / us.len() as f64;
+        let cv = vs.partition_point(|&a| a <= x) as f64 / vs.len() as f64;
+        total += (cu - cv).abs().powf(p) * delta;
+    }
+    Ok(total.powf(1.0 / p))
+}
+
+/// `scipy.stats.wasserstein_distance(u_values, v_values)` (unweighted): the first Wasserstein distance between two samples.
+///
+/// # Errors
+/// `ValueError` for an empty sample.
+pub fn wasserstein_distance(u: &[f64], v: &[f64]) -> Result<f64> {
+    cdf_distance(1.0, u, v)
+}
+
+/// `scipy.stats.energy_distance(u_values, v_values)` (unweighted).
+///
+/// # Errors
+/// `ValueError` for an empty sample.
+pub fn energy_distance(u: &[f64], v: &[f64]) -> Result<f64> {
+    Ok(2f64.sqrt() * cdf_distance(2.0, u, v)?)
+}
+
 /// `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. Returns the proportion estimate `k / n`
 /// as the statistic.
 ///

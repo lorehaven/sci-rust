@@ -570,6 +570,15 @@ fn tests(cases: &mut Vec<Case>) {
             .expect("s")),
         ])
     }));
+    cases.push(case("st.t_distances", || {
+        list(&[
+            st::wasserstein_distance(&SA, &SB).expect("w"),
+            st::energy_distance(&SA, &SB).expect("e"),
+            st::wasserstein_distance(&ST, &SC).expect("w"),
+            st::energy_distance(&ST, &SC).expect("e"),
+            st::wasserstein_distance(&[1.0, 2.0, 3.5], &[2.0, 4.0, 4.5, 0.0]).expect("w"),
+        ])
+    }));
     cases.push(case("st.t_binomtest", || {
         let cfg = [
             (7, 20, 0.5),

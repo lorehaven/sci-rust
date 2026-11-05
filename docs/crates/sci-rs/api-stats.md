@@ -125,6 +125,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `fligner` | fn | `scipy.stats.fligner(*samples, center)`: the Fligner-Killeen test of equal variances (`center` is `Median` or `Mean`). |
 | `pointbiserialr` | fn | `scipy.stats.pointbiserialr(x, y)`: the Pearson correlation of a binary and a continuous variable. |
 | `siegelslopes` | fn | `scipy.stats.siegelslopes(y, x)` (method `hierarchical`): the repeated-medians slope and intercept. |
+| `wasserstein_distance` | fn | `scipy.stats.wasserstein_distance(u_values, v_values)` (unweighted): the first Wasserstein distance between two samples. |
+| `energy_distance` | fn | `scipy.stats.energy_distance(u_values, v_values)` (unweighted). |
 | `binomtest` | fn | `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. |
 | `standard_normal` | fn | The standard normal distribution as a `Frozen` for use in tests. |
 
@@ -3254,6 +3256,46 @@ Returns `Result<(f64, f64)>`.
 
 ### Errors
 `ValueError` for lengths that differ or no two distinct `x`.
+
+## `wasserstein_distance`
+
+`sci_rs::stats::wasserstein_distance`
+
+```rust
+pub fn wasserstein_distance(u: &[f64], v: &[f64]) -> Result<f64>
+```
+
+`scipy.stats.wasserstein_distance(u_values, v_values)` (unweighted): the first Wasserstein distance between two samples.
+
+| Parameter | Type |
+|---|---|
+| `u` | `&[f64]` |
+| `v` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for an empty sample.
+
+## `energy_distance`
+
+`sci_rs::stats::energy_distance`
+
+```rust
+pub fn energy_distance(u: &[f64], v: &[f64]) -> Result<f64>
+```
+
+`scipy.stats.energy_distance(u_values, v_values)` (unweighted).
+
+| Parameter | Type |
+|---|---|
+| `u` | `&[f64]` |
+| `v` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for an empty sample.
 
 ## `binomtest`
 

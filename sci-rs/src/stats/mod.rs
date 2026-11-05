@@ -23,9 +23,9 @@ pub use dist::{
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult, TheilSlopes,
-    WilcoxonMethod, bartlett, binomtest, chi2_contingency, chisquare, f_oneway, fisher_exact,
-    fligner, friedmanchisquare, jarque_bera, kendalltau, kruskal, kurtosistest, levene, linregress,
-    mannwhitneyu, mood, normaltest, pearsonr, pointbiserialr, power_divergence, ranksums, shapiro,
-    siegelslopes, skewtest, spearmanr, standard_normal, theilslopes, ttest_1samp, ttest_ind,
-    ttest_ind_from_stats, ttest_rel, wilcoxon,
+    WilcoxonMethod, bartlett, binomtest, chi2_contingency, chisquare, energy_distance, f_oneway,
+    fisher_exact, fligner, friedmanchisquare, jarque_bera, kendalltau, kruskal, kurtosistest,
+    levene, linregress, mannwhitneyu, mood, normaltest, pearsonr, pointbiserialr, power_divergence,
+    ranksums, shapiro, siegelslopes, skewtest, spearmanr, standard_normal, theilslopes,
+    ttest_1samp, ttest_ind, ttest_ind_from_stats, ttest_rel, wasserstein_distance, wilcoxon,
 };

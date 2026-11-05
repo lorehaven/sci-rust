@@ -1088,6 +1088,7 @@ _TESTS = {
     "fligner": "r=[[float(v) for v in st.fligner(_SA, _SB, center=c)] for c in ('median', 'mean')] + [[float(v) for v in st.fligner(_SA, _SB, _ST, center='median')]]",
     "pointbiserial": "r=[float(v) for v in st.pointbiserialr([0, 1, 0, 1, 1, 0, 1, 0, 1, 1], _SB)]",
     "siegel": "r=[[float(v) for v in st.siegelslopes(_SA)], [float(v) for v in st.siegelslopes(_SC, _SA)], [float(v) for v in st.siegelslopes([1.0, 3.0, 2.0, 5.0, 4.0, 4.0], [1.0, 1.0, 2.0, 3.0, 3.0, 4.0])]]",
+    "distances": "r=[float(st.wasserstein_distance(_SA, _SB)), float(st.energy_distance(_SA, _SB)), float(st.wasserstein_distance(_ST, _SC)), float(st.energy_distance(_ST, _SC)), float(st.wasserstein_distance([1, 2, 3.5], [2, 4, 4.5, 0]))]",
     "binomtest": "r=[[float(st.binomtest(k, n, p, alternative=a).pvalue) for a in ('two-sided', 'less', 'greater')] for k, n, p in ((7, 20, 0.5), (3, 20, 0.5), (10, 20, 0.5), (0, 10, 0.3), (10, 10, 0.9), (55, 100, 0.4))]",
     "ks": "_n=st.norm(loc=2.0, scale=1.0).cdf; r=[[float(v) for v in f] for f in (st.ks_1samp(_SL, _n, method='asymp'), st.ks_1samp(_SL, _n), st.ks_1samp(_SA, _n, method='exact'), st.ks_2samp(_SA, _SB, method='asymp'), st.ks_2samp(_SA, _SL, method='asymp'), st.ks_2samp(_SA, _SB), st.ks_2samp(_SA, _SL), st.ks_2samp(_SL[:7], _SA), st.ks_2samp(_SB, _SB[::-1]))]",
     "kolmogorov": "import scipy.special as _sp; r=[[float(_sp.kolmogorov(y)) for y in (0.0, 0.1, 0.3, 0.5, 0.8, 1.0, 1.3, 2.0, 3.0, 5.0)], [float(_sp.kolmogi(p)) for p in (0.99, 0.5, 0.1, 0.05, 0.001)]]",

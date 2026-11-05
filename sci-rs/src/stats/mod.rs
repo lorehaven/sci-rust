@@ -48,8 +48,8 @@ pub use hyptests::{
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use more::{
     CombineMethod, EntropyMethod, alexandergovern, brunnermunzel, combine_pvalues,
-    differential_entropy, directional_stats, expectile, false_discovery_control, gzscore,
-    obrientransform,
+    differential_entropy, directional_stats, expectile, false_discovery_control, gzscore, lmoment,
+    obrientransform, spearmanrho,
 };
 pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult, TheilSlopes,

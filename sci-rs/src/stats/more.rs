@@ -357,3 +357,101 @@ pub fn differential_entropy(
     };
     Ok(base.map_or(h, |b| h / b.ln()))
 }
+
+/// `scipy.stats.lmoment(sample, order, standardize=True)`: the sample L-moments (`order` counts from 1; orders above the
+/// sample size give NaN).
+///
+/// # Errors
+/// `ValueError` for an empty sample or an order of zero.
+pub fn lmoment(sample: &[f64], orders: &[usize], standardize: bool) -> Result<Vec<f64>> {
+    let n = sample.len();
+    if n == 0 {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "`sample` must not be empty.",
+        ));
+    }
+    if orders.contains(&0) {
+        return Err(NumError::new(ErrorKind::Value, "`order` must be positive."));
+    }
+    let n_moments = orders.iter().copied().max().unwrap_or(4);
+    let mut x = sample.to_vec();
+    x.sort_by(f64::total_cmp);
+    let nf = n as f64;
+    let binom = crate::special::binom;
+    let bk: Vec<f64> = (0..n_moments)
+        .map(|r| {
+            if r >= n {
+                return 0.0;
+            }
+            let rf = r as f64;
+            x.iter()
+                .enumerate()
+                .map(|(j, v)| binom(j as f64, rf) * v)
+                .sum::<f64>()
+                / binom(nf - 1.0, rf)
+                / nf
+        })
+        .collect();
+    let mut lmoms: Vec<f64> = (0..n_moments)
+        .map(|r| {
+            (0..n_moments)
+                .map(|k| {
+                    let (rf, kf) = (r as f64, k as f64);
+                    let sign = if (r + k) % 2 == 0 { 1.0 } else { -1.0 };
+                    let prk = if k <= r {
+                        sign * binom(rf, kf) * binom(rf + kf, kf)
+                    } else {
+                        0.0
+                    };
+                    prk * bk[k]
+                })
+                .sum()
+        })
+        .collect();
+    if standardize && n_moments > 2 {
+        let l2 = lmoms[1];
+        for v in lmoms.iter_mut().skip(2) {
+            *v /= l2;
+        }
+    }
+    for v in lmoms.iter_mut().skip(n) {
+        *v = f64::NAN;
+    }
+    Ok(orders.iter().map(|&o| lmoms[o - 1]).collect())
+}
+
+/// `scipy.stats.spearmanrho(x, y, alternative)`: Pearson's correlation of the ranks.
+///
+/// # Errors
+/// `ValueError` for samples of different lengths or fewer than two points.
+pub fn spearmanrho(x: &[f64], y: &[f64], alternative: Alternative) -> Result<TestResult> {
+    if x.len() != y.len() || x.len() < 2 {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "The input must have the same length, at least 2.",
+        ));
+    }
+    let rx = rankdata(x, RankMethod::Average);
+    let ry = rankdata(y, RankMethod::Average);
+    let two = super::tests::pearsonr(&rx, &ry)?;
+    let n = x.len();
+    let r = two.statistic;
+    if n == 2 {
+        return Ok(TestResult {
+            statistic: r,
+            pvalue: 1.0,
+        });
+    }
+    let ab = n as f64 / 2.0 - 1.0;
+    let dist = Frozen::new(Beta { a: ab, b: ab }, -1.0, 2.0);
+    let p = match alternative {
+        Alternative::TwoSided => two.pvalue,
+        Alternative::Less => dist.cdf(r),
+        Alternative::Greater => dist.sf(r),
+    };
+    Ok(TestResult {
+        statistic: r,
+        pvalue: p,
+    })
+}

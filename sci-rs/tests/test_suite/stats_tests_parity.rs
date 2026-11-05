@@ -1292,6 +1292,40 @@ fn hyp_cases(cases: &mut Vec<Case>) {
         }
         nested(&out)
     }));
+    cases.push(case("st.t_lmoment", || {
+        let sl: Vec<f64> = SL.to_vec();
+        let all = [1, 2, 3, 4];
+        nested(&[
+            list(&st::lmoment(&SA, &all, true).unwrap()),
+            list(&st::lmoment(&sl, &all, false).unwrap()),
+            list(&st::lmoment(&SB, &[1, 2, 3, 4, 5, 6], true).unwrap()),
+            list(&st::lmoment(&ST, &[1, 3], true).unwrap()),
+            list(&st::lmoment(&SA[..3], &all, true).unwrap()),
+            list(&st::lmoment(&sl, &[2, 5], true).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_spearmanrho", || {
+        let sl: Vec<f64> = SL.to_vec();
+        let lrev: Vec<f64> = sl.iter().rev().copied().collect();
+        let mut brot: Vec<f64> = SB[3..].to_vec();
+        brot.extend_from_slice(&SB[..3]);
+        let sets: [(&[f64], &[f64]); 4] = [
+            (&SA, &SC),
+            (
+                &ST,
+                &[1.0, 1.0, 2.0, 2.0, 3.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0],
+            ),
+            (&sl, &lrev),
+            (&SB, &brot),
+        ];
+        let mut out = Vec::new();
+        for (x, y) in sets {
+            for alt in ALTS {
+                out.push(pair(st::spearmanrho(x, y, alt).unwrap()));
+            }
+        }
+        nested(&out)
+    }));
     cases.push(case("st.t_chatterjee", || {
         let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
         let mut rot = SB[3..].to_vec();

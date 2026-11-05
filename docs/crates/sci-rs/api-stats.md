@@ -206,6 +206,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `directional_stats` | fn | `scipy.stats.directional_stats(samples)`: the mean direction (a unit vector) and the mean resultant length of the rows (each normalised first). |
 | `EntropyMethod` | enum | The estimator of `differential_entropy`. |
 | `differential_entropy` | fn | `scipy.stats.differential_entropy(values, window_length, base, method)` for the Vasicek and Van Es estimators; a `window_length` of `None` takes `floor(sqrt(n) + 0.5)`. |
+| `lmoment` | fn | `scipy.stats.lmoment(sample, order, standardize=True)`: the sample L-moments (`order` counts from 1; orders above the sample size give NaN). |
+| `spearmanrho` | fn | `scipy.stats.spearmanrho(x, y, alternative)`: Pearson's correlation of the ranks. |
 | `gmean` | fn | `mstats.gmean(a)`. |
 | `hmean` | fn | `mstats.hmean(a)`. |
 | `skew` | fn | `mstats.skew(a, bias)`. |
@@ -5499,6 +5501,49 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` unless `2 <= 2 * window_length < n`, or for a non-positive `base`.
+
+## `lmoment`
+
+`sci_rs::stats::lmoment`
+
+```rust
+pub fn lmoment(sample: &[f64], orders: &[usize], standardize: bool) -> Result<Vec<f64>>
+```
+
+`scipy.stats.lmoment(sample, order, standardize=True)`: the sample L-moments (`order` counts from 1; orders above the
+sample size give NaN).
+
+| Parameter | Type |
+|---|---|
+| `sample` | `&[f64]` |
+| `orders` | `&[usize]` |
+| `standardize` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty sample or an order of zero.
+
+## `spearmanrho`
+
+`sci_rs::stats::spearmanrho`
+
+```rust
+pub fn spearmanrho(x: &[f64], y: &[f64], alternative: Alternative) -> Result<TestResult>
+```
+
+`scipy.stats.spearmanrho(x, y, alternative)`: Pearson's correlation of the ranks.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for samples of different lengths or fewer than two points.
 
 ## `gmean`
 

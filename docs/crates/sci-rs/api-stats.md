@@ -161,6 +161,11 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `NcF` | struct | `scipy.stats.ncf` (non-central F). |
 | `TukeyLambda` | struct | `scipy.stats.tukeylambda`. |
 | `Argus` | struct | `scipy.stats.argus`, on `(0, 1)`. |
+| `Pearson3` | struct | `scipy.stats.pearson3`: the standardised Pearson type III (a shifted, scaled gamma). |
+| `NormInvGauss` | struct | `scipy.stats.norminvgauss`. |
+| `CrystalBall` | struct | `scipy.stats.crystalball`. |
+| `Nct` | struct | `scipy.stats.nct` (non-central Student t). |
+| `KsTwoBign` | struct | `scipy.stats.kstwobign`: the limiting Kolmogorov-Smirnov distribution of `sqrt(n) * D_n`. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -1929,6 +1934,14 @@ fn clamp_cdf(&self) -> bool
 
 Whether the distribution function is clamped to `[0, 1]` (it is not for the periodic continuation of the von Mises distribution).
 
+### `moment_diverges` (provided)
+
+```rust
+fn moment_diverges(&self, _n: u32) -> bool
+```
+
+Whether SciPy reports the `n`-th raw moment as infinite although `stats` leaves skewness and kurtosis undefined.
+
 ### `logcdf0` (provided)
 
 ```rust
@@ -1987,7 +2000,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Mielke`, `Moyal` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell` and more
 
 ## `Frozen`
 
@@ -4392,6 +4405,131 @@ impl Clone for Argus
 impl ContinuousDist for Argus
 impl Copy for Argus
 impl Debug for Argus
+```
+
+## `Pearson3`
+
+`sci_rs::stats::Pearson3`
+
+```rust
+pub struct Pearson3 {
+    pub skew: f64,
+}
+```
+
+`scipy.stats.pearson3`: the standardised Pearson type III (a shifted, scaled gamma).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `skew` | `f64` | The skewness. |
+
+### Trait implementations
+
+```rust
+impl Clone for Pearson3
+impl ContinuousDist for Pearson3
+impl Copy for Pearson3
+impl Debug for Pearson3
+```
+
+## `NormInvGauss`
+
+`sci_rs::stats::NormInvGauss`
+
+```rust
+pub struct NormInvGauss {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.norminvgauss`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The tail heaviness. |
+| `b` | `f64` | The asymmetry, `\|b\| < a`. |
+
+### Trait implementations
+
+```rust
+impl Clone for NormInvGauss
+impl ContinuousDist for NormInvGauss
+impl Copy for NormInvGauss
+impl Debug for NormInvGauss
+```
+
+## `CrystalBall`
+
+`sci_rs::stats::CrystalBall`
+
+```rust
+pub struct CrystalBall {
+    pub beta: f64,
+    pub m: f64,
+}
+```
+
+`scipy.stats.crystalball`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `beta` | `f64` | Where the Gaussian core turns into the power-law tail. |
+| `m` | `f64` | The tail exponent. |
+
+### Trait implementations
+
+```rust
+impl Clone for CrystalBall
+impl ContinuousDist for CrystalBall
+impl Copy for CrystalBall
+impl Debug for CrystalBall
+```
+
+## `Nct`
+
+`sci_rs::stats::Nct`
+
+```rust
+pub struct Nct {
+    pub df: f64,
+    pub nc: f64,
+}
+```
+
+`scipy.stats.nct` (non-central Student t).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `df` | `f64` | The degrees of freedom. |
+| `nc` | `f64` | The non-centrality. |
+
+### Trait implementations
+
+```rust
+impl Clone for Nct
+impl ContinuousDist for Nct
+impl Copy for Nct
+impl Debug for Nct
+```
+
+## `KsTwoBign`
+
+`sci_rs::stats::KsTwoBign`
+
+```rust
+pub struct KsTwoBign;
+```
+
+`scipy.stats.kstwobign`: the limiting Kolmogorov-Smirnov distribution of `sqrt(n) * D_n`.
+
+### Trait implementations
+
+```rust
+impl Clone for KsTwoBign
+impl ContinuousDist for KsTwoBign
+impl Copy for KsTwoBign
+impl Debug for KsTwoBign
 ```
 
 ## `AndersonDist`

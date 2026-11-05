@@ -2392,3 +2392,376 @@ impl ContinuousDist for Argus {
     }
     numeric!();
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// a fifth group
+
+dist!(
+    /// `scipy.stats.pearson3`: the standardised Pearson type III (a shifted, scaled gamma).
+    Pearson3 {
+        /// The skewness.
+        skew
+    }
+);
+
+impl Pearson3 {
+    /// `(alpha, beta)` of the underlying gamma: `x = (g - alpha) / beta` with `g ~ Gamma(alpha)`.
+    fn shape(&self) -> (f64, f64) {
+        (4.0 / (self.skew * self.skew), 2.0 / self.skew)
+    }
+    fn flat(&self) -> bool {
+        self.skew.abs() < 1e-6
+    }
+}
+
+impl ContinuousDist for Pearson3 {
+    fn support(&self) -> (f64, f64) {
+        if self.flat() {
+            return (f64::NEG_INFINITY, f64::INFINITY);
+        }
+        let (a, b) = self.shape();
+        if b > 0.0 {
+            (-a / b, f64::INFINITY)
+        } else {
+            (f64::NEG_INFINITY, -a / b)
+        }
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        if self.flat() {
+            return (-0.5 * x * x).exp() / (2.0 * PI).sqrt();
+        }
+        let (a, b) = self.shape();
+        let v = x * b + a;
+        b.abs() * ((a - 1.0) * v.ln() - v - sp::gammaln(a)).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if self.flat() {
+            return sp::ndtr(x);
+        }
+        let (a, b) = self.shape();
+        let v = x * b + a;
+        if b > 0.0 {
+            sp::gammainc(a, v)
+        } else {
+            sp::gammaincc(a, v)
+        }
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        if self.flat() {
+            return sp::ndtr(-x);
+        }
+        let (a, b) = self.shape();
+        let v = x * b + a;
+        if b > 0.0 {
+            sp::gammaincc(a, v)
+        } else {
+            sp::gammainc(a, v)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        if self.flat() {
+            return sp::ndtri(q);
+        }
+        let (a, b) = self.shape();
+        let g = if b > 0.0 {
+            sp::gammaincinv(a, q)
+        } else {
+            sp::gammainccinv(a, q)
+        };
+        (g - a) / b
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        (0.0, 1.0, self.skew, 1.5 * self.skew * self.skew)
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.norminvgauss`.
+    NormInvGauss {
+        /// The tail heaviness.
+        a,
+        /// The asymmetry, `|b| < a`.
+        b
+    }
+);
+
+impl ContinuousDist for NormInvGauss {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0 && self.b.abs() < self.a
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let s = (1.0 + x * x).sqrt();
+        let g = (self.a * self.a - self.b * self.b).sqrt();
+        self.a * sp::kve(1.0, self.a * s) / (PI * s) * (g + self.b * x - self.a * s).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if x > 0.0 {
+            return 1.0 - self.sf0(x);
+        }
+        quad_with(|t| self.pdf0(t), f64::NEG_INFINITY, x, 1e-30, 1e-13, 400).value
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        if x < 0.0 {
+            return 1.0 - self.cdf0(x);
+        }
+        quad_with(|t| self.pdf0(t), x, f64::INFINITY, 1e-30, 1e-13, 400).value
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (a, b) = (self.a, self.b);
+        let g = (a * a - b * b).sqrt();
+        (
+            b / g,
+            a * a / g.powi(3),
+            3.0 * b / (a * g.sqrt()),
+            3.0 * (1.0 + 4.0 * b * b / (a * a)) / g,
+        )
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.crystalball`.
+    CrystalBall {
+        /// Where the Gaussian core turns into the power-law tail.
+        beta,
+        /// The tail exponent.
+        m
+    }
+);
+
+impl CrystalBall {
+    fn norm(&self) -> f64 {
+        let (b, m) = (self.beta, self.m);
+        1.0 / (m / b / (m - 1.0) * (-b * b / 2.0).exp()
+            + (PI / 2.0).sqrt() * (sp::erf(b / 2.0_f64.sqrt()) + 1.0))
+    }
+}
+
+impl ContinuousDist for CrystalBall {
+    fn args_ok(&self) -> bool {
+        self.beta > 0.0 && self.m > 1.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let (b, m) = (self.beta, self.m);
+        if x > -b {
+            self.norm() * (-x * x / 2.0).exp()
+        } else {
+            self.norm() * (-b * b / 2.0).exp() * (m / b).powf(m) * (m / b - b - x).powf(-m)
+        }
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let (b, m) = (self.beta, self.m);
+        if x > -b {
+            self.norm()
+                * (m / b / (m - 1.0) * (-b * b / 2.0).exp()
+                    + (PI / 2.0).sqrt()
+                        * (sp::erf(x / 2.0_f64.sqrt()) + sp::erf(b / 2.0_f64.sqrt())))
+        } else {
+            self.norm() * (m / b).powf(m) * (-b * b / 2.0).exp() * (m / b - b - x).powf(1.0 - m)
+                / (m - 1.0)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn moment_diverges(&self, n: u32) -> bool {
+        f64::from(n) + 1.0 >= self.m
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let m = self.m;
+        let raw = |n: i32| {
+            if m > f64::from(n) + 1.0 {
+                quad_with(
+                    |x| x.powi(n) * self.pdf0(x),
+                    f64::NEG_INFINITY,
+                    -self.beta,
+                    1e-13,
+                    1e-12,
+                    400,
+                )
+                .value
+                    + quad_with(
+                        |x| x.powi(n) * self.pdf0(x),
+                        -self.beta,
+                        f64::INFINITY,
+                        1e-13,
+                        1e-12,
+                        400,
+                    )
+                    .value
+            } else {
+                f64::NAN
+            }
+        };
+        let r1 = raw(1);
+        if m <= 3.0 {
+            return (r1, f64::INFINITY, f64::NAN, f64::NAN);
+        }
+        stats_from_raw([r1, raw(2), raw(3), raw(4)])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.nct` (non-central Student t).
+    Nct {
+        /// The degrees of freedom.
+        df,
+        /// The non-centrality.
+        nc
+    }
+);
+
+impl Nct {
+    /// The density of `s = sqrt(chi2_df / df)`.
+    fn mix(&self, s: f64) -> f64 {
+        let n = self.df;
+        let v = n * s * s;
+        (std::f64::consts::LN_2 + n.ln() + s.ln() + (n / 2.0 - 1.0) * v.ln()
+            - v / 2.0
+            - (n / 2.0) * std::f64::consts::LN_2
+            - sp::gammaln(n / 2.0))
+        .exp()
+    }
+}
+
+impl ContinuousDist for Nct {
+    fn args_ok(&self) -> bool {
+        self.df > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        quad_with(
+            |s| s * (-0.5 * (x * s - self.nc).powi(2)).exp() / (2.0 * PI).sqrt() * self.mix(s),
+            0.0,
+            f64::INFINITY,
+            1e-15,
+            1e-13,
+            400,
+        )
+        .value
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        quad_with(
+            |s| sp::ndtr(x * s - self.nc) * self.mix(s),
+            0.0,
+            f64::INFINITY,
+            1e-15,
+            1e-13,
+            400,
+        )
+        .value
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        quad_with(
+            |s| sp::ndtr(self.nc - x * s) * self.mix(s),
+            0.0,
+            f64::INFINITY,
+            1e-15,
+            1e-13,
+            400,
+        )
+        .value
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let (n, d) = (self.df, self.nc);
+        let r1 = if n > 1.0 {
+            d * (n / 2.0).sqrt() * (sp::gammaln((n - 1.0) / 2.0) - sp::gammaln(n / 2.0)).exp()
+        } else {
+            f64::NAN
+        };
+        let r2 = if n > 2.0 {
+            n * (1.0 + d * d) / (n - 2.0)
+        } else {
+            f64::NAN
+        };
+        let r3 = if n > 3.0 {
+            d * (3.0 + d * d)
+                * n.powf(1.5)
+                * (sp::gammaln((n - 3.0) / 2.0) - sp::gammaln(n / 2.0)).exp()
+                / 2.0_f64.powf(1.5)
+        } else {
+            f64::NAN
+        };
+        let r4 = if n > 4.0 {
+            n * n * (3.0 + 6.0 * d * d + d.powi(4)) / ((n - 2.0) * (n - 4.0))
+        } else {
+            f64::NAN
+        };
+        stats_from_raw([r1, r2, r3, r4])
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+/// `scipy.stats.kstwobign`: the limiting Kolmogorov-Smirnov distribution of `sqrt(n) * D_n`.
+#[derive(Clone, Copy, Debug)]
+pub struct KsTwoBign;
+
+impl ContinuousDist for KsTwoBign {
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        if x < 1.0 {
+            let mut t = 0.0;
+            for k in 1..=40 {
+                let a = f64::from(2 * k - 1).powi(2) * PI * PI / 8.0;
+                t += (-a / (x * x)).exp() * (-1.0 / (x * x) + 2.0 * a / x.powi(4));
+            }
+            (2.0 * PI).sqrt() * t
+        } else {
+            let mut t = 0.0;
+            for k in 1..=100 {
+                let kf = f64::from(k);
+                let e = (-2.0 * kf * kf * x * x).exp();
+                t += if k % 2 == 1 {
+                    kf * kf * e
+                } else {
+                    -kf * kf * e
+                };
+            }
+            8.0 * x * t
+        }
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if x < 1.0 {
+            let mut t = 0.0;
+            for k in 1..=40 {
+                t += (-f64::from(2 * k - 1).powi(2) * PI * PI / (8.0 * x * x)).exp();
+            }
+            (2.0 * PI).sqrt() / x * t
+        } else {
+            1.0 - self.sf0(x)
+        }
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        if x < 1.0 {
+            return 1.0 - self.cdf0(x);
+        }
+        let mut t = 0.0;
+        for k in 1..=100 {
+            let kf = f64::from(k);
+            let e = (-2.0 * kf * kf * x * x).exp();
+            t += if k % 2 == 1 { e } else { -e };
+        }
+        2.0 * t
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    numeric!();
+}

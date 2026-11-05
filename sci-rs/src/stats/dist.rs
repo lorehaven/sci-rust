@@ -29,6 +29,10 @@ pub trait ContinuousDist {
     fn clamp_cdf(&self) -> bool {
         true
     }
+    /// Whether SciPy reports the `n`-th raw moment as infinite although `stats` leaves skewness and kurtosis undefined.
+    fn moment_diverges(&self, _n: u32) -> bool {
+        false
+    }
     /// The log of the distribution function.
     fn logcdf0(&self, x: f64) -> f64 {
         self.cdf0(x).ln()
@@ -287,6 +291,9 @@ impl<D: ContinuousDist> Frozen<D> {
     #[must_use]
     pub fn moment(&self, n: u32) -> f64 {
         let (m, v, s, k) = self.stats();
+        if n >= 2 && self.dist.moment_diverges(n) {
+            return f64::INFINITY;
+        }
         match n {
             0 => 1.0,
             1 => m,

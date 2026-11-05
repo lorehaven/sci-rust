@@ -185,6 +185,11 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                     "ncf",
                     "tukeylambda",
                     "argus",
+                    "pearson3",
+                    "norminvgauss",
+                    "crystalball",
+                    "nct",
+                    "kstwobign",
                 ]
                 .iter()
                 .any(|l| {
@@ -198,6 +203,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.c_rdist") {
                 // SciPy inverts the distribution function numerically, to about 1e-11
                 close(want, &got, 1e-9, 1e-10)
+            } else if name.starts_with("st.c_norminvgauss") {
+                // SciPy integrates the density numerically, to about 2e-7 in the far tail (checked against a 30-digit integral)
+                close(want, &got, 1e-6, 1e-10)
             } else if name.starts_with("st.c_rice") {
                 // SciPy's far-tail survival function is good to about 2e-7 (checked against a 40-digit integral)
                 close(want, &got, 1e-6, 1e-10)

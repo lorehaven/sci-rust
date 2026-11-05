@@ -17,6 +17,7 @@ use sci_rs::stats::{
 };
 
 use super::golden::{Case, check_by};
+use sci_rs::stats::{CrystalBall, KsTwoBign, Nct, NormInvGauss, Pearson3};
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
     (name.into(), Box::new(run))
@@ -251,6 +252,11 @@ fn all_cases() -> Vec<Case> {
         ),
         row!("tukeylambda", TukeyLambda { lam: 3.13 }, "real"),
         row!("argus", Argus { chi: 1.0 }, "unit"),
+        row!("pearson3", Pearson3 { skew: 0.5 }, "real"),
+        row!("norminvgauss", NormInvGauss { a: 2.0, b: 0.5 }, "real"),
+        row!("crystalball", CrystalBall { beta: 2.0, m: 3.0 }, "real"),
+        row!("nct", Nct { df: 14.0, nc: 0.24 }, "real"),
+        row!("kstwobign", KsTwoBign, "pos"),
     ];
     for (label, make) in table {
         for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {

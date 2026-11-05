@@ -1183,13 +1183,18 @@ _CONT = [
     ("ncf", "ncf", "27, 27, 0.416", "pos"),
     ("tukeylambda", "tukeylambda", "3.13", "real"),
     ("argus", "argus", "1.0", "unit"),
+    ("pearson3", "pearson3", "0.5", "real"),
+    ("norminvgauss", "norminvgauss", "2.0, 0.5", "real"),
+    ("crystalball", "crystalball", "2.0, 3.0", "real"),
+    ("nct", "nct", "14, 0.24", "real"),
+    ("kstwobign", "kstwobign", "", "pos"),
 ]
 for _label, _sc, _shape, _grid in _CONT:
     for _suffix, _loc, _scale in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)]:
         _xs = [_loc + _scale * z for z in _STD[_grid]]
         _args = (_shape + ", " if _shape else "")
         _d = f"st.{_sc}({_args}loc={_loc!r}, scale={_scale!r})"
-        case(f"st.c_{_label}{_suffix}", f"_d={_d}; _x=np.array({_xs!r}); _q=np.array({_QS!r}); r=[_d.pdf(_x).tolist(), _d.logpdf(_x).tolist(), _d.cdf(_x).tolist(), _d.logcdf(_x).tolist(), _d.sf(_x).tolist(), _d.logsf(_x).tolist(), _d.ppf(_q).tolist(), _d.isf(_q).tolist()]")
+        case(f"st.c_{_label}{_suffix}", f"_d={_d}; _x=np.array({_xs!r}); _q=np.array({_QS!r}); r=[_d.pdf(_x).tolist(), _d.logpdf(_x).tolist(), _d.cdf(_x).tolist(), _d.logcdf(_x).tolist(), _d.sf(_x).tolist(), _d.logsf(_x).tolist(), _d.ppf(_q).tolist(), [float(_d.isf(v)) for v in _q]]")
         case(f"st.s_{_label}{_suffix}", f"_d={_d}; r=[[float(v) for v in _d.stats('mvsk')], float(_d.median()), [float(v) for v in _d.interval(0.9)]]")
         case(f"st.e_{_label}{_suffix}", f"_d={_d}; r=float(_d.entropy())")
         case(f"st.m_{_label}{_suffix}", f"_d={_d}; r=[float(_d.moment(n)) for n in (1, 2, 3, 4)]")
@@ -1219,7 +1224,7 @@ for _label, _sc, _args, _ks in _DISC:
     for _suffix, _loc in [("", 0), ("_loc", 2)]:
         _kk = [k + _loc for k in _ks]
         _d = f"st.{_sc}({_args}, loc={_loc})"
-        case(f"st.d_{_label}{_suffix}", f"_d={_d}; _k=np.array({_kk!r}); _q=np.array({_QD!r}); r=[_d.pmf(_k).tolist(), _d.logpmf(_k).tolist(), _d.cdf(_k).tolist(), _d.logcdf(_k).tolist(), _d.sf(_k).tolist(), _d.logsf(_k).tolist(), _d.ppf(_q).tolist(), _d.isf(_q).tolist()]")
+        case(f"st.d_{_label}{_suffix}", f"_d={_d}; _k=np.array({_kk!r}); _q=np.array({_QD!r}); r=[_d.pmf(_k).tolist(), _d.logpmf(_k).tolist(), _d.cdf(_k).tolist(), _d.logcdf(_k).tolist(), _d.sf(_k).tolist(), _d.logsf(_k).tolist(), _d.ppf(_q).tolist(), [float(_d.isf(v)) for v in _q]]")
         case(f"st.ds_{_label}{_suffix}", f"_d={_d}; r=[[float(v) for v in _d.stats('mvsk')], float(_d.median()), [float(v) for v in _d.interval(0.9)]]")
         case(f"st.de_{_label}{_suffix}", f"_d={_d}; r=float(_d.entropy())")
 

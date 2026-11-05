@@ -19,8 +19,8 @@ use sci_rs::stats::{
 use super::golden::{Case, check_by};
 use sci_rs::stats::{
     BetaNegBinom, CrystalBall, DparetoLognorm, GaussHyper, GenHyperbolic, GenInvGauss, IrwinHall,
-    JfSkewT, Kappa4, KsOne, KsTwoBign, NHypergeom, NcHypergeomFisher, NcHypergeomWallenius, Nct,
-    NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
+    JfSkewT, Kappa4, KsOne, KsTwo, KsTwoBign, NHypergeom, NcHypergeomFisher, NcHypergeomWallenius,
+    Nct, NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
 };
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
@@ -266,6 +266,8 @@ fn all_cases() -> Vec<Case> {
         row!("vonmises_line", VonMisesLine { kappa: 3.99 }, "real"),
         row!("ksone", KsOne { n: 10.0 }, "ks"),
         row!("ksone_big", KsOne { n: 50.0 }, "ks"),
+        row!("kstwo", KsTwo { n: 10.0 }, "ks"),
+        row!("kstwo_b", KsTwo { n: 37.0 }, "ks"),
         row!("kappa4", Kappa4 { h: 0.5, k: -0.3 }, "real"),
         row!("kappa4_b", Kappa4 { h: 0.7, k: 0.5 }, "real"),
         row!("kappa4_c", Kappa4 { h: -0.4, k: 0.6 }, "real"),

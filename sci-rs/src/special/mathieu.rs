@@ -50,7 +50,7 @@ pub fn mathieu_b(m: f64, q: f64) -> f64 {
 
 /// The eigenvector of the `index`-th recurrence matrix (see `characteristic`), normalised to unit length.
 fn coefficients(index: usize, q: f64, shift: f64, first: f64, corner: f64) -> Vec<f64> {
-    let n = index + 30 + (q.abs().sqrt() * 3.0) as usize;
+    let n = index + 40 + (q.abs().sqrt() * 4.0) as usize;
     let mut d: Vec<f64> = (0..n).map(|k| (shift + 2.0 * k as f64).powi(2)).collect();
     d[0] = first;
     let mut e = vec![q; n - 1];
@@ -144,4 +144,75 @@ pub fn mathieu_sem(m: f64, q: f64, x: f64) -> (f64, f64) {
     let sign = if slope0 < 0.0 { -1.0 } else { 1.0 };
     let (v, dv) = series(&c, w0, xr, 1.0, false);
     (sign * v, sign * dv)
+}
+
+/// The number of Fourier coefficients SciPy returns for order `m` at `q`.
+fn coefficient_count(m: usize, q: f64) -> usize {
+    let sq = q.sqrt();
+    let qm = if q <= 1.0 {
+        7.5 + 56.1 * sq - 134.7 * q + 90.7 * q * sq
+    } else {
+        17.0 + 3.1 * sq - 0.126 * q + 0.0037 * q * sq
+    };
+    (qm + 0.5 * m as f64) as usize
+}
+
+/// The Fourier coefficients of `ce_m` (`sine = false`) or `se_m` (`sine = true`), as SciPy returns them, or `None` for an invalid
+/// argument.
+fn fourier_coefficients(m: f64, q: f64, sine: bool) -> Option<Vec<f64>> {
+    if m < 0.0 || m.fract() != 0.0 || q < 0.0 || !q.is_finite() || (sine && m < 1.0) {
+        return None;
+    }
+    let mi = m as usize;
+    let km = coefficient_count(mi, q);
+    let even = mi.is_multiple_of(2);
+    let mut c = match (sine, even) {
+        (false, true) => coefficients(mi / 2, q, 0.0, 0.0, 2.0_f64.sqrt() * q),
+        (false, false) => coefficients(mi / 2, q, 1.0, 1.0 + q, q),
+        (true, true) => coefficients(mi / 2 - 1, q, 2.0, 4.0, q),
+        (true, false) => coefficients(mi / 2, q, 1.0, 1.0 - q, q),
+    };
+    if c.is_empty() {
+        return None;
+    }
+    // the sign that makes ce_m(0) > 0, or se_m'(0) > 0
+    let lead = if sine && even {
+        2.0
+    } else if sine || !even {
+        1.0
+    } else {
+        0.0
+    };
+    let anchor = if sine {
+        c.iter()
+            .enumerate()
+            .map(|(k, v)| (lead + 2.0 * k as f64) * v)
+            .sum::<f64>()
+    } else if even {
+        c[0] * std::f64::consts::FRAC_1_SQRT_2 + c[1..].iter().sum::<f64>()
+    } else {
+        c.iter().sum::<f64>()
+    };
+    if anchor < 0.0 {
+        c.iter_mut().for_each(|v| *v = -*v);
+    }
+    if !sine && even {
+        c[0] *= std::f64::consts::FRAC_1_SQRT_2;
+    }
+    c.resize(km, 0.0);
+    Some(c)
+}
+
+/// `mathieu_even_coef(m, q)`: the Fourier coefficients of the even Mathieu function `ce_m(x, q)` (`None` for negative or non-integer
+/// `m`, or negative `q`), as many as SciPy returns.
+#[must_use]
+pub fn mathieu_even_coef(m: f64, q: f64) -> Option<Vec<f64>> {
+    fourier_coefficients(m, q, false)
+}
+
+/// `mathieu_odd_coef(m, q)`: the Fourier coefficients of the odd Mathieu function `se_m(x, q)` (`None` unless `m >= 1` is an
+/// integer and `q >= 0`), as many as SciPy returns.
+#[must_use]
+pub fn mathieu_odd_coef(m: f64, q: f64) -> Option<Vec<f64>> {
+    fourier_coefficients(m, q, true)
 }

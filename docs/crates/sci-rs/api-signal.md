@@ -186,6 +186,7 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `PeakConditions` | struct | The conditions of `find_peaks`. |
 | `Peaks` | struct | The peaks found and their properties (as far as the conditions asked for them). |
 | `find_peaks` | fn | `scipy.signal.find_peaks(x, height, threshold, distance, prominence, width, wlen, rel_height, plateau_size)`. |
+| `find_peaks_cwt` | fn | `scipy.signal.find_peaks_cwt(vector, widths, max_distances=, gap_thresh=, min_length=, min_snr=1, noise_perc=10, window_size=)`: peaks found as ridge lines of the continuous wavelet transform with the Ricker wavelet. |
 | `SpectralOptions` | struct | The parameters shared by the segment-based estimates. |
 | `csd` | fn | `scipy.signal.csd(x, y, ...)`: the cross power spectral density `conj(X) Y`, averaged over segments; returns `(frequencies, real part, imaginary part)`. |
 | `coherence` | fn | `scipy.signal.coherence(x, y, ...)`: `\|Pxy\|^2 / (Pxx Pyy)`. |
@@ -199,6 +200,9 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `qspline1d` | fn | `scipy.signal.qspline1d(signal, lamb)`: the quadratic B-spline coefficients of a signal. |
 | `cspline1d_eval` | fn | `scipy.signal.cspline1d_eval(cj, newx, dx, x0)`: the cubic spline with coefficients `cj` at the points `newx`. |
 | `qspline1d_eval` | fn | `scipy.signal.qspline1d_eval(cj, newx, dx, x0)`: the quadratic spline with coefficients `cj` at the points `newx`. |
+| `symiirorder1` | fn | `scipy.signal.symiirorder1(signal, c0, z1, precision)`: the first-order symmetric recursive filter `c0 / ((1 - z1 / z)(1 - z1 z))` with mirror-symmetric boundary conditions. |
+| `cspline2d` | fn | `scipy.signal.cspline2d(image, lamb, precision)` for `lamb <= 1/144` (plain cubic spline coefficients): the first-order symmetric filter along each axis. |
+| `qspline2d` | fn | `scipy.signal.qspline2d(image, lamb, precision)`: quadratic spline coefficients of an image. |
 | `TransferFunction` | struct | `scipy.signal.TransferFunction(num, den, dt)`. |
 | `ZerosPolesGain` | struct | `scipy.signal.ZerosPolesGain(zeros, poles, gain, dt)`. |
 | `LtiSystem` | enum | A linear time-invariant system in any of its three forms (`scipy.signal.lti` / `dlti`). |
@@ -4577,6 +4581,42 @@ Returns `Result<Peaks>`.
 ### Errors
 `ValueError` for a negative `distance` below 1 or invalid conditions.
 
+## `find_peaks_cwt`
+
+`sci_rs::signal::find_peaks_cwt`
+
+```rust
+pub fn find_peaks_cwt(
+    vector: &[f64],
+    widths: &[f64],
+    max_distances: Option<&[f64]>,
+    gap_thresh: Option<f64>,
+    min_length: Option<f64>,
+    min_snr: f64,
+    noise_perc: f64,
+    window_size: Option<usize>,
+) -> Result<Vec<usize>>
+```
+
+`scipy.signal.find_peaks_cwt(vector, widths, max_distances=, gap_thresh=, min_length=, min_snr=1, noise_perc=10, window_size=)`:
+peaks found as ridge lines of the continuous wavelet transform with the Ricker wavelet. Returns the sorted peak indices.
+
+| Parameter | Type |
+|---|---|
+| `vector` | `&[f64]` |
+| `widths` | `&[f64]` |
+| `max_distances` | `Option<&[f64]>` |
+| `gap_thresh` | `Option<f64>` |
+| `min_length` | `Option<f64>` |
+| `min_snr` | `f64` |
+| `noise_perc` | `f64` |
+| `window_size` | `Option<usize>` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+`ValueError` for an empty `vector` or `widths`, or fewer `max_distances` than widths.
+
 ## `SpectralOptions`
 
 `sci_rs::signal::SpectralOptions`
@@ -4856,6 +4896,73 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` for empty coefficients.
+
+## `symiirorder1`
+
+`sci_rs::signal::symiirorder1`
+
+```rust
+pub fn symiirorder1(signal: &[f64], c0: f64, z1: f64, precision: f64) -> Result<Vec<f64>>
+```
+
+`scipy.signal.symiirorder1(signal, c0, z1, precision)`: the first-order symmetric recursive filter
+`c0 / ((1 - z1 / z)(1 - z1 z))` with mirror-symmetric boundary conditions.
+
+| Parameter | Type |
+|---|---|
+| `signal` | `&[f64]` |
+| `c0` | `f64` |
+| `z1` | `f64` |
+| `precision` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for `|z1| >= 1`, an empty signal, or a signal too short for the boundary sum to converge to `precision`
+(default 1e-11 when `precision <= 0`, the threshold SciPy's behaviour implies); the boundary sum keeps `ceil(ln precision / ln |z1|)` terms, as SciPy's does.
+
+## `cspline2d`
+
+`sci_rs::signal::cspline2d`
+
+```rust
+pub fn cspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.cspline2d(image, lamb, precision)` for `lamb <= 1/144` (plain cubic spline coefficients): the first-order
+symmetric filter along each axis. Smoothing with a larger `lamb` needs the second-order filter and is not supported.
+
+| Parameter | Type |
+|---|---|
+| `image` | `&[Vec<f64>]` |
+| `lamb` | `f64` |
+| `precision` | `f64` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for `lamb > 1/144`, an empty or ragged image, or a side too short for the boundary sums to converge.
+
+## `qspline2d`
+
+`sci_rs::signal::qspline2d`
+
+```rust
+pub fn qspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.qspline2d(image, lamb, precision)`: quadratic spline coefficients of an image.
+
+| Parameter | Type |
+|---|---|
+| `image` | `&[Vec<f64>]` |
+| `lamb` | `f64` |
+| `precision` | `f64` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for `lamb > 0`, an empty or ragged image, or a side too short for the boundary sums to converge.
 
 ## `TransferFunction`
 

@@ -197,3 +197,105 @@ pub fn qspline1d_eval(cj: &[f64], newx: &[f64], dx: f64, x0: f64) -> Result<Vec<
         .map(|&x| eval_one(cj, (x - x0) / dx, 2))
         .collect())
 }
+
+/// `scipy.signal.symiirorder1(signal, c0, z1, precision)`: the first-order symmetric recursive filter
+/// `c0 / ((1 - z1 / z)(1 - z1 z))` with mirror-symmetric boundary conditions.
+///
+/// # Errors
+/// `ValueError` for `|z1| >= 1`, an empty signal, or a signal too short for the boundary sum to converge to `precision`
+/// (default 1e-11 when `precision <= 0`, the threshold SciPy's behaviour implies); the boundary sum keeps `ceil(ln precision / ln |z1|)` terms, as SciPy's does.
+pub fn symiirorder1(signal: &[f64], c0: f64, z1: f64, precision: f64) -> Result<Vec<f64>> {
+    if z1.abs() >= 1.0 {
+        return Err(value_error("|z1| must be less than 1.0"));
+    }
+    let k = signal.len();
+    if k == 0 {
+        return Err(value_error("the signal must not be empty"));
+    }
+    let tol = if precision <= 0.0 { 1e-11 } else { precision };
+    // the boundary sum is cut after the terms z1^k that exceed `precision`
+    let terms = if z1 == 0.0 {
+        1
+    } else {
+        (tol.ln() / z1.abs().ln()).ceil().max(1.0) as usize
+    };
+    if terms >= k {
+        return Err(value_error(
+            "Sum to find symmetric boundary conditions did not converge.",
+        ));
+    }
+    let mut p = 1.0;
+    let mut sum = 0.0;
+    for &s in &signal[..terms] {
+        sum += p * s;
+        p *= z1;
+    }
+    let mut yp = vec![0.0; k];
+    yp[0] = signal[0] + z1 * sum;
+    for n in 1..k {
+        yp[n] = signal[n] + z1 * yp[n - 1];
+    }
+    let mut out = vec![0.0; k];
+    out[k - 1] = -c0 / (z1 - 1.0) * yp[k - 1];
+    for n in (0..k - 1).rev() {
+        out[n] = c0 * yp[n] + z1 * out[n + 1];
+    }
+    Ok(out)
+}
+
+fn symiir_axes(image: &[Vec<f64>], c0: f64, z1: f64, precision: f64) -> Result<Vec<Vec<f64>>> {
+    let rows = image.len();
+    let cols = image.first().map_or(0, Vec::len);
+    if rows == 0 || cols == 0 || image.iter().any(|r| r.len() != cols) {
+        return Err(value_error(
+            "the image must be a non-empty rectangular array",
+        ));
+    }
+    let mut out: Vec<Vec<f64>> = image
+        .iter()
+        .map(|r| symiirorder1(r, c0, z1, precision))
+        .collect::<Result<_>>()?;
+    for j in 0..cols {
+        let col: Vec<f64> = out.iter().map(|r| r[j]).collect();
+        let f = symiirorder1(&col, c0, z1, precision)?;
+        for (i, v) in f.into_iter().enumerate() {
+            out[i][j] = v;
+        }
+    }
+    Ok(out)
+}
+
+/// `scipy.signal.cspline2d(image, lamb, precision)` for `lamb <= 1/144` (plain cubic spline coefficients): the first-order
+/// symmetric filter along each axis. Smoothing with a larger `lamb` needs the second-order filter and is not supported.
+///
+/// # Errors
+/// `ValueError` for `lamb > 1/144`, an empty or ragged image, or a side too short for the boundary sums to converge.
+pub fn cspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>> {
+    if lamb > 1.0 / 144.0 {
+        return Err(value_error("smoothing with lamb > 1/144 is not supported"));
+    }
+    let precision = if (0.0..1.0).contains(&precision) {
+        precision
+    } else {
+        1e-6
+    };
+    let r = -2.0 + 3.0_f64.sqrt();
+    symiir_axes(image, -r * 6.0, r, precision)
+}
+
+/// `scipy.signal.qspline2d(image, lamb, precision)`: quadratic spline coefficients of an image.
+///
+/// # Errors
+/// `ValueError` for `lamb > 0`, an empty or ragged image, or a side too short for the boundary sums to converge.
+pub fn qspline2d(image: &[Vec<f64>], lamb: f64, precision: f64) -> Result<Vec<Vec<f64>>> {
+    if lamb > 0.0 {
+        return Err(value_error("lambda must be negative or zero"));
+    }
+    let precision = if (0.0..1.0).contains(&precision) {
+        precision
+    } else {
+        1e-6
+    };
+    let r = -3.0 + 2.0 * 2.0_f64.sqrt();
+    symiir_axes(image, -r * 8.0, r, precision)
+}

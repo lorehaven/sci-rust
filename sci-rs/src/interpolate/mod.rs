@@ -7,6 +7,7 @@ mod extras;
 mod fitpack;
 mod grid;
 mod interp1d;
+mod nd;
 mod ppoly;
 mod rational;
 mod scatter;
@@ -21,6 +22,7 @@ pub use extras::{
 pub use fitpack::{Tck, splantider, splder, splev, splint, splrep, sproot};
 pub use grid::{GridMethod, RbfInterpolator, RbfKernel, RegularGridInterpolator};
 pub use interp1d::{BarycentricInterpolator, Fill, Interp1d, Kind, KroghInterpolator, lagrange};
+pub use nd::{NdBSpline, NdPPoly};
 pub use ppoly::{Extrapolate, PPoly};
 pub use rational::{Aaa, BarycentricRational, Rbf, RbfFunction, aaa, floater_hormann, insert};
 pub use scatter::{GridDataMethod, RectBivariateSpline, griddata};

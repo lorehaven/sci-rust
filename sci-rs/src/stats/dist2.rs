@@ -3421,3 +3421,61 @@ impl ContinuousDist for GenHyperbolic {
         num_entropy(self)
     }
 }
+
+dist!(
+    /// `scipy.stats.kstwo`: the distribution of the two-sided Kolmogorov-Smirnov statistic for `n` observations.
+    KsTwo {
+        /// The number of observations.
+        n
+    }
+);
+
+impl KsTwo {
+    fn nn(&self) -> usize {
+        self.n as usize
+    }
+}
+
+impl ContinuousDist for KsTwo {
+    fn args_ok(&self) -> bool {
+        self.n >= 1.0 && self.n == self.n.round()
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.5 / self.n, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let (a, b) = self.support();
+        if x <= a || x >= b {
+            return 0.0;
+        }
+        if x >= 0.5 && self.n <= 20_000.0 {
+            return 2.0 * KsOne { n: self.n }.pdf0(x);
+        }
+        // a five-point derivative of whichever of the distribution and survival functions is the smaller there, which keeps
+        // relative accuracy in both tails
+        let h = 2e-5_f64.min((x - a) / 2.0).min((b - x) / 2.0).max(1e-9);
+        let n = self.nn();
+        if super::ks::kstwo_cdf(x, n) <= 0.5 {
+            let f = |t: f64| super::ks::kstwo_cdf(t, n);
+            ((f(x - 2.0 * h) - 8.0 * f(x - h) + 8.0 * f(x + h) - f(x + 2.0 * h)) / (12.0 * h))
+                .max(0.0)
+        } else {
+            let f = |t: f64| super::ks::kstwo_sf(t, n);
+            (-(f(x - 2.0 * h) - 8.0 * f(x - h) + 8.0 * f(x + h) - f(x + 2.0 * h)) / (12.0 * h))
+                .max(0.0)
+        }
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        super::ks::kstwo_cdf(x, self.nn())
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        super::ks::kstwo_sf(x, self.nn())
+    }
+    fn logcdf0(&self, x: f64) -> f64 {
+        (-self.sf0(x)).ln_1p()
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    numeric!();
+}

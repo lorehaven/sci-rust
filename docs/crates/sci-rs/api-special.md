@@ -78,6 +78,11 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `nrdtrimn` | fn | `nrdtrimn(p, std, x)`: the mean with `ndtr((x - mean) / std) = p`. |
 | `nrdtrisd` | fn | `nrdtrisd(mn, p, x)`: the standard deviation with `ndtr((x - mn) / std) = p`. |
 | `loggamma_complex` | fn | `scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to `Re z >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic |
+| `erf_zeros` | fn | `erf_zeros(nt)`: the first `nt` zeros of `erf` in the first quadrant of the complex plane. |
+| `fresnelc_zeros` | fn | `fresnelc_zeros(nt)`: the first `nt` complex zeros of the Fresnel cosine integral in the first quadrant. |
+| `fresnels_zeros` | fn | `fresnels_zeros(nt)`: the first `nt` complex zeros of the Fresnel sine integral in the first quadrant. |
+| `fresnel_zeros` | fn | `fresnel_zeros(nt)`: the zeros of the sine and cosine integrals, as `(szo, czo)`. |
+| `it2struve0` | fn | `it2struve0(x)`: `int_x^inf H_0(t) / t dt`, with `H_0` Struve's function. |
 | `bdtr` | fn | `bdtr(k, n, p)`: the binomial distribution function, the probability of at most `k` successes in `n` trials of probability `p`. |
 | `bdtrc` | fn | `bdtrc(k, n, p)`: the probability of more than `k` successes. |
 | `bdtri` | fn | `bdtri(k, n, y)`: the `p` with `bdtr(k, n, p) = y`. |
@@ -167,6 +172,7 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `lpmv` | fn | The associated Legendre function `P_v^m(x)` of integer order `m` and real degree `v`, with the Condon-Shortley phase, on `-1 <= x <= 1` (NaN outside, or for a non-integer `m`). |
 | `sph_harm_y` | fn | The spherical harmonic `Y_n^m(theta, phi)` with polar angle `theta` and azimuth `phi`, as (real, imaginary) parts (`sph_harm_y`); zero unless `\|m\| <= n`. |
 | `wofz` | fn | The Faddeeva function `w(z) = exp(-z^2) erfc(-iz)`, as (real, imaginary) parts. |
+| `sph_harm_y_all` | fn | `sph_harm_y_all(n, m, theta, phi)`: the spherical harmonics `Y_j^k` for `j = 0..=n` and `k = 0..=m` followed by `k = -m..=-1` (zero where `\|k\| > j`), as `(re, im)`; `theta` is the polar and `phi` the azimuthal angle. |
 | `gammainc` | fn | `gammainc(a, x)`: the regularised lower incomplete gamma function `P(a, x)`. |
 | `gammaincc` | fn | `gammaincc(a, x)`: the regularised upper incomplete gamma function `Q(a, x) = 1 - P(a, x)`. |
 | `gammaincinv` | fn | `gammaincinv(a, y)`: the `x` with `gammainc(a, x) = y`. |
@@ -189,10 +195,13 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `sph_legendre_p` | fn | `sqrt((2n + 1) (n - m)! / (4 pi (n + m)!))`-normalised `P_n^m(cos theta)` and its derivatives in `theta` (`scipy.special.sph_legendre_p`). |
 | `sph_legendre_p_all` | fn | All spherical Legendre functions for `k = 0..=n`, `j = -m..=m` with derivatives: `result[derivative][k][j]` (`scipy.special.sph_legendre_p_all`). |
 | `assoc_laguerre` | fn | `assoc_laguerre(x, n, k)`: the generalised Laguerre polynomial `L_n^(k)(x)`. |
+| `lqmn` | fn | `lqmn(m, n, z)`: the associated Legendre functions of the second kind `Q_j^k(x)` and their derivatives for `k = 0..=m` and `j = 0..=n`, as `(values, derivatives)` with the order `k` indexing the rows. |
 | `mathieu_a` | fn | `mathieu_a(m, q)`: the characteristic value `a_m(q)` of the even Mathieu functions of order `m` (`NaN` for negative or non-integer `m`). |
 | `mathieu_b` | fn | `mathieu_b(m, q)`: the characteristic value `b_m(q)` of the odd Mathieu functions of order `m` (`NaN` unless `m >= 1` is an integer). |
 | `mathieu_cem` | fn | `mathieu_cem(m, q, x)`: the even Mathieu function `ce_m(x, q)` for `x` in degrees, and its derivative with respect to the angle in radians, normalised so that the mean square over a period is 1/2 and `ce_m(0) > 0` (`NaN`s for invalid `m` or |
 | `mathieu_sem` | fn | `mathieu_sem(m, q, x)`: the odd Mathieu function `se_m(x, q)` for `x` in degrees, and its derivative with respect to the angle in radians, with `se_m'(0) > 0` (`NaN`s unless `m >= 1` is an integer). |
+| `mathieu_even_coef` | fn | `mathieu_even_coef(m, q)`: the Fourier coefficients of the even Mathieu function `ce_m(x, q)` (`None` for negative or non-integer `m`, or negative `q`), as many as SciPy returns. |
+| `mathieu_odd_coef` | fn | `mathieu_odd_coef(m, q)`: the Fourier coefficients of the odd Mathieu function `se_m(x, q)` (`None` unless `m >= 1` is an integer and `q >= 0`), as many as SciPy returns. |
 | `expit` | fn | `expit(x) = 1 / (1 + e^-x)`: the logistic sigmoid. |
 | `logit` | fn | `logit(p) = ln(p / (1 - p))`. |
 | `log_expit` | fn | `log_expit(x) = ln(expit(x))`, without overflow. |
@@ -1487,6 +1496,86 @@ in the right half-plane).
 | `z` | `Complex<f64>` |
 
 Returns `Complex<f64>`.
+
+## `erf_zeros`
+
+`sci_rs::special::erf_zeros`
+
+```rust
+pub fn erf_zeros(nt: usize) -> Vec<Complex<f64>>
+```
+
+`erf_zeros(nt)`: the first `nt` zeros of `erf` in the first quadrant of the complex plane.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<Complex<f64>>`.
+
+## `fresnelc_zeros`
+
+`sci_rs::special::fresnelc_zeros`
+
+```rust
+pub fn fresnelc_zeros(nt: usize) -> Vec<Complex<f64>>
+```
+
+`fresnelc_zeros(nt)`: the first `nt` complex zeros of the Fresnel cosine integral in the first quadrant.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<Complex<f64>>`.
+
+## `fresnels_zeros`
+
+`sci_rs::special::fresnels_zeros`
+
+```rust
+pub fn fresnels_zeros(nt: usize) -> Vec<Complex<f64>>
+```
+
+`fresnels_zeros(nt)`: the first `nt` complex zeros of the Fresnel sine integral in the first quadrant.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `Vec<Complex<f64>>`.
+
+## `fresnel_zeros`
+
+`sci_rs::special::fresnel_zeros`
+
+```rust
+pub fn fresnel_zeros(nt: usize) -> (Vec<Complex<f64>>, Vec<Complex<f64>>)
+```
+
+`fresnel_zeros(nt)`: the zeros of the sine and cosine integrals, as `(szo, czo)`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `(Vec<Complex<f64>>, Vec<Complex<f64>>)`.
+
+## `it2struve0`
+
+`sci_rs::special::it2struve0`
+
+```rust
+pub fn it2struve0(x: f64) -> f64
+```
+
+`it2struve0(x)`: `int_x^inf H_0(t) / t dt`, with `H_0` Struve's function. It equals `pi - it2struve0(-x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
 
 ## `bdtr`
 
@@ -2993,6 +3082,26 @@ The Faddeeva function `w(z) = exp(-z^2) erfc(-iz)`, as (real, imaginary) parts.
 
 Returns `(f64, f64)`.
 
+## `sph_harm_y_all`
+
+`sci_rs::special::sph_harm_y_all`
+
+```rust
+pub fn sph_harm_y_all(n: u32, m: u32, theta: f64, phi: f64) -> Vec<Vec<(f64, f64)>>
+```
+
+`sph_harm_y_all(n, m, theta, phi)`: the spherical harmonics `Y_j^k` for `j = 0..=n` and `k = 0..=m` followed by `k = -m..=-1`
+(zero where `|k| > j`), as `(re, im)`; `theta` is the polar and `phi` the azimuthal angle.
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `m` | `u32` |
+| `theta` | `f64` |
+| `phi` | `f64` |
+
+Returns `Vec<Vec<(f64, f64)>>`.
+
 ## `gammainc`
 
 `sci_rs::special::gammainc`
@@ -3404,6 +3513,26 @@ pub fn assoc_laguerre(x: f64, n: f64, k: f64) -> f64
 
 Returns `f64`.
 
+## `lqmn`
+
+`sci_rs::special::lqmn`
+
+```rust
+pub fn lqmn(m: usize, n: usize, x: f64) -> (Vec<Vec<f64>>, Vec<Vec<f64>>)
+```
+
+`lqmn(m, n, z)`: the associated Legendre functions of the second kind `Q_j^k(x)` and their derivatives for `k = 0..=m` and
+`j = 0..=n`, as `(values, derivatives)` with the order `k` indexing the rows. For `|x| < 1` these are Ferrers functions
+(with the factor `(-1)^k`); for `|x| > 1` they are `(x^2 - 1)^(k/2) d^k Q_j / dx^k`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `usize` |
+| `n` | `usize` |
+| `x` | `f64` |
+
+Returns `(Vec<Vec<f64>>, Vec<Vec<f64>>)`.
+
 ## `mathieu_a`
 
 `sci_rs::special::mathieu_a`
@@ -3475,6 +3604,42 @@ radians, with `se_m'(0) > 0` (`NaN`s unless `m >= 1` is an integer).
 | `x` | `f64` |
 
 Returns `(f64, f64)`.
+
+## `mathieu_even_coef`
+
+`sci_rs::special::mathieu_even_coef`
+
+```rust
+pub fn mathieu_even_coef(m: f64, q: f64) -> Option<Vec<f64>>
+```
+
+`mathieu_even_coef(m, q)`: the Fourier coefficients of the even Mathieu function `ce_m(x, q)` (`None` for negative or non-integer
+`m`, or negative `q`), as many as SciPy returns.
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+
+Returns `Option<Vec<f64>>`.
+
+## `mathieu_odd_coef`
+
+`sci_rs::special::mathieu_odd_coef`
+
+```rust
+pub fn mathieu_odd_coef(m: f64, q: f64) -> Option<Vec<f64>>
+```
+
+`mathieu_odd_coef(m, q)`: the Fourier coefficients of the odd Mathieu function `se_m(x, q)` (`None` unless `m >= 1` is an
+integer and `q >= 0`), as many as SciPy returns.
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+
+Returns `Option<Vec<f64>>`.
 
 ## `expit`
 

@@ -396,3 +396,36 @@ impl LbfgsInvHessProduct {
             .collect()
     }
 }
+
+/// A Jacobian approximation used by the nonlinear solvers (`scipy.optimize.nonlin.Jacobian`): it can multiply by, and solve with,
+/// the matrix it represents.
+pub trait Jacobian {
+    /// `J v`.
+    fn matvec(&self, v: &[f64]) -> Vec<f64>;
+    /// `J^-1 v`.
+    fn solve(&self, v: &[f64]) -> Vec<f64>;
+}
+
+/// `scipy.optimize.InverseJacobian(jacobian)`: a wrapper whose `matvec` is the wrapped Jacobian's `solve`, so that it multiplies by
+/// the inverse matrix.
+#[derive(Clone, Copy, Debug)]
+pub struct InverseJacobian<J: Jacobian> {
+    jacobian: J,
+}
+
+impl<J: Jacobian> InverseJacobian<J> {
+    /// The inverse of `jacobian`.
+    pub fn new(jacobian: J) -> Self {
+        Self { jacobian }
+    }
+
+    /// `matvec(v)`: `J^-1 v`, computed by the wrapped Jacobian's `solve`.
+    pub fn matvec(&self, v: &[f64]) -> Vec<f64> {
+        self.jacobian.solve(v)
+    }
+
+    /// The Jacobian that was wrapped.
+    pub fn inner(&self) -> &J {
+        &self.jacobian
+    }
+}

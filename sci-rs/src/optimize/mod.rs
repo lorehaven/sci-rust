@@ -13,11 +13,12 @@ mod lp;
 mod lsq;
 mod minimize;
 mod nonlin;
+mod qap;
 mod scalar;
 
 pub use classes::{
-    ApproxType, Bfgs, ConstraintFunction, HessianUpdateStrategy, LbfgsInvHessProduct,
-    LinearConstraint, NonlinearConstraint, Sr1,
+    ApproxType, Bfgs, ConstraintFunction, HessianUpdateStrategy, InverseJacobian, Jacobian,
+    LbfgsInvHessProduct, LinearConstraint, NonlinearConstraint, Sr1,
 };
 pub use constrained::{ConstrainedOptions, Constraint, ConstraintKind, minimize_constrained};
 pub use frontends::{
@@ -31,8 +32,8 @@ pub use legacy::{
     fmin_l_bfgs_b, fmin_ncg, fmin_powell, fmin_slsqp, fmin_tnc, line_search, rosen_hess_prod,
 };
 pub use lp::{
-    LinearProgram, LinprogResult, isotonic_regression, linear_sum_assignment, linprog, rosen,
-    rosen_der, rosen_hess,
+    LinearProgram, LinprogResult, MilpResult, isotonic_regression, linear_sum_assignment, linprog,
+    milp, rosen, rosen_der, rosen_hess,
 };
 pub use lsq::{
     CurveFit, JacobianFn, LsqLinear, LsqOptions, LsqResult, Residual, RootResult, curve_fit,
@@ -46,6 +47,7 @@ pub use nonlin::{
     NonlinMethod, NonlinOptions, anderson, broyden1, broyden2, diagbroyden, excitingmixing,
     linearmixing, newton_krylov, nonlin_solve,
 };
+pub use qap::{QapMethod, QapOptions, QapResult, QapStart, quadratic_assignment};
 pub use scalar::{
     Brack, Bracket, RootResults, ScalarMin, bisect, bracket, brent, brenth, brentq, fminbound,
     golden, newton, ridder, toms748,

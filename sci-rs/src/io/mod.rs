@@ -6,6 +6,7 @@
 
 mod formats;
 pub mod matlab;
+pub mod netcdf;
 pub mod wavfile;
 
 pub use formats::{

@@ -98,6 +98,10 @@ pub fn kstwo_cdf(x: f64, n: usize) -> f64 {
     if x >= 1.0 {
         return 1.0;
     }
+    if x >= 0.5 && n <= 20_000 {
+        // for x >= 1/2 the two tails cannot overlap: P(D >= x) = 2 P(D+ >= x)
+        return 1.0 - (2.0 * sp::smirnov(u32::try_from(n).unwrap_or(u32::MAX), x)).min(1.0);
+    }
     if nf * x > 100.0 || n > 20_000 {
         // far in the tail, or a very large sample: the limiting distribution with Stephens' correction
         let y = x * (nf.sqrt() + 0.12 + 0.11 / nf.sqrt());
@@ -118,6 +122,9 @@ pub fn kstwo_sf(x: f64, n: usize) -> f64 {
     }
     if x >= 1.0 {
         return 0.0;
+    }
+    if x >= 0.5 && n <= 20_000 {
+        return (2.0 * sp::smirnov(u32::try_from(n).unwrap_or(u32::MAX), x)).min(1.0);
     }
     if nf * x > 100.0 || n > 20_000 {
         let y = x * (nf.sqrt() + 0.12 + 0.11 / nf.sqrt());

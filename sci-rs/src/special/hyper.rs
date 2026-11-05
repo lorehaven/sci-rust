@@ -331,3 +331,24 @@ pub fn wofz(re: f64, im: f64) -> (f64, f64) {
     let s = 1.0 / PI.sqrt();
     (t1r + s * dr / den, t1i - s * di / den)
 }
+
+/// `sph_harm_y_all(n, m, theta, phi)`: the spherical harmonics `Y_j^k` for `j = 0..=n` and `k = 0..=m` followed by `k = -m..=-1`
+/// (zero where `|k| > j`), as `(re, im)`; `theta` is the polar and `phi` the azimuthal angle.
+#[must_use]
+pub fn sph_harm_y_all(n: u32, m: u32, theta: f64, phi: f64) -> Vec<Vec<(f64, f64)>> {
+    let orders: Vec<i32> = (0..=m as i32).chain(-(m as i32)..0).collect();
+    (0..=n)
+        .map(|j| {
+            orders
+                .iter()
+                .map(|&k| {
+                    if k.unsigned_abs() > j {
+                        (0.0, 0.0)
+                    } else {
+                        sph_harm_y(j, k, theta, phi)
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}

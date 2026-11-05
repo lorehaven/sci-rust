@@ -227,6 +227,27 @@ fn fftpack_cases(cases: &mut Vec<Case>) {
         )
     };
     let group = |rows: Vec<String>| format!("[{}]", rows.join(", "));
+    cases.push(case("ft.fftpack_convolve", move || {
+        use sci_rs::fftpack::convolve::{convolve, init_convolution_kernel};
+        let kf = |k: i64| (k as f64).powf(1.5) / 3.0 + 0.1;
+        let inputs: [Vec<f64>; 2] = [
+            vec![1.0, 2.0, -1.0, 0.5, 3.0, 2.0, -2.0, 1.0],
+            vec![0.5, 1.5, -2.0, 3.0, 1.0, -1.0, 2.0],
+        ];
+        let mut rows = Vec::new();
+        for x in &inputs {
+            for d in 0..5 {
+                let om = init_convolution_kernel(x.len(), kf, d, None);
+                rows.push(group(vec![
+                    list(&om),
+                    list(&convolve(x, &om, false).expect("c")),
+                    list(&convolve(x, &om, true).expect("c")),
+                ]));
+            }
+        }
+        rows.push(list(&init_convolution_kernel(8, kf, 0, Some(true))));
+        group(rows)
+    }));
     let xa = xs.clone();
     cases.push(case("ft.fftpack_rfft", move || {
         group(

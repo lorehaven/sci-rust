@@ -846,8 +846,80 @@ fn rational_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+fn nd_cases(cases: &mut Vec<Case>) {
+    use sci_rs::interpolate::{NdBSpline, NdPPoly};
+    cases.push(case("ip.nd_splines", || {
+        let t = vec![
+            vec![0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 3.0, 3.0, 3.0],
+            vec![0.0, 0.0, 0.0, 1.0, 2.0, 2.0, 2.0],
+        ];
+        let c: Vec<f64> = (0..24)
+            .map(|i| f64::from(i) * 0.1 + f64::from(i).sin())
+            .collect();
+        let b = NdBSpline::new(t, c, vec![3, 2]).expect("b");
+        let pts = [
+            [0.5, 0.3],
+            [2.5, 1.7],
+            [1.0, 1.0],
+            [3.0, 2.0],
+            [0.0, 0.0],
+            [3.5, 2.5],
+            [-0.5, 1.0],
+        ];
+        let bs = |nu: Option<[usize; 2]>| {
+            list(
+                &pts.iter()
+                    .map(|p| {
+                        b.eval(p, nu.as_ref().map(<[usize; 2]>::as_slice))
+                            .expect("e")
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let cp: Vec<f64> = (0..36).map(|i| f64::from(i) * 0.3 - 1.0).collect();
+        let xs = vec![vec![0.0, 1.0, 2.0], vec![0.0, 1.0, 3.0, 4.0]];
+        let p = NdPPoly::new(cp.clone(), vec![3, 2], xs.clone(), true).expect("p");
+        let q = NdPPoly::new(cp, vec![3, 2], xs, false).expect("q");
+        let ppts = [
+            [0.5, 0.3],
+            [1.5, 3.2],
+            [2.0, 4.0],
+            [0.0, 0.0],
+            [2.5, 1.0],
+            [-1.0, 5.0],
+        ];
+        let ps = |d: &NdPPoly, nu: Option<[usize; 2]>| {
+            list(
+                &ppts
+                    .iter()
+                    .map(|p| {
+                        d.eval(p, nu.as_ref().map(<[usize; 2]>::as_slice))
+                            .expect("e")
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        format!(
+            "[{}]",
+            [
+                bs(None),
+                bs(Some([1, 0])),
+                bs(Some([0, 2])),
+                bs(Some([2, 1])),
+                ps(&p, None),
+                ps(&p, Some([1, 0])),
+                ps(&p, Some([1, 1])),
+                ps(&p, Some([0, 1])),
+                ps(&q, None),
+            ]
+            .join(", ")
+        )
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
+    nd_cases(&mut cases);
     smoothing_cases(&mut cases);
     rational_cases(&mut cases);
     bspline_cases(&mut cases);

@@ -51,12 +51,15 @@ pub use more::{
 };
 pub use order::{buttord, cheb1ord, cheb2ord, ellipord, lfiltic, resample_poly, upfirdn};
 pub use peaks::{
-    Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, peak_prominences, peak_widths,
+    Bounds, PeakConditions, Peaks, Prominences, Widths, find_peaks, find_peaks_cwt,
+    peak_prominences, peak_widths,
 };
 pub use spectral::{
     SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
 };
-pub use splines::{cspline1d, cspline1d_eval, qspline1d, qspline1d_eval};
+pub use splines::{
+    cspline1d, cspline1d_eval, cspline2d, qspline1d, qspline1d_eval, qspline2d, symiirorder1,
+};
 pub use systems::{LtiSystem, TransferFunction, ZerosPolesGain};
 pub use windows::{
     DpssNorm, Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, chebwin,

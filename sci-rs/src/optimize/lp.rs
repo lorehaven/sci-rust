@@ -534,3 +534,137 @@ pub fn rosen_hess(x: &[f64]) -> Vec<Vec<f64>> {
     }
     h
 }
+
+/// The result of [`milp`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct MilpResult {
+    /// The solution, empty when none was found.
+    pub x: Vec<f64>,
+    /// The objective value.
+    pub fun: f64,
+    /// 0 optimal, 2 infeasible, 3 unbounded.
+    pub status: i32,
+    /// Whether an optimum was found.
+    pub success: bool,
+}
+
+/// `scipy.optimize.milp(c, integrality, bounds, constraints)`: minimises `c.x` subject to `lb <= A x <= ub` rows, variable `bounds`
+/// and integrality of the variables flagged in `integrality`, by branch and bound over [`linprog`].
+///
+/// `constraints` are `(row, lb, ub)` triples; `bounds` default to `(0, inf)` as in SciPy.
+///
+/// # Errors
+/// `ValueError` for inconsistent sizes.
+pub fn milp(
+    c: &[f64],
+    integrality: &[bool],
+    bounds: Option<&[(f64, f64)]>,
+    constraints: &[(Vec<f64>, f64, f64)],
+) -> Result<MilpResult> {
+    let n = c.len();
+    if integrality.len() != n
+        || bounds.is_some_and(|b| b.len() != n)
+        || constraints.iter().any(|(r, _, _)| r.len() != n)
+    {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "inconsistent sizes in `milp`".to_string(),
+        ));
+    }
+    let (mut a_ub, mut b_ub, mut a_eq, mut b_eq) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (row, lb, ub) in constraints {
+        if lb == ub {
+            a_eq.push(row.clone());
+            b_eq.push(*ub);
+            continue;
+        }
+        if ub.is_finite() {
+            a_ub.push(row.clone());
+            b_ub.push(*ub);
+        }
+        if lb.is_finite() {
+            a_ub.push(row.iter().map(|v| -v).collect());
+            b_ub.push(-lb);
+        }
+    }
+    let root: Vec<(f64, f64)> =
+        bounds.map_or_else(|| vec![(0.0, f64::INFINITY); n], <[(f64, f64)]>::to_vec);
+    let mut best: Option<(f64, Vec<f64>)> = None;
+    let mut stack = vec![root];
+    let mut unbounded = false;
+    let mut nodes = 0usize;
+    while let Some(bnd) = stack.pop() {
+        nodes += 1;
+        if nodes > 200_000 {
+            break;
+        }
+        if bnd.iter().any(|&(l, u)| l > u) {
+            continue;
+        }
+        let lp = LinearProgram {
+            c: c.to_vec(),
+            a_ub: a_ub.clone(),
+            b_ub: b_ub.clone(),
+            a_eq: a_eq.clone(),
+            b_eq: b_eq.clone(),
+            bounds: Some(bnd.clone()),
+        };
+        let r = linprog(&lp)?;
+        if r.status == 3 {
+            unbounded = true;
+            continue;
+        }
+        if !r.success {
+            continue;
+        }
+        if best.as_ref().is_some_and(|(f, _)| r.fun >= *f - 1e-9) {
+            continue;
+        }
+        // the most fractional integer variable
+        let frac = (0..n)
+            .filter(|&i| integrality[i])
+            .map(|i| (i, (r.x[i] - r.x[i].round()).abs()))
+            .filter(|&(_, f)| f > 1e-6)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        match frac {
+            None => {
+                let mut x = r.x.clone();
+                for i in 0..n {
+                    if integrality[i] {
+                        x[i] = x[i].round();
+                    }
+                }
+                best = Some((r.fun, x));
+            }
+            Some((i, _)) => {
+                let v = r.x[i];
+                let mut up = bnd.clone();
+                up[i].0 = v.ceil();
+                let mut down = bnd;
+                down[i].1 = v.floor();
+                stack.push(up);
+                stack.push(down);
+            }
+        }
+    }
+    Ok(match best {
+        Some((fun, x)) => MilpResult {
+            x,
+            fun,
+            status: 0,
+            success: true,
+        },
+        None if unbounded => MilpResult {
+            x: Vec::new(),
+            fun: f64::NAN,
+            status: 3,
+            success: false,
+        },
+        None => MilpResult {
+            x: Vec::new(),
+            fun: f64::NAN,
+            status: 2,
+            success: false,
+        },
+    })
+}

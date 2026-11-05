@@ -1051,6 +1051,127 @@ fn extras_cases(cases: &mut Vec<Case>) {
         ]));
         nested(&out)
     }));
+    cases.push(case("sg.x_symiir1", || {
+        let mut rng = num_rs::random::default_rng(Some(1));
+        let x = rng.standard_normal(&[60]).to_vec();
+        let parts: Vec<String> = [(0.7, 0.4), (1.0, -0.6), (0.3, 0.0)]
+            .iter()
+            .map(|&(c0, z)| list(&ss::symiirorder1(&x, c0, z, -1.0).expect("s")))
+            .chain([
+                list(&ss::symiirorder1(&x[..38], 0.5, 0.5, -1.0).expect("s")),
+                list(&ss::symiirorder1(&x, 0.5, -0.55, -1.0).expect("s")),
+            ])
+            .collect();
+        nested(&parts)
+    }));
+    cases.push(case("sg.x_symiir1_short", || {
+        let x: Vec<f64> = (0..8).map(f64::from).collect();
+        ss::symiirorder1(&x, 0.7, 0.4, -1.0)
+            .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+    }));
+    cases.push(case("sg.x_symiir1_edge", || {
+        let mut rng = num_rs::random::default_rng(Some(2));
+        let x = rng.standard_normal(&[80]).to_vec();
+        let parts: Vec<String> = [(37, 0.5), (38, 0.5), (72, -0.7), (73, -0.7), (1, 0.0)]
+            .iter()
+            .map(|&(n, z)| {
+                ss::symiirorder1(&x[..n], 0.5, z, -1.0)
+                    .map_or_else(|_| "'ValueError'".to_string(), |v| list(&v))
+            })
+            .collect();
+        nested(&parts)
+    }));
+    cases.push(case("sg.x_symiir1_bad", || {
+        let x: Vec<f64> = (0..80).map(f64::from).collect();
+        ss::symiirorder1(&x, 0.7, 1.5, -1.0)
+            .map_or_else(|e| e.kind().name().to_string(), |v| list(&v))
+    }));
+    cases.push(case("sg.x_find_peaks_cwt", || {
+        let mut g = num_rs::random::default_rng(Some(4));
+        let nz = g.standard_normal(&[800]).to_vec();
+        let t: Vec<f64> = (0..400).map(f64::from).collect();
+        let x: Vec<f64> = t
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| (t / 9.0).sin() + 0.6 * (t / 23.0 + 1.0).sin() + 0.25 * nz[i])
+            .collect();
+        let y: Vec<f64> = t
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| {
+                (-((t - 100.0) / 6.0).powi(2)).exp()
+                    + 0.7 * (-((t - 210.0) / 10.0).powi(2)).exp()
+                    + 0.5 * (-((t - 330.0) / 4.0).powi(2)).exp()
+                    + 0.05 * nz[400 + i]
+            })
+            .collect();
+        let rng = |a: i32, b: i32| (a..b).map(f64::from).collect::<Vec<_>>();
+        let ints = |v: Vec<usize>| {
+            format!(
+                "[{}]",
+                v.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let zeros = vec![0.0; 50];
+        nested(&[
+            ints(
+                ss::find_peaks_cwt(&x, &rng(1, 10), None, None, None, 1.0, 10.0, None).expect("a"),
+            ),
+            ints(
+                ss::find_peaks_cwt(&y, &rng(1, 12), None, None, None, 1.0, 10.0, None).expect("b"),
+            ),
+            ints(
+                ss::find_peaks_cwt(&y, &rng(2, 15), None, None, None, 2.0, 20.0, None).expect("c"),
+            ),
+            ints(
+                ss::find_peaks_cwt(
+                    &y,
+                    &[3.0, 5.0, 8.0],
+                    None,
+                    Some(2.0),
+                    Some(2.0),
+                    1.0,
+                    10.0,
+                    Some(40),
+                )
+                .expect("d"),
+            ),
+            ints(
+                ss::find_peaks_cwt(&zeros, &rng(1, 5), None, None, None, 1.0, 10.0, None)
+                    .expect("f"),
+            ),
+        ])
+    }));
+    cases.push(case("sg.x_spline2d", || {
+        let mut g = num_rs::random::default_rng(Some(3));
+        let take = |g: &mut num_rs::random::Generator<num_rs::random::PCG64>,
+                    r: usize,
+                    c: usize|
+         -> Vec<Vec<f64>> {
+            let v = g.standard_normal(&[r * c]).to_vec();
+            v.chunks(c).map(<[f64]>::to_vec).collect()
+        };
+        let a = take(&mut g, 14, 16);
+        let b = take(&mut g, 22, 12);
+        let mat = |m: Vec<Vec<f64>>| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        nested(&[
+            mat(ss::cspline2d(&a, 0.0, -1.0).expect("c")),
+            mat(ss::cspline2d(&b, 0.001, -1.0).expect("c")),
+            mat(ss::qspline2d(&a, 0.0, -1.0).expect("q")),
+            mat(ss::qspline2d(&b, -1.0, -1.0).expect("q")),
+            mat(ss::cspline2d(&a, 0.0, 1e-4).expect("c")),
+        ])
+    }));
+    cases.push(case("sg.x_spline2d_short", || {
+        let mut g = num_rs::random::default_rng(Some(3));
+        let v = g.standard_normal(&[42]).to_vec();
+        let a: Vec<Vec<f64>> = v.chunks(7).map(<[f64]>::to_vec).collect();
+        ss::cspline2d(&a, 0.0, -1.0)
+            .map_or_else(|e| e.kind().name().to_string(), |_| "ok".to_string())
+    }));
     cases.push(case("sg.x_splines1d", || {
         let sigs: [Vec<f64>; 4] = [
             vec![1.0],

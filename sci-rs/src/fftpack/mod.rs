@@ -2,6 +2,8 @@
 //! half-complex format, and the pseudo-differential operators (`diff`, `hilbert`, `tilbert`, `cs_diff` and the others, `shift`) act
 //! on the Fourier coefficients of a periodic real sequence.
 
+pub mod convolve;
+
 use std::f64::consts::PI;
 
 use num_core::Complex;

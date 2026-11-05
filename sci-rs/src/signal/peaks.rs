@@ -412,3 +412,156 @@ pub fn find_peaks(x: &[f64], cond: &PeakConditions) -> Result<Peaks> {
     out.peaks = peaks;
     Ok(out)
 }
+
+/// The Ricker ("Mexican hat") wavelet of `points` samples and width `a` used by [`find_peaks_cwt`].
+fn ricker_wavelet(points: usize, a: f64) -> Vec<f64> {
+    let amp = 2.0 / ((3.0 * a).sqrt() * std::f64::consts::PI.powf(0.25));
+    let wsq = a * a;
+    (0..points)
+        .map(|i| {
+            let v = i as f64 - (points as f64 - 1.0) / 2.0;
+            let xsq = v * v;
+            amp * (1.0 - xsq / wsq) * (-xsq / (2.0 * wsq)).exp()
+        })
+        .collect()
+}
+
+/// `scipy.signal.find_peaks_cwt(vector, widths, max_distances=, gap_thresh=, min_length=, min_snr=1, noise_perc=10, window_size=)`:
+/// peaks found as ridge lines of the continuous wavelet transform with the Ricker wavelet. Returns the sorted peak indices.
+///
+/// # Errors
+/// `ValueError` for an empty `vector` or `widths`, or fewer `max_distances` than widths.
+#[allow(clippy::too_many_arguments, clippy::cast_precision_loss)]
+pub fn find_peaks_cwt(
+    vector: &[f64],
+    widths: &[f64],
+    max_distances: Option<&[f64]>,
+    gap_thresh: Option<f64>,
+    min_length: Option<f64>,
+    min_snr: f64,
+    noise_perc: f64,
+    window_size: Option<usize>,
+) -> Result<Vec<usize>> {
+    use super::filter::{Mode, convolve};
+    if vector.is_empty() || widths.is_empty() {
+        return Err(value_error("`vector` and `widths` must not be empty"));
+    }
+    let gap_thresh = gap_thresh.unwrap_or_else(|| widths[0].ceil());
+    let max_distances: Vec<f64> =
+        max_distances.map_or_else(|| widths.iter().map(|w| w / 4.0).collect(), <[f64]>::to_vec);
+    if max_distances.len() < widths.len() {
+        return Err(value_error(
+            "Max_distances must have at least as many rows as matr",
+        ));
+    }
+    let n = vector.len();
+    // continuous wavelet transform: one row per width
+    let mut cwt: Vec<Vec<f64>> = Vec::with_capacity(widths.len());
+    for &w in widths {
+        let pts = ((10.0 * w) as usize).min(n).max(1);
+        cwt.push(convolve(vector, &ricker_wavelet(pts, w), Mode::Same)?);
+    }
+    // relative maxima along each row (clip mode)
+    let rel_max: Vec<Vec<bool>> = cwt
+        .iter()
+        .map(|row| {
+            (0..n)
+                .map(|i| {
+                    let prev = row[i.saturating_sub(1)];
+                    let next = row[(i + 1).min(n - 1)];
+                    row[i] > prev && row[i] > next
+                })
+                .collect()
+        })
+        .collect();
+    let Some(start_row) = (0..cwt.len())
+        .rev()
+        .find(|&r| rel_max[r].iter().any(|&b| b))
+    else {
+        return Ok(Vec::new());
+    };
+    struct Line {
+        rows: Vec<usize>,
+        cols: Vec<usize>,
+        gap: f64,
+    }
+    let mut lines: Vec<Line> = (0..n)
+        .filter(|&c| rel_max[start_row][c])
+        .map(|c| Line {
+            rows: vec![start_row],
+            cols: vec![c],
+            gap: 0.0,
+        })
+        .collect();
+    let mut finals: Vec<Line> = Vec::new();
+    for row in (0..start_row).rev() {
+        let this_max: Vec<usize> = (0..n).filter(|&c| rel_max[row][c]).collect();
+        for l in &mut lines {
+            l.gap += 1.0;
+        }
+        let prev_cols: Vec<usize> = lines.iter().map(|l| l.cols[l.cols.len() - 1]).collect();
+        for &col in &this_max {
+            let mut target = None;
+            if !prev_cols.is_empty() {
+                let (closest, diff) = prev_cols
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &p)| (i, col.abs_diff(p)))
+                    .min_by_key(|&(_, d)| d)
+                    .unwrap_or((0, usize::MAX));
+                if diff as f64 <= max_distances[row] {
+                    target = Some(closest);
+                }
+            }
+            if let Some(i) = target {
+                lines[i].cols.push(col);
+                lines[i].rows.push(row);
+                lines[i].gap = 0.0;
+            } else {
+                lines.push(Line {
+                    rows: vec![row],
+                    cols: vec![col],
+                    gap: 0.0,
+                });
+            }
+        }
+        for i in (0..lines.len()).rev() {
+            if lines[i].gap > gap_thresh {
+                finals.push(lines.remove(i));
+            }
+        }
+    }
+    finals.extend(lines);
+    // filter by length and signal-to-noise
+    let min_length = min_length.unwrap_or_else(|| (cwt.len() as f64 / 4.0).ceil());
+    let window = window_size.unwrap_or_else(|| (n as f64 / 20.0).ceil() as usize);
+    let (hf, odd) = (window / 2, window % 2);
+    let row_one = &cwt[0];
+    let noise_at = |ind: usize| -> Result<f64> {
+        let lo = ind.saturating_sub(hf);
+        let hi = (ind + hf + odd).min(n);
+        crate::stats::scoreatpercentile(
+            &row_one[lo..hi],
+            noise_perc,
+            crate::stats::PercentileInterpolation::Fraction,
+        )
+    };
+    let mut locs = Vec::new();
+    for l in finals {
+        // the lines are reported with rows ascending
+        let mut order: Vec<usize> = (0..l.rows.len()).collect();
+        order.sort_by_key(|&i| l.rows[i]);
+        let rows: Vec<usize> = order.iter().map(|&i| l.rows[i]).collect();
+        let cols: Vec<usize> = order.iter().map(|&i| l.cols[i]).collect();
+        if (rows.len() as f64) < min_length {
+            continue;
+        }
+        let snr = (cwt[rows[0]][cols[0]] / noise_at(cols[0])?).abs();
+        if snr < min_snr {
+            continue;
+        }
+        locs.push(cols[0]);
+    }
+    locs.sort_unstable();
+    Ok(locs)
+}

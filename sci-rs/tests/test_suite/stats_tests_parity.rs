@@ -1043,6 +1043,151 @@ fn tests(cases: &mut Vec<Case>) {
             .collect();
         nested(&parts)
     }));
+    cases.push(case("st.t_sampling", || {
+        use st::sampling::{DiscreteGuideTable, NumericalInverseHermite, RatioUniforms};
+        let pdf = |x: f64| (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt();
+        let cdf = |x: f64| sci_rs::special::ndtr(x);
+        let h = NumericalInverseHermite::new(pdf, cdf, (-8.0, 8.0), 1e-13).expect("h");
+        let g = DiscreteGuideTable::new(&[0.1, 0.25, 0.05, 0.4, 0.2]).expect("g");
+        let ru =
+            RatioUniforms::new(|x: f64| (-0.5 * x * x).exp(), 1.0, -0.86, 0.86, 0.0).expect("ru");
+        let us = [0.01, 0.1, 0.3, 0.5, 0.77, 0.9, 0.99];
+        let qs = [0.0, 0.05, 0.1, 0.11, 0.35, 0.4, 0.41, 0.8, 0.81, 0.999, 1.0];
+        let hs = list(&us.map(|u| h.ppf(u)));
+        let gs = format!(
+            "[{}]",
+            qs.iter()
+                .map(|&u| g.ppf(u).to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let rs = list(
+            &ru.rvs(10, &mut num_rs::random::default_rng(Some(11)))
+                .expect("rvs"),
+        );
+        nested(&[hs, gs, rs])
+    }));
+    cases.push(case("st.t_vmf", || {
+        let rng = || num_rs::random::default_rng(Some(77));
+        let mat = |m: &[Vec<f64>]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+        let m5_last = (1.0_f64 - 0.04 - 0.16 - 0.64).sqrt();
+        nested(&[
+            mat(&st::vonmises_fisher_rvs(&[0.6, 0.8], 3.0, 4, &mut rng()).expect("2")),
+            mat(&st::vonmises_fisher_rvs(&[0.0, 0.6, 0.8], 2.5, 4, &mut rng()).expect("3")),
+            mat(&st::vonmises_fisher_rvs(&[0.5, 0.5, 0.5, 0.5], 8.0, 4, &mut rng()).expect("4")),
+            mat(
+                &st::vonmises_fisher_rvs(&[-0.2, 0.4, 0.0, 0.8, m5_last], 0.7, 3, &mut rng())
+                    .expect("5"),
+            ),
+            mat(&st::vonmises_fisher_rvs(&[-1.0, 0.0, 0.0, 0.0], 20.0, 2, &mut rng()).expect("m")),
+        ])
+    }));
+    cases.push(case("st.t_newdist", || {
+        use st::distribution::{
+            Abs, Binomial, Distribution, Exp, Log, Mixture, Normal, order_statistic, truncate,
+        };
+        let x = || {
+            Box::new(Normal {
+                mu: 1.0,
+                sigma: 2.0,
+            }) as Box<dyn Distribution>
+        };
+        let ps = [0.1, 0.5, 0.9];
+        let rep = |d: &dyn Distribution, pts: &[f64]| {
+            let (a, b) = d.support();
+            nested(&[
+                list(&pts.iter().map(|&v| d.pdf(v)).collect::<Vec<_>>()),
+                list(&pts.iter().map(|&v| d.cdf(v)).collect::<Vec<_>>()),
+                list(&ps.map(|p| d.icdf(p))),
+                d.mean().py_repr(),
+                d.variance().py_repr(),
+                list(&[a, b]),
+                d.entropy().py_repr(),
+            ])
+        };
+        let e = Exp(x());
+        let m = Mixture::new(
+            vec![
+                Box::new(Normal {
+                    mu: 0.0,
+                    sigma: 1.0,
+                }),
+                Box::new(Normal {
+                    mu: 3.0,
+                    sigma: 0.5,
+                }),
+            ],
+            Some(&[0.3, 0.7]),
+        )
+        .expect("m");
+        let parts = vec![
+            rep(&*x(), &[-2.0, 0.3, 1.0, 2.5, 4.0]),
+            rep(&Abs(x()), &[0.5, 1.0, 3.0]),
+            rep(&e, &[0.5, 1.0, 3.0]),
+            rep(&Log(Box::new(Exp(x()))), &[0.5, 1.0, 3.0]),
+            rep(&truncate(x(), -1.0, 3.0).expect("t"), &[-1.5, 0.0, 2.9]),
+            rep(&order_statistic(x(), 2, 5).expect("o"), &[0.3, 1.0, 2.0]),
+            rep(&m, &[0.0, 2.0, 3.0]),
+            rep(&Binomial { n: 10.0, p: 0.3 }, &[0.0, 3.0, 10.0]),
+        ];
+        nested(&parts)
+    }));
+    cases.push(case("st.t_weightedtau", || {
+        use st::WeightRank;
+        let mut g = num_rs::random::default_rng(Some(5));
+        let nz = g.standard_normal(&[9]).to_vec();
+        let nz2 = g.standard_normal(&[9]).to_vec();
+        let x: Vec<f64> = nz;
+        let y: Vec<f64> = x.iter().zip(&nz2).map(|(a, b)| a + b).collect();
+        let xt: Vec<f64> = g
+            .integers::<i64>(0, 5, &[12], false)
+            .expect("i")
+            .to_vec()
+            .iter()
+            .map(|&v| v as f64)
+            .collect();
+        let yt: Vec<f64> = xt
+            .iter()
+            .zip(g.integers::<i64>(-2, 3, &[12], false).expect("j").to_vec())
+            .map(|(a, b)| a + b as f64)
+            .collect();
+        let t =
+            |x: &[f64], y: &[f64], r: &WeightRank, w: Option<&dyn Fn(f64) -> f64>, add: bool| {
+                st::weightedtau(x, y, r, w, add).expect("wt").statistic
+            };
+        let rev: Vec<usize> = (0..12).rev().collect();
+        let w2 = |r: f64| 1.0 / (r + 2.0);
+        let w3 = |r: f64| 0.5_f64.powf(r);
+        list(&[
+            t(&x, &y, &WeightRank::Auto, None, true),
+            t(&x, &y, &WeightRank::Position, None, true),
+            t(&x, &y, &WeightRank::Auto, None, false),
+            t(&xt, &yt, &WeightRank::Auto, None, true),
+            t(&xt, &yt, &WeightRank::Auto, None, false),
+            t(&xt, &yt, &WeightRank::Position, None, true),
+            t(&xt, &yt, &WeightRank::Given(rev), None, true),
+            t(&xt, &yt, &WeightRank::Auto, Some(&w2), true),
+            t(&xt, &yt, &WeightRank::Auto, Some(&w3), false),
+            t(
+                &[12.0, 2.0, 1.0, 12.0, 2.0],
+                &[1.0, 4.0, 7.0, 1.0, 0.0],
+                &WeightRank::Given(vec![2, 0, 4, 1, 3]),
+                None,
+                true,
+            ),
+            t(
+                &[1.0, 1.0, 1.0],
+                &[1.0, 2.0, 3.0],
+                &WeightRank::Auto,
+                None,
+                true,
+            ),
+            t(&[1.0, 2.0], &[1.0, 2.0], &WeightRank::Auto, None, true),
+            st::weightedtau(&x, &y, &WeightRank::Auto, None, true)
+                .expect("p")
+                .pvalue,
+        ])
+    }));
     cases.push(case("st.t_theilslopes", || {
         let ts = |r: st::TheilSlopes| list(&[r.slope, r.intercept, r.low_slope, r.high_slope]);
         let idx: Vec<f64> = (0..10).map(f64::from).collect();

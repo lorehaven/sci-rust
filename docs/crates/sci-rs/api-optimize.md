@@ -19,6 +19,8 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `Bfgs` | struct | `scipy.optimize.BFGS(exception_strategy, min_curvature, init_scale)`. |
 | `Sr1` | struct | `scipy.optimize.SR1(min_denominator, init_scale)`. |
 | `LbfgsInvHessProduct` | struct | `scipy.optimize.LbfgsInvHessProduct(sk, yk)`: the L-BFGS approximation of the inverse Hessian as an operator. |
+| `Jacobian` | trait | A Jacobian approximation used by the nonlinear solvers (`scipy.optimize.nonlin.Jacobian`): it can multiply by, and solve with, the matrix it represents. |
+| `InverseJacobian` | struct | `scipy.optimize.InverseJacobian(jacobian)`: a wrapper whose `matvec` is the wrapped Jacobian's `solve`, so that it multiplies by the inverse matrix. |
 | `ConstraintKind` | enum | The kind of a constraint on a vector function `c(x)`. |
 | `Constraint` | struct | A constraint: a vector function and what it must satisfy. |
 | `ConstrainedOptions` | struct | The options of `minimize_constrained`. |
@@ -70,6 +72,8 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `rosen` | fn | `scipy.optimize.rosen(x)`: the Rosenbrock function. |
 | `rosen_der` | fn | `scipy.optimize.rosen_der(x)`: its gradient. |
 | `rosen_hess` | fn | `scipy.optimize.rosen_hess(x)`: its Hessian. |
+| `MilpResult` | struct | The result of `milp`. |
+| `milp` | fn | `scipy.optimize.milp(c, integrality, bounds, constraints)`: minimises `c.x` subject to `lb <= A x <= ub` rows, variable `bounds` and integrality of the variables flagged in `integrality`, by branch and bound over `linprog`. |
 | `Residual` | type | A residual function. |
 | `JacobianFn` | type | An analytic Jacobian: rows are residuals, columns are variables. |
 | `LsqOptions` | struct | The options of the least-squares routines. |
@@ -106,6 +110,11 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `anderson` | fn | `scipy.optimize.anderson(F, xin, M, w0)`. |
 | `excitingmixing` | fn | `scipy.optimize.excitingmixing(F, xin, alphamax)`. |
 | `newton_krylov` | fn | `scipy.optimize.newton_krylov(F, xin)`: Newton's method for `F(x) = 0` with Jacobian-vector products from finite differences (SciPy solves the Newton systems with LGMRES; the port forms the finite-difference Jacobian and solves directly, so |
+| `QapMethod` | enum | The method of `quadratic_assignment`. |
+| `QapStart` | enum | The initialisation `P0` of the `faq` method. |
+| `QapOptions` | struct | The options of `quadratic_assignment`. |
+| `QapResult` | struct | The result of `quadratic_assignment`. |
+| `quadratic_assignment` | fn | `scipy.optimize.quadratic_assignment(A, B, method, options)`: a permutation of the nodes of `B` that minimises (or maximises) `sum(A * B[perm][:, perm])`. |
 | `RootResults` | struct | How a root finder ended. |
 | `bisect` | fn | `scipy.optimize.bisect(f, a, b, xtol, rtol, maxiter)`. |
 | `ridder` | fn | `scipy.optimize.ridder(f, a, b, xtol, rtol, maxiter)`. |
@@ -470,6 +479,94 @@ impl Clone for LbfgsInvHessProduct
 impl Debug for LbfgsInvHessProduct
 impl PartialEq for LbfgsInvHessProduct
 impl StructuralPartialEq for LbfgsInvHessProduct
+```
+
+## `Jacobian`
+
+`sci_rs::optimize::Jacobian`
+
+```rust
+pub trait Jacobian
+```
+
+A Jacobian approximation used by the nonlinear solvers (`scipy.optimize.nonlin.Jacobian`): it can multiply by, and solve with,
+the matrix it represents.
+
+### `matvec` (required)
+
+```rust
+fn matvec(&self, v: &[f64]) -> Vec<f64>
+```
+
+`J v`.
+
+### `solve` (required)
+
+```rust
+fn solve(&self, v: &[f64]) -> Vec<f64>
+```
+
+`J^-1 v`.
+
+## `InverseJacobian`
+
+`sci_rs::optimize::InverseJacobian`
+
+```rust
+pub struct InverseJacobian<J: Jacobian> {
+    // private fields
+}
+```
+
+`scipy.optimize.InverseJacobian(jacobian)`: a wrapper whose `matvec` is the wrapped Jacobian's `solve`, so that it multiplies by
+the inverse matrix.
+
+### `impl<J: Jacobian> InverseJacobian<J>`
+
+#### `new`
+
+```rust
+pub fn new(jacobian: J) -> Self
+```
+
+The inverse of `jacobian`.
+
+| Parameter | Type |
+|---|---|
+| `jacobian` | `J` |
+
+Returns `Self`.
+
+#### `matvec`
+
+```rust
+pub fn matvec(&self, v: &[f64]) -> Vec<f64>
+```
+
+`matvec(v)`: `J^-1 v`, computed by the wrapped Jacobian's `solve`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `&[f64]` |
+
+Returns `Vec<f64>`.
+
+#### `inner`
+
+```rust
+pub fn inner(&self) -> &J
+```
+
+The Jacobian that was wrapped.
+
+Returns `&J`.
+
+### Trait implementations
+
+```rust
+impl<J: Clone + Jacobian> Clone for InverseJacobian<J>
+impl<J: Copy + Jacobian> Copy for InverseJacobian<J>
+impl<J: Debug + Jacobian> Debug for InverseJacobian<J>
 ```
 
 ## `ConstraintKind`
@@ -1867,6 +1964,67 @@ pub fn rosen_hess(x: &[f64]) -> Vec<Vec<f64>>
 
 Returns `Vec<Vec<f64>>`.
 
+## `MilpResult`
+
+`sci_rs::optimize::MilpResult`
+
+```rust
+pub struct MilpResult {
+    pub x: Vec<f64>,
+    pub fun: f64,
+    pub status: i32,
+    pub success: bool,
+}
+```
+
+The result of `milp`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `x` | `Vec<f64>` | The solution, empty when none was found. |
+| `fun` | `f64` | The objective value. |
+| `status` | `i32` | 0 optimal, 2 infeasible, 3 unbounded. |
+| `success` | `bool` | Whether an optimum was found. |
+
+### Trait implementations
+
+```rust
+impl Clone for MilpResult
+impl Debug for MilpResult
+impl PartialEq for MilpResult
+impl StructuralPartialEq for MilpResult
+```
+
+## `milp`
+
+`sci_rs::optimize::milp`
+
+```rust
+pub fn milp(
+    c: &[f64],
+    integrality: &[bool],
+    bounds: Option<&[(f64, f64)]>,
+    constraints: &[(Vec<f64>, f64, f64)],
+) -> Result<MilpResult>
+```
+
+`scipy.optimize.milp(c, integrality, bounds, constraints)`: minimises `c.x` subject to `lb <= A x <= ub` rows, variable `bounds`
+and integrality of the variables flagged in `integrality`, by branch and bound over `linprog`.
+
+`constraints` are `(row, lb, ub)` triples; `bounds` default to `(0, inf)` as in SciPy.
+
+| Parameter | Type |
+|---|---|
+| `c` | `&[f64]` |
+| `integrality` | `&[bool]` |
+| `bounds` | `Option<&[(f64, f64)]>` |
+| `constraints` | `&[(Vec<f64>, f64, f64)]` |
+
+Returns `Result<MilpResult>`.
+
+### Errors
+`ValueError` for inconsistent sizes.
+
 ## `Residual`
 
 `sci_rs::optimize::Residual`
@@ -2829,6 +2987,157 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `RuntimeError` (`NoConvergence`) if `maxiter` is reached.
+
+## `QapMethod`
+
+`sci_rs::optimize::QapMethod`
+
+```rust
+pub enum QapMethod {
+    Faq,
+    TwoOpt,
+}
+```
+
+The method of `quadratic_assignment`.
+
+| Variant | Meaning |
+|---|---|
+| `Faq` | Fast approximate QAP (Frank-Wolfe on the doubly stochastic relaxation). |
+| `TwoOpt` | Local search by pairwise exchanges. |
+
+### Trait implementations
+
+```rust
+impl Clone for QapMethod
+impl Copy for QapMethod
+impl Debug for QapMethod
+impl Eq for QapMethod
+impl PartialEq for QapMethod
+impl StructuralPartialEq for QapMethod
+```
+
+## `QapStart`
+
+`sci_rs::optimize::QapStart`
+
+```rust
+pub enum QapStart {
+    Barycenter,
+    Randomized,
+    Matrix(Vec<Vec<f64>>),
+}
+```
+
+The initialisation `P0` of the `faq` method.
+
+| Variant | Meaning |
+|---|---|
+| `Barycenter` | The barycenter of the doubly stochastic matrices. |
+| `Randomized` | A random doubly stochastic matrix averaged with the barycenter. |
+| `Matrix` | A given doubly stochastic matrix. |
+
+### Trait implementations
+
+```rust
+impl Clone for QapStart
+impl Debug for QapStart
+impl PartialEq for QapStart
+impl StructuralPartialEq for QapStart
+```
+
+## `QapOptions`
+
+`sci_rs::optimize::QapOptions`
+
+```rust
+pub struct QapOptions {
+    pub maximize: bool,
+    pub partial_match: Vec<(usize, usize)>,
+    pub partial_guess: Vec<(usize, usize)>,
+    pub p0: QapStart,
+    pub maxiter: usize,
+    pub tol: f64,
+}
+```
+
+The options of `quadratic_assignment`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `maximize` | `bool` | Maximise instead of minimise. |
+| `partial_match` | `Vec<(usize, usize)>` | Pairs `(row of A, column of B)` that are fixed. |
+| `partial_guess` | `Vec<(usize, usize)>` | `2opt` only: pairs used for the initial permutation but free to change. |
+| `p0` | `QapStart` | `faq` only: the initial point. |
+| `maxiter` | `usize` | `faq` only: the maximum number of Frank-Wolfe iterations. |
+| `tol` | `f64` | `faq` only: the tolerance on the change of `P`. |
+
+### Trait implementations
+
+```rust
+impl Clone for QapOptions
+impl Debug for QapOptions
+impl Default for QapOptions
+```
+
+## `QapResult`
+
+`sci_rs::optimize::QapResult`
+
+```rust
+pub struct QapResult {
+    pub col_ind: Vec<usize>,
+    pub fun: f64,
+    pub nit: usize,
+}
+```
+
+The result of `quadratic_assignment`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `col_ind` | `Vec<usize>` | The column of `B` matched with each row of `A`. |
+| `fun` | `f64` | The objective value `sum(A * B[perm][:, perm])`. |
+| `nit` | `usize` | The number of iterations. |
+
+### Trait implementations
+
+```rust
+impl Clone for QapResult
+impl Debug for QapResult
+impl PartialEq for QapResult
+impl StructuralPartialEq for QapResult
+```
+
+## `quadratic_assignment`
+
+`sci_rs::optimize::quadratic_assignment`
+
+```rust
+pub fn quadratic_assignment<R: BitGenerator>(
+    a: &Vec<Vec<f64>>,
+    b: &Vec<Vec<f64>>,
+    method: QapMethod,
+    options: &QapOptions,
+    rng: &mut Generator<R>,
+) -> Result<QapResult>
+```
+
+`scipy.optimize.quadratic_assignment(A, B, method, options)`: a permutation of the nodes of `B` that minimises (or maximises)
+`sum(A * B[perm][:, perm])`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&Vec<Vec<f64>>` |
+| `b` | `&Vec<Vec<f64>>` |
+| `method` | `QapMethod` |
+| `options` | `&QapOptions` |
+| `rng` | `&mut Generator<R>` |
+
+Returns `Result<QapResult>`.
+
+### Errors
+`ValueError` for non-square or mismatched matrices or invalid `partial_match`, `P0` or options.
 
 ## `RootResults`
 

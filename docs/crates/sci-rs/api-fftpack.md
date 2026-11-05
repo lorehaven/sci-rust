@@ -11,6 +11,8 @@ Public items defined in `sci-rs/src/fftpack`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `init_convolution_kernel` | fn | `init_convolution_kernel(n, kernel_func, d=0, zero_nyquist=None)`: the packed Fourier coefficients `[w(0), Re w(1), Im w(1), ..., w(n/2)]` (each divided by `n`) of the `d`-th derivative of the periodic kernel whose symbol is `kernel_func(k) |
+| `convolve` | fn | `convolve(x, omega, swap_real_imag=0)`: the packed real FFT of `x` multiplied element by element by `omega` (or, with `swap_real_imag`, with the real and imaginary slots of `x` crossed) and transformed back without the `1/n` factor. |
 | `dct` | fn | `scipy.fftpack.dct` and `dctn`: the discrete cosine transform. |
 | `dctn` | fn | `scipy.fftpack.dct` and `dctn`: the discrete cosine transform. |
 | `idct` | fn | `scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform. |
@@ -32,6 +34,54 @@ Public items defined in `sci-rs/src/fftpack`, in source order.
 | `ss_diff` | fn | `scipy.fftpack.ss_diff(x, a, b, period)`. |
 | `cc_diff` | fn | `scipy.fftpack.cc_diff(x, a, b, period)`. |
 | `shift` | fn | `scipy.fftpack.shift(x, a, period)`: the periodic sequence moved by `a` (`y(u) = x(u + a)`). |
+
+## `init_convolution_kernel`
+
+`sci_rs::fftpack::convolve::init_convolution_kernel`
+
+```rust
+pub fn init_convolution_kernel(
+    n: usize,
+    kernel_func: impl Fn(i64) -> f64,
+    d: u32,
+    zero_nyquist: Option<bool>,
+) -> Vec<f64>
+```
+
+`init_convolution_kernel(n, kernel_func, d=0, zero_nyquist=None)`: the packed Fourier coefficients
+`[w(0), Re w(1), Im w(1), ..., w(n/2)]` (each divided by `n`) of the `d`-th derivative of the periodic kernel whose
+symbol is `kernel_func(k)`. `zero_nyquist` defaults to `d % 2`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `kernel_func` | `impl Fn(i64) -> f64` |
+| `d` | `u32` |
+| `zero_nyquist` | `Option<bool>` |
+
+Returns `Vec<f64>`.
+
+## `convolve`
+
+`sci_rs::fftpack::convolve::convolve`
+
+```rust
+pub fn convolve(x: &[f64], omega: &[f64], swap_real_imag: bool) -> Result<Vec<f64>>
+```
+
+`convolve(x, omega, swap_real_imag=0)`: the packed real FFT of `x` multiplied element by element by `omega` (or, with
+`swap_real_imag`, with the real and imaginary slots of `x` crossed) and transformed back without the `1/n` factor.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `omega` | `&[f64]` |
+| `swap_real_imag` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` if `omega` and `x` differ in length or are empty.
 
 ## `dct`
 

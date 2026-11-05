@@ -56,8 +56,10 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `tsearch` | fn | `scipy.spatial.tsearch(tri, xi)`: for each point the index of the triangle that contains it, or `None` outside the hull. |
 | `KdTree` | struct | A set of points with nearest-neighbour queries. |
 | `Neighbors` | struct | The nearest neighbours of a point: distances and indices (`inf` and `n` where there are fewer than asked for). |
+| `RigidTransform` | struct | A rigid transformation `x -> R x + t` of three-dimensional space (`scipy.spatial.transform.RigidTransform`). |
 | `Rotation` | struct | A rotation in three dimensions. |
 | `Slerp` | struct | `scipy.spatial.transform.Slerp(times, rotations)`: spherical linear interpolation between key rotations. |
+| `RotationSpline` | struct | A cubic spline of rotations (`scipy.spatial.transform.RotationSpline`). |
 
 ## `minkowski`
 
@@ -1381,6 +1383,232 @@ impl PartialEq for Neighbors
 impl StructuralPartialEq for Neighbors
 ```
 
+## `RigidTransform`
+
+`sci_rs::spatial::RigidTransform`
+
+```rust
+pub struct RigidTransform {
+    // private fields
+}
+```
+
+A rigid transformation `x -> R x + t` of three-dimensional space (`scipy.spatial.transform.RigidTransform`).
+
+### `impl RigidTransform`
+
+#### `identity`
+
+```rust
+pub fn identity() -> Self
+```
+
+The identity transformation.
+
+Returns `Self`.
+
+#### `from_components`
+
+```rust
+pub fn from_components(translation: [f64; 3], rotation: Rotation) -> Self
+```
+
+`from_components(translation, rotation)`: rotate, then translate.
+
+| Parameter | Type |
+|---|---|
+| `translation` | `[f64; 3]` |
+| `rotation` | `Rotation` |
+
+Returns `Self`.
+
+#### `from_rotation`
+
+```rust
+pub fn from_rotation(rotation: Rotation) -> Self
+```
+
+`from_rotation(rotation)`.
+
+| Parameter | Type |
+|---|---|
+| `rotation` | `Rotation` |
+
+Returns `Self`.
+
+#### `from_translation`
+
+```rust
+pub fn from_translation(translation: [f64; 3]) -> Self
+```
+
+`from_translation(translation)`.
+
+| Parameter | Type |
+|---|---|
+| `translation` | `[f64; 3]` |
+
+Returns `Self`.
+
+#### `from_matrix`
+
+```rust
+pub fn from_matrix(matrix: &[Vec<f64>]) -> Result<Self>
+```
+
+`from_matrix(matrix)` from a `4 x 4` homogeneous matrix.
+
+| Parameter | Type |
+|---|---|
+| `matrix` | `&[Vec<f64>]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for a matrix of the wrong shape or whose rotation block is not a rotation.
+
+#### `from_exp_coords`
+
+```rust
+pub fn from_exp_coords(c: [f64; 6]) -> Self
+```
+
+`from_exp_coords(exp_coords)`: `[rotation vector, rho]`, with the translation `V(rotation vector) rho`.
+
+| Parameter | Type |
+|---|---|
+| `c` | `[f64; 6]` |
+
+Returns `Self`.
+
+#### `as_exp_coords`
+
+```rust
+pub fn as_exp_coords(&self) -> [f64; 6]
+```
+
+`as_exp_coords()`.
+
+Returns `[f64; 6]`.
+
+#### `from_dual_quat`
+
+```rust
+pub fn from_dual_quat(dq: [f64; 8]) -> Result<Self>
+```
+
+`from_dual_quat(dual_quat)` (scalar last): `[real quaternion, dual quaternion]`.
+
+| Parameter | Type |
+|---|---|
+| `dq` | `[f64; 8]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for a zero real part.
+
+#### `as_dual_quat`
+
+```rust
+pub fn as_dual_quat(&self) -> [f64; 8]
+```
+
+`as_dual_quat()` (scalar last, real part with non-negative scalar): `[real quaternion, dual quaternion]`.
+
+Returns `[f64; 8]`.
+
+#### `as_matrix`
+
+```rust
+pub fn as_matrix(&self) -> Vec<Vec<f64>>
+```
+
+`as_matrix()`: the `4 x 4` homogeneous matrix.
+
+Returns `Vec<Vec<f64>>`.
+
+#### `rotation`
+
+```rust
+pub fn rotation(&self) -> &Rotation
+```
+
+The rotation part.
+
+Returns `&Rotation`.
+
+#### `translation`
+
+```rust
+pub fn translation(&self) -> [f64; 3]
+```
+
+The translation part.
+
+Returns `[f64; 3]`.
+
+#### `apply`
+
+```rust
+pub fn apply(&self, v: [f64; 3]) -> [f64; 3]
+```
+
+`apply(vector)`.
+
+| Parameter | Type |
+|---|---|
+| `v` | `[f64; 3]` |
+
+Returns `[f64; 3]`.
+
+#### `inv`
+
+```rust
+pub fn inv(&self) -> Self
+```
+
+`inv()`.
+
+Returns `Self`.
+
+#### `compose`
+
+```rust
+pub fn compose(&self, other: &Self) -> Self
+```
+
+`self * other`: apply `other` first, then `self`.
+
+| Parameter | Type |
+|---|---|
+| `other` | `&Self` |
+
+Returns `Self`.
+
+#### `pow`
+
+```rust
+pub fn pow(&self, n: f64) -> Self
+```
+
+`self ** n`: the `n`-th power through the exponential coordinates.
+
+| Parameter | Type |
+|---|---|
+| `n` | `f64` |
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Clone for RigidTransform
+impl Debug for RigidTransform
+impl PartialEq for RigidTransform
+impl StructuralPartialEq for RigidTransform
+```
+
 ## `Rotation`
 
 `sci_rs::spatial::Rotation`
@@ -1653,5 +1881,86 @@ Returns `Result<Rotation>`.
 ```rust
 impl Clone for Slerp
 impl Debug for Slerp
+```
+
+## `RotationSpline`
+
+`sci_rs::spatial::RotationSpline`
+
+```rust
+pub struct RotationSpline {
+    // private fields
+}
+```
+
+A cubic spline of rotations (`scipy.spatial.transform.RotationSpline`).
+
+### `impl RotationSpline`
+
+#### `new`
+
+```rust
+pub fn new(times: &[f64], rotations: &[Rotation]) -> Result<Self>
+```
+
+The spline through `rotations` at the increasing `times`.
+
+| Parameter | Type |
+|---|---|
+| `times` | `&[f64]` |
+| `rotations` | `&[Rotation]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for fewer than two rotations, mismatched lengths or non-increasing times.
+
+#### `rotation`
+
+```rust
+pub fn rotation(&self, t: f64) -> Rotation
+```
+
+`spline(t)`: the rotation at time `t` (extrapolating the end segments).
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `Rotation`.
+
+#### `angular_rate`
+
+```rust
+pub fn angular_rate(&self, t: f64) -> [f64; 3]
+```
+
+`spline(t, order=1)`: the angular rate at time `t`.
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `[f64; 3]`.
+
+#### `angular_acceleration`
+
+```rust
+pub fn angular_acceleration(&self, t: f64) -> [f64; 3]
+```
+
+`spline(t, order=2)`: the angular acceleration at time `t`.
+
+| Parameter | Type |
+|---|---|
+| `t` | `f64` |
+
+Returns `[f64; 3]`.
+
+### Trait implementations
+
+```rust
+impl Clone for RotationSpline
+impl Debug for RotationSpline
 ```
 

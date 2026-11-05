@@ -1575,8 +1575,164 @@ fn legacy_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+#[derive(Clone, Copy)]
+struct DenseJ;
+
+impl so::Jacobian for DenseJ {
+    fn matvec(&self, v: &[f64]) -> Vec<f64> {
+        vec![2.0 * v[0] + v[1], 0.5 * v[0] + 3.0 * v[1]]
+    }
+    fn solve(&self, v: &[f64]) -> Vec<f64> {
+        let det = 2.0 * 3.0 - 1.0 * 0.5;
+        vec![(3.0 * v[0] - v[1]) / det, (-0.5 * v[0] + 2.0 * v[1]) / det]
+    }
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
+    cases.push(case("op.x_qap", || {
+        use so::{QapMethod, QapOptions, QapStart};
+        let mut g = num_rs::random::default_rng(Some(9));
+        let a0 = g.integers::<i64>(0, 6, &[8, 8], false).expect("a").to_vec();
+        let b0 = g.integers::<i64>(0, 6, &[8, 8], false).expect("b").to_vec();
+        let sym = |v: &[i64]| -> Vec<Vec<f64>> {
+            (0..8)
+                .map(|i| {
+                    (0..8)
+                        .map(|j| (v[i * 8 + j] + v[j * 8 + i]) as f64)
+                        .collect()
+                })
+                .collect()
+        };
+        let (a, b) = (sym(&a0), sym(&b0));
+        let show = |r: so::QapResult| {
+            format!(
+                "[[{}], {}, {}]",
+                r.col_ind
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                r.fun.py_repr(),
+                r.nit
+            )
+        };
+        let rng = |s: u128| num_rs::random::default_rng(Some(s));
+        let run = |m: QapMethod, o: QapOptions, s: u128| {
+            show(so::quadratic_assignment(&a, &b, m, &o, &mut rng(s)).expect("qap"))
+        };
+        let d = QapOptions::default;
+        let parts = [
+            run(QapMethod::Faq, d(), 0),
+            run(
+                QapMethod::Faq,
+                QapOptions {
+                    maximize: true,
+                    ..d()
+                },
+                0,
+            ),
+            run(
+                QapMethod::Faq,
+                QapOptions {
+                    partial_match: vec![(0, 3), (4, 1)],
+                    ..d()
+                },
+                0,
+            ),
+            run(
+                QapMethod::Faq,
+                QapOptions {
+                    p0: QapStart::Randomized,
+                    ..d()
+                },
+                5,
+            ),
+            run(
+                QapMethod::Faq,
+                QapOptions {
+                    tol: 1e-6,
+                    maxiter: 100,
+                    ..d()
+                },
+                0,
+            ),
+            run(QapMethod::TwoOpt, d(), 2),
+            run(
+                QapMethod::TwoOpt,
+                QapOptions {
+                    maximize: true,
+                    partial_match: vec![(1, 1)],
+                    partial_guess: vec![(0, 5), (2, 2)],
+                    ..d()
+                },
+                3,
+            ),
+        ];
+        format!("[{}]", parts.join(", "))
+    }));
+    cases.push(case("op.x_milp", || {
+        let inf = f64::INFINITY;
+        let run =
+            |c: &[f64], integ: &[bool], rows: &[(Vec<f64>, f64, f64)], b: Option<&[(f64, f64)]>| {
+                let r = so::milp(c, integ, b, rows).expect("milp");
+                if r.success {
+                    format!("[{}, {}, {}]", r.status, list(&r.x), r.fun.py_repr())
+                } else {
+                    format!("[{}, None, None]", r.status)
+                }
+            };
+        let parts = [
+            run(
+                &[-1.0, -1.5],
+                &[true, true],
+                &[(vec![-1.0, 1.0], -inf, 1.0), (vec![8.0, 2.0], -inf, 19.0)],
+                None,
+            ),
+            run(
+                &[-8.0, -5.0, -3.0],
+                &[true, true, false],
+                &[
+                    (vec![1.0, 1.0, 1.0], -inf, 6.5),
+                    (vec![3.0, 2.0, 0.0], -inf, 12.5),
+                ],
+                None,
+            ),
+            run(
+                &[3.0, 2.0],
+                &[true, false],
+                &[(vec![1.0, 1.0], 2.5, inf), (vec![1.0, -1.0], -1.0, 4.0)],
+                None,
+            ),
+            run(
+                &[-1.0, -2.0],
+                &[true, true],
+                &[(vec![1.0, 1.0], -inf, 2.5)],
+                Some(&[(0.0, 3.0), (0.0, 3.0)]),
+            ),
+            run(
+                &[1.0, 1.0],
+                &[true, true],
+                &[(vec![2.0, 2.0], 3.0, 3.0)],
+                None,
+            ),
+            run(&[-1.0], &[false], &[(vec![1.0], -inf, inf)], None),
+            run(
+                &[2.0, 3.0, 4.0],
+                &[true, true, true],
+                &[
+                    (vec![3.0, 2.0, 1.0], 10.0, inf),
+                    (vec![2.0, 5.0, 3.0], 15.0, inf),
+                ],
+                None,
+            ),
+        ];
+        format!("[{}]", parts.join(", "))
+    }));
+    cases.push(case("op.x_inverse_jacobian", || {
+        let inv = so::InverseJacobian::new(DenseJ);
+        format!("[{}, [2, 2]]", list(&inv.matvec(&[1.0, 2.0])))
+    }));
     lsq_cases(&mut cases);
     lp_cases(&mut cases);
     minimize_cases(&mut cases);

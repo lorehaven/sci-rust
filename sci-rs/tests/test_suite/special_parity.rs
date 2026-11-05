@@ -246,6 +246,93 @@ fn more_cases(cases: &mut Vec<Case>) {
         parts.push(seq(sp::pbdv_seq(2.0, -0.4)));
         nest(parts)
     }));
+    cases.push(case("sp.x_sph_harm_all", || {
+        let one = |n: u32, m: u32, th: f64, ph: f64| {
+            nest(
+                sp::sph_harm_y_all(n, m, th, ph)
+                    .iter()
+                    .map(|row| nest(row.iter().map(|&(a, b)| v(&[a, b])).collect()))
+                    .collect(),
+            )
+        };
+        nest(vec![
+            one(2, 2, 0.7, 0.3),
+            one(3, 1, 1.2, -2.0),
+            one(1, 3, 2.5, 4.0),
+            one(0, 0, 0.1, 0.2),
+        ])
+    }));
+    cases.push(case("sp.x_mathieu_coef", || {
+        let show = |c: Option<Vec<f64>>| c.map_or_else(|| "'ValueError'".to_string(), |c| v(&c));
+        let mut parts: Vec<String> = [
+            (0.0, 0.1),
+            (2.0, 0.1),
+            (4.0, 1.5),
+            (6.0, 5.0),
+            (0.0, 25.0),
+            (8.0, 10.0),
+            (0.0, 1.0),
+            (2.0, 0.0),
+            (0.0, -1.0),
+            (3.0, 1.5),
+            (1.0, 0.0),
+            (5.0, 10.0),
+        ]
+        .iter()
+        .map(|&(m, q)| show(sp::mathieu_even_coef(m, q)))
+        .collect();
+        parts.extend(
+            [
+                (1.0, 0.1),
+                (3.0, 1.5),
+                (5.0, 5.0),
+                (1.0, 25.0),
+                (7.0, 10.0),
+                (1.0, 1.0),
+                (1.0, -0.5),
+                (2.0, 0.5),
+                (0.0, 0.5),
+                (4.0, 25.0),
+                (6.0, 2.0),
+            ]
+            .iter()
+            .map(|&(m, q)| show(sp::mathieu_odd_coef(m, q))),
+        );
+        nest(parts)
+    }));
+    cases.push(case("sp.x_lqmn", || {
+        let one = |m: usize, n: usize, x: f64| {
+            let (q, dq) = sp::lqmn(m, n, x);
+            let mat = |a: Vec<Vec<f64>>| nest(a.iter().map(|r| v(r)).collect());
+            nest(vec![mat(q), mat(dq)])
+        };
+        nest(vec![
+            one(2, 3, 0.4),
+            one(1, 2, 1.7),
+            one(3, 4, -0.7),
+            one(0, 3, 3.2),
+            one(3, 4, -2.5),
+            one(2, 0, 0.9),
+            one(4, 5, 0.05),
+            one(2, 3, 10.0),
+        ])
+    }));
+    cases.push(case("sp.x_czeros", || {
+        let cz = |a: &[num_core::Complex<f64>]| nest(a.iter().map(|z| v(&[z.re, z.im])).collect());
+        let (s5, c5) = sp::fresnel_zeros(5);
+        nest(vec![
+            cz(&sp::erf_zeros(12)),
+            cz(&sp::fresnelc_zeros(12)),
+            cz(&sp::fresnels_zeros(12)),
+            nest(vec![cz(&s5), cz(&c5)]),
+        ])
+    }));
+    cases.push(case("sp.y_it2struve0", || {
+        v(&[
+            0.0, 0.3, 1.0, 2.5, 5.0, 10.0, 20.0, 29.0, 31.0, 40.0, -0.9, -4.0,
+        ]
+        .map(sp::it2struve0))
+    }));
     cases.push(case("sp.x_mathieu_fun", || {
         let c = [
             (0.0, 1.5, 30.0),

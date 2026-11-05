@@ -278,6 +278,7 @@ fn all_cases() -> Vec<Case> {
     wav_cases(&mut cases);
     matlab_cases(&mut cases);
     cases.push(case("io.hb_write", hb_write_case));
+    cases.push(case("io.netcdf", netcdf_case));
     cases
 }
 
@@ -296,6 +297,95 @@ fn hb_write_case() -> String {
             .map(|m| io::hb_write(&sci_rs::sparse::CscMatrix::from_dense(m)).py_repr())
             .collect::<Vec<_>>()
             .join(", ")
+    )
+}
+
+fn netcdf_case() -> String {
+    use io::netcdf::{NcAttr, NcType, NetcdfFile};
+    let build = |version: u8, two_rec: bool| -> Vec<u8> {
+        let mut n = NetcdfFile::new(version).expect("n");
+        n.attributes
+            .push(("history".into(), NcAttr::Text("test file".into())));
+        n.attributes.push((
+            "version_x".into(),
+            NcAttr::Numbers(NcType::Int, vec![1.0, 2.0]),
+        ));
+        n.create_dimension("t", None).expect("t");
+        n.create_dimension("x", Some(3)).expect("x");
+        n.create_dimension("y", Some(2)).expect("y");
+        n.create_variable(
+            "a",
+            NcType::Double,
+            &["y", "x"],
+            (0..6).map(f64::from).collect(),
+        )
+        .expect("a");
+        n.variables[0]
+            .attributes
+            .push(("units".into(), NcAttr::Text("m".into())));
+        n.variables[0]
+            .attributes
+            .push(("scale".into(), NcAttr::Numbers(NcType::Float, vec![2.5])));
+        n.create_variable("b", NcType::Int, &["x"], vec![1.0, 2.0, 3.0])
+            .expect("b");
+        n.create_variable("s", NcType::Char, &["x"], vec![97.0, 98.0, 99.0])
+            .expect("s");
+        n.create_variable(
+            "r",
+            NcType::Float,
+            &["t", "x"],
+            (0..6).map(f64::from).collect(),
+        )
+        .expect("r");
+        if two_rec {
+            n.create_variable("q", NcType::Short, &["t"], vec![7.0, 8.0])
+                .expect("q");
+        }
+        n.create_variable("h", NcType::Short, &["x"], vec![1.0, 2.0, 3.0])
+            .expect("h");
+        n.to_bytes()
+    };
+    let (b1, b2, b3) = (build(1, false), build(2, false), build(1, true));
+    let bytes = |b: &[u8]| list(&b.iter().map(|&x| f64::from(x)).collect::<Vec<_>>());
+    let read = |b: &[u8]| {
+        let f = NetcdfFile::from_bytes(b).expect("read");
+        let dims: Vec<String> = f
+            .dimensions
+            .iter()
+            .map(|(k, v)| {
+                format!(
+                    "[{}, {}]",
+                    k.py_repr(),
+                    v.map_or(-1, |l| i64::try_from(l).unwrap_or(0))
+                )
+            })
+            .collect();
+        let vars: Vec<String> = f
+            .variables
+            .iter()
+            .map(|v| {
+                format!(
+                    "[{}, {}, [{}], {}]",
+                    v.name.py_repr(),
+                    v.typ.typecode().to_string().py_repr(),
+                    v.dimensions
+                        .iter()
+                        .map(|d| d.py_repr())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    list(&v.data)
+                )
+            })
+            .collect();
+        format!("[[{}], [{}]]", dims.join(", "), vars.join(", "))
+    };
+    format!(
+        "[{}, {}, {}, {}, {}]",
+        bytes(&b1),
+        bytes(&b2),
+        bytes(&b3),
+        read(&b1),
+        read(&b3)
     )
 }
 

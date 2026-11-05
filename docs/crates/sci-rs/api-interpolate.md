@@ -46,6 +46,8 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `lagrange` | fn | `scipy.interpolate.lagrange(x, w)`: the coefficients (highest degree first) of the Lagrange interpolating polynomial. |
 | `BarycentricInterpolator` | struct | `scipy.interpolate.BarycentricInterpolator`: the polynomial through the points in barycentric form. |
 | `KroghInterpolator` | struct | `scipy.interpolate.KroghInterpolator` for distinct abscissae: the interpolating polynomial in Newton form. |
+| `NdBSpline` | struct | `scipy.interpolate.NdBSpline(t, c, k)`: a tensor-product B-spline `sum c[i1, .., id] prod B_{i_j}(x_j)`. |
+| `NdPPoly` | struct | `scipy.interpolate.NdPPoly(c, x)`: a piecewise tensor-product polynomial. |
 | `Extrapolate` | enum | What a piecewise polynomial does outside its breakpoints. |
 | `PPoly` | struct | A piecewise polynomial: on `x[i] <= t < x[i + 1]` it is `sum_m c[k - m - 1][i] (t - x[i])^m`. |
 | `BarycentricRational` | struct | A rational function in barycentric form: `r(z) = sum(w_j f_j / (z - z_j)) / sum(w_j / (z - z_j))`. |
@@ -1437,6 +1439,125 @@ Returns `f64`.
 ```rust
 impl Clone for KroghInterpolator
 impl Debug for KroghInterpolator
+```
+
+## `NdBSpline`
+
+`sci_rs::interpolate::NdBSpline`
+
+```rust
+pub struct NdBSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.NdBSpline(t, c, k)`: a tensor-product B-spline `sum c[i1, .., id] prod B_{i_j}(x_j)`.
+
+### `impl NdBSpline`
+
+#### `new`
+
+```rust
+pub fn new(t: Vec<Vec<f64>>, c: Vec<f64>, k: Vec<usize>) -> Result<Self>
+```
+
+The spline with knot vectors `t[j]`, degrees `k[j]` and coefficients `c` (row-major, shape `n_j = len(t[j]) - k[j] - 1`).
+
+| Parameter | Type |
+|---|---|
+| `t` | `Vec<Vec<f64>>` |
+| `c` | `Vec<f64>` |
+| `k` | `Vec<usize>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent lengths, too few knots, or a coefficient array of the wrong size.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, x: &[f64], nu: Option<&[usize]>) -> Result<f64>
+```
+
+`spline(xi, nu=)`: the value (or the mixed derivative of orders `nu`) at the point `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `nu` | `Option<&[usize]>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` if `x` or `nu` has the wrong length.
+
+### Trait implementations
+
+```rust
+impl Clone for NdBSpline
+impl Debug for NdBSpline
+```
+
+## `NdPPoly`
+
+`sci_rs::interpolate::NdPPoly`
+
+```rust
+pub struct NdPPoly {
+    // private fields
+}
+```
+
+`scipy.interpolate.NdPPoly(c, x)`: a piecewise tensor-product polynomial.
+
+### `impl NdPPoly`
+
+#### `new`
+
+```rust
+pub fn new(c: Vec<f64>, k: Vec<usize>, x: Vec<Vec<f64>>, extrapolate: bool) -> Result<Self>
+```
+
+The polynomial with coefficients `c` of shape `(k_1, .., k_d, m_1, .., m_d)` (row-major, `m_j = len(x[j]) - 1`) on the
+breakpoints `x[j]`; `k` gives the numbers of coefficients per dimension. Pieces are extended beyond the ends when
+`extrapolate` is true.
+
+| Parameter | Type |
+|---|---|
+| `c` | `Vec<f64>` |
+| `k` | `Vec<usize>` |
+| `x` | `Vec<Vec<f64>>` |
+| `extrapolate` | `bool` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent sizes or non-increasing breakpoints.
+
+#### `eval`
+
+```rust
+pub fn eval(&self, xi: &[f64], nu: Option<&[usize]>) -> Result<f64>
+```
+
+`p(xi, nu=)`: the value (or the mixed derivative of orders `nu`) at the point `xi`.
+
+| Parameter | Type |
+|---|---|
+| `xi` | `&[f64]` |
+| `nu` | `Option<&[usize]>` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` if `xi` or `nu` has the wrong length.
+
+### Trait implementations
+
+```rust
+impl Clone for NdPPoly
+impl Debug for NdPPoly
 ```
 
 ## `Extrapolate`

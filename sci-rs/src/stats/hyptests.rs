@@ -1345,3 +1345,91 @@ pub fn wasserstein_distance_nd(
     }
     Ok(res.fun)
 }
+
+/// How [`weightedtau`] ranks the observations that set the weights.
+#[derive(Clone, Debug, PartialEq)]
+pub enum WeightRank {
+    /// `rank=True`: by decreasing lexicographic order of `(x, y)`, and of `(y, x)`, averaging the two results.
+    Auto,
+    /// `rank=False`: by position in the input.
+    Position,
+    /// An explicit array of ranks.
+    Given(Vec<usize>),
+}
+
+/// `scipy.stats.weightedtau(x, y, rank=, weigher=, additive=)`: Vigna's weighted Kendall tau (hyperbolic weights `1 / (rank + 1)`
+/// by default). The p-value is `NaN`, as in SciPy.
+///
+/// # Errors
+/// `ValueError` for inputs of different lengths or fewer than two values, or a rank array of the wrong length.
+pub fn weightedtau(
+    x: &[f64],
+    y: &[f64],
+    rank: &WeightRank,
+    weigher: Option<&dyn Fn(f64) -> f64>,
+    additive: bool,
+) -> Result<TestResult> {
+    let n = x.len();
+    if n != y.len() {
+        return Err(value_error(
+            "All inputs to `weightedtau` must be of the same size",
+        ));
+    }
+    if n < 2 {
+        return Err(value_error("`weightedtau` needs at least two observations"));
+    }
+    let default = |r: f64| 1.0 / (r + 1.0);
+    let w = |r: usize| weigher.map_or_else(|| default(r as f64), |f| f(r as f64));
+    let tau = |ranks: &[usize]| -> f64 {
+        let (mut num, mut dx, mut dy) = (0.0, 0.0, 0.0);
+        for i in 0..n {
+            for j in i + 1..n {
+                let wij = if additive {
+                    w(ranks[i]) + w(ranks[j])
+                } else {
+                    w(ranks[i]) * w(ranks[j])
+                };
+                let sx = (x[i] - x[j])
+                    .partial_cmp(&0.0)
+                    .map_or(0.0, |o| o as i8 as f64);
+                let sy = (y[i] - y[j])
+                    .partial_cmp(&0.0)
+                    .map_or(0.0, |o| o as i8 as f64);
+                num += wij * sx * sy;
+                dx += wij * sx.abs();
+                dy += wij * sy.abs();
+            }
+        }
+        num / (dx * dy).sqrt()
+    };
+    let lex_ranks = |a: &[f64], b: &[f64]| -> Vec<usize> {
+        let mut idx: Vec<usize> = (0..n).collect();
+        idx.sort_by(|&i, &j| {
+            a[j].partial_cmp(&a[i])
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(b[j].partial_cmp(&b[i]).unwrap_or(std::cmp::Ordering::Equal))
+                .then(j.cmp(&i))
+        });
+        let mut r = vec![0usize; n];
+        for (pos, &i) in idx.iter().enumerate() {
+            r[i] = pos;
+        }
+        r
+    };
+    let statistic = match rank {
+        WeightRank::Auto => 0.5 * (tau(&lex_ranks(x, y)) + tau(&lex_ranks(y, x))),
+        WeightRank::Position => tau(&(0..n).collect::<Vec<_>>()),
+        WeightRank::Given(r) => {
+            if r.len() != n {
+                return Err(value_error(
+                    "The rank array must have the length of the data",
+                ));
+            }
+            tau(r)
+        }
+    };
+    Ok(TestResult {
+        statistic,
+        pvalue: f64::NAN,
+    })
+}

@@ -8,6 +8,7 @@ mod discrete;
 mod discrete2;
 mod dist;
 mod dist2;
+pub mod distribution;
 mod hyptests;
 mod kde;
 mod ks;
@@ -21,6 +22,7 @@ mod qmcengines;
 mod randmat;
 mod resampling;
 mod rvhist;
+pub mod sampling;
 mod sobol_data;
 mod summary;
 mod tests;
@@ -57,17 +59,18 @@ pub use dist2::{
     GaussHyper, GenExpon, GenExtreme, GenGamma, GenHalfLogistic, GenHyperbolic, GenInvGauss,
     GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz, HalfCauchy, HalfGenNorm, HalfLogistic,
     HypSecant, InvGauss, InvWeibull, IrwinHall, JfSkewT, JohnsonSb, JohnsonSu, Kappa3, Kappa4,
-    KsOne, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform, Mielke,
-    Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm, RDist,
-    RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid, TruncExpon,
-    TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, VonMisesLine, Wald, WrapCauchy,
+    KsOne, KsTwo, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace, LogUniform,
+    Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm, PowerNorm,
+    RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm, Trapezoid,
+    TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, VonMisesLine, Wald,
+    WrapCauchy,
 };
 pub use hyptests::{
     AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies, PageMethod,
-    PageTrend, QuantileTest, Survival, Tail, TwoSampleMethod, anderson, anderson_ksamp, ansari,
-    chatterjeexi, cramervonmises, cramervonmises_2samp, epps_singleton_2samp, logrank, median_test,
-    page_trend_test, poisson_means_test, quantile_test, somersd, somersd_table, trim1,
-    wasserstein_distance_nd,
+    PageTrend, QuantileTest, Survival, Tail, TwoSampleMethod, WeightRank, anderson, anderson_ksamp,
+    ansari, chatterjeexi, cramervonmises, cramervonmises_2samp, epps_singleton_2samp, logrank,
+    median_test, page_trend_test, poisson_means_test, quantile_test, somersd, somersd_table, trim1,
+    wasserstein_distance_nd, weightedtau,
 };
 pub use kde::{Bandwidth, GaussianKde};
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstest, kstwo_cdf, kstwo_sf};
@@ -92,7 +95,7 @@ pub use qmcengines::{
 };
 pub use randmat::{
     ComplexMatrix, RealMatrix, ortho_group_rvs, random_correlation_rvs, special_ortho_group_rvs,
-    uniform_direction_rvs, unitary_group_rvs,
+    uniform_direction_rvs, unitary_group_rvs, vonmises_fisher_rvs,
 };
 pub use resampling::{
     BootstrapKind, BootstrapMethod, BootstrapResult, MonteCarloMethod, PermutationMethod,

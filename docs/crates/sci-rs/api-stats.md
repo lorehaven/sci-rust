@@ -193,6 +193,20 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `DparetoLognorm` | struct | `scipy.stats.dpareto_lognorm` (double Pareto lognormal). |
 | `GaussHyper` | struct | `scipy.stats.gausshyper` (Gauss hypergeometric). |
 | `GenHyperbolic` | struct | `scipy.stats.genhyperbolic` (generalized hyperbolic). |
+| `KsTwo` | struct | `scipy.stats.kstwo`: the distribution of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
+| `Distribution` | trait | A random variable with a density (or mass function), distribution function and quantile function. |
+| `Normal` | struct | `scipy.stats.Normal(mu=, sigma=)`. |
+| `Binomial` | struct | `scipy.stats.Binomial(n=, p=)`. |
+| `Mixture` | struct | `scipy.stats.Mixture(components, weights=)`. |
+| `Abs` | struct | `abs(X)`. |
+| `Exp` | struct | `exp(X)`. |
+| `Log` | struct | `log(X)` for a variable on the positive axis. |
+| `Truncated` | struct | `truncate(X, lb, ub)`. |
+| `truncate` | fn | `scipy.stats.truncate(X, lb=, ub=)`: the variable conditioned on `lb <= X <= ub`. |
+| `OrderStatistic` | struct | `order_statistic(X, r=, n=)`: the `r`-th smallest of `n` independent copies of `X`. |
+| `order_statistic` | fn | `scipy.stats.order_statistic(X, r=, n=)`. |
+| `FromContinuous` | struct | `make_distribution(dist)` applied to a classic distribution with its parameters: the new-interface object. |
+| `make_distribution` | fn | `scipy.stats.make_distribution(dist)`: wraps a classic continuous distribution (with its location and scale) as a `Distribution`. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -221,6 +235,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `PageTrend` | struct | The result of `page_trend_test`. |
 | `page_trend_test` | fn | `scipy.stats.page_trend_test(data, predicted_ranks, ranked, method)`: Page's L test for ordered alternatives. |
 | `wasserstein_distance_nd` | fn | `scipy.stats.wasserstein_distance_nd(u_values, v_values, u_weights, v_weights)`: the first Wasserstein distance between two weighted point clouds under the Euclidean metric, solved as the transport linear program. |
+| `WeightRank` | enum | How `weightedtau` ranks the observations that set the weights. |
+| `weightedtau` | fn | `scipy.stats.weightedtau(x, y, rank=, weigher=, additive=)`: Vigna's weighted Kendall tau (hyperbolic weights `1 / (rank + 1)` by default). |
 | `Bandwidth` | enum | How the bandwidth factor of `GaussianKde` is chosen. |
 | `GaussianKde` | struct | A Gaussian kernel density estimate of a `d`-dimensional data set. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
@@ -358,6 +374,7 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `unitary_group_rvs` | fn | `scipy.stats.unitary_group.rvs(dim, size, random_state)`: Haar-distributed unitary matrices. |
 | `uniform_direction_rvs` | fn | `scipy.stats.uniform_direction.rvs(dim, size, random_state)`: `size` unit vectors uniform on the sphere. |
 | `random_correlation_rvs` | fn | `scipy.stats.random_correlation.rvs(eigs, random_state, tol, diag_tol)`: a random correlation matrix with the given eigenvalues. |
+| `vonmises_fisher_rvs` | fn | `scipy.stats.vonmises_fisher.rvs(mu, kappa, size, random_state)`: `size` unit vectors from the von Mises-Fisher distribution with mean direction `mu` and concentration `kappa`. |
 | `Statistic` | type | A statistic of several samples. |
 | `PermutationMethod` | struct | `scipy.stats.PermutationMethod`: how a resampling test computes its p-value. |
 | `MonteCarloMethod` | struct | `scipy.stats.MonteCarloMethod`: the number of Monte Carlo samples. |
@@ -371,6 +388,14 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `bootstrap` | fn | `scipy.stats.bootstrap(data, statistic, n_resamples, paired, confidence_level, alternative, method, rng)`. |
 | `bws_test` | fn | `scipy.stats.bws_test(x, y, alternative, method)`: the Baumgartner-Weiss-Schindler two-sample test, by permutation. |
 | `RvHistogram` | struct | A distribution defined by a histogram: constant density within each bin (`scipy.stats.rv_histogram`). |
+| `RatioUniforms` | struct | `scipy.stats.sampling.RatioUniforms(pdf, umax=, vmin=, vmax=, c=)`: the ratio-of-uniforms rejection method. |
+| `SimpleRatioUniforms` | struct | `scipy.stats.sampling.SimpleRatioUniforms(dist, mode=, domain=)`: ratio of uniforms with bounds found from the density's mode and its extremes of `(x - mode) sqrt(pdf(x))` over the domain. |
+| `NumericalInverseHermite` | struct | `scipy.stats.sampling.NumericalInverseHermite(dist, domain=, u_resolution=)`: numerical inversion by Hermite interpolation. |
+| `NumericalInversePolynomial` | struct | `scipy.stats.sampling.NumericalInversePolynomial(dist, domain=, u_resolution=)` (here also by Hermite interpolation of the inverse distribution function). |
+| `TransformedDensityRejection` | struct | `scipy.stats.sampling.TransformedDensityRejection(dist, ...)` (here by numerical inversion rather than a rejection hat). |
+| `FastGeneratorInversion` | struct | `scipy.stats.sampling.FastGeneratorInversion(dist)`: fast generation by approximate inversion of the distribution function. |
+| `DiscreteGuideTable` | struct | `scipy.stats.sampling.DiscreteGuideTable(pv)`: sampling by inversion of the cumulative probabilities. |
+| `DiscreteAliasUrn` | struct | `scipy.stats.sampling.DiscreteAliasUrn(pv)`: Walker's alias method. |
 | `BinnedDd` | struct | The result of `binned_statistic_dd`. |
 | `binned_statistic_dd` | fn | `scipy.stats.binned_statistic_dd(sample, values, statistic, bins)` with an equal-width number of `bins` per dimension over the range of the data; `sample[i]` is the coordinate list of dimension `i`. |
 | `binned_statistic_2d` | fn | `scipy.stats.binned_statistic_2d(x, y, values, statistic, bins)`. |
@@ -2917,7 +2942,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `DparetoLognorm`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GaussHyper`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenHyperbolic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JfSkewT`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `DparetoLognorm`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GaussHyper`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenHyperbolic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JfSkewT`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwo`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric` and more
 
 ## `Frozen`
 
@@ -5722,6 +5747,377 @@ impl Copy for GenHyperbolic
 impl Debug for GenHyperbolic
 ```
 
+## `KsTwo`
+
+`sci_rs::stats::KsTwo`
+
+```rust
+pub struct KsTwo {
+    pub n: f64,
+}
+```
+
+`scipy.stats.kstwo`: the distribution of the two-sided Kolmogorov-Smirnov statistic for `n` observations.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n` | `f64` | The number of observations. |
+
+### Trait implementations
+
+```rust
+impl Clone for KsTwo
+impl ContinuousDist for KsTwo
+impl Copy for KsTwo
+impl Debug for KsTwo
+```
+
+## `Distribution`
+
+`sci_rs::stats::distribution::Distribution`
+
+```rust
+pub trait Distribution: Debug
+```
+
+A random variable with a density (or mass function), distribution function and quantile function.
+
+### `support` (required)
+
+```rust
+fn support(&self) -> (f64, f64)
+```
+
+The interval the variable lives on (infinite ends allowed).
+
+### `pdf` (required)
+
+```rust
+fn pdf(&self, x: f64) -> f64
+```
+
+The density, or the mass function for a discrete variable.
+
+### `cdf` (required)
+
+```rust
+fn cdf(&self, x: f64) -> f64
+```
+
+The distribution function.
+
+### `is_discrete` (provided)
+
+```rust
+fn is_discrete(&self) -> bool
+```
+
+Whether the variable takes integer values only.
+
+### `icdf` (provided)
+
+```rust
+fn icdf(&self, p: f64) -> f64
+```
+
+The inverse of the distribution function.
+
+### `expect` (provided)
+
+```rust
+fn expect(&self, g: &dyn Fn(f64) -> f64) -> f64
+```
+
+`E[g(X)]`.
+
+### `mean` (provided)
+
+```rust
+fn mean(&self) -> f64
+```
+
+The mean.
+
+### `variance` (provided)
+
+```rust
+fn variance(&self) -> f64
+```
+
+The variance.
+
+### `entropy` (provided)
+
+```rust
+fn entropy(&self) -> f64
+```
+
+The differential (or Shannon) entropy.
+
+### Implemented for
+
+`Abs`, `Binomial`, `Exp`, `FromContinuous<D>`, `Log`, `Mixture`, `Normal`, `OrderStatistic`, `Truncated`
+
+## `Normal`
+
+`sci_rs::stats::distribution::Normal`
+
+```rust
+pub struct Normal {
+    pub mu: f64,
+    pub sigma: f64,
+}
+```
+
+`scipy.stats.Normal(mu=, sigma=)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mu` | `f64` | The mean. |
+| `sigma` | `f64` | The standard deviation. |
+
+### Trait implementations
+
+```rust
+impl Clone for Normal
+impl Copy for Normal
+impl Debug for Normal
+impl Distribution for Normal
+```
+
+## `Binomial`
+
+`sci_rs::stats::distribution::Binomial`
+
+```rust
+pub struct Binomial {
+    pub n: f64,
+    pub p: f64,
+}
+```
+
+`scipy.stats.Binomial(n=, p=)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n` | `f64` | The number of trials. |
+| `p` | `f64` | The success probability. |
+
+### Trait implementations
+
+```rust
+impl Clone for Binomial
+impl Copy for Binomial
+impl Debug for Binomial
+impl Distribution for Binomial
+```
+
+## `Mixture`
+
+`sci_rs::stats::distribution::Mixture`
+
+```rust
+pub struct Mixture {
+    // private fields
+}
+```
+
+`scipy.stats.Mixture(components, weights=)`.
+
+### `impl Mixture`
+
+#### `new`
+
+```rust
+pub fn new(components: Vec<Box<dyn Distribution>>, weights: Option<&[f64]>) -> Result<Self>
+```
+
+A mixture of `components` with `weights` (normalised here); equal weights if `None`.
+
+| Parameter | Type |
+|---|---|
+| `components` | `Vec<Box<dyn Distribution>>` |
+| `weights` | `Option<&[f64]>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for no components, mismatched weights or negative weights.
+
+### Trait implementations
+
+```rust
+impl Debug for Mixture
+impl Distribution for Mixture
+```
+
+## `Abs`
+
+`sci_rs::stats::distribution::Abs`
+
+```rust
+pub struct Abs(pub Box<dyn Distribution>);
+```
+
+`abs(X)`.
+
+### Trait implementations
+
+```rust
+impl Debug for Abs
+impl Distribution for Abs
+```
+
+## `Exp`
+
+`sci_rs::stats::distribution::Exp`
+
+```rust
+pub struct Exp(pub Box<dyn Distribution>);
+```
+
+`exp(X)`.
+
+### Trait implementations
+
+```rust
+impl Debug for Exp
+impl Distribution for Exp
+```
+
+## `Log`
+
+`sci_rs::stats::distribution::Log`
+
+```rust
+pub struct Log(pub Box<dyn Distribution>);
+```
+
+`log(X)` for a variable on the positive axis.
+
+### Trait implementations
+
+```rust
+impl Debug for Log
+impl Distribution for Log
+```
+
+## `Truncated`
+
+`sci_rs::stats::distribution::Truncated`
+
+```rust
+pub struct Truncated {
+    // private fields
+}
+```
+
+`truncate(X, lb, ub)`.
+
+### Trait implementations
+
+```rust
+impl Debug for Truncated
+impl Distribution for Truncated
+```
+
+## `truncate`
+
+`sci_rs::stats::distribution::truncate`
+
+```rust
+pub fn truncate(dist: Box<dyn Distribution>, lb: f64, ub: f64) -> Result<Truncated>
+```
+
+`scipy.stats.truncate(X, lb=, ub=)`: the variable conditioned on `lb <= X <= ub`.
+
+| Parameter | Type |
+|---|---|
+| `dist` | `Box<dyn Distribution>` |
+| `lb` | `f64` |
+| `ub` | `f64` |
+
+Returns `Result<Truncated>`.
+
+### Errors
+`ValueError` unless `lb < ub`.
+
+## `OrderStatistic`
+
+`sci_rs::stats::distribution::OrderStatistic`
+
+```rust
+pub struct OrderStatistic {
+    // private fields
+}
+```
+
+`order_statistic(X, r=, n=)`: the `r`-th smallest of `n` independent copies of `X`.
+
+### Trait implementations
+
+```rust
+impl Debug for OrderStatistic
+impl Distribution for OrderStatistic
+```
+
+## `order_statistic`
+
+`sci_rs::stats::distribution::order_statistic`
+
+```rust
+pub fn order_statistic(dist: Box<dyn Distribution>, r: usize, n: usize) -> Result<OrderStatistic>
+```
+
+`scipy.stats.order_statistic(X, r=, n=)`.
+
+| Parameter | Type |
+|---|---|
+| `dist` | `Box<dyn Distribution>` |
+| `r` | `usize` |
+| `n` | `usize` |
+
+Returns `Result<OrderStatistic>`.
+
+### Errors
+`ValueError` unless `1 <= r <= n`.
+
+## `FromContinuous`
+
+`sci_rs::stats::distribution::FromContinuous`
+
+```rust
+pub struct FromContinuous<D: ContinuousDist + Debug>(pub Frozen<D>);
+```
+
+`make_distribution(dist)` applied to a classic distribution with its parameters: the new-interface object.
+
+### Trait implementations
+
+```rust
+impl<D: ContinuousDist + Debug> Distribution for FromContinuous<D>
+impl<D: Debug + ContinuousDist + Debug> Debug for FromContinuous<D>
+```
+
+## `make_distribution`
+
+`sci_rs::stats::distribution::make_distribution`
+
+```rust
+pub fn make_distribution<D: ContinuousDist + Debug>(dist: D, loc: f64, scale: f64) -> FromContinuous<D>
+```
+
+`scipy.stats.make_distribution(dist)`: wraps a classic continuous distribution (with its location and scale) as a
+`Distribution`.
+
+| Parameter | Type |
+|---|---|
+| `dist` | `D` |
+| `loc` | `f64` |
+| `scale` | `f64` |
+
+Returns `FromContinuous<D>`.
+
 ## `AndersonDist`
 
 `sci_rs::stats::AndersonDist`
@@ -6438,6 +6834,65 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` for empty or ragged input, mismatched dimensions or weights, or negative weights.
+
+## `WeightRank`
+
+`sci_rs::stats::WeightRank`
+
+```rust
+pub enum WeightRank {
+    Auto,
+    Position,
+    Given(Vec<usize>),
+}
+```
+
+How `weightedtau` ranks the observations that set the weights.
+
+| Variant | Meaning |
+|---|---|
+| `Auto` | `rank=True`: by decreasing lexicographic order of `(x, y)`, and of `(y, x)`, averaging the two results. |
+| `Position` | `rank=False`: by position in the input. |
+| `Given` | An explicit array of ranks. |
+
+### Trait implementations
+
+```rust
+impl Clone for WeightRank
+impl Debug for WeightRank
+impl PartialEq for WeightRank
+impl StructuralPartialEq for WeightRank
+```
+
+## `weightedtau`
+
+`sci_rs::stats::weightedtau`
+
+```rust
+pub fn weightedtau(
+    x: &[f64],
+    y: &[f64],
+    rank: &WeightRank,
+    weigher: Option<&dyn Fn(f64) -> f64>,
+    additive: bool,
+) -> Result<TestResult>
+```
+
+`scipy.stats.weightedtau(x, y, rank=, weigher=, additive=)`: Vigna's weighted Kendall tau (hyperbolic weights `1 / (rank + 1)`
+by default). The p-value is `NaN`, as in SciPy.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `rank` | `&WeightRank` |
+| `weigher` | `Option<&dyn Fn(f64) -> f64>` |
+| `additive` | `bool` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for inputs of different lengths or fewer than two values, or a rank array of the wrong length.
 
 ## `Bandwidth`
 
@@ -10582,6 +11037,34 @@ Returns `Result<RealMatrix>`.
 `ValueError` for fewer than two eigenvalues, a sum other than the dimension or a negative eigenvalue; `RuntimeError`-style
 `ValueError` if the result does not have a unit diagonal.
 
+## `vonmises_fisher_rvs`
+
+`sci_rs::stats::vonmises_fisher_rvs`
+
+```rust
+pub fn vonmises_fisher_rvs<B: BitGenerator>(
+    mu: &[f64],
+    kappa: f64,
+    size: usize,
+    rng: &mut Generator<B>,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.stats.vonmises_fisher.rvs(mu, kappa, size, random_state)`: `size` unit vectors from the von Mises-Fisher distribution
+with mean direction `mu` and concentration `kappa`.
+
+| Parameter | Type |
+|---|---|
+| `mu` | `&[f64]` |
+| `kappa` | `f64` |
+| `size` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` unless `mu` is a unit vector with at least two entries and `kappa` is positive.
+
 ## `Statistic`
 
 `sci_rs::stats::Statistic`
@@ -10942,6 +11425,623 @@ Returns `Result<Self>`.
 impl Clone for RvHistogram
 impl ContinuousDist for RvHistogram
 impl Debug for RvHistogram
+```
+
+## `RatioUniforms`
+
+`sci_rs::stats::sampling::RatioUniforms`
+
+```rust
+pub struct RatioUniforms<F: Fn(f64) -> f64> {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.RatioUniforms(pdf, umax=, vmin=, vmax=, c=)`: the ratio-of-uniforms rejection method.
+
+### `impl<F: Fn(f64) -> f64> RatioUniforms<F>`
+
+#### `new`
+
+```rust
+pub fn new(pdf: F, umax: f64, vmin: f64, vmax: f64, c: f64) -> Result<Self>
+```
+
+The sampler for the (unnormalised) density `pdf`; `umax >= sup sqrt(pdf)`, `vmin <= inf (x - c) sqrt(pdf)` and
+`vmax >= sup (x - c) sqrt(pdf)`.
+
+| Parameter | Type |
+|---|---|
+| `pdf` | `F` |
+| `umax` | `f64` |
+| `vmin` | `f64` |
+| `vmax` | `f64` |
+| `c` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for `vmin >= vmax` or `umax <= 0`.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<f64>>
+```
+
+`rvs(size)`: `n` variates, drawn in SciPy's batches.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`RuntimeError`-style `ValueError` if no variate is accepted in 50000 attempts.
+
+### Trait implementations
+
+```rust
+impl<F: Fn(f64) -> f64> Debug for RatioUniforms<F>
+```
+
+## `SimpleRatioUniforms`
+
+`sci_rs::stats::sampling::SimpleRatioUniforms`
+
+```rust
+pub struct SimpleRatioUniforms {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.SimpleRatioUniforms(dist, mode=, domain=)`: ratio of uniforms with bounds found from the density's
+mode and its extremes of `(x - mode) sqrt(pdf(x))` over the domain.
+
+### `impl SimpleRatioUniforms`
+
+#### `new`
+
+```rust
+pub fn new(pdf: impl Fn(f64) -> f64 + 'static, mode: f64, domain: (f64, f64)) -> Result<Self>
+```
+
+A sampler for the unnormalised density `pdf` with the given `mode` on `domain` (infinite ends allowed).
+
+| Parameter | Type |
+|---|---|
+| `pdf` | `impl Fn(f64) -> f64 + 'static` |
+| `mode` | `f64` |
+| `domain` | `(f64, f64)` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` if the density is not positive at the mode.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<f64>>
+```
+
+`rvs(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `RatioUniforms::rvs`.
+
+### Trait implementations
+
+```rust
+impl Debug for SimpleRatioUniforms
+```
+
+## `NumericalInverseHermite`
+
+`sci_rs::stats::sampling::NumericalInverseHermite`
+
+```rust
+pub struct NumericalInverseHermite {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.NumericalInverseHermite(dist, domain=, u_resolution=)`: numerical inversion by Hermite interpolation.
+
+### `impl NumericalInverseHermite`
+
+#### `new`
+
+```rust
+pub fn new(
+    pdf: impl Fn(f64) -> f64,
+    cdf: impl Fn(f64) -> f64,
+    domain: (f64, f64),
+    u_resolution: f64,
+) -> Result<Self>
+```
+
+The sampler for the density `pdf` and distribution function `cdf` on `domain`, accurate to `u_resolution` in
+the distribution function (SciPy's default is 1e-10).
+
+| Parameter | Type |
+|---|---|
+| `pdf` | `impl Fn(f64) -> f64` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `domain` | `(f64, f64)` |
+| `u_resolution` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty domain.
+
+#### `ppf`
+
+```rust
+pub fn ppf(&self, u: f64) -> f64
+```
+
+`ppf(u)`: the inverse distribution function.
+
+| Parameter | Type |
+|---|---|
+| `u` | `f64` |
+
+Returns `f64`.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<f64>>
+```
+
+`rvs(n)`: variates by inversion of uniform numbers.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+Propagated from the generator.
+
+#### `intervals`
+
+```rust
+pub fn intervals(&self) -> usize
+```
+
+The number of interpolation intervals.
+
+Returns `usize`.
+
+### Trait implementations
+
+```rust
+impl Clone for NumericalInverseHermite
+impl Debug for NumericalInverseHermite
+```
+
+## `NumericalInversePolynomial`
+
+`sci_rs::stats::sampling::NumericalInversePolynomial`
+
+```rust
+pub struct NumericalInversePolynomial {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.NumericalInversePolynomial(dist, domain=, u_resolution=)` (here also by Hermite interpolation of the
+inverse distribution function).
+
+### `impl NumericalInversePolynomial`
+
+#### `new`
+
+```rust
+pub fn new(
+    pdf: impl Fn(f64) -> f64,
+    cdf: impl Fn(f64) -> f64,
+    domain: (f64, f64),
+    u_resolution: f64,
+) -> Result<Self>
+```
+
+The sampler for the density `pdf` and distribution function `cdf` on `domain`, accurate to `u_resolution` in
+the distribution function (SciPy's default is 1e-10).
+
+| Parameter | Type |
+|---|---|
+| `pdf` | `impl Fn(f64) -> f64` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `domain` | `(f64, f64)` |
+| `u_resolution` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty domain.
+
+#### `ppf`
+
+```rust
+pub fn ppf(&self, u: f64) -> f64
+```
+
+`ppf(u)`: the inverse distribution function.
+
+| Parameter | Type |
+|---|---|
+| `u` | `f64` |
+
+Returns `f64`.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<f64>>
+```
+
+`rvs(n)`: variates by inversion of uniform numbers.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+Propagated from the generator.
+
+#### `intervals`
+
+```rust
+pub fn intervals(&self) -> usize
+```
+
+The number of interpolation intervals.
+
+Returns `usize`.
+
+### `impl NumericalInversePolynomial`
+
+#### `cdf`
+
+```rust
+pub fn cdf(&self, x: f64) -> f64
+```
+
+`cdf(x)`: the distribution function implied by the interpolant.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for NumericalInversePolynomial
+impl Debug for NumericalInversePolynomial
+```
+
+## `TransformedDensityRejection`
+
+`sci_rs::stats::sampling::TransformedDensityRejection`
+
+```rust
+pub struct TransformedDensityRejection {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.TransformedDensityRejection(dist, ...)` (here by numerical inversion rather than a rejection hat).
+
+### `impl TransformedDensityRejection`
+
+#### `new`
+
+```rust
+pub fn new(
+    pdf: impl Fn(f64) -> f64,
+    cdf: impl Fn(f64) -> f64,
+    domain: (f64, f64),
+    u_resolution: f64,
+) -> Result<Self>
+```
+
+The sampler for the density `pdf` and distribution function `cdf` on `domain`, accurate to `u_resolution` in
+the distribution function (SciPy's default is 1e-10).
+
+| Parameter | Type |
+|---|---|
+| `pdf` | `impl Fn(f64) -> f64` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `domain` | `(f64, f64)` |
+| `u_resolution` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty domain.
+
+#### `ppf`
+
+```rust
+pub fn ppf(&self, u: f64) -> f64
+```
+
+`ppf(u)`: the inverse distribution function.
+
+| Parameter | Type |
+|---|---|
+| `u` | `f64` |
+
+Returns `f64`.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<f64>>
+```
+
+`rvs(n)`: variates by inversion of uniform numbers.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+Propagated from the generator.
+
+#### `intervals`
+
+```rust
+pub fn intervals(&self) -> usize
+```
+
+The number of interpolation intervals.
+
+Returns `usize`.
+
+### Trait implementations
+
+```rust
+impl Clone for TransformedDensityRejection
+impl Debug for TransformedDensityRejection
+```
+
+## `FastGeneratorInversion`
+
+`sci_rs::stats::sampling::FastGeneratorInversion`
+
+```rust
+pub struct FastGeneratorInversion {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.FastGeneratorInversion(dist)`: fast generation by approximate inversion of the distribution function.
+
+### `impl FastGeneratorInversion`
+
+#### `new`
+
+```rust
+pub fn new(
+    pdf: impl Fn(f64) -> f64,
+    cdf: impl Fn(f64) -> f64,
+    domain: (f64, f64),
+    u_resolution: f64,
+) -> Result<Self>
+```
+
+The sampler for the density `pdf` and distribution function `cdf` on `domain`, accurate to `u_resolution` in
+the distribution function (SciPy's default is 1e-10).
+
+| Parameter | Type |
+|---|---|
+| `pdf` | `impl Fn(f64) -> f64` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `domain` | `(f64, f64)` |
+| `u_resolution` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty domain.
+
+#### `ppf`
+
+```rust
+pub fn ppf(&self, u: f64) -> f64
+```
+
+`ppf(u)`: the inverse distribution function.
+
+| Parameter | Type |
+|---|---|
+| `u` | `f64` |
+
+Returns `f64`.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<f64>>
+```
+
+`rvs(n)`: variates by inversion of uniform numbers.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+Propagated from the generator.
+
+#### `intervals`
+
+```rust
+pub fn intervals(&self) -> usize
+```
+
+The number of interpolation intervals.
+
+Returns `usize`.
+
+### Trait implementations
+
+```rust
+impl Clone for FastGeneratorInversion
+impl Debug for FastGeneratorInversion
+```
+
+## `DiscreteGuideTable`
+
+`sci_rs::stats::sampling::DiscreteGuideTable`
+
+```rust
+pub struct DiscreteGuideTable {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.DiscreteGuideTable(pv)`: sampling by inversion of the cumulative probabilities.
+
+### `impl DiscreteGuideTable`
+
+#### `new`
+
+```rust
+pub fn new(pv: &[f64]) -> Result<Self>
+```
+
+The sampler for the probability vector `pv` (normalised here).
+
+| Parameter | Type |
+|---|---|
+| `pv` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty or negative vector.
+
+#### `ppf`
+
+```rust
+pub fn ppf(&self, u: f64) -> i64
+```
+
+`ppf(u)`: the smallest `k` with `P(X <= k) >= u`; `-1` for `u <= 0`, as SciPy returns for the point below the support.
+
+| Parameter | Type |
+|---|---|
+| `u` | `f64` |
+
+Returns `i64`.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<usize>>
+```
+
+`rvs(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<usize>>`.
+
+##### Errors
+Propagated from the generator.
+
+### Trait implementations
+
+```rust
+impl Clone for DiscreteGuideTable
+impl Debug for DiscreteGuideTable
+```
+
+## `DiscreteAliasUrn`
+
+`sci_rs::stats::sampling::DiscreteAliasUrn`
+
+```rust
+pub struct DiscreteAliasUrn {
+    // private fields
+}
+```
+
+`scipy.stats.sampling.DiscreteAliasUrn(pv)`: Walker's alias method.
+
+### `impl DiscreteAliasUrn`
+
+#### `new`
+
+```rust
+pub fn new(pv: &[f64]) -> Result<Self>
+```
+
+The sampler for the probability vector `pv` (normalised here).
+
+| Parameter | Type |
+|---|---|
+| `pv` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty or negative vector.
+
+#### `rvs`
+
+```rust
+pub fn rvs<B: BitGenerator>(&self, n: usize, rng: &mut Generator<B>) -> Result<Vec<usize>>
+```
+
+`rvs(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `rng` | `&mut Generator<B>` |
+
+Returns `Result<Vec<usize>>`.
+
+##### Errors
+Propagated from the generator.
+
+### Trait implementations
+
+```rust
+impl Clone for DiscreteAliasUrn
+impl Debug for DiscreteAliasUrn
 ```
 
 ## `BinnedDd`

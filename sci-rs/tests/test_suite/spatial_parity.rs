@@ -1007,6 +1007,91 @@ fn mat3(m: &[Vec<f64>]) -> String {
 }
 
 fn rotations(cases: &mut Vec<Case>) {
+    cases.push(case("rot.rigid", || {
+        use sd::{RigidTransform as T, Rotation as R};
+        let deg = |a: f64| a.to_radians();
+        let a = T::from_components(
+            [1.0, 2.0, 3.0],
+            R::from_euler("xyz", &[10.0, 20.0, 30.0], true).expect("a"),
+        );
+        let b = T::from_components(
+            [-0.5, 0.25, 2.0],
+            R::from_euler("zyx", &[-40.0, 5.0, 100.0], true).expect("b"),
+        );
+        let c = T::from_translation([0.1, 0.2, 0.3]);
+        let d = T::from_rotation(R::from_rotvec([0.0, 0.0, std::f64::consts::PI]));
+        let _ = deg;
+        nested(&[
+            matrix(&a.as_matrix()),
+            list(&a.apply([1.0, -2.0, 0.5])),
+            matrix(&a.inv().as_matrix()),
+            matrix(&a.compose(&b).as_matrix()),
+            list(&a.as_exp_coords()),
+            matrix(&T::from_exp_coords([0.1, 0.2, 0.3, 1.0, 2.0, 3.0]).as_matrix()),
+            list(&a.as_dual_quat()),
+            matrix(&T::from_dual_quat(b.as_dual_quat()).expect("dq").as_matrix()),
+            matrix(&a.pow(0.5).as_matrix()),
+            matrix(&b.pow(-1.5).as_matrix()),
+            matrix(&c.as_matrix()),
+            list(&d.as_exp_coords()),
+            matrix(&T::from_matrix(&a.as_matrix()).expect("m").as_matrix()),
+            matrix(&T::identity().as_matrix()),
+            list(&d.as_dual_quat()),
+        ])
+    }));
+    cases.push(case("rot.spline", || {
+        use sd::{Rotation as R, RotationSpline as RS};
+        let angles: [[f64; 3]; 5] = [
+            [0.0, 0.0, 0.0],
+            [30.0, 10.0, -20.0],
+            [80.0, -40.0, 15.0],
+            [100.0, 60.0, 70.0],
+            [10.0, 170.0, -120.0],
+        ];
+        let rs: Vec<R> = angles
+            .iter()
+            .map(|a| R::from_euler("xyz", a, true).expect("e"))
+            .collect();
+        let sp = RS::new(&[0.0, 1.0, 2.5, 3.0, 5.0], &rs).expect("sp");
+        let sp2 = RS::new(&[0.0, 2.0], &rs[..2]).expect("sp2");
+        let sp3 = RS::new(&[0.0, 1.0, 3.0], &[rs[0], rs[2], rs[4]]).expect("sp3");
+        let ts = [0.0, 0.4, 1.0, 1.7, 2.5, 2.9, 4.0, 5.0, 5.5, -0.5];
+        let q = |r: R| list(&r.as_quat(false));
+        let group = |v: Vec<String>| nested(&v);
+        nested(&[
+            group(ts.iter().map(|&t| q(sp.rotation(t))).collect()),
+            group(ts.iter().map(|&t| list(&sp.angular_rate(t))).collect()),
+            group(
+                ts.iter()
+                    .map(|&t| list(&sp.angular_acceleration(t)))
+                    .collect(),
+            ),
+            group(
+                [0.0, 0.5, 2.0, 3.0]
+                    .iter()
+                    .map(|&t| q(sp2.rotation(t)))
+                    .collect(),
+            ),
+            group(
+                [0.5, 1.5]
+                    .iter()
+                    .map(|&t| list(&sp2.angular_rate(t)))
+                    .collect(),
+            ),
+            group(
+                [0.0, 0.7, 2.0, 3.0]
+                    .iter()
+                    .map(|&t| q(sp3.rotation(t)))
+                    .collect(),
+            ),
+            group(
+                [0.7, 2.0]
+                    .iter()
+                    .map(|&t| list(&sp3.angular_acceleration(t)))
+                    .collect(),
+            ),
+        ])
+    }));
     cases.push(case("rot.basic", || {
         let r = rots(&rotation_quats());
         nested(&[

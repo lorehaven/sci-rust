@@ -7,6 +7,7 @@
 mod bessel;
 mod cdfinv;
 mod cgamma;
+mod czeros;
 mod dist;
 mod elliptic;
 mod erf;
@@ -28,6 +29,7 @@ mod zeros;
 pub use bessel::*;
 pub use cdfinv::*;
 pub use cgamma::loggamma_complex;
+pub use czeros::{erf_zeros, fresnel_zeros, fresnelc_zeros, fresnels_zeros, it2struve0};
 pub use dist::*;
 pub use elliptic::*;
 pub use erf::*;
@@ -38,7 +40,9 @@ pub use hyper::*;
 pub use incomplete::*;
 pub use kelvin::*;
 pub use legendre::*;
-pub use mathieu::{mathieu_a, mathieu_b, mathieu_cem, mathieu_sem};
+pub use mathieu::{
+    mathieu_a, mathieu_b, mathieu_cem, mathieu_even_coef, mathieu_odd_coef, mathieu_sem,
+};
 pub use misc::*;
 pub use more::*;
 pub use more2::{hyperu, itairy, log_wright_bessel, modfresnelm, modfresnelp};

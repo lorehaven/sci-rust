@@ -4,7 +4,9 @@ mod distance;
 mod extras;
 mod hull;
 mod kdtree;
+mod rigid;
 mod rotation;
+mod rotation_spline;
 
 pub use distance::{
     Metric, braycurtis, canberra, cdist, chebyshev, cityblock, correlation, cosine, dice,
@@ -18,4 +20,6 @@ pub use extras::{
 };
 pub use hull::{ConvexHull, Delaunay, Voronoi, tsearch};
 pub use kdtree::{KdTree, Neighbors};
+pub use rigid::RigidTransform;
 pub use rotation::{Rotation, Slerp};
+pub use rotation_spline::RotationSpline;

@@ -345,3 +345,50 @@ pub fn sph_legendre_p_all(n: u32, m: u32, theta: f64, diff_n: usize) -> Vec<Vec<
 pub fn assoc_laguerre(x: f64, n: f64, k: f64) -> f64 {
     eval_genlaguerre(n, k, x)
 }
+
+/// `lqmn(m, n, z)`: the associated Legendre functions of the second kind `Q_j^k(x)` and their derivatives for `k = 0..=m` and
+/// `j = 0..=n`, as `(values, derivatives)` with the order `k` indexing the rows. For `|x| < 1` these are Ferrers functions
+/// (with the factor `(-1)^k`); for `|x| > 1` they are `(x^2 - 1)^(k/2) d^k Q_j / dx^k`.
+#[must_use]
+pub fn lqmn(m: usize, n: usize, x: f64) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
+    let (q0, dq0) = super::ortho::lqn(n, x);
+    let inside = x.abs() < 1.0;
+    let w = if inside {
+        (1.0 - x * x).sqrt()
+    } else {
+        (x * x - 1.0).sqrt()
+    };
+    // rows 0..=m+1 of Q^k_j, from Q^0, Q^1 = -+ w Q' and the recurrence in the order
+    let mut rows: Vec<Vec<f64>> = vec![
+        q0.clone(),
+        dq0.iter()
+            .map(|d| if inside { -w * d } else { w * d })
+            .collect(),
+    ];
+    for k in 0..m {
+        let next: Vec<f64> = (0..=n)
+            .map(|j| {
+                let c = (j as f64 - k as f64) * (j as f64 + k as f64 + 1.0);
+                let lead = -2.0 * (k as f64 + 1.0) * x / w * rows[k + 1][j];
+                if inside {
+                    lead - c * rows[k][j]
+                } else {
+                    lead + c * rows[k][j]
+                }
+            })
+            .collect();
+        rows.push(next);
+    }
+    let derivs: Vec<Vec<f64>> = (0..=m)
+        .map(|k| {
+            (0..=n)
+                .map(|j| {
+                    let t = rows[k + 1][j] + k as f64 * x * rows[k][j] / w;
+                    if inside { -t / w } else { t / w }
+                })
+                .collect()
+        })
+        .collect();
+    rows.truncate(m + 1);
+    (rows, derivs)
+}

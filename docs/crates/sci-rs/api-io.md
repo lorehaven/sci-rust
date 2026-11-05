@@ -35,6 +35,10 @@ Public items defined in `sci-rs/src/io`, in source order.
 | `MmMatrix` | struct | A matrix read from Matrix Market text. |
 | `mmread` | fn | `scipy.io.mmread` of Matrix Market text. |
 | `mmwrite` | fn | `scipy.io.mmwrite` of a dense matrix to text: `sparse` chooses `coordinate` over `array`; `field` is `real` or `integer`; `symmetry` is `auto` (detect it, as SciPy does by default), `general`, `symmetric` or `skew-symmetric` (the matrix mus |
+| `NcType` | enum | The element types of NetCDF classic files. |
+| `NcAttr` | enum | An attribute value: text, or numbers of a given type. |
+| `NetcdfVariable` | struct | `scipy.io.netcdf_variable`: a variable of a NetCDF file. |
+| `NetcdfFile` | struct | `scipy.io.netcdf_file`: a NetCDF classic file in memory. |
 | `WavData` | enum | The samples of a WAV file, interleaved by channel. |
 | `write` | fn | `scipy.io.wavfile.write(file, rate, data)` to bytes; `channels` is the second dimension of `data` (1 for a vector). |
 | `read` | fn | `scipy.io.wavfile.read(file)` from bytes: the sample rate, the number of channels and the samples. |
@@ -873,6 +877,245 @@ Returns `Result<String>`.
 
 ### Errors
 `ValueError` for ragged rows, an unsupported field or symmetry, or a matrix that lacks the symmetry.
+
+## `NcType`
+
+`sci_rs::io::netcdf::NcType`
+
+```rust
+pub enum NcType {
+    Byte,
+    Char,
+    Short,
+    Int,
+    Float,
+    Double,
+}
+```
+
+The element types of NetCDF classic files.
+
+| Variant | Meaning |
+|---|---|
+| `Byte` | `'b'`: 8-bit integers. |
+| `Char` | `'c'`: characters. |
+| `Short` | `'h'`: 16-bit integers. |
+| `Int` | `'i'`: 32-bit integers. |
+| `Float` | `'f'`: 32-bit floats. |
+| `Double` | `'d'`: 64-bit floats. |
+
+### `impl NcType`
+
+#### `size`
+
+```rust
+pub fn size(self) -> usize
+```
+
+The size of one element in bytes.
+
+Returns `usize`.
+
+#### `typecode`
+
+```rust
+pub fn typecode(self) -> char
+```
+
+The typecode SciPy reports (`'b'`, `'c'`, `'h'`, `'i'`, `'f'`, `'d'`).
+
+Returns `char`.
+
+### Trait implementations
+
+```rust
+impl Clone for NcType
+impl Copy for NcType
+impl Debug for NcType
+impl Eq for NcType
+impl PartialEq for NcType
+impl StructuralPartialEq for NcType
+```
+
+## `NcAttr`
+
+`sci_rs::io::netcdf::NcAttr`
+
+```rust
+pub enum NcAttr {
+    Text(String),
+    Numbers(NcType, Vec<f64>),
+}
+```
+
+An attribute value: text, or numbers of a given type.
+
+| Variant | Meaning |
+|---|---|
+| `Text` | A character string. |
+| `Numbers` | Numbers of the given type. |
+
+### Trait implementations
+
+```rust
+impl Clone for NcAttr
+impl Debug for NcAttr
+impl PartialEq for NcAttr
+impl StructuralPartialEq for NcAttr
+```
+
+## `NetcdfVariable`
+
+`sci_rs::io::netcdf::NetcdfVariable`
+
+```rust
+pub struct NetcdfVariable {
+    pub name: String,
+    pub typ: NcType,
+    pub dimensions: Vec<String>,
+    pub shape: Vec<usize>,
+    pub data: Vec<f64>,
+    pub attributes: Vec<(String, NcAttr)>,
+    pub isrec: bool,
+}
+```
+
+`scipy.io.netcdf_variable`: a variable of a NetCDF file.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | `String` | The name. |
+| `typ` | `NcType` | The element type. |
+| `dimensions` | `Vec<String>` | The names of the dimensions. |
+| `shape` | `Vec<usize>` | The shape (the number of records for the unlimited dimension). |
+| `data` | `Vec<f64>` | The values, row by row. |
+| `attributes` | `Vec<(String, NcAttr)>` | The attributes. |
+| `isrec` | `bool` | Whether the first dimension is the unlimited one. |
+
+### Trait implementations
+
+```rust
+impl Clone for NetcdfVariable
+impl Debug for NetcdfVariable
+impl PartialEq for NetcdfVariable
+impl StructuralPartialEq for NetcdfVariable
+```
+
+## `NetcdfFile`
+
+`sci_rs::io::netcdf::NetcdfFile`
+
+```rust
+pub struct NetcdfFile {
+    pub dimensions: Vec<(String, Option<usize>)>,
+    pub attributes: Vec<(String, NcAttr)>,
+    pub variables: Vec<NetcdfVariable>,
+    pub version: u8,
+}
+```
+
+`scipy.io.netcdf_file`: a NetCDF classic file in memory.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `dimensions` | `Vec<(String, Option<usize>)>` | The dimensions in order; `None` is the unlimited (record) dimension. |
+| `attributes` | `Vec<(String, NcAttr)>` | The global attributes. |
+| `variables` | `Vec<NetcdfVariable>` | The variables in creation order. |
+| `version` | `u8` | The format version (1, or 2 for 64-bit offsets). |
+
+### `impl NetcdfFile`
+
+#### `new`
+
+```rust
+pub fn new(version: u8) -> Result<Self>
+```
+
+An empty file of format `version` (1 or 2).
+
+| Parameter | Type |
+|---|---|
+| `version` | `u8` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for another version.
+
+#### `create_dimension`
+
+```rust
+pub fn create_dimension(&mut self, name: &str, length: Option<usize>) -> Result<()>
+```
+
+`createDimension(name, length)`; `None` makes the unlimited dimension (only one, and it must be created first among the
+dimensions a record variable uses).
+
+| Parameter | Type |
+|---|---|
+| `name` | `&str` |
+| `length` | `Option<usize>` |
+
+Returns `Result<()>`.
+
+##### Errors
+`ValueError` for a second unlimited dimension.
+
+#### `create_variable`
+
+```rust
+pub fn create_variable(&mut self, name: &str, typ: NcType, dimensions: &[&str], data: Vec<f64>) -> Result<()>
+```
+
+`createVariable(name, type, dimensions)` followed by assigning `data` (row by row).
+
+| Parameter | Type |
+|---|---|
+| `name` | `&str` |
+| `typ` | `NcType` |
+| `dimensions` | `&[&str]` |
+| `data` | `Vec<f64>` |
+
+Returns `Result<()>`.
+
+##### Errors
+`ValueError` for unknown dimensions, an unlimited dimension that is not first, or data of the wrong size.
+
+#### `to_bytes`
+
+```rust
+pub fn to_bytes(&self) -> Vec<u8>
+```
+
+The file as bytes (what `flush` leaves in the stream).
+
+Returns `Vec<u8>`.
+
+#### `from_bytes`
+
+```rust
+pub fn from_bytes(bytes: &[u8]) -> Result<Self>
+```
+
+`netcdf_file(file, 'r')`: parses a NetCDF classic file.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `&[u8]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`TypeError`-style `ValueError` if the data is not a NetCDF 3 file, or is truncated or malformed.
+
+### Trait implementations
+
+```rust
+impl Clone for NetcdfFile
+impl Debug for NetcdfFile
+impl PartialEq for NetcdfFile
+impl StructuralPartialEq for NetcdfFile
+```
 
 ## `WavData`
 

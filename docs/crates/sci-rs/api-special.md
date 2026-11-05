@@ -205,6 +205,10 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `mathieu_sem` | fn | `mathieu_sem(m, q, x)`: the odd Mathieu function `se_m(x, q)` for `x` in degrees, and its derivative with respect to the angle in radians, with `se_m'(0) > 0` (`NaN`s unless `m >= 1` is an integer). |
 | `mathieu_even_coef` | fn | `mathieu_even_coef(m, q)`: the Fourier coefficients of the even Mathieu function `ce_m(x, q)` (`None` for negative or non-integer `m`, or negative `q`), as many as SciPy returns. |
 | `mathieu_odd_coef` | fn | `mathieu_odd_coef(m, q)`: the Fourier coefficients of the odd Mathieu function `se_m(x, q)` (`None` unless `m >= 1` is an integer and `q >= 0`), as many as SciPy returns. |
+| `mathieu_modcem1` | fn | `mathieu_modcem1(m, q, x)`: the radial Mathieu function `Mc^(1)_m(x, q)` of the first kind and its derivative in `x`. |
+| `mathieu_modcem2` | fn | `mathieu_modcem2(m, q, x)`: the radial Mathieu function `Mc^(2)_m(x, q)` of the second kind and its derivative in `x`. |
+| `mathieu_modsem1` | fn | `mathieu_modsem1(m, q, x)`: the radial Mathieu function `Ms^(1)_m(x, q)` of the first kind and its derivative in `x`. |
+| `mathieu_modsem2` | fn | `mathieu_modsem2(m, q, x)`: the radial Mathieu function `Ms^(2)_m(x, q)` of the second kind and its derivative in `x`. |
 | `expit` | fn | `expit(x) = 1 / (1 + e^-x)`: the logistic sigmoid. |
 | `logit` | fn | `logit(p) = ln(p / (1 - p))`. |
 | `log_expit` | fn | `log_expit(x) = ln(expit(x))`, without overflow. |
@@ -3709,6 +3713,78 @@ integer and `q >= 0`), as many as SciPy returns.
 | `q` | `f64` |
 
 Returns `Option<Vec<f64>>`.
+
+## `mathieu_modcem1`
+
+`sci_rs::special::mathieu_modcem1`
+
+```rust
+pub fn mathieu_modcem1(m: f64, q: f64, x: f64) -> (f64, f64)
+```
+
+`mathieu_modcem1(m, q, x)`: the radial Mathieu function `Mc^(1)_m(x, q)` of the first kind and its derivative in `x`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `mathieu_modcem2`
+
+`sci_rs::special::mathieu_modcem2`
+
+```rust
+pub fn mathieu_modcem2(m: f64, q: f64, x: f64) -> (f64, f64)
+```
+
+`mathieu_modcem2(m, q, x)`: the radial Mathieu function `Mc^(2)_m(x, q)` of the second kind and its derivative in `x`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `mathieu_modsem1`
+
+`sci_rs::special::mathieu_modsem1`
+
+```rust
+pub fn mathieu_modsem1(m: f64, q: f64, x: f64) -> (f64, f64)
+```
+
+`mathieu_modsem1(m, q, x)`: the radial Mathieu function `Ms^(1)_m(x, q)` of the first kind and its derivative in `x`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
+
+## `mathieu_modsem2`
+
+`sci_rs::special::mathieu_modsem2`
+
+```rust
+pub fn mathieu_modsem2(m: f64, q: f64, x: f64) -> (f64, f64)
+```
+
+`mathieu_modsem2(m, q, x)`: the radial Mathieu function `Ms^(2)_m(x, q)` of the second kind and its derivative in `x`.
+
+| Parameter | Type |
+|---|---|
+| `m` | `f64` |
+| `q` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
 
 ## `expit`
 

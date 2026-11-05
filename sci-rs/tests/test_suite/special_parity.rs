@@ -280,6 +280,41 @@ fn more_cases(cases: &mut Vec<Case>) {
         ]));
         nest(rows)
     }));
+    cases.push(case("sp.x_mathieu_radial", || {
+        type Radial = fn(f64, f64, f64) -> (f64, f64);
+        let funs: [Radial; 4] = [
+            sp::mathieu_modcem1,
+            sp::mathieu_modcem2,
+            sp::mathieu_modsem1,
+            sp::mathieu_modsem2,
+        ];
+        let mut rows = Vec::new();
+        for f in funs {
+            for (m, q) in [
+                (0.0, 1.0),
+                (1.0, 1.0),
+                (2.0, 3.0),
+                (3.0, 2.0),
+                (4.0, 5.0),
+                (5.0, 0.7),
+                (6.0, 10.0),
+            ] {
+                let mut row = Vec::new();
+                for x in [0.0, 0.3, 1.0, -0.6] {
+                    let (a, b) = f(m, q, x);
+                    row.extend([a, b]);
+                }
+                rows.push(v(&row));
+            }
+            let mut bad = Vec::new();
+            for (m, q) in [(-1.0, 1.0), (1.5, 1.0), (2.0, -1.0), (2.0, 0.0)] {
+                let (a, b) = f(m, q, 0.5);
+                bad.extend([a, b]);
+            }
+            rows.push(v(&bad));
+        }
+        nest(rows)
+    }));
     cases.push(case("sp.x_pbd", || {
         let pts = [
             (1.5, 0.7),

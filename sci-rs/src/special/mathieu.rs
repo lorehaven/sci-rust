@@ -216,3 +216,112 @@ pub fn mathieu_even_coef(m: f64, q: f64) -> Option<Vec<f64>> {
 pub fn mathieu_odd_coef(m: f64, q: f64) -> Option<Vec<f64>> {
     fourier_coefficients(m, q, true)
 }
+
+/// Which radial Mathieu function [`radial_mathieu`] evaluates.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Radial {
+    Cem1,
+    Cem2,
+    Sem1,
+    Sem2,
+}
+
+/// The radial Mathieu functions through the Bessel-product expansions of DLMF 28.24 with the
+/// normalisation `(-1)^n / A_0` of SciPy's Fortran: value and derivative in `x`.
+fn radial_mathieu(kind: Radial, m: f64, q: f64, x: f64) -> (f64, f64) {
+    const NAN: (f64, f64) = (f64::NAN, f64::NAN);
+    let cosine = matches!(kind, Radial::Cem1 | Radial::Cem2);
+    let first_kind = matches!(kind, Radial::Cem1 | Radial::Sem1);
+    if !(m >= 0.0 && m == m.floor() && q >= 0.0)
+        || x.is_nan()
+        || (!cosine && m < 1.0)
+        || (cosine && q == 0.0)
+    {
+        return NAN;
+    }
+    if q == 0.0 {
+        // SciPy's Fortran gives these sentinels for the degenerate `q = 0` sine functions
+        return if first_kind {
+            (0.0, 0.0)
+        } else {
+            (-1e300, 0.0)
+        };
+    }
+    let Some(coef) = fourier_coefficients(m, q, !cosine) else {
+        return NAN;
+    };
+    let mi = m as i64;
+    let odd = mi % 2 == 1;
+    let (v1, v2) = (q.sqrt() * (-x).exp(), q.sqrt() * x.exp());
+    // (value, derivative in its argument) of J_k or Y_k
+    let bessel = |outer: bool, k: i64, v: f64| -> (f64, f64) {
+        let f = |k: i64, v: f64| {
+            if outer && !first_kind {
+                super::bessel::yn(k as i32, v)
+            } else {
+                super::bessel::jn(k as i32, v)
+            }
+        };
+        let d = if k == 0 {
+            -f(1, v)
+        } else {
+            0.5 * (f(k - 1, v) - f(k + 1, v))
+        };
+        (f(k, v), d)
+    };
+    // d/dx [A_a(v1) B_b(v2)] where v1' = -v1 and v2' = v2
+    let product = |a: i64, b: i64| -> (f64, f64) {
+        let (ja, dja) = bessel(false, a, v1);
+        let (fb, dfb) = bessel(true, b, v2);
+        (ja * fb, -v1 * dja * fb + v2 * ja * dfb)
+    };
+    let (mut val, mut der) = (0.0, 0.0);
+    for (k, &a) in coef.iter().enumerate() {
+        let k = k as i64;
+        let sign = if k % 2 == 0 { 1.0 } else { -1.0 };
+        let (pv, pd) = match (cosine, odd) {
+            (true, false) => product(k, k),
+            (true, true) => {
+                let (a1, a2) = (product(k, k + 1), product(k + 1, k));
+                (a1.0 + a2.0, a1.1 + a2.1)
+            }
+            (false, true) => {
+                let (a1, a2) = (product(k, k + 1), product(k + 1, k));
+                (a1.0 - a2.0, a1.1 - a2.1)
+            }
+            (false, false) => {
+                let (a1, a2) = (product(k, k + 2), product(k + 2, k));
+                (a1.0 - a2.0, a1.1 - a2.1)
+            }
+        };
+        val += sign * a * pv;
+        der += sign * a * pd;
+    }
+    let n = if cosine { mi / 2 } else { (mi - 1) / 2 };
+    let norm = (if n % 2 == 0 { 1.0 } else { -1.0 }) / coef[0];
+    (norm * val, norm * der)
+}
+
+/// `mathieu_modcem1(m, q, x)`: the radial Mathieu function `Mc^(1)_m(x, q)` of the first kind and its derivative in `x`.
+#[must_use]
+pub fn mathieu_modcem1(m: f64, q: f64, x: f64) -> (f64, f64) {
+    radial_mathieu(Radial::Cem1, m, q, x)
+}
+
+/// `mathieu_modcem2(m, q, x)`: the radial Mathieu function `Mc^(2)_m(x, q)` of the second kind and its derivative in `x`.
+#[must_use]
+pub fn mathieu_modcem2(m: f64, q: f64, x: f64) -> (f64, f64) {
+    radial_mathieu(Radial::Cem2, m, q, x)
+}
+
+/// `mathieu_modsem1(m, q, x)`: the radial Mathieu function `Ms^(1)_m(x, q)` of the first kind and its derivative in `x`.
+#[must_use]
+pub fn mathieu_modsem1(m: f64, q: f64, x: f64) -> (f64, f64) {
+    radial_mathieu(Radial::Sem1, m, q, x)
+}
+
+/// `mathieu_modsem2(m, q, x)`: the radial Mathieu function `Ms^(2)_m(x, q)` of the second kind and its derivative in `x`.
+#[must_use]
+pub fn mathieu_modsem2(m: f64, q: f64, x: f64) -> (f64, f64) {
+    radial_mathieu(Radial::Sem2, m, q, x)
+}

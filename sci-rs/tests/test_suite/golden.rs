@@ -111,6 +111,46 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.t_expectile") {
                 // SciPy stops its root finder at about 1e-9
                 close(want, &got, 1e-7, 1e-9)
+            } else if name.starts_with("st.s_")
+                && [
+                    "cosine",
+                    "anglit",
+                    "semicircular",
+                    "gompertz",
+                    "fisk",
+                    "burr",
+                    "burr12",
+                    "invweibull",
+                    "halfcauchy",
+                    "halflogistic",
+                    "hypsecant",
+                    "levy",
+                    "invgauss",
+                    "wald",
+                    "exponpow",
+                    "fatiguelife",
+                    "foldnorm",
+                    "dgamma",
+                    "dweibull",
+                    "loglaplace",
+                    "truncexpon",
+                    "gennorm",
+                    "genpareto",
+                    "powernorm",
+                    "moyal",
+                    "nakagami",
+                    "mielke",
+                    "recipinvgauss",
+                ]
+                .iter()
+                .any(|l| {
+                    name.strip_suffix("_ls")
+                        .unwrap_or(name)
+                        .ends_with(&format!("_{l}"))
+                })
+            {
+                // SciPy integrates the density numerically for these (to about 1e-6), so the last digits are its own
+                close(want, &got, 1e-5, 1e-8)
             } else if name.starts_with("st.m_")
                 || name.starts_with("st.e_")
                 || name.starts_with("st.de_")

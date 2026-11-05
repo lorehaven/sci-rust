@@ -1087,6 +1087,7 @@ _STD = {
     "unit": [-0.2, 0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98, 1.2],
     "neg": [1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
     "pareto": [0.5, 1.0001, 1.2, 1.7, 2.5, 4.0, 9.0],
+    "mid": [-1.0, 0.3, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
 }
 _QS = [0.0, 0.001, 0.05, 0.3, 0.5, 0.8, 0.99, 0.9999, 1.0, 1.5]
 _CONT = [
@@ -1102,6 +1103,35 @@ _CONT = [
     ("invgamma", "invgamma", "3.4", "pos"),
     ("maxwell", "maxwell", "", "pos"), ("chi", "chi", "3.3", "pos"), ("lomax", "lomax", "5.5", "pos"),
     ("powerlaw", "powerlaw", "1.7", "unit"), ("triang", "triang", "0.3", "unit"), ("arcsine", "arcsine", "", "unit"),
+    ("cosine", "cosine", "", "real"),
+    ("anglit", "anglit", "", "unit"),
+    ("semicircular", "semicircular", "", "unit"),
+    ("gompertz", "gompertz", "0.8", "pos"),
+    ("fisk", "fisk", "3.2", "pos"),
+    ("burr", "burr", "10.5, 4.3", "pos"),
+    ("burr12", "burr12", "10.0, 4.0", "mid"),
+    ("invweibull", "invweibull", "5.5", "pos"),
+    ("halfcauchy", "halfcauchy", "", "pos"),
+    ("halflogistic", "halflogistic", "", "pos"),
+    ("hypsecant", "hypsecant", "", "real"),
+    ("levy", "levy", "", "pos"),
+    ("invgauss", "invgauss", "0.6", "pos"),
+    ("wald", "wald", "", "pos"),
+    ("exponpow", "exponpow", "2.7", "pos"),
+    ("fatiguelife", "fatiguelife", "0.9", "pos"),
+    ("foldnorm", "foldnorm", "1.2", "pos"),
+    ("dgamma", "dgamma", "1.1", "real"),
+    ("dweibull", "dweibull", "2.07", "real"),
+    ("loglaplace", "loglaplace", "3.25", "pos"),
+    ("truncexpon", "truncexpon", "4.7", "pos"),
+    ("gennorm", "gennorm", "1.3", "real"),
+    ("genpareto", "genpareto", "0.3", "pos"),
+    ("genpareto_neg", "genpareto", "-0.3", "pos"),
+    ("powernorm", "powernorm", "4.5", "real"),
+    ("moyal", "moyal", "", "real"),
+    ("nakagami", "nakagami", "4.97", "pos"),
+    ("mielke", "mielke", "10.4, 3.6", "pos"),
+    ("recipinvgauss", "recipinvgauss", "0.63", "mid"),
 ]
 for _label, _sc, _shape, _grid in _CONT:
     for _suffix, _loc, _scale in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)]:

@@ -3,6 +3,7 @@
 mod describe;
 mod discrete;
 mod dist;
+mod dist2;
 mod ks;
 mod more;
 pub mod qmc;
@@ -23,6 +24,11 @@ pub use dist::{
     Arcsine, Beta, Cauchy, Chi, Chi2, ContinuousDist, Expon, FDist, Frozen, Gamma, GumbelL,
     GumbelR, HalfNorm, InvGamma, Laplace, Logistic, Lognorm, Lomax, Maxwell, Norm, Pareto,
     PowerLaw, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin,
+};
+pub use dist2::{
+    Anglit, Burr, Burr12, Cosine, DGamma, DWeibull, ExponPow, FatigueLife, Fisk, FoldNorm, GenNorm,
+    GenPareto, Gompertz, HalfCauchy, HalfLogistic, HypSecant, InvGauss, InvWeibull, Levy,
+    LogLaplace, Mielke, Moyal, Nakagami, PowerNorm, RecipInvGauss, Semicircular, TruncExpon, Wald,
 };
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use more::{

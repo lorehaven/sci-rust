@@ -2,10 +2,14 @@
 
 use python_array::prelude::PyRepr;
 use sci_rs::stats::{
-    Arcsine, Bernoulli, Beta, BetaBinom, Binom, Cauchy, Chi, Chi2, ContinuousDist, DiscreteDist,
-    Expon, FDist, Frozen, FrozenDiscrete, Gamma, Geom, GumbelL, GumbelR, HalfNorm, Hypergeom,
-    InvGamma, Laplace, Logistic, Lognorm, Logser, Lomax, Maxwell, NBinom, Norm, Pareto, Planck,
-    Poisson, PowerLaw, Randint, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin, Zipf,
+    Anglit, Arcsine, Bernoulli, Beta, BetaBinom, Binom, Burr, Burr12, Cauchy, Chi, Chi2,
+    ContinuousDist, Cosine, DGamma, DWeibull, DiscreteDist, Expon, ExponPow, FDist, FatigueLife,
+    Fisk, FoldNorm, Frozen, FrozenDiscrete, Gamma, GenNorm, GenPareto, Geom, Gompertz, GumbelL,
+    GumbelR, HalfCauchy, HalfLogistic, HalfNorm, HypSecant, Hypergeom, InvGamma, InvGauss,
+    InvWeibull, Laplace, Levy, LogLaplace, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke,
+    Moyal, NBinom, Nakagami, Norm, Pareto, Planck, Poisson, PowerLaw, PowerNorm, Randint, Rayleigh,
+    RecipInvGauss, Semicircular, StudentT, Triang, TruncExpon, Uniform, Wald, WeibullMax,
+    WeibullMin, Zipf,
 };
 
 use super::golden::{Case, check_by};
@@ -30,6 +34,7 @@ fn grid(name: &str) -> &'static [f64] {
         "real" => &[-4.0, -2.0, -1.0, -0.3, 0.0, 0.4, 1.2, 3.0],
         "pos" => &[-1.0, 0.05, 0.2, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "unit" => &[-0.2, 0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98, 1.2],
+        "mid" => &[-1.0, 0.3, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "neg" => &[1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
         _ => &[0.5, 1.0001, 1.2, 1.7, 2.5, 4.0, 9.0],
     }
@@ -147,6 +152,35 @@ fn all_cases() -> Vec<Case> {
         row!("powerlaw", PowerLaw { a: 1.7 }, "unit"),
         row!("triang", Triang { c: 0.3 }, "unit"),
         row!("arcsine", Arcsine, "unit"),
+        row!("cosine", Cosine, "real"),
+        row!("anglit", Anglit, "unit"),
+        row!("semicircular", Semicircular, "unit"),
+        row!("gompertz", Gompertz { c: 0.8 }, "pos"),
+        row!("fisk", Fisk { c: 3.2 }, "pos"),
+        row!("burr", Burr { c: 10.5, d: 4.3 }, "pos"),
+        row!("burr12", Burr12 { c: 10.0, d: 4.0 }, "mid"),
+        row!("invweibull", InvWeibull { c: 5.5 }, "pos"),
+        row!("halfcauchy", HalfCauchy, "pos"),
+        row!("halflogistic", HalfLogistic, "pos"),
+        row!("hypsecant", HypSecant, "real"),
+        row!("levy", Levy, "pos"),
+        row!("invgauss", InvGauss { mu: 0.6 }, "pos"),
+        row!("wald", Wald, "pos"),
+        row!("exponpow", ExponPow { b: 2.7 }, "pos"),
+        row!("fatiguelife", FatigueLife { c: 0.9 }, "pos"),
+        row!("foldnorm", FoldNorm { c: 1.2 }, "pos"),
+        row!("dgamma", DGamma { a: 1.1 }, "real"),
+        row!("dweibull", DWeibull { c: 2.07 }, "real"),
+        row!("loglaplace", LogLaplace { c: 3.25 }, "pos"),
+        row!("truncexpon", TruncExpon { b: 4.7 }, "pos"),
+        row!("gennorm", GenNorm { beta: 1.3 }, "real"),
+        row!("genpareto", GenPareto { c: 0.3 }, "pos"),
+        row!("genpareto_neg", GenPareto { c: -0.3 }, "pos"),
+        row!("powernorm", PowerNorm { c: 4.5 }, "real"),
+        row!("moyal", Moyal, "real"),
+        row!("nakagami", Nakagami { nu: 4.97 }, "pos"),
+        row!("mielke", Mielke { k: 10.4, s: 3.6 }, "pos"),
+        row!("recipinvgauss", RecipInvGauss { mu: 0.63 }, "mid"),
     ];
     for (label, make) in table {
         for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {

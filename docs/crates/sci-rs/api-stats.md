@@ -92,6 +92,34 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `PowerLaw` | struct | The power-law distribution on `[0, 1]` with exponent `a`. |
 | `Triang` | struct | The triangular distribution on `[0, 1]` with the mode at `c`. |
 | `Arcsine` | struct | The arcsine distribution on `[0, 1]`. |
+| `Cosine` | struct | `scipy.stats.cosine`. |
+| `Anglit` | struct | `scipy.stats.anglit`. |
+| `Semicircular` | struct | `scipy.stats.semicircular`. |
+| `Gompertz` | struct | `scipy.stats.gompertz`. |
+| `Fisk` | struct | `scipy.stats.fisk` (the log-logistic distribution). |
+| `Burr` | struct | `scipy.stats.burr`. |
+| `Burr12` | struct | `scipy.stats.burr12`. |
+| `InvWeibull` | struct | `scipy.stats.invweibull` (Frechet). |
+| `HalfCauchy` | struct | `scipy.stats.halfcauchy`. |
+| `HalfLogistic` | struct | `scipy.stats.halflogistic`. |
+| `HypSecant` | struct | `scipy.stats.hypsecant`. |
+| `Levy` | struct | `scipy.stats.levy`. |
+| `InvGauss` | struct | `scipy.stats.invgauss` (mean `mu`). |
+| `Wald` | struct | `scipy.stats.wald`: the inverse Gaussian distribution with mean 1. |
+| `ExponPow` | struct | `scipy.stats.exponpow`. |
+| `FatigueLife` | struct | `scipy.stats.fatiguelife` (Birnbaum-Saunders). |
+| `FoldNorm` | struct | `scipy.stats.foldnorm`. |
+| `DGamma` | struct | `scipy.stats.dgamma` (the double gamma distribution). |
+| `DWeibull` | struct | `scipy.stats.dweibull` (the double Weibull distribution). |
+| `LogLaplace` | struct | `scipy.stats.loglaplace`. |
+| `TruncExpon` | struct | `scipy.stats.truncexpon`, on `[0, b]`. |
+| `GenNorm` | struct | `scipy.stats.gennorm` (the generalised normal distribution). |
+| `GenPareto` | struct | `scipy.stats.genpareto`. |
+| `PowerNorm` | struct | `scipy.stats.powernorm`. |
+| `Moyal` | struct | `scipy.stats.moyal`. |
+| `Nakagami` | struct | `scipy.stats.nakagami`. |
+| `Mielke` | struct | `scipy.stats.mielke`. |
+| `RecipInvGauss` | struct | `scipy.stats.recipinvgauss`. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -1696,7 +1724,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Arcsine`, `Beta`, `Cauchy`, `Chi`, `Chi2`, `Expon`, `FDist`, `Gamma`, `GumbelL`, `GumbelR`, `HalfNorm`, `InvGamma`, `Laplace`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Norm`, `Pareto`, `PowerLaw`, `Rayleigh`, `StudentT`, `Triang`, `Uniform`, `WeibullMax`, `WeibullMin`
+`Anglit`, `Arcsine`, `Beta`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `DGamma`, `DWeibull`, `Expon`, `ExponPow`, `FDist`, `FatigueLife`, `Fisk`, `FoldNorm`, `Gamma`, `GenNorm`, `GenPareto`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `Laplace`, `Levy`, `LogLaplace`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Mielke`, `Moyal`, `Nakagami`, `Norm`, `Pareto`, `PowerLaw`, `PowerNorm`, `Rayleigh`, `RecipInvGauss`, `Semicircular`, `StudentT`, `Triang`, `TruncExpon`, `Uniform`, `Wald`, `WeibullMax`, `WeibullMin`
 
 ## `Frozen`
 
@@ -2552,6 +2580,658 @@ impl ContinuousDist for Arcsine
 impl Copy for Arcsine
 impl Debug for Arcsine
 impl Default for Arcsine
+```
+
+## `Cosine`
+
+`sci_rs::stats::Cosine`
+
+```rust
+pub struct Cosine;
+```
+
+`scipy.stats.cosine`.
+
+### Trait implementations
+
+```rust
+impl Clone for Cosine
+impl ContinuousDist for Cosine
+impl Copy for Cosine
+impl Debug for Cosine
+```
+
+## `Anglit`
+
+`sci_rs::stats::Anglit`
+
+```rust
+pub struct Anglit;
+```
+
+`scipy.stats.anglit`.
+
+### Trait implementations
+
+```rust
+impl Clone for Anglit
+impl ContinuousDist for Anglit
+impl Copy for Anglit
+impl Debug for Anglit
+```
+
+## `Semicircular`
+
+`sci_rs::stats::Semicircular`
+
+```rust
+pub struct Semicircular;
+```
+
+`scipy.stats.semicircular`.
+
+### Trait implementations
+
+```rust
+impl Clone for Semicircular
+impl ContinuousDist for Semicircular
+impl Copy for Semicircular
+impl Debug for Semicircular
+```
+
+## `Gompertz`
+
+`sci_rs::stats::Gompertz`
+
+```rust
+pub struct Gompertz {
+    pub c: f64,
+}
+```
+
+`scipy.stats.gompertz`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Gompertz
+impl ContinuousDist for Gompertz
+impl Copy for Gompertz
+impl Debug for Gompertz
+```
+
+## `Fisk`
+
+`sci_rs::stats::Fisk`
+
+```rust
+pub struct Fisk {
+    pub c: f64,
+}
+```
+
+`scipy.stats.fisk` (the log-logistic distribution).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Fisk
+impl ContinuousDist for Fisk
+impl Copy for Fisk
+impl Debug for Fisk
+```
+
+## `Burr`
+
+`sci_rs::stats::Burr`
+
+```rust
+pub struct Burr {
+    pub c: f64,
+    pub d: f64,
+}
+```
+
+`scipy.stats.burr`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The first shape. |
+| `d` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Burr
+impl ContinuousDist for Burr
+impl Copy for Burr
+impl Debug for Burr
+```
+
+## `Burr12`
+
+`sci_rs::stats::Burr12`
+
+```rust
+pub struct Burr12 {
+    pub c: f64,
+    pub d: f64,
+}
+```
+
+`scipy.stats.burr12`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The first shape. |
+| `d` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Burr12
+impl ContinuousDist for Burr12
+impl Copy for Burr12
+impl Debug for Burr12
+```
+
+## `InvWeibull`
+
+`sci_rs::stats::InvWeibull`
+
+```rust
+pub struct InvWeibull {
+    pub c: f64,
+}
+```
+
+`scipy.stats.invweibull` (Frechet).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for InvWeibull
+impl ContinuousDist for InvWeibull
+impl Copy for InvWeibull
+impl Debug for InvWeibull
+```
+
+## `HalfCauchy`
+
+`sci_rs::stats::HalfCauchy`
+
+```rust
+pub struct HalfCauchy;
+```
+
+`scipy.stats.halfcauchy`.
+
+### Trait implementations
+
+```rust
+impl Clone for HalfCauchy
+impl ContinuousDist for HalfCauchy
+impl Copy for HalfCauchy
+impl Debug for HalfCauchy
+```
+
+## `HalfLogistic`
+
+`sci_rs::stats::HalfLogistic`
+
+```rust
+pub struct HalfLogistic;
+```
+
+`scipy.stats.halflogistic`.
+
+### Trait implementations
+
+```rust
+impl Clone for HalfLogistic
+impl ContinuousDist for HalfLogistic
+impl Copy for HalfLogistic
+impl Debug for HalfLogistic
+```
+
+## `HypSecant`
+
+`sci_rs::stats::HypSecant`
+
+```rust
+pub struct HypSecant;
+```
+
+`scipy.stats.hypsecant`.
+
+### Trait implementations
+
+```rust
+impl Clone for HypSecant
+impl ContinuousDist for HypSecant
+impl Copy for HypSecant
+impl Debug for HypSecant
+```
+
+## `Levy`
+
+`sci_rs::stats::Levy`
+
+```rust
+pub struct Levy;
+```
+
+`scipy.stats.levy`.
+
+### Trait implementations
+
+```rust
+impl Clone for Levy
+impl ContinuousDist for Levy
+impl Copy for Levy
+impl Debug for Levy
+```
+
+## `InvGauss`
+
+`sci_rs::stats::InvGauss`
+
+```rust
+pub struct InvGauss {
+    pub mu: f64,
+}
+```
+
+`scipy.stats.invgauss` (mean `mu`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mu` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for InvGauss
+impl ContinuousDist for InvGauss
+impl Copy for InvGauss
+impl Debug for InvGauss
+```
+
+## `Wald`
+
+`sci_rs::stats::Wald`
+
+```rust
+pub struct Wald;
+```
+
+`scipy.stats.wald`: the inverse Gaussian distribution with mean 1.
+
+### Trait implementations
+
+```rust
+impl Clone for Wald
+impl ContinuousDist for Wald
+impl Copy for Wald
+impl Debug for Wald
+```
+
+## `ExponPow`
+
+`sci_rs::stats::ExponPow`
+
+```rust
+pub struct ExponPow {
+    pub b: f64,
+}
+```
+
+`scipy.stats.exponpow`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `b` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for ExponPow
+impl ContinuousDist for ExponPow
+impl Copy for ExponPow
+impl Debug for ExponPow
+```
+
+## `FatigueLife`
+
+`sci_rs::stats::FatigueLife`
+
+```rust
+pub struct FatigueLife {
+    pub c: f64,
+}
+```
+
+`scipy.stats.fatiguelife` (Birnbaum-Saunders).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for FatigueLife
+impl ContinuousDist for FatigueLife
+impl Copy for FatigueLife
+impl Debug for FatigueLife
+```
+
+## `FoldNorm`
+
+`sci_rs::stats::FoldNorm`
+
+```rust
+pub struct FoldNorm {
+    pub c: f64,
+}
+```
+
+`scipy.stats.foldnorm`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for FoldNorm
+impl ContinuousDist for FoldNorm
+impl Copy for FoldNorm
+impl Debug for FoldNorm
+```
+
+## `DGamma`
+
+`sci_rs::stats::DGamma`
+
+```rust
+pub struct DGamma {
+    pub a: f64,
+}
+```
+
+`scipy.stats.dgamma` (the double gamma distribution).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for DGamma
+impl ContinuousDist for DGamma
+impl Copy for DGamma
+impl Debug for DGamma
+```
+
+## `DWeibull`
+
+`sci_rs::stats::DWeibull`
+
+```rust
+pub struct DWeibull {
+    pub c: f64,
+}
+```
+
+`scipy.stats.dweibull` (the double Weibull distribution).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for DWeibull
+impl ContinuousDist for DWeibull
+impl Copy for DWeibull
+impl Debug for DWeibull
+```
+
+## `LogLaplace`
+
+`sci_rs::stats::LogLaplace`
+
+```rust
+pub struct LogLaplace {
+    pub c: f64,
+}
+```
+
+`scipy.stats.loglaplace`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for LogLaplace
+impl ContinuousDist for LogLaplace
+impl Copy for LogLaplace
+impl Debug for LogLaplace
+```
+
+## `TruncExpon`
+
+`sci_rs::stats::TruncExpon`
+
+```rust
+pub struct TruncExpon {
+    pub b: f64,
+}
+```
+
+`scipy.stats.truncexpon`, on `[0, b]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `b` | `f64` | The upper end. |
+
+### Trait implementations
+
+```rust
+impl Clone for TruncExpon
+impl ContinuousDist for TruncExpon
+impl Copy for TruncExpon
+impl Debug for TruncExpon
+```
+
+## `GenNorm`
+
+`sci_rs::stats::GenNorm`
+
+```rust
+pub struct GenNorm {
+    pub beta: f64,
+}
+```
+
+`scipy.stats.gennorm` (the generalised normal distribution).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `beta` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenNorm
+impl ContinuousDist for GenNorm
+impl Copy for GenNorm
+impl Debug for GenNorm
+```
+
+## `GenPareto`
+
+`sci_rs::stats::GenPareto`
+
+```rust
+pub struct GenPareto {
+    pub c: f64,
+}
+```
+
+`scipy.stats.genpareto`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenPareto
+impl ContinuousDist for GenPareto
+impl Copy for GenPareto
+impl Debug for GenPareto
+```
+
+## `PowerNorm`
+
+`sci_rs::stats::PowerNorm`
+
+```rust
+pub struct PowerNorm {
+    pub c: f64,
+}
+```
+
+`scipy.stats.powernorm`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for PowerNorm
+impl ContinuousDist for PowerNorm
+impl Copy for PowerNorm
+impl Debug for PowerNorm
+```
+
+## `Moyal`
+
+`sci_rs::stats::Moyal`
+
+```rust
+pub struct Moyal;
+```
+
+`scipy.stats.moyal`.
+
+### Trait implementations
+
+```rust
+impl Clone for Moyal
+impl ContinuousDist for Moyal
+impl Copy for Moyal
+impl Debug for Moyal
+```
+
+## `Nakagami`
+
+`sci_rs::stats::Nakagami`
+
+```rust
+pub struct Nakagami {
+    pub nu: f64,
+}
+```
+
+`scipy.stats.nakagami`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nu` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Nakagami
+impl ContinuousDist for Nakagami
+impl Copy for Nakagami
+impl Debug for Nakagami
+```
+
+## `Mielke`
+
+`sci_rs::stats::Mielke`
+
+```rust
+pub struct Mielke {
+    pub k: f64,
+    pub s: f64,
+}
+```
+
+`scipy.stats.mielke`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `k` | `f64` | The first shape. |
+| `s` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Mielke
+impl ContinuousDist for Mielke
+impl Copy for Mielke
+impl Debug for Mielke
+```
+
+## `RecipInvGauss`
+
+`sci_rs::stats::RecipInvGauss`
+
+```rust
+pub struct RecipInvGauss {
+    pub mu: f64,
+}
+```
+
+`scipy.stats.recipinvgauss`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mu` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for RecipInvGauss
+impl ContinuousDist for RecipInvGauss
+impl Copy for RecipInvGauss
+impl Debug for RecipInvGauss
 ```
 
 ## `kstwo_cdf`

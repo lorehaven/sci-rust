@@ -13,6 +13,7 @@ Public items defined in `sci-rs/src/fftpack`, in source order.
 |---|---|---|
 | `init_convolution_kernel` | fn | `init_convolution_kernel(n, kernel_func, d=0, zero_nyquist=None)`: the packed Fourier coefficients `[w(0), Re w(1), Im w(1), ..., w(n/2)]` (each divided by `n`) of the `d`-th derivative of the periodic kernel whose symbol is `kernel_func(k) |
 | `convolve` | fn | `convolve(x, omega, swap_real_imag=0)`: the packed real FFT of `x` multiplied element by element by `omega` (or, with `swap_real_imag`, with the real and imaginary slots of `x` crossed) and transformed back without the `1/n` factor. |
+| `convolve_z` | fn | `convolve_z(x, omega_real, omega_imag)`: the packed real FFT of `x` multiplied by the complex symbol `omega_real[k] + i omega_imag[k]` of each pair of slots and transformed back without the `1/n` factor. |
 | `dct` | fn | `scipy.fftpack.dct` and `dctn`: the discrete cosine transform. |
 | `dctn` | fn | `scipy.fftpack.dct` and `dctn`: the discrete cosine transform. |
 | `idct` | fn | `scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform. |
@@ -82,6 +83,31 @@ Returns `Result<Vec<f64>>`.
 
 ### Errors
 `ValueError` if `omega` and `x` differ in length or are empty.
+
+## `convolve_z`
+
+`sci_rs::fftpack::convolve::convolve_z`
+
+```rust
+pub fn convolve_z(x: &[f64], omega_real: &[f64], omega_imag: &[f64]) -> Result<Vec<f64>>
+```
+
+`convolve_z(x, omega_real, omega_imag)`: the packed real FFT of `x` multiplied by the complex symbol
+`omega_real[k] + i omega_imag[k]` of each pair of slots and transformed back without the `1/n` factor.
+
+SciPy's Fortran applies, to the pair `(p[2k-1], p[2k])`, the matrix `[[re[2k-1], im[2k]], [im[2k-1], re[2k]]]`
+and, to the zero and Nyquist slots, the sum `re + im`; this is reproduced slot for slot.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `omega_real` | `&[f64]` |
+| `omega_imag` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` if the three arrays differ in length or are empty.
 
 ## `dct`
 

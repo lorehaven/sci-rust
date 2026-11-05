@@ -71,3 +71,36 @@ pub fn convolve(x: &[f64], omega: &[f64], swap_real_imag: bool) -> Result<Vec<f6
         .map(|v| v * n as f64)
         .collect())
 }
+
+/// `convolve_z(x, omega_real, omega_imag)`: the packed real FFT of `x` multiplied by the complex symbol
+/// `omega_real[k] + i omega_imag[k]` of each pair of slots and transformed back without the `1/n` factor.
+///
+/// SciPy's Fortran applies, to the pair `(p[2k-1], p[2k])`, the matrix `[[re[2k-1], im[2k]], [im[2k-1], re[2k]]]`
+/// and, to the zero and Nyquist slots, the sum `re + im`; this is reproduced slot for slot.
+///
+/// # Errors
+/// `ValueError` if the three arrays differ in length or are empty.
+pub fn convolve_z(x: &[f64], omega_real: &[f64], omega_imag: &[f64]) -> Result<Vec<f64>> {
+    let n = x.len();
+    if n == 0 || omega_real.len() != n || omega_imag.len() != n {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "`omega_real` and `omega_imag` must have the length of `x`".to_string(),
+        ));
+    }
+    let p = super::rfft(x)?;
+    let mut q = vec![0.0; n];
+    q[0] = p[0] * (omega_real[0] + omega_imag[0]);
+    if n.is_multiple_of(2) && n > 1 {
+        q[n - 1] = p[n - 1] * (omega_real[n - 1] + omega_imag[n - 1]);
+    }
+    for k in 1..=(n - 1) / 2 {
+        let (a, b) = (2 * k - 1, 2 * k);
+        q[a] = omega_real[a] * p[a] + omega_imag[b] * p[b];
+        q[b] = omega_imag[a] * p[a] + omega_real[b] * p[b];
+    }
+    Ok(super::irfft(&q)?
+        .into_iter()
+        .map(|v| v * n as f64)
+        .collect())
+}

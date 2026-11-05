@@ -228,7 +228,7 @@ fn fftpack_cases(cases: &mut Vec<Case>) {
     };
     let group = |rows: Vec<String>| format!("[{}]", rows.join(", "));
     cases.push(case("ft.fftpack_convolve", move || {
-        use sci_rs::fftpack::convolve::{convolve, init_convolution_kernel};
+        use sci_rs::fftpack::convolve::{convolve, convolve_z, init_convolution_kernel};
         let kf = |k: i64| (k as f64).powf(1.5) / 3.0 + 0.1;
         let inputs: [Vec<f64>; 2] = [
             vec![1.0, 2.0, -1.0, 0.5, 3.0, 2.0, -2.0, 1.0],
@@ -242,6 +242,14 @@ fn fftpack_cases(cases: &mut Vec<Case>) {
                     list(&om),
                     list(&convolve(x, &om, false).expect("c")),
                     list(&convolve(x, &om, true).expect("c")),
+                    list(
+                        &convolve_z(
+                            x,
+                            &om,
+                            &om.iter().rev().map(|v| v * 0.3 + 0.1).collect::<Vec<_>>(),
+                        )
+                        .expect("c"),
+                    ),
                 ]));
             }
         }

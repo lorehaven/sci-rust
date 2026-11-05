@@ -15,7 +15,7 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [constants](api-constants.md) | 167 |
 | [differentiate](api-differentiate.md) | 5 |
 | [fft](api-fft.md) | 17 |
-| [fftpack](api-fftpack.md) | 23 |
+| [fftpack](api-fftpack.md) | 24 |
 | [integrate](api-integrate.md) | 38 |
 | [interpolate](api-interpolate.md) | 51 |
 | [io](api-io.md) | 31 |

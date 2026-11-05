@@ -684,6 +684,10 @@ for _n, (_f, _span, _y0) in _ODES.items():
           case(f"it.ivp_{_n}_{_m}_tight", f"_s=si.solve_ivp({_f}, {_span!r}, {_y0!r}, method={_m!r}, rtol=1e-9, atol=1e-12); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev, _s.status]")
         _te = [round(_span[0] + (_span[1] - _span[0]) * k / 7, 6) for k in range(8)]
         case(f"it.ivp_{_n}_{_m}_teval", f"_s=si.solve_ivp({_f}, {_span!r}, {_y0!r}, method={_m!r}, t_eval={_te!r}, rtol=1e-6, atol=1e-9); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev]")
+case("it.odeint_osc", "r=si.odeint(lambda y, t: [y[1], -y[0]], [1.0, 0.0], [0.0, 1.0, 2.5, 4.0, 10.0], rtol=1e-12, atol=1e-12).tolist()")
+case("it.odeint_lv", "r=si.odeint(lambda y, t: [1.5*y[0]-y[0]*y[1], -3*y[1]+y[0]*y[1]], [10.0, 5.0], [0.0, 0.5, 1.0, 3.0, 8.0], rtol=1e-12, atol=1e-12).tolist()")
+case("it.odeint_back", "r=si.odeint(lambda y, t: [-y[0]+np.sin(t)], [1.0], [6.0, 4.0, 1.0, 0.0], rtol=1e-12, atol=1e-12).tolist()")
+case("it.odeint_stiff", "r=si.odeint(lambda y, t: [-0.04*y[0]+1e4*y[1]*y[2], 0.04*y[0]-1e4*y[1]*y[2]-3e7*y[1]**2, 3e7*y[1]**2], [1.0, 0.0, 0.0], [0.0, 0.4, 4.0, 40.0], rtol=1e-10, atol=1e-12).tolist()")
 case("it.ivp_first_step", "_s=si.solve_ivp(lambda t, y: [-y[0]], (0, 4), [1.0], first_step=0.1, max_step=0.5); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev]")
 case("it.ivp_bad_teval", "r=si.solve_ivp(lambda t, y: [-y[0]], (0, 4), [1.0], t_eval=[5.0])")
 case("it.ivp_zero_span", "_s=si.solve_ivp(lambda t, y: [-y[0]], (1, 1), [1.0]); r=[_s.t.tolist(), _s.y.tolist(), _s.nfev, _s.status]")

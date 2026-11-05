@@ -117,7 +117,7 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                 // the error estimates of the implicit methods are near rounding on smooth problems, so the steps differ in the last
                 // digits of the step sizes; the counts of steps and evaluations are the same
                 close(want, &got, 2e-3, 1e-6)
-            } else if name.starts_with("it.ivp_") {
+            } else if name.starts_with("it.ivp_") || name.starts_with("it.odeint_") {
                 // the steps are the same; the values agree to the tolerances of the solver, not to the last digits
                 close(want, &got, 1e-6, 1e-8)
             } else if name.starts_with("it.") {

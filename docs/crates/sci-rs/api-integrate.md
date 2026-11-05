@@ -15,6 +15,7 @@ Public items defined in `sci-rs/src/integrate`, in source order.
 | `IvpOptions` | struct | The options of `solve_ivp`. |
 | `OdeResult` | struct | The result of `solve_ivp`. |
 | `solve_ivp` | fn | `scipy.integrate.solve_ivp(fun, t_span, y0, method, t_eval, rtol, atol, first_step, max_step)`. |
+| `odeint` | fn | Solves `y' = fun(y, t)` from `y0` at `t[0]`, returning the solution at every `t` (one row per time). |
 | `QuadResult` | struct | The outcome of `quad`. |
 | `quad` | fn | `scipy.integrate.quad(func, a, b)` with the defaults of SciPy (`epsabs = epsrel = 1.49e-8`, `limit = 50`), for finite and infinite limits. |
 | `quad_with` | fn | `quad` with explicit tolerances and a limit on the number of subintervals. |
@@ -158,6 +159,39 @@ Returns `Result<OdeResult>`.
 ### Errors
 `ValueError` for a `t_eval` outside the span or unsorted, a non-positive `max_step` or `first_step`, or a `first_step` larger than
 the span.
+
+## `odeint`
+
+`sci_rs::integrate::odeint`
+
+```rust
+pub fn odeint(
+    fun: impl FnMut(&[f64], f64) -> Vec<f64>,
+    y0: &[f64],
+    t: &[f64],
+    rtol: f64,
+    atol: f64,
+    stiff: bool,
+) -> Result<Vec<Vec<f64>>>
+```
+
+Solves `y' = fun(y, t)` from `y0` at `t[0]`, returning the solution at every `t` (one row per time).
+
+`stiff` picks `Radau` over `DOP853`. The defaults of `odeint` are `rtol = atol = 1.49012e-8`.
+
+| Parameter | Type |
+|---|---|
+| `fun` | `impl FnMut(&[f64], f64) -> Vec<f64>` |
+| `y0` | `&[f64]` |
+| `t` | `&[f64]` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `stiff` | `bool` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for fewer than one time, times that are not monotonic, or a failed integration.
 
 ## `QuadResult`
 

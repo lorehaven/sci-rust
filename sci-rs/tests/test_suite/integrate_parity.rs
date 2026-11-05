@@ -135,6 +135,81 @@ fn ivp_text(r: &si::OdeResult, with_status: bool) -> String {
     }
 }
 
+fn odeint_cases(cases: &mut Vec<Case>) {
+    let rows = |m: Vec<Vec<f64>>| {
+        format!(
+            "[{}]",
+            m.iter()
+                .map(|r| {
+                    format!(
+                        "[{}]",
+                        r.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    cases.push(case("it.odeint_osc", move || {
+        rows(
+            si::odeint(
+                |y, _| vec![y[1], -y[0]],
+                &[1.0, 0.0],
+                &[0.0, 1.0, 2.5, 4.0, 10.0],
+                1e-12,
+                1e-12,
+                false,
+            )
+            .expect("odeint"),
+        )
+    }));
+    cases.push(case("it.odeint_lv", move || {
+        rows(
+            si::odeint(
+                |y, _| vec![1.5 * y[0] - y[0] * y[1], -3.0 * y[1] + y[0] * y[1]],
+                &[10.0, 5.0],
+                &[0.0, 0.5, 1.0, 3.0, 8.0],
+                1e-12,
+                1e-12,
+                false,
+            )
+            .expect("odeint"),
+        )
+    }));
+    cases.push(case("it.odeint_back", move || {
+        rows(
+            si::odeint(
+                |y, t| vec![-y[0] + t.sin()],
+                &[1.0],
+                &[6.0, 4.0, 1.0, 0.0],
+                1e-12,
+                1e-12,
+                false,
+            )
+            .expect("odeint"),
+        )
+    }));
+    cases.push(case("it.odeint_stiff", move || {
+        rows(
+            si::odeint(
+                |y, _| {
+                    vec![
+                        -0.04 * y[0] + 1e4 * y[1] * y[2],
+                        0.04 * y[0] - 1e4 * y[1] * y[2] - 3e7 * y[1] * y[1],
+                        3e7 * y[1] * y[1],
+                    ]
+                },
+                &[1.0, 0.0, 0.0],
+                &[0.0, 0.4, 4.0, 40.0],
+                1e-10,
+                1e-12,
+                true,
+            )
+            .expect("odeint"),
+        )
+    }));
+}
+
 fn ivp_cases(cases: &mut Vec<Case>) {
     let methods = [
         ("RK23", Method::Rk23),
@@ -226,6 +301,7 @@ fn ivp_cases(cases: &mut Vec<Case>) {
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     ivp_cases(&mut cases);
+    odeint_cases(&mut cases);
     for (name, f, a, b) in QUADS {
         cases.push(case(format!("it.quad_{name}"), move || {
             si::quad(f, a, b).value.py_repr()

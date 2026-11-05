@@ -22,6 +22,7 @@ pub mod qmc;
 mod qmcengines;
 mod randmat;
 mod resampling;
+mod rtable;
 mod rvhist;
 pub mod sampling;
 mod sobol_data;
@@ -105,6 +106,7 @@ pub use resampling::{
     PowerResult, ResamplingTest, Rvs, Statistic, bootstrap, bws_test, monte_carlo_test,
     permutation_test, power,
 };
+pub use rtable::{RandomTable, TableMethod};
 pub use rvhist::RvHistogram;
 pub use summary::{
     BayesEstimate, BinnedDd, Ecdf, MvsDist, QuantileMethod, bayes_mvs, binned_statistic_2d,

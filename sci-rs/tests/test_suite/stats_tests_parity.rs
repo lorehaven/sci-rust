@@ -1275,6 +1275,68 @@ fn tests(cases: &mut Vec<Case>) {
             one(st::fit(gum, &d, &b, 3).expect("gumbel")),
         ])
     }));
+    cases.push(case("st.t_random_table", || {
+        use st::{RandomTable, TableMethod};
+        let tab = |t: &[Vec<Vec<i64>>]| -> String {
+            nested(
+                &t.iter()
+                    .map(|m| {
+                        nested(
+                            &m.iter()
+                                .map(|r| {
+                                    format!(
+                                        "[{}]",
+                                        r.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+                                    )
+                                })
+                                .collect::<Vec<_>>(),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let mut rows = Vec::new();
+        for (row, col) in [
+            (vec![3, 4, 5], vec![2, 6, 4]),
+            (vec![1, 5], vec![2, 3, 1]),
+            (vec![30, 40, 50], vec![20, 60, 40]),
+            (vec![300, 400, 500], vec![200, 600, 400]),
+            (vec![4, 0, 3], vec![2, 5]),
+        ] {
+            let t = RandomTable::new(&row, &col).expect("table");
+            for m in [
+                None,
+                Some(TableMethod::Boyett),
+                Some(TableMethod::Patefield),
+            ] {
+                if m == Some(TableMethod::Patefield) && row.contains(&0) {
+                    continue;
+                }
+                let mut g = num_rs::random::default_rng(Some(11));
+                let x = t.rvs(3, m, &mut g);
+                rows.push(nested(&[
+                    tab(&x),
+                    t.logpmf(&x[0]).expect("l").py_repr(),
+                    t.pmf(&x[1]).expect("p").py_repr(),
+                ]));
+            }
+            rows.push(nested(
+                &t.mean().iter().map(|r| list(r)).collect::<Vec<_>>(),
+            ));
+        }
+        let t = RandomTable::new(&[3, 4, 5], &[2, 6, 4]).expect("table");
+        rows.push(
+            t.logpmf(&[vec![1, 1, 1], vec![1, 3, 0], vec![0, 2, 3]])
+                .expect("l")
+                .py_repr(),
+        );
+        rows.push(
+            t.logpmf(&[vec![1, 1, 1], vec![1, 3, 0], vec![0, 2, 4]])
+                .expect("l")
+                .py_repr(),
+        );
+        nested(&rows)
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

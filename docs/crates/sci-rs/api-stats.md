@@ -397,6 +397,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `bws_test` | fn | `scipy.stats.bws_test(x, y, alternative, method)`: the Baumgartner-Weiss-Schindler two-sample test, by permutation. |
 | `PowerResult` | struct | The result of `power`. |
 | `power` | fn | `scipy.stats.power(test, rvs, n_observations, significance=, n_resamples=)`: the power of `test` (a function from samples to a p-value) estimated by simulation. |
+| `TableMethod` | enum | How `RandomTable::rvs` draws a table. |
+| `RandomTable` | struct | The distribution of random tables with fixed margins. |
 | `RvHistogram` | struct | A distribution defined by a histogram: constant density within each bin (`scipy.stats.rv_histogram`). |
 | `RatioUniforms` | struct | `scipy.stats.sampling.RatioUniforms(pdf, umax=, vmin=, vmax=, c=)`: the ratio-of-uniforms rejection method. |
 | `SimpleRatioUniforms` | struct | `scipy.stats.sampling.SimpleRatioUniforms(dist, mode=, domain=)`: ratio of uniforms with bounds found from the density's mode and its extremes of `(x - mode) sqrt(pdf(x))` over the domain. |
@@ -11697,6 +11699,147 @@ Returns `Result<PowerResult>`.
 
 ### Errors
 `ValueError` if `rvs` and `n_observations` differ in length, `significance` is outside `[0, 1]` or `n_resamples == 0`.
+
+## `TableMethod`
+
+`sci_rs::stats::TableMethod`
+
+```rust
+pub enum TableMethod {
+    Boyett,
+    Patefield,
+}
+```
+
+How `RandomTable::rvs` draws a table.
+
+| Variant | Meaning |
+|---|---|
+| `Boyett` | Boyett's algorithm: shuffle the column labels of all `n` items and cut them into rows. |
+| `Patefield` | Patefield's algorithm AS 159, one conditional draw per cell. |
+
+### Trait implementations
+
+```rust
+impl Clone for TableMethod
+impl Copy for TableMethod
+impl Debug for TableMethod
+impl Eq for TableMethod
+impl PartialEq for TableMethod
+impl StructuralPartialEq for TableMethod
+```
+
+## `RandomTable`
+
+`sci_rs::stats::RandomTable`
+
+```rust
+pub struct RandomTable {
+    // private fields
+}
+```
+
+The distribution of random tables with fixed margins.
+
+### `impl RandomTable`
+
+#### `new`
+
+```rust
+pub fn new(row: &[i64], col: &[i64]) -> Result<Self>
+```
+
+The tables with the row sums `row` and column sums `col`.
+
+| Parameter | Type |
+|---|---|
+| `row` | `&[i64]` |
+| `col` | `&[i64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for a negative entry, empty margins, or different totals.
+
+#### `default_method`
+
+```rust
+pub fn default_method(&self) -> TableMethod
+```
+
+The method SciPy picks: Patefield's for `n > ln(n + 1) * cells`, Boyett's otherwise.
+
+Returns `TableMethod`.
+
+#### `rvs`
+
+```rust
+pub fn rvs(&self, size: usize, method: Option<TableMethod>, rng: &mut Generator<PCG64>) -> Vec<Vec<Vec<i64>>>
+```
+
+`size` tables drawn from `rng` exactly as SciPy does for the same generator.
+
+| Parameter | Type |
+|---|---|
+| `size` | `usize` |
+| `method` | `Option<TableMethod>` |
+| `rng` | `&mut Generator<PCG64>` |
+
+Returns `Vec<Vec<Vec<i64>>>`.
+
+#### `logpmf`
+
+```rust
+pub fn logpmf(&self, x: &[Vec<i64>]) -> Result<f64>
+```
+
+The log of the probability of `x`; `-inf` unless its margins are the fixed ones.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<i64>]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for a table of the wrong shape or with a negative entry.
+
+#### `pmf`
+
+```rust
+pub fn pmf(&self, x: &[Vec<i64>]) -> Result<f64>
+```
+
+The probability of `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<i64>]` |
+
+Returns `Result<f64>`.
+
+##### Errors
+As `RandomTable::logpmf`.
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> Vec<Vec<f64>>
+```
+
+The mean table `row_i col_j / n`.
+
+Returns `Vec<Vec<f64>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for RandomTable
+impl Debug for RandomTable
+impl Eq for RandomTable
+impl PartialEq for RandomTable
+impl StructuralPartialEq for RandomTable
+```
 
 ## `RvHistogram`
 

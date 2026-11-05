@@ -141,6 +141,29 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                     "nakagami",
                     "mielke",
                     "recipinvgauss",
+                    "genextreme",
+                    "genextreme_neg",
+                    "gengamma",
+                    "gengamma_neg",
+                    "exponweib",
+                    "genlogistic",
+                    "genhalflogistic",
+                    "halfgennorm",
+                    "loggamma",
+                    "johnsonsu",
+                    "johnsonsb",
+                    "skewnorm",
+                    "truncnorm",
+                    "vonmises",
+                    "wrapcauchy",
+                    "rdist",
+                    "loguniform",
+                    "powerlognorm",
+                    "exponnorm",
+                    "bradford",
+                    "gibrat",
+                    "laplace_asymmetric",
+                    "trapezoid",
                 ]
                 .iter()
                 .any(|l| {
@@ -151,6 +174,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             {
                 // SciPy integrates the density numerically for these (to about 1e-6), so the last digits are its own
                 close(want, &got, 1e-5, 1e-8)
+            } else if name.starts_with("st.c_rdist") {
+                // SciPy inverts the distribution function numerically, to about 1e-11
+                close(want, &got, 1e-9, 1e-10)
             } else if name.starts_with("st.m_")
                 || name.starts_with("st.e_")
                 || name.starts_with("st.de_")

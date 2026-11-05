@@ -120,6 +120,27 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `Nakagami` | struct | `scipy.stats.nakagami`. |
 | `Mielke` | struct | `scipy.stats.mielke`. |
 | `RecipInvGauss` | struct | `scipy.stats.recipinvgauss`. |
+| `GenExtreme` | struct | `scipy.stats.genextreme`. |
+| `GenGamma` | struct | `scipy.stats.gengamma`. |
+| `ExponWeib` | struct | `scipy.stats.exponweib`. |
+| `GenLogistic` | struct | `scipy.stats.genlogistic`. |
+| `GenHalfLogistic` | struct | `scipy.stats.genhalflogistic`, on `[0, 1/c]`. |
+| `HalfGenNorm` | struct | `scipy.stats.halfgennorm`. |
+| `LogGamma` | struct | `scipy.stats.loggamma`. |
+| `JohnsonSu` | struct | `scipy.stats.johnsonsu`. |
+| `JohnsonSb` | struct | `scipy.stats.johnsonsb`, on `(0, 1)`. |
+| `SkewNorm` | struct | `scipy.stats.skewnorm`. |
+| `TruncNorm` | struct | `scipy.stats.truncnorm`, standardised to the interval `[a, b]`. |
+| `VonMises` | struct | `scipy.stats.vonmises`, on `[-pi, pi]`. |
+| `WrapCauchy` | struct | `scipy.stats.wrapcauchy`, on `[0, 2 pi]`. |
+| `RDist` | struct | `scipy.stats.rdist`, on `[-1, 1]`. |
+| `LogUniform` | struct | `scipy.stats.loguniform` (`reciprocal`), on `[a, b]`. |
+| `PowerLogNorm` | struct | `scipy.stats.powerlognorm`. |
+| `ExponNorm` | struct | `scipy.stats.exponnorm` (exponentially modified normal). |
+| `Bradford` | struct | `scipy.stats.bradford`, on `[0, 1]`. |
+| `Gibrat` | struct | `scipy.stats.gibrat`. |
+| `LaplaceAsymmetric` | struct | `scipy.stats.laplace_asymmetric`. |
+| `Trapezoid` | struct | `scipy.stats.trapezoid`, on `[0, 1]`. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -1666,6 +1687,14 @@ fn cdf0(&self, x: f64) -> f64
 
 The distribution function.
 
+### `clamp_cdf` (provided)
+
+```rust
+fn clamp_cdf(&self) -> bool
+```
+
+Whether the distribution function is clamped to `[0, 1]` (it is not for the periodic continuation of the von Mises distribution).
+
 ### `logcdf0` (provided)
 
 ```rust
@@ -1724,7 +1753,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Anglit`, `Arcsine`, `Beta`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `DGamma`, `DWeibull`, `Expon`, `ExponPow`, `FDist`, `FatigueLife`, `Fisk`, `FoldNorm`, `Gamma`, `GenNorm`, `GenPareto`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `Laplace`, `Levy`, `LogLaplace`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Mielke`, `Moyal`, `Nakagami`, `Norm`, `Pareto`, `PowerLaw`, `PowerNorm`, `Rayleigh`, `RecipInvGauss`, `Semicircular`, `StudentT`, `Triang`, `TruncExpon`, `Uniform`, `Wald`, `WeibullMax`, `WeibullMin`
+`Anglit`, `Arcsine`, `Beta`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldNorm`, `Gamma`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `JohnsonSb`, `JohnsonSu`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic`, `Lognorm`, `Lomax`, `Maxwell`, `Mielke`, `Moyal`, `Nakagami`, `Norm`, `Pareto`, `PowerLaw`, `PowerLogNorm`, `PowerNorm`, `RDist` and more
 
 ## `Frozen`
 
@@ -3232,6 +3261,541 @@ impl Clone for RecipInvGauss
 impl ContinuousDist for RecipInvGauss
 impl Copy for RecipInvGauss
 impl Debug for RecipInvGauss
+```
+
+## `GenExtreme`
+
+`sci_rs::stats::GenExtreme`
+
+```rust
+pub struct GenExtreme {
+    pub c: f64,
+}
+```
+
+`scipy.stats.genextreme`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenExtreme
+impl ContinuousDist for GenExtreme
+impl Copy for GenExtreme
+impl Debug for GenExtreme
+```
+
+## `GenGamma`
+
+`sci_rs::stats::GenGamma`
+
+```rust
+pub struct GenGamma {
+    pub a: f64,
+    pub c: f64,
+}
+```
+
+`scipy.stats.gengamma`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first shape. |
+| `c` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenGamma
+impl ContinuousDist for GenGamma
+impl Copy for GenGamma
+impl Debug for GenGamma
+```
+
+## `ExponWeib`
+
+`sci_rs::stats::ExponWeib`
+
+```rust
+pub struct ExponWeib {
+    pub a: f64,
+    pub c: f64,
+}
+```
+
+`scipy.stats.exponweib`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The exponent. |
+| `c` | `f64` | The Weibull shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for ExponWeib
+impl ContinuousDist for ExponWeib
+impl Copy for ExponWeib
+impl Debug for ExponWeib
+```
+
+## `GenLogistic`
+
+`sci_rs::stats::GenLogistic`
+
+```rust
+pub struct GenLogistic {
+    pub c: f64,
+}
+```
+
+`scipy.stats.genlogistic`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenLogistic
+impl ContinuousDist for GenLogistic
+impl Copy for GenLogistic
+impl Debug for GenLogistic
+```
+
+## `GenHalfLogistic`
+
+`sci_rs::stats::GenHalfLogistic`
+
+```rust
+pub struct GenHalfLogistic {
+    pub c: f64,
+}
+```
+
+`scipy.stats.genhalflogistic`, on `[0, 1/c]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for GenHalfLogistic
+impl ContinuousDist for GenHalfLogistic
+impl Copy for GenHalfLogistic
+impl Debug for GenHalfLogistic
+```
+
+## `HalfGenNorm`
+
+`sci_rs::stats::HalfGenNorm`
+
+```rust
+pub struct HalfGenNorm {
+    pub beta: f64,
+}
+```
+
+`scipy.stats.halfgennorm`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `beta` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for HalfGenNorm
+impl ContinuousDist for HalfGenNorm
+impl Copy for HalfGenNorm
+impl Debug for HalfGenNorm
+```
+
+## `LogGamma`
+
+`sci_rs::stats::LogGamma`
+
+```rust
+pub struct LogGamma {
+    pub c: f64,
+}
+```
+
+`scipy.stats.loggamma`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for LogGamma
+impl ContinuousDist for LogGamma
+impl Copy for LogGamma
+impl Debug for LogGamma
+```
+
+## `JohnsonSu`
+
+`sci_rs::stats::JohnsonSu`
+
+```rust
+pub struct JohnsonSu {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.johnsonsu`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first shape. |
+| `b` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for JohnsonSu
+impl ContinuousDist for JohnsonSu
+impl Copy for JohnsonSu
+impl Debug for JohnsonSu
+```
+
+## `JohnsonSb`
+
+`sci_rs::stats::JohnsonSb`
+
+```rust
+pub struct JohnsonSb {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.johnsonsb`, on `(0, 1)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The first shape. |
+| `b` | `f64` | The second shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for JohnsonSb
+impl ContinuousDist for JohnsonSb
+impl Copy for JohnsonSb
+impl Debug for JohnsonSb
+```
+
+## `SkewNorm`
+
+`sci_rs::stats::SkewNorm`
+
+```rust
+pub struct SkewNorm {
+    pub a: f64,
+}
+```
+
+`scipy.stats.skewnorm`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The skewness parameter. |
+
+### Trait implementations
+
+```rust
+impl Clone for SkewNorm
+impl ContinuousDist for SkewNorm
+impl Copy for SkewNorm
+impl Debug for SkewNorm
+```
+
+## `TruncNorm`
+
+`sci_rs::stats::TruncNorm`
+
+```rust
+pub struct TruncNorm {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.truncnorm`, standardised to the interval `[a, b]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The lower end. |
+| `b` | `f64` | The upper end. |
+
+### Trait implementations
+
+```rust
+impl Clone for TruncNorm
+impl ContinuousDist for TruncNorm
+impl Copy for TruncNorm
+impl Debug for TruncNorm
+```
+
+## `VonMises`
+
+`sci_rs::stats::VonMises`
+
+```rust
+pub struct VonMises {
+    pub kappa: f64,
+}
+```
+
+`scipy.stats.vonmises`, on `[-pi, pi]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kappa` | `f64` | The concentration. |
+
+### Trait implementations
+
+```rust
+impl Clone for VonMises
+impl ContinuousDist for VonMises
+impl Copy for VonMises
+impl Debug for VonMises
+```
+
+## `WrapCauchy`
+
+`sci_rs::stats::WrapCauchy`
+
+```rust
+pub struct WrapCauchy {
+    pub c: f64,
+}
+```
+
+`scipy.stats.wrapcauchy`, on `[0, 2 pi]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for WrapCauchy
+impl ContinuousDist for WrapCauchy
+impl Copy for WrapCauchy
+impl Debug for WrapCauchy
+```
+
+## `RDist`
+
+`sci_rs::stats::RDist`
+
+```rust
+pub struct RDist {
+    pub c: f64,
+}
+```
+
+`scipy.stats.rdist`, on `[-1, 1]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for RDist
+impl ContinuousDist for RDist
+impl Copy for RDist
+impl Debug for RDist
+```
+
+## `LogUniform`
+
+`sci_rs::stats::LogUniform`
+
+```rust
+pub struct LogUniform {
+    pub a: f64,
+    pub b: f64,
+}
+```
+
+`scipy.stats.loguniform` (`reciprocal`), on `[a, b]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | `f64` | The lower end. |
+| `b` | `f64` | The upper end. |
+
+### Trait implementations
+
+```rust
+impl Clone for LogUniform
+impl ContinuousDist for LogUniform
+impl Copy for LogUniform
+impl Debug for LogUniform
+```
+
+## `PowerLogNorm`
+
+`sci_rs::stats::PowerLogNorm`
+
+```rust
+pub struct PowerLogNorm {
+    pub c: f64,
+    pub s: f64,
+}
+```
+
+`scipy.stats.powerlognorm`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The power. |
+| `s` | `f64` | The log-normal shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for PowerLogNorm
+impl ContinuousDist for PowerLogNorm
+impl Copy for PowerLogNorm
+impl Debug for PowerLogNorm
+```
+
+## `ExponNorm`
+
+`sci_rs::stats::ExponNorm`
+
+```rust
+pub struct ExponNorm {
+    pub k: f64,
+}
+```
+
+`scipy.stats.exponnorm` (exponentially modified normal).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `k` | `f64` | The shape `K`. |
+
+### Trait implementations
+
+```rust
+impl Clone for ExponNorm
+impl ContinuousDist for ExponNorm
+impl Copy for ExponNorm
+impl Debug for ExponNorm
+```
+
+## `Bradford`
+
+`sci_rs::stats::Bradford`
+
+```rust
+pub struct Bradford {
+    pub c: f64,
+}
+```
+
+`scipy.stats.bradford`, on `[0, 1]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The shape. |
+
+### Trait implementations
+
+```rust
+impl Clone for Bradford
+impl ContinuousDist for Bradford
+impl Copy for Bradford
+impl Debug for Bradford
+```
+
+## `Gibrat`
+
+`sci_rs::stats::Gibrat`
+
+```rust
+pub struct Gibrat;
+```
+
+`scipy.stats.gibrat`.
+
+### Trait implementations
+
+```rust
+impl Clone for Gibrat
+impl ContinuousDist for Gibrat
+impl Copy for Gibrat
+impl Debug for Gibrat
+```
+
+## `LaplaceAsymmetric`
+
+`sci_rs::stats::LaplaceAsymmetric`
+
+```rust
+pub struct LaplaceAsymmetric {
+    pub kappa: f64,
+}
+```
+
+`scipy.stats.laplace_asymmetric`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kappa` | `f64` | The asymmetry. |
+
+### Trait implementations
+
+```rust
+impl Clone for LaplaceAsymmetric
+impl ContinuousDist for LaplaceAsymmetric
+impl Copy for LaplaceAsymmetric
+impl Debug for LaplaceAsymmetric
+```
+
+## `Trapezoid`
+
+`sci_rs::stats::Trapezoid`
+
+```rust
+pub struct Trapezoid {
+    pub c: f64,
+    pub d: f64,
+}
+```
+
+`scipy.stats.trapezoid`, on `[0, 1]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `c` | `f64` | The end of the rising edge. |
+| `d` | `f64` | The start of the falling edge. |
+
+### Trait implementations
+
+```rust
+impl Clone for Trapezoid
+impl ContinuousDist for Trapezoid
+impl Copy for Trapezoid
+impl Debug for Trapezoid
 ```
 
 ## `kstwo_cdf`

@@ -13,6 +13,10 @@ use crate::special as sp;
 /// The mean, variance, skewness and excess kurtosis by integrating the density over the support.
 fn num_stats<D: ContinuousDist>(d: &D) -> (f64, f64, f64, f64) {
     let (a, b) = d.support();
+    num_stats_on(d, a, b)
+}
+
+fn num_stats_on<D: ContinuousDist>(d: &D, a: f64, b: f64) -> (f64, f64, f64, f64) {
     let int = |f: &dyn Fn(f64) -> f64| quad_with(f, a, b, 1e-12, 1e-12, 400).value;
     let m = int(&|x| x * d.pdf0(x));
     let c2 = int(&|x| (x - m).powi(2) * d.pdf0(x));
@@ -24,6 +28,10 @@ fn num_stats<D: ContinuousDist>(d: &D) -> (f64, f64, f64, f64) {
 /// The differential entropy `-int f ln f`.
 fn num_entropy<D: ContinuousDist>(d: &D) -> f64 {
     let (a, b) = d.support();
+    num_entropy_on(d, a, b)
+}
+
+fn num_entropy_on<D: ContinuousDist>(d: &D, a: f64, b: f64) -> f64 {
     -quad_with(
         |x| {
             let f = d.pdf0(x);
@@ -1011,6 +1019,794 @@ impl ContinuousDist for RecipInvGauss {
     }
     fn ppf0(&self, q: f64) -> f64 {
         num_ppf(self, q)
+    }
+    numeric!();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// a third group
+
+dist!(
+    /// `scipy.stats.genextreme`.
+    GenExtreme {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for GenExtreme {
+    fn support(&self) -> (f64, f64) {
+        match self.c.partial_cmp(&0.0) {
+            Some(std::cmp::Ordering::Greater) => (f64::NEG_INFINITY, 1.0 / self.c),
+            Some(std::cmp::Ordering::Less) => (1.0 / self.c, f64::INFINITY),
+            _ => (f64::NEG_INFINITY, f64::INFINITY),
+        }
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let c = self.c;
+        if c == 0.0 {
+            return (-x - (-x).exp()).exp();
+        }
+        let t = 1.0 - c * x;
+        (-t.powf(1.0 / c)).exp() * t.powf(1.0 / c - 1.0)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let c = self.c;
+        if c == 0.0 {
+            (-(-x).exp()).exp()
+        } else {
+            (-(1.0 - c * x).powf(1.0 / c)).exp()
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let c = self.c;
+        if c == 0.0 {
+            -(-q.ln()).ln()
+        } else {
+            (1.0 - (-q.ln()).powf(c)) / c
+        }
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        let c = self.c;
+        if c == 0.0 {
+            -(-(-q).ln_1p()).ln()
+        } else {
+            (1.0 - (-(-q).ln_1p()).powf(c)) / c
+        }
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let c = self.c;
+        if c == 0.0 {
+            return (
+                0.577_215_664_901_532_9,
+                PI * PI / 6.0,
+                12.0 * 6f64.sqrt() * sp::zeta(3.0) / PI.powi(3),
+                12.0 / 5.0,
+            );
+        }
+        // with Y = (1 - c X)^(1/c) ~ Exp(1): E[Y^(k c)] = Gamma(1 + k c) exists while 1 + k c > 0
+        let g = |k: f64| {
+            if 1.0 + k * c > 0.0 {
+                sp::gamma(1.0 + k * c)
+            } else {
+                f64::NAN
+            }
+        };
+        let (g1, g2, g3, g4) = (g(1.0), g(2.0), g(3.0), g(4.0));
+        let var0 = g2 - g1 * g1;
+        (
+            (1.0 - g1) / c,
+            var0 / (c * c),
+            c.signum() * (-g3 + 3.0 * g2 * g1 - 2.0 * g1.powi(3)) / var0.powf(1.5),
+            (g4 - 4.0 * g3 * g1 + 6.0 * g2 * g1 * g1 - 3.0 * g1.powi(4)) / (var0 * var0) - 3.0,
+        )
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.gengamma`.
+    GenGamma {
+        /// The first shape.
+        a,
+        /// The second shape.
+        c
+    }
+);
+
+impl ContinuousDist for GenGamma {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0 && self.c != 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (self.c.abs().ln() + (self.a * self.c - 1.0) * x.ln()
+            - x.powf(self.c)
+            - sp::gammaln(self.a))
+        .exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if self.c > 0.0 {
+            sp::gammainc(self.a, x.powf(self.c))
+        } else {
+            sp::gammaincc(self.a, x.powf(self.c))
+        }
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        if self.c > 0.0 {
+            sp::gammaincc(self.a, x.powf(self.c))
+        } else {
+            sp::gammainc(self.a, x.powf(self.c))
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        if self.c > 0.0 {
+            sp::gammaincinv(self.a, q).powf(1.0 / self.c)
+        } else {
+            sp::gammainccinv(self.a, q).powf(1.0 / self.c)
+        }
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        if self.c > 0.0 {
+            sp::gammainccinv(self.a, q).powf(1.0 / self.c)
+        } else {
+            sp::gammaincinv(self.a, q).powf(1.0 / self.c)
+        }
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.exponweib`.
+    ExponWeib {
+        /// The exponent.
+        a,
+        /// The Weibull shape.
+        c
+    }
+);
+
+impl ContinuousDist for ExponWeib {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0 && self.c > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let xc = x.powf(self.c);
+        let negexpm1 = -(-xc).exp_m1();
+        self.a * self.c * negexpm1.powf(self.a - 1.0) * (-xc).exp() * x.powf(self.c - 1.0)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        (-(-x.powf(self.c)).exp_m1()).powf(self.a)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (-(-q.powf(1.0 / self.a)).ln_1p()).powf(1.0 / self.c)
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.genlogistic`.
+    GenLogistic {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for GenLogistic {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (self.c.ln() - x - (self.c + 1.0) * (-x).exp().ln_1p()).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        (1.0 + (-x).exp()).powf(-self.c)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        -(q.powf(-1.0 / self.c) - 1.0).ln()
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.genhalflogistic`, on `[0, 1/c]`.
+    GenHalfLogistic {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for GenHalfLogistic {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0 / self.c)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let limit = 1.0 / self.c;
+        let t = 1.0 - self.c * x;
+        let _ = limit;
+        2.0 * t.powf(1.0 / self.c - 1.0) / (1.0 + t.powf(1.0 / self.c)).powi(2)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let t = (1.0 - self.c * x).powf(1.0 / self.c);
+        (1.0 - t) / (1.0 + t)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (1.0 - ((1.0 - q) / (1.0 + q)).powf(self.c)) / self.c
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.halfgennorm`.
+    HalfGenNorm {
+        /// The shape.
+        beta
+    }
+);
+
+impl ContinuousDist for HalfGenNorm {
+    fn args_ok(&self) -> bool {
+        self.beta > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.beta / sp::gamma(1.0 / self.beta) * (-x.powf(self.beta)).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::gammainc(1.0 / self.beta, x.powf(self.beta))
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::gammaincc(1.0 / self.beta, x.powf(self.beta))
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        sp::gammaincinv(1.0 / self.beta, q).powf(1.0 / self.beta)
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        sp::gammainccinv(1.0 / self.beta, q).powf(1.0 / self.beta)
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.loggamma`.
+    LogGamma {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for LogGamma {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (self.c * x - x.exp() - sp::gammaln(self.c)).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::gammainc(self.c, x.exp())
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::gammaincc(self.c, x.exp())
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        sp::gammaincinv(self.c, q).ln()
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        sp::gammainccinv(self.c, q).ln()
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.johnsonsu`.
+    JohnsonSu {
+        /// The first shape.
+        a,
+        /// The second shape.
+        b
+    }
+);
+
+impl ContinuousDist for JohnsonSu {
+    fn args_ok(&self) -> bool {
+        self.b > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let z = self.a + self.b * x.asinh();
+        self.b / (x * x + 1.0).sqrt() * (-0.5 * z * z).exp() / (2.0 * PI).sqrt()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::ndtr(self.a + self.b * x.asinh())
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::ndtr(-(self.a + self.b * x.asinh()))
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        ((sp::ndtri(q) - self.a) / self.b).sinh()
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.johnsonsb`, on `(0, 1)`.
+    JohnsonSb {
+        /// The first shape.
+        a,
+        /// The second shape.
+        b
+    }
+);
+
+impl ContinuousDist for JohnsonSb {
+    fn args_ok(&self) -> bool {
+        self.b > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let z = self.a + self.b * (x / (1.0 - x)).ln();
+        self.b / (x * (1.0 - x)) * (-0.5 * z * z).exp() / (2.0 * PI).sqrt()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::ndtr(self.a + self.b * (x / (1.0 - x)).ln())
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::ndtr(-(self.a + self.b * (x / (1.0 - x)).ln()))
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let t = ((sp::ndtri(q) - self.a) / self.b).exp();
+        t / (1.0 + t)
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.skewnorm`.
+    SkewNorm {
+        /// The skewness parameter.
+        a
+    }
+);
+
+impl ContinuousDist for SkewNorm {
+    fn pdf0(&self, x: f64) -> f64 {
+        2.0 * (-0.5 * x * x).exp() / (2.0 * PI).sqrt() * sp::ndtr(self.a * x)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        if x < -0.5 {
+            quad_with(|t| self.pdf0(t), f64::NEG_INFINITY, x, 0.0, 1e-13, 200).value
+        } else {
+            sp::ndtr(x) - 2.0 * sp::owens_t(x, self.a)
+        }
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        if x > 0.5 {
+            quad_with(|t| self.pdf0(t), x, f64::INFINITY, 0.0, 1e-13, 200).value
+        } else {
+            sp::ndtr(-x) + 2.0 * sp::owens_t(x, self.a)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.truncnorm`, standardised to the interval `[a, b]`.
+    TruncNorm {
+        /// The lower end.
+        a,
+        /// The upper end.
+        b
+    }
+);
+
+impl ContinuousDist for TruncNorm {
+    fn args_ok(&self) -> bool {
+        self.a < self.b
+    }
+    fn support(&self) -> (f64, f64) {
+        (self.a, self.b)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (-0.5 * x * x).exp() / (2.0 * PI).sqrt() / (sp::ndtr(self.b) - sp::ndtr(self.a))
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        (sp::ndtr(x) - sp::ndtr(self.a)) / (sp::ndtr(self.b) - sp::ndtr(self.a))
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        sp::ndtri(sp::ndtr(self.a) + q * (sp::ndtr(self.b) - sp::ndtr(self.a)))
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.vonmises`, on `[-pi, pi]`.
+    VonMises {
+        /// The concentration.
+        kappa
+    }
+);
+
+impl ContinuousDist for VonMises {
+    fn args_ok(&self) -> bool {
+        self.kappa > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (self.kappa * (x.cos() - 1.0)).exp() / (2.0 * PI * sp::i0e(self.kappa))
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        // the cdf continued so that cdf(x + 2 pi) = cdf(x) + 1, as in SciPy
+        let k = (x / (2.0 * PI)).round();
+        let y = x - 2.0 * PI * k;
+        quad_with(|t| self.pdf0(t), -PI, y, 1e-14, 1e-14, 200).value + k
+    }
+    fn clamp_cdf(&self) -> bool {
+        false
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        num_stats_on(self, -PI, PI)
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy_on(self, -PI, PI)
+    }
+}
+
+dist!(
+    /// `scipy.stats.wrapcauchy`, on `[0, 2 pi]`.
+    WrapCauchy {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for WrapCauchy {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0 && self.c < 1.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 2.0 * PI)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let c = self.c;
+        (1.0 - c * c) / (2.0 * PI * (1.0 + c * c - 2.0 * c * x.cos()))
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let k = (1.0 + self.c) / (1.0 - self.c);
+        if x < PI {
+            (k * (x / 2.0).tan()).atan() / PI
+        } else {
+            1.0 - (k * ((2.0 * PI - x) / 2.0).tan()).atan() / PI
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let k = (1.0 + self.c) / (1.0 - self.c);
+        if q < 0.5 {
+            2.0 * ((PI * q).tan() / k).atan()
+        } else {
+            2.0 * PI - 2.0 * ((PI * (1.0 - q)).tan() / k).atan()
+        }
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.rdist`, on `[-1, 1]`.
+    RDist {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for RDist {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (-1.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (1.0 - x * x).powf(self.c / 2.0 - 1.0) / (sp::betaln(0.5, self.c / 2.0)).exp()
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::betainc(self.c / 2.0, self.c / 2.0, (1.0 + x) / 2.0)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        2.0 * sp::betaincinv(self.c / 2.0, self.c / 2.0, q) - 1.0
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.loguniform` (`reciprocal`), on `[a, b]`.
+    LogUniform {
+        /// The lower end.
+        a,
+        /// The upper end.
+        b
+    }
+);
+
+impl ContinuousDist for LogUniform {
+    fn args_ok(&self) -> bool {
+        self.a > 0.0 && self.b > self.a
+    }
+    fn support(&self) -> (f64, f64) {
+        (self.a, self.b)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        1.0 / (x * (self.b / self.a).ln())
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        (x / self.a).ln() / (self.b / self.a).ln()
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        self.a * (q * (self.b / self.a).ln()).exp()
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        num_stats(self)
+    }
+    fn entropy0(&self) -> f64 {
+        0.5 * (self.a * self.b).ln() + (self.b / self.a).ln().ln()
+    }
+}
+
+dist!(
+    /// `scipy.stats.powerlognorm`.
+    PowerLogNorm {
+        /// The power.
+        c,
+        /// The log-normal shape.
+        s
+    }
+);
+
+impl ContinuousDist for PowerLogNorm {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0 && self.s > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let z = x.ln() / self.s;
+        self.c / (x * self.s) * (-0.5 * z * z).exp() / (2.0 * PI).sqrt()
+            * sp::ndtr(-z).powf(self.c - 1.0)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        -(self.c * sp::log_ndtr(-x.ln() / self.s)).exp_m1()
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::ndtr(-x.ln() / self.s).powf(self.c)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (-self.s * sp::ndtri((1.0 - q).powf(1.0 / self.c))).exp()
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        (-self.s * sp::ndtri(q.powf(1.0 / self.c))).exp()
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.exponnorm` (exponentially modified normal).
+    ExponNorm {
+        /// The shape `K`.
+        k
+    }
+);
+
+impl ContinuousDist for ExponNorm {
+    fn args_ok(&self) -> bool {
+        self.k > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let k = self.k;
+        0.5 / k
+            * (0.5 / (k * k) - x / k).exp()
+            * sp::erfc(-(x - 1.0 / k) / std::f64::consts::SQRT_2)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let k = self.k;
+        sp::ndtr(x) - (0.5 / (k * k) - x / k).exp() * sp::ndtr(x - 1.0 / k)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let k2 = self.k * self.k;
+        let var = 1.0 + k2;
+        (
+            self.k,
+            var,
+            2.0 * self.k.powi(3) / var.powf(1.5),
+            6.0 * k2 * k2 / (var * var),
+        )
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy(self)
+    }
+}
+
+dist!(
+    /// `scipy.stats.bradford`, on `[0, 1]`.
+    Bradford {
+        /// The shape.
+        c
+    }
+);
+
+impl ContinuousDist for Bradford {
+    fn args_ok(&self) -> bool {
+        self.c > 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        self.c / (self.c.ln_1p() * (1.0 + self.c * x))
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        (self.c * x).ln_1p() / self.c.ln_1p()
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        (q * self.c.ln_1p()).exp_m1() / self.c
+    }
+    numeric!();
+}
+
+/// `scipy.stats.gibrat`.
+#[derive(Clone, Copy, Debug)]
+pub struct Gibrat;
+
+impl ContinuousDist for Gibrat {
+    fn support(&self) -> (f64, f64) {
+        (0.0, f64::INFINITY)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (-0.5 * x.ln().powi(2)).exp() / (x * (2.0 * PI).sqrt())
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        sp::ndtr(x.ln())
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::ndtr(-x.ln())
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        sp::ndtri(q).exp()
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        (-sp::ndtri(q)).exp()
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        let e = std::f64::consts::E;
+        (
+            (0.5_f64).exp(),
+            e * (e - 1.0),
+            (e + 2.0) * (e - 1.0).sqrt(),
+            e.powi(4) + 2.0 * e.powi(3) + 3.0 * e * e - 6.0,
+        )
+    }
+    fn entropy0(&self) -> f64 {
+        0.5 * (2.0 * PI).ln() + 0.5
+    }
+}
+
+dist!(
+    /// `scipy.stats.laplace_asymmetric`.
+    LaplaceAsymmetric {
+        /// The asymmetry.
+        kappa
+    }
+);
+
+impl ContinuousDist for LaplaceAsymmetric {
+    fn args_ok(&self) -> bool {
+        self.kappa > 0.0
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let k = self.kappa;
+        (if x >= 0.0 {
+            (-x * k).exp()
+        } else {
+            (x / k).exp()
+        }) / (k + 1.0 / k)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let k = self.kappa;
+        if x >= 0.0 {
+            1.0 - (-x * k).exp() / (k * k + 1.0)
+        } else {
+            k * k * (x / k).exp() / (k * k + 1.0)
+        }
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        let k = self.kappa;
+        if x >= 0.0 {
+            (-x * k).exp() / (k * k + 1.0)
+        } else {
+            1.0 - k * k * (x / k).exp() / (k * k + 1.0)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let k = self.kappa;
+        let c = k * k / (k * k + 1.0);
+        if q < c {
+            k * (q / c).ln()
+        } else {
+            -((1.0 - q) * (k * k + 1.0)).ln() / k
+        }
+    }
+    numeric!();
+}
+
+dist!(
+    /// `scipy.stats.trapezoid`, on `[0, 1]`.
+    Trapezoid {
+        /// The end of the rising edge.
+        c,
+        /// The start of the falling edge.
+        d
+    }
+);
+
+impl ContinuousDist for Trapezoid {
+    fn args_ok(&self) -> bool {
+        self.c >= 0.0 && self.c <= 1.0 && self.d >= 0.0 && self.d <= 1.0 && self.d >= self.c
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        let (c, d) = (self.c, self.d);
+        let u = 2.0 / (d - c + 1.0);
+        if x < c {
+            u * x / c
+        } else if x <= d {
+            u
+        } else {
+            u * (1.0 - x) / (1.0 - d)
+        }
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        let (c, d) = (self.c, self.d);
+        let u = 2.0 / (d - c + 1.0);
+        if x < c {
+            0.5 * u * x * x / c
+        } else if x <= d {
+            u * (0.5 * c + (x - c))
+        } else {
+            1.0 - 0.5 * u * (1.0 - x) * (1.0 - x) / (1.0 - d)
+        }
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        let (c, d) = (self.c, self.d);
+        let u = 2.0 / (d - c + 1.0);
+        let (qc, qd) = (0.5 * u * c, 1.0 - 0.5 * u * (1.0 - d));
+        if q < qc {
+            (2.0 * q * c / u).sqrt()
+        } else if q <= qd {
+            q / u + 0.5 * c
+        } else {
+            1.0 - (2.0 * (1.0 - q) * (1.0 - d) / u).sqrt()
+        }
     }
     numeric!();
 }

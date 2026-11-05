@@ -1088,6 +1088,7 @@ _STD = {
     "neg": [1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
     "pareto": [0.5, 1.0001, 1.2, 1.7, 2.5, 4.0, 9.0],
     "mid": [-1.0, 0.3, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
+    "wrap": [-1.0, 0.2, 1.0, 2.0, 3.1, 4.0, 5.5, 6.2, 7.0],
 }
 _QS = [0.0, 0.001, 0.05, 0.3, 0.5, 0.8, 0.99, 0.9999, 1.0, 1.5]
 _CONT = [
@@ -1132,6 +1133,29 @@ _CONT = [
     ("nakagami", "nakagami", "4.97", "pos"),
     ("mielke", "mielke", "10.4, 3.6", "pos"),
     ("recipinvgauss", "recipinvgauss", "0.63", "mid"),
+    ("genextreme", "genextreme", "0.3", "real"),
+    ("genextreme_neg", "genextreme", "-0.4", "real"),
+    ("gengamma", "gengamma", "4.42, 3.12", "pos"),
+    ("gengamma_neg", "gengamma", "4.42, -3.12", "pos"),
+    ("exponweib", "exponweib", "2.89, 1.95", "pos"),
+    ("genlogistic", "genlogistic", "0.41", "real"),
+    ("genhalflogistic", "genhalflogistic", "0.77", "pos"),
+    ("halfgennorm", "halfgennorm", "0.68", "pos"),
+    ("loggamma", "loggamma", "0.414", "real"),
+    ("johnsonsu", "johnsonsu", "2.55, 2.25", "real"),
+    ("johnsonsb", "johnsonsb", "4.32, 3.18", "unit"),
+    ("skewnorm", "skewnorm", "4.0", "real"),
+    ("truncnorm", "truncnorm", "-1.2, 2.0", "real"),
+    ("vonmises", "vonmises", "3.99", "real"),
+    ("wrapcauchy", "wrapcauchy", "0.4", "wrap"),
+    ("rdist", "rdist", "3.8", "unit"),
+    ("loguniform", "loguniform", "0.2, 5.0", "pos"),
+    ("powerlognorm", "powerlognorm", "2.14, 0.446", "pos"),
+    ("exponnorm", "exponnorm", "1.5", "real"),
+    ("bradford", "bradford", "0.299", "unit"),
+    ("gibrat", "gibrat", "", "pos"),
+    ("laplace_asymmetric", "laplace_asymmetric", "2.0", "real"),
+    ("trapezoid", "trapezoid", "0.3, 0.8", "unit"),
 ]
 for _label, _sc, _shape, _grid in _CONT:
     for _suffix, _loc, _scale in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)]:

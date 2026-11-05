@@ -26,9 +26,12 @@ pub use dist::{
     PowerLaw, Rayleigh, StudentT, Triang, Uniform, WeibullMax, WeibullMin,
 };
 pub use dist2::{
-    Anglit, Burr, Burr12, Cosine, DGamma, DWeibull, ExponPow, FatigueLife, Fisk, FoldNorm, GenNorm,
-    GenPareto, Gompertz, HalfCauchy, HalfLogistic, HypSecant, InvGauss, InvWeibull, Levy,
-    LogLaplace, Mielke, Moyal, Nakagami, PowerNorm, RecipInvGauss, Semicircular, TruncExpon, Wald,
+    Anglit, Bradford, Burr, Burr12, Cosine, DGamma, DWeibull, ExponNorm, ExponPow, ExponWeib,
+    FatigueLife, Fisk, FoldNorm, GenExtreme, GenGamma, GenHalfLogistic, GenLogistic, GenNorm,
+    GenPareto, Gibrat, Gompertz, HalfCauchy, HalfGenNorm, HalfLogistic, HypSecant, InvGauss,
+    InvWeibull, JohnsonSb, JohnsonSu, LaplaceAsymmetric, Levy, LogGamma, LogLaplace, LogUniform,
+    Mielke, Moyal, Nakagami, PowerLogNorm, PowerNorm, RDist, RecipInvGauss, Semicircular, SkewNorm,
+    Trapezoid, TruncExpon, TruncNorm, VonMises, Wald, WrapCauchy,
 };
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstwo_cdf, kstwo_sf};
 pub use more::{

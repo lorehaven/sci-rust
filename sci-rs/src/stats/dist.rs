@@ -25,6 +25,10 @@ pub trait ContinuousDist {
     }
     /// The distribution function.
     fn cdf0(&self, x: f64) -> f64;
+    /// Whether the distribution function is clamped to `[0, 1]` (it is not for the periodic continuation of the von Mises distribution).
+    fn clamp_cdf(&self) -> bool {
+        true
+    }
     /// The log of the distribution function.
     fn logcdf0(&self, x: f64) -> f64 {
         self.cdf0(x).ln()
@@ -117,7 +121,12 @@ impl<D: ContinuousDist> Frozen<D> {
         if z >= b {
             return 1.0;
         }
-        self.dist.cdf0(z).clamp(0.0, 1.0)
+        let c = self.dist.cdf0(z);
+        if self.dist.clamp_cdf() {
+            c.clamp(0.0, 1.0)
+        } else {
+            c
+        }
     }
 
     /// The log of the cumulative distribution function.
@@ -151,7 +160,14 @@ impl<D: ContinuousDist> Frozen<D> {
         if z >= b {
             return 0.0;
         }
-        self.dist.sf0(z).clamp(0.0, 1.0)
+        {
+            let v = self.dist.sf0(z);
+            if self.dist.clamp_cdf() {
+                v.clamp(0.0, 1.0)
+            } else {
+                v
+            }
+        }
     }
 
     /// The log of the survival function.

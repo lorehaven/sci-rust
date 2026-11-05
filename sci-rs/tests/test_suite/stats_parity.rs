@@ -2,14 +2,16 @@
 
 use python_array::prelude::PyRepr;
 use sci_rs::stats::{
-    Anglit, Arcsine, Bernoulli, Beta, BetaBinom, Binom, Burr, Burr12, Cauchy, Chi, Chi2,
-    ContinuousDist, Cosine, DGamma, DWeibull, DiscreteDist, Expon, ExponPow, FDist, FatigueLife,
-    Fisk, FoldNorm, Frozen, FrozenDiscrete, Gamma, GenNorm, GenPareto, Geom, Gompertz, GumbelL,
-    GumbelR, HalfCauchy, HalfLogistic, HalfNorm, HypSecant, Hypergeom, InvGamma, InvGauss,
-    InvWeibull, Laplace, Levy, LogLaplace, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke,
-    Moyal, NBinom, Nakagami, Norm, Pareto, Planck, Poisson, PowerLaw, PowerNorm, Randint, Rayleigh,
-    RecipInvGauss, Semicircular, StudentT, Triang, TruncExpon, Uniform, Wald, WeibullMax,
-    WeibullMin, Zipf,
+    Anglit, Arcsine, Bernoulli, Beta, BetaBinom, Binom, Bradford, Burr, Burr12, Cauchy, Chi, Chi2,
+    ContinuousDist, Cosine, DGamma, DWeibull, DiscreteDist, Expon, ExponNorm, ExponPow, ExponWeib,
+    FDist, FatigueLife, Fisk, FoldNorm, Frozen, FrozenDiscrete, Gamma, GenExtreme, GenGamma,
+    GenHalfLogistic, GenLogistic, GenNorm, GenPareto, Geom, Gibrat, Gompertz, GumbelL, GumbelR,
+    HalfCauchy, HalfGenNorm, HalfLogistic, HalfNorm, HypSecant, Hypergeom, InvGamma, InvGauss,
+    InvWeibull, JohnsonSb, JohnsonSu, Laplace, LaplaceAsymmetric, Levy, LogGamma, LogLaplace,
+    LogUniform, Logistic, Lognorm, Logser, Lomax, Maxwell, Mielke, Moyal, NBinom, Nakagami, Norm,
+    Pareto, Planck, Poisson, PowerLaw, PowerLogNorm, PowerNorm, RDist, Randint, Rayleigh,
+    RecipInvGauss, Semicircular, SkewNorm, StudentT, Trapezoid, Triang, TruncExpon, TruncNorm,
+    Uniform, VonMises, Wald, WeibullMax, WeibullMin, WrapCauchy, Zipf,
 };
 
 use super::golden::{Case, check_by};
@@ -34,6 +36,7 @@ fn grid(name: &str) -> &'static [f64] {
         "real" => &[-4.0, -2.0, -1.0, -0.3, 0.0, 0.4, 1.2, 3.0],
         "pos" => &[-1.0, 0.05, 0.2, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "unit" => &[-0.2, 0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98, 1.2],
+        "wrap" => &[-1.0, 0.2, 1.0, 2.0, 3.1, 4.0, 5.5, 6.2, 7.0],
         "mid" => &[-1.0, 0.3, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "neg" => &[1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
         _ => &[0.5, 1.0001, 1.2, 1.7, 2.5, 4.0, 9.0],
@@ -181,6 +184,33 @@ fn all_cases() -> Vec<Case> {
         row!("nakagami", Nakagami { nu: 4.97 }, "pos"),
         row!("mielke", Mielke { k: 10.4, s: 3.6 }, "pos"),
         row!("recipinvgauss", RecipInvGauss { mu: 0.63 }, "mid"),
+        row!("genextreme", GenExtreme { c: 0.3 }, "real"),
+        row!("genextreme_neg", GenExtreme { c: -0.4 }, "real"),
+        row!("gengamma", GenGamma { a: 4.42, c: 3.12 }, "pos"),
+        row!("gengamma_neg", GenGamma { a: 4.42, c: -3.12 }, "pos"),
+        row!("exponweib", ExponWeib { a: 2.89, c: 1.95 }, "pos"),
+        row!("genlogistic", GenLogistic { c: 0.41 }, "real"),
+        row!("genhalflogistic", GenHalfLogistic { c: 0.77 }, "pos"),
+        row!("halfgennorm", HalfGenNorm { beta: 0.68 }, "pos"),
+        row!("loggamma", LogGamma { c: 0.414 }, "real"),
+        row!("johnsonsu", JohnsonSu { a: 2.55, b: 2.25 }, "real"),
+        row!("johnsonsb", JohnsonSb { a: 4.32, b: 3.18 }, "unit"),
+        row!("skewnorm", SkewNorm { a: 4.0 }, "real"),
+        row!("truncnorm", TruncNorm { a: -1.2, b: 2.0 }, "real"),
+        row!("vonmises", VonMises { kappa: 3.99 }, "real"),
+        row!("wrapcauchy", WrapCauchy { c: 0.4 }, "wrap"),
+        row!("rdist", RDist { c: 3.8 }, "unit"),
+        row!("loguniform", LogUniform { a: 0.2, b: 5.0 }, "pos"),
+        row!("powerlognorm", PowerLogNorm { c: 2.14, s: 0.446 }, "pos"),
+        row!("exponnorm", ExponNorm { k: 1.5 }, "real"),
+        row!("bradford", Bradford { c: 0.299 }, "unit"),
+        row!("gibrat", Gibrat, "pos"),
+        row!(
+            "laplace_asymmetric",
+            LaplaceAsymmetric { kappa: 2.0 },
+            "real"
+        ),
+        row!("trapezoid", Trapezoid { c: 0.3, d: 0.8 }, "unit"),
     ];
     for (label, make) in table {
         for (suffix, loc, scale) in [("", 0.0, 1.0), ("_ls", 0.3, 1.7)] {

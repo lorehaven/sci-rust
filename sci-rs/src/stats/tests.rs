@@ -1240,6 +1240,125 @@ pub fn shapiro(x: &[f64]) -> Result<TestResult> {
     })
 }
 
+/// `scipy.stats.friedmanchisquare(*samples)`: the Friedman test of repeated measures.
+///
+/// # Errors
+/// `ValueError` for fewer than three samples or samples of different lengths.
+pub fn friedmanchisquare(samples: &[&[f64]]) -> Result<TestResult> {
+    let k = samples.len();
+    if k < 3 {
+        return Err(value_error(
+            "At least 3 sets of samples must be given for Friedman test",
+        ));
+    }
+    let n = samples[0].len();
+    if samples.iter().any(|s| s.len() != n) {
+        return Err(value_error("Unequal N in friedmanchisquare.  Aborting."));
+    }
+    let (kf, nf) = (k as f64, n as f64);
+    let mut sums = vec![0.0; k];
+    let mut ties = 0.0;
+    for i in 0..n {
+        let row: Vec<f64> = samples.iter().map(|s| s[i]).collect();
+        let ranks = rankdata(&row, RankMethod::Average);
+        for (j, r) in ranks.iter().enumerate() {
+            sums[j] += r;
+        }
+        let mut sorted_row = row;
+        sorted_row.sort_by(f64::total_cmp);
+        let mut run = 1.0;
+        for w in 1..=sorted_row.len() {
+            if w < sorted_row.len() && sorted_row[w] == sorted_row[w - 1] {
+                run += 1.0;
+            } else {
+                if run > 1.0 {
+                    ties += run * (run * run - 1.0);
+                }
+                run = 1.0;
+            }
+        }
+    }
+    let c = 1.0 - ties / (kf * (kf * kf - 1.0) * nf);
+    let ssbn: f64 = sums.iter().map(|v| v * v).sum();
+    let chisq = (12.0 / (kf * nf * (kf + 1.0)) * ssbn - 3.0 * nf * (kf + 1.0)) / c;
+    Ok(TestResult {
+        statistic: chisq,
+        pvalue: Frozen::new(Chi2 { df: kf - 1.0 }, 0.0, 1.0).sf(chisq),
+    })
+}
+
+/// The Theil-Sen estimate of `scipy.stats.theilslopes` (method `separate`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TheilSlopes {
+    /// The median slope.
+    pub slope: f64,
+    /// The intercept.
+    pub intercept: f64,
+    /// The lower end of the confidence interval of the slope.
+    pub low_slope: f64,
+    /// The upper end of the confidence interval of the slope.
+    pub high_slope: f64,
+}
+
+/// `scipy.stats.theilslopes(y, x, alpha)` (`x = 0, 1, ...` when `None`).
+///
+/// # Errors
+/// `ValueError` for lengths that differ or fewer than two points.
+pub fn theilslopes(y: &[f64], x: Option<&[f64]>, alpha: f64) -> Result<TheilSlopes> {
+    let n = y.len();
+    let xs: Vec<f64> = x.map_or_else(|| (0..n).map(|i| i as f64).collect(), <[f64]>::to_vec);
+    if xs.len() != n {
+        return Err(value_error(
+            "Array shapes are incompatible for broadcasting.",
+        ));
+    }
+    let mut slopes = Vec::new();
+    for i in 0..n {
+        for j in 0..n {
+            let dx = xs[i] - xs[j];
+            if dx > 0.0 {
+                slopes.push((y[i] - y[j]) / dx);
+            }
+        }
+    }
+    if slopes.is_empty() {
+        return Err(value_error("Need at least two distinct x values"));
+    }
+    let slope = median(&slopes);
+    let intercept = median(y) - slope * median(&xs);
+    let alpha = if alpha > 0.5 { 1.0 - alpha } else { alpha };
+    let z = sp::ndtri(alpha / 2.0);
+    let reps = |v: &[f64]| -> f64 {
+        let mut s = v.to_vec();
+        s.sort_by(f64::total_cmp);
+        let (mut total, mut run) = (0.0, 1.0);
+        for w in 1..=s.len() {
+            if w < s.len() && s[w] == s[w - 1] {
+                run += 1.0;
+            } else {
+                if run > 1.0 {
+                    total += run * (run - 1.0) * (2.0 * run + 5.0);
+                }
+                run = 1.0;
+            }
+        }
+        total
+    };
+    let nt = slopes.len() as f64;
+    let nyf = n as f64;
+    let sigsq = (nyf * (nyf - 1.0) * (2.0 * nyf + 5.0) - reps(&xs) - reps(y)) / 18.0;
+    let sigma = sigsq.sqrt();
+    let ru = (((nt - z * sigma) / 2.0).round_ties_even() as i64).min(slopes.len() as i64 - 1);
+    let rl = ((((nt + z * sigma) / 2.0).round_ties_even() as i64) - 1).max(0);
+    slopes.sort_by(f64::total_cmp);
+    Ok(TheilSlopes {
+        slope,
+        intercept,
+        low_slope: slopes[rl as usize],
+        high_slope: slopes[ru.max(0) as usize],
+    })
+}
+
 /// `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. Returns the proportion estimate `k / n`
 /// as the statistic.
 ///

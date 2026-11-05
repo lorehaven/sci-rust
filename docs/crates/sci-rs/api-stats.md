@@ -117,6 +117,9 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `normaltest` | fn | `scipy.stats.normaltest(a)`: D'Agostino and Pearson's omnibus test of normality. |
 | `jarque_bera` | fn | `scipy.stats.jarque_bera(x)`. |
 | `shapiro` | fn | `scipy.stats.shapiro(x)`: the Shapiro-Wilk test of normality (Royston's AS R94). |
+| `friedmanchisquare` | fn | `scipy.stats.friedmanchisquare(*samples)`: the Friedman test of repeated measures. |
+| `TheilSlopes` | struct | The Theil-Sen estimate of `scipy.stats.theilslopes` (method `separate`). |
+| `theilslopes` | fn | `scipy.stats.theilslopes(y, x, alpha)` (`x = 0, 1, ...` when `None`). |
 | `binomtest` | fn | `scipy.stats.binomtest(k, n, p, alternative)`: the exact test of the success probability. |
 | `standard_normal` | fn | The standard normal distribution as a `Frozen` for use in tests. |
 
@@ -3074,6 +3077,78 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for fewer than three observations or a sample with no range.
+
+## `friedmanchisquare`
+
+`sci_rs::stats::friedmanchisquare`
+
+```rust
+pub fn friedmanchisquare(samples: &[&[f64]]) -> Result<TestResult>
+```
+
+`scipy.stats.friedmanchisquare(*samples)`: the Friedman test of repeated measures.
+
+| Parameter | Type |
+|---|---|
+| `samples` | `&[&[f64]]` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for fewer than three samples or samples of different lengths.
+
+## `TheilSlopes`
+
+`sci_rs::stats::TheilSlopes`
+
+```rust
+pub struct TheilSlopes {
+    pub slope: f64,
+    pub intercept: f64,
+    pub low_slope: f64,
+    pub high_slope: f64,
+}
+```
+
+The Theil-Sen estimate of `scipy.stats.theilslopes` (method `separate`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `slope` | `f64` | The median slope. |
+| `intercept` | `f64` | The intercept. |
+| `low_slope` | `f64` | The lower end of the confidence interval of the slope. |
+| `high_slope` | `f64` | The upper end of the confidence interval of the slope. |
+
+### Trait implementations
+
+```rust
+impl Clone for TheilSlopes
+impl Copy for TheilSlopes
+impl Debug for TheilSlopes
+impl PartialEq for TheilSlopes
+impl StructuralPartialEq for TheilSlopes
+```
+
+## `theilslopes`
+
+`sci_rs::stats::theilslopes`
+
+```rust
+pub fn theilslopes(y: &[f64], x: Option<&[f64]>, alpha: f64) -> Result<TheilSlopes>
+```
+
+`scipy.stats.theilslopes(y, x, alpha)` (`x = 0, 1, ...` when `None`).
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+| `x` | `Option<&[f64]>` |
+| `alpha` | `f64` |
+
+Returns `Result<TheilSlopes>`.
+
+### Errors
+`ValueError` for lengths that differ or fewer than two points.
 
 ## `binomtest`
 

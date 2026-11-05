@@ -498,6 +498,35 @@ fn tests(cases: &mut Vec<Case>) {
             .map(|x| try_pair(st::shapiro(x))),
         )
     }));
+    cases.push(case("st.t_friedman", || {
+        nested(&[
+            pair(st::friedmanchisquare(&[&SA[..8], &SB[..8], &SC[..8]]).expect("f")),
+            pair(
+                st::friedmanchisquare(&[
+                    &[1.0, 2.0, 2.0, 3.0, 4.0],
+                    &[2.0, 2.0, 1.0, 5.0, 3.0],
+                    &[3.0, 1.0, 1.0, 4.0, 4.0],
+                    &[1.0, 3.0, 2.0, 2.0, 5.0],
+                ])
+                .expect("f"),
+            ),
+        ])
+    }));
+    cases.push(case("st.t_theilslopes", || {
+        let ts = |r: st::TheilSlopes| list(&[r.slope, r.intercept, r.low_slope, r.high_slope]);
+        let idx: Vec<f64> = (0..10).map(f64::from).collect();
+        nested(&[
+            ts(st::theilslopes(&SA, None, 0.95).expect("t")),
+            ts(st::theilslopes(&SC, Some(&SA), 0.95).expect("t")),
+            ts(st::theilslopes(&SB, Some(&idx), 0.9).expect("t")),
+            ts(st::theilslopes(
+                &[1.0, 3.0, 2.0, 5.0, 4.0, 4.0],
+                Some(&[1.0, 1.0, 2.0, 3.0, 3.0, 4.0]),
+                0.95,
+            )
+            .expect("t")),
+        ])
+    }));
     cases.push(case("st.t_binomtest", || {
         let cfg = [
             (7, 20, 0.5),

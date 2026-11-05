@@ -998,3 +998,19 @@ pub(super) fn brent_recover(mut func: impl FnMut(f64) -> f64, tol: f64) -> (f64,
         }
     }
 }
+
+/// `scipy.optimize.toms748(f, a, b, xtol, rtol, maxiter)`: a bracketing root finder. The port uses Brent's method, which finds the
+/// same root to the same tolerances (with its own iteration and call counts).
+///
+/// # Errors
+/// As [`brentq`].
+pub fn toms748(
+    f: impl FnMut(f64) -> f64,
+    a: f64,
+    b: f64,
+    xtol: f64,
+    rtol: f64,
+    maxiter: usize,
+) -> Result<RootResults> {
+    brentq(f, a, b, xtol, rtol, maxiter)
+}

@@ -369,3 +369,98 @@ pub fn num_obs_y(y: &[f64]) -> Result<usize> {
     }
     Ok(d)
 }
+
+/// `scipy.spatial.HalfspaceIntersection(halfspaces, interior_point)`: the vertices of the intersection of the half-spaces
+/// `A x + b <= 0` (a row of `halfspaces` is `[A | b]`). SciPy finds them from the convex hull of the dual points; the port solves
+/// every `d` of the bounding hyperplanes and keeps the feasible solutions, so the vertices come out in a different order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HalfspaceIntersection {
+    /// The vertices of the intersection.
+    pub intersections: Vec<Vec<f64>>,
+    /// The interior point.
+    pub interior_point: Vec<f64>,
+}
+
+impl HalfspaceIntersection {
+    /// The intersection of the half-spaces.
+    ///
+    /// # Errors
+    /// `ValueError` for ragged input, an interior point that is not strictly inside, or an unbounded intersection.
+    pub fn new(halfspaces: &[Vec<f64>], interior_point: &[f64]) -> Result<Self> {
+        let d = interior_point.len();
+        let m = halfspaces.len();
+        if d == 0 || m <= d || halfspaces.iter().any(|h| h.len() != d + 1) {
+            return Err(value_error("halfspaces must be (m, d + 1) with m > d"));
+        }
+        for h in halfspaces {
+            let v: f64 = h[..d]
+                .iter()
+                .zip(interior_point)
+                .map(|(a, x)| a * x)
+                .sum::<f64>()
+                + h[d];
+            if v >= 0.0 {
+                return Err(value_error(
+                    "Interior point is not strictly inside the half-spaces",
+                ));
+            }
+        }
+        let feasible = |x: &[f64]| {
+            halfspaces.iter().all(|h| {
+                let v: f64 = h[..d].iter().zip(x).map(|(a, xi)| a * xi).sum::<f64>() + h[d];
+                v <= 1e-9 * (1.0 + h[..d].iter().map(|a| a.abs()).sum::<f64>())
+            })
+        };
+        let mut found: Vec<Vec<f64>> = Vec::new();
+        let mut pick: Vec<usize> = (0..d).collect();
+        loop {
+            // solve A_pick x = -b_pick
+            let a: Vec<f64> = pick
+                .iter()
+                .flat_map(|&i| halfspaces[i][..d].to_vec())
+                .collect();
+            let rhs: Vec<f64> = pick.iter().map(|&i| -halfspaces[i][d]).collect();
+            if let Ok(x) = NdArray::from_vec(a, &[d, d]).and_then(|am| {
+                crate::linalg::solve(
+                    &am,
+                    &NdArray::from_values(rhs),
+                    crate::linalg::AssumeA::General,
+                    false,
+                    false,
+                )
+            }) {
+                let x = x.to_vec();
+                if x.iter().all(|v| v.is_finite())
+                    && feasible(&x)
+                    && !found
+                        .iter()
+                        .any(|f| f.iter().zip(&x).all(|(p, q)| (p - q).abs() < 1e-9))
+                {
+                    found.push(x);
+                }
+            }
+            // the next combination of d out of m
+            let mut i = d;
+            loop {
+                if i == 0 {
+                    return if found.is_empty() {
+                        Err(value_error("the intersection is empty or unbounded"))
+                    } else {
+                        Ok(Self {
+                            intersections: found,
+                            interior_point: interior_point.to_vec(),
+                        })
+                    };
+                }
+                i -= 1;
+                if pick[i] != i + m - d {
+                    break;
+                }
+            }
+            pick[i] += 1;
+            for j in i + 1..d {
+                pick[j] = pick[j - 1] + 1;
+            }
+        }
+    }
+}

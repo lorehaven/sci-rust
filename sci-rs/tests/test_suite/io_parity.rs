@@ -48,6 +48,104 @@ fn rows(v: &[&[f64]]) -> Vec<Vec<f64>> {
     v.iter().map(|r| r.to_vec()).collect()
 }
 
+const HB_TEXTS: [&str; 3] = [
+    "Default title                                                           0       \n             4             1             1             2\nRUA                        3             4             6             0\n(40I2)          (40I2)          (3E25.16)           \n 1 3 4 6 7\n 1 3 2 1 3 2\n  1.5000000000000000E+00  4.0000000000000000E+00  3.2500000000000000E+00\n  2.0000000000000000E+00  5.5000000000000000E+00 -1.0000000000000000E+00\n",
+    "Default title                                                           0       \n             6             1             1             4\nRUA                       12            12            12             0\n(26I3)          (26I3)          (3E25.16)           \n  1  2  3  4  5  6  7  8  9 10 11 12 13\n  1  2  3  4  5  6  7  8  9 10 11 12\n  1.0000000000000000E-03  2.0000000000000000E-03  3.0000000000000001E-03\n  4.0000000000000001E-03  5.0000000000000001E-03  6.0000000000000001E-03\n  7.0000000000000001E-03  8.0000000000000002E-03  9.0000000000000011E-03\n  1.0000000000000000E-02  1.0999999999999999E-02  1.2000000000000000E-02\n",
+    "Default title                                                           0       \n             3             1             1             1\nRUA                        2             3             2             0\n(40I2)          (40I2)          (3E25.16)           \n 1 2 2 3\n 2 1\n  1.0000000000000000E+10  7.0000000000000000E+00\n",
+];
+const ARFF_TEXT: &str = "% comment\n@RELATION foo\n@ATTRIBUTE width  NUMERIC\n@ATTRIBUTE height REAL\n@ATTRIBUTE color  {red,green,blue}\n@ATTRIBUTE n INTEGER\n@ATTRIBUTE when DATE \"yyyy-MM-dd\"\n@DATA\n5.0,3.25,blue,1,2020-01-05\n4.5,?,green,2,2021-12-31\n?,1,red,?,2022-03-04\n";
+const MM_TEXTS: [&str; 3] = [
+    "%%MatrixMarket matrix coordinate real general\n% c\n3 4 5\n1 1 1\n",
+    "%%MatrixMarket matrix array real symmetric\n3 3\n1\n2\n3\n4\n5\n6\n",
+    "%%MatrixMarket matrix coordinate integer symmetric\n%a\n%b\n5 5 2\n1 1 1\n2 1 3\n",
+];
+
+#[allow(clippy::needless_range_loop)]
+fn formats_case() -> String {
+    use io::{ArffValue, FortranFile};
+    let dense = |m: &sci_rs::sparse::CscMatrix| -> String {
+        let mut rows = vec![vec![0.0; m.ncols]; m.nrows];
+        for j in 0..m.ncols {
+            for k in m.indptr[j]..m.indptr[j + 1] {
+                rows[m.indices[k]][j] = m.data[k];
+            }
+        }
+        matrix(&rows)
+    };
+    let hb: Vec<String> = HB_TEXTS
+        .iter()
+        .map(|t| dense(&io::hb_read(t).unwrap()))
+        .collect();
+    let (data, meta) = io::loadarff(ARFF_TEXT).unwrap();
+    let rows: Vec<String> = data
+        .iter()
+        .map(|r| {
+            let cells: Vec<String> = r
+                .iter()
+                .map(|v| match v {
+                    ArffValue::Num(x) => x.py_repr(),
+                    ArffValue::Text(t) => format!("'{t}'"),
+                })
+                .collect();
+            format!("[{}]", cells.join(", "))
+        })
+        .collect();
+    let names: Vec<String> = meta
+        .attributes
+        .iter()
+        .map(|a| format!("'{}'", a.0))
+        .collect();
+    let types: Vec<String> = meta
+        .attributes
+        .iter()
+        .map(|a| match &a.1 {
+            io::ArffType::Numeric => "'numeric'".to_string(),
+            io::ArffType::Date => "'date'".to_string(),
+            io::ArffType::Nominal(_) => "'nominal'".to_string(),
+        })
+        .collect();
+    let mmi: Vec<String> = MM_TEXTS
+        .iter()
+        .map(|t| {
+            let i = io::mminfo(t).unwrap();
+            format!(
+                "[{}, {}, {}, '{}', '{}', '{}']",
+                i.rows, i.cols, i.entries, i.format, i.field, i.symmetry
+            )
+        })
+        .collect();
+    let mut f = FortranFile::new();
+    f.write_reals(&[1.5, -2.0, 3.25]).unwrap();
+    f.write_ints(&[1, 2, 3, -4]).unwrap();
+    f.write_record(&[&7_i32.to_le_bytes(), &0.5_f64.to_le_bytes()])
+        .unwrap();
+    let bytes: Vec<String> = f.bytes().iter().map(ToString::to_string).collect();
+    let mut rd = FortranFile::from_bytes(f.bytes().to_vec());
+    let a = rd.read_reals().unwrap();
+    let c: Vec<String> = rd
+        .read_ints()
+        .unwrap()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let e = rd.read_bytes().unwrap();
+    let ei = i32::from_le_bytes([e[0], e[1], e[2], e[3]]);
+    let ef = f64::from_le_bytes([e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11]]);
+    format!(
+        "[[{}], [{}], [{}], [{}], [{}], [{}], {}, [{}], [[{}], {}]]",
+        hb.join(", "),
+        rows.join(", "),
+        names.join(", "),
+        types.join(", "),
+        mmi.join(", "),
+        bytes.join(", "),
+        list(&a),
+        c.join(", "),
+        ei,
+        list(&[ef])
+    )
+}
+
 fn wav_samples(k: &str) -> (u16, io::wavfile::WavData) {
     use io::wavfile::WavData::{F32, F64, I16, I32, U8};
     match k {
@@ -119,6 +217,7 @@ fn all_cases() -> Vec<Case> {
     let r = rows(&[&[1.0, 2.0], &[3.5, 4.0], &[5.0, 6.0]]);
     let (a2, s2, k2, r2, s3, k3) = (a.clone(), s.clone(), k.clone(), r, s, k);
     let mut cases = vec![
+        case("io.formats", formats_case),
         case("io.mmwrite_coo", move || {
             format!(
                 "[{}, {}, {}, {}]",

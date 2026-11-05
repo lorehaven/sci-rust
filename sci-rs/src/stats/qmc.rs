@@ -143,3 +143,44 @@ pub fn discrepancy(sample: &[Vec<f64>], method: Discrepancy) -> Result<f64> {
             .sqrt(),
     })
 }
+
+/// The method of [`geometric_discrepancy`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GeometricMethod {
+    /// The smallest distance between two distinct points.
+    MinDist,
+    /// The mean edge length of the minimum spanning tree.
+    Mst,
+}
+
+/// `qmc.geometric_discrepancy(sample, method, metric)`: the geometric quality of a sample in the unit hypercube.
+///
+/// # Errors
+/// `ValueError` for fewer than two points or points outside the unit hypercube.
+pub fn geometric_discrepancy(
+    sample: &[Vec<f64>],
+    method: GeometricMethod,
+    metric: &crate::spatial::Metric,
+) -> Result<f64> {
+    if sample.len() < 2 {
+        return Err(value_error("Sample must contain at least two points"));
+    }
+    if sample.iter().flatten().any(|v| !(0.0..=1.0).contains(v)) {
+        return Err(value_error("Sample is not in unit hypercube"));
+    }
+    let dists = crate::spatial::pdist(sample, metric)?;
+    match method {
+        GeometricMethod::MinDist => Ok(dists
+            .iter()
+            .copied()
+            .filter(|d| *d != 0.0)
+            .fold(f64::INFINITY, f64::min)),
+        GeometricMethod::Mst => {
+            let square = crate::spatial::squareform(&dists)?;
+            let g = crate::sparse::CsrMatrix::from_dense(&square);
+            let tree = crate::sparse::csgraph::minimum_spanning_tree(&g)?;
+            let edges: Vec<f64> = tree.iter().map(|e| e.2).filter(|w| *w != 0.0).collect();
+            Ok(edges.iter().sum::<f64>() / edges.len() as f64)
+        }
+    }
+}

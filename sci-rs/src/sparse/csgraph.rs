@@ -768,3 +768,131 @@ pub fn structural_rank(a: &CsrMatrix) -> usize {
         })
         .count()
 }
+
+/// The cheapest path from `src` to `dst` that avoids the removed nodes and edges (Dijkstra, ties to the lower node), as the nodes
+/// along it and its length.
+fn restricted_path(
+    adj: &[Vec<(usize, f64)>],
+    src: usize,
+    dst: usize,
+    banned_nodes: &[bool],
+    banned_edges: &[(usize, usize)],
+) -> Option<(Vec<usize>, f64)> {
+    let n = adj.len();
+    let mut dist = vec![f64::INFINITY; n];
+    let mut pred = vec![usize::MAX; n];
+    let mut done = vec![false; n];
+    dist[src] = 0.0;
+    for _ in 0..n {
+        let u = (0..n)
+            .filter(|&v| !done[v] && dist[v].is_finite())
+            .min_by(|&a, &b| dist[a].total_cmp(&dist[b]).then(a.cmp(&b)))?;
+        if u == dst {
+            break;
+        }
+        done[u] = true;
+        for &(v, w) in &adj[u] {
+            if banned_nodes[v] || banned_edges.contains(&(u, v)) {
+                continue;
+            }
+            if dist[u] + w < dist[v] {
+                dist[v] = dist[u] + w;
+                pred[v] = u;
+            }
+        }
+    }
+    if !dist[dst].is_finite() {
+        return None;
+    }
+    let mut path = vec![dst];
+    while *path.last()? != src {
+        path.push(pred[*path.last()?]);
+    }
+    path.reverse();
+    Some((path, dist[dst]))
+}
+
+/// `scipy.sparse.csgraph.yen(csgraph, source, sink, K, directed, unweighted)`: the `K` shortest loop-free paths from `source` to
+/// `sink`, as their lengths and, for each path, the predecessor row (`-9999` off the path and at the source).
+///
+/// # Errors
+/// `ValueError` for a graph that is not square or a node out of range.
+pub fn yen(
+    g: &CsrMatrix,
+    source: usize,
+    sink: usize,
+    k: usize,
+    directed: bool,
+    unweighted: bool,
+) -> Result<(Vec<f64>, Vec<Vec<i64>>)> {
+    let n = square(g)?;
+    if source >= n || sink >= n {
+        return Err(value_error("source and sink must be nodes of the graph"));
+    }
+    let mut adj = adjacency(g, directed);
+    if unweighted {
+        for row in &mut adj {
+            for e in row.iter_mut() {
+                e.1 = 1.0;
+            }
+        }
+    }
+    let no_nodes = vec![false; n];
+    let Some(first) = restricted_path(&adj, source, sink, &no_nodes, &[]) else {
+        return Ok((Vec::new(), Vec::new()));
+    };
+    let mut accepted: Vec<(Vec<usize>, f64)> = vec![first];
+    let mut candidates: Vec<(Vec<usize>, f64)> = Vec::new();
+    while accepted.len() < k {
+        let last = accepted[accepted.len() - 1].0.clone();
+        for i in 0..last.len().saturating_sub(1) {
+            let spur = last[i];
+            let root = &last[..=i];
+            let root_len: f64 = root
+                .windows(2)
+                .map(|w| adj[w[0]].iter().find(|e| e.0 == w[1]).map_or(0.0, |e| e.1))
+                .sum();
+            let mut banned_edges = Vec::new();
+            for (p, _) in &accepted {
+                if p.len() > i + 1 && p[..=i] == *root {
+                    banned_edges.push((p[i], p[i + 1]));
+                }
+            }
+            let mut banned_nodes = vec![false; n];
+            for &r in &root[..i] {
+                banned_nodes[r] = true;
+            }
+            if let Some((tail, tail_len)) =
+                restricted_path(&adj, spur, sink, &banned_nodes, &banned_edges)
+            {
+                let mut total = root[..i].to_vec();
+                total.extend(tail);
+                let cand = (total, root_len + tail_len);
+                if !candidates.iter().any(|c| c.0 == cand.0)
+                    && !accepted.iter().any(|c| c.0 == cand.0)
+                {
+                    candidates.push(cand);
+                }
+            }
+        }
+        if candidates.is_empty() {
+            break;
+        }
+        let best = (0..candidates.len())
+            .min_by(|&a, &b| candidates[a].1.total_cmp(&candidates[b].1).then(a.cmp(&b)))
+            .unwrap_or(0);
+        accepted.push(candidates.remove(best));
+    }
+    let dists = accepted.iter().map(|p| p.1).collect();
+    let preds = accepted
+        .iter()
+        .map(|(p, _)| {
+            let mut row = vec![-9999_i64; n];
+            for w in p.windows(2) {
+                row[w[1]] = w[0] as i64;
+            }
+            row
+        })
+        .collect();
+    Ok((dists, preds))
+}

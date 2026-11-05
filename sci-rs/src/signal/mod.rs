@@ -10,13 +10,15 @@ mod more;
 mod order;
 mod peaks;
 mod spectral;
+mod systems;
 mod windows;
 
 pub use design::{StateSpace, firwin2, freqs, kaiser_atten, kaiser_beta, kaiserord, ss2tf, tf2ss};
 pub use extras::{
-    BandStopType, ConvMethod, Czt, EnvelopeResidual, FindFreqsKind, MinPhaseMethod, band_stop_obj,
-    choose_conv_method, czt, envelope, findfreqs, firwin_2d, hilbert2, iircomb, max_len_seq,
-    minimum_phase, oaconvolve, sepfir2d, sos2tf, sweep_poly, zoom_fft, zoom_fft_plan,
+    BandStopType, ConvMethod, Czt, EnvelopeResidual, FindFreqsKind, GammatoneKind, MinPhaseMethod,
+    band_stop_obj, choose_conv_method, czt, envelope, findfreqs, firls, firwin_2d, gammatone,
+    hilbert2, iircomb, max_len_seq, minimum_phase, oaconvolve, sepfir2d, sos2tf, sweep_poly,
+    whittaker_henderson, zoom_fft, zoom_fft_plan,
 };
 pub use filter::{
     Filtered, Mode, Sos, convolve, correlate, deconvolve, fftconvolve, filtfilt, freqz, lfilter,
@@ -53,6 +55,7 @@ pub use peaks::{
 pub use spectral::{
     SpectralOptions, Stft, coherence, csd, group_delay, istft, lombscargle, spectrogram, stft,
 };
+pub use systems::{LtiSystem, TransferFunction, ZerosPolesGain};
 pub use windows::{
     DpssNorm, Window, barthann, bartlett, blackman, blackmanharris, bohman, boxcar, chebwin,
     cosine, dpss, exponential, flattop, gaussian, general_cosine, general_gaussian,

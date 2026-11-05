@@ -232,6 +232,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.contains("nchypergeom_fisher") {
                 // SciPy sums the mass function in a different order, and its moments carry rounding of about 1e-9
                 close(want, &got, 1e-7, 1e-12)
+            } else if name == "st.t_normmax" {
+                // SciPy's Brent and bounded minimisers stop at about 1.5e-8
+                close(want, &got, 1e-6, 1e-6)
             } else if name.starts_with("st.t_ansari") {
                 // SciPy's exact counts (forced on a sample with ties) carry rounding of about 1e-8
                 close(want, &got, 1e-7, 1e-10)
@@ -257,6 +260,9 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("op.lsq_") {
                 // iterations to the tolerances of MINPACK, against ours to tighter ones
                 close(want, &got, 1e-5, 1e-7)
+            } else if name == "op.cons_legacy" {
+                // COBYLA stops at a trust radius of about 1e-4 from the optimum, SLSQP and TNC much closer
+                close(want, &got, 1e-3, 1e-6)
             } else if name.starts_with("op.lbfgsb_") || name.starts_with("op.cons_") {
                 // a different path to the same minimiser
                 close(want, &got, 1e-4, 1e-6)

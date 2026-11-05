@@ -862,3 +862,205 @@ pub fn zmap(
     let (m, s) = standardiser(compare, ddof);
     build(v.iter().map(|x| (x - m) / s).collect(), mask, &shape)
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the tests that SciPy's masked versions pass on to the ordinary ones (after dropping the masked values or pairs)
+
+/// `mstats.brunnermunzel(x, y, alternative, distribution)`.
+///
+/// # Errors
+/// As [`super::more::brunnermunzel`].
+pub fn brunnermunzel(
+    x: &MaskedArray<f64>,
+    y: &MaskedArray<f64>,
+    alternative: Alternative,
+    normal: bool,
+) -> Result<TestResult> {
+    super::more::brunnermunzel(&compress(x), &compress(y), alternative, normal)
+}
+
+/// `mstats.chisquare(f_obs, f_exp, ddof)`: the expected frequencies are dropped where either array is masked.
+///
+/// # Errors
+/// As [`t::chisquare`].
+pub fn chisquare(
+    f_obs: &MaskedArray<f64>,
+    f_exp: Option<&MaskedArray<f64>>,
+    ddof: usize,
+) -> Result<TestResult> {
+    match f_exp {
+        None => t::chisquare(&compress(f_obs), None, ddof),
+        Some(e) => {
+            let (a, b) = pairs(f_obs, e)?;
+            t::chisquare(&a, Some(&b), ddof)
+        }
+    }
+}
+
+/// `mstats.kendalltau(x, y)`: Kendall's tau of the pairs with neither value masked.
+///
+/// # Errors
+/// As [`t::kendalltau`].
+pub fn kendalltau(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<TestResult> {
+    let (a, b) = pairs(x, y)?;
+    t::kendalltau(&a, &b)
+}
+
+/// `mstats.spearmanr(x, y)`: Spearman's rho of the pairs with neither value masked.
+///
+/// # Errors
+/// As [`t::spearmanr`].
+pub fn spearmanr(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<TestResult> {
+    let (a, b) = pairs(x, y)?;
+    t::spearmanr(&a, &b)
+}
+
+/// `mstats.mannwhitneyu(x, y, use_continuity)`.
+///
+/// # Errors
+/// As [`t::mannwhitneyu`].
+pub fn mannwhitneyu(
+    x: &MaskedArray<f64>,
+    y: &MaskedArray<f64>,
+    use_continuity: bool,
+) -> Result<TestResult> {
+    t::mannwhitneyu(
+        &compress(x),
+        &compress(y),
+        Alternative::TwoSided,
+        use_continuity,
+    )
+}
+
+/// `mstats.ks_1samp(x, cdf)` (also `mstats.kstest(x, cdf)`).
+///
+/// # Errors
+/// As [`super::ks::ks_1samp`].
+pub fn ks_1samp(
+    x: &MaskedArray<f64>,
+    cdf: impl Fn(f64) -> f64,
+    method: super::ks::KsMethod,
+) -> Result<TestResult> {
+    super::ks::ks_1samp(&compress(x), cdf, method)
+}
+
+/// `mstats.kstest(data, cdf)`, the one-sample form.
+///
+/// # Errors
+/// As [`super::ks::ks_1samp`].
+pub fn kstest(
+    x: &MaskedArray<f64>,
+    cdf: impl Fn(f64) -> f64,
+    method: super::ks::KsMethod,
+) -> Result<TestResult> {
+    ks_1samp(x, cdf, method)
+}
+
+/// `mstats.ks_2samp(data1, data2)`.
+///
+/// # Errors
+/// As [`super::ks::ks_2samp`].
+pub fn ks_2samp(
+    data1: &MaskedArray<f64>,
+    data2: &MaskedArray<f64>,
+    method: super::ks::KsMethod,
+) -> Result<TestResult> {
+    super::ks::ks_2samp(&compress(data1), &compress(data2), method)
+}
+
+/// `mstats.ks_twosamp(data1, data2)`, the old name of [`ks_2samp`].
+///
+/// # Errors
+/// As [`super::ks::ks_2samp`].
+pub fn ks_twosamp(
+    data1: &MaskedArray<f64>,
+    data2: &MaskedArray<f64>,
+    method: super::ks::KsMethod,
+) -> Result<TestResult> {
+    ks_2samp(data1, data2, method)
+}
+
+/// `mstats.mode(a)`: the smallest most frequent unmasked value and its count.
+///
+/// # Errors
+/// `ValueError` when every value is masked.
+pub fn mode(a: &MaskedArray<f64>) -> Result<(f64, usize)> {
+    d::mode(&compress(a))
+}
+
+/// `mstats.rankdata(data, use_missing)`: average ranks of the unmasked values; the masked ones get 0, or the middle rank
+/// `(n + 1) / 2` of the unmasked values when `use_missing` is set.
+#[must_use]
+pub fn rankdata(data: &MaskedArray<f64>, use_missing: bool) -> Vec<f64> {
+    let (values, mask, _) = parts(data);
+    let live: Vec<f64> = values
+        .iter()
+        .zip(&mask)
+        .filter(|(_, m)| !**m)
+        .map(|(v, _)| *v)
+        .collect();
+    let ranks = d::rankdata(&live, d::RankMethod::Average);
+    let fill = if use_missing {
+        (live.len() as f64 + 1.0) / 2.0
+    } else {
+        0.0
+    };
+    let mut it = ranks.into_iter();
+    mask.iter()
+        .map(|m| {
+            if *m {
+                fill
+            } else {
+                it.next().unwrap_or(f64::NAN)
+            }
+        })
+        .collect()
+}
+
+/// `mstats.argstoarray(*args)`: the sequences as the rows of one masked array, padded with masked values to the longest.
+///
+/// # Errors
+/// `ValueError` for no sequences.
+pub fn argstoarray(args: &[&MaskedArray<f64>]) -> Result<MaskedArray<f64>> {
+    if args.is_empty() {
+        return Err(value_error("at least one sequence is required"));
+    }
+    let rows: Vec<(Vec<f64>, Vec<bool>)> = args
+        .iter()
+        .map(|a| {
+            let (v, m, _) = parts(a);
+            (v, m)
+        })
+        .collect();
+    let width = rows.iter().map(|r| r.0.len()).max().unwrap_or(0);
+    let (mut data, mut mask) = (Vec::new(), Vec::new());
+    for (v, m) in &rows {
+        for j in 0..width {
+            data.push(v.get(j).copied().unwrap_or(0.0));
+            mask.push(m.get(j).copied().unwrap_or(true));
+        }
+    }
+    build(data, mask, &[rows.len(), width])
+}
+
+/// `mstats.theilslopes(y, x, alpha)` on the pairs with neither value masked.
+///
+/// # Errors
+/// As [`t::theilslopes`].
+pub fn theilslopes(
+    y: &MaskedArray<f64>,
+    x: &MaskedArray<f64>,
+    alpha: f64,
+) -> Result<t::TheilSlopes> {
+    let (b, a) = pairs(y, x)?;
+    t::theilslopes(&b, Some(&a), alpha)
+}
+
+/// `mstats.siegelslopes(y, x)` on the pairs with neither value masked.
+///
+/// # Errors
+/// As [`t::siegelslopes`].
+pub fn siegelslopes(y: &MaskedArray<f64>, x: &MaskedArray<f64>) -> Result<(f64, f64)> {
+    let (b, a) = pairs(y, x)?;
+    t::siegelslopes(&b, Some(&a))
+}

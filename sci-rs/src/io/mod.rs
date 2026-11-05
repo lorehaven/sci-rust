@@ -4,7 +4,10 @@
 
 #![allow(clippy::needless_range_loop)]
 
+mod formats;
 pub mod wavfile;
+
+pub use formats::{ArffMeta, ArffType, ArffValue, FortranFile, MmInfo, hb_read, loadarff, mminfo};
 
 use crate::{ErrorKind, NumError, Result};
 

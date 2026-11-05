@@ -41,6 +41,10 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `ConvMethod` | enum | The method `choose_conv_method` picks. |
 | `choose_conv_method` | fn | `scipy.signal.choose_conv_method(in1, in2, mode)` (without `measure`) for one-dimensional inputs of the given lengths: the faster of the direct and FFT convolutions, by SciPy's fitted operation-count model. |
 | `sepfir2d` | fn | `scipy.signal.sepfir2d(input, hrow, hcol)`: a separable FIR filter (`hrow` along the columns, `hcol` down the rows) with mirror-symmetric (`reflect`) boundaries. |
+| `firls` | fn | `scipy.signal.firls(numtaps, bands, desired, weight, fs)`: a linear-phase FIR filter by least squares over the given bands. |
+| `GammatoneKind` | enum | The type of `gammatone`. |
+| `gammatone` | fn | `scipy.signal.gammatone(freq, ftype, order, numtaps, fs)`: a gammatone auditory filter `(b, a)`. |
+| `whittaker_henderson` | fn | `scipy.signal.whittaker_henderson(signal, lamb, order, weights)` for a given non-negative `lamb`: the smoother minimising `sum w (y - x)^2 + lamb \|D^order x\|^2` (the automatic choice `lamb = 'reml'` is not provided). |
 | `Filtered` | struct | The output of [`lfilter`]: the filtered signal and the final filter state. |
 | `lfilter` | fn | `scipy.signal.lfilter(b, a, x, zi)`: the IIR or FIR filter `a y = b x` in transposed direct form II. |
 | `lfilter_zi` | fn | `scipy.signal.lfilter_zi(b, a)`: the initial state for a step response of steady state. |
@@ -190,6 +194,9 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `stft` | fn | `scipy.signal.stft(x, fs, window, nperseg, noverlap, nfft, detrend, boundary, padded)` for real input, one-sided, with the `spectrum` scaling. |
 | `istft` | fn | `scipy.signal.istft(Zxx, fs, window, nperseg, noverlap, nfft, boundary)` for a one-sided transform with the `spectrum` scaling: the times and the reconstructed signal. |
 | `group_delay` | fn | `scipy.signal.group_delay((b, a), w)`: the group delay at the angular frequencies `w` (samples); singular points give 0. |
+| `TransferFunction` | struct | `scipy.signal.TransferFunction(num, den, dt)`. |
+| `ZerosPolesGain` | struct | `scipy.signal.ZerosPolesGain(zeros, poles, gain, dt)`. |
+| `LtiSystem` | enum | A linear time-invariant system in any of its three forms (`scipy.signal.lti` / `dlti`). |
 | `general_cosine` | fn | `scipy.signal.windows.general_cosine(M, a, sym)`. |
 | `boxcar` | fn | `boxcar(M)`: the rectangular window. |
 | `triang` | fn | `triang(M)`. |
@@ -1014,6 +1021,122 @@ Returns `Result<Vec<Vec<f64>>>`.
 
 ### Errors
 `ValueError` for an empty or ragged image, or filters that are empty or of even length.
+
+## `firls`
+
+`sci_rs::signal::firls`
+
+```rust
+pub fn firls(
+    numtaps: usize,
+    bands: &[f64],
+    desired: &[f64],
+    weight: Option<&[f64]>,
+    fs: Option<f64>,
+) -> Result<Vec<f64>>
+```
+
+`scipy.signal.firls(numtaps, bands, desired, weight, fs)`: a linear-phase FIR filter by least squares over the given bands.
+
+| Parameter | Type |
+|---|---|
+| `numtaps` | `usize` |
+| `bands` | `&[f64]` |
+| `desired` | `&[f64]` |
+| `weight` | `Option<&[f64]>` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an even `numtaps`, bands that are odd in number, overlapping, outside `[0, fs/2]` or of no width, negative
+gains or weights, or mismatched lengths.
+
+## `GammatoneKind`
+
+`sci_rs::signal::GammatoneKind`
+
+```rust
+pub enum GammatoneKind {
+    Fir,
+    Iir,
+}
+```
+
+The type of `gammatone`.
+
+| Variant | Meaning |
+|---|---|
+| `Fir` | A finite impulse response. |
+| `Iir` | A fourth-order infinite impulse response. |
+
+### Trait implementations
+
+```rust
+impl Clone for GammatoneKind
+impl Copy for GammatoneKind
+impl Debug for GammatoneKind
+impl Eq for GammatoneKind
+impl PartialEq for GammatoneKind
+impl StructuralPartialEq for GammatoneKind
+```
+
+## `gammatone`
+
+`sci_rs::signal::gammatone`
+
+```rust
+pub fn gammatone(
+    freq: f64,
+    kind: GammatoneKind,
+    order: Option<usize>,
+    numtaps: Option<usize>,
+    fs: Option<f64>,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.gammatone(freq, ftype, order, numtaps, fs)`: a gammatone auditory filter `(b, a)`.
+
+| Parameter | Type |
+|---|---|
+| `freq` | `f64` |
+| `kind` | `GammatoneKind` |
+| `order` | `Option<usize>` |
+| `numtaps` | `Option<usize>` |
+| `fs` | `Option<f64>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for `freq` outside `(0, fs/2)` or an `order` outside `1..=24`.
+
+## `whittaker_henderson`
+
+`sci_rs::signal::whittaker_henderson`
+
+```rust
+pub fn whittaker_henderson(
+    signal: &[f64],
+    lamb: f64,
+    order: usize,
+    weights: Option<&[f64]>,
+) -> Result<Vec<f64>>
+```
+
+`scipy.signal.whittaker_henderson(signal, lamb, order, weights)` for a given non-negative `lamb`: the smoother minimising
+`sum w (y - x)^2 + lamb |D^order x|^2` (the automatic choice `lamb = 'reml'` is not provided).
+
+| Parameter | Type |
+|---|---|
+| `signal` | `&[f64]` |
+| `lamb` | `f64` |
+| `order` | `usize` |
+| `weights` | `Option<&[f64]>` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a signal shorter than `order + 1`, mismatched weights or a negative `lamb`.
 
 ## `Filtered`
 
@@ -4613,6 +4736,438 @@ pub fn group_delay(b: &[f64], a: &[f64], w: &[f64]) -> Vec<f64>
 | `w` | `&[f64]` |
 
 Returns `Vec<f64>`.
+
+## `TransferFunction`
+
+`sci_rs::signal::TransferFunction`
+
+```rust
+pub struct TransferFunction {
+    pub num: Vec<f64>,
+    pub den: Vec<f64>,
+    pub dt: Option<f64>,
+}
+```
+
+`scipy.signal.TransferFunction(num, den, dt)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `num` | `Vec<f64>` | The numerator, highest power first. |
+| `den` | `Vec<f64>` | The denominator, highest power first. |
+| `dt` | `Option<f64>` | The sampling interval of a discrete system. |
+
+### `impl TransferFunction`
+
+#### `new`
+
+```rust
+pub fn new(num: &[f64], den: &[f64]) -> Result<Self>
+```
+
+A continuous-time transfer function.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty numerator or denominator.
+
+#### `with_dt`
+
+```rust
+pub fn with_dt(self, dt: f64) -> Self
+```
+
+The same transfer function as a discrete system with sampling interval `dt`.
+
+| Parameter | Type |
+|---|---|
+| `dt` | `f64` |
+
+Returns `Self`.
+
+#### `to_zpk`
+
+```rust
+pub fn to_zpk(&self) -> Result<ZerosPolesGain>
+```
+
+The zeros, poles and gain.
+
+Returns `Result<ZerosPolesGain>`.
+
+##### Errors
+As `tf2zpk`.
+
+#### `to_ss`
+
+```rust
+pub fn to_ss(&self) -> Result<StateSpace>
+```
+
+The state-space form.
+
+Returns `Result<StateSpace>`.
+
+##### Errors
+As `tf2ss`.
+
+#### `zeros`
+
+```rust
+pub fn zeros(&self) -> Result<Vec<Complex<f64>>>
+```
+
+The zeros.
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+##### Errors
+As `tf2zpk`.
+
+#### `poles`
+
+```rust
+pub fn poles(&self) -> Result<Vec<Complex<f64>>>
+```
+
+The poles.
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+##### Errors
+As `tf2zpk`.
+
+### Trait implementations
+
+```rust
+impl Clone for TransferFunction
+impl Debug for TransferFunction
+impl PartialEq for TransferFunction
+impl StructuralPartialEq for TransferFunction
+```
+
+## `ZerosPolesGain`
+
+`sci_rs::signal::ZerosPolesGain`
+
+```rust
+pub struct ZerosPolesGain {
+    pub zpk: Zpk,
+    pub dt: Option<f64>,
+}
+```
+
+`scipy.signal.ZerosPolesGain(zeros, poles, gain, dt)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `zpk` | `Zpk` | The zeros, poles and gain. |
+| `dt` | `Option<f64>` | The sampling interval of a discrete system. |
+
+### `impl ZerosPolesGain`
+
+#### `new`
+
+```rust
+pub fn new(zeros: &[Complex<f64>], poles: &[Complex<f64>], gain: f64) -> Self
+```
+
+A continuous-time system from zeros, poles and gain.
+
+| Parameter | Type |
+|---|---|
+| `zeros` | `&[Complex<f64>]` |
+| `poles` | `&[Complex<f64>]` |
+| `gain` | `f64` |
+
+Returns `Self`.
+
+#### `with_dt`
+
+```rust
+pub fn with_dt(self, dt: f64) -> Self
+```
+
+The same system as a discrete one with sampling interval `dt`.
+
+| Parameter | Type |
+|---|---|
+| `dt` | `f64` |
+
+Returns `Self`.
+
+#### `to_tf`
+
+```rust
+pub fn to_tf(&self) -> TransferFunction
+```
+
+The transfer function.
+
+Returns `TransferFunction`.
+
+#### `to_ss`
+
+```rust
+pub fn to_ss(&self) -> Result<StateSpace>
+```
+
+The state-space form.
+
+Returns `Result<StateSpace>`.
+
+##### Errors
+As `zpk2ss`.
+
+### Trait implementations
+
+```rust
+impl Clone for ZerosPolesGain
+impl Debug for ZerosPolesGain
+impl PartialEq for ZerosPolesGain
+impl StructuralPartialEq for ZerosPolesGain
+```
+
+## `LtiSystem`
+
+`sci_rs::signal::LtiSystem`
+
+```rust
+pub enum LtiSystem {
+    Tf(TransferFunction),
+    Zpk(ZerosPolesGain),
+    Ss(StateSpace, Option<f64>),
+}
+```
+
+A linear time-invariant system in any of its three forms (`scipy.signal.lti` / `dlti`).
+
+| Variant | Meaning |
+|---|---|
+| `Tf` | A transfer function. |
+| `Zpk` | Zeros, poles and gain. |
+| `Ss` | A state-space system, with its sampling interval. |
+
+### `impl LtiSystem`
+
+#### `lti_tf`
+
+```rust
+pub fn lti_tf(num: &[f64], den: &[f64]) -> Result<Self>
+```
+
+`scipy.signal.lti(num, den)`: a continuous-time system from a transfer function.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+As `TransferFunction::new`.
+
+#### `lti_zpk`
+
+```rust
+pub fn lti_zpk(z: &[Complex<f64>], p: &[Complex<f64>], k: f64) -> Self
+```
+
+`scipy.signal.lti(z, p, k)`: a continuous-time system from zeros, poles and gain.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[Complex<f64>]` |
+| `p` | `&[Complex<f64>]` |
+| `k` | `f64` |
+
+Returns `Self`.
+
+#### `lti_ss`
+
+```rust
+pub fn lti_ss(s: StateSpace) -> Self
+```
+
+`scipy.signal.lti(A, B, C, D)`: a continuous-time state-space system.
+
+| Parameter | Type |
+|---|---|
+| `s` | `StateSpace` |
+
+Returns `Self`.
+
+#### `dlti_tf`
+
+```rust
+pub fn dlti_tf(num: &[f64], den: &[f64], dt: f64) -> Result<Self>
+```
+
+`scipy.signal.dlti(num, den, dt)`: a discrete-time system from a transfer function.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `dt` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+As `TransferFunction::new`.
+
+#### `dlti_zpk`
+
+```rust
+pub fn dlti_zpk(z: &[Complex<f64>], p: &[Complex<f64>], k: f64, dt: f64) -> Self
+```
+
+`scipy.signal.dlti(z, p, k, dt)`.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[Complex<f64>]` |
+| `p` | `&[Complex<f64>]` |
+| `k` | `f64` |
+| `dt` | `f64` |
+
+Returns `Self`.
+
+#### `dt`
+
+```rust
+pub fn dt(&self) -> Option<f64>
+```
+
+The sampling interval of a discrete system.
+
+Returns `Option<f64>`.
+
+#### `to_tf`
+
+```rust
+pub fn to_tf(&self) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+The transfer function `(num, den)`.
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+##### Errors
+As `ss2tf`.
+
+#### `to_zpk`
+
+```rust
+pub fn to_zpk(&self) -> Result<Zpk>
+```
+
+The zeros, poles and gain.
+
+Returns `Result<Zpk>`.
+
+##### Errors
+As `tf2zpk` and `ss2zpk`.
+
+#### `to_ss`
+
+```rust
+pub fn to_ss(&self) -> Result<StateSpace>
+```
+
+The state-space form.
+
+Returns `Result<StateSpace>`.
+
+##### Errors
+As `tf2ss` and `zpk2ss`.
+
+#### `freqresp`
+
+```rust
+pub fn freqresp(&self, w: &[f64]) -> Result<Vec<(f64, f64)>>
+```
+
+The frequency response at the frequencies `w` (rad/s, or rad/sample for a discrete system).
+
+| Parameter | Type |
+|---|---|
+| `w` | `&[f64]` |
+
+Returns `Result<Vec<(f64, f64)>>`.
+
+##### Errors
+As `LtiSystem::to_tf`.
+
+#### `bode`
+
+```rust
+pub fn bode(&self, w: &[f64]) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+The Bode magnitude (dB) and phase (degrees) at `w`; for a discrete system, `w` in rad/sample is scaled by `dt` as
+`dbode` does.
+
+| Parameter | Type |
+|---|---|
+| `w` | `&[f64]` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+##### Errors
+As `LtiSystem::to_tf`.
+
+#### `step`
+
+```rust
+pub fn step(&self, t: Option<&[f64]>, n: Option<usize>) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+The step response `(t, y)` (`n` points over an automatically chosen time span when `t` is `None`).
+
+| Parameter | Type |
+|---|---|
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+##### Errors
+As `step_tf` and `dstep_tf`.
+
+#### `impulse`
+
+```rust
+pub fn impulse(&self, t: Option<&[f64]>, n: Option<usize>) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+The impulse response `(t, y)`.
+
+| Parameter | Type |
+|---|---|
+| `t` | `Option<&[f64]>` |
+| `n` | `Option<usize>` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+##### Errors
+As `impulse_tf` and `dimpulse_tf`.
+
+### Trait implementations
+
+```rust
+impl Clone for LtiSystem
+impl Debug for LtiSystem
+impl PartialEq for LtiSystem
+impl StructuralPartialEq for LtiSystem
+```
 
 ## `general_cosine`
 

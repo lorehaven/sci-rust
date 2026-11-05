@@ -11,12 +11,347 @@ Public items defined in `sci-rs/src/io`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `MmInfo` | struct | The header of a Matrix Market file. |
+| `mminfo` | fn | `scipy.io.mminfo(source)` of Matrix Market text. |
+| `hb_read` | fn | `scipy.io.hb_read(source)`: a real Harwell-Boeing matrix as a compressed-column matrix. |
+| `ArffValue` | enum | A value of an ARFF data row. |
+| `ArffType` | enum | The type of an ARFF attribute. |
+| `ArffMeta` | struct | The metadata of an ARFF file. |
+| `loadarff` | fn | `scipy.io.arff.loadarff(f)` of ARFF text with numeric, nominal and date attributes. |
+| `FortranFile` | struct | `scipy.io.FortranFile`: Fortran unformatted sequential records (each framed by a 4-byte length) held in memory. |
 | `MmMatrix` | struct | A matrix read from Matrix Market text. |
 | `mmread` | fn | `scipy.io.mmread` of Matrix Market text. |
 | `mmwrite` | fn | `scipy.io.mmwrite` of a dense matrix to text: `sparse` chooses `coordinate` over `array`; `field` is `real` or `integer`; `symmetry` is `auto` (detect it, as SciPy does by default), `general`, `symmetric` or `skew-symmetric` (the matrix mus |
 | `WavData` | enum | The samples of a WAV file, interleaved by channel. |
 | `write` | fn | `scipy.io.wavfile.write(file, rate, data)` to bytes; `channels` is the second dimension of `data` (1 for a vector). |
 | `read` | fn | `scipy.io.wavfile.read(file)` from bytes: the sample rate, the number of channels and the samples. |
+
+## `MmInfo`
+
+`sci_rs::io::MmInfo`
+
+```rust
+pub struct MmInfo {
+    pub rows: usize,
+    pub cols: usize,
+    pub entries: usize,
+    pub format: String,
+    pub field: String,
+    pub symmetry: String,
+}
+```
+
+The header of a Matrix Market file.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rows` | `usize` | Rows. |
+| `cols` | `usize` | Columns. |
+| `entries` | `usize` | Stored entries: the count of the size line for `coordinate`, `rows * cols` for `array`. |
+| `format` | `String` | `coordinate` or `array`. |
+| `field` | `String` | `real`, `complex`, `pattern` or `integer`. |
+| `symmetry` | `String` | `general`, `symmetric`, `skew-symmetric` or `hermitian`. |
+
+### Trait implementations
+
+```rust
+impl Clone for MmInfo
+impl Debug for MmInfo
+impl Eq for MmInfo
+impl PartialEq for MmInfo
+impl StructuralPartialEq for MmInfo
+```
+
+## `mminfo`
+
+`sci_rs::io::mminfo`
+
+```rust
+pub fn mminfo(text: &str) -> Result<MmInfo>
+```
+
+`scipy.io.mminfo(source)` of Matrix Market text.
+
+| Parameter | Type |
+|---|---|
+| `text` | `&str` |
+
+Returns `Result<MmInfo>`.
+
+### Errors
+`ValueError` for a bad header or size line.
+
+## `hb_read`
+
+`sci_rs::io::hb_read`
+
+```rust
+pub fn hb_read(text: &str) -> Result<CscMatrix>
+```
+
+`scipy.io.hb_read(source)`: a real Harwell-Boeing matrix as a compressed-column matrix.
+
+| Parameter | Type |
+|---|---|
+| `text` | `&str` |
+
+Returns `Result<CscMatrix>`.
+
+### Errors
+`ValueError` for a header or body that is not Harwell-Boeing.
+
+## `ArffValue`
+
+`sci_rs::io::ArffValue`
+
+```rust
+pub enum ArffValue {
+    Num(f64),
+    Text(String),
+}
+```
+
+A value of an ARFF data row.
+
+| Variant | Meaning |
+|---|---|
+| `Num` | A numeric value (NaN when missing). |
+| `Text` | A nominal value, or a date as written. |
+
+### Trait implementations
+
+```rust
+impl Clone for ArffValue
+impl Debug for ArffValue
+impl PartialEq for ArffValue
+impl StructuralPartialEq for ArffValue
+```
+
+## `ArffType`
+
+`sci_rs::io::ArffType`
+
+```rust
+pub enum ArffType {
+    Numeric,
+    Nominal(Vec<String>),
+    Date,
+}
+```
+
+The type of an ARFF attribute.
+
+| Variant | Meaning |
+|---|---|
+| `Numeric` | `numeric`, `real` or `integer`. |
+| `Nominal` | A nominal attribute with its values. |
+| `Date` | A date attribute. |
+
+### Trait implementations
+
+```rust
+impl Clone for ArffType
+impl Debug for ArffType
+impl Eq for ArffType
+impl PartialEq for ArffType
+impl StructuralPartialEq for ArffType
+```
+
+## `ArffMeta`
+
+`sci_rs::io::ArffMeta`
+
+```rust
+pub struct ArffMeta {
+    pub name: String,
+    pub attributes: Vec<(String, ArffType)>,
+}
+```
+
+The metadata of an ARFF file.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | `String` | The relation name. |
+| `attributes` | `Vec<(String, ArffType)>` | The attributes with their types, in order. |
+
+### Trait implementations
+
+```rust
+impl Clone for ArffMeta
+impl Debug for ArffMeta
+impl Eq for ArffMeta
+impl PartialEq for ArffMeta
+impl StructuralPartialEq for ArffMeta
+```
+
+## `loadarff`
+
+`sci_rs::io::loadarff`
+
+```rust
+pub fn loadarff(text: &str) -> Result<(Vec<Vec<ArffValue>>, ArffMeta)>
+```
+
+`scipy.io.arff.loadarff(f)` of ARFF text with numeric, nominal and date attributes.
+
+| Parameter | Type |
+|---|---|
+| `text` | `&str` |
+
+Returns `Result<(Vec<Vec<ArffValue>>, ArffMeta)>`.
+
+### Errors
+`ValueError` for an unsupported attribute type, a malformed declaration, or a row of the wrong width.
+
+## `FortranFile`
+
+`sci_rs::io::FortranFile`
+
+```rust
+pub struct FortranFile {
+    // private fields
+}
+```
+
+`scipy.io.FortranFile`: Fortran unformatted sequential records (each framed by a 4-byte length) held in memory.
+
+### `impl FortranFile`
+
+#### `new`
+
+```rust
+pub fn new() -> Self
+```
+
+An empty file for writing.
+
+Returns `Self`.
+
+#### `from_bytes`
+
+```rust
+pub fn from_bytes(bytes: Vec<u8>) -> Self
+```
+
+A file for reading the given bytes.
+
+| Parameter | Type |
+|---|---|
+| `bytes` | `Vec<u8>` |
+
+Returns `Self`.
+
+#### `bytes`
+
+```rust
+pub fn bytes(&self) -> &[u8]
+```
+
+The bytes written so far.
+
+Returns `&[u8]`.
+
+#### `write_record`
+
+```rust
+pub fn write_record(&mut self, parts: &[&[u8]]) -> Result<()>
+```
+
+Appends one record made of the given byte parts.
+
+| Parameter | Type |
+|---|---|
+| `parts` | `&[&[u8]]` |
+
+Returns `Result<()>`.
+
+##### Errors
+`ValueError` for a record of 2 GiB or more.
+
+#### `write_reals`
+
+```rust
+pub fn write_reals(&mut self, values: &[f64]) -> Result<()>
+```
+
+Appends one record of `f64` values.
+
+| Parameter | Type |
+|---|---|
+| `values` | `&[f64]` |
+
+Returns `Result<()>`.
+
+##### Errors
+As `FortranFile::write_record`.
+
+#### `write_ints`
+
+```rust
+pub fn write_ints(&mut self, values: &[i32]) -> Result<()>
+```
+
+Appends one record of `i32` values.
+
+| Parameter | Type |
+|---|---|
+| `values` | `&[i32]` |
+
+Returns `Result<()>`.
+
+##### Errors
+As `FortranFile::write_record`.
+
+#### `read_bytes`
+
+```rust
+pub fn read_bytes(&mut self) -> Result<Vec<u8>>
+```
+
+Reads the next record as raw bytes.
+
+Returns `Result<Vec<u8>>`.
+
+##### Errors
+`ValueError` at the end of the file or when the record markers disagree.
+
+#### `read_reals`
+
+```rust
+pub fn read_reals(&mut self) -> Result<Vec<f64>>
+```
+
+Reads the next record as `f64` values.
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `FortranFile::read_bytes`; `ValueError` if the length is not a multiple of 8.
+
+#### `read_ints`
+
+```rust
+pub fn read_ints(&mut self) -> Result<Vec<i32>>
+```
+
+Reads the next record as `i32` values.
+
+Returns `Result<Vec<i32>>`.
+
+##### Errors
+As `FortranFile::read_bytes`; `ValueError` if the length is not a multiple of 4.
+
+### Trait implementations
+
+```rust
+impl Clone for FortranFile
+impl Debug for FortranFile
+impl Default for FortranFile
+impl Eq for FortranFile
+impl PartialEq for FortranFile
+impl StructuralPartialEq for FortranFile
+```
 
 ## `MmMatrix`
 

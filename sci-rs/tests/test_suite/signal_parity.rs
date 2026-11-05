@@ -1091,6 +1091,150 @@ fn extras_cases(cases: &mut Vec<Case>) {
             format!("[{}]", methods.join(", ")),
         ])
     }));
+    cases.push(case("sg.x_systems", || {
+        let w = [0.5, 1.0, 2.0];
+        let c = |re, im| Complex { re, im };
+        let parts = |v: &[Complex<f64>]| {
+            (
+                v.iter().map(|z| z.re).collect::<Vec<_>>(),
+                v.iter().map(|z| z.im).collect::<Vec<_>>(),
+            )
+        };
+        let ss3 = ss::tf2ss(&[2.0, 1.0], &[1.0, 0.5, 4.0]).unwrap();
+        let mut out = Vec::new();
+        for sys in [
+            ss::LtiSystem::lti_tf(&[1.0, 2.0], &[1.0, 3.0, 2.0]).unwrap(),
+            ss::LtiSystem::lti_zpk(&[c(-0.5, 0.0)], &[c(-1.0, 0.0), c(-2.0, 0.0)], 3.0),
+            ss::LtiSystem::lti_ss(ss3),
+        ] {
+            let h = sys.freqresp(&w).unwrap();
+            let (mag, phase) = sys.bode(&w).unwrap();
+            let (num, den) = sys.to_tf().unwrap();
+            let z = sys.to_zpk().unwrap();
+            let sp = sys.to_ss().unwrap();
+            let (zr, zi) = parts(&z.z);
+            let (pr, pi) = parts(&z.p);
+            let (ts, ys) = sys.step(None, Some(6)).unwrap();
+            let (ti, yi) = sys.impulse(None, Some(6)).unwrap();
+            out.push(nested(&[
+                list(&h.iter().map(|x| x.0).collect::<Vec<_>>()),
+                list(&h.iter().map(|x| x.1).collect::<Vec<_>>()),
+                list(&mag),
+                list(&phase),
+                list(&num),
+                list(&den),
+                list(&zr),
+                list(&zi),
+                list(&pr),
+                list(&pi),
+                list(&[z.k]).trim_matches(['[', ']']).to_string(),
+                nested(&sp.a.iter().map(|r| list(r)).collect::<Vec<_>>()),
+                list(&sp.b),
+                list(&sp.c),
+                list(&[sp.d]).trim_matches(['[', ']']).to_string(),
+                list(&ts),
+                list(&ys),
+                list(&ti),
+                list(&yi),
+            ]));
+        }
+        for sys in [
+            ss::LtiSystem::dlti_tf(&[0.5, 0.2], &[1.0, -0.6, 0.1], 0.1).unwrap(),
+            ss::LtiSystem::dlti_zpk(&[c(0.2, 0.0)], &[c(-0.5, 0.0), c(0.3, 0.0)], 1.5, 0.25),
+        ] {
+            let h = sys.freqresp(&w).unwrap();
+            let (mag, phase) = sys.bode(&w).unwrap();
+            let (num, den) = sys.to_tf().unwrap();
+            let (ts, ys) = sys.step(None, Some(6)).unwrap();
+            let (ti, yi) = sys.impulse(None, Some(6)).unwrap();
+            out.push(nested(&[
+                list(&h.iter().map(|x| x.0).collect::<Vec<_>>()),
+                list(&h.iter().map(|x| x.1).collect::<Vec<_>>()),
+                list(&mag),
+                list(&phase),
+                list(&num),
+                list(&den),
+                list(&ts),
+                list(&ys),
+                list(&ti),
+                list(&yi),
+            ]));
+        }
+        let zz = ss::ZerosPolesGain::new(&[c(-0.5, 0.0)], &[c(-1.0, 0.0), c(-2.0, 0.0)], 3.0);
+        let tf = ss::TransferFunction::new(&[1.0, 2.0], &[1.0, 3.0, 2.0]).unwrap();
+        let t = zz.to_tf();
+        out.push(nested(&[
+            list(&t.num),
+            list(&t.den),
+            nested(
+                &zz.to_ss()
+                    .unwrap()
+                    .a
+                    .iter()
+                    .map(|r| list(r))
+                    .collect::<Vec<_>>(),
+            ),
+            list(
+                &tf.to_zpk()
+                    .unwrap()
+                    .zpk
+                    .z
+                    .iter()
+                    .map(|z| z.re)
+                    .collect::<Vec<_>>(),
+            ),
+            list(&tf.poles().unwrap().iter().map(|z| z.re).collect::<Vec<_>>()),
+            list(&tf.zeros().unwrap().iter().map(|z| z.re).collect::<Vec<_>>()),
+            list(&tf.to_ss().unwrap().b),
+        ]));
+        nested(&out)
+    }));
+    cases.push(case("sg.x_filters3", || {
+        let sg: Vec<f64> = (0..12)
+            .map(|i| (f64::from(i) * 0.5).sin() + (0.1 * f64::from(i)) % 0.7)
+            .collect();
+        let tap = |v: (Vec<f64>, Vec<f64>)| nested(&[list(&v.0), list(&v.1)]);
+        let w12: Vec<f64> = (0..12).map(|i| 0.5 + 1.5 * f64::from(i) / 11.0).collect();
+        use ss::GammatoneKind::{Fir, Iir};
+        nested(&[
+            list(&ss::firls(7, &[0.0, 0.3, 0.4, 1.0], &[1.0, 1.0, 0.0, 0.0], None, None).unwrap()),
+            list(
+                &ss::firls(
+                    11,
+                    &[0.0, 0.2, 0.3, 0.6, 0.7, 1.0],
+                    &[0.0, 0.0, 1.0, 1.0, 0.0, 0.0],
+                    Some(&[1.0, 2.0, 1.0]),
+                    None,
+                )
+                .unwrap(),
+            ),
+            list(
+                &ss::firls(
+                    21,
+                    &[0.0, 100.0, 150.0, 400.0],
+                    &[1.0, 1.0, 0.0, 0.0],
+                    None,
+                    Some(800.0),
+                )
+                .unwrap(),
+            ),
+            list(&ss::firls(9, &[0.0, 0.5, 0.6, 1.0], &[0.0, 1.0, 1.0, 0.5], None, None).unwrap()),
+            nested(&[
+                tap(ss::gammatone(1000.0, Fir, Some(4), Some(40), Some(16000.0)).unwrap()),
+                tap(ss::gammatone(500.0, Fir, Some(2), None, Some(8000.0)).unwrap()),
+                tap(ss::gammatone(2000.0, Fir, Some(6), Some(20), Some(16000.0)).unwrap()),
+            ]),
+            nested(&[
+                tap(ss::gammatone(1000.0, Iir, None, None, Some(16000.0)).unwrap()),
+                tap(ss::gammatone(300.0, Iir, None, None, Some(8000.0)).unwrap()),
+                tap(ss::gammatone(0.2, Iir, None, None, Some(2.0)).unwrap()),
+            ]),
+            list(&ss::whittaker_henderson(&sg, 3.0, 2, None).unwrap()),
+            list(&ss::whittaker_henderson(&sg, 0.5, 3, None).unwrap()),
+            list(&ss::whittaker_henderson(&sg, 10.0, 1, Some(&w12)).unwrap()),
+            list(&ss::whittaker_henderson(&sg, 0.0, 2, None).unwrap()),
+        ])
+    }));
     cases.push(case("sg.x_transforms", || {
         let c = |re, im| Complex { re, im };
         let x = vec![

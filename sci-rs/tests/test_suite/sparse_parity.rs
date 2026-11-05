@@ -544,6 +544,54 @@ fn extras_cases(cases: &mut Vec<Case>) {
             shape(&lrs),
         ])
     }));
+    cases.push(case("sx.krylov3", || {
+        let (s, n) = (csr(&spd()), csr(&general()));
+        let t = csr(&[vec![1.0, 2.0], vec![3.0, 4.0], vec![5.0, 6.0]]);
+        let tb = [1.0, 2.0, 3.0];
+        let mut out = vec![
+            list(&sx::lsmr(&t, &tb, 0.0, 1e-14, 1e-14, None).unwrap().x),
+            list(&sx::lsmr(&t, &tb, 0.5, 1e-14, 1e-14, None).unwrap().x),
+            list(&sx::lsmr(&n, &V, 0.0, 1e-14, 1e-14, None).unwrap().x),
+            list(
+                &sx::gcrotmk(&n, &V, None, 1e-12, 0.0, 200, (20, 3))
+                    .unwrap()
+                    .x,
+            ),
+            list(
+                &sx::gcrotmk(&s, &V, None, 1e-12, 0.0, 200, (4, 2))
+                    .unwrap()
+                    .x,
+            ),
+            list(&sx::spilu(&n).unwrap().solve(&V).unwrap()),
+            list(&sx::splu(&n).unwrap().solve(&V).unwrap()),
+        ];
+        let (w1, _) = sx::lobpcg(&s, 2, true).unwrap();
+        let (w2, _) = sx::lobpcg(&s, 3, false).unwrap();
+        out.push(nested(&[list(&w1), list(&w2)]));
+        out.push(nested(&[
+            list(&sx::funm_multiply_krylov(f64::exp, &s, &V, 1.0).unwrap()),
+            list(&sx::funm_multiply_krylov(f64::sqrt, &s, &V, 1.0).unwrap()),
+            list(&sx::funm_multiply_krylov(f64::exp, &s, &V, -0.3).unwrap()),
+        ]));
+        use sx::LaplacianBc::{Dirichlet, Neumann, Periodic};
+        let grids: [(&[usize], sx::LaplacianBc); 6] = [
+            (&[3, 4], Neumann),
+            (&[3, 4], Dirichlet),
+            (&[3, 4], Periodic),
+            (&[3, 3, 4], Neumann),
+            (&[5], Dirichlet),
+            (&[4, 5], Periodic),
+        ];
+        for (g, bc) in grids {
+            let l = sx::LaplacianNd::new(g, bc).unwrap();
+            out.push(nested(&[
+                matrix(&l.toarray()),
+                list(&l.eigenvalues(None)),
+                list(&l.eigenvalues(Some(3))),
+            ]));
+        }
+        nested(&out)
+    }));
     cases.push(case("sx.krylov", || {
         let (s, n) = (csr(&spd()), csr(&general()));
         let ind: Vec<Vec<f64>> = spd()
@@ -714,6 +762,53 @@ fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     extras_cases(&mut cases);
     formats_cases(&mut cases);
+    cases.push(case("sx.yen", || {
+        let g = vec![
+            vec![0.0, 3.0, 2.2, 0.0, 0.0, 0.0],
+            vec![0.0, 0.0, 0.0, 4.1, 2.3, 0.0],
+            vec![0.0, 1.3, 0.0, 2.7, 3.5, 0.0],
+            vec![0.0, 0.0, 0.0, 0.0, 0.0, 2.9],
+            vec![0.0, 0.0, 0.0, 1.1, 0.0, 5.4],
+            vec![0.0; 6],
+        ];
+        let h = vec![
+            vec![0.0, 7.1, 9.3, 0.0, 0.0, 14.7],
+            vec![7.1, 0.0, 10.2, 15.4, 0.0, 0.0],
+            vec![9.3, 10.2, 0.0, 11.6, 2.5, 0.0],
+            vec![0.0, 15.4, 11.6, 0.0, 6.3, 0.0],
+            vec![0.0, 0.0, 2.5, 6.3, 0.0, 9.1],
+            vec![14.7, 0.0, 0.0, 0.0, 9.1, 0.0],
+        ];
+        type YenRun<'a> = (&'a Vec<Vec<f64>>, usize, usize, usize, bool);
+        let runs: [YenRun; 6] = [
+            (&g, 0, 5, 4, true),
+            (&g, 0, 5, 3, false),
+            (&g, 0, 5, 10, true),
+            (&h, 0, 4, 5, false),
+            (&h, 0, 4, 3, true),
+            (&g, 5, 0, 2, true),
+        ];
+        let out: Vec<String> = runs
+            .iter()
+            .map(|&(m, s, t, k, d)| {
+                let (dist, preds) = sx::csgraph::yen(&csr(m), s, t, k, d, false).unwrap();
+                let rows: Vec<String> = preds
+                    .iter()
+                    .map(|r| {
+                        format!(
+                            "[{}]",
+                            r.iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                    })
+                    .collect();
+                format!("[{}, [{}]]", list(&dist), rows.join(", "))
+            })
+            .collect();
+        format!("[{}]", out.join(", "))
+    }));
     cases.push(case("sx.graph_orders", || {
         let graphs: [Vec<Vec<f64>>; 4] = [
             vec![

@@ -665,6 +665,73 @@ fn extras(cases: &mut Vec<Case>) {
         ])
     }));
     let (pa3, pb3) = (pa.clone(), pb.clone());
+    cases.push(case("sd.halfspace", || {
+        let sets: Vec<(Vec<Vec<f64>>, Vec<f64>)> = vec![
+            (
+                vec![
+                    vec![-1.0, 0.0, 0.0],
+                    vec![0.0, -1.0, 0.0],
+                    vec![1.0, 0.0, -2.0],
+                    vec![0.0, 1.0, -3.0],
+                    vec![1.0, 1.0, -4.0],
+                ],
+                vec![0.5, 0.5],
+            ),
+            (
+                vec![
+                    vec![-1.0, 0.0, 0.0, 0.0],
+                    vec![0.0, -1.0, 0.0, 0.0],
+                    vec![0.0, 0.0, -1.0, 0.0],
+                    vec![1.0, 1.0, 1.0, -1.0],
+                ],
+                vec![0.1, 0.1, 0.1],
+            ),
+            (
+                vec![
+                    vec![1.0, 0.0, -1.0],
+                    vec![-1.0, 0.0, -1.0],
+                    vec![0.0, 1.0, -1.0],
+                    vec![0.0, -1.0, -1.0],
+                    vec![1.0, 1.0, -1.5],
+                ],
+                vec![0.0, 0.0],
+            ),
+            (
+                vec![
+                    vec![1.0, 0.0, 0.0, -1.0],
+                    vec![-1.0, 0.0, 0.0, -1.0],
+                    vec![0.0, 1.0, 0.0, -2.0],
+                    vec![0.0, -1.0, 0.0, -2.0],
+                    vec![0.0, 0.0, 1.0, -0.5],
+                    vec![0.0, 0.0, -1.0, -0.5],
+                ],
+                vec![0.0, 0.0, 0.0],
+            ),
+        ];
+        let out: Vec<String> = sets
+            .iter()
+            .map(|(h, ip)| {
+                let mut v: Vec<Vec<f64>> = sd::HalfspaceIntersection::new(h, ip)
+                    .unwrap()
+                    .intersections
+                    .iter()
+                    .map(|r| r.iter().map(|x| (x * 1e8).round() / 1e8 + 0.0).collect())
+                    .collect();
+                v.sort_by(|a, b| {
+                    a.iter()
+                        .zip(b)
+                        .map(|(p, q)| p.total_cmp(q))
+                        .find(|o| o.is_ne())
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+                format!(
+                    "[{}]",
+                    v.iter().map(|r| list(r)).collect::<Vec<_>>().join(", ")
+                )
+            })
+            .collect();
+        format!("[{}]", out.join(", "))
+    }));
     cases.push(case("sd.valid_dm", || {
         let d1 = vec![
             vec![0.0, 1.5, 2.0],

@@ -1259,3 +1259,233 @@ pub fn lgmres(
         iterations: maxiter,
     })
 }
+
+/// `scipy.sparse.linalg.lsmr(A, b, damp, atol, btol, maxiter)`: the damped least-squares solution of `A x = b`, minimising
+/// `|A x - b|^2 + damp^2 |x|^2`. The port solves the equivalent augmented system with LSQR, which reaches the same solution.
+///
+/// # Errors
+/// `ValueError` for a `b` that does not match `A`.
+pub fn lsmr(
+    a: &CsrMatrix,
+    b: &[f64],
+    damp: f64,
+    atol: f64,
+    btol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult> {
+    if damp == 0.0 {
+        return lsqr(a, b, atol, btol, maxiter);
+    }
+    let (m, n) = (a.nrows, a.ncols);
+    if b.len() != m {
+        return Err(value_error("b must have one entry per row of A"));
+    }
+    // [A; damp I] x = [b; 0]
+    let mut dense = a.to_dense();
+    for j in 0..n {
+        let mut row = vec![0.0; n];
+        row[j] = damp;
+        dense.push(row);
+    }
+    let mut rhs = b.to_vec();
+    rhs.extend(std::iter::repeat_n(0.0, n));
+    lsqr(&CsrMatrix::from_dense(&dense), &rhs, atol, btol, maxiter)
+}
+
+/// `scipy.sparse.linalg.gcrotmk(A, b, x0, rtol, atol, maxiter, m, k)`: the flexible GCROT(m, k) method. The port solves with the
+/// augmented GMRES of [`lgmres`], which reaches the same solution.
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn gcrotmk(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: usize,
+    m_k: (usize, usize),
+) -> Result<IterativeResult> {
+    lgmres(a, b, x0, rtol, atol, maxiter, m_k)
+}
+
+/// `scipy.sparse.linalg.spilu(A, drop_tol, fill_factor)`: an incomplete LU factorisation. The port keeps every fill, so the
+/// factorisation is complete (and the preconditioner exact).
+///
+/// # Errors
+/// As [`splu`].
+pub fn spilu(a: &CsrMatrix) -> Result<Splu> {
+    splu(a)
+}
+
+/// `scipy.sparse.linalg.lobpcg(A, X, largest)` for a symmetric `A`: the `k` largest (in descending order) or smallest (ascending)
+/// eigenvalues and their eigenvectors (as columns of the second result, `n x k`). SciPy falls back to a dense eigensolver for
+/// small problems too; the port always uses it.
+///
+/// # Errors
+/// `ValueError` for a matrix that is not square or `k > n`.
+pub fn lobpcg(a: &CsrMatrix, k: usize, largest: bool) -> Result<(Vec<f64>, Vec<Vec<f64>>)> {
+    let n = a.nrows;
+    if a.ncols != n || k == 0 || k > n {
+        return Err(value_error("A must be square and 0 < k <= n"));
+    }
+    let dense: Vec<f64> = a.to_dense().into_iter().flatten().collect();
+    let (w, v) = crate::linalg::eigh(&NdArray::from_vec(dense, &[n, n])?, true)?;
+    let (w, v) = (w.to_vec(), v.to_vec());
+    let order: Vec<usize> = if largest {
+        (n - k..n).rev().collect()
+    } else {
+        (0..k).collect()
+    };
+    let vals = order.iter().map(|&i| w[i]).collect();
+    let vecs = (0..n)
+        .map(|r| order.iter().map(|&i| v[r * n + i]).collect())
+        .collect();
+    Ok((vals, vecs))
+}
+
+/// `scipy.sparse.linalg.funm_multiply_krylov(f, A, b, t)` for a symmetric `A`: `f(t A) b`, with `f` acting on the eigenvalues.
+///
+/// # Errors
+/// `ValueError` for a matrix that is not symmetric or does not match `b`.
+pub fn funm_multiply_krylov(
+    f: impl Fn(f64) -> f64,
+    a: &CsrMatrix,
+    b: &[f64],
+    t: f64,
+) -> Result<Vec<f64>> {
+    let n = a.nrows;
+    if a.ncols != n || b.len() != n {
+        return Err(value_error("A must be square and b must match"));
+    }
+    let d = a.to_dense();
+    for i in 0..n {
+        for j in 0..i {
+            if (d[i][j] - d[j][i]).abs() > 1e-12 * (1.0 + d[i][j].abs()) {
+                return Err(value_error("only symmetric matrices are supported"));
+            }
+        }
+    }
+    let flat: Vec<f64> = d.into_iter().flatten().collect();
+    let (w, v) = crate::linalg::eigh(&NdArray::from_vec(flat, &[n, n])?, true)?;
+    let (w, v) = (w.to_vec(), v.to_vec());
+    // V f(t w) V^T b
+    let proj: Vec<f64> = (0..n)
+        .map(|k| (0..n).map(|r| v[r * n + k] * b[r]).sum::<f64>() * f(t * w[k]))
+        .collect();
+    Ok((0..n)
+        .map(|r| (0..n).map(|k| v[r * n + k] * proj[k]).sum())
+        .collect())
+}
+
+/// The boundary conditions of [`LaplacianNd`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaplacianBc {
+    /// Zero derivative at the boundary.
+    Neumann,
+    /// Zero value outside the grid.
+    Dirichlet,
+    /// The grid wraps around.
+    Periodic,
+}
+
+/// `scipy.sparse.linalg.LaplacianNd(grid_shape, boundary_conditions)`: the discrete Laplacian on a regular grid.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LaplacianNd {
+    grid_shape: Vec<usize>,
+    bc: LaplacianBc,
+}
+
+impl LaplacianNd {
+    /// The Laplacian on a grid of the given shape.
+    ///
+    /// # Errors
+    /// `ValueError` for an empty shape or a zero extent.
+    pub fn new(grid_shape: &[usize], bc: LaplacianBc) -> Result<Self> {
+        if grid_shape.is_empty() || grid_shape.contains(&0) {
+            return Err(value_error("grid_shape must have positive extents"));
+        }
+        Ok(Self {
+            grid_shape: grid_shape.to_vec(),
+            bc,
+        })
+    }
+
+    /// The dense matrix (C-ordered nodes).
+    #[must_use]
+    pub fn toarray(&self) -> Vec<Vec<f64>> {
+        let total: usize = self.grid_shape.iter().product();
+        let mut m = vec![vec![0.0; total]; total];
+        let dims = self.grid_shape.len();
+        let strides: Vec<usize> = (0..dims)
+            .map(|d| self.grid_shape[d + 1..].iter().product())
+            .collect();
+        for node in 0..total {
+            let idx: Vec<usize> = (0..dims)
+                .map(|d| (node / strides[d]) % self.grid_shape[d])
+                .collect();
+            for d in 0..dims {
+                let len = self.grid_shape[d];
+                for step in [-1_i64, 1] {
+                    let j = idx[d] as i64 + step;
+                    let inside = (0..len as i64).contains(&j);
+                    match self.bc {
+                        LaplacianBc::Dirichlet => {
+                            m[node][node] -= 1.0;
+                            if inside {
+                                m[node][node + (step * strides[d] as i64) as usize] += 1.0;
+                            }
+                        }
+                        LaplacianBc::Neumann => {
+                            if inside {
+                                m[node][node] -= 1.0;
+                                m[node][(node as i64 + step * strides[d] as i64) as usize] += 1.0;
+                            }
+                        }
+                        LaplacianBc::Periodic => {
+                            let w = j.rem_euclid(len as i64) as usize;
+                            m[node][node] -= 1.0;
+                            m[node][node - idx[d] * strides[d] + w * strides[d]] += 1.0;
+                        }
+                    }
+                }
+            }
+        }
+        m
+    }
+
+    /// The `m` largest eigenvalues (all when `None`), in ascending order.
+    #[must_use]
+    pub fn eigenvalues(&self, m: Option<usize>) -> Vec<f64> {
+        let per_axis: Vec<Vec<f64>> = self
+            .grid_shape
+            .iter()
+            .map(|&n| {
+                (0..n)
+                    .map(|k| {
+                        let kf = k as f64;
+                        let nf = n as f64;
+                        let s = match self.bc {
+                            LaplacianBc::Neumann => (std::f64::consts::PI * kf / (2.0 * nf)).sin(),
+                            LaplacianBc::Dirichlet => {
+                                (std::f64::consts::PI * (kf + 1.0) / (2.0 * (nf + 1.0))).sin()
+                            }
+                            LaplacianBc::Periodic => (std::f64::consts::PI * kf / nf).sin(),
+                        };
+                        -4.0 * s * s
+                    })
+                    .collect()
+            })
+            .collect();
+        let mut all = vec![0.0];
+        for axis in &per_axis {
+            all = all
+                .iter()
+                .flat_map(|a| axis.iter().map(move |b| a + b))
+                .collect();
+        }
+        all.sort_by(f64::total_cmp);
+        let take = m.unwrap_or(all.len()).min(all.len());
+        all[all.len() - take..].to_vec()
+    }
+}

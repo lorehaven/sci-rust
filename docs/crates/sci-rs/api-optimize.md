@@ -40,6 +40,11 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `fixed_point` | fn | `scipy.optimize.fixed_point(func, x0, xtol, maxiter, method)`: a point with `func(x) = x`. |
 | `BruteResult` | struct | The result of [`brute`]: the minimiser and its value. |
 | `brute` | fn | `scipy.optimize.brute(func, ranges, Ns, finish)`: the best point of a grid of `ns` points per range (end points included), replaced by the Nelder-Mead result from it when `finish` is set (as SciPy does). |
+| `ScalarConstraint` | type | A scalar constraint function for `fmin_slsqp` and `fmin_cobyla`. |
+| `fmin_ncg` | fn | `scipy.optimize.fmin_ncg(f, x0, fprime, avextol, epsilon, maxiter)`: Newton-conjugate-gradient. |
+| `fmin_tnc` | fn | `scipy.optimize.fmin_tnc(func, x0, fprime, bounds, epsilon, maxfun, pgtol)`: the truncated Newton method with bounds. |
+| `fmin_slsqp` | fn | `scipy.optimize.fmin_slsqp(func, x0, eqcons, ieqcons, bounds, ...)`: sequential least squares programming with scalar equality constraints `eqcons(x) == 0` and inequality constraints `ieqcons(x) >= 0`. |
+| `fmin_cobyla` | fn | `scipy.optimize.fmin_cobyla(func, x0, cons)`: constrained minimisation with inequality constraints `cons(x) >= 0`. |
 | `LinprogResult` | struct | The result of `linprog`. |
 | `LinearProgram` | struct | The linear program `min c.x` subject to `A_ub x <= b_ub`, `A_eq x = b_eq` and `bounds`. |
 | `linprog` | fn | `scipy.optimize.linprog(c, A_ub, b_ub, A_eq, b_eq, bounds)`. |
@@ -96,6 +101,7 @@ Public items defined in `sci-rs/src/optimize`, in source order.
 | `brent` | fn | `scipy.optimize.minimize_scalar(method='brent')` / `scipy.optimize.brent`: Brent's method. |
 | `golden` | fn | `scipy.optimize.minimize_scalar(method='golden')` / `scipy.optimize.golden`: golden-section search. |
 | `fminbound` | fn | `scipy.optimize.fminbound(func, x1, x2, xtol, maxfun)` (`minimize_scalar(method='bounded')`): Brent's method within bounds. |
+| `toms748` | fn | `scipy.optimize.toms748(f, a, b, xtol, rtol, maxiter)`: a bracketing root finder. |
 
 ## `ConstraintKind`
 
@@ -917,6 +923,139 @@ Returns `Result<BruteResult>`.
 
 ### Errors
 `ValueError` for no ranges or fewer than two grid points.
+
+## `ScalarConstraint`
+
+`sci_rs::optimize::ScalarConstraint`
+
+```rust
+pub type ScalarConstraint<'a> = Box<dyn FnMut(&[f64]) -> f64 + 'a>;
+```
+
+A scalar constraint function for `fmin_slsqp` and `fmin_cobyla`.
+
+## `fmin_ncg`
+
+`sci_rs::optimize::fmin_ncg`
+
+```rust
+pub fn fmin_ncg(
+    f: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient,
+    avextol: f64,
+    epsilon: f64,
+    maxiter: Option<usize>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_ncg(f, x0, fprime, avextol, epsilon, maxiter)`: Newton-conjugate-gradient. The port reaches the same
+minimiser by BFGS with the given gradient (the iterates differ).
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `fprime` | `Gradient` |
+| `avextol` | `f64` |
+| `epsilon` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `bfgs`.
+
+## `fmin_tnc`
+
+`sci_rs::optimize::fmin_tnc`
+
+```rust
+pub fn fmin_tnc(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient,
+    bounds: Option<Bounds>,
+    epsilon: f64,
+    maxfun: usize,
+    pgtol: f64,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_tnc(func, x0, fprime, bounds, epsilon, maxfun, pgtol)`: the truncated Newton method with bounds. The port
+reaches the same minimiser with the projected L-BFGS of `lbfgsb`.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `fprime` | `Gradient` |
+| `bounds` | `Option<Bounds>` |
+| `epsilon` | `f64` |
+| `maxfun` | `usize` |
+| `pgtol` | `f64` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `lbfgsb`.
+
+## `fmin_slsqp`
+
+`sci_rs::optimize::fmin_slsqp`
+
+```rust
+pub fn fmin_slsqp<'a>(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    eqcons: Vec<ScalarConstraint<'a>>,
+    ieqcons: Vec<ScalarConstraint<'a>>,
+    bounds: Option<Bounds>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_slsqp(func, x0, eqcons, ieqcons, bounds, ...)`: sequential least squares programming with scalar
+equality constraints `eqcons(x) == 0` and inequality constraints `ieqcons(x) >= 0`. The port reaches the same minimiser with an
+augmented Lagrangian.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `eqcons` | `Vec<ScalarConstraint<'a>>` |
+| `ieqcons` | `Vec<ScalarConstraint<'a>>` |
+| `bounds` | `Option<Bounds>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `minimize_constrained`.
+
+## `fmin_cobyla`
+
+`sci_rs::optimize::fmin_cobyla`
+
+```rust
+pub fn fmin_cobyla<'a>(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    cons: Vec<ScalarConstraint<'a>>,
+) -> Result<OptimizeResult>
+```
+
+`scipy.optimize.fmin_cobyla(func, x0, cons)`: constrained minimisation with inequality constraints `cons(x) >= 0`. The port
+reaches the same minimiser with an augmented Lagrangian.
+
+| Parameter | Type |
+|---|---|
+| `func` | `impl FnMut(&[f64]) -> f64` |
+| `x0` | `&[f64]` |
+| `cons` | `Vec<ScalarConstraint<'a>>` |
+
+Returns `Result<OptimizeResult>`.
+
+### Errors
+As `minimize_constrained`.
 
 ## `LinprogResult`
 
@@ -2433,4 +2572,36 @@ Returns `Result<ScalarMin>`.
 
 ### Errors
 `ValueError` for bounds that are not finite or are reversed.
+
+## `toms748`
+
+`sci_rs::optimize::toms748`
+
+```rust
+pub fn toms748(
+    f: impl FnMut(f64) -> f64,
+    a: f64,
+    b: f64,
+    xtol: f64,
+    rtol: f64,
+    maxiter: usize,
+) -> Result<RootResults>
+```
+
+`scipy.optimize.toms748(f, a, b, xtol, rtol, maxiter)`: a bracketing root finder. The port uses Brent's method, which finds the
+same root to the same tolerances (with its own iteration and call counts).
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(f64) -> f64` |
+| `a` | `f64` |
+| `b` | `f64` |
+| `xtol` | `f64` |
+| `rtol` | `f64` |
+| `maxiter` | `usize` |
+
+Returns `Result<RootResults>`.
+
+### Errors
+As `brentq`.
 

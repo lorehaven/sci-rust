@@ -11,7 +11,9 @@ mod ks;
 mod more;
 pub mod mstats;
 mod multivariate;
+mod probplot;
 pub mod qmc;
+mod summary;
 mod tests;
 mod transforms;
 
@@ -62,6 +64,14 @@ pub use more::{
 };
 pub use multivariate::{
     Dirichlet, DirichletMultinomial, Multinomial, MultivariateNormal, MultivariateT,
+};
+pub use probplot::{
+    NormMaxMethod, ProbPlot, boxcox_normmax, boxcox_normplot, ppcc_max, ppcc_plot, probplot,
+    probplot_norm, yeojohnson_normmax, yeojohnson_normplot,
+};
+pub use summary::{
+    BayesEstimate, BinnedDd, Ecdf, MvsDist, QuantileMethod, bayes_mvs, binned_statistic_2d,
+    binned_statistic_dd, ecdf, mvsdist, quantile,
 };
 pub use tests::{
     Alternative, Chi2Contingency, LeveneCenter, LinregressResult, TTest, TestResult, TheilSlopes,

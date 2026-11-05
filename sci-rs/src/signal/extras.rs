@@ -988,3 +988,308 @@ pub fn sepfir2d(input: &[Vec<f64>], hrow: &[f64], hcol: &[f64]) -> Result<Vec<Ve
     }
     Ok(out)
 }
+
+fn sinc_pi(x: f64) -> f64 {
+    if x == 0.0 {
+        1.0
+    } else {
+        (PI * x).sin() / (PI * x)
+    }
+}
+
+/// `scipy.signal.firls(numtaps, bands, desired, weight, fs)`: a linear-phase FIR filter by least squares over the given bands.
+///
+/// # Errors
+/// `ValueError` for an even `numtaps`, bands that are odd in number, overlapping, outside `[0, fs/2]` or of no width, negative
+/// gains or weights, or mismatched lengths.
+pub fn firls(
+    numtaps: usize,
+    bands: &[f64],
+    desired: &[f64],
+    weight: Option<&[f64]>,
+    fs: Option<f64>,
+) -> Result<Vec<f64>> {
+    let nyq = 0.5 * fs.unwrap_or(2.0);
+    if numtaps.is_multiple_of(2) || numtaps < 1 {
+        return Err(value_error("numtaps must be odd and >= 1"));
+    }
+    let m = (numtaps - 1) / 2;
+    if nyq <= 0.0 {
+        return Err(value_error("nyq must be positive"));
+    }
+    if !bands.len().is_multiple_of(2) {
+        return Err(value_error("bands must contain frequency pairs."));
+    }
+    let b: Vec<f64> = bands.iter().map(|v| v / nyq).collect();
+    if b.iter().any(|v| !(0.0..=1.0).contains(v)) {
+        return Err(value_error(
+            "bands must be between 0 and 1 relative to Nyquist",
+        ));
+    }
+    if desired.len() != b.len() {
+        return Err(value_error("desired must have one entry per frequency"));
+    }
+    let nb = b.len() / 2;
+    let pairs: Vec<(f64, f64)> = (0..nb).map(|i| (b[2 * i], b[2 * i + 1])).collect();
+    let d: Vec<(f64, f64)> = (0..nb)
+        .map(|i| (desired[2 * i], desired[2 * i + 1]))
+        .collect();
+    if pairs.iter().any(|p| p.1 - p.0 <= 0.0) || pairs.windows(2).any(|w| w[1].0 < w[0].0) {
+        return Err(value_error(
+            "bands must be monotonically nondecreasing and have width > 0.",
+        ));
+    }
+    if pairs.windows(2).any(|w| w[0].1 > w[1].0) {
+        return Err(value_error("bands must not overlap."));
+    }
+    if desired.iter().any(|v| *v < 0.0) {
+        return Err(value_error("desired must be non-negative."));
+    }
+    let weight: Vec<f64> = weight.map_or_else(|| vec![1.0; nb], <[f64]>::to_vec);
+    if weight.len() != nb {
+        return Err(value_error(
+            "weight must be the same size as the number of band pairs",
+        ));
+    }
+    if weight.iter().any(|v| *v < 0.0) {
+        return Err(value_error("weight must be non-negative."));
+    }
+    // q(n) = sum_bands W (f2 sinc(n f2) - f1 sinc(n f1))
+    let q: Vec<f64> = (0..numtaps)
+        .map(|n| {
+            pairs
+                .iter()
+                .zip(&weight)
+                .map(|(&(f1, f2), w)| {
+                    w * (f2 * sinc_pi(f2 * n as f64) - f1 * sinc_pi(f1 * n as f64))
+                })
+                .sum()
+        })
+        .collect();
+    // Q = Toeplitz(q[..=M]) + Hankel(q[..=M], q[M..])
+    let size = m + 1;
+    let mut qm = vec![0.0; size * size];
+    for i in 0..size {
+        for j in 0..size {
+            let toeplitz = q[i.abs_diff(j)];
+            let hankel = q[i + j];
+            qm[i * size + j] = toeplitz + hankel;
+        }
+    }
+    // b(n)
+    let mut rhs = vec![0.0; size];
+    for (n, slot) in rhs.iter_mut().enumerate() {
+        let nf = n as f64;
+        *slot = pairs
+            .iter()
+            .zip(&d)
+            .zip(&weight)
+            .map(|((&(f1, f2), &(d1, d2)), w)| {
+                let slope = (d2 - d1) / (f2 - f1);
+                let c = d1 - f1 * slope;
+                let term = |f: f64| {
+                    let mut v = f * (slope * f + c) * sinc_pi(f * nf);
+                    if n == 0 {
+                        v -= slope * f * f / 2.0;
+                    } else {
+                        v += slope * (nf * PI * f).cos() / (PI * nf).powi(2);
+                    }
+                    v
+                };
+                w * (term(f2) - term(f1))
+            })
+            .sum();
+    }
+    let a = crate::linalg::solve(
+        &NdArray::from_vec(qm, &[size, size])?,
+        &NdArray::from_values(rhs),
+        crate::linalg::AssumeA::PositiveDefinite,
+        false,
+        false,
+    )?
+    .to_vec();
+    // symmetric coefficients
+    let mut coeffs: Vec<f64> = a[1..].iter().rev().copied().collect();
+    coeffs.push(2.0 * a[0]);
+    coeffs.extend_from_slice(&a[1..]);
+    Ok(coeffs)
+}
+
+/// The type of [`gammatone`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GammatoneKind {
+    /// A finite impulse response.
+    Fir,
+    /// A fourth-order infinite impulse response.
+    Iir,
+}
+
+/// `scipy.signal.gammatone(freq, ftype, order, numtaps, fs)`: a gammatone auditory filter `(b, a)`.
+///
+/// # Errors
+/// `ValueError` for `freq` outside `(0, fs/2)` or an `order` outside `1..=24`.
+pub fn gammatone(
+    freq: f64,
+    kind: GammatoneKind,
+    order: Option<usize>,
+    numtaps: Option<usize>,
+    fs: Option<f64>,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let fs = fs.unwrap_or(2.0);
+    if !(0.0 < freq && freq < fs / 2.0) {
+        return Err(value_error(format!(
+            "The frequency must be between 0 and {} (Nyquist), but given {freq}.",
+            fs / 2.0
+        )));
+    }
+    let erb = |hz: f64| hz / 9.26449 + 24.7;
+    match kind {
+        GammatoneKind::Fir => {
+            let order = order.unwrap_or(4);
+            let numtaps = numtaps.unwrap_or_else(|| ((fs * 0.015) as usize).max(15));
+            if order == 0 || order > 24 {
+                return Err(value_error("Invalid order: order must be > 0 and <= 24."));
+            }
+            let bw = 1.019 * erb(freq);
+            let o = order as f64;
+            let mut scale = 2.0 * (2.0 * PI * bw).powf(o);
+            scale /= (1..order).map(|k| k as f64).product::<f64>();
+            scale /= fs;
+            let b = (0..numtaps)
+                .map(|i| {
+                    let t = i as f64 / fs;
+                    t.powf(o - 1.0)
+                        * (-2.0 * PI * bw * t).exp()
+                        * (2.0 * PI * freq * t).cos()
+                        * scale
+                })
+                .collect();
+            Ok((b, vec![1.0]))
+        }
+        GammatoneKind::Iir => {
+            let t = 1.0 / fs;
+            let bw = 2.0 * PI * 1.019 * erb(freq);
+            let fr = 2.0 * freq * PI * t;
+            let bwt = bw * t;
+            let cexp = |re: f64, im: f64| C {
+                re: re.exp() * im.cos(),
+                im: re.exp() * im.sin(),
+            };
+            let cmul = |a: C, b: C| C {
+                re: a.re * b.re - a.im * b.im,
+                im: a.re * b.im + a.im * b.re,
+            };
+            let cadd = |a: C, b: C| C {
+                re: a.re + b.re,
+                im: a.im + b.im,
+            };
+            let cscale = |a: C, s: f64| C {
+                re: a.re * s,
+                im: a.im * s,
+            };
+            let g1 = cscale(cexp(0.0, 2.0 * fr), -2.0 * t);
+            let g2 = cscale(cexp(-bwt, fr), 2.0 * t);
+            let s32 = 2.0_f64.powf(1.5);
+            let g3 = (3.0 + s32).sqrt() * fr.sin();
+            let g4 = (3.0 - s32).sqrt() * fr.sin();
+            let g5 = cexp(0.0, 2.0 * fr);
+            let factor = |sign: f64, g: f64| cadd(g1, cscale(g2, fr.cos() + sign * g));
+            let mut g = factor(-1.0, g4);
+            g = cmul(g, factor(1.0, g4));
+            g = cmul(g, factor(-1.0, g3));
+            g = cmul(g, factor(1.0, g3));
+            // (-2 / exp(2 bwT) - 2 g5 + 2 (1 + g5) / exp(bwT))^4
+            let inner = C {
+                re: -2.0 / (2.0 * bwt).exp() - 2.0 * g5.re + 2.0 * (1.0 + g5.re) / bwt.exp(),
+                im: -2.0 * g5.im + 2.0 * g5.im / bwt.exp(),
+            };
+            let sq = cmul(inner, inner);
+            let p4 = cmul(sq, sq);
+            let d = p4.re * p4.re + p4.im * p4.im;
+            let q = C {
+                re: (g.re * p4.re + g.im * p4.im) / d,
+                im: (g.im * p4.re - g.re * p4.im) / d,
+            };
+            let gain = q.re.hypot(q.im);
+            let t4 = t.powi(4);
+            let e = |k: f64| (k * bw * t).exp();
+            let b = vec![
+                t4 / gain,
+                -4.0 * t4 * fr.cos() / e(1.0) / gain,
+                6.0 * t4 * (2.0 * fr).cos() / e(2.0) / gain,
+                -4.0 * t4 * (3.0 * fr).cos() / e(3.0) / gain,
+                t4 * (4.0 * fr).cos() / e(4.0) / gain,
+            ];
+            let a = vec![
+                1.0,
+                -8.0 * fr.cos() / e(1.0),
+                4.0 * (4.0 + 3.0 * (2.0 * fr).cos()) / e(2.0),
+                -8.0 * (6.0 * fr.cos() + (3.0 * fr).cos()) / e(3.0),
+                2.0 * (18.0 + 16.0 * (2.0 * fr).cos() + (4.0 * fr).cos()) / e(4.0),
+                -8.0 * (6.0 * fr.cos() + (3.0 * fr).cos()) / e(5.0),
+                4.0 * (4.0 + 3.0 * (2.0 * fr).cos()) / e(6.0),
+                -8.0 * fr.cos() / e(7.0),
+                (-8.0 * bw * t).exp(),
+            ];
+            Ok((b, a))
+        }
+    }
+}
+
+/// `scipy.signal.whittaker_henderson(signal, lamb, order, weights)` for a given non-negative `lamb`: the smoother minimising
+/// `sum w (y - x)^2 + lamb |D^order x|^2` (the automatic choice `lamb = 'reml'` is not provided).
+///
+/// # Errors
+/// `ValueError` for a signal shorter than `order + 1`, mismatched weights or a negative `lamb`.
+pub fn whittaker_henderson(
+    signal: &[f64],
+    lamb: f64,
+    order: usize,
+    weights: Option<&[f64]>,
+) -> Result<Vec<f64>> {
+    let n = signal.len();
+    if order < 1 || n < order + 1 {
+        return Err(value_error("signal must have at least order + 1 elements"));
+    }
+    if lamb < 0.0 {
+        return Err(value_error("Parameter lamb must be a non-negative float"));
+    }
+    if weights.is_some_and(|w| w.len() != n) {
+        return Err(value_error(
+            "weights must have the same shape as the signal",
+        ));
+    }
+    if lamb == 0.0 {
+        return Ok(signal.to_vec());
+    }
+    // (W + lamb D'D) x = W y, with D the order-th difference matrix
+    let mut d = vec![vec![0.0; n]; n - order];
+    for (i, row) in d.iter_mut().enumerate() {
+        for k in 0..=order {
+            let sign = if (order - k).is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
+            row[i + k] = sign * sp::binom(order as f64, k as f64);
+        }
+    }
+    let mut a = vec![0.0; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            a[i * n + j] = lamb * d.iter().map(|r| r[i] * r[j]).sum::<f64>();
+        }
+        a[i * n + i] += weights.map_or(1.0, |w| w[i]);
+    }
+    let rhs: Vec<f64> = (0..n)
+        .map(|i| weights.map_or(1.0, |w| w[i]) * signal[i])
+        .collect();
+    Ok(crate::linalg::solve(
+        &NdArray::from_vec(a, &[n, n])?,
+        &NdArray::from_values(rhs),
+        crate::linalg::AssumeA::PositiveDefinite,
+        false,
+        false,
+    )?
+    .to_vec())
+}

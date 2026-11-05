@@ -20,9 +20,9 @@ pub use frontends::{
 };
 pub use global::{DeOptions, differential_evolution};
 pub use legacy::{
-    APPROX_EPSILON, BruteResult, FixedPointMethod, LineSearchResult, approx_fprime, brute,
-    check_grad, fixed_point, fmin, fmin_bfgs, fmin_cg, fmin_l_bfgs_b, fmin_powell, line_search,
-    rosen_hess_prod,
+    APPROX_EPSILON, BruteResult, FixedPointMethod, LineSearchResult, ScalarConstraint,
+    approx_fprime, brute, check_grad, fixed_point, fmin, fmin_bfgs, fmin_cg, fmin_cobyla,
+    fmin_l_bfgs_b, fmin_ncg, fmin_powell, fmin_slsqp, fmin_tnc, line_search, rosen_hess_prod,
 };
 pub use lp::{
     LinearProgram, LinprogResult, isotonic_regression, linear_sum_assignment, linprog, rosen,
@@ -42,5 +42,5 @@ pub use nonlin::{
 };
 pub use scalar::{
     Brack, Bracket, RootResults, ScalarMin, bisect, bracket, brent, brenth, brentq, fminbound,
-    golden, newton, ridder,
+    golden, newton, ridder, toms748,
 };

@@ -276,15 +276,52 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `count_tied_groups` | fn | `mstats.count_tied_groups(x, use_missing)`: for each size of a group of ties, how many groups there are (ascending by size). |
 | `zscore` | fn | `mstats.zscore(a, ddof)`: the standard scores, masked where the data are. |
 | `zmap` | fn | `mstats.zmap(scores, compare, ddof)`. |
+| `brunnermunzel` | fn | `mstats.brunnermunzel(x, y, alternative, distribution)`. |
+| `chisquare` | fn | `mstats.chisquare(f_obs, f_exp, ddof)`: the expected frequencies are dropped where either array is masked. |
+| `kendalltau` | fn | `mstats.kendalltau(x, y)`: Kendall's tau of the pairs with neither value masked. |
+| `spearmanr` | fn | `mstats.spearmanr(x, y)`: Spearman's rho of the pairs with neither value masked. |
+| `mannwhitneyu` | fn | `mstats.mannwhitneyu(x, y, use_continuity)`. |
+| `ks_1samp` | fn | `mstats.ks_1samp(x, cdf)` (also `mstats.kstest(x, cdf)`). |
+| `kstest` | fn | `mstats.kstest(data, cdf)`, the one-sample form. |
+| `ks_2samp` | fn | `mstats.ks_2samp(data1, data2)`. |
+| `ks_twosamp` | fn | `mstats.ks_twosamp(data1, data2)`, the old name of `ks_2samp`. |
+| `mode` | fn | `mstats.mode(a)`: the smallest most frequent unmasked value and its count. |
+| `rankdata` | fn | `mstats.rankdata(data, use_missing)`: average ranks of the unmasked values; the masked ones get 0, or the middle rank `(n + 1) / 2` of the unmasked values when `use_missing` is set. |
+| `argstoarray` | fn | `mstats.argstoarray(*args)`: the sequences as the rows of one masked array, padded with masked values to the longest. |
+| `theilslopes` | fn | `mstats.theilslopes(y, x, alpha)` on the pairs with neither value masked. |
+| `siegelslopes` | fn | `mstats.siegelslopes(y, x)` on the pairs with neither value masked. |
 | `Dirichlet` | struct | `scipy.stats.dirichlet(alpha)`. |
 | `Multinomial` | struct | `scipy.stats.multinomial(n, p)`. |
 | `DirichletMultinomial` | struct | `scipy.stats.dirichlet_multinomial(alpha, n)`. |
 | `MultivariateNormal` | struct | `scipy.stats.multivariate_normal(mean, cov)` (non-singular covariance). |
 | `MultivariateT` | struct | `scipy.stats.multivariate_t(loc, shape, df)`. |
+| `ProbPlot` | struct | The result of `probplot`. |
+| `probplot` | fn | `scipy.stats.probplot(x, dist, fit)`: the quantile-quantile data of the sample against a distribution with quantile function `ppf`. |
+| `probplot_norm` | fn | The probability plot against the standard normal distribution. |
+| `ppcc_plot` | fn | `scipy.stats.ppcc_plot(x, a, b, dist, N)`: the probability-plot correlation coefficient for shape values on a grid, for a family of quantile functions `ppf(q, shape)`. |
+| `ppcc_max` | fn | `scipy.stats.ppcc_max(x, brack, dist)`: the shape that maximises the probability-plot correlation coefficient. |
+| `boxcox_normplot` | fn | `scipy.stats.boxcox_normplot(x, la, lb, N)`: the normal probability-plot correlation of the Box-Cox transform for `lmbda` on a grid. |
+| `yeojohnson_normplot` | fn | `scipy.stats.yeojohnson_normplot(x, la, lb, N)`. |
+| `NormMaxMethod` | enum | How `boxcox_normmax` picks `lmbda`. |
+| `boxcox_normmax` | fn | `scipy.stats.boxcox_normmax(x, brack, method)` (the overflow guard `ymax` is not applied). |
+| `yeojohnson_normmax` | fn | `scipy.stats.yeojohnson_normmax(x)`: the `lmbda` that maximises the Yeo-Johnson log-likelihood, searched between bounds that keep the transform finite. |
 | `halton` | fn | `qmc.Halton(d, scramble=False).random(n)` after skipping `start` points: `n` points of the Halton sequence in `d` dimensions. |
 | `scale` | fn | `qmc.scale(sample, l_bounds, u_bounds, reverse)`: maps the unit hypercube to the bounds (or back with `reverse`). |
 | `Discrepancy` | enum | The measure of `discrepancy`. |
 | `discrepancy` | fn | `qmc.discrepancy(sample, method)` for a sample in the unit hypercube. |
+| `GeometricMethod` | enum | The method of `geometric_discrepancy`. |
+| `geometric_discrepancy` | fn | `qmc.geometric_discrepancy(sample, method, metric)`: the geometric quality of a sample in the unit hypercube. |
+| `BinnedDd` | struct | The result of `binned_statistic_dd`. |
+| `binned_statistic_dd` | fn | `scipy.stats.binned_statistic_dd(sample, values, statistic, bins)` with an equal-width number of `bins` per dimension over the range of the data; `sample[i]` is the coordinate list of dimension `i`. |
+| `binned_statistic_2d` | fn | `scipy.stats.binned_statistic_2d(x, y, values, statistic, bins)`. |
+| `Ecdf` | struct | The result of `ecdf`. |
+| `ecdf` | fn | `scipy.stats.ecdf(sample)` for an uncensored sample. |
+| `QuantileMethod` | enum | The estimation method of `quantile`. |
+| `quantile` | fn | `scipy.stats.quantile(x, p, method)` for a sample without NaN. |
+| `MvsDist` | enum | The frozen distributions of `mvsdist`. |
+| `mvsdist` | fn | `scipy.stats.mvsdist(data)`: the posterior distributions of the mean, variance and standard deviation. |
+| `BayesEstimate` | struct | One estimate of [`bayes_mvs`]: the posterior mean and the credible interval. |
+| `bayes_mvs` | fn | `scipy.stats.bayes_mvs(data, alpha)`: the posterior mean, variance and standard deviation with `alpha` credible intervals. |
 | `Alternative` | enum | The alternative hypothesis of a test. |
 | `TestResult` | struct | A test statistic and its p-value. |
 | `TTest` | struct | A t statistic, its p-value and degrees of freedom. |
@@ -7122,6 +7159,300 @@ Returns `Result<MaskedArray<f64>>`.
 ### Errors
 None for valid input.
 
+## `brunnermunzel`
+
+`sci_rs::stats::mstats::brunnermunzel`
+
+```rust
+pub fn brunnermunzel(
+    x: &MaskedArray<f64>,
+    y: &MaskedArray<f64>,
+    alternative: Alternative,
+    normal: bool,
+) -> Result<TestResult>
+```
+
+`mstats.brunnermunzel(x, y, alternative, distribution)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+| `alternative` | `Alternative` |
+| `normal` | `bool` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `more::brunnermunzel`.
+
+## `chisquare`
+
+`sci_rs::stats::mstats::chisquare`
+
+```rust
+pub fn chisquare(
+    f_obs: &MaskedArray<f64>,
+    f_exp: Option<&MaskedArray<f64>>,
+    ddof: usize,
+) -> Result<TestResult>
+```
+
+`mstats.chisquare(f_obs, f_exp, ddof)`: the expected frequencies are dropped where either array is masked.
+
+| Parameter | Type |
+|---|---|
+| `f_obs` | `&MaskedArray<f64>` |
+| `f_exp` | `Option<&MaskedArray<f64>>` |
+| `ddof` | `usize` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::chisquare`.
+
+## `kendalltau`
+
+`sci_rs::stats::mstats::kendalltau`
+
+```rust
+pub fn kendalltau(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.kendalltau(x, y)`: Kendall's tau of the pairs with neither value masked.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::kendalltau`.
+
+## `spearmanr`
+
+`sci_rs::stats::mstats::spearmanr`
+
+```rust
+pub fn spearmanr(x: &MaskedArray<f64>, y: &MaskedArray<f64>) -> Result<TestResult>
+```
+
+`mstats.spearmanr(x, y)`: Spearman's rho of the pairs with neither value masked.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::spearmanr`.
+
+## `mannwhitneyu`
+
+`sci_rs::stats::mstats::mannwhitneyu`
+
+```rust
+pub fn mannwhitneyu(x: &MaskedArray<f64>, y: &MaskedArray<f64>, use_continuity: bool) -> Result<TestResult>
+```
+
+`mstats.mannwhitneyu(x, y, use_continuity)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `y` | `&MaskedArray<f64>` |
+| `use_continuity` | `bool` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `t::mannwhitneyu`.
+
+## `ks_1samp`
+
+`sci_rs::stats::mstats::ks_1samp`
+
+```rust
+pub fn ks_1samp(x: &MaskedArray<f64>, cdf: impl Fn(f64) -> f64, method: KsMethod) -> Result<TestResult>
+```
+
+`mstats.ks_1samp(x, cdf)` (also `mstats.kstest(x, cdf)`).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `method` | `KsMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `ks::ks_1samp`.
+
+## `kstest`
+
+`sci_rs::stats::mstats::kstest`
+
+```rust
+pub fn kstest(x: &MaskedArray<f64>, cdf: impl Fn(f64) -> f64, method: KsMethod) -> Result<TestResult>
+```
+
+`mstats.kstest(data, cdf)`, the one-sample form.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&MaskedArray<f64>` |
+| `cdf` | `impl Fn(f64) -> f64` |
+| `method` | `KsMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `ks::ks_1samp`.
+
+## `ks_2samp`
+
+`sci_rs::stats::mstats::ks_2samp`
+
+```rust
+pub fn ks_2samp(data1: &MaskedArray<f64>, data2: &MaskedArray<f64>, method: KsMethod) -> Result<TestResult>
+```
+
+`mstats.ks_2samp(data1, data2)`.
+
+| Parameter | Type |
+|---|---|
+| `data1` | `&MaskedArray<f64>` |
+| `data2` | `&MaskedArray<f64>` |
+| `method` | `KsMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `ks::ks_2samp`.
+
+## `ks_twosamp`
+
+`sci_rs::stats::mstats::ks_twosamp`
+
+```rust
+pub fn ks_twosamp(data1: &MaskedArray<f64>, data2: &MaskedArray<f64>, method: KsMethod) -> Result<TestResult>
+```
+
+`mstats.ks_twosamp(data1, data2)`, the old name of `ks_2samp`.
+
+| Parameter | Type |
+|---|---|
+| `data1` | `&MaskedArray<f64>` |
+| `data2` | `&MaskedArray<f64>` |
+| `method` | `KsMethod` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+As `ks::ks_2samp`.
+
+## `mode`
+
+`sci_rs::stats::mstats::mode`
+
+```rust
+pub fn mode(a: &MaskedArray<f64>) -> Result<(f64, usize)>
+```
+
+`mstats.mode(a)`: the smallest most frequent unmasked value and its count.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&MaskedArray<f64>` |
+
+Returns `Result<(f64, usize)>`.
+
+### Errors
+`ValueError` when every value is masked.
+
+## `rankdata`
+
+`sci_rs::stats::mstats::rankdata`
+
+```rust
+pub fn rankdata(data: &MaskedArray<f64>, use_missing: bool) -> Vec<f64>
+```
+
+`mstats.rankdata(data, use_missing)`: average ranks of the unmasked values; the masked ones get 0, or the middle rank
+`(n + 1) / 2` of the unmasked values when `use_missing` is set.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&MaskedArray<f64>` |
+| `use_missing` | `bool` |
+
+Returns `Vec<f64>`.
+
+## `argstoarray`
+
+`sci_rs::stats::mstats::argstoarray`
+
+```rust
+pub fn argstoarray(args: &[&MaskedArray<f64>]) -> Result<MaskedArray<f64>>
+```
+
+`mstats.argstoarray(*args)`: the sequences as the rows of one masked array, padded with masked values to the longest.
+
+| Parameter | Type |
+|---|---|
+| `args` | `&[&MaskedArray<f64>]` |
+
+Returns `Result<MaskedArray<f64>>`.
+
+### Errors
+`ValueError` for no sequences.
+
+## `theilslopes`
+
+`sci_rs::stats::mstats::theilslopes`
+
+```rust
+pub fn theilslopes(y: &MaskedArray<f64>, x: &MaskedArray<f64>, alpha: f64) -> Result<TheilSlopes>
+```
+
+`mstats.theilslopes(y, x, alpha)` on the pairs with neither value masked.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&MaskedArray<f64>` |
+| `x` | `&MaskedArray<f64>` |
+| `alpha` | `f64` |
+
+Returns `Result<TheilSlopes>`.
+
+### Errors
+As `t::theilslopes`.
+
+## `siegelslopes`
+
+`sci_rs::stats::mstats::siegelslopes`
+
+```rust
+pub fn siegelslopes(y: &MaskedArray<f64>, x: &MaskedArray<f64>) -> Result<(f64, f64)>
+```
+
+`mstats.siegelslopes(y, x)` on the pairs with neither value masked.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&MaskedArray<f64>` |
+| `x` | `&MaskedArray<f64>` |
+
+Returns `Result<(f64, f64)>`.
+
+### Errors
+As `t::siegelslopes`.
+
 ## `Dirichlet`
 
 `sci_rs::stats::Dirichlet`
@@ -7597,6 +7928,243 @@ impl Clone for MultivariateT
 impl Debug for MultivariateT
 ```
 
+## `ProbPlot`
+
+`sci_rs::stats::ProbPlot`
+
+```rust
+pub struct ProbPlot {
+    pub osm: Vec<f64>,
+    pub osr: Vec<f64>,
+    pub fit: Option<(f64, f64, f64)>,
+}
+```
+
+The result of `probplot`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `osm` | `Vec<f64>` | The theoretical quantiles. |
+| `osr` | `Vec<f64>` | The ordered values. |
+| `fit` | `Option<(f64, f64, f64)>` | The least-squares line through the points: `(slope, intercept, r)`. |
+
+### Trait implementations
+
+```rust
+impl Clone for ProbPlot
+impl Debug for ProbPlot
+impl PartialEq for ProbPlot
+impl StructuralPartialEq for ProbPlot
+```
+
+## `probplot`
+
+`sci_rs::stats::probplot`
+
+```rust
+pub fn probplot(x: &[f64], ppf: impl Fn(f64) -> f64, fit: bool) -> Result<ProbPlot>
+```
+
+`scipy.stats.probplot(x, dist, fit)`: the quantile-quantile data of the sample against a distribution with quantile function
+`ppf`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `ppf` | `impl Fn(f64) -> f64` |
+| `fit` | `bool` |
+
+Returns `Result<ProbPlot>`.
+
+### Errors
+`ValueError` for an empty sample (when fitting, for fewer than two points).
+
+## `probplot_norm`
+
+`sci_rs::stats::probplot_norm`
+
+```rust
+pub fn probplot_norm(x: &[f64], fit: bool) -> Result<ProbPlot>
+```
+
+The probability plot against the standard normal distribution.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `fit` | `bool` |
+
+Returns `Result<ProbPlot>`.
+
+### Errors
+As `probplot`.
+
+## `ppcc_plot`
+
+`sci_rs::stats::ppcc_plot`
+
+```rust
+pub fn ppcc_plot(
+    x: &[f64],
+    a: f64,
+    b: f64,
+    ppf: impl Fn(f64, f64) -> f64,
+    n: usize,
+) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.stats.ppcc_plot(x, a, b, dist, N)`: the probability-plot correlation coefficient for shape values on a grid, for a
+family of quantile functions `ppf(q, shape)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `a` | `f64` |
+| `b` | `f64` |
+| `ppf` | `impl Fn(f64, f64) -> f64` |
+| `n` | `usize` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` unless `b > a`.
+
+## `ppcc_max`
+
+`sci_rs::stats::ppcc_max`
+
+```rust
+pub fn ppcc_max(x: &[f64], brack: (f64, f64), ppf: impl Fn(f64, f64) -> f64) -> Result<f64>
+```
+
+`scipy.stats.ppcc_max(x, brack, dist)`: the shape that maximises the probability-plot correlation coefficient.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `brack` | `(f64, f64)` |
+| `ppf` | `impl Fn(f64, f64) -> f64` |
+
+Returns `Result<f64>`.
+
+### Errors
+As `brent` and `pearsonr`.
+
+## `boxcox_normplot`
+
+`sci_rs::stats::boxcox_normplot`
+
+```rust
+pub fn boxcox_normplot(x: &[f64], la: f64, lb: f64, n: usize) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.stats.boxcox_normplot(x, la, lb, N)`: the normal probability-plot correlation of the Box-Cox transform for `lmbda` on a
+grid.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `la` | `f64` |
+| `lb` | `f64` |
+| `n` | `usize` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` unless `lb > la` and `x` is positive.
+
+## `yeojohnson_normplot`
+
+`sci_rs::stats::yeojohnson_normplot`
+
+```rust
+pub fn yeojohnson_normplot(x: &[f64], la: f64, lb: f64, n: usize) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.stats.yeojohnson_normplot(x, la, lb, N)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `la` | `f64` |
+| `lb` | `f64` |
+| `n` | `usize` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` unless `lb > la`.
+
+## `NormMaxMethod`
+
+`sci_rs::stats::NormMaxMethod`
+
+```rust
+pub enum NormMaxMethod {
+    Pearsonr,
+    Mle,
+}
+```
+
+How `boxcox_normmax` picks `lmbda`.
+
+| Variant | Meaning |
+|---|---|
+| `Pearsonr` | Maximise the correlation of the normal probability plot (the default). |
+| `Mle` | Maximise the log-likelihood. |
+
+### Trait implementations
+
+```rust
+impl Clone for NormMaxMethod
+impl Copy for NormMaxMethod
+impl Debug for NormMaxMethod
+impl Eq for NormMaxMethod
+impl PartialEq for NormMaxMethod
+impl StructuralPartialEq for NormMaxMethod
+```
+
+## `boxcox_normmax`
+
+`sci_rs::stats::boxcox_normmax`
+
+```rust
+pub fn boxcox_normmax(x: &[f64], brack: (f64, f64), method: NormMaxMethod) -> Result<f64>
+```
+
+`scipy.stats.boxcox_normmax(x, brack, method)` (the overflow guard `ymax` is not applied).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `brack` | `(f64, f64)` |
+| `method` | `NormMaxMethod` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` unless `x` is positive and finite.
+
+## `yeojohnson_normmax`
+
+`sci_rs::stats::yeojohnson_normmax`
+
+```rust
+pub fn yeojohnson_normmax(x: &[f64]) -> Result<f64>
+```
+
+`scipy.stats.yeojohnson_normmax(x)`: the `lmbda` that maximises the Yeo-Johnson log-likelihood, searched between bounds that
+keep the transform finite.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for non-finite data.
+
 ## `halton`
 
 `sci_rs::stats::qmc::halton`
@@ -7692,6 +8260,381 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` for an empty sample, ragged rows, or points outside `[0, 1]`.
+
+## `GeometricMethod`
+
+`sci_rs::stats::qmc::GeometricMethod`
+
+```rust
+pub enum GeometricMethod {
+    MinDist,
+    Mst,
+}
+```
+
+The method of `geometric_discrepancy`.
+
+| Variant | Meaning |
+|---|---|
+| `MinDist` | The smallest distance between two distinct points. |
+| `Mst` | The mean edge length of the minimum spanning tree. |
+
+### Trait implementations
+
+```rust
+impl Clone for GeometricMethod
+impl Copy for GeometricMethod
+impl Debug for GeometricMethod
+impl Eq for GeometricMethod
+impl PartialEq for GeometricMethod
+impl StructuralPartialEq for GeometricMethod
+```
+
+## `geometric_discrepancy`
+
+`sci_rs::stats::qmc::geometric_discrepancy`
+
+```rust
+pub fn geometric_discrepancy(sample: &[Vec<f64>], method: GeometricMethod, metric: &Metric) -> Result<f64>
+```
+
+`qmc.geometric_discrepancy(sample, method, metric)`: the geometric quality of a sample in the unit hypercube.
+
+| Parameter | Type |
+|---|---|
+| `sample` | `&[Vec<f64>]` |
+| `method` | `GeometricMethod` |
+| `metric` | `&Metric` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for fewer than two points or points outside the unit hypercube.
+
+## `BinnedDd`
+
+`sci_rs::stats::BinnedDd`
+
+```rust
+pub struct BinnedDd {
+    pub statistic: Vec<f64>,
+    pub shape: Vec<usize>,
+    pub bin_edges: Vec<Vec<f64>>,
+    pub binnumber: Vec<usize>,
+}
+```
+
+The result of `binned_statistic_dd`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `Vec<f64>` | The statistic per cell, C-ordered. |
+| `shape` | `Vec<usize>` | The number of bins in each dimension. |
+| `bin_edges` | `Vec<Vec<f64>>` | The bin edges of each dimension. |
+| `binnumber` | `Vec<usize>` | For each sample, its bin number in the array of `(bins + 2)` cells per dimension (the outer cells hold outliers), 1-based inside, raveled in C order. |
+
+### Trait implementations
+
+```rust
+impl Clone for BinnedDd
+impl Debug for BinnedDd
+impl PartialEq for BinnedDd
+impl StructuralPartialEq for BinnedDd
+```
+
+## `binned_statistic_dd`
+
+`sci_rs::stats::binned_statistic_dd`
+
+```rust
+pub fn binned_statistic_dd(
+    sample: &[Vec<f64>],
+    values: &[f64],
+    statistic: BinStat,
+    bins: &[usize],
+) -> Result<BinnedDd>
+```
+
+`scipy.stats.binned_statistic_dd(sample, values, statistic, bins)` with an equal-width number of `bins` per dimension over the
+range of the data; `sample[i]` is the coordinate list of dimension `i`.
+
+| Parameter | Type |
+|---|---|
+| `sample` | `&[Vec<f64>]` |
+| `values` | `&[f64]` |
+| `statistic` | `BinStat` |
+| `bins` | `&[usize]` |
+
+Returns `Result<BinnedDd>`.
+
+### Errors
+`ValueError` for mismatched lengths, no data or a zero number of bins.
+
+## `binned_statistic_2d`
+
+`sci_rs::stats::binned_statistic_2d`
+
+```rust
+pub fn binned_statistic_2d(
+    x: &[f64],
+    y: &[f64],
+    values: &[f64],
+    statistic: BinStat,
+    bins: (usize, usize),
+) -> Result<BinnedDd>
+```
+
+`scipy.stats.binned_statistic_2d(x, y, values, statistic, bins)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `values` | `&[f64]` |
+| `statistic` | `BinStat` |
+| `bins` | `(usize, usize)` |
+
+Returns `Result<BinnedDd>`.
+
+### Errors
+As `binned_statistic_dd`.
+
+## `Ecdf`
+
+`sci_rs::stats::Ecdf`
+
+```rust
+pub struct Ecdf {
+    pub quantiles: Vec<f64>,
+    pub cdf: Vec<f64>,
+    pub sf: Vec<f64>,
+}
+```
+
+The result of `ecdf`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `quantiles` | `Vec<f64>` | The distinct sorted values. |
+| `cdf` | `Vec<f64>` | The empirical distribution function at the quantiles. |
+| `sf` | `Vec<f64>` | The empirical survival function at the quantiles. |
+
+### `impl Ecdf`
+
+#### `cdf_at`
+
+```rust
+pub fn cdf_at(&self, x: f64) -> f64
+```
+
+The distribution function at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+#### `sf_at`
+
+```rust
+pub fn sf_at(&self, x: f64) -> f64
+```
+
+The survival function at `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for Ecdf
+impl Debug for Ecdf
+impl PartialEq for Ecdf
+impl StructuralPartialEq for Ecdf
+```
+
+## `ecdf`
+
+`sci_rs::stats::ecdf`
+
+```rust
+pub fn ecdf(sample: &[f64]) -> Result<Ecdf>
+```
+
+`scipy.stats.ecdf(sample)` for an uncensored sample.
+
+| Parameter | Type |
+|---|---|
+| `sample` | `&[f64]` |
+
+Returns `Result<Ecdf>`.
+
+### Errors
+`ValueError` for an empty or non-finite sample.
+
+## `QuantileMethod`
+
+`sci_rs::stats::QuantileMethod`
+
+```rust
+pub enum QuantileMethod {
+    InvertedCdf,
+    AveragedInvertedCdf,
+    ClosestObservation,
+    InterpolatedInvertedCdf,
+    Hazen,
+    Weibull,
+    Linear,
+    MedianUnbiased,
+    NormalUnbiased,
+    HarrellDavis,
+}
+```
+
+The estimation method of `quantile`.
+
+| Variant | Meaning |
+|---|---|
+| `InvertedCdf` | Hyndman-Fan type 1. |
+| `AveragedInvertedCdf` | Type 2. |
+| `ClosestObservation` | Type 3. |
+| `InterpolatedInvertedCdf` | Type 4. |
+| `Hazen` | Type 5. |
+| `Weibull` | Type 6. |
+| `Linear` | Type 7 (the default). |
+| `MedianUnbiased` | Type 8. |
+| `NormalUnbiased` | Type 9. |
+| `HarrellDavis` | The Harrell-Davis estimator (a weighted mean of all the order statistics). |
+
+### Trait implementations
+
+```rust
+impl Clone for QuantileMethod
+impl Copy for QuantileMethod
+impl Debug for QuantileMethod
+impl Eq for QuantileMethod
+impl PartialEq for QuantileMethod
+impl StructuralPartialEq for QuantileMethod
+```
+
+## `quantile`
+
+`sci_rs::stats::quantile`
+
+```rust
+pub fn quantile(x: &[f64], p: &[f64], method: QuantileMethod) -> Result<Vec<f64>>
+```
+
+`scipy.stats.quantile(x, p, method)` for a sample without NaN.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `p` | `&[f64]` |
+| `method` | `QuantileMethod` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty sample or a probability outside `[0, 1]`.
+
+## `MvsDist`
+
+`sci_rs::stats::MvsDist`
+
+```rust
+pub enum MvsDist {
+    Large { mean: Frozen<Norm>, std: Frozen<Norm>, var: Frozen<Norm> },
+    Small { mean: Frozen<StudentT>, std: Frozen<GenGamma>, var: Frozen<InvGamma> },
+}
+```
+
+The frozen distributions of `mvsdist`.
+
+| Variant | Meaning |
+|---|---|
+| `Large` | The Bayesian posterior (normal approximation for more than 1000 observations). |
+| `Small` | The exact posterior. |
+
+### Trait implementations
+
+```rust
+impl Clone for MvsDist
+impl Copy for MvsDist
+impl Debug for MvsDist
+```
+
+## `mvsdist`
+
+`sci_rs::stats::mvsdist`
+
+```rust
+pub fn mvsdist(data: &[f64]) -> Result<MvsDist>
+```
+
+`scipy.stats.mvsdist(data)`: the posterior distributions of the mean, variance and standard deviation.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+
+Returns `Result<MvsDist>`.
+
+### Errors
+`ValueError` for fewer than two observations.
+
+## `BayesEstimate`
+
+`sci_rs::stats::BayesEstimate`
+
+```rust
+pub struct BayesEstimate {
+    pub statistic: f64,
+    pub minmax: (f64, f64),
+}
+```
+
+One estimate of [`bayes_mvs`]: the posterior mean and the credible interval.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The posterior mean. |
+| `minmax` | `(f64, f64)` | The credible interval. |
+
+### Trait implementations
+
+```rust
+impl Clone for BayesEstimate
+impl Copy for BayesEstimate
+impl Debug for BayesEstimate
+impl PartialEq for BayesEstimate
+impl StructuralPartialEq for BayesEstimate
+```
+
+## `bayes_mvs`
+
+`sci_rs::stats::bayes_mvs`
+
+```rust
+pub fn bayes_mvs(data: &[f64], alpha: f64) -> Result<(BayesEstimate, BayesEstimate, BayesEstimate)>
+```
+
+`scipy.stats.bayes_mvs(data, alpha)`: the posterior mean, variance and standard deviation with `alpha` credible intervals.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+| `alpha` | `f64` |
+
+Returns `Result<(BayesEstimate, BayesEstimate, BayesEstimate)>`.
+
+### Errors
+As `mvsdist`; `ValueError` unless `0 < alpha < 1`.
 
 ## `Alternative`
 

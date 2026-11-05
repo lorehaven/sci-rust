@@ -9,10 +9,12 @@ mod matrix;
 mod operator;
 
 pub use extras::{
-    PermType, SpNorm, Splu, bicg, block_diag, bmat, cgs, expm, expm_multiply, factorized, find,
-    identity, inv, is_sptriangular, kronsum, lgmres, lsqr, matrix_power, matrix_transpose,
+    LaplacianBc, LaplacianNd, PermType, SpNorm, Splu, bicg, block_diag, bmat, cgs, expm,
+    expm_multiply, factorized, find, funm_multiply_krylov, gcrotmk, identity, inv, is_sptriangular,
+    kronsum, lgmres, lobpcg, lsmr, lsqr, matrix_power, matrix_transpose,
     maximum_bipartite_matching, min_weight_full_bipartite_matching, minres, norm, permute_dims,
-    qmr, reverse_cuthill_mckee, spbandwidth, spdiags, splu, spsolve_triangular, swapaxes, tfqmr,
+    qmr, reverse_cuthill_mckee, spbandwidth, spdiags, spilu, splu, spsolve_triangular, swapaxes,
+    tfqmr,
 };
 pub use formats::{BsrMatrix, DiaMatrix, DokMatrix, LilMatrix};
 pub use linalg::{

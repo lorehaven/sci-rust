@@ -964,6 +964,164 @@ fn mstats_cases(cases: &mut Vec<Case>) {
             pair(ms::f_oneway(&[&a, &g, &b]).unwrap()),
         ])
     }));
+    cases.push(case("st.t_ms_delegates", || {
+        use st::KsMethod;
+        let a = ma(&SA, &M12);
+        let b = ma(&SC, &[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]);
+        let g = ma(&SB, &[0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+        let e = ma(&[10.0, 12.0, 8.0, 15.0, 9.0], &[0; 5]);
+        let e2 = ma(&[10.8; 5], &[0; 5]);
+        let x = ma(&[1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 0.0], &[0, 0, 0, 0, 0, 0, 1]);
+        let n1 = st::Frozen::new(st::Norm, 4.0, 1.5);
+        let n2 = st::Frozen::new(st::Norm, 3.5, 1.2);
+        let am = ms::argstoarray(&[&a, &g]).unwrap();
+        let am_rows: Vec<String> = (0..2)
+            .map(|r| {
+                let row: Vec<Option<f64>> = am.tolist().chunks(12).nth(r).unwrap().to_vec();
+                format!(
+                    "[{}]",
+                    row.iter()
+                        .map(|x| x.map_or("None".to_string(), |v| v.py_repr()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
+            .collect();
+        let tl = ms::theilslopes(&b, &a, 0.95).unwrap();
+        let sg = ms::siegelslopes(&b, &a).unwrap();
+        nested(&[
+            pair(ms::brunnermunzel(&a, &g, Alternative::TwoSided, false).unwrap()),
+            pair(ms::brunnermunzel(&a, &g, Alternative::Less, true).unwrap()),
+            pair(ms::chisquare(&e, None, 0).unwrap()),
+            pair(ms::chisquare(&e, Some(&e2), 0).unwrap()),
+            pair(ms::chisquare(&e, Some(&e2), 1).unwrap()),
+            pair(ms::kendalltau(&a, &b).unwrap()),
+            pair(ms::spearmanr(&a, &b).unwrap()),
+            pair(ms::mannwhitneyu(&a, &g, true).unwrap()),
+            pair(ms::mannwhitneyu(&a, &g, false).unwrap()),
+            pair(ms::ks_1samp(&a, |v| n1.cdf(v), KsMethod::Auto).unwrap()),
+            pair(ms::kstest(&a, |v| n2.cdf(v), KsMethod::Auto).unwrap()),
+            pair(ms::ks_2samp(&a, &g, KsMethod::Auto).unwrap()),
+            pair(ms::ks_twosamp(&a, &b, KsMethod::Auto).unwrap()),
+            list(&[ms::mode(&x).unwrap().0, ms::mode(&x).unwrap().1 as f64]),
+            list(&ms::rankdata(&a, false)),
+            list(&ms::rankdata(&a, true)),
+            nested(&am_rows),
+            list(&[tl.slope, tl.intercept, tl.low_slope, tl.high_slope]),
+            list(&[sg.0, sg.1]),
+        ])
+    }));
+    cases.push(case("st.t_probplot", || {
+        let sl: Vec<f64> = SL.to_vec();
+        let tl = |q: f64, lam: f64| st::ContinuousDist::ppf0(&st::TukeyLambda { lam }, q);
+        let pp = st::probplot_norm(&SA, true).unwrap();
+        let pn = st::probplot_norm(&sl, false).unwrap();
+        let ex = st::probplot(&SB, |q| st::ContinuousDist::ppf0(&st::Expon, q), true).unwrap();
+        let f3 = |f: (f64, f64, f64)| list(&[f.0, f.1, f.2]);
+        let pair2 = |(a, b): (Vec<f64>, Vec<f64>)| nested(&[list(&a), list(&b)]);
+        let shifted: Vec<f64> = sl.iter().map(|v| v - 1.5).collect();
+        nested(&[
+            nested(&[list(&pp.osm), list(&pp.osr), f3(pp.fit.unwrap())]),
+            nested(&[list(&pn.osm), list(&pn.osr)]),
+            nested(&[list(&ex.osm[..3]), f3(ex.fit.unwrap())]),
+            pair2(st::ppcc_plot(&SA, -1.0, 2.0, tl, 9).unwrap()),
+            pair2(st::boxcox_normplot(&SA, -1.5, 2.0, 8).unwrap()),
+            pair2(st::yeojohnson_normplot(&shifted, -1.0, 3.0, 7).unwrap()),
+        ])
+    }));
+    cases.push(case("st.t_normmax", || {
+        let sl: Vec<f64> = SL.to_vec();
+        let tl = |q: f64, lam: f64| st::ContinuousDist::ppf0(&st::TukeyLambda { lam }, q);
+        let shifted: Vec<f64> = sl.iter().map(|v| v - 1.5).collect();
+        use st::NormMaxMethod::{Mle, Pearsonr};
+        list(&[
+            st::ppcc_max(&SA, (0.0, 1.0), tl).unwrap(),
+            st::ppcc_max(&sl, (-0.5, 0.5), tl).unwrap(),
+            st::boxcox_normmax(&SA, (-2.0, 2.0), Pearsonr).unwrap(),
+            st::boxcox_normmax(&SA, (-2.0, 2.0), Mle).unwrap(),
+            st::boxcox_normmax(&sl, (-2.0, 2.0), Pearsonr).unwrap(),
+            st::boxcox_normmax(&sl, (-2.0, 2.0), Mle).unwrap(),
+            st::yeojohnson_normmax(&SA).unwrap(),
+            st::yeojohnson_normmax(&shifted).unwrap(),
+            st::yeojohnson_normmax(&[-3.0, -1.0, -2.2, -0.5, -4.1]).unwrap(),
+        ])
+    }));
+    cases.push(case("st.t_summaries", || {
+        use st::BinStat::{Count, Max, Mean, Median, Min, Std, Sum};
+        let x = [0.1, 0.4, 0.5, 0.9, 0.35, 0.7, 0.2, 0.55, 0.8, 0.62];
+        let y = [1.0, 2.0, 2.5, 0.5, 1.5, 2.2, 1.2, 0.9, 2.9, 1.7];
+        let z = [0.3, 0.8, 0.1, 0.5, 0.9, 0.2, 0.4, 0.6, 0.7, 0.45];
+        let v = [3.0, 1.0, 4.0, 1.5, 9.0, 2.6, 5.0, 0.5, 7.0, 6.0];
+        let ints = |a: &[usize]| list(&a.iter().map(|&i| i as f64).collect::<Vec<_>>());
+        let mut out = Vec::new();
+        for s in [Mean, Sum, Count, Median, Std, Min, Max] {
+            let b = st::binned_statistic_2d(&x, &y, &v, s, (3, 2)).unwrap();
+            out.push(nested(&[
+                list(&b.statistic),
+                list(&b.bin_edges[0]),
+                list(&b.bin_edges[1]),
+                ints(&b.binnumber),
+            ]));
+        }
+        let d =
+            st::binned_statistic_dd(&[x.to_vec(), y.to_vec(), z.to_vec()], &v, Mean, &[2, 2, 3])
+                .unwrap();
+        out.push(nested(&[
+            list(&d.statistic),
+            nested(&d.bin_edges.iter().map(|e| list(e)).collect::<Vec<_>>()),
+            ints(&d.binnumber),
+        ]));
+        let e = st::ecdf(&[3.0, 1.0, 2.0, 2.0, 5.0, 3.0, 3.0]).unwrap();
+        out.push(nested(&[list(&e.quantiles), list(&e.cdf), list(&e.sf)]));
+        let ps = [0.0, 0.1, 0.25, 0.5, 0.77, 0.9, 1.0];
+        use st::QuantileMethod::{
+            AveragedInvertedCdf, ClosestObservation, HarrellDavis, Hazen, InterpolatedInvertedCdf,
+            InvertedCdf, Linear, MedianUnbiased, NormalUnbiased, Weibull,
+        };
+        for m in [
+            InvertedCdf,
+            AveragedInvertedCdf,
+            ClosestObservation,
+            InterpolatedInvertedCdf,
+            Hazen,
+            Weibull,
+            Linear,
+            MedianUnbiased,
+            NormalUnbiased,
+            HarrellDavis,
+        ] {
+            out.push(list(&st::quantile(&x, &ps, m).unwrap()));
+        }
+        let sl: Vec<f64> = SL.to_vec();
+        let (a, b, c) = st::bayes_mvs(&x, 0.9).unwrap();
+        let (a2, b2, c2) = st::bayes_mvs(&sl, 0.5).unwrap();
+        out.push(nested(
+            &[a, b, c, a2, b2, c2].map(|e| list(&[e.statistic, e.minmax.0, e.minmax.1])),
+        ));
+        nested(&out)
+    }));
+    cases.push(case("st.t_qmc_geometric", || {
+        use sci_rs::spatial::Metric;
+        use sci_rs::stats::qmc::{self, GeometricMethod};
+        let a = qmc::halton(4, 12, 0).unwrap();
+        let b = qmc::halton(2, 9, 0).unwrap();
+        let c = vec![
+            vec![0.1, 0.2],
+            vec![0.8, 0.3],
+            vec![0.4, 0.9],
+            vec![0.55, 0.5],
+            vec![0.95, 0.95],
+        ];
+        let mut out = Vec::new();
+        for x in [&a, &b, &c] {
+            for m in [GeometricMethod::MinDist, GeometricMethod::Mst] {
+                for mt in [Metric::Euclidean, Metric::CityBlock, Metric::Chebyshev] {
+                    out.push(qmc::geometric_discrepancy(x, m, &mt).unwrap());
+                }
+            }
+        }
+        list(&out)
+    }));
     cases.push(case("st.t_ms_trim", || {
         let a = ma(&SA, &M12);
         let t = (true, true);

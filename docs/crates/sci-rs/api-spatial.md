@@ -49,6 +49,7 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `is_valid_y` | fn | `scipy.spatial.distance.is_valid_y(y)`: whether `y` is a valid condensed distance matrix (its length is `n (n - 1) / 2`). |
 | `num_obs_dm` | fn | `scipy.spatial.distance.num_obs_dm(d)`: the number of observations of a square distance matrix. |
 | `num_obs_y` | fn | `scipy.spatial.distance.num_obs_y(Y)`: the number of observations of a condensed distance matrix. |
+| `HalfspaceIntersection` | struct | `scipy.spatial.HalfspaceIntersection(halfspaces, interior_point)`: the vertices of the intersection of the half-spaces `A x + b <= 0` (a row of `halfspaces` is `[A \| b]`). |
 | `ConvexHull` | struct | The convex hull of planar points (`scipy.spatial.ConvexHull`). |
 | `Delaunay` | struct | The Delaunay triangulation of planar points (`scipy.spatial.Delaunay`). |
 | `Voronoi` | struct | The Voronoi diagram of planar points (`scipy.spatial.Voronoi`), from the Delaunay triangulation: the vertices are the circumcentres of the triangles. |
@@ -1007,6 +1008,55 @@ Returns `Result<usize>`.
 
 ### Errors
 `ValueError` for an empty `y` or a length that is not `n (n - 1) / 2`.
+
+## `HalfspaceIntersection`
+
+`sci_rs::spatial::HalfspaceIntersection`
+
+```rust
+pub struct HalfspaceIntersection {
+    pub intersections: Vec<Vec<f64>>,
+    pub interior_point: Vec<f64>,
+}
+```
+
+`scipy.spatial.HalfspaceIntersection(halfspaces, interior_point)`: the vertices of the intersection of the half-spaces
+`A x + b <= 0` (a row of `halfspaces` is `[A | b]`). SciPy finds them from the convex hull of the dual points; the port solves
+every `d` of the bounding hyperplanes and keeps the feasible solutions, so the vertices come out in a different order.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `intersections` | `Vec<Vec<f64>>` | The vertices of the intersection. |
+| `interior_point` | `Vec<f64>` | The interior point. |
+
+### `impl HalfspaceIntersection`
+
+#### `new`
+
+```rust
+pub fn new(halfspaces: &[Vec<f64>], interior_point: &[f64]) -> Result<Self>
+```
+
+The intersection of the half-spaces.
+
+| Parameter | Type |
+|---|---|
+| `halfspaces` | `&[Vec<f64>]` |
+| `interior_point` | `&[f64]` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for ragged input, an interior point that is not strictly inside, or an unbounded intersection.
+
+### Trait implementations
+
+```rust
+impl Clone for HalfspaceIntersection
+impl Debug for HalfspaceIntersection
+impl PartialEq for HalfspaceIntersection
+impl StructuralPartialEq for HalfspaceIntersection
+```
 
 ## `ConvexHull`
 

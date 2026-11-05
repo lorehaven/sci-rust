@@ -31,6 +31,7 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `csgraph_from_dense` | fn | `scipy.sparse.csgraph.csgraph_from_dense(graph, null_value, nan_null, infinity_null)`. |
 | `csgraph_to_dense` | fn | `scipy.sparse.csgraph.csgraph_to_dense(csgraph, null_value)`. |
 | `structural_rank` | fn | `scipy.sparse.csgraph.structural_rank(A)`: the size of a maximum matching of the rows to the columns of the sparsity pattern. |
+| `yen` | fn | `scipy.sparse.csgraph.yen(csgraph, source, sink, K, directed, unweighted)`: the `K` shortest loop-free paths from `source` to `sink`, as their lengths and, for each path, the predecessor row (`-9999` off the path and at the source). |
 | `identity` | fn | `scipy.sparse.identity(n)`. |
 | `block_diag` | fn | `scipy.sparse.block_diag(mats)`. |
 | `bmat` | fn | `scipy.sparse.bmat(blocks)`: a matrix from a grid of blocks, `None` standing for a zero block. |
@@ -63,6 +64,13 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `tfqmr` | fn | `scipy.sparse.linalg.tfqmr(A, b, x0, rtol, atol, maxiter)`: the transpose-free quasi-minimal residual method. |
 | `qmr` | fn | `scipy.sparse.linalg.qmr(A, b, x0, rtol, atol, maxiter)`: the quasi-minimal residual method (Lanczos biorthogonalisation, no look-ahead, no preconditioner). |
 | `lgmres` | fn | `scipy.sparse.linalg.lgmres(A, b, x0, rtol, atol, maxiter, (inner_m, outer_k))`: restarted GMRES whose Krylov space is augmented with the previous corrections (LGMRES). |
+| `lsmr` | fn | `scipy.sparse.linalg.lsmr(A, b, damp, atol, btol, maxiter)`: the damped least-squares solution of `A x = b`, minimising `\|A x - b\|^2 + damp^2 \|x\|^2`. |
+| `gcrotmk` | fn | `scipy.sparse.linalg.gcrotmk(A, b, x0, rtol, atol, maxiter, m, k)`: the flexible GCROT(m, k) method. |
+| `spilu` | fn | `scipy.sparse.linalg.spilu(A, drop_tol, fill_factor)`: an incomplete LU factorisation. |
+| `lobpcg` | fn | `scipy.sparse.linalg.lobpcg(A, X, largest)` for a symmetric `A`: the `k` largest (in descending order) or smallest (ascending) eigenvalues and their eigenvectors (as columns of the second result, `n x k`). |
+| `funm_multiply_krylov` | fn | `scipy.sparse.linalg.funm_multiply_krylov(f, A, b, t)` for a symmetric `A`: `f(t A) b`, with `f` acting on the eigenvalues. |
+| `LaplacianBc` | enum | The boundary conditions of `LaplacianNd`. |
+| `LaplacianNd` | struct | `scipy.sparse.linalg.LaplacianNd(grid_shape, boundary_conditions)`: the discrete Laplacian on a regular grid. |
 | `DiaMatrix` | struct | `scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal `offsets[k]` (that is `A[j - offsets[k], j]`). |
 | `LilMatrix` | struct | `scipy.sparse.lil_matrix`: for each row the sorted column indices and the values. |
 | `DokMatrix` | struct | `scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value. |
@@ -543,6 +551,38 @@ pub fn structural_rank(a: &CsrMatrix) -> usize
 | `a` | `&CsrMatrix` |
 
 Returns `usize`.
+
+## `yen`
+
+`sci_rs::sparse::csgraph::yen`
+
+```rust
+pub fn yen(
+    g: &CsrMatrix,
+    source: usize,
+    sink: usize,
+    k: usize,
+    directed: bool,
+    unweighted: bool,
+) -> Result<(Vec<f64>, Vec<Vec<i64>>)>
+```
+
+`scipy.sparse.csgraph.yen(csgraph, source, sink, K, directed, unweighted)`: the `K` shortest loop-free paths from `source` to
+`sink`, as their lengths and, for each path, the predecessor row (`-9999` off the path and at the source).
+
+| Parameter | Type |
+|---|---|
+| `g` | `&CsrMatrix` |
+| `source` | `usize` |
+| `sink` | `usize` |
+| `k` | `usize` |
+| `directed` | `bool` |
+| `unweighted` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<Vec<i64>>)>`.
+
+### Errors
+`ValueError` for a graph that is not square or a node out of range.
 
 ## `identity`
 
@@ -1290,6 +1330,234 @@ Returns `Result<IterativeResult>`.
 
 ### Errors
 `ValueError` for shapes that do not fit.
+
+## `lsmr`
+
+`sci_rs::sparse::lsmr`
+
+```rust
+pub fn lsmr(
+    a: &CsrMatrix,
+    b: &[f64],
+    damp: f64,
+    atol: f64,
+    btol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.lsmr(A, b, damp, atol, btol, maxiter)`: the damped least-squares solution of `A x = b`, minimising
+`|A x - b|^2 + damp^2 |x|^2`. The port solves the equivalent augmented system with LSQR, which reaches the same solution.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `damp` | `f64` |
+| `atol` | `f64` |
+| `btol` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for a `b` that does not match `A`.
+
+## `gcrotmk`
+
+`sci_rs::sparse::gcrotmk`
+
+```rust
+pub fn gcrotmk(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: usize,
+    m_k: (usize, usize),
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.gcrotmk(A, b, x0, rtol, atol, maxiter, m, k)`: the flexible GCROT(m, k) method. The port solves with the
+augmented GMRES of `lgmres`, which reaches the same solution.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `maxiter` | `usize` |
+| `m_k` | `(usize, usize)` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `spilu`
+
+`sci_rs::sparse::spilu`
+
+```rust
+pub fn spilu(a: &CsrMatrix) -> Result<Splu>
+```
+
+`scipy.sparse.linalg.spilu(A, drop_tol, fill_factor)`: an incomplete LU factorisation. The port keeps every fill, so the
+factorisation is complete (and the preconditioner exact).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `Result<Splu>`.
+
+### Errors
+As `splu`.
+
+## `lobpcg`
+
+`sci_rs::sparse::lobpcg`
+
+```rust
+pub fn lobpcg(a: &CsrMatrix, k: usize, largest: bool) -> Result<(Vec<f64>, Vec<Vec<f64>>)>
+```
+
+`scipy.sparse.linalg.lobpcg(A, X, largest)` for a symmetric `A`: the `k` largest (in descending order) or smallest (ascending)
+eigenvalues and their eigenvectors (as columns of the second result, `n x k`). SciPy falls back to a dense eigensolver for
+small problems too; the port always uses it.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `k` | `usize` |
+| `largest` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<Vec<f64>>)>`.
+
+### Errors
+`ValueError` for a matrix that is not square or `k > n`.
+
+## `funm_multiply_krylov`
+
+`sci_rs::sparse::funm_multiply_krylov`
+
+```rust
+pub fn funm_multiply_krylov(f: impl Fn(f64) -> f64, a: &CsrMatrix, b: &[f64], t: f64) -> Result<Vec<f64>>
+```
+
+`scipy.sparse.linalg.funm_multiply_krylov(f, A, b, t)` for a symmetric `A`: `f(t A) b`, with `f` acting on the eigenvalues.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl Fn(f64) -> f64` |
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `t` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a matrix that is not symmetric or does not match `b`.
+
+## `LaplacianBc`
+
+`sci_rs::sparse::LaplacianBc`
+
+```rust
+pub enum LaplacianBc {
+    Neumann,
+    Dirichlet,
+    Periodic,
+}
+```
+
+The boundary conditions of `LaplacianNd`.
+
+| Variant | Meaning |
+|---|---|
+| `Neumann` | Zero derivative at the boundary. |
+| `Dirichlet` | Zero value outside the grid. |
+| `Periodic` | The grid wraps around. |
+
+### Trait implementations
+
+```rust
+impl Clone for LaplacianBc
+impl Copy for LaplacianBc
+impl Debug for LaplacianBc
+impl Eq for LaplacianBc
+impl PartialEq for LaplacianBc
+impl StructuralPartialEq for LaplacianBc
+```
+
+## `LaplacianNd`
+
+`sci_rs::sparse::LaplacianNd`
+
+```rust
+pub struct LaplacianNd {
+    // private fields
+}
+```
+
+`scipy.sparse.linalg.LaplacianNd(grid_shape, boundary_conditions)`: the discrete Laplacian on a regular grid.
+
+### `impl LaplacianNd`
+
+#### `new`
+
+```rust
+pub fn new(grid_shape: &[usize], bc: LaplacianBc) -> Result<Self>
+```
+
+The Laplacian on a grid of the given shape.
+
+| Parameter | Type |
+|---|---|
+| `grid_shape` | `&[usize]` |
+| `bc` | `LaplacianBc` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an empty shape or a zero extent.
+
+#### `toarray`
+
+```rust
+pub fn toarray(&self) -> Vec<Vec<f64>>
+```
+
+The dense matrix (C-ordered nodes).
+
+Returns `Vec<Vec<f64>>`.
+
+#### `eigenvalues`
+
+```rust
+pub fn eigenvalues(&self, m: Option<usize>) -> Vec<f64>
+```
+
+The `m` largest eigenvalues (all when `None`), in ascending order.
+
+| Parameter | Type |
+|---|---|
+| `m` | `Option<usize>` |
+
+Returns `Vec<f64>`.
+
+### Trait implementations
+
+```rust
+impl Clone for LaplacianNd
+impl Debug for LaplacianNd
+impl Eq for LaplacianNd
+impl PartialEq for LaplacianNd
+impl StructuralPartialEq for LaplacianNd
+```
 
 ## `DiaMatrix`
 

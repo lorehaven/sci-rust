@@ -317,6 +317,88 @@ fn minimize_cases(cases: &mut Vec<Case>) {
             let r = so::minimize_constrained(f, x0, &mut cons, &o).expect("constrained");
             format!("[{}, {}]", list(&r.x), r.fun.py_repr())
         };
+        cases.push(case("op.cons_legacy", || {
+            type Sc = so::ScalarConstraint<'static>;
+            let a = so::fmin_slsqp(
+                |x| (x[0] - 1.0).powi(2) + (x[1] - 2.5).powi(2),
+                &[2.0, 0.0],
+                vec![],
+                vec![
+                    Box::new(|x: &[f64]| x[0] - 2.0 * x[1] + 2.0) as Sc,
+                    Box::new(|x: &[f64]| -x[0] - 2.0 * x[1] + 6.0),
+                    Box::new(|x: &[f64]| -x[0] + 2.0 * x[1] + 2.0),
+                ],
+                Some(Bounds {
+                    lb: vec![0.0, 0.0],
+                    ub: vec![f64::INFINITY, f64::INFINITY],
+                }),
+            )
+            .unwrap();
+            let b = so::fmin_slsqp(
+                |x| x[0] * x[0] + x[1] * x[1],
+                &[2.0, 0.0],
+                vec![Box::new(|x: &[f64]| x[0] + x[1] - 1.0) as Sc],
+                vec![],
+                None,
+            )
+            .unwrap();
+            let c = so::fmin_cobyla(
+                |x| (x[0] - 2.0).powi(2) + (x[1] - 2.0).powi(2),
+                &[0.0, 0.0],
+                vec![Box::new(|x: &[f64]| 1.5 - x[0] - x[1]) as Sc],
+            )
+            .unwrap();
+            let d = so::fmin_tnc(
+                |x| (x[0] - 3.0).powi(2) + (x[1] + 1.0).powi(2) + x[0] * x[1],
+                &[0.0, 0.0],
+                None,
+                Some(Bounds {
+                    lb: vec![0.0, -0.5],
+                    ub: vec![2.0, 4.0],
+                }),
+                so::DEFAULT_EPS,
+                1000,
+                1e-10,
+            )
+            .unwrap();
+            let mut grad = so::rosen_der;
+            let e = so::fmin_ncg(
+                so::rosen,
+                &[-1.2, 1.0, 0.8],
+                Some(&mut grad),
+                1e-10,
+                so::DEFAULT_EPS,
+                None,
+            )
+            .unwrap();
+            let roots = [
+                so::toms748(
+                    |x| x.powi(3) - 2.0 * x - 5.0,
+                    2.0,
+                    3.0,
+                    2e-12,
+                    4.0 * f64::EPSILON,
+                    100,
+                )
+                .unwrap()
+                .root,
+                so::toms748(|x| x.cos() - x, 0.0, 1.0, 2e-12, 4.0 * f64::EPSILON, 100)
+                    .unwrap()
+                    .root,
+                so::toms748(|x| x.exp() - 3.0, 0.0, 3.0, 2e-12, 4.0 * f64::EPSILON, 100)
+                    .unwrap()
+                    .root,
+            ];
+            format!(
+                "[{}, {}, {}, {}, {}, {}]",
+                list(&a.x),
+                list(&b.x),
+                list(&c.x),
+                list(&d.x),
+                list(&e.x),
+                list(&roots)
+            )
+        }));
         cases.push(case("op.cons_docs", move || {
             run(
                 |x| (x[0] - 1.0).powi(2) + (x[1] - 2.5).powi(2),

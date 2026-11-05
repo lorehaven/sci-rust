@@ -3,6 +3,7 @@
 
 use std::cell::Cell;
 
+use super::constrained::{ConstrainedOptions, Constraint, ConstraintKind, minimize_constrained};
 use super::function::Objective;
 use super::linesearch::line_search_wolfe2;
 use super::minimize::{
@@ -403,4 +404,114 @@ pub fn brute(
         x: best_x,
         fun: best,
     })
+}
+
+/// A scalar constraint function for [`fmin_slsqp`] and [`fmin_cobyla`].
+pub type ScalarConstraint<'a> = Box<dyn FnMut(&[f64]) -> f64 + 'a>;
+
+/// `scipy.optimize.fmin_ncg(f, x0, fprime, avextol, epsilon, maxiter)`: Newton-conjugate-gradient. The port reaches the same
+/// minimiser by BFGS with the given gradient (the iterates differ).
+///
+/// # Errors
+/// As [`bfgs`].
+pub fn fmin_ncg(
+    f: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient<'_>,
+    avextol: f64,
+    epsilon: f64,
+    maxiter: Option<usize>,
+) -> Result<OptimizeResult> {
+    bfgs(
+        f,
+        fprime,
+        x0,
+        &GradientOptions {
+            gtol: avextol,
+            eps: epsilon,
+            maxiter,
+            ..GradientOptions::bfgs()
+        },
+    )
+}
+
+/// `scipy.optimize.fmin_tnc(func, x0, fprime, bounds, epsilon, maxfun, pgtol)`: the truncated Newton method with bounds. The port
+/// reaches the same minimiser with the projected L-BFGS of [`lbfgsb`].
+///
+/// # Errors
+/// As [`lbfgsb`].
+pub fn fmin_tnc(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    fprime: Gradient<'_>,
+    bounds: Option<Bounds>,
+    epsilon: f64,
+    maxfun: usize,
+    pgtol: f64,
+) -> Result<OptimizeResult> {
+    lbfgsb(
+        func,
+        fprime,
+        x0,
+        &LbfgsbOptions {
+            gtol: pgtol.max(1e-10),
+            ftol: 1e-15,
+            maxiter: 15_000,
+            maxfun,
+            eps: epsilon,
+            bounds,
+            ..LbfgsbOptions::default()
+        },
+    )
+}
+
+fn stack<'a>(funs: Vec<ScalarConstraint<'a>>, kind: ConstraintKind) -> Option<Constraint<'a>> {
+    if funs.is_empty() {
+        return None;
+    }
+    let mut funs = funs;
+    Some(Constraint {
+        fun: Box::new(move |x: &[f64]| funs.iter_mut().map(|f| f(x)).collect()),
+        kind,
+    })
+}
+
+/// `scipy.optimize.fmin_slsqp(func, x0, eqcons, ieqcons, bounds, ...)`: sequential least squares programming with scalar
+/// equality constraints `eqcons(x) == 0` and inequality constraints `ieqcons(x) >= 0`. The port reaches the same minimiser with an
+/// augmented Lagrangian.
+///
+/// # Errors
+/// As [`minimize_constrained`].
+pub fn fmin_slsqp<'a>(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    eqcons: Vec<ScalarConstraint<'a>>,
+    ieqcons: Vec<ScalarConstraint<'a>>,
+    bounds: Option<Bounds>,
+) -> Result<OptimizeResult> {
+    let mut cons: Vec<Constraint<'a>> = Vec::new();
+    cons.extend(stack(eqcons, ConstraintKind::Eq));
+    cons.extend(stack(ieqcons, ConstraintKind::Ineq));
+    minimize_constrained(
+        func,
+        x0,
+        &mut cons,
+        &ConstrainedOptions {
+            bounds,
+            ..ConstrainedOptions::default()
+        },
+    )
+}
+
+/// `scipy.optimize.fmin_cobyla(func, x0, cons)`: constrained minimisation with inequality constraints `cons(x) >= 0`. The port
+/// reaches the same minimiser with an augmented Lagrangian.
+///
+/// # Errors
+/// As [`minimize_constrained`].
+pub fn fmin_cobyla<'a>(
+    func: impl FnMut(&[f64]) -> f64,
+    x0: &[f64],
+    cons: Vec<ScalarConstraint<'a>>,
+) -> Result<OptimizeResult> {
+    fmin_slsqp(func, x0, Vec::new(), cons, None)
 }

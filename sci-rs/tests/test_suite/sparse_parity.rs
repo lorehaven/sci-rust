@@ -370,8 +370,147 @@ fn csgraph(cases: &mut Vec<Case>) {
     }));
 }
 
+fn extras_cases(cases: &mut Vec<Case>) {
+    use sx::SpNorm;
+    let dense_of = |m: &CsrMatrix| matrix(&m.to_dense());
+    cases.push(case("sx.block", move || {
+        let (a, b) = (csr(&general()), csr(&rect()));
+        let c = csr(&[vec![1.0, 2.0], vec![0.0, 3.0]]);
+        let k = csr(&[
+            vec![0.0, 1.0, 0.0],
+            vec![2.0, 0.0, 1.0],
+            vec![0.0, 3.0, 4.0],
+        ]);
+        let sd = sx::spdiags(
+            &[
+                vec![1.0, 2.0, 3.0, 4.0],
+                vec![5.0, 6.0, 7.0, 8.0],
+                vec![9.0, 10.0, 11.0, 12.0],
+            ],
+            &[0, 1, -2],
+            4,
+            5,
+        )
+        .expect("spdiags");
+        let sd2 = sx::spdiags(&[vec![1.0, 2.0, 3.0, 4.0, 5.0]], &[2], 4, 5).expect("spdiags");
+        nested(&[
+            dense_of(&sx::block_diag(&[a.clone(), b.clone(), c.clone()])),
+            dense_of(
+                &sx::bmat(&[
+                    vec![Some(c.clone()), None, Some(c.clone())],
+                    vec![None, Some(c.clone()), None],
+                ])
+                .expect("bmat"),
+            ),
+            dense_of(&sx::bmat(&[vec![Some(a), Some(b)]]).expect("bmat")),
+            dense_of(&sx::identity(4)),
+            dense_of(&sx::kronsum(&c, &k).expect("kronsum")),
+            dense_of(&sd),
+            dense_of(&sd2),
+        ])
+    }));
+    cases.push(case("sx.find", || {
+        let (r, c, v) = sx::find(&csr(&general()));
+        let mut t: Vec<(usize, usize, f64)> = r
+            .into_iter()
+            .zip(c)
+            .zip(v)
+            .map(|((a, b), c)| (a, b, c))
+            .collect();
+        t.sort_by_key(|&(a, b, _)| (a, b));
+        nested(
+            &t.iter()
+                .map(|(a, b, c)| format!("[{a}, {b}, {}]", c.py_repr()))
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sx.linalg_misc", move || {
+        let a = csr(&general());
+        let s = csr(&spd());
+        let lo: Vec<Vec<f64>> = general()
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                r.iter()
+                    .enumerate()
+                    .map(|(j, v)| if j <= i { *v } else { 0.0 })
+                    .collect()
+            })
+            .collect();
+        let l = csr(&lo);
+        let lt = l.transpose();
+        let bools = |p: (bool, bool)| {
+            format!(
+                "[{}, {}]",
+                if p.0 { "True" } else { "False" },
+                if p.1 { "True" } else { "False" }
+            )
+        };
+        let band = |p: (usize, usize)| format!("[{}, {}]", p.0, p.1);
+        let lu = sx::splu(&a).expect("splu");
+        nested(&[
+            dense_of(&sx::inv(&a).expect("inv")),
+            dense_of(&sx::matrix_power(&a, 0).expect("mp")),
+            dense_of(&sx::matrix_power(&a, 1).expect("mp")),
+            dense_of(&sx::matrix_power(&a, 5).expect("mp")),
+            dense_of(&sx::expm(&s.scale(0.1)).expect("expm")),
+            list(&sx::expm_multiply(&s.scale(0.1), &V, 1.0).expect("em")),
+            list(&sx::expm_multiply(&a.scale(0.05), &V, 1.0).expect("em")),
+            list(&sx::spsolve_triangular(&l, &V, true).expect("tri")),
+            list(&sx::spsolve_triangular(&lt, &V, false).expect("tri")),
+            bools(sx::is_sptriangular(&l)),
+            bools(sx::is_sptriangular(&lt)),
+            bools(sx::is_sptriangular(&a)),
+            band(sx::spbandwidth(&a)),
+            band(sx::spbandwidth(&l)),
+            list(
+                &[
+                    SpNorm::Fro,
+                    SpNorm::One,
+                    SpNorm::MinusOne,
+                    SpNorm::Inf,
+                    SpNorm::MinusInf,
+                ]
+                .map(|o| sx::norm(&a, o)),
+            ),
+            list(&lu.solve(&V).expect("solve")),
+            list(&sx::factorized(&a).expect("fact").solve(&V).expect("solve")),
+        ])
+    }));
+    cases.push(case("sx.krylov", || {
+        let (s, n) = (csr(&spd()), csr(&general()));
+        let ind: Vec<Vec<f64>> = spd()
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                r.iter()
+                    .enumerate()
+                    .map(|(j, v)| if i == j { v - 5.5 } else { *v })
+                    .collect()
+            })
+            .collect();
+        let (i, r) = (csr(&ind), csr(&rect()));
+        let rt = r.transpose();
+        nested(&[
+            list(&sx::bicg(&n, &V, None, 1e-12, 0.0, None).expect("bicg").x),
+            list(&sx::bicg(&s, &V, None, 1e-12, 0.0, None).expect("bicg").x),
+            list(&sx::cgs(&n, &V, None, 1e-12, 0.0, None).expect("cgs").x),
+            list(&sx::minres(&s, &V, None, 1e-12, None).expect("minres").x),
+            list(&sx::minres(&i, &V, None, 1e-12, None).expect("minres").x),
+            list(&sx::lsqr(&n, &V, 1e-14, 1e-14, Some(60)).expect("lsqr").x),
+            list(&sx::lsqr(&r, &V, 1e-14, 1e-14, Some(60)).expect("lsqr").x),
+            list(
+                &sx::lsqr(&rt, &V[..4], 1e-14, 1e-14, Some(60))
+                    .expect("lsqr")
+                    .x,
+            ),
+        ])
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
+    extras_cases(&mut cases);
     cases.push(case("sx.csr_arrays", || {
         let m = csr(&general());
         let c = m.tocsc();

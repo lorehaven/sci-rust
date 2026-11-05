@@ -31,6 +31,28 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `csgraph_from_dense` | fn | `scipy.sparse.csgraph.csgraph_from_dense(graph, null_value, nan_null, infinity_null)`. |
 | `csgraph_to_dense` | fn | `scipy.sparse.csgraph.csgraph_to_dense(csgraph, null_value)`. |
 | `structural_rank` | fn | `scipy.sparse.csgraph.structural_rank(A)`: the size of a maximum matching of the rows to the columns of the sparsity pattern. |
+| `identity` | fn | `scipy.sparse.identity(n)`. |
+| `block_diag` | fn | `scipy.sparse.block_diag(mats)`. |
+| `bmat` | fn | `scipy.sparse.bmat(blocks)`: a matrix from a grid of blocks, `None` standing for a zero block. |
+| `kronsum` | fn | `scipy.sparse.kronsum(A, B)`: `kron(I_B, A) + kron(B, I_A)` for square `A` and `B`. |
+| `spdiags` | fn | `scipy.sparse.spdiags(data, diags, m, n)`: row `k` of `data` holds the diagonal `diags[k]`, indexed by column. |
+| `find` | fn | `scipy.sparse.find(A)`: the rows, columns and values of the non-zero entries (row-major order). |
+| `inv` | fn | `scipy.sparse.linalg.inv(A)`. |
+| `expm` | fn | `scipy.sparse.linalg.expm(A)`. |
+| `expm_multiply` | fn | `scipy.sparse.linalg.expm_multiply(A, b, t)` for one time `t`: `expm(t A) b`. |
+| `matrix_power` | fn | `scipy.sparse.linalg.matrix_power(A, power)`. |
+| `spsolve_triangular` | fn | `scipy.sparse.linalg.spsolve_triangular(A, b, lower)`. |
+| `spbandwidth` | fn | `scipy.sparse.linalg.spbandwidth(A)`: the lower and upper bandwidths. |
+| `is_sptriangular` | fn | `scipy.sparse.linalg.is_sptriangular(A)`: whether it is lower and whether it is upper triangular. |
+| `SpNorm` | enum | The matrix norm of `scipy.sparse.linalg.norm`. |
+| `norm` | fn | `scipy.sparse.linalg.norm(A, ord)` for the matrix norms. |
+| `Splu` | struct | `scipy.sparse.linalg.splu(A)` and `factorized(A)`: a factorisation to solve with several right-hand sides. |
+| `splu` | fn | `scipy.sparse.linalg.splu(A)`. |
+| `factorized` | fn | `scipy.sparse.linalg.factorized(A)`: the same as `splu`; call `Splu::solve`. |
+| `bicg` | fn | `scipy.sparse.linalg.bicg(A, b, x0, rtol, atol, maxiter)`: biconjugate gradients. |
+| `cgs` | fn | `scipy.sparse.linalg.cgs(A, b, x0, rtol, atol, maxiter)`: conjugate gradients squared. |
+| `minres` | fn | `scipy.sparse.linalg.minres(A, b, x0, rtol, maxiter)`: MINRES for a symmetric, possibly indefinite, matrix. |
+| `lsqr` | fn | `scipy.sparse.linalg.lsqr(A, b, atol, btol, iter_lim)`: the least-squares solution of `A x = b` by Golub-Kahan bidiagonalisation. |
 | `spsolve` | fn | `scipy.sparse.linalg.spsolve(A, b)`: solves `A x = b` for a square sparse matrix by sparse LU (with partial pivoting). |
 | `IterativeResult` | struct | The outcome of an iterative solver. |
 | `cg` | fn | `scipy.sparse.linalg.cg(A, b, x0, rtol, atol, maxiter)`: conjugate gradients for a symmetric positive definite matrix. |
@@ -504,6 +526,507 @@ pub fn structural_rank(a: &CsrMatrix) -> usize
 | `a` | `&CsrMatrix` |
 
 Returns `usize`.
+
+## `identity`
+
+`sci_rs::sparse::identity`
+
+```rust
+pub fn identity(n: usize) -> CsrMatrix
+```
+
+`scipy.sparse.identity(n)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `CsrMatrix`.
+
+## `block_diag`
+
+`sci_rs::sparse::block_diag`
+
+```rust
+pub fn block_diag(mats: &[CsrMatrix]) -> CsrMatrix
+```
+
+`scipy.sparse.block_diag(mats)`.
+
+| Parameter | Type |
+|---|---|
+| `mats` | `&[CsrMatrix]` |
+
+Returns `CsrMatrix`.
+
+## `bmat`
+
+`sci_rs::sparse::bmat`
+
+```rust
+pub fn bmat(blocks: &[Vec<Option<CsrMatrix>>]) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.bmat(blocks)`: a matrix from a grid of blocks, `None` standing for a zero block.
+
+| Parameter | Type |
+|---|---|
+| `blocks` | `&[Vec<Option<CsrMatrix>>]` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` for ragged rows, a block row or column with no block to give its size, or blocks of inconsistent size.
+
+## `kronsum`
+
+`sci_rs::sparse::kronsum`
+
+```rust
+pub fn kronsum(a: &CsrMatrix, b: &CsrMatrix) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.kronsum(A, B)`: `kron(I_B, A) + kron(B, I_A)` for square `A` and `B`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&CsrMatrix` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` unless both are square.
+
+## `spdiags`
+
+`sci_rs::sparse::spdiags`
+
+```rust
+pub fn spdiags(data: &[Vec<f64>], diags: &[isize], m: usize, n: usize) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.spdiags(data, diags, m, n)`: row `k` of `data` holds the diagonal `diags[k]`, indexed by column.
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[Vec<f64>]` |
+| `diags` | `&[isize]` |
+| `m` | `usize` |
+| `n` | `usize` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` for a number of rows of `data` that differs from the offsets.
+
+## `find`
+
+`sci_rs::sparse::find`
+
+```rust
+pub fn find(a: &CsrMatrix) -> (Vec<usize>, Vec<usize>, Vec<f64>)
+```
+
+`scipy.sparse.find(A)`: the rows, columns and values of the non-zero entries (row-major order).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `(Vec<usize>, Vec<usize>, Vec<f64>)`.
+
+## `inv`
+
+`sci_rs::sparse::inv`
+
+```rust
+pub fn inv(a: &CsrMatrix) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.linalg.inv(A)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` unless square; `LinAlgError` if singular.
+
+## `expm`
+
+`sci_rs::sparse::expm`
+
+```rust
+pub fn expm(a: &CsrMatrix) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.linalg.expm(A)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` unless square.
+
+## `expm_multiply`
+
+`sci_rs::sparse::expm_multiply`
+
+```rust
+pub fn expm_multiply(a: &CsrMatrix, b: &[f64], t: f64) -> Result<Vec<f64>>
+```
+
+`scipy.sparse.linalg.expm_multiply(A, b, t)` for one time `t`: `expm(t A) b`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `t` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a non-square `A` or `b` of the wrong length.
+
+## `matrix_power`
+
+`sci_rs::sparse::matrix_power`
+
+```rust
+pub fn matrix_power(a: &CsrMatrix, power: u32) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.linalg.matrix_power(A, power)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `power` | `u32` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` unless square.
+
+## `spsolve_triangular`
+
+`sci_rs::sparse::spsolve_triangular`
+
+```rust
+pub fn spsolve_triangular(a: &CsrMatrix, b: &[f64], lower: bool) -> Result<Vec<f64>>
+```
+
+`scipy.sparse.linalg.spsolve_triangular(A, b, lower)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `lower` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a shape mismatch; `LinAlgError` for a zero on the diagonal.
+
+## `spbandwidth`
+
+`sci_rs::sparse::spbandwidth`
+
+```rust
+pub fn spbandwidth(a: &CsrMatrix) -> (usize, usize)
+```
+
+`scipy.sparse.linalg.spbandwidth(A)`: the lower and upper bandwidths.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `(usize, usize)`.
+
+## `is_sptriangular`
+
+`sci_rs::sparse::is_sptriangular`
+
+```rust
+pub fn is_sptriangular(a: &CsrMatrix) -> (bool, bool)
+```
+
+`scipy.sparse.linalg.is_sptriangular(A)`: whether it is lower and whether it is upper triangular.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `(bool, bool)`.
+
+## `SpNorm`
+
+`sci_rs::sparse::SpNorm`
+
+```rust
+pub enum SpNorm {
+    Fro,
+    One,
+    MinusOne,
+    Inf,
+    MinusInf,
+}
+```
+
+The matrix norm of `scipy.sparse.linalg.norm`.
+
+| Variant | Meaning |
+|---|---|
+| `Fro` | Frobenius. |
+| `One` | Maximum absolute column sum (`ord=1`). |
+| `MinusOne` | Minimum absolute column sum (`ord=-1`). |
+| `Inf` | Maximum absolute row sum (`ord=inf`). |
+| `MinusInf` | Minimum absolute row sum (`ord=-inf`). |
+
+### Trait implementations
+
+```rust
+impl Clone for SpNorm
+impl Copy for SpNorm
+impl Debug for SpNorm
+impl Eq for SpNorm
+impl PartialEq for SpNorm
+impl StructuralPartialEq for SpNorm
+```
+
+## `norm`
+
+`sci_rs::sparse::norm`
+
+```rust
+pub fn norm(a: &CsrMatrix, ord: SpNorm) -> f64
+```
+
+`scipy.sparse.linalg.norm(A, ord)` for the matrix norms.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `ord` | `SpNorm` |
+
+Returns `f64`.
+
+## `Splu`
+
+`sci_rs::sparse::Splu`
+
+```rust
+pub struct Splu {
+    // private fields
+}
+```
+
+`scipy.sparse.linalg.splu(A)` and `factorized(A)`: a factorisation to solve with several right-hand sides.
+
+### `impl Splu`
+
+#### `shape`
+
+```rust
+pub fn shape(&self) -> (usize, usize)
+```
+
+The shape.
+
+Returns `(usize, usize)`.
+
+#### `solve`
+
+```rust
+pub fn solve(&self, b: &[f64]) -> Result<Vec<f64>>
+```
+
+Solves `A x = b`.
+
+| Parameter | Type |
+|---|---|
+| `b` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+As `spsolve`.
+
+### Trait implementations
+
+```rust
+impl Clone for Splu
+impl Debug for Splu
+impl PartialEq for Splu
+impl StructuralPartialEq for Splu
+```
+
+## `splu`
+
+`sci_rs::sparse::splu`
+
+```rust
+pub fn splu(a: &CsrMatrix) -> Result<Splu>
+```
+
+`scipy.sparse.linalg.splu(A)`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `Result<Splu>`.
+
+### Errors
+`ValueError` unless square.
+
+## `factorized`
+
+`sci_rs::sparse::factorized`
+
+```rust
+pub fn factorized(a: &CsrMatrix) -> Result<Splu>
+```
+
+`scipy.sparse.linalg.factorized(A)`: the same as `splu`; call `Splu::solve`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `Result<Splu>`.
+
+### Errors
+As `splu`.
+
+## `bicg`
+
+`sci_rs::sparse::bicg`
+
+```rust
+pub fn bicg(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.bicg(A, b, x0, rtol, atol, maxiter)`: biconjugate gradients.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `cgs`
+
+`sci_rs::sparse::cgs`
+
+```rust
+pub fn cgs(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.cgs(A, b, x0, rtol, atol, maxiter)`: conjugate gradients squared.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `minres`
+
+`sci_rs::sparse::minres`
+
+```rust
+pub fn minres(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.minres(A, b, x0, rtol, maxiter)`: MINRES for a symmetric, possibly indefinite, matrix.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `lsqr`
+
+`sci_rs::sparse::lsqr`
+
+```rust
+pub fn lsqr(
+    a: &CsrMatrix,
+    b: &[f64],
+    atol: f64,
+    btol: f64,
+    iter_lim: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.lsqr(A, b, atol, btol, iter_lim)`: the least-squares solution of `A x = b` by Golub-Kahan bidiagonalisation.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `atol` | `f64` |
+| `btol` | `f64` |
+| `iter_lim` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for a `b` of the wrong length.
 
 ## `spsolve`
 

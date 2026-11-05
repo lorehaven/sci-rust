@@ -1018,3 +1018,77 @@ fn polyfit2(x: &[f64], y: &[f64]) -> [f64; 3] {
     let (b0, b1, b2) = (beta[0], beta[1] / scale, beta[2] / (scale * scale));
     [b2, b1 - 2.0 * b2 * mean, b0 - b1 * mean + b2 * mean * mean]
 }
+
+/// Somers' D of a contingency table (`scipy.stats.somersd(table)`; rows are the independent variable).
+///
+/// # Errors
+/// `ValueError` for a ragged table.
+pub fn somersd_table(table: &[Vec<f64>], alternative: Alternative) -> Result<TestResult> {
+    let rows = table.len();
+    let cols = table.first().map_or(0, Vec::len);
+    if table.iter().any(|r| r.len() != cols) {
+        return Err(value_error("The contingency table must be rectangular."));
+    }
+    if rows <= 1 || cols <= 1 {
+        return Ok(TestResult {
+            statistic: f64::NAN,
+            pvalue: f64::NAN,
+        });
+    }
+    let block = |r0: usize, r1: usize, c0: usize, c1: usize| -> f64 {
+        table[r0..r1]
+            .iter()
+            .map(|r| r[c0..c1].iter().sum::<f64>())
+            .sum()
+    };
+    let (mut pa, mut qa, mut s_ad, mut na) = (0.0, 0.0, 0.0, 0.0);
+    for i in 0..rows {
+        for j in 0..cols {
+            let a = table[i][j];
+            na += a;
+            let conc = block(0, i, 0, j) + block(i + 1, rows, j + 1, cols);
+            let disc = block(0, i, j + 1, cols) + block(i + 1, rows, 0, j);
+            pa += a * conc;
+            qa += a * disc;
+            s_ad += a * (conc - disc).powi(2);
+        }
+    }
+    let sri2: f64 = table.iter().map(|r| r.iter().sum::<f64>().powi(2)).sum();
+    let d = (pa - qa) / (na * na - sri2);
+    let s = s_ad - (pa - qa).powi(2) / na;
+    let z = (pa - qa) / (4.0 * s).sqrt();
+    let norm = Frozen::new(Norm, 0.0, 1.0);
+    let p = match alternative {
+        Alternative::Greater => norm.sf(z),
+        Alternative::Less => norm.cdf(z),
+        Alternative::TwoSided => 2.0 * norm.sf(z.abs()),
+    };
+    Ok(TestResult {
+        statistic: d,
+        pvalue: p.min(1.0),
+    })
+}
+
+/// `scipy.stats.somersd(x, y, alternative)`: Somers' D of `y` given `x` from two rankings (via their cross-tabulation).
+///
+/// # Errors
+/// `ValueError` for rankings of unequal length.
+pub fn somersd(x: &[f64], y: &[f64], alternative: Alternative) -> Result<TestResult> {
+    if x.len() != y.len() {
+        return Err(value_error("Rankings must be of equal length."));
+    }
+    let uniq = |v: &[f64]| {
+        let mut u = v.to_vec();
+        u.sort_by(f64::total_cmp);
+        u.dedup();
+        u
+    };
+    let (ux, uy) = (uniq(x), uniq(y));
+    let mut table = vec![vec![0.0; uy.len()]; ux.len()];
+    for (a, b) in x.iter().zip(y) {
+        let i = ux.partition_point(|v| v < a);
+        let j = uy.partition_point(|v| v < b);
+        table[i][j] += 1.0;
+    }
+    somersd_table(&table, alternative)
+}

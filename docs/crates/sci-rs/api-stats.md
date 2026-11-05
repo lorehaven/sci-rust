@@ -188,6 +188,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `KSampVariant` | enum | The variant of the k-sample Anderson-Darling statistic. |
 | `AndersonKSamp` | struct | The result of `anderson_ksamp`. |
 | `anderson_ksamp` | fn | `scipy.stats.anderson_ksamp(samples, variant=...)` with the interpolated p-value. |
+| `somersd_table` | fn | Somers' D of a contingency table (`scipy.stats.somersd(table)`; rows are the independent variable). |
+| `somersd` | fn | `scipy.stats.somersd(x, y, alternative)`: Somers' D of `y` given `x` from two rankings (via their cross-tabulation). |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `kstwo_sf` | fn | `scipy.stats.kstwo.sf(x, n)`. |
 | `KsMethod` | enum | How the p-value of a Kolmogorov-Smirnov test is computed. |
@@ -5100,6 +5102,47 @@ Returns `Result<AndersonKSamp>`.
 
 ### Errors
 `ValueError` for fewer than two samples, an empty sample, or fewer than two distinct observations.
+
+## `somersd_table`
+
+`sci_rs::stats::somersd_table`
+
+```rust
+pub fn somersd_table(table: &[Vec<f64>], alternative: Alternative) -> Result<TestResult>
+```
+
+Somers' D of a contingency table (`scipy.stats.somersd(table)`; rows are the independent variable).
+
+| Parameter | Type |
+|---|---|
+| `table` | `&[Vec<f64>]` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for a ragged table.
+
+## `somersd`
+
+`sci_rs::stats::somersd`
+
+```rust
+pub fn somersd(x: &[f64], y: &[f64], alternative: Alternative) -> Result<TestResult>
+```
+
+`scipy.stats.somersd(x, y, alternative)`: Somers' D of `y` given `x` from two rankings (via their cross-tabulation).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `alternative` | `Alternative` |
+
+Returns `Result<TestResult>`.
+
+### Errors
+`ValueError` for rankings of unequal length.
 
 ## `kstwo_cdf`
 

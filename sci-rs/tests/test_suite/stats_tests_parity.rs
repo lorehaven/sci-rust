@@ -1258,6 +1258,40 @@ fn hyp_cases(cases: &mut Vec<Case>) {
         }
         nested(&out)
     }));
+    cases.push(case("st.t_somersd", || {
+        let ranked: [(&[f64], &[f64]); 3] = [
+            (&SA, &SC),
+            (
+                &ST,
+                &[1.0, 1.0, 2.0, 2.0, 3.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0],
+            ),
+            (
+                &[1.0, 2.0, 3.0, 1.0, 2.0, 3.0, 1.0, 2.0, 3.0, 3.0],
+                &[1.0, 1.0, 2.0, 2.0, 3.0, 1.0, 2.0, 3.0, 3.0, 2.0],
+            ),
+        ];
+        let tables: [Vec<Vec<f64>>; 3] = [
+            vec![
+                vec![3.0, 1.0, 2.0],
+                vec![0.0, 4.0, 1.0],
+                vec![2.0, 2.0, 5.0],
+            ],
+            vec![vec![10.0, 3.0], vec![2.0, 8.0]],
+            vec![vec![4.0, 0.0, 1.0, 2.0], vec![1.0, 3.0, 2.0, 0.0]],
+        ];
+        let mut out = Vec::new();
+        for (x, y) in ranked {
+            for alt in ALTS {
+                out.push(pair(st::somersd(x, y, alt).unwrap()));
+            }
+        }
+        for t in &tables {
+            for alt in ALTS {
+                out.push(pair(st::somersd_table(t, alt).unwrap()));
+            }
+        }
+        nested(&out)
+    }));
     cases.push(case("st.t_chatterjee", || {
         let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
         let mut rot = SB[3..].to_vec();

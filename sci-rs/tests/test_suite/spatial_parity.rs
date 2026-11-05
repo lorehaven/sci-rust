@@ -325,6 +325,170 @@ fn clusters(cases: &mut Vec<Case>) {
             ])
         }));
     }
+    let zr = || {
+        let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
+        let z = sc::linkage(&y, Linkage::Average).expect("linkage");
+        let r = sc::inconsistent(&z, 2).expect("inconsistent");
+        (y, z, r)
+    };
+    let rows = |m: &[[f64; 4]]| nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>());
+    let yes = |b: bool| if b { "True" } else { "False" }.to_string();
+    cases.push(case("sc.h_wrappers", move || {
+        let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
+        nested(&[
+            rows(&sc::single(&y).expect("l")),
+            rows(&sc::complete(&y).expect("l")),
+            rows(&sc::average(&y).expect("l")),
+            rows(&sc::weighted(&y).expect("l")),
+            rows(&sc::centroid(&y).expect("l")),
+            rows(&sc::median(&y).expect("l")),
+            rows(&sc::ward(&y).expect("l")),
+        ])
+    }));
+    cases.push(case("sc.h_inconsistent", move || {
+        let (_, z, r) = zr();
+        let mut parts: Vec<String> = (1..=4)
+            .map(|d| rows(&sc::inconsistent(&z, d).expect("i")))
+            .collect();
+        parts.push(list(&sc::maxdists(&z)));
+        parts.push(list(&sc::maxinconsts(&z, &r).expect("m")));
+        for i in 0..4 {
+            parts.push(list(&sc::max_rstat(&z, &r, i).expect("m")));
+        }
+        nested(&parts)
+    }));
+    cases.push(case("sc.h_fcluster", move || {
+        use sc::Criterion;
+        let (_, z, r) = zr();
+        let mc: Vec<f64> = r.iter().map(|row| row[3]).collect();
+        let f = |t: f64, c: Criterion<'_>| ints(&sc::fcluster(&z, t, &c).expect("f"));
+        let mut parts = vec![
+            f(0.8, Criterion::Inconsistent { depth: 2 }),
+            f(1.1, Criterion::Inconsistent { depth: 3 }),
+            f(0.5, Criterion::Inconsistent { depth: 1 }),
+            f(2.0, Criterion::Inconsistent { depth: 4 }),
+        ];
+        parts.extend([0.2, 0.5, 5.0].map(|t| f(t, Criterion::Distance)));
+        parts.extend([1.0, 2.0, 4.0, 9.0].map(|k| f(k, Criterion::MaxClust)));
+        parts.extend([0.5, 1.0].map(|t| f(t, Criterion::Monocrit(&mc))));
+        parts.extend([2.0, 3.0].map(|k| f(k, Criterion::MaxClustMonocrit(&mc))));
+        nested(&parts)
+    }));
+    cases.push(case("sc.h_valid", move || {
+        let (y, z, r) = zr();
+        let mut bad = z.clone();
+        bad[2][0] = -1.0;
+        let mut bad2 = z.clone();
+        bad2[3][1] = bad2[3][0];
+        let mut bad3 = z.clone();
+        bad3[1][0] = 15.0;
+        let c = sc::centroid(&y).expect("l");
+        let neg: Vec<[f64; 4]> = r
+            .iter()
+            .map(|row| [-row[0], -row[1], -row[2], -row[3]])
+            .collect();
+        let med = sc::median(&y).expect("l");
+        format!(
+            "[{}]",
+            [
+                yes(sc::is_valid_linkage(&z)),
+                yes(sc::is_valid_linkage(&bad)),
+                yes(sc::is_valid_linkage(&bad2)),
+                yes(sc::is_valid_linkage(&bad3)),
+                yes(sc::is_valid_im(&r)),
+                yes(sc::is_valid_im(&neg)),
+                yes(sc::is_monotonic(&z)),
+                yes(sc::is_monotonic(&med)),
+                yes(sc::is_monotonic(&c)),
+                sc::num_obs_linkage(&z).to_string(),
+                yes(sc::correspond(&z, &y)),
+            ]
+            .join(", ")
+        )
+    }));
+    cases.push(case("sc.h_mlab", move || {
+        let (_, z, _) = zr();
+        let m = sc::to_mlab_linkage(&z);
+        let back = sc::from_mlab_linkage(&m).expect("mlab");
+        nested(&[
+            nested(&m.iter().map(|r| list(r)).collect::<Vec<_>>()),
+            rows(&back),
+        ])
+    }));
+    cases.push(case("sc.h_isomorphic", move || {
+        format!(
+            "[{}]",
+            [
+                (vec![1, 1, 2, 2], vec![3, 3, 1, 1]),
+                (vec![1, 1, 2, 2], vec![1, 2, 1, 2]),
+                (vec![1, 2, 3], vec![3, 1, 2]),
+                (vec![1, 1, 2], vec![1, 2, 2]),
+                (vec![5, 5, 5], vec![1, 1, 1]),
+                (vec![1, 2, 1, 2], vec![4, 3, 4, 3]),
+            ]
+            .iter()
+            .map(|(a, b)| yes(sc::is_isomorphic(a, b)))
+            .collect::<Vec<_>>()
+            .join(", ")
+        )
+    }));
+    cases.push(case("sc.h_leaders", move || {
+        let (_, z, _) = zr();
+        nested(
+            &[2.0, 3.0, 4.0, 9.0]
+                .iter()
+                .map(|&k| {
+                    let t = sc::fcluster(&z, k, &sc::Criterion::MaxClust).expect("f");
+                    let (l, m) = sc::leaders(&z, &t).expect("leaders");
+                    nested(&[ints(&l), ints(&m)])
+                })
+                .collect::<Vec<_>>(),
+        )
+    }));
+    cases.push(case("sc.h_tree", move || {
+        let (_, z, _) = zr();
+        let t = sc::to_tree(&z).expect("tree");
+        let (l, r) = (t.left.as_ref().expect("l"), t.right.as_ref().expect("r"));
+        format!(
+            "[{}, {}, {}, {}, {}, {}, {}, {}, {}]",
+            t.id,
+            t.count,
+            t.dist.py_repr(),
+            ints(&t.pre_order()),
+            ints(&l.pre_order()),
+            ints(&r.pre_order()),
+            l.count,
+            yes(l.is_leaf()),
+            r.right.as_ref().expect("rr").id
+        )
+    }));
+    cases.push(case("sc.h_fclusterdata", move || {
+        use sc::Criterion;
+        let x = points();
+        let f =
+            |t, c: Criterion<'_>, m| ints(&sc::fclusterdata(&x, t, &c, m).expect("fclusterdata"));
+        nested(&[
+            f(0.4, Criterion::Inconsistent { depth: 2 }, Linkage::Single),
+            f(0.8, Criterion::Distance, Linkage::Single),
+            f(3.0, Criterion::MaxClust, Linkage::Ward),
+            f(1.0, Criterion::Inconsistent { depth: 3 }, Linkage::Average),
+        ])
+    }));
+    cases.push(case("sc.h_disjoint", move || {
+        let mut d = sc::DisjointSet::new(8);
+        let ops = [(0, 1), (2, 3), (1, 0), (4, 5), (3, 1), (6, 7)].map(|(a, b)| yes(d.merge(a, b)));
+        let subsets = d.subsets();
+        format!(
+            "[[{}], {}, {}, {}, {}, {}, {}]",
+            ops.join(", "),
+            d.n_subsets(),
+            yes(d.connected(0, 3)),
+            yes(d.connected(0, 4)),
+            d.subset_size(2),
+            d.subset_size(6),
+            nested(&subsets.iter().map(|s| ints(s)).collect::<Vec<_>>())
+        )
+    }));
     let obs = || -> Vec<Vec<f64>> {
         [
             [0.5, 1.2],

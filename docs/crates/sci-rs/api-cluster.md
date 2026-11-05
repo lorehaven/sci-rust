@@ -18,6 +18,32 @@ Public items defined in `sci-rs/src/cluster`, in source order.
 | `fcluster_maxclust` | fn | `scipy.cluster.hierarchy.fcluster(Z, t, criterion='maxclust')`: at most `t` flat clusters. |
 | `cut_tree` | fn | `scipy.cluster.hierarchy.cut_tree(Z, n_clusters)`: the cluster of each observation when the tree is cut to `n_clusters` clusters (numbered by the order of the first appearance of the leaves of the merge order). |
 | `cophenet` | fn | `scipy.cluster.hierarchy.cophenet(Z)`: the cophenetic distances (condensed). |
+| `single` | fn | `scipy.cluster.hierarchy.single(y)`. |
+| `complete` | fn | `scipy.cluster.hierarchy.complete(y)`. |
+| `average` | fn | `scipy.cluster.hierarchy.average(y)`. |
+| `weighted` | fn | `scipy.cluster.hierarchy.weighted(y)`. |
+| `centroid` | fn | `scipy.cluster.hierarchy.centroid(y)`. |
+| `median` | fn | `scipy.cluster.hierarchy.median(y)`. |
+| `ward` | fn | `scipy.cluster.hierarchy.ward(y)`. |
+| `num_obs_linkage` | fn | `scipy.cluster.hierarchy.num_obs_linkage(Z)`. |
+| `inconsistent` | fn | `scipy.cluster.hierarchy.inconsistent(Z, d)`: for every merge the mean, standard deviation (with `n - 1`), number of the link heights within `d` levels below it (itself included), and the inconsistency coefficient. |
+| `maxdists` | fn | `scipy.cluster.hierarchy.maxdists(Z)`: the maximum distance in the subtree of each merge. |
+| `maxinconsts` | fn | `scipy.cluster.hierarchy.maxinconsts(Z, R)`: the maximum inconsistency coefficient in the subtree of each merge. |
+| `max_rstat` | fn | `scipy.cluster.hierarchy.maxRstat(Z, R, i)`: the maximum of column `i` of `R` in the subtree of each merge. |
+| `Criterion` | enum | The criterion of `fcluster`. |
+| `fcluster` | fn | `scipy.cluster.hierarchy.fcluster(Z, t, criterion)`: flat clusters, numbered from 1. |
+| `is_valid_linkage` | fn | `scipy.cluster.hierarchy.is_valid_linkage(Z)`: whether `Z` is a consistent linkage matrix (SciPy's checks: no negative index, distance or count, no excessive count, no cluster used before it is formed, none used twice). |
+| `is_valid_im` | fn | `scipy.cluster.hierarchy.is_valid_im(R)`: whether `R` is a valid inconsistency matrix (no negative mean, deviation or count). |
+| `is_monotonic` | fn | `scipy.cluster.hierarchy.is_monotonic(Z)`: whether the merge distances never decrease up the tree. |
+| `correspond` | fn | `scipy.cluster.hierarchy.correspond(Z, Y)`: whether `Z` is the linkage of the condensed distance matrix `Y`'s observations. |
+| `from_mlab_linkage` | fn | `scipy.cluster.hierarchy.from_mlab_linkage(Z)`: from MATLAB's three-column, one-based form. |
+| `to_mlab_linkage` | fn | `scipy.cluster.hierarchy.to_mlab_linkage(Z)`: to MATLAB's three-column, one-based form. |
+| `is_isomorphic` | fn | `scipy.cluster.hierarchy.is_isomorphic(T1, T2)`: whether two flat clusterings are the same up to renaming the labels. |
+| `leaders` | fn | `scipy.cluster.hierarchy.leaders(Z, T)`: the root node of each flat cluster, and the cluster numbers (ascending). |
+| `ClusterNode` | struct | A node of the tree of `to_tree`. |
+| `to_tree` | fn | `scipy.cluster.hierarchy.to_tree(Z)`: the root of the tree of the merges. |
+| `DisjointSet` | struct | `scipy.cluster.hierarchy.DisjointSet`: a partition of elements into disjoint subsets, with union and find. |
+| `fclusterdata` | fn | `scipy.cluster.hierarchy.fclusterdata(X, t, criterion, metric='euclidean', method)`: flat clusters of the rows of `x`, by Euclidean distance and the given linkage. |
 | `whiten` | fn | `scipy.cluster.vq.whiten(obs)`: divides every column by its standard deviation. |
 | `vq` | fn | `scipy.cluster.vq.vq(obs, code_book)`: the index of the nearest code and its distance for every observation. |
 | `kmeans` | fn | `scipy.cluster.vq.kmeans(obs, k_or_guess, thresh)` starting from the given codebook: Lloyd's iteration until the mean distortion changes by no more than `thresh`. |
@@ -166,6 +192,635 @@ pub fn cophenet(z: &[[f64; 4]]) -> Vec<f64>
 | `z` | `&[[f64; 4]]` |
 
 Returns `Vec<f64>`.
+
+## `single`
+
+`sci_rs::cluster::single`
+
+```rust
+pub fn single(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.single(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `complete`
+
+`sci_rs::cluster::complete`
+
+```rust
+pub fn complete(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.complete(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `average`
+
+`sci_rs::cluster::average`
+
+```rust
+pub fn average(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.average(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `weighted`
+
+`sci_rs::cluster::weighted`
+
+```rust
+pub fn weighted(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.weighted(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `centroid`
+
+`sci_rs::cluster::centroid`
+
+```rust
+pub fn centroid(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.centroid(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `median`
+
+`sci_rs::cluster::median`
+
+```rust
+pub fn median(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.median(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `ward`
+
+`sci_rs::cluster::ward`
+
+```rust
+pub fn ward(y: &[f64]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.ward(y)`.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+As `linkage`.
+
+## `num_obs_linkage`
+
+`sci_rs::cluster::num_obs_linkage`
+
+```rust
+pub fn num_obs_linkage(z: &[[f64; 4]]) -> usize
+```
+
+`scipy.cluster.hierarchy.num_obs_linkage(Z)`.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+
+Returns `usize`.
+
+## `inconsistent`
+
+`sci_rs::cluster::inconsistent`
+
+```rust
+pub fn inconsistent(z: &[[f64; 4]], d: usize) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.inconsistent(Z, d)`: for every merge the mean, standard deviation (with `n - 1`), number of the link
+heights within `d` levels below it (itself included), and the inconsistency coefficient.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `d` | `usize` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+`ValueError` for `d < 0` or an empty `Z`.
+
+## `maxdists`
+
+`sci_rs::cluster::maxdists`
+
+```rust
+pub fn maxdists(z: &[[f64; 4]]) -> Vec<f64>
+```
+
+`scipy.cluster.hierarchy.maxdists(Z)`: the maximum distance in the subtree of each merge.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+
+Returns `Vec<f64>`.
+
+## `maxinconsts`
+
+`sci_rs::cluster::maxinconsts`
+
+```rust
+pub fn maxinconsts(z: &[[f64; 4]], r: &[[f64; 4]]) -> Result<Vec<f64>>
+```
+
+`scipy.cluster.hierarchy.maxinconsts(Z, R)`: the maximum inconsistency coefficient in the subtree of each merge.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `r` | `&[[f64; 4]]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` if `R` does not match `Z`.
+
+## `max_rstat`
+
+`sci_rs::cluster::max_rstat`
+
+```rust
+pub fn max_rstat(z: &[[f64; 4]], r: &[[f64; 4]], i: usize) -> Result<Vec<f64>>
+```
+
+`scipy.cluster.hierarchy.maxRstat(Z, R, i)`: the maximum of column `i` of `R` in the subtree of each merge.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `r` | `&[[f64; 4]]` |
+| `i` | `usize` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a column outside 0 to 3 or `R` not matching `Z`.
+
+## `Criterion`
+
+`sci_rs::cluster::Criterion`
+
+```rust
+pub enum Criterion<'a> {
+    Inconsistent { depth: usize },
+    Distance,
+    MaxClust,
+    Monocrit(&'a [f64]),
+    MaxClustMonocrit(&'a [f64]),
+}
+```
+
+The criterion of `fcluster`.
+
+| Variant | Meaning |
+|---|---|
+| `Inconsistent` | A cluster's links are no more inconsistent than `t` (looking `depth` levels down). |
+| `Distance` | The merge distances in a cluster are at most `t`. |
+| `MaxClust` | At most `t` clusters. |
+| `Monocrit` | The monotonic criterion `monocrit[i]` of every merge is at most `t`. |
+| `MaxClustMonocrit` | At most `t` clusters, by a monotonic criterion. |
+
+### Trait implementations
+
+```rust
+impl<'a> Clone for Criterion<'a>
+impl<'a> Debug for Criterion<'a>
+impl<'a> PartialEq for Criterion<'a>
+impl<'a> StructuralPartialEq for Criterion<'a>
+```
+
+## `fcluster`
+
+`sci_rs::cluster::fcluster`
+
+```rust
+pub fn fcluster(z: &[[f64; 4]], t: f64, criterion: &Criterion) -> Result<Vec<usize>>
+```
+
+`scipy.cluster.hierarchy.fcluster(Z, t, criterion)`: flat clusters, numbered from 1.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `t` | `f64` |
+| `criterion` | `&Criterion` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+`ValueError` for a `Z` that is not a linkage matrix, or a criterion vector of the wrong length.
+
+## `is_valid_linkage`
+
+`sci_rs::cluster::is_valid_linkage`
+
+```rust
+pub fn is_valid_linkage(z: &[[f64; 4]]) -> bool
+```
+
+`scipy.cluster.hierarchy.is_valid_linkage(Z)`: whether `Z` is a consistent linkage matrix (SciPy's checks: no negative index,
+distance or count, no excessive count, no cluster used before it is formed, none used twice).
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+
+Returns `bool`.
+
+## `is_valid_im`
+
+`sci_rs::cluster::is_valid_im`
+
+```rust
+pub fn is_valid_im(r: &[[f64; 4]]) -> bool
+```
+
+`scipy.cluster.hierarchy.is_valid_im(R)`: whether `R` is a valid inconsistency matrix (no negative mean, deviation or count).
+
+| Parameter | Type |
+|---|---|
+| `r` | `&[[f64; 4]]` |
+
+Returns `bool`.
+
+## `is_monotonic`
+
+`sci_rs::cluster::is_monotonic`
+
+```rust
+pub fn is_monotonic(z: &[[f64; 4]]) -> bool
+```
+
+`scipy.cluster.hierarchy.is_monotonic(Z)`: whether the merge distances never decrease up the tree.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+
+Returns `bool`.
+
+## `correspond`
+
+`sci_rs::cluster::correspond`
+
+```rust
+pub fn correspond(z: &[[f64; 4]], y: &[f64]) -> bool
+```
+
+`scipy.cluster.hierarchy.correspond(Z, Y)`: whether `Z` is the linkage of the condensed distance matrix `Y`'s observations.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `y` | `&[f64]` |
+
+Returns `bool`.
+
+## `from_mlab_linkage`
+
+`sci_rs::cluster::from_mlab_linkage`
+
+```rust
+pub fn from_mlab_linkage(zm: &[[f64; 3]]) -> Result<Vec<[f64; 4]>>
+```
+
+`scipy.cluster.hierarchy.from_mlab_linkage(Z)`: from MATLAB's three-column, one-based form.
+
+| Parameter | Type |
+|---|---|
+| `zm` | `&[[f64; 3]]` |
+
+Returns `Result<Vec<[f64; 4]>>`.
+
+### Errors
+`ValueError` for indices below one.
+
+## `to_mlab_linkage`
+
+`sci_rs::cluster::to_mlab_linkage`
+
+```rust
+pub fn to_mlab_linkage(z: &[[f64; 4]]) -> Vec<[f64; 3]>
+```
+
+`scipy.cluster.hierarchy.to_mlab_linkage(Z)`: to MATLAB's three-column, one-based form.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+
+Returns `Vec<[f64; 3]>`.
+
+## `is_isomorphic`
+
+`sci_rs::cluster::is_isomorphic`
+
+```rust
+pub fn is_isomorphic(t1: &[usize], t2: &[usize]) -> bool
+```
+
+`scipy.cluster.hierarchy.is_isomorphic(T1, T2)`: whether two flat clusterings are the same up to renaming the labels.
+
+| Parameter | Type |
+|---|---|
+| `t1` | `&[usize]` |
+| `t2` | `&[usize]` |
+
+Returns `bool`.
+
+## `leaders`
+
+`sci_rs::cluster::leaders`
+
+```rust
+pub fn leaders(z: &[[f64; 4]], t: &[usize]) -> Result<(Vec<usize>, Vec<usize>)>
+```
+
+`scipy.cluster.hierarchy.leaders(Z, T)`: the root node of each flat cluster, and the cluster numbers (ascending).
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+| `t` | `&[usize]` |
+
+Returns `Result<(Vec<usize>, Vec<usize>)>`.
+
+### Errors
+`ValueError` if `T` does not give one label per observation, or does not correspond to a cut of `Z`.
+
+## `ClusterNode`
+
+`sci_rs::cluster::ClusterNode`
+
+```rust
+pub struct ClusterNode {
+    pub id: usize,
+    pub dist: f64,
+    pub count: usize,
+    pub left: Option<Box<ClusterNode>>,
+    pub right: Option<Box<ClusterNode>>,
+}
+```
+
+A node of the tree of `to_tree`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | `usize` | The node number (leaves are `0..n`). |
+| `dist` | `f64` | The distance at which the children merge (0 for a leaf). |
+| `count` | `usize` | The number of leaves below. |
+| `left` | `Option<Box<ClusterNode>>` | The left child. |
+| `right` | `Option<Box<ClusterNode>>` | The right child. |
+
+### `impl ClusterNode`
+
+#### `is_leaf`
+
+```rust
+pub fn is_leaf(&self) -> bool
+```
+
+Whether this is a leaf.
+
+Returns `bool`.
+
+#### `pre_order`
+
+```rust
+pub fn pre_order(&self) -> Vec<usize>
+```
+
+The leaf ids in pre-order.
+
+Returns `Vec<usize>`.
+
+### Trait implementations
+
+```rust
+impl Clone for ClusterNode
+impl Debug for ClusterNode
+impl PartialEq for ClusterNode
+impl StructuralPartialEq for ClusterNode
+```
+
+## `to_tree`
+
+`sci_rs::cluster::to_tree`
+
+```rust
+pub fn to_tree(z: &[[f64; 4]]) -> Result<ClusterNode>
+```
+
+`scipy.cluster.hierarchy.to_tree(Z)`: the root of the tree of the merges.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[[f64; 4]]` |
+
+Returns `Result<ClusterNode>`.
+
+### Errors
+`ValueError` if `Z` is not a valid linkage matrix.
+
+## `DisjointSet`
+
+`sci_rs::cluster::DisjointSet`
+
+```rust
+pub struct DisjointSet {
+    // private fields
+}
+```
+
+`scipy.cluster.hierarchy.DisjointSet`: a partition of elements into disjoint subsets, with union and find.
+
+### `impl DisjointSet`
+
+#### `new`
+
+```rust
+pub fn new(n: usize) -> Self
+```
+
+A set of `n` singletons `0..n`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Self`.
+
+#### `find`
+
+```rust
+pub fn find(&mut self, x: usize) -> usize
+```
+
+The representative of the subset of `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `usize` |
+
+Returns `usize`.
+
+#### `merge`
+
+```rust
+pub fn merge(&mut self, x: usize, y: usize) -> bool
+```
+
+Merges the subsets of `x` and `y`; whether they were different.
+
+| Parameter | Type |
+|---|---|
+| `x` | `usize` |
+| `y` | `usize` |
+
+Returns `bool`.
+
+#### `connected`
+
+```rust
+pub fn connected(&mut self, x: usize, y: usize) -> bool
+```
+
+Whether `x` and `y` are in the same subset.
+
+| Parameter | Type |
+|---|---|
+| `x` | `usize` |
+| `y` | `usize` |
+
+Returns `bool`.
+
+#### `subset_size`
+
+```rust
+pub fn subset_size(&mut self, x: usize) -> usize
+```
+
+The size of the subset of `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `usize` |
+
+Returns `usize`.
+
+#### `n_subsets`
+
+```rust
+pub fn n_subsets(&self) -> usize
+```
+
+The number of subsets.
+
+Returns `usize`.
+
+#### `subsets`
+
+```rust
+pub fn subsets(&mut self) -> Vec<Vec<usize>>
+```
+
+The subsets, each ascending, ordered by their smallest element.
+
+Returns `Vec<Vec<usize>>`.
+
+### Trait implementations
+
+```rust
+impl Clone for DisjointSet
+impl Debug for DisjointSet
+```
+
+## `fclusterdata`
+
+`sci_rs::cluster::fclusterdata`
+
+```rust
+pub fn fclusterdata(x: &[Vec<f64>], t: f64, criterion: &Criterion, method: Linkage) -> Result<Vec<usize>>
+```
+
+`scipy.cluster.hierarchy.fclusterdata(X, t, criterion, metric='euclidean', method)`: flat clusters of the rows of `x`, by
+Euclidean distance and the given linkage.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `t` | `f64` |
+| `criterion` | `&Criterion` |
+| `method` | `Linkage` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+As `linkage` and `fcluster`.
 
 ## `whiten`
 

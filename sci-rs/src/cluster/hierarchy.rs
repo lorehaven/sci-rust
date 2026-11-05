@@ -255,9 +255,13 @@ pub fn fcluster_distance(z: &[[f64; 4]], t: f64) -> Vec<usize> {
 #[must_use]
 pub fn fcluster_maxclust(z: &[[f64; 4]], t: usize) -> Vec<usize> {
     let n = z.len() + 1;
+    if t >= n {
+        return (1..=n).collect();
+    }
     // the smallest threshold giving at most t clusters
     let mut heights: Vec<f64> = z.iter().map(|r| r[2]).collect();
     heights.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    heights.insert(0, f64::NEG_INFINITY);
     let mut best = heights.last().copied().unwrap_or(0.0);
     for &h in &heights {
         let labels = fcluster_distance(z, h);
@@ -326,4 +330,554 @@ pub fn cophenet(z: &[[f64; 4]]) -> Vec<f64> {
         .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
         .map(|(i, j)| dist[i][j])
         .collect()
+}
+
+/// `scipy.cluster.hierarchy.single(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn single(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Single)
+}
+
+/// `scipy.cluster.hierarchy.complete(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn complete(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Complete)
+}
+
+/// `scipy.cluster.hierarchy.average(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn average(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Average)
+}
+
+/// `scipy.cluster.hierarchy.weighted(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn weighted(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Weighted)
+}
+
+/// `scipy.cluster.hierarchy.centroid(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn centroid(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Centroid)
+}
+
+/// `scipy.cluster.hierarchy.median(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn median(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Median)
+}
+
+/// `scipy.cluster.hierarchy.ward(y)`.
+///
+/// # Errors
+/// As [`linkage`].
+pub fn ward(y: &[f64]) -> Result<Vec<[f64; 4]>> {
+    linkage(y, Linkage::Ward)
+}
+
+/// `scipy.cluster.hierarchy.num_obs_linkage(Z)`.
+#[must_use]
+pub fn num_obs_linkage(z: &[[f64; 4]]) -> usize {
+    z.len() + 1
+}
+
+/// `scipy.cluster.hierarchy.inconsistent(Z, d)`: for every merge the mean, standard deviation (with `n - 1`), number of the link
+/// heights within `d` levels below it (itself included), and the inconsistency coefficient.
+///
+/// # Errors
+/// `ValueError` for `d < 0` or an empty `Z`.
+pub fn inconsistent(z: &[[f64; 4]], d: usize) -> Result<Vec<[f64; 4]>> {
+    if z.is_empty() {
+        return Err(value_error("Z must have at least one merge"));
+    }
+    let n = z.len() + 1;
+    let mut out = Vec::with_capacity(z.len());
+    for i in 0..z.len() {
+        let mut heights = Vec::new();
+        let mut stack = vec![(i, 0usize)];
+        while let Some((node, depth)) = stack.pop() {
+            heights.push(z[node][2]);
+            if depth + 1 < d.max(1) {
+                for c in [z[node][0] as usize, z[node][1] as usize] {
+                    if c >= n {
+                        stack.push((c - n, depth + 1));
+                    }
+                }
+            }
+        }
+        let cnt = heights.len() as f64;
+        let mean = heights.iter().sum::<f64>() / cnt;
+        let std = if heights.len() > 1 {
+            (heights.iter().map(|h| (h - mean).powi(2)).sum::<f64>() / (cnt - 1.0)).sqrt()
+        } else {
+            0.0
+        };
+        let coef = if std > 0.0 {
+            (z[i][2] - mean) / std
+        } else {
+            0.0
+        };
+        out.push([mean, std, cnt, coef]);
+    }
+    Ok(out)
+}
+
+fn subtree_max(z: &[[f64; 4]], values: &[f64]) -> Vec<f64> {
+    let n = z.len() + 1;
+    let mut md = vec![0.0; z.len()];
+    for (i, row) in z.iter().enumerate() {
+        let mut m = values[i];
+        for c in [row[0] as usize, row[1] as usize] {
+            if c >= n {
+                m = m.max(md[c - n]);
+            }
+        }
+        md[i] = m;
+    }
+    md
+}
+
+/// `scipy.cluster.hierarchy.maxdists(Z)`: the maximum distance in the subtree of each merge.
+#[must_use]
+pub fn maxdists(z: &[[f64; 4]]) -> Vec<f64> {
+    max_dist_per_node(z)
+}
+
+/// `scipy.cluster.hierarchy.maxinconsts(Z, R)`: the maximum inconsistency coefficient in the subtree of each merge.
+///
+/// # Errors
+/// `ValueError` if `R` does not match `Z`.
+pub fn maxinconsts(z: &[[f64; 4]], r: &[[f64; 4]]) -> Result<Vec<f64>> {
+    if z.len() != r.len() {
+        return Err(value_error("Z and R must have the same number of rows"));
+    }
+    Ok(subtree_max(
+        z,
+        &r.iter().map(|row| row[3]).collect::<Vec<_>>(),
+    ))
+}
+
+/// `scipy.cluster.hierarchy.maxRstat(Z, R, i)`: the maximum of column `i` of `R` in the subtree of each merge.
+///
+/// # Errors
+/// `ValueError` for a column outside 0 to 3 or `R` not matching `Z`.
+pub fn max_rstat(z: &[[f64; 4]], r: &[[f64; 4]], i: usize) -> Result<Vec<f64>> {
+    if i > 3 {
+        return Err(value_error(
+            "i must be an integer between 0 and 3 inclusive.",
+        ));
+    }
+    if z.len() != r.len() {
+        return Err(value_error("Z and R must have the same number of rows"));
+    }
+    Ok(subtree_max(
+        z,
+        &r.iter().map(|row| row[i]).collect::<Vec<_>>(),
+    ))
+}
+
+/// The criterion of [`fcluster`].
+#[derive(Clone, Debug, PartialEq)]
+pub enum Criterion<'a> {
+    /// A cluster's links are no more inconsistent than `t` (looking `depth` levels down).
+    Inconsistent {
+        /// The depth.
+        depth: usize,
+    },
+    /// The merge distances in a cluster are at most `t`.
+    Distance,
+    /// At most `t` clusters.
+    MaxClust,
+    /// The monotonic criterion `monocrit[i]` of every merge is at most `t`.
+    Monocrit(&'a [f64]),
+    /// At most `t` clusters, by a monotonic criterion.
+    MaxClustMonocrit(&'a [f64]),
+}
+
+/// `scipy.cluster.hierarchy.fcluster(Z, t, criterion)`: flat clusters, numbered from 1.
+///
+/// # Errors
+/// `ValueError` for a `Z` that is not a linkage matrix, or a criterion vector of the wrong length.
+pub fn fcluster(z: &[[f64; 4]], t: f64, criterion: &Criterion<'_>) -> Result<Vec<usize>> {
+    if !is_valid_linkage(z) {
+        return Err(value_error("Z is not a valid linkage matrix"));
+    }
+    Ok(match criterion {
+        Criterion::Distance => fcluster_distance(z, t),
+        Criterion::MaxClust => fcluster_maxclust(z, t as usize),
+        Criterion::Inconsistent { depth } => {
+            let r = inconsistent(z, *depth)?;
+            cluster_monocrit(z, &maxinconsts(z, &r)?, t)
+        }
+        Criterion::Monocrit(mc) => {
+            if mc.len() != z.len() {
+                return Err(value_error("monocrit must have one value per merge"));
+            }
+            cluster_monocrit(z, mc, t)
+        }
+        Criterion::MaxClustMonocrit(mc) => {
+            if mc.len() != z.len() {
+                return Err(value_error("monocrit must have one value per merge"));
+            }
+            let mx = mc.to_vec();
+            let mut thresholds = mx.clone();
+            thresholds.sort_by(f64::total_cmp);
+            let want = t as usize;
+            if want > z.len() {
+                return Ok((1..=z.len() + 1).collect());
+            }
+            thresholds.insert(0, f64::NEG_INFINITY);
+            let mut best = thresholds.last().copied().unwrap_or(0.0);
+            for &h in &thresholds {
+                let k = cluster_monocrit(z, &mx, h).into_iter().max().unwrap_or(0);
+                if k <= want {
+                    best = h;
+                    break;
+                }
+            }
+            cluster_monocrit(z, &mx, best)
+        }
+    })
+}
+
+/// `scipy.cluster.hierarchy.is_valid_linkage(Z)`: whether `Z` is a consistent linkage matrix (SciPy's checks: no negative index,
+/// distance or count, no excessive count, no cluster used before it is formed, none used twice).
+#[must_use]
+pub fn is_valid_linkage(z: &[[f64; 4]]) -> bool {
+    if z.is_empty() {
+        return false;
+    }
+    let n = z.len();
+    if n < 2 {
+        return true;
+    }
+    if z.iter()
+        .any(|r| r[0] < 0.0 || r[1] < 0.0 || r[2] < 0.0 || r[3] < 0.0 || r[3] > (n + 1) as f64)
+    {
+        return false;
+    }
+    if z.iter()
+        .enumerate()
+        .any(|(i, r)| r[0].max(r[1]) >= (n + 1 + i) as f64)
+    {
+        return false;
+    }
+    let mut ids: Vec<u64> = z.iter().flat_map(|r| [r[0] as u64, r[1] as u64]).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.len() >= n * 2
+}
+
+/// `scipy.cluster.hierarchy.is_valid_im(R)`: whether `R` is a valid inconsistency matrix (no negative mean, deviation or count).
+#[must_use]
+pub fn is_valid_im(r: &[[f64; 4]]) -> bool {
+    !r.is_empty()
+        && !r
+            .iter()
+            .any(|row| row[0] < 0.0 || row[1] < 0.0 || row[2] < 0.0)
+}
+
+/// `scipy.cluster.hierarchy.is_monotonic(Z)`: whether the merge distances never decrease up the tree.
+#[must_use]
+pub fn is_monotonic(z: &[[f64; 4]]) -> bool {
+    let n = z.len() + 1;
+    z.iter().all(|row| {
+        [row[0] as usize, row[1] as usize]
+            .iter()
+            .all(|&c| c < n || z[c - n][2] <= row[2])
+    })
+}
+
+/// `scipy.cluster.hierarchy.correspond(Z, Y)`: whether `Z` is the linkage of the condensed distance matrix `Y`'s observations.
+#[must_use]
+pub fn correspond(z: &[[f64; 4]], y: &[f64]) -> bool {
+    let n = num_obs_linkage(z);
+    n * (n - 1) / 2 == y.len()
+}
+
+/// `scipy.cluster.hierarchy.from_mlab_linkage(Z)`: from MATLAB's three-column, one-based form.
+///
+/// # Errors
+/// `ValueError` for indices below one.
+pub fn from_mlab_linkage(zm: &[[f64; 3]]) -> Result<Vec<[f64; 4]>> {
+    if zm.iter().any(|r| r[0] < 1.0 || r[1] < 1.0) {
+        return Err(value_error("MATLAB linkage indices are one-based"));
+    }
+    let n = zm.len() + 1;
+    let mut counts: Vec<f64> = vec![1.0; n];
+    let mut out = Vec::with_capacity(zm.len());
+    for r in zm {
+        let (a, b) = (r[0] as usize - 1, r[1] as usize - 1);
+        let total = counts[a] + counts[b];
+        counts.push(total);
+        out.push([r[0] - 1.0, r[1] - 1.0, r[2], total]);
+    }
+    Ok(out)
+}
+
+/// `scipy.cluster.hierarchy.to_mlab_linkage(Z)`: to MATLAB's three-column, one-based form.
+#[must_use]
+pub fn to_mlab_linkage(z: &[[f64; 4]]) -> Vec<[f64; 3]> {
+    z.iter().map(|r| [r[0] + 1.0, r[1] + 1.0, r[2]]).collect()
+}
+
+/// `scipy.cluster.hierarchy.is_isomorphic(T1, T2)`: whether two flat clusterings are the same up to renaming the labels.
+#[must_use]
+pub fn is_isomorphic(t1: &[usize], t2: &[usize]) -> bool {
+    if t1.len() != t2.len() {
+        return false;
+    }
+    let mut map12 = std::collections::BTreeMap::new();
+    let mut map21 = std::collections::BTreeMap::new();
+    t1.iter()
+        .zip(t2)
+        .all(|(a, b)| *map12.entry(*a).or_insert(*b) == *b && *map21.entry(*b).or_insert(*a) == *a)
+}
+
+/// `scipy.cluster.hierarchy.leaders(Z, T)`: the root node of each flat cluster, and the cluster numbers (ascending).
+///
+/// # Errors
+/// `ValueError` if `T` does not give one label per observation, or does not correspond to a cut of `Z`.
+pub fn leaders(z: &[[f64; 4]], t: &[usize]) -> Result<(Vec<usize>, Vec<usize>)> {
+    let n = z.len() + 1;
+    if t.len() != n {
+        return Err(value_error("T must have one label per observation"));
+    }
+    // the set of labels in each subtree, and whether the subtree is pure
+    let mut label: Vec<Option<usize>> = t.iter().map(|&v| Some(v)).collect();
+    label.resize(2 * n - 1, None);
+    let mut pure = vec![true; 2 * n - 1];
+    for (i, row) in z.iter().enumerate() {
+        let (a, b) = (row[0] as usize, row[1] as usize);
+        let ok = pure[a] && pure[b] && label[a] == label[b];
+        pure[n + i] = ok;
+        label[n + i] = if ok { label[a] } else { None };
+    }
+    // SciPy visits the tree in post-order and, when it has finished an impure node, lists that node's pure children
+    let mut roots: Vec<(usize, usize)> = Vec::new();
+    fn walk(
+        z: &[[f64; 4]],
+        n: usize,
+        node: usize,
+        pure: &[bool],
+        label: &[Option<usize>],
+        out: &mut Vec<(usize, usize)>,
+    ) {
+        if pure[node] {
+            return;
+        }
+        let row = z[node - n];
+        let (l, r) = (row[0] as usize, row[1] as usize);
+        walk(z, n, l, pure, label, out);
+        walk(z, n, r, pure, label, out);
+        for c in [l, r] {
+            if pure[c] {
+                out.push((label[c].unwrap_or(0), c));
+            }
+        }
+    }
+    if pure[2 * n - 2] {
+        roots.push((label[2 * n - 2].unwrap_or(0), 2 * n - 2));
+    } else {
+        walk(z, n, 2 * n - 2, &pure, &label, &mut roots);
+    }
+    let labels: Vec<usize> = roots.iter().map(|r| r.0).collect();
+    let mut dedup = labels.clone();
+    dedup.sort_unstable();
+    dedup.dedup();
+    if dedup.len() != labels.len() {
+        return Err(value_error(
+            "T is not a valid assignment vector: a label occurs in separate subtrees",
+        ));
+    }
+    Ok((roots.iter().map(|r| r.1).collect(), labels))
+}
+
+/// A node of the tree of [`to_tree`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClusterNode {
+    /// The node number (leaves are `0..n`).
+    pub id: usize,
+    /// The distance at which the children merge (0 for a leaf).
+    pub dist: f64,
+    /// The number of leaves below.
+    pub count: usize,
+    /// The left child.
+    pub left: Option<Box<ClusterNode>>,
+    /// The right child.
+    pub right: Option<Box<ClusterNode>>,
+}
+
+impl ClusterNode {
+    /// Whether this is a leaf.
+    #[must_use]
+    pub fn is_leaf(&self) -> bool {
+        self.left.is_none()
+    }
+
+    /// The leaf ids in pre-order.
+    #[must_use]
+    pub fn pre_order(&self) -> Vec<usize> {
+        match (&self.left, &self.right) {
+            (Some(l), Some(r)) => {
+                let mut v = l.pre_order();
+                v.extend(r.pre_order());
+                v
+            }
+            _ => vec![self.id],
+        }
+    }
+}
+
+/// `scipy.cluster.hierarchy.to_tree(Z)`: the root of the tree of the merges.
+///
+/// # Errors
+/// `ValueError` if `Z` is not a valid linkage matrix.
+pub fn to_tree(z: &[[f64; 4]]) -> Result<ClusterNode> {
+    if !is_valid_linkage(z) {
+        return Err(value_error("Z is not a valid linkage matrix"));
+    }
+    let n = z.len() + 1;
+    fn build(z: &[[f64; 4]], n: usize, id: usize) -> ClusterNode {
+        if id < n {
+            return ClusterNode {
+                id,
+                dist: 0.0,
+                count: 1,
+                left: None,
+                right: None,
+            };
+        }
+        let row = z[id - n];
+        ClusterNode {
+            id,
+            dist: row[2],
+            count: row[3] as usize,
+            left: Some(Box::new(build(z, n, row[0] as usize))),
+            right: Some(Box::new(build(z, n, row[1] as usize))),
+        }
+    }
+    Ok(build(z, n, 2 * n - 2))
+}
+
+/// `scipy.cluster.hierarchy.DisjointSet`: a partition of elements into disjoint subsets, with union and find.
+#[derive(Clone, Debug)]
+pub struct DisjointSet {
+    parent: Vec<usize>,
+    size: Vec<usize>,
+    subsets: usize,
+}
+
+impl DisjointSet {
+    /// A set of `n` singletons `0..n`.
+    #[must_use]
+    pub fn new(n: usize) -> Self {
+        Self {
+            parent: (0..n).collect(),
+            size: vec![1; n],
+            subsets: n,
+        }
+    }
+
+    /// The representative of the subset of `x`.
+    pub fn find(&mut self, x: usize) -> usize {
+        let mut root = x;
+        while self.parent[root] != root {
+            root = self.parent[root];
+        }
+        let mut cur = x;
+        while self.parent[cur] != root {
+            let next = self.parent[cur];
+            self.parent[cur] = root;
+            cur = next;
+        }
+        root
+    }
+
+    /// Merges the subsets of `x` and `y`; whether they were different.
+    pub fn merge(&mut self, x: usize, y: usize) -> bool {
+        let (mut a, mut b) = (self.find(x), self.find(y));
+        if a == b {
+            return false;
+        }
+        if self.size[a] < self.size[b] {
+            std::mem::swap(&mut a, &mut b);
+        }
+        self.parent[b] = a;
+        self.size[a] += self.size[b];
+        self.subsets -= 1;
+        true
+    }
+
+    /// Whether `x` and `y` are in the same subset.
+    pub fn connected(&mut self, x: usize, y: usize) -> bool {
+        self.find(x) == self.find(y)
+    }
+
+    /// The size of the subset of `x`.
+    pub fn subset_size(&mut self, x: usize) -> usize {
+        let r = self.find(x);
+        self.size[r]
+    }
+
+    /// The number of subsets.
+    #[must_use]
+    pub fn n_subsets(&self) -> usize {
+        self.subsets
+    }
+
+    /// The subsets, each ascending, ordered by their smallest element.
+    pub fn subsets(&mut self) -> Vec<Vec<usize>> {
+        let n = self.parent.len();
+        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> =
+            std::collections::BTreeMap::new();
+        for i in 0..n {
+            let r = self.find(i);
+            groups.entry(r).or_default().push(i);
+        }
+        let mut out: Vec<Vec<usize>> = groups.into_values().collect();
+        out.sort_by_key(|g| g[0]);
+        out
+    }
+}
+
+/// `scipy.cluster.hierarchy.fclusterdata(X, t, criterion, metric='euclidean', method)`: flat clusters of the rows of `x`, by
+/// Euclidean distance and the given linkage.
+///
+/// # Errors
+/// As [`linkage`] and [`fcluster`].
+pub fn fclusterdata(
+    x: &[Vec<f64>],
+    t: f64,
+    criterion: &Criterion<'_>,
+    method: Linkage,
+) -> Result<Vec<usize>> {
+    let n = x.len();
+    let mut y = Vec::with_capacity(n * n.saturating_sub(1) / 2);
+    for i in 0..n {
+        for j in i + 1..n {
+            y.push(
+                x[i].iter()
+                    .zip(&x[j])
+                    .map(|(a, b)| (a - b) * (a - b))
+                    .sum::<f64>()
+                    .sqrt(),
+            );
+        }
+    }
+    let z = linkage(&y, method)?;
+    fcluster(&z, t, criterion)
 }

@@ -1232,6 +1232,31 @@ fn tests(cases: &mut Vec<Case>) {
         .collect();
         nested(&rows)
     }));
+    cases.push(case("st.t_exact_tables", || {
+        use st::Alternative as A;
+        let mut rows = Vec::new();
+        for t in [
+            [[7, 17], [15, 5]],
+            [[2, 5], [8, 3]],
+            [[3, 0], [1, 6]],
+            [[10, 4], [3, 12]],
+        ] {
+            for a in [A::TwoSided, A::Less, A::Greater] {
+                let b = st::barnard_exact(t, a, true).expect("barnard");
+                let c = st::boschloo_exact(t, a).expect("boschloo");
+                let d = st::barnard_exact(t, a, false).expect("unpooled");
+                rows.push(list(&[
+                    b.statistic,
+                    b.pvalue,
+                    c.statistic,
+                    c.pvalue,
+                    d.statistic,
+                    d.pvalue,
+                ]));
+            }
+        }
+        nested(&rows)
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

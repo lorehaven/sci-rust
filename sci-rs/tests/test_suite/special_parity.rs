@@ -216,6 +216,44 @@ fn more_cases(cases: &mut Vec<Case>) {
             v(&g10),
         ])
     }));
+    cases.push(case("sp.x_pbdn_pbwa", || {
+        use num_core::Complex;
+        let c = |re: f64, im: f64| Complex::new(re, im);
+        let mut parts: Vec<String> = [
+            (2, c(1.0, 0.0)),
+            (0, c(0.5, 0.0)),
+            (-1, c(1.0, 0.0)),
+            (5, c(-1.5, 0.0)),
+            (4, c(3.0, 0.0)),
+            (6, c(0.0, 0.0)),
+        ]
+        .iter()
+        .map(|&(n, z)| {
+            let (d, p) = sp::pbdn_seq(n, z);
+            nest(vec![
+                v(&d.iter().map(|t| t.re).collect::<Vec<_>>()),
+                v(&d.iter().map(|t| t.im).collect::<Vec<_>>()),
+                v(&p.iter().map(|t| t.re).collect::<Vec<_>>()),
+                v(&p.iter().map(|t| t.im).collect::<Vec<_>>()),
+            ])
+        })
+        .collect();
+        for (a, x) in [
+            (1.5, 0.7),
+            (0.3, -0.5),
+            (-2.0, 3.0),
+            (5.0, 5.0),
+            (-5.0, -5.0),
+            (0.0, 0.0),
+            (-4.9, 4.9),
+            (5.1, 1.0),
+            (1.0, -5.1),
+        ] {
+            let (w, dw) = sp::pbwa(a, x);
+            parts.push(v(&[w, dw]));
+        }
+        nest(parts)
+    }));
     cases.push(case("sp.x_pbd", || {
         let pts = [
             (1.5, 0.7),

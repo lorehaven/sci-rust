@@ -1433,3 +1433,230 @@ pub fn weightedtau(
         pvalue: f64::NAN,
     })
 }
+
+/// The result of [`barnard_exact`] and [`boschloo_exact`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ExactTableResult {
+    /// The Wald statistic (Barnard) or Fisher's p-value (Boschloo) of the observed table.
+    pub statistic: f64,
+    /// The p-value, maximised over the nuisance parameter.
+    pub pvalue: f64,
+}
+
+/// The largest value of `f` on `[0, 1]`: a 2001-point grid, then golden-section refinement around
+/// every local maximum of the grid.
+///
+/// SciPy hands the same problem to `shgo` with a Sobol sample, which refines to a local maximum from
+/// each sample point; the global maximum is what both reach for these smooth log-polynomials.
+fn maximize_unit(f: &dyn Fn(f64) -> f64) -> f64 {
+    const N: usize = 2000;
+    let grid: Vec<f64> = (0..=N).map(|i| f(i as f64 / N as f64)).collect();
+    let mut best = grid.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    for i in 0..=N {
+        let left = if i == 0 {
+            f64::NEG_INFINITY
+        } else {
+            grid[i - 1]
+        };
+        let right = if i == N {
+            f64::NEG_INFINITY
+        } else {
+            grid[i + 1]
+        };
+        if !(grid[i] >= left && grid[i] >= right) || !grid[i].is_finite() {
+            continue;
+        }
+        let (mut a, mut b) = (
+            (i.saturating_sub(1)) as f64 / N as f64,
+            ((i + 1).min(N)) as f64 / N as f64,
+        );
+        let g = (5.0_f64.sqrt() - 1.0) / 2.0;
+        let (mut c, mut d) = (b - g * (b - a), a + g * (b - a));
+        let (mut fc, mut fd) = (f(c), f(d));
+        for _ in 0..80 {
+            if fc > fd {
+                b = d;
+                d = c;
+                fd = fc;
+                c = b - g * (b - a);
+                fc = f(c);
+            } else {
+                a = c;
+                c = d;
+                fc = fd;
+                d = a + g * (b - a);
+                fd = f(d);
+            }
+        }
+        best = best.max(fc).max(fd);
+    }
+    best
+}
+
+/// The maximum over the nuisance parameter `pi` of the probability of the cells in `mask` under two
+/// independent binomials with a common success probability.
+fn max_nuisance_pvalue(c1: usize, c2: usize, mask: &[Vec<bool>]) -> f64 {
+    let n = (c1 + c2) as f64;
+    let log_comb = |m: usize| -> Vec<f64> {
+        (0..=m)
+            .map(|k| {
+                sp::gammaln(m as f64 + 1.0)
+                    - sp::gammaln(k as f64 + 1.0)
+                    - sp::gammaln((m - k) as f64 + 1.0)
+            })
+            .collect()
+    };
+    let (l1, l2) = (log_comb(c1), log_comb(c2));
+    let cells: Vec<(f64, f64)> = (0..=c1)
+        .flat_map(|x1| (0..=c2).map(move |x2| (x1, x2)))
+        .filter(|&(x1, x2)| mask[x1][x2])
+        .map(|(x1, x2)| (l1[x1] + l2[x2], (x1 + x2) as f64))
+        .collect();
+    let logp = |pi: f64| -> f64 {
+        let (lp, lq) = (pi.ln(), (1.0 - pi).ln());
+        let terms: Vec<f64> = cells
+            .iter()
+            .map(|&(lc, s)| {
+                lc + if s == 0.0 { 0.0 } else { s * lp } + if s == n { 0.0 } else { (n - s) * lq }
+            })
+            .collect();
+        let top = terms.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let sum: f64 = terms.iter().map(|t| (t - top).exp()).sum();
+        if sum > 0.0 {
+            top + sum.ln()
+        } else {
+            f64::NEG_INFINITY
+        }
+    };
+    maximize_unit(&logp).exp().clamp(0.0, 1.0)
+}
+
+fn check_exact_table(table: [[i64; 2]; 2]) -> Result<()> {
+    if table.iter().flatten().any(|&v| v < 0) {
+        return Err(value_error("All values in `table` must be nonnegative."));
+    }
+    Ok(())
+}
+
+/// `scipy.stats.barnard_exact(table, alternative, pooled)`.
+///
+/// SciPy maximises the nuisance-parameter p-value with `shgo` on 32 Sobol points; here the maximum is
+/// located on a fine grid and refined, so the two agree to the accuracy `shgo` reaches (about 1e-6).
+///
+/// # Errors
+/// `ValueError` for negative counts.
+pub fn barnard_exact(
+    table: [[i64; 2]; 2],
+    alternative: Alternative,
+    pooled: bool,
+) -> Result<ExactTableResult> {
+    check_exact_table(table)?;
+    let (col1, col2) = (table[0][0] + table[1][0], table[0][1] + table[1][1]);
+    if col1 == 0 || col2 == 0 {
+        return Ok(ExactTableResult {
+            statistic: f64::NAN,
+            pvalue: 1.0,
+        });
+    }
+    let (c1, c2) = (col1 as usize, col2 as usize);
+    let wald = |x1: usize, x2: usize| -> f64 {
+        let (p1, p2) = (x1 as f64 / c1 as f64, x2 as f64 / c2 as f64);
+        let variance = if pooled {
+            let p = (x1 + x2) as f64 / (c1 + c2) as f64;
+            p * (1.0 - p) * (1.0 / c1 as f64 + 1.0 / c2 as f64)
+        } else {
+            p1 * (1.0 - p1) / c1 as f64 + p2 * (1.0 - p2) / c2 as f64
+        };
+        if p1 == p2 {
+            0.0
+        } else {
+            (p1 - p2) / variance.sqrt()
+        }
+    };
+    let observed = wald(table[0][0] as usize, table[0][1] as usize);
+    let mask: Vec<Vec<bool>> = (0..=c1)
+        .map(|x1| {
+            (0..=c2)
+                .map(|x2| {
+                    let w = wald(x1, x2);
+                    match alternative {
+                        Alternative::TwoSided => w.abs() >= observed.abs(),
+                        Alternative::Less => w <= observed,
+                        Alternative::Greater => w >= observed,
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    Ok(ExactTableResult {
+        statistic: observed,
+        pvalue: max_nuisance_pvalue(c1, c2, &mask),
+    })
+}
+
+/// `scipy.stats.boschloo_exact(table, alternative)`; see [`barnard_exact`] for how the maximisation
+/// differs from SciPy's `shgo`.
+///
+/// # Errors
+/// `ValueError` for negative counts.
+pub fn boschloo_exact(table: [[i64; 2]; 2], alternative: Alternative) -> Result<ExactTableResult> {
+    check_exact_table(table)?;
+    let (col1, col2) = (table[0][0] + table[1][0], table[0][1] + table[1][1]);
+    if col1 == 0 || col2 == 0 {
+        return Ok(ExactTableResult {
+            statistic: f64::NAN,
+            pvalue: f64::NAN,
+        });
+    }
+    if alternative == Alternative::TwoSided {
+        let less = boschloo_exact(table, Alternative::Less)?;
+        let greater = boschloo_exact(table, Alternative::Greater)?;
+        let res = if less.pvalue < greater.pvalue {
+            less
+        } else {
+            greater
+        };
+        return Ok(ExactTableResult {
+            statistic: res.statistic,
+            pvalue: (2.0 * res.pvalue).clamp(0.0, 1.0),
+        });
+    }
+    let (c1, c2) = (col1 as usize, col2 as usize);
+    let total = (c1 + c2) as f64;
+    let pv = |x1: usize, x2: usize| -> f64 {
+        let s = (x1 + x2) as f64;
+        if alternative == Alternative::Less {
+            FrozenDiscrete::new(
+                super::discrete::Hypergeom {
+                    m: total,
+                    n: s,
+                    big_n: c1 as f64,
+                },
+                0.0,
+            )
+            .cdf(x1 as f64)
+        } else {
+            FrozenDiscrete::new(
+                super::discrete::Hypergeom {
+                    m: total,
+                    n: s,
+                    big_n: c2 as f64,
+                },
+                0.0,
+            )
+            .cdf(x2 as f64)
+        }
+    };
+    let observed = pv(table[0][0] as usize, table[0][1] as usize);
+    let mask: Vec<Vec<bool>> = (0..=c1)
+        .map(|x1| {
+            (0..=c2)
+                .map(|x2| pv(x1, x2) <= observed * (1.0 + 1e-13))
+                .collect()
+        })
+        .collect();
+    Ok(ExactTableResult {
+        statistic: observed,
+        pvalue: max_nuisance_pvalue(c1, c2, &mask),
+    })
+}

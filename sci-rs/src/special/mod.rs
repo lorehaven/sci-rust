@@ -47,7 +47,7 @@ pub use misc::*;
 pub use more::*;
 pub use more2::{hyperu, itairy, log_wright_bessel, modfresnelm, modfresnelp};
 pub use ortho::*;
-pub use pbd::{pbdv, pbdv_seq, pbvv, pbvv_seq};
+pub use pbd::{pbdn_seq, pbdv, pbdv_seq, pbvv, pbvv_seq, pbwa};
 pub use zeros::*;
 
 use num_rs::ndarray::NdArray;

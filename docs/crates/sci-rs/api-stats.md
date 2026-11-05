@@ -237,6 +237,9 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `wasserstein_distance_nd` | fn | `scipy.stats.wasserstein_distance_nd(u_values, v_values, u_weights, v_weights)`: the first Wasserstein distance between two weighted point clouds under the Euclidean metric, solved as the transport linear program. |
 | `WeightRank` | enum | How `weightedtau` ranks the observations that set the weights. |
 | `weightedtau` | fn | `scipy.stats.weightedtau(x, y, rank=, weigher=, additive=)`: Vigna's weighted Kendall tau (hyperbolic weights `1 / (rank + 1)` by default). |
+| `ExactTableResult` | struct | The result of `barnard_exact` and `boschloo_exact`. |
+| `barnard_exact` | fn | `scipy.stats.barnard_exact(table, alternative, pooled)`. |
+| `boschloo_exact` | fn | `scipy.stats.boschloo_exact(table, alternative)`; see `barnard_exact` for how the maximisation differs from SciPy's `shgo`. |
 | `Bandwidth` | enum | How the bandwidth factor of `GaussianKde` is chosen. |
 | `GaussianKde` | struct | A Gaussian kernel density estimate of a `d`-dimensional data set. |
 | `kstwo_cdf` | fn | `scipy.stats.kstwo.cdf(x, n)`: the distribution function of the two-sided Kolmogorov-Smirnov statistic for `n` observations. |
@@ -6898,6 +6901,79 @@ Returns `Result<TestResult>`.
 
 ### Errors
 `ValueError` for inputs of different lengths or fewer than two values, or a rank array of the wrong length.
+
+## `ExactTableResult`
+
+`sci_rs::stats::ExactTableResult`
+
+```rust
+pub struct ExactTableResult {
+    pub statistic: f64,
+    pub pvalue: f64,
+}
+```
+
+The result of `barnard_exact` and `boschloo_exact`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The Wald statistic (Barnard) or Fisher's p-value (Boschloo) of the observed table. |
+| `pvalue` | `f64` | The p-value, maximised over the nuisance parameter. |
+
+### Trait implementations
+
+```rust
+impl Clone for ExactTableResult
+impl Copy for ExactTableResult
+impl Debug for ExactTableResult
+impl PartialEq for ExactTableResult
+impl StructuralPartialEq for ExactTableResult
+```
+
+## `barnard_exact`
+
+`sci_rs::stats::barnard_exact`
+
+```rust
+pub fn barnard_exact(table: [[i64; 2]; 2], alternative: Alternative, pooled: bool) -> Result<ExactTableResult>
+```
+
+`scipy.stats.barnard_exact(table, alternative, pooled)`.
+
+SciPy maximises the nuisance-parameter p-value with `shgo` on 32 Sobol points; here the maximum is
+located on a fine grid and refined, so the two agree to the accuracy `shgo` reaches (about 1e-6).
+
+| Parameter | Type |
+|---|---|
+| `table` | `[[i64; 2]; 2]` |
+| `alternative` | `Alternative` |
+| `pooled` | `bool` |
+
+Returns `Result<ExactTableResult>`.
+
+### Errors
+`ValueError` for negative counts.
+
+## `boschloo_exact`
+
+`sci_rs::stats::boschloo_exact`
+
+```rust
+pub fn boschloo_exact(table: [[i64; 2]; 2], alternative: Alternative) -> Result<ExactTableResult>
+```
+
+`scipy.stats.boschloo_exact(table, alternative)`; see `barnard_exact` for how the maximisation
+differs from SciPy's `shgo`.
+
+| Parameter | Type |
+|---|---|
+| `table` | `[[i64; 2]; 2]` |
+| `alternative` | `Alternative` |
+
+Returns `Result<ExactTableResult>`.
+
+### Errors
+`ValueError` for negative counts.
 
 ## `Bandwidth`
 

@@ -66,11 +66,12 @@ pub use dist2::{
     WrapCauchy,
 };
 pub use hyptests::{
-    AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies, PageMethod,
-    PageTrend, QuantileTest, Survival, Tail, TwoSampleMethod, WeightRank, anderson, anderson_ksamp,
-    ansari, chatterjeexi, cramervonmises, cramervonmises_2samp, epps_singleton_2samp, logrank,
-    median_test, page_trend_test, poisson_means_test, quantile_test, somersd, somersd_table, trim1,
-    wasserstein_distance_nd, weightedtau,
+    AndersonDist, AndersonKSamp, AndersonResult, ExactTableResult, KSampVariant, MedianTest,
+    MedianTies, PageMethod, PageTrend, QuantileTest, Survival, Tail, TwoSampleMethod, WeightRank,
+    anderson, anderson_ksamp, ansari, barnard_exact, boschloo_exact, chatterjeexi, cramervonmises,
+    cramervonmises_2samp, epps_singleton_2samp, logrank, median_test, page_trend_test,
+    poisson_means_test, quantile_test, somersd, somersd_table, trim1, wasserstein_distance_nd,
+    weightedtau,
 };
 pub use kde::{Bandwidth, GaussianKde};
 pub use ks::{KsMethod, ks_1samp, ks_2samp, kstest, kstwo_cdf, kstwo_sf};

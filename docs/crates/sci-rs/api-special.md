@@ -328,6 +328,8 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `pbvv` | fn | `pbvv(v, x)`: the parabolic cylinder function `V_v(x)` and its derivative. |
 | `pbdv_seq` | fn | `pbdv_seq(v, x)`: `D` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`). |
 | `pbvv_seq` | fn | `pbvv_seq(v, x)`: `V` and its derivative at the orders `v - floor(v), ..., v` (empty for negative `v`). |
+| `pbdn_seq` | fn | `pbdn_seq(n, z)`: `D_k(z)` and `D_k'(z)` for `k = 0..=max(\|n\|, 1)` at a complex `z` (as SciPy, the sequence has at least two entries and a negative `n` is read as `\|n\|`). |
+| `pbwa` | fn | `pbwa(a, x)`: the parabolic cylinder function `W(a, x)` and its `x`-derivative for `\|a\|, \|x\| <= 5` (NaN outside, as SciPy). |
 | `y0_zeros` | fn | `y0_zeros(nt)`: the first `nt` zeros of `Y_0` and, as SciPy returns them, the values of `Y_1` at them. |
 | `y1_zeros` | fn | `y1_zeros(nt)`: the first `nt` zeros of `Y_1` and the values of `Y_1'` at them. |
 | `y1p_zeros` | fn | `y1p_zeros(nt)`: the first `nt` zeros of `Y_1'` and the values of `Y_1` at them. |
@@ -5852,6 +5854,46 @@ pub fn pbvv_seq(v: f64, x: f64) -> (Vec<f64>, Vec<f64>)
 | `x` | `f64` |
 
 Returns `(Vec<f64>, Vec<f64>)`.
+
+## `pbdn_seq`
+
+`sci_rs::special::pbdn_seq`
+
+```rust
+pub fn pbdn_seq(n: i32, z: Complex<f64>) -> (Vec<Complex<f64>>, Vec<Complex<f64>>)
+```
+
+`pbdn_seq(n, z)`: `D_k(z)` and `D_k'(z)` for `k = 0..=max(|n|, 1)` at a complex `z` (as SciPy, the
+sequence has at least two entries and a negative `n` is read as `|n|`).
+
+Uses the forward recurrence `D_{k+1} = z D_k - k D_{k-1}`, which is stable in this direction;
+SciPy's `CPBDN` (1.18.1) starts from `exp(-|z|^2/4)` instead of `exp(-z^2/4)`, so it is wrong off the
+real axis; the two agree for real `z`, which is what the golden cases cover.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `z` | `Complex<f64>` |
+
+Returns `(Vec<Complex<f64>>, Vec<Complex<f64>>)`.
+
+## `pbwa`
+
+`sci_rs::special::pbwa`
+
+```rust
+pub fn pbwa(a: f64, x: f64) -> (f64, f64)
+```
+
+`pbwa(a, x)`: the parabolic cylinder function `W(a, x)` and its `x`-derivative for `|a|, |x| <= 5`
+(NaN outside, as SciPy).
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `x` | `f64` |
+
+Returns `(f64, f64)`.
 
 ## `y0_zeros`
 

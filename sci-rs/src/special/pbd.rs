@@ -2,6 +2,8 @@
 
 use std::f64::consts::PI;
 
+use num_core::Complex;
+
 use super::gamma::{gamma, rgamma};
 use super::hyper::hyp1f1;
 use super::more2::hyperu;
@@ -94,4 +96,72 @@ pub fn pbvv_seq(v: f64, x: f64) -> (Vec<f64>, Vec<f64>) {
         return (Vec::new(), Vec::new());
     };
     (0..=n).map(|k| pbvv(v0 + k as f64, x)).unzip()
+}
+
+/// `pbdn_seq(n, z)`: `D_k(z)` and `D_k'(z)` for `k = 0..=max(|n|, 1)` at a complex `z` (as SciPy, the
+/// sequence has at least two entries and a negative `n` is read as `|n|`).
+///
+/// Uses the forward recurrence `D_{k+1} = z D_k - k D_{k-1}`, which is stable in this direction;
+/// SciPy's `CPBDN` (1.18.1) starts from `exp(-|z|^2/4)` instead of `exp(-z^2/4)`, so it is wrong off the
+/// real axis; the two agree for real `z`, which is what the golden cases cover.
+#[must_use]
+pub fn pbdn_seq(n: i32, z: Complex<f64>) -> (Vec<Complex<f64>>, Vec<Complex<f64>>) {
+    let m = (n.unsigned_abs() as usize).max(1);
+    let mut d = Vec::with_capacity(m + 1);
+    d.push((-0.25 * z * z).exp());
+    d.push(z * d[0]);
+    for k in 1..m {
+        let next = z * d[k] - d[k - 1] * k as f64;
+        d.push(next);
+    }
+    let mut dp = Vec::with_capacity(m + 1);
+    for k in 0..=m {
+        let lower = if k == 0 {
+            Complex::new(0.0, 0.0)
+        } else {
+            d[k - 1] * k as f64
+        };
+        dp.push(-0.5 * z * d[k] + lower);
+    }
+    (d, dp)
+}
+
+/// `pbwa(a, x)`: the parabolic cylinder function `W(a, x)` and its `x`-derivative for `|a|, |x| <= 5`
+/// (NaN outside, as SciPy).
+#[must_use]
+pub fn pbwa(a: f64, x: f64) -> (f64, f64) {
+    if !(a.abs() <= 5.0 && x.abs() <= 5.0) {
+        return (f64::NAN, f64::NAN);
+    }
+    let z1 = Complex::new(0.25, 0.5 * a);
+    let z3 = Complex::new(0.75, 0.5 * a);
+    let (g1, g3) = (gamma_modulus(z1), gamma_modulus(z3));
+    // even and odd solutions of y'' + (x^2/4 - a) y = 0 by their Maclaurin series
+    let series = |c0: f64, c1: f64| {
+        let mut c = vec![c0, c1];
+        let (mut y, mut dy) = (0.0, 0.0);
+        let mut xp = 1.0; // x^k
+        let mut xm = 0.0; // x^(k-1)
+        for k in 0..120 {
+            if k >= 2 {
+                let next = (a * c[k - 2] - if k >= 4 { c[k - 4] / 4.0 } else { 0.0 })
+                    / ((k * (k - 1)) as f64);
+                c.push(next);
+            }
+            y += c[k] * xp;
+            dy += k as f64 * c[k] * xm;
+            xm = xp;
+            xp *= x;
+        }
+        (y, dy)
+    };
+    let (w1, dw1) = series(1.0, 0.0);
+    let (w2, dw2) = series(0.0, 1.0);
+    let (p, q) = ((g1 / g3).sqrt(), (2.0 * g3 / g1).sqrt());
+    let k = 2.0_f64.powf(-0.75);
+    (k * (p * w1 - q * w2), k * (p * dw1 - q * dw2))
+}
+
+fn gamma_modulus(z: Complex<f64>) -> f64 {
+    super::cgamma::loggamma_complex(z).re.exp()
 }

@@ -18,8 +18,8 @@ use sci_rs::stats::{
 
 use super::golden::{Case, check_by};
 use sci_rs::stats::{
-    BetaNegBinom, CrystalBall, GenInvGauss, IrwinHall, Kappa4, KsTwoBign, NHypergeom, Nct,
-    NormInvGauss, Pearson3, RelBreitWigner,
+    BetaNegBinom, CrystalBall, GenInvGauss, IrwinHall, Kappa4, KsOne, KsTwoBign, NHypergeom,
+    NcHypergeomFisher, Nct, NormInvGauss, Pearson3, RelBreitWigner, VonMisesLine,
 };
 
 fn case(name: impl Into<String>, run: impl Fn() -> String + 'static) -> Case {
@@ -42,6 +42,7 @@ fn grid(name: &str) -> &'static [f64] {
         "real" => &[-4.0, -2.0, -1.0, -0.3, 0.0, 0.4, 1.2, 3.0],
         "pos" => &[-1.0, 0.05, 0.2, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "unit" => &[-0.2, 0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98, 1.2],
+        "ks" => &[-0.2, 0.05, 0.13, 0.27, 0.43, 0.61, 0.77, 0.93, 1.2],
         "wrap" => &[-1.0, 0.2, 1.0, 2.0, 3.1, 4.0, 5.5, 6.2, 7.0],
         "mid" => &[-1.0, 0.3, 0.5, 1.0, 1.5, 2.5, 4.0, 7.0],
         "neg" => &[1.0, -4.0, -2.0, -1.0, -0.5, -0.1],
@@ -261,6 +262,9 @@ fn all_cases() -> Vec<Case> {
         row!("nct", Nct { df: 14.0, nc: 0.24 }, "real"),
         row!("kstwobign", KsTwoBign, "pos"),
         row!("irwinhall", IrwinHall { n: 5.0 }, "pos"),
+        row!("vonmises_line", VonMisesLine { kappa: 3.99 }, "real"),
+        row!("ksone", KsOne { n: 10.0 }, "ks"),
+        row!("ksone_big", KsOne { n: 50.0 }, "ks"),
         row!("kappa4", Kappa4 { h: 0.5, k: -0.3 }, "real"),
         row!("kappa4_b", Kappa4 { h: 0.7, k: 0.5 }, "real"),
         row!("kappa4_c", Kappa4 { h: -0.4, k: 0.6 }, "real"),
@@ -430,6 +434,22 @@ fn all_cases() -> Vec<Case> {
                 )
             },
             vec![-1.0, 0.0, 1.0, 2.0, 3.0, 5.0, 6.0],
+        ),
+        (
+            "nchypergeom_fisher",
+            |l, k| {
+                discrete(
+                    NcHypergeomFisher {
+                        big_m: 140.0,
+                        n: 80.0,
+                        big_n: 60.0,
+                        odds: 0.5,
+                    },
+                    l,
+                    k,
+                )
+            },
+            vec![10.0, 20.0, 28.0, 32.0, 36.0, 40.0, 44.0, 60.0],
         ),
         (
             "betanbinom",

@@ -112,6 +112,157 @@ fn more_cases(cases: &mut Vec<Case>) {
         ));
         nest(out)
     }));
+    cases.push(case("sp.x_zeros2", || {
+        let pair = |(a, b): (Vec<f64>, Vec<f64>)| nest(vec![v(&a), v(&b)]);
+        let ints = |a: &[i32]| v(&a.iter().map(|&i| f64::from(i)).collect::<Vec<_>>());
+        let mut out = vec![
+            pair(sp::y0_zeros(6)),
+            pair(sp::y1_zeros(6)),
+            pair(sp::y1p_zeros(6)),
+        ];
+        for n in [0, 1, 3] {
+            let (a, b, c, d) = sp::jnyn_zeros(n, 5);
+            out.push(nest(vec![v(&a), v(&b), v(&c), v(&d)]));
+        }
+        let k = sp::kelvin_zeros(4);
+        out.push(nest(vec![
+            v(&k.ber),
+            v(&k.bei),
+            v(&k.ker),
+            v(&k.kei),
+            v(&k.berp),
+            v(&k.beip),
+            v(&k.kerp),
+            v(&k.keip),
+        ]));
+        for nt in [4, 12, 30] {
+            let z = sp::jnjnp_zeros(nt);
+            out.push(nest(vec![v(&z.zo), ints(&z.n), ints(&z.m), ints(&z.t)]));
+        }
+        nest(out)
+    }));
+    cases.push(case("sp.x_legendre", || {
+        use sp::BranchCut::{Three, Two};
+        let flat3 =
+            |a: Vec<Vec<Vec<f64>>>| -> Vec<f64> { a.into_iter().flatten().flatten().collect() };
+        let mut g1 = Vec::new();
+        for n in [0u32, 1, 3, 7] {
+            for z in [0.3, -0.8, 1.7] {
+                g1.push(v(&sp::legendre_p(n, z, 2)));
+            }
+        }
+        let g2: Vec<String> = [0.4, -0.6]
+            .iter()
+            .map(|&z| nest(sp::legendre_p_all(5, z, 2).iter().map(|r| v(r)).collect()))
+            .collect();
+        let mut g3 = Vec::new();
+        for (n, m) in [(3, 1), (3, -1), (4, 2), (5, 0), (2, 3), (6, -4)] {
+            for z in [0.3, -0.7] {
+                for nm in [false, true] {
+                    g3.push(v(&sp::assoc_legendre_p(n, m, z, Two, nm, 2)));
+                }
+            }
+        }
+        let mut g4 = Vec::new();
+        for (n, m) in [(2, 2), (3, 0), (4, 2)] {
+            for z in [1.5, -2.2] {
+                g4.push(v(&sp::assoc_legendre_p(n, m, z, Two, false, 1)));
+            }
+        }
+        let mut g5 = Vec::new();
+        for (n, m) in [(3, 1), (2, 2), (4, 3)] {
+            for z in [1.5, -2.2] {
+                g5.push(v(&sp::assoc_legendre_p(n, m, z, Three, false, 1)));
+            }
+        }
+        let mut g6 = Vec::new();
+        for (n, m) in [(3, 1), (4, 2), (2, 0)] {
+            for z in [1.0, -1.0] {
+                g6.push(sp::assoc_legendre_p(n, m, z, Two, false, 0)[0]);
+            }
+        }
+        let mut g7 = Vec::new();
+        for z in [0.35, -0.5] {
+            for nm in [false, true] {
+                g7.push(v(&flat3(sp::assoc_legendre_p_all(4, 3, z, Two, nm, 1))));
+            }
+        }
+        let mut g8 = Vec::new();
+        for (n, m) in [(3, 1), (3, -1), (5, 2), (4, 4), (2, 0)] {
+            for t in [0.7, 2.5] {
+                g8.push(v(&sp::sph_legendre_p(n, m, t, 2)));
+            }
+        }
+        let g9: Vec<String> = [0.7, 2.5]
+            .iter()
+            .map(|&t| v(&flat3(sp::sph_legendre_p_all(4, 3, t, 2))))
+            .collect();
+        let g10 = vec![
+            sp::assoc_laguerre(0.7, 3.0, 1.5),
+            sp::assoc_laguerre(2.5, 0.0, 0.5),
+            sp::assoc_laguerre(1.0, 4.0, 2.0),
+            sp::assoc_laguerre(6.0, 5.0, 0.0),
+        ];
+        nest(vec![
+            nest(g1),
+            nest(g2),
+            nest(g3),
+            nest(g4),
+            nest(g5),
+            v(&g6),
+            nest(g7),
+            nest(g8),
+            nest(g9),
+            v(&g10),
+        ])
+    }));
+    cases.push(case("sp.y_itairy", || {
+        nest(
+            [0.0, 0.3, 1.5, -1.5, -2.2, 2.0]
+                .iter()
+                .map(|&x| {
+                    let (a, b, c, d) = sp::itairy(x);
+                    v(&[a, b, c, d])
+                })
+                .collect(),
+        )
+    }));
+    cases.push(case("sp.x_special3", || {
+        let pair = |(f, k): (num_core::Complex<f64>, num_core::Complex<f64>)| {
+            nest(vec![v(&[f.re, f.im]), v(&[k.re, k.im])])
+        };
+        let mp: Vec<String> = [0.0, 0.2, 0.7, 1.5, 3.0, 6.0]
+            .iter()
+            .map(|&x| pair(sp::modfresnelp(x)))
+            .collect();
+        let mm: Vec<String> = [0.0, 0.7, 2.5]
+            .iter()
+            .map(|&x| pair(sp::modfresnelm(x)))
+            .collect();
+        let hu: Vec<f64> = [
+            (0.5, 1.5, 2.0),
+            (1.2, 2.3, 0.4),
+            (0.5, 1.0, 2.0),
+            (2.5, 0.7, 1.3),
+            (1.0, 3.0, 5.0),
+            (0.3, 2.0, 0.05),
+            (3.0, 3.0, 0.8),
+            (0.8, -0.5, 1.7),
+        ]
+        .iter()
+        .map(|&(a, b, x)| sp::hyperu(a, b, x))
+        .collect();
+        let lw: Vec<f64> = [
+            (0.5, 1.0, 2.0),
+            (1.5, 0.7, 3.0),
+            (0.2, 2.0, 0.5),
+            (2.0, 1.0, 5.0),
+        ]
+        .iter()
+        .map(|&(a, b, x)| sp::log_wright_bessel(a, b, x))
+        .collect();
+        nest(vec![nest(mp), nest(mm), v(&hu), v(&lw)])
+    }));
     cases.push(case("sp.x_airy_zeros", || {
         let (a, ap, ai, aip) = sp::ai_zeros(6);
         let (b, bp, bi, bip) = sp::bi_zeros(6);
@@ -1638,6 +1789,9 @@ fn all_cases() -> Vec<Case> {
     let roots: Vec<(&'static str, Roots)> = vec![
         ("legendre", Box::new(sp::roots_legendre)),
         ("sh_legendre", Box::new(sp::roots_sh_legendre)),
+        ("sh_chebyt", Box::new(sp::roots_sh_chebyt)),
+        ("sh_chebyu", Box::new(sp::roots_sh_chebyu)),
+        ("sh_jacobi", Box::new(|n| sp::roots_sh_jacobi(n, 2.0, 1.5))),
         ("chebyt", Box::new(sp::roots_chebyt)),
         ("chebyu", Box::new(sp::roots_chebyu)),
         ("chebyc", Box::new(sp::roots_chebyc)),
@@ -1660,6 +1814,87 @@ fn all_cases() -> Vec<Case> {
             list(all)
         }));
     }
+    cases.push(case("sp.y_nctdtr", || {
+        let nct: [(f64, f64, f64); 6] = [
+            (5.0, 1.0, 2.0),
+            (14.0, 0.24, 0.5),
+            (3.0, -1.5, -0.7),
+            (30.0, 2.0, 3.1),
+            (8.5, 0.0, 1.2),
+            (2.2, 4.0, 6.0),
+        ];
+        let mn: [(f64, f64, f64); 3] = [(0.3, 1.0, 2.0), (0.9, 2.5, -1.0), (0.5, 3.0, 4.0)];
+        let sd: [(f64, f64, f64); 4] = [
+            (1.0, 0.7, 3.0),
+            (3.0, 0.3, 1.0),
+            (1.0, 0.01, -4.0),
+            (0.0, 0.2, -1.0),
+        ];
+        let tk: [(f64, f64); 7] = [
+            (0.5, 0.3),
+            (-0.4, 0.3),
+            (1.2, 0.0),
+            (0.2, 1.5),
+            (-2.0, -0.5),
+            (0.9, 2.0),
+            (0.1, 3.13),
+        ];
+        nest(vec![
+            list(nct.iter().map(|&(a, b, c)| sp::nctdtr(a, b, c))),
+            list(mn.iter().map(|&(p, s, x)| sp::nrdtrimn(p, s, x))),
+            list(sd.iter().map(|&(m, p, x)| sp::nrdtrisd(m, p, x))),
+            list(tk.iter().map(|&(x, l)| sp::tklmbda(x, l))),
+        ])
+    }));
+    cases.push(case("sp.y_ncfdtr", || {
+        let sets: [(f64, f64, f64, f64); 5] = [
+            (4.0, 6.0, 1.5, 2.2),
+            (27.0, 27.0, 0.416, 1.1),
+            (3.0, 10.0, 0.0, 0.8),
+            (1.5, 2.5, 3.0, 4.0),
+            (10.0, 4.0, 8.0, 3.5),
+        ];
+        nest(vec![list(
+            sets.iter().map(|&(a, b, c, f)| sp::ncfdtr(a, b, c, f)),
+        )])
+    }));
+    cases.push(case("sp.y_noncinv", || {
+        nest(vec![
+            list(vec![
+                sp::nctdtridf(0.78, 1.0, 2.0),
+                sp::nctdtridf(0.6, 1.0, 2.0),
+                sp::nctdtridf(0.7, 0.5, 2.0),
+            ]),
+            list(vec![
+                sp::nctdtrinc(5.0, 0.78, 2.0),
+                sp::nctdtrinc(14.0, 0.4, 0.3),
+            ]),
+            list(vec![
+                sp::nctdtrit(5.0, 1.0, 0.78),
+                sp::nctdtrit(14.0, 0.24, 0.05),
+                sp::nctdtrit(3.0, -1.5, 0.4),
+            ]),
+            list(vec![
+                sp::ncfdtri(4.0, 6.0, 1.5, 0.71),
+                sp::ncfdtri(27.0, 27.0, 0.416, 0.5),
+                sp::ncfdtri(10.0, 4.0, 8.0, 0.9),
+            ]),
+            list(vec![
+                sp::ncfdtridfd(4.0, 0.6, 1.5, 2.2),
+                sp::ncfdtridfd(10.0, 0.5, 1.0, 1.5),
+                sp::ncfdtridfd(3.0, 0.7, 2.0, 2.5),
+            ]),
+            list(vec![
+                sp::ncfdtridfn(0.71, 6.0, 1.5, 2.2),
+                sp::ncfdtridfn(0.5, 8.0, 2.0, 1.1),
+            ]),
+            list(vec![
+                sp::ncfdtrinc(4.0, 6.0, 0.71, 2.2),
+                sp::ncfdtrinc(10.0, 4.0, 0.3, 3.5),
+                sp::ncfdtrinc(10.0, 4.0, 0.6, 3.5),
+            ]),
+        ])
+    }));
     cases.push(case("sp.multigammaln_bad", || {
         sp::multigammaln(0.5, 3).map_or_else(|e| e.kind().name().to_string(), |_| String::new())
     }));

@@ -11,6 +11,9 @@ Public items defined in `sci-rs/src/fft`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `fht` | fn | `scipy.fft.fht(a, dln, mu, offset, bias)`: the fast Hankel transform of the logarithmically spaced sequence `a`. |
+| `ifht` | fn | `scipy.fft.ifht(A, dln, mu, offset, bias)`: the inverse fast Hankel transform. |
+| `fhtoffset` | fn | `scipy.fft.fhtoffset(dln, mu, initial, bias)`: the offset near `initial` that makes the transform a (nearly) exact unitary-like round trip. |
 | `hfftn` | fn | `scipy.fft.hfftn(x, s, axes, norm)`. |
 | `hfft2` | fn | `scipy.fft.hfft2(x, s, axes, norm)`: `hfftn` over the last two axes by default. |
 | `ihfftn` | fn | `scipy.fft.ihfftn(x, s, axes, norm)`. |
@@ -25,6 +28,72 @@ Public items defined in `sci-rs/src/fft`, in source order.
 | `idctn` | fn | `scipy.fft.idctn(x, type, axes, norm)`. |
 | `dstn` | fn | `scipy.fft.dstn(x, type, axes, norm)`: the sine transform over several axes (all by default). |
 | `idstn` | fn | `scipy.fft.idstn(x, type, axes, norm)`. |
+
+## `fht`
+
+`sci_rs::fft::fht`
+
+```rust
+pub fn fht(a: &[f64], dln: f64, mu: f64, offset: f64, bias: f64) -> Result<Vec<f64>>
+```
+
+`scipy.fft.fht(a, dln, mu, offset, bias)`: the fast Hankel transform of the logarithmically spaced sequence `a`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `dln` | `f64` |
+| `mu` | `f64` |
+| `offset` | `f64` |
+| `bias` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty input.
+
+## `ifht`
+
+`sci_rs::fft::ifht`
+
+```rust
+pub fn ifht(a: &[f64], dln: f64, mu: f64, offset: f64, bias: f64) -> Result<Vec<f64>>
+```
+
+`scipy.fft.ifht(A, dln, mu, offset, bias)`: the inverse fast Hankel transform.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&[f64]` |
+| `dln` | `f64` |
+| `mu` | `f64` |
+| `offset` | `f64` |
+| `bias` | `f64` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for an empty input.
+
+## `fhtoffset`
+
+`sci_rs::fft::fhtoffset`
+
+```rust
+pub fn fhtoffset(dln: f64, mu: f64, initial: f64, bias: f64) -> f64
+```
+
+`scipy.fft.fhtoffset(dln, mu, initial, bias)`: the offset near `initial` that makes the transform a (nearly) exact
+unitary-like round trip.
+
+| Parameter | Type |
+|---|---|
+| `dln` | `f64` |
+| `mu` | `f64` |
+| `initial` | `f64` |
+| `bias` | `f64` |
+
+Returns `f64`.
 
 ## `hfftn`
 

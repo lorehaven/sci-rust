@@ -665,6 +665,52 @@ fn extras(cases: &mut Vec<Case>) {
         ])
     }));
     let (pa3, pb3) = (pa.clone(), pb.clone());
+    cases.push(case("sd.valid_dm", || {
+        let d1 = vec![
+            vec![0.0, 1.5, 2.0],
+            vec![1.5, 0.0, 0.7],
+            vec![2.0, 0.7, 0.0],
+        ];
+        let d2 = vec![
+            vec![0.0, 1.5, 2.0],
+            vec![1.4, 0.0, 0.7],
+            vec![2.0, 0.7, 0.0],
+        ];
+        let d3 = vec![vec![1e-9, 1.5], vec![1.5, 0.0]];
+        let d4 = vec![vec![0.0, 1.5], vec![1.5 + 1e-9, 0.0]];
+        let bad = vec![vec![0.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]];
+        let b = |v: bool| if v { "True" } else { "False" };
+        let bl =
+            |v: Vec<bool>| format!("[{}]", v.into_iter().map(b).collect::<Vec<_>>().join(", "));
+        let ys: Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![1.0, 2.0],
+            vec![],
+            vec![1.0],
+            vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+            vec![0.5; 10],
+            vec![0.5; 7],
+        ];
+        let nys: Vec<usize> = [0, 3, 4, 5]
+            .iter()
+            .map(|&i| sd::num_obs_y(&ys[i]).unwrap())
+            .collect();
+        format!(
+            "[{}, {}, {}, [{}, {}], {}]",
+            bl([&d1, &d2, &d3, &d4, &bad]
+                .iter()
+                .map(|d| sd::is_valid_dm(d, 0.0))
+                .collect()),
+            bl([&d1, &d2, &d3, &d4]
+                .iter()
+                .map(|d| sd::is_valid_dm(d, 1e-6))
+                .collect()),
+            bl(ys.iter().map(|y| sd::is_valid_y(y)).collect()),
+            sd::num_obs_dm(&d1).unwrap(),
+            sd::num_obs_dm(&d3).unwrap(),
+            ints(&nys),
+        )
+    }));
     cases.push(case("sd.hausdorff", move || {
         let one = |u: &[Vec<f64>], v: &[Vec<f64>]| {
             let (d, i, j) = sd::directed_hausdorff(u, v).expect("hausdorff");

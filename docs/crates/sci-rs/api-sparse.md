@@ -53,6 +53,16 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `cgs` | fn | `scipy.sparse.linalg.cgs(A, b, x0, rtol, atol, maxiter)`: conjugate gradients squared. |
 | `minres` | fn | `scipy.sparse.linalg.minres(A, b, x0, rtol, maxiter)`: MINRES for a symmetric, possibly indefinite, matrix. |
 | `lsqr` | fn | `scipy.sparse.linalg.lsqr(A, b, atol, btol, iter_lim)`: the least-squares solution of `A x = b` by Golub-Kahan bidiagonalisation. |
+| `matrix_transpose` | fn | `scipy.sparse.matrix_transpose(x)`: the transpose of the (two-dimensional) array. |
+| `swapaxes` | fn | `scipy.sparse.swapaxes(a, axis1, axis2)` for a two-dimensional array. |
+| `permute_dims` | fn | `scipy.sparse.permute_dims(a, axes)` for a two-dimensional array. |
+| `reverse_cuthill_mckee` | fn | `scipy.sparse.csgraph.reverse_cuthill_mckee(graph, symmetric_mode)`: the reverse Cuthill-McKee ordering that reduces the bandwidth of the graph. |
+| `PermType` | enum | Which partition `maximum_bipartite_matching` reports. |
+| `maximum_bipartite_matching` | fn | `scipy.sparse.csgraph.maximum_bipartite_matching(graph, perm_type)`: a maximum matching (Hopcroft-Karp); `-1` marks an unmatched vertex. |
+| `min_weight_full_bipartite_matching` | fn | `scipy.sparse.csgraph.min_weight_full_bipartite_matching(biadjacency, maximize)`: the full matching of the smaller side of minimum (or maximum) total weight, as `(row_ind, col_ind)` sorted by row. |
+| `tfqmr` | fn | `scipy.sparse.linalg.tfqmr(A, b, x0, rtol, atol, maxiter)`: the transpose-free quasi-minimal residual method. |
+| `qmr` | fn | `scipy.sparse.linalg.qmr(A, b, x0, rtol, atol, maxiter)`: the quasi-minimal residual method (Lanczos biorthogonalisation, no look-ahead, no preconditioner). |
+| `lgmres` | fn | `scipy.sparse.linalg.lgmres(A, b, x0, rtol, atol, maxiter, (inner_m, outer_k))`: restarted GMRES whose Krylov space is augmented with the previous corrections (LGMRES). |
 | `DiaMatrix` | struct | `scipy.sparse.dia_matrix`: the diagonals `offsets` (ascending), `data[k][j]` holding the element of column `j` on diagonal `offsets[k]` (that is `A[j - offsets[k], j]`). |
 | `LilMatrix` | struct | `scipy.sparse.lil_matrix`: for each row the sorted column indices and the values. |
 | `DokMatrix` | struct | `scipy.sparse.dok_matrix`: a dictionary from `(row, column)` to value. |
@@ -80,6 +90,9 @@ Public items defined in `sci-rs/src/sparse`, in source order.
 | `vstack` | fn | `scipy.sparse.vstack(blocks)`. |
 | `tril` | fn | `scipy.sparse.tril(A, k)`. |
 | `triu` | fn | `scipy.sparse.triu(A, k)`. |
+| `LinearOperator` | struct | A linear operator defined by its action on vectors (and, optionally, that of its transpose). |
+| `aslinearoperator` | fn | `scipy.sparse.linalg.aslinearoperator(A)`: the operator of a sparse matrix. |
+| `aslinearoperator_dense` | fn | `scipy.sparse.linalg.aslinearoperator(A)` for a dense matrix given by its rows. |
 
 ## `connected_components`
 
@@ -1031,6 +1044,252 @@ Returns `Result<IterativeResult>`.
 
 ### Errors
 `ValueError` for a `b` of the wrong length.
+
+## `matrix_transpose`
+
+`sci_rs::sparse::matrix_transpose`
+
+```rust
+pub fn matrix_transpose(a: &CsrMatrix) -> CsrMatrix
+```
+
+`scipy.sparse.matrix_transpose(x)`: the transpose of the (two-dimensional) array.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `CsrMatrix`.
+
+## `swapaxes`
+
+`sci_rs::sparse::swapaxes`
+
+```rust
+pub fn swapaxes(a: &CsrMatrix, axis1: usize, axis2: usize) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.swapaxes(a, axis1, axis2)` for a two-dimensional array.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `axis1` | `usize` |
+| `axis2` | `usize` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` for an axis other than 0 or 1.
+
+## `permute_dims`
+
+`sci_rs::sparse::permute_dims`
+
+```rust
+pub fn permute_dims(a: &CsrMatrix, axes: [usize; 2]) -> Result<CsrMatrix>
+```
+
+`scipy.sparse.permute_dims(a, axes)` for a two-dimensional array.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `axes` | `[usize; 2]` |
+
+Returns `Result<CsrMatrix>`.
+
+### Errors
+`ValueError` unless `axes` is a permutation of `[0, 1]`.
+
+## `reverse_cuthill_mckee`
+
+`sci_rs::sparse::reverse_cuthill_mckee`
+
+```rust
+pub fn reverse_cuthill_mckee(graph: &CsrMatrix, symmetric_mode: bool) -> Result<Vec<usize>>
+```
+
+`scipy.sparse.csgraph.reverse_cuthill_mckee(graph, symmetric_mode)`: the reverse Cuthill-McKee ordering that reduces the
+bandwidth of the graph.
+
+| Parameter | Type |
+|---|---|
+| `graph` | `&CsrMatrix` |
+| `symmetric_mode` | `bool` |
+
+Returns `Result<Vec<usize>>`.
+
+### Errors
+`ValueError` for a matrix that is not square.
+
+## `PermType`
+
+`sci_rs::sparse::PermType`
+
+```rust
+pub enum PermType {
+    Row,
+    Column,
+}
+```
+
+Which partition `maximum_bipartite_matching` reports.
+
+| Variant | Meaning |
+|---|---|
+| `Row` | For each column, the row matched to it. |
+| `Column` | For each row, the column matched to it. |
+
+### Trait implementations
+
+```rust
+impl Clone for PermType
+impl Copy for PermType
+impl Debug for PermType
+impl Eq for PermType
+impl PartialEq for PermType
+impl StructuralPartialEq for PermType
+```
+
+## `maximum_bipartite_matching`
+
+`sci_rs::sparse::maximum_bipartite_matching`
+
+```rust
+pub fn maximum_bipartite_matching(graph: &CsrMatrix, perm_type: PermType) -> Vec<i64>
+```
+
+`scipy.sparse.csgraph.maximum_bipartite_matching(graph, perm_type)`: a maximum matching (Hopcroft-Karp); `-1` marks an
+unmatched vertex. The matching has the cardinality SciPy's does, but need not be the same one when several exist.
+
+| Parameter | Type |
+|---|---|
+| `graph` | `&CsrMatrix` |
+| `perm_type` | `PermType` |
+
+Returns `Vec<i64>`.
+
+## `min_weight_full_bipartite_matching`
+
+`sci_rs::sparse::min_weight_full_bipartite_matching`
+
+```rust
+pub fn min_weight_full_bipartite_matching(
+    biadjacency: &CsrMatrix,
+    maximize: bool,
+) -> Result<(Vec<usize>, Vec<usize>)>
+```
+
+`scipy.sparse.csgraph.min_weight_full_bipartite_matching(biadjacency, maximize)`: the full matching of the smaller side of
+minimum (or maximum) total weight, as `(row_ind, col_ind)` sorted by row.
+
+| Parameter | Type |
+|---|---|
+| `biadjacency` | `&CsrMatrix` |
+| `maximize` | `bool` |
+
+Returns `Result<(Vec<usize>, Vec<usize>)>`.
+
+### Errors
+`ValueError` when no full matching exists.
+
+## `tfqmr`
+
+`sci_rs::sparse::tfqmr`
+
+```rust
+pub fn tfqmr(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.tfqmr(A, b, x0, rtol, atol, maxiter)`: the transpose-free quasi-minimal residual method.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `qmr`
+
+`sci_rs::sparse::qmr`
+
+```rust
+pub fn qmr(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.qmr(A, b, x0, rtol, atol, maxiter)`: the quasi-minimal residual method (Lanczos biorthogonalisation, no
+look-ahead, no preconditioner).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `maxiter` | `Option<usize>` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
+
+## `lgmres`
+
+`sci_rs::sparse::lgmres`
+
+```rust
+pub fn lgmres(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: usize,
+    inner_outer: (usize, usize),
+) -> Result<IterativeResult>
+```
+
+`scipy.sparse.linalg.lgmres(A, b, x0, rtol, atol, maxiter, (inner_m, outer_k))`: restarted GMRES whose Krylov space is augmented
+with the previous corrections (LGMRES).
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+| `b` | `&[f64]` |
+| `x0` | `Option<&[f64]>` |
+| `rtol` | `f64` |
+| `atol` | `f64` |
+| `maxiter` | `usize` |
+| `inner_outer` | `(usize, usize)` |
+
+Returns `Result<IterativeResult>`.
+
+### Errors
+`ValueError` for shapes that do not fit.
 
 ## `DiaMatrix`
 
@@ -2341,4 +2600,202 @@ pub fn triu(a: &CsrMatrix, k: isize) -> CsrMatrix
 | `k` | `isize` |
 
 Returns `CsrMatrix`.
+
+## `LinearOperator`
+
+`sci_rs::sparse::LinearOperator`
+
+```rust
+pub struct LinearOperator {
+    // private fields
+}
+```
+
+A linear operator defined by its action on vectors (and, optionally, that of its transpose).
+
+### `impl LinearOperator`
+
+#### `new`
+
+```rust
+pub fn new(
+    shape: (usize, usize),
+    matvec: impl Fn(&[f64]) -> Vec<f64> + 'static,
+    rmatvec: Option<Box<dyn Fn(&[f64]) -> Vec<f64>>>,
+) -> Self
+```
+
+An operator of the given `shape` (rows, columns) from `matvec` and, optionally, `rmatvec` (the action of the transpose).
+
+| Parameter | Type |
+|---|---|
+| `shape` | `(usize, usize)` |
+| `matvec` | `impl Fn(&[f64]) -> Vec<f64> + 'static` |
+| `rmatvec` | `Option<Box<dyn Fn(&[f64]) -> Vec<f64>>>` |
+
+Returns `Self`.
+
+#### `shape`
+
+```rust
+pub fn shape(&self) -> (usize, usize)
+```
+
+The shape `(rows, columns)`.
+
+Returns `(usize, usize)`.
+
+#### `matvec`
+
+```rust
+pub fn matvec(&self, x: &[f64]) -> Result<Vec<f64>>
+```
+
+`A x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` for a vector of the wrong length.
+
+#### `rmatvec`
+
+```rust
+pub fn rmatvec(&self, x: &[f64]) -> Result<Vec<f64>>
+```
+
+`A^T x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+
+Returns `Result<Vec<f64>>`.
+
+##### Errors
+`ValueError` for a vector of the wrong length or an operator without `rmatvec`.
+
+#### `matmat`
+
+```rust
+pub fn matmat(&self, columns: &[Vec<f64>]) -> Result<Vec<Vec<f64>>>
+```
+
+`A X` for a matrix given by its columns.
+
+| Parameter | Type |
+|---|---|
+| `columns` | `&[Vec<f64>]` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+##### Errors
+`ValueError` for a column of the wrong length.
+
+#### `transpose`
+
+```rust
+pub fn transpose(&self) -> Result<Self>
+```
+
+The transpose (equal to the adjoint, the operators being real).
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for an operator without `rmatvec`.
+
+#### `dot`
+
+```rust
+pub fn dot(&self, other: &Self) -> Result<Self>
+```
+
+The product `self * other`.
+
+| Parameter | Type |
+|---|---|
+| `other` | `&Self` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless the shapes are compatible.
+
+#### `add`
+
+```rust
+pub fn add(&self, other: &Self) -> Result<Self>
+```
+
+The sum `self + other`.
+
+| Parameter | Type |
+|---|---|
+| `other` | `&Self` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` unless the shapes agree.
+
+#### `scale`
+
+```rust
+pub fn scale(&self, c: f64) -> Self
+```
+
+The operator times the scalar `c`.
+
+| Parameter | Type |
+|---|---|
+| `c` | `f64` |
+
+Returns `Self`.
+
+### Trait implementations
+
+```rust
+impl Clone for LinearOperator
+impl Debug for LinearOperator
+```
+
+## `aslinearoperator`
+
+`sci_rs::sparse::aslinearoperator`
+
+```rust
+pub fn aslinearoperator(a: &CsrMatrix) -> LinearOperator
+```
+
+`scipy.sparse.linalg.aslinearoperator(A)`: the operator of a sparse matrix.
+
+| Parameter | Type |
+|---|---|
+| `a` | `&CsrMatrix` |
+
+Returns `LinearOperator`.
+
+## `aslinearoperator_dense`
+
+`sci_rs::sparse::aslinearoperator_dense`
+
+```rust
+pub fn aslinearoperator_dense(rows: &[Vec<f64>]) -> Result<LinearOperator>
+```
+
+`scipy.sparse.linalg.aslinearoperator(A)` for a dense matrix given by its rows.
+
+| Parameter | Type |
+|---|---|
+| `rows` | `&[Vec<f64>]` |
+
+Returns `Result<LinearOperator>`.
+
+### Errors
+`ValueError` for a ragged matrix.
 

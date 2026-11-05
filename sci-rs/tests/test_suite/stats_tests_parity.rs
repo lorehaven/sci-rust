@@ -1480,6 +1480,95 @@ fn hyp_cases(cases: &mut Vec<Case>) {
         }
         nested(&out)
     }));
+    cases.push(case("st.t_contingency_basic", || {
+        let a2 = [3.0, 1.0, 2.0, 0.0, 4.0, 1.0, 2.0, 2.0, 5.0, 1.0, 3.0, 2.0];
+        let a3: Vec<f64> = (1..=24).map(f64::from).collect();
+        let flat = |m: Vec<Vec<f64>>| nested(&m.iter().map(|v| list(v)).collect::<Vec<_>>());
+        let mut out = vec![
+            flat(st::margins(&a2, &[4, 3]).unwrap()),
+            list(&st::expected_freq(&a2, &[4, 3]).unwrap()),
+            flat(st::margins(&a3, &[2, 3, 4]).unwrap()),
+            list(&st::expected_freq(&a3, &[2, 3, 4]).unwrap()),
+        ];
+        let tables: [Vec<Vec<f64>>; 3] = [
+            vec![vec![10.0, 20.0, 30.0], vec![6.0, 9.0, 17.0]],
+            vec![vec![12.0, 5.0], vec![3.0, 9.0]],
+            vec![
+                vec![3.0, 1.0, 2.0],
+                vec![0.0, 4.0, 1.0],
+                vec![2.0, 2.0, 5.0],
+                vec![1.0, 3.0, 2.0],
+            ],
+        ];
+        for t in &tables {
+            for m in [
+                st::AssociationMethod::Cramer,
+                st::AssociationMethod::Tschuprow,
+                st::AssociationMethod::Pearson,
+            ] {
+                for c in [false, true] {
+                    out.push(
+                        list(&[st::association(t, m, c).unwrap()])
+                            .trim_matches(['[', ']'])
+                            .to_string(),
+                    );
+                }
+            }
+        }
+        let x = [1.0, 2.0, 1.0, 3.0, 2.0, 2.0, 3.0, 1.0, 1.0, 3.0];
+        let y = [0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let z = [5.0, 5.0, 6.0, 6.0, 5.0, 6.0, 5.0, 6.0, 5.0, 5.0];
+        for args in [vec![&x[..], &y[..]], vec![&x[..], &y[..], &z[..]]] {
+            let c = st::crosstab(&args).unwrap();
+            out.push(nested(&[
+                nested(&c.levels.iter().map(|l| list(l)).collect::<Vec<_>>()),
+                list(&c.counts),
+            ]));
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_relative_risk", || {
+        let sets: [(u64, u64, u64, u64); 6] = [
+            (7, 34, 15, 34),
+            (10, 40, 3, 25),
+            (0, 20, 5, 20),
+            (4, 20, 0, 30),
+            (0, 10, 0, 10),
+            (30, 100, 20, 100),
+        ];
+        let mut out = Vec::new();
+        for (a, b, c, d) in sets {
+            let rr = st::relative_risk(a, b, c, d).unwrap();
+            let (l95, h95) = rr.confidence_interval(0.95).unwrap();
+            let (l80, h80) = rr.confidence_interval(0.8).unwrap();
+            out.push(list(&[rr.relative_risk, l95, h95, l80, h80]));
+        }
+        nested(&out)
+    }));
+    cases.push(case("st.t_odds_ratio", || {
+        let tables: [[[f64; 2]; 2]; 6] = [
+            [[10.0, 20.0], [15.0, 12.0]],
+            [[5.0, 15.0], [20.0, 3.0]],
+            [[0.0, 7.0], [4.0, 9.0]],
+            [[8.0, 0.0], [5.0, 6.0]],
+            [[3.0, 4.0], [0.0, 0.0]],
+            [[100.0, 30.0], [40.0, 50.0]],
+        ];
+        let mut out = Vec::new();
+        for t in tables {
+            for kind in [st::OddsKind::Conditional, st::OddsKind::Sample] {
+                let o = st::odds_ratio(t, kind).unwrap();
+                let mut row = vec![o.statistic];
+                for alt in ALTS {
+                    let (l, h) = o.confidence_interval(0.9, alt).unwrap();
+                    row.push(l);
+                    row.push(h);
+                }
+                out.push(list(&row));
+            }
+        }
+        nested(&out)
+    }));
     cases.push(case("st.t_chatterjee", || {
         let rev = |a: &[f64]| -> Vec<f64> { a.iter().rev().copied().collect() };
         let mut rot = SB[3..].to_vec();

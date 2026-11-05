@@ -1,5 +1,6 @@
 //! `scipy.stats`: probability distributions, descriptive statistics and statistical tests.
 
+mod contingency;
 mod describe;
 mod discrete;
 mod discrete2;
@@ -14,6 +15,10 @@ pub mod qmc;
 mod tests;
 mod transforms;
 
+pub use contingency::{
+    AssociationMethod, Crosstab, NcHypergeomFisher, OddsKind, OddsRatio, RelativeRisk, association,
+    crosstab, expected_freq, margins, odds_ratio, relative_risk,
+};
 pub use describe::{
     Describe, PercentileInterpolation, RankMethod, ScoreKind, circmean, circstd, circvar, describe,
     entropy, gmean, gstd, hmean, iqr, kstat, kurtosis, mean, median, median_abs_deviation, mode,
@@ -37,11 +42,11 @@ pub use dist2::{
     ExponNorm, ExponPow, ExponWeib, FatigueLife, Fisk, FoldCauchy, FoldNorm, GenExpon, GenExtreme,
     GenGamma, GenHalfLogistic, GenInvGauss, GenLogistic, GenNorm, GenPareto, Gibrat, Gompertz,
     HalfCauchy, HalfGenNorm, HalfLogistic, HypSecant, InvGauss, InvWeibull, IrwinHall, JohnsonSb,
-    JohnsonSu, Kappa3, Kappa4, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma, LogLaplace,
-    LogUniform, Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3, PowerLogNorm,
-    PowerNorm, RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy, SkewNorm,
-    Trapezoid, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda, VonMises, Wald,
-    WrapCauchy,
+    JohnsonSu, Kappa3, Kappa4, KsOne, KsTwoBign, LaplaceAsymmetric, Levy, LevyL, LogGamma,
+    LogLaplace, LogUniform, Mielke, Moyal, Nakagami, NcF, NcX2, Nct, NormInvGauss, Pearson3,
+    PowerLogNorm, PowerNorm, RDist, RecipInvGauss, RelBreitWigner, Rice, Semicircular, SkewCauchy,
+    SkewNorm, Trapezoid, TruncExpon, TruncNorm, TruncPareto, TruncWeibullMin, TukeyLambda,
+    VonMises, VonMisesLine, Wald, WrapCauchy,
 };
 pub use hyptests::{
     AndersonDist, AndersonKSamp, AndersonResult, KSampVariant, MedianTest, MedianTies,

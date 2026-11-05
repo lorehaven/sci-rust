@@ -45,6 +45,10 @@ Public items defined in `sci-rs/src/spatial`, in source order.
 | `minkowski_distance_p` | fn | `scipy.spatial.minkowski_distance_p(x, y, p)`: the `p`-th power of the Minkowski distance between corresponding rows (`inf` gives the maximum, `1` the sum of absolute differences). |
 | `minkowski_distance` | fn | `scipy.spatial.minkowski_distance(x, y, p)`: the Minkowski distance between corresponding rows. |
 | `Rectangle` | struct | `scipy.spatial.Rectangle(maxes, mins)`: a hyperrectangle. |
+| `is_valid_dm` | fn | `scipy.spatial.distance.is_valid_dm(D, tol)`: whether `d` is a valid square distance matrix (symmetric, with a zero diagonal, both to within `tol`). |
+| `is_valid_y` | fn | `scipy.spatial.distance.is_valid_y(y)`: whether `y` is a valid condensed distance matrix (its length is `n (n - 1) / 2`). |
+| `num_obs_dm` | fn | `scipy.spatial.distance.num_obs_dm(d)`: the number of observations of a square distance matrix. |
+| `num_obs_y` | fn | `scipy.spatial.distance.num_obs_y(Y)`: the number of observations of a condensed distance matrix. |
 | `ConvexHull` | struct | The convex hull of planar points (`scipy.spatial.ConvexHull`). |
 | `Delaunay` | struct | The Delaunay triangulation of planar points (`scipy.spatial.Delaunay`). |
 | `Voronoi` | struct | The Voronoi diagram of planar points (`scipy.spatial.Voronoi`), from the Delaunay triangulation: the vertices are the circumcentres of the triangles. |
@@ -931,6 +935,78 @@ impl Debug for Rectangle
 impl PartialEq for Rectangle
 impl StructuralPartialEq for Rectangle
 ```
+
+## `is_valid_dm`
+
+`sci_rs::spatial::is_valid_dm`
+
+```rust
+pub fn is_valid_dm(d: &[Vec<f64>], tol: f64) -> bool
+```
+
+`scipy.spatial.distance.is_valid_dm(D, tol)`: whether `d` is a valid square distance matrix (symmetric, with a zero diagonal,
+both to within `tol`).
+
+| Parameter | Type |
+|---|---|
+| `d` | `&[Vec<f64>]` |
+| `tol` | `f64` |
+
+Returns `bool`.
+
+## `is_valid_y`
+
+`sci_rs::spatial::is_valid_y`
+
+```rust
+pub fn is_valid_y(y: &[f64]) -> bool
+```
+
+`scipy.spatial.distance.is_valid_y(y)`: whether `y` is a valid condensed distance matrix (its length is `n (n - 1) / 2`).
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `bool`.
+
+## `num_obs_dm`
+
+`sci_rs::spatial::num_obs_dm`
+
+```rust
+pub fn num_obs_dm(d: &[Vec<f64>]) -> Result<usize>
+```
+
+`scipy.spatial.distance.num_obs_dm(d)`: the number of observations of a square distance matrix.
+
+| Parameter | Type |
+|---|---|
+| `d` | `&[Vec<f64>]` |
+
+Returns `Result<usize>`.
+
+### Errors
+`ValueError` for a matrix that is not square.
+
+## `num_obs_y`
+
+`sci_rs::spatial::num_obs_y`
+
+```rust
+pub fn num_obs_y(y: &[f64]) -> Result<usize>
+```
+
+`scipy.spatial.distance.num_obs_y(Y)`: the number of observations of a condensed distance matrix.
+
+| Parameter | Type |
+|---|---|
+| `y` | `&[f64]` |
+
+Returns `Result<usize>`.
+
+### Errors
+`ValueError` for an empty `y` or a length that is not `n (n - 1) / 2`.
 
 ## `ConvexHull`
 

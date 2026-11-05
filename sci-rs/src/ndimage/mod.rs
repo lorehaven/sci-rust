@@ -2,6 +2,7 @@
 
 mod extras;
 mod filters;
+mod fourier;
 mod interpolation;
 mod measurements;
 mod more;
@@ -16,6 +17,7 @@ pub use filters::{
     gaussian_filter1d, laplace, maximum_filter, median_filter, minimum_filter, percentile_filter,
     prewitt, rank_filter, sobel, uniform_filter, uniform_filter1d,
 };
+pub use fourier::{fourier_ellipsoid, fourier_gaussian, fourier_shift, fourier_uniform};
 pub use interpolation::{
     InterpOptions, affine_transform, map_coordinates, rotate, shift, spline_filter,
     spline_filter1d, zoom,

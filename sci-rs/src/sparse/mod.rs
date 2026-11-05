@@ -6,11 +6,13 @@ mod extras;
 mod formats;
 mod linalg;
 mod matrix;
+mod operator;
 
 pub use extras::{
-    SpNorm, Splu, bicg, block_diag, bmat, cgs, expm, expm_multiply, factorized, find, identity,
-    inv, is_sptriangular, kronsum, lsqr, matrix_power, minres, norm, spbandwidth, spdiags, splu,
-    spsolve_triangular,
+    PermType, SpNorm, Splu, bicg, block_diag, bmat, cgs, expm, expm_multiply, factorized, find,
+    identity, inv, is_sptriangular, kronsum, lgmres, lsqr, matrix_power, matrix_transpose,
+    maximum_bipartite_matching, min_weight_full_bipartite_matching, minres, norm, permute_dims,
+    qmr, reverse_cuthill_mckee, spbandwidth, spdiags, splu, spsolve_triangular, swapaxes, tfqmr,
 };
 pub use formats::{BsrMatrix, DiaMatrix, DokMatrix, LilMatrix};
 pub use linalg::{
@@ -18,3 +20,4 @@ pub use linalg::{
     norm_one, spsolve, svds,
 };
 pub use matrix::{CooMatrix, CscMatrix, CsrMatrix, diags, eye, hstack, kron, tril, triu, vstack};
+pub use operator::{LinearOperator, aslinearoperator, aslinearoperator_dense};

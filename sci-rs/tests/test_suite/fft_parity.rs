@@ -85,9 +85,49 @@ fn hermitian_cases(cases: &mut Vec<Case>) {
     }
 }
 
+fn fht_cases(cases: &mut Vec<Case>) {
+    cases.push(case("ft.fht", || {
+        let r: Vec<f64> = (0..32)
+            .map(|i| 10.0_f64.powf(-3.0 + 4.0 * f64::from(i) / 31.0))
+            .collect();
+        let d = (r[1] / r[0]).ln();
+        let a: Vec<f64> = r
+            .iter()
+            .map(|x| x.powf(1.5) * (-x * x / 2.0).exp())
+            .collect();
+        let a2: Vec<f64> = r
+            .iter()
+            .map(|x| (3.0 * x).sin() * (-x).exp() + 0.1 * x)
+            .collect();
+        let off = [
+            fft::fhtoffset(d, 0.0, 0.0, 0.0),
+            fft::fhtoffset(d, 0.5, -2.0, 0.3),
+            fft::fhtoffset(d, 1.5, 1.0, -0.2),
+            fft::fhtoffset(d, -0.5, 0.0, 0.0),
+        ];
+        let round = fft::fht(&a, d, 0.7, 0.4, 0.2).unwrap();
+        let outs = [
+            fft::fht(&a, d, 0.0, 0.0, 0.0).unwrap(),
+            fft::fht(&a, d, 0.5, off[1], 0.3).unwrap(),
+            fft::fht(&a2, d, 1.5, 0.2, 0.0).unwrap(),
+            fft::fht(&a2[..31], d, 1.0, -0.3, 0.5).unwrap(),
+            fft::ifht(&a, d, 0.0, 0.0, 0.0).unwrap(),
+            fft::ifht(&a2, d, 1.5, 0.2, -0.1).unwrap(),
+            fft::ifht(&round, d, 0.7, 0.4, 0.2).unwrap(),
+        ];
+        let fmt = |v: &[f64]| rep(&NdArray::from_values(v.to_vec()));
+        format!(
+            "[[{}], {}]",
+            outs.iter().map(|o| fmt(o)).collect::<Vec<_>>().join(", "),
+            fmt(&off)
+        )
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     hermitian_cases(&mut cases);
+    fht_cases(&mut cases);
     let transforms: [(&str, Transform); 4] = [
         ("dct", fft::dct),
         ("dst", fft::dst),

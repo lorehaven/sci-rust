@@ -1,7 +1,7 @@
 //! `sci_rs::differentiate` against `scipy.differentiate`.
 
 use python_array::prelude::PyRepr;
-use sci_rs::differentiate::{DerivativeOptions, DerivativeResult, derivative, jacobian};
+use sci_rs::differentiate::{DerivativeOptions, DerivativeResult, derivative, hessian, jacobian};
 
 use super::golden::{Case, check_by};
 
@@ -90,6 +90,35 @@ fn all_cases() -> Vec<Case> {
             })
         })
         .collect();
+    cases.push(case("di.hessian", || {
+        let o = DerivativeOptions::default();
+        let fmt = |m: Vec<Vec<f64>>| {
+            format!(
+                "[{}]",
+                m.iter()
+                    .map(|r| format!(
+                        "[{}]",
+                        r.iter().map(PyRepr::py_repr).collect::<Vec<_>>().join(", ")
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let h1 = hessian(
+            |x| x[0] * x[0] * x[1] + (x[0] * x[1]).sin() + x[1].exp(),
+            &[0.5, 1.2],
+            &o,
+        )
+        .unwrap();
+        let h2 = hessian(
+            |x| x.iter().map(|v| v.powi(3)).sum::<f64>() + x[0] * x[1] * x[2],
+            &[0.7, -0.4, 1.3],
+            &o,
+        )
+        .unwrap();
+        let h3 = hessian(|x| x[0].cos() * (-x[0] * x[0]).exp(), &[0.3], &o).unwrap();
+        format!("[{}, {}, {}]", fmt(h1), fmt(h2), fmt(h3))
+    }));
     cases.push(case("di.jacobian", || {
         let j = jacobian(
             |x| vec![x[0] * x[1], x[0].sin() + x[1] * x[1], (x[0] * x[1]).exp()],

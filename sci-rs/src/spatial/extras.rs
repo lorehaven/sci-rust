@@ -311,3 +311,61 @@ impl Rectangle {
         )
     }
 }
+
+/// `scipy.spatial.distance.is_valid_dm(D, tol)`: whether `d` is a valid square distance matrix (symmetric, with a zero diagonal,
+/// both to within `tol`).
+#[must_use]
+pub fn is_valid_dm(d: &[Vec<f64>], tol: f64) -> bool {
+    let n = d.len();
+    if d.iter().any(|r| r.len() != n) {
+        return false;
+    }
+    if tol == 0.0 {
+        (0..n).all(|i| d[i][i] == 0.0 && (0..n).all(|j| d[i][j] == d[j][i]))
+    } else {
+        let asym = (0..n)
+            .map(|i| (0..n).map(|j| (d[i][j] - d[j][i]).abs()).sum::<f64>())
+            .fold(0.0, f64::max);
+        let diag = (0..n).map(|i| d[i][i].abs()).fold(0.0, f64::max);
+        asym <= tol && diag <= tol
+    }
+}
+
+/// `scipy.spatial.distance.is_valid_y(y)`: whether `y` is a valid condensed distance matrix (its length is `n (n - 1) / 2`).
+#[must_use]
+pub fn is_valid_y(y: &[f64]) -> bool {
+    let n = y.len();
+    let d = ((n * 2) as f64).sqrt().ceil() as usize;
+    d * d.saturating_sub(1) / 2 == n
+}
+
+/// `scipy.spatial.distance.num_obs_dm(d)`: the number of observations of a square distance matrix.
+///
+/// # Errors
+/// `ValueError` for a matrix that is not square.
+pub fn num_obs_dm(d: &[Vec<f64>]) -> Result<usize> {
+    if d.iter().any(|r| r.len() != d.len()) {
+        return Err(value_error("The distance matrix must be square."));
+    }
+    Ok(d.len())
+}
+
+/// `scipy.spatial.distance.num_obs_y(Y)`: the number of observations of a condensed distance matrix.
+///
+/// # Errors
+/// `ValueError` for an empty `y` or a length that is not `n (n - 1) / 2`.
+pub fn num_obs_y(y: &[f64]) -> Result<usize> {
+    let k = y.len();
+    if k == 0 {
+        return Err(value_error(
+            "The number of observations cannot be determined on an empty distance matrix.",
+        ));
+    }
+    let d = ((k * 2) as f64).sqrt().ceil() as usize;
+    if d * (d - 1) / 2 != k {
+        return Err(value_error(
+            "Invalid condensed distance matrix passed. Must be some k where k=(n choose 2) for some n >= 2.",
+        ));
+    }
+    Ok(d)
+}

@@ -700,10 +700,74 @@ fn more(cases: &mut Vec<Case>) {
     }));
 }
 
+fn spectrum(
+    shape: &[usize],
+    scale: (f64, f64),
+    shift: f64,
+    imag: f64,
+) -> NdArray<num_core::Complex<f64>> {
+    let total: usize = shape.iter().product();
+    let v: Vec<num_core::Complex<f64>> = (0..total)
+        .map(|i| {
+            let x = i as f64 - shift;
+            num_core::Complex {
+                re: x * scale.0,
+                im: x * scale.1 + imag,
+            }
+        })
+        .collect();
+    NdArray::from_vec(v, shape).expect("spectrum")
+}
+
+fn parts(a: &NdArray<num_core::Complex<f64>>) -> String {
+    let re = NdArray::from_vec(a.to_vec().iter().map(|z| z.re).collect(), a.shape()).expect("re");
+    let im = NdArray::from_vec(a.to_vec().iter().map(|z| z.im).collect(), a.shape()).expect("im");
+    nested(&[rep(&re), rep(&im)])
+}
+
+fn fourier(cases: &mut Vec<Case>) {
+    cases.push(case("nd.fourier", || {
+        // the same three test spectra as the generator: (x - shift) * (re, im) + i * imag
+        let z1 = spectrum(&[8], (1.0, 0.3), 2.5, 0.5);
+        let z2 = spectrum(&[4, 6], (0.4, -0.2), 7.0, 1.5);
+        let total = 60usize;
+        let z3 = NdArray::from_vec(
+            (0..total)
+                .map(|i| num_core::Complex {
+                    re: (i as f64 - 20.0) * 0.1,
+                    im: 0.2 * i as f64,
+                })
+                .collect(),
+            &[3, 4, 5],
+        )
+        .expect("z3");
+        let mut out = Vec::new();
+        for (x, a) in [
+            (&z1, vec![1.3]),
+            (&z2, vec![1.0, 2.0]),
+            (&z3, vec![0.7, 1.1, 1.6]),
+        ] {
+            out.push(parts(&nd::fourier_gaussian(x, &a, -1, -1).unwrap()));
+            out.push(parts(&nd::fourier_uniform(x, &a, -1, -1).unwrap()));
+            out.push(parts(&nd::fourier_shift(x, &a, -1, -1).unwrap()));
+            out.push(parts(&nd::fourier_ellipsoid(x, &a, -1, -1).unwrap()));
+        }
+        out.push(parts(&nd::fourier_gaussian(&z2, &[1.2], 10, 1).unwrap()));
+        out.push(parts(&nd::fourier_shift(&z2, &[0.5, 2.5], 9, 0).unwrap()));
+        out.push(parts(
+            &nd::fourier_uniform(&z2, &[2.0, 1.5], -1, 0).unwrap(),
+        ));
+        out.push(parts(&nd::fourier_ellipsoid(&z3, &[1.5], 7, -1).unwrap()));
+        out.push(parts(&nd::fourier_ellipsoid(&z2, &[2.0], -1, -1).unwrap()));
+        nested(&out)
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     filters(&mut cases);
     morphology(&mut cases);
+    fourier(&mut cases);
     interpolation(&mut cases);
     extras(&mut cases);
     more(&mut cases);

@@ -15,6 +15,7 @@ Public items defined in `sci-rs/src/differentiate`, in source order.
 | `DerivativeResult` | struct | The result of `derivative`. |
 | `derivative` | fn | `scipy.differentiate.derivative(f, x, ...)` for a scalar function at a scalar point. |
 | `jacobian` | fn | `scipy.differentiate.jacobian(f, x)`: the Jacobian of a vector function `f: R^m -> R^n` at `x`, row `i` the gradient of the `i`-th output, each partial derivative found by `derivative`. |
+| `hessian` | fn | `scipy.differentiate.hessian(f, x)`: the Hessian of a scalar function `f: R^m -> R` at `x`, as the Jacobian of its gradient; the inner derivatives use a relative tolerance one hundred times tighter, as SciPy does. |
 
 ## `DerivativeOptions`
 
@@ -133,4 +134,26 @@ Returns `Result<Vec<Vec<f64>>>`.
 
 ### Errors
 As `derivative`; `ValueError` if `f` returns different numbers of outputs.
+
+## `hessian`
+
+`sci_rs::differentiate::hessian`
+
+```rust
+pub fn hessian(f: impl FnMut(&[f64]) -> f64, x: &[f64], o: &DerivativeOptions) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.differentiate.hessian(f, x)`: the Hessian of a scalar function `f: R^m -> R` at `x`, as the Jacobian of its gradient;
+the inner derivatives use a relative tolerance one hundred times tighter, as SciPy does.
+
+| Parameter | Type |
+|---|---|
+| `f` | `impl FnMut(&[f64]) -> f64` |
+| `x` | `&[f64]` |
+| `o` | `&DerivativeOptions` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+As `derivative`.
 

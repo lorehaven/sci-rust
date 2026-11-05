@@ -3034,3 +3034,101 @@ impl ContinuousDist for Kappa4 {
         num_entropy(self)
     }
 }
+
+dist!(
+    /// `scipy.stats.vonmises_line`: the von Mises density truncated to `[-pi, pi]`, with the ordinary (non-periodic) distribution
+    /// function.
+    VonMisesLine {
+        /// The concentration.
+        kappa
+    }
+);
+
+impl ContinuousDist for VonMisesLine {
+    fn args_ok(&self) -> bool {
+        self.kappa >= 0.0
+    }
+    fn support(&self) -> (f64, f64) {
+        (-PI, PI)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        (self.kappa * (x.cos() - 1.0)).exp() / (2.0 * PI * sp::i0e(self.kappa))
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        quad_with(|t| self.pdf0(t), -PI, x, 1e-15, 1e-14, 200).value
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn stats0(&self) -> (f64, f64, f64, f64) {
+        num_stats_on(self, -PI, PI)
+    }
+    fn entropy0(&self) -> f64 {
+        num_entropy_on(self, -PI, PI)
+    }
+}
+
+dist!(
+    /// `scipy.stats.ksone`: the distribution of the one-sided Kolmogorov-Smirnov statistic for `n` observations.
+    KsOne {
+        /// The (integer) sample size.
+        n
+    }
+);
+
+impl KsOne {
+    /// The derivative of Smirnov's survival function with respect to `d`.
+    fn smirnov_derivative(&self, d: f64) -> f64 {
+        let n = self.n;
+        let jmax = (n * (1.0 - d)).floor() as i64;
+        let mut total = 0.0;
+        for j in 0..=jmax {
+            let jf = j as f64;
+            let a = jf / n;
+            let (p, q) = (d + a, 1.0 - d - a);
+            if q <= 0.0 {
+                // the term vanishes (with its slope kept on the left only): SciPy takes the right-hand derivative
+                continue;
+            }
+            let c = sp::binom(n, jf);
+            if j == 0 {
+                total += -n * (1.0 - d).powf(n - 1.0);
+            } else {
+                let mut t = p.powf(jf - 1.0) * q.powf(n - jf);
+                if j > 1 {
+                    t += d * (jf - 1.0) * p.powf(jf - 2.0) * q.powf(n - jf);
+                }
+                if n - jf > 0.0 {
+                    t -= d * (n - jf) * p.powf(jf - 1.0) * q.powf(n - jf - 1.0);
+                }
+                total += c * t;
+            }
+        }
+        total
+    }
+}
+
+impl ContinuousDist for KsOne {
+    fn args_ok(&self) -> bool {
+        self.n >= 1.0 && self.n == self.n.round()
+    }
+    fn support(&self) -> (f64, f64) {
+        (0.0, 1.0)
+    }
+    fn pdf0(&self, x: f64) -> f64 {
+        -self.smirnov_derivative(x)
+    }
+    fn cdf0(&self, x: f64) -> f64 {
+        1.0 - sp::smirnov(self.n as u32, x)
+    }
+    fn sf0(&self, x: f64) -> f64 {
+        sp::smirnov(self.n as u32, x)
+    }
+    fn ppf0(&self, q: f64) -> f64 {
+        num_ppf(self, q)
+    }
+    fn isf0(&self, q: f64) -> f64 {
+        sp::smirnovi(self.n as u32, q)
+    }
+    numeric!();
+}

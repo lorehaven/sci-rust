@@ -99,11 +99,24 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("la.interp_") {
                 // printed to ten digits on both sides: compare the numbers, not the last digit of the text
                 close(want, &got, 1e-8, 1e-10)
+            } else if name == "sp.y_itairy" {
+                // SciPy sums asymptotic and power series that agree to about 1e-7
+                close(want, &got, 1e-6, 1e-8)
+            } else if name == "sp.y_noncinv" {
+                // CDFLIB stops its searches at a relative 1e-5 or so; these solve to full precision
+                close(want, &got, 1e-3, 1e-6)
             } else if name.starts_with("sp.y_") {
                 // CDFLIB stops at a relative 1e-8; these solve to full precision
                 close(want, &got, 1e-6, 1e-12)
             } else if name.starts_with("sp.q_") {
                 // integrals by adaptive quadrature
+                close(want, &got, 1e-7, 1e-9)
+            } else if name == "sg.x_minphase_hilbert" {
+                // the method takes the square root of a spectrum that is zero to rounding in the stopband, so its result follows the
+                // rounding of the FFT
+                close(want, &got, 1e-2, 1e-3)
+            } else if name == "sp.x_zeros2" {
+                // SciPy refines these zeros by Newton steps that stop at about 2e-8
                 close(want, &got, 1e-7, 1e-9)
             } else if name == "sp.x_poly" {
                 // SciPy builds the coefficients from roots, so the zero ones carry rounding noise of the size of the largest
@@ -187,6 +200,7 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                     "argus",
                     "irwinhall",
                     "irwinhall_small",
+                    "vonmises_line",
                     "kappa4",
                     "kappa4_b",
                     "kappa4_c",
@@ -212,6 +226,12 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
             } else if name.starts_with("st.c_rdist") {
                 // SciPy inverts the distribution function numerically, to about 1e-11
                 close(want, &got, 1e-9, 1e-10)
+            } else if name.starts_with("st.s_ksone") {
+                // SciPy integrates the moments numerically, to about 1e-4
+                close(want, &got, 1e-3, 1e-6)
+            } else if name.contains("nchypergeom_fisher") {
+                // SciPy sums the mass function in a different order, and its moments carry rounding of about 1e-9
+                close(want, &got, 1e-7, 1e-12)
             } else if name.starts_with("st.t_ansari") {
                 // SciPy's exact counts (forced on a sample with ties) carry rounding of about 1e-8
                 close(want, &got, 1e-7, 1e-10)

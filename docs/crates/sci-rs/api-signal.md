@@ -19,6 +19,28 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `StateSpace` | struct | The state-space form of a single-input single-output system. |
 | `tf2ss` | fn | `scipy.signal.tf2ss(num, den)` for one input and one output (controller canonical form). |
 | `ss2tf` | fn | `scipy.signal.ss2tf(A, B, C, D)` for one input and one output: `(num, den)`, with `num` as long as `den`. |
+| `sos2tf` | fn | `scipy.signal.sos2tf(sos)`: the transfer function `(b, a)` of cascaded second-order sections. |
+| `FindFreqsKind` | enum | Whether `findfreqs` takes polynomial coefficients or zeros and poles. |
+| `findfreqs` | fn | `scipy.signal.findfreqs(num, den, N, kind='ba')`: a frequency grid (rad/s) that covers the interesting part of a response. |
+| `BandStopType` | enum | The filter family of `band_stop_obj`. |
+| `band_stop_obj` | fn | `scipy.signal.band_stop_obj(wp, ind, passb, stopb, gpass, gstop, type)`: the order estimate that the band-stop order functions minimise over a passband edge. |
+| `sweep_poly` | fn | `scipy.signal.sweep_poly(t, poly, phi)`: a swept-frequency cosine whose instantaneous frequency is the polynomial `poly` (highest degree first); `phi` is in degrees. |
+| `firwin_2d` | fn | `scipy.signal.firwin_2d(hsize, window, fc, fs, circular)` (SciPy accepts `pass_zero` and `scale` but ignores them): a 2-D FIR filter from 1-D windows (`window.0` along the first axis, `window.1` along the second; the circular design uses on |
+| `max_len_seq` | fn | `scipy.signal.max_len_seq(nbits, state, length, taps)`: a maximum length sequence of zeros and ones, and the final register state. |
+| `hilbert2` | fn | `scipy.signal.hilbert2(x, N)`: the analytic signal of a real matrix along both axes. |
+| `iircomb` | fn | `scipy.signal.iircomb(w0, Q, ftype, fs, pass_zero)`: a notching or peaking comb filter `(b, a)`. |
+| `MinPhaseMethod` | enum | The method of `minimum_phase`. |
+| `minimum_phase` | fn | `scipy.signal.minimum_phase(h, method, n_fft, half)`: the minimum-phase filter with the magnitude response of the linear-phase `h`. |
+| `oaconvolve` | fn | `scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs (the overlap-add and the plain FFT convolution agree). |
+| `Czt` | struct | The chirp z-transform `scipy.signal.CZT`: `X_k = sum_n x_n (a w^-k)^-n`, `k = 0..m`. |
+| `czt` | fn | `scipy.signal.czt(x, m, w, a)`. |
+| `zoom_fft_plan` | fn | `scipy.signal.ZoomFFT(n, fn, m, fs, endpoint)`: a chirp z-transform over the frequency band `fn = (f1, f2)`. |
+| `zoom_fft` | fn | `scipy.signal.zoom_fft(x, fn, m, fs, endpoint)`. |
+| `EnvelopeResidual` | enum | What `envelope` keeps of the signal outside the band. |
+| `envelope` | fn | `scipy.signal.envelope(z, bp_in, n_out, squared, residual)` for a real signal: the envelope and (optionally) the residual. |
+| `ConvMethod` | enum | The method `choose_conv_method` picks. |
+| `choose_conv_method` | fn | `scipy.signal.choose_conv_method(in1, in2, mode)` (without `measure`) for one-dimensional inputs of the given lengths: the faster of the direct and FFT convolutions, by SciPy's fitted operation-count model. |
+| `sepfir2d` | fn | `scipy.signal.sepfir2d(input, hrow, hcol)`: a separable FIR filter (`hrow` along the columns, `hcol` down the rows) with mirror-symmetric (`reflect`) boundaries. |
 | `Filtered` | struct | The output of [`lfilter`]: the filtered signal and the final filter state. |
 | `lfilter` | fn | `scipy.signal.lfilter(b, a, x, zi)`: the IIR or FIR filter `a y = b x` in transposed direct form II. |
 | `lfilter_zi` | fn | `scipy.signal.lfilter_zi(b, a)`: the initial state for a step response of steady state. |
@@ -368,6 +390,630 @@ Returns `Result<(Vec<f64>, Vec<f64>)>`.
 
 ### Errors
 `ValueError` for shapes that do not fit.
+
+## `sos2tf`
+
+`sci_rs::signal::sos2tf`
+
+```rust
+pub fn sos2tf(sos: &[Sos]) -> (Vec<f64>, Vec<f64>)
+```
+
+`scipy.signal.sos2tf(sos)`: the transfer function `(b, a)` of cascaded second-order sections.
+
+| Parameter | Type |
+|---|---|
+| `sos` | `&[Sos]` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `FindFreqsKind`
+
+`sci_rs::signal::FindFreqsKind`
+
+```rust
+pub enum FindFreqsKind {
+    Ba,
+    Zp,
+}
+```
+
+Whether `findfreqs` takes polynomial coefficients or zeros and poles.
+
+| Variant | Meaning |
+|---|---|
+| `Ba` | `num` and `den` are polynomial coefficients. |
+| `Zp` | `num` and `den` are zeros and poles (complex values given as `(re, im)`). |
+
+### Trait implementations
+
+```rust
+impl Clone for FindFreqsKind
+impl Copy for FindFreqsKind
+impl Debug for FindFreqsKind
+impl Eq for FindFreqsKind
+impl PartialEq for FindFreqsKind
+impl StructuralPartialEq for FindFreqsKind
+```
+
+## `findfreqs`
+
+`sci_rs::signal::findfreqs`
+
+```rust
+pub fn findfreqs(num: &[f64], den: &[f64], n: usize, kind: FindFreqsKind) -> Result<Vec<f64>>
+```
+
+`scipy.signal.findfreqs(num, den, N, kind='ba')`: a frequency grid (rad/s) that covers the interesting part of a response.
+
+| Parameter | Type |
+|---|---|
+| `num` | `&[f64]` |
+| `den` | `&[f64]` |
+| `n` | `usize` |
+| `kind` | `FindFreqsKind` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for a polynomial with no coefficients.
+
+## `BandStopType`
+
+`sci_rs::signal::BandStopType`
+
+```rust
+pub enum BandStopType {
+    Butter,
+    Cheby,
+    Ellip,
+}
+```
+
+The filter family of `band_stop_obj`.
+
+| Variant | Meaning |
+|---|---|
+| `Butter` | Butterworth. |
+| `Cheby` | Chebyshev (either type). |
+| `Ellip` | Elliptic. |
+
+### Trait implementations
+
+```rust
+impl Clone for BandStopType
+impl Copy for BandStopType
+impl Debug for BandStopType
+impl Eq for BandStopType
+impl PartialEq for BandStopType
+impl StructuralPartialEq for BandStopType
+```
+
+## `band_stop_obj`
+
+`sci_rs::signal::band_stop_obj`
+
+```rust
+pub fn band_stop_obj(
+    wp: f64,
+    ind: usize,
+    passb: [f64; 2],
+    stopb: &[f64],
+    gpass: f64,
+    gstop: f64,
+    kind: BandStopType,
+) -> Result<f64>
+```
+
+`scipy.signal.band_stop_obj(wp, ind, passb, stopb, gpass, gstop, type)`: the order estimate that the band-stop order functions
+minimise over a passband edge.
+
+| Parameter | Type |
+|---|---|
+| `wp` | `f64` |
+| `ind` | `usize` |
+| `passb` | `[f64; 2]` |
+| `stopb` | `&[f64]` |
+| `gpass` | `f64` |
+| `gstop` | `f64` |
+| `kind` | `BandStopType` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for non-positive `gpass` / `gstop` or `gpass >= gstop`.
+
+## `sweep_poly`
+
+`sci_rs::signal::sweep_poly`
+
+```rust
+pub fn sweep_poly(t: &[f64], poly: &[f64], phi: f64) -> Vec<f64>
+```
+
+`scipy.signal.sweep_poly(t, poly, phi)`: a swept-frequency cosine whose instantaneous frequency is the polynomial `poly`
+(highest degree first); `phi` is in degrees.
+
+| Parameter | Type |
+|---|---|
+| `t` | `&[f64]` |
+| `poly` | `&[f64]` |
+| `phi` | `f64` |
+
+Returns `Vec<f64>`.
+
+## `firwin_2d`
+
+`sci_rs::signal::firwin_2d`
+
+```rust
+pub fn firwin_2d(
+    hsize: (usize, usize),
+    window: (Window, Window),
+    fc: Option<&[f64]>,
+    fs: Option<f64>,
+    circular: bool,
+) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.firwin_2d(hsize, window, fc, fs, circular)` (SciPy accepts `pass_zero` and `scale` but ignores them): a 2-D FIR filter from 1-D windows (`window.0`
+along the first axis, `window.1` along the second; the circular design uses only `window.0`). The result has shape
+`hsize.0 x hsize.1` (separable) or `hsize.1 x hsize.0` (circular, as SciPy's meshgrid orders it).
+
+| Parameter | Type |
+|---|---|
+| `hsize` | `(usize, usize)` |
+| `window` | `(Window, Window)` |
+| `fc` | `Option<&[f64]>` |
+| `fs` | `Option<f64>` |
+| `circular` | `bool` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for a circular design without `fc`, or what `firwin` rejects.
+
+## `max_len_seq`
+
+`sci_rs::signal::max_len_seq`
+
+```rust
+pub fn max_len_seq(
+    nbits: usize,
+    state: Option<&[u8]>,
+    length: Option<usize>,
+    taps: Option<&[usize]>,
+) -> Result<(Vec<u8>, Vec<u8>)>
+```
+
+`scipy.signal.max_len_seq(nbits, state, length, taps)`: a maximum length sequence of zeros and ones, and the final register
+state.
+
+| Parameter | Type |
+|---|---|
+| `nbits` | `usize` |
+| `state` | `Option<&[u8]>` |
+| `length` | `Option<usize>` |
+| `taps` | `Option<&[usize]>` |
+
+Returns `Result<(Vec<u8>, Vec<u8>)>`.
+
+### Errors
+`ValueError` for unknown `nbits` without `taps`, a bad `taps`, or an all-zero or mis-sized `state`.
+
+## `hilbert2`
+
+`sci_rs::signal::hilbert2`
+
+```rust
+pub fn hilbert2(x: &[Vec<f64>], n: Option<(usize, usize)>) -> Result<Vec<Vec<Complex<f64>>>>
+```
+
+`scipy.signal.hilbert2(x, N)`: the analytic signal of a real matrix along both axes.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `n` | `Option<(usize, usize)>` |
+
+Returns `Result<Vec<Vec<Complex<f64>>>>`.
+
+### Errors
+`ValueError` for an empty or ragged input, or a zero size.
+
+## `iircomb`
+
+`sci_rs::signal::iircomb`
+
+```rust
+pub fn iircomb(w0: f64, q: f64, ftype: &str, fs: f64, pass_zero: bool) -> Result<(Vec<f64>, Vec<f64>)>
+```
+
+`scipy.signal.iircomb(w0, Q, ftype, fs, pass_zero)`: a notching or peaking comb filter `(b, a)`.
+
+| Parameter | Type |
+|---|---|
+| `w0` | `f64` |
+| `q` | `f64` |
+| `ftype` | `&str` |
+| `fs` | `f64` |
+| `pass_zero` | `bool` |
+
+Returns `Result<(Vec<f64>, Vec<f64>)>`.
+
+### Errors
+`ValueError` for `w0` outside `(0, fs/2)`, `fs` not divisible by `w0`, or an unknown `ftype`.
+
+## `MinPhaseMethod`
+
+`sci_rs::signal::MinPhaseMethod`
+
+```rust
+pub enum MinPhaseMethod {
+    Homomorphic,
+    Hilbert,
+}
+```
+
+The method of `minimum_phase`.
+
+| Variant | Meaning |
+|---|---|
+| `Homomorphic` | The homomorphic (cepstral) method. |
+| `Hilbert` | The Hilbert-transform method. |
+
+### Trait implementations
+
+```rust
+impl Clone for MinPhaseMethod
+impl Copy for MinPhaseMethod
+impl Debug for MinPhaseMethod
+impl Eq for MinPhaseMethod
+impl PartialEq for MinPhaseMethod
+impl StructuralPartialEq for MinPhaseMethod
+```
+
+## `minimum_phase`
+
+`sci_rs::signal::minimum_phase`
+
+```rust
+pub fn minimum_phase(h: &[f64], method: MinPhaseMethod, n_fft: Option<usize>, half: bool) -> Result<Vec<f64>>
+```
+
+`scipy.signal.minimum_phase(h, method, n_fft, half)`: the minimum-phase filter with the magnitude response of the
+linear-phase `h`.
+
+| Parameter | Type |
+|---|---|
+| `h` | `&[f64]` |
+| `method` | `MinPhaseMethod` |
+| `n_fft` | `Option<usize>` |
+| `half` | `bool` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` for fewer than three taps, `n_fft` below the length, or `half = false` with the Hilbert method.
+
+## `oaconvolve`
+
+`sci_rs::signal::oaconvolve`
+
+```rust
+pub fn oaconvolve(in1: &[f64], in2: &[f64], mode: Mode) -> Result<Vec<f64>>
+```
+
+`scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs (the overlap-add and the plain FFT convolution agree).
+
+| Parameter | Type |
+|---|---|
+| `in1` | `&[f64]` |
+| `in2` | `&[f64]` |
+| `mode` | `Mode` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+As `fftconvolve`.
+
+## `Czt`
+
+`sci_rs::signal::Czt`
+
+```rust
+pub struct Czt {
+    // private fields
+}
+```
+
+The chirp z-transform `scipy.signal.CZT`: `X_k = sum_n x_n (a w^-k)^-n`, `k = 0..m`.
+
+### `impl Czt`
+
+#### `new`
+
+```rust
+pub fn new(n: usize, m: Option<usize>, w: Option<Complex<f64>>, a: Complex<f64>) -> Result<Self>
+```
+
+A transform of `n` points to `m` points (default `n`), on the spiral `a w^-k` (`w` defaults to `exp(-2 pi i / m)`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `m` | `Option<usize>` |
+| `w` | `Option<Complex<f64>>` |
+| `a` | `Complex<f64>` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for `n < 1` or `m < 1`.
+
+#### `w`
+
+```rust
+pub fn w(&self) -> Complex<f64>
+```
+
+The spiral's `w`.
+
+Returns `Complex<f64>`.
+
+#### `a`
+
+```rust
+pub fn a(&self) -> Complex<f64>
+```
+
+The spiral's `a`.
+
+Returns `Complex<f64>`.
+
+#### `points`
+
+```rust
+pub fn points(&self) -> Vec<Complex<f64>>
+```
+
+The points `a w^-k` where the transform is evaluated.
+
+Returns `Vec<Complex<f64>>`.
+
+#### `transform`
+
+```rust
+pub fn transform(&self, x: &[Complex<f64>]) -> Result<Vec<Complex<f64>>>
+```
+
+The transform of `x`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Complex<f64>]` |
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+##### Errors
+`ValueError` unless `x` has the length given at construction.
+
+### Trait implementations
+
+```rust
+impl Clone for Czt
+impl Copy for Czt
+impl Debug for Czt
+```
+
+## `czt`
+
+`sci_rs::signal::czt`
+
+```rust
+pub fn czt(
+    x: &[Complex<f64>],
+    m: Option<usize>,
+    w: Option<Complex<f64>>,
+    a: Complex<f64>,
+) -> Result<Vec<Complex<f64>>>
+```
+
+`scipy.signal.czt(x, m, w, a)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Complex<f64>]` |
+| `m` | `Option<usize>` |
+| `w` | `Option<Complex<f64>>` |
+| `a` | `Complex<f64>` |
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+### Errors
+As `Czt::new`.
+
+## `zoom_fft_plan`
+
+`sci_rs::signal::zoom_fft_plan`
+
+```rust
+pub fn zoom_fft_plan(n: usize, fn_: (f64, f64), m: Option<usize>, fs: f64, endpoint: bool) -> Result<Czt>
+```
+
+`scipy.signal.ZoomFFT(n, fn, m, fs, endpoint)`: a chirp z-transform over the frequency band `fn = (f1, f2)`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `fn_` | `(f64, f64)` |
+| `m` | `Option<usize>` |
+| `fs` | `f64` |
+| `endpoint` | `bool` |
+
+Returns `Result<Czt>`.
+
+### Errors
+`ValueError` for `n < 1` or `m < 1`.
+
+## `zoom_fft`
+
+`sci_rs::signal::zoom_fft`
+
+```rust
+pub fn zoom_fft(
+    x: &[Complex<f64>],
+    fn_: (f64, f64),
+    m: Option<usize>,
+    fs: f64,
+    endpoint: bool,
+) -> Result<Vec<Complex<f64>>>
+```
+
+`scipy.signal.zoom_fft(x, fn, m, fs, endpoint)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Complex<f64>]` |
+| `fn_` | `(f64, f64)` |
+| `m` | `Option<usize>` |
+| `fs` | `f64` |
+| `endpoint` | `bool` |
+
+Returns `Result<Vec<Complex<f64>>>`.
+
+### Errors
+As `zoom_fft_plan`.
+
+## `EnvelopeResidual`
+
+`sci_rs::signal::EnvelopeResidual`
+
+```rust
+pub enum EnvelopeResidual {
+    None,
+    Lowpass,
+    All,
+}
+```
+
+What `envelope` keeps of the signal outside the band.
+
+| Variant | Meaning |
+|---|---|
+| `None` | Only the envelope. |
+| `Lowpass` | The envelope and the low-pass residual. |
+| `All` | The envelope and everything outside the band. |
+
+### Trait implementations
+
+```rust
+impl Clone for EnvelopeResidual
+impl Copy for EnvelopeResidual
+impl Debug for EnvelopeResidual
+impl Eq for EnvelopeResidual
+impl PartialEq for EnvelopeResidual
+impl StructuralPartialEq for EnvelopeResidual
+```
+
+## `envelope`
+
+`sci_rs::signal::envelope`
+
+```rust
+pub fn envelope(
+    z: &[f64],
+    bp_in: (Option<i64>, Option<i64>),
+    n_out: Option<usize>,
+    squared: bool,
+    residual: EnvelopeResidual,
+) -> Result<(Vec<f64>, Option<Vec<f64>>)>
+```
+
+`scipy.signal.envelope(z, bp_in, n_out, squared, residual)` for a real signal: the envelope and (optionally) the residual.
+
+| Parameter | Type |
+|---|---|
+| `z` | `&[f64]` |
+| `bp_in` | `(Option<i64>, Option<i64>)` |
+| `n_out` | `Option<usize>` |
+| `squared` | `bool` |
+| `residual` | `EnvelopeResidual` |
+
+Returns `Result<(Vec<f64>, Option<Vec<f64>>)>`.
+
+### Errors
+`ValueError` for an empty signal or a band outside `-n/2 <= start < stop <= (n+1)/2`.
+
+## `ConvMethod`
+
+`sci_rs::signal::ConvMethod`
+
+```rust
+pub enum ConvMethod {
+    Direct,
+    Fft,
+}
+```
+
+The method `choose_conv_method` picks.
+
+| Variant | Meaning |
+|---|---|
+| `Direct` | The direct sum. |
+| `Fft` | Through the FFT. |
+
+### Trait implementations
+
+```rust
+impl Clone for ConvMethod
+impl Copy for ConvMethod
+impl Debug for ConvMethod
+impl Eq for ConvMethod
+impl PartialEq for ConvMethod
+impl StructuralPartialEq for ConvMethod
+```
+
+## `choose_conv_method`
+
+`sci_rs::signal::choose_conv_method`
+
+```rust
+pub fn choose_conv_method(len1: usize, len2: usize, mode: Mode) -> ConvMethod
+```
+
+`scipy.signal.choose_conv_method(in1, in2, mode)` (without `measure`) for one-dimensional inputs of the given lengths: the
+faster of the direct and FFT convolutions, by SciPy's fitted operation-count model.
+
+| Parameter | Type |
+|---|---|
+| `len1` | `usize` |
+| `len2` | `usize` |
+| `mode` | `Mode` |
+
+Returns `ConvMethod`.
+
+## `sepfir2d`
+
+`sci_rs::signal::sepfir2d`
+
+```rust
+pub fn sepfir2d(input: &[Vec<f64>], hrow: &[f64], hcol: &[f64]) -> Result<Vec<Vec<f64>>>
+```
+
+`scipy.signal.sepfir2d(input, hrow, hcol)`: a separable FIR filter (`hrow` along the columns, `hcol` down the rows) with
+mirror-symmetric (`reflect`) boundaries.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&[Vec<f64>]` |
+| `hrow` | `&[f64]` |
+| `hcol` | `&[f64]` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` for an empty or ragged image, or filters that are empty or of even length.
 
 ## `Filtered`
 

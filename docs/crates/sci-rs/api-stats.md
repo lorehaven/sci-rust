@@ -11,6 +11,18 @@ Public items defined in `sci-rs/src/stats`, in source order.
 
 | Item | Kind | Summary |
 |---|---|---|
+| `margins` | fn | The sums of a C-ordered array of the given `shape` over all axes but one, for each axis (`scipy.stats.contingency.margins`). |
+| `expected_freq` | fn | The expected frequencies under independence, in the layout of `data` (`scipy.stats.contingency.expected_freq`). |
+| `AssociationMethod` | enum | The measure of association of `scipy.stats.contingency.association`. |
+| `association` | fn | `scipy.stats.contingency.association(observed, method, correction)`. |
+| `Crosstab` | struct | The result of `crosstab`. |
+| `crosstab` | fn | `scipy.stats.contingency.crosstab(*args)`: the contingency table of the observed combinations. |
+| `RelativeRisk` | struct | The result of `relative_risk`. |
+| `relative_risk` | fn | `scipy.stats.contingency.relative_risk(exposed_cases, exposed_total, control_cases, control_total)`. |
+| `NcHypergeomFisher` | struct | `scipy.stats.nchypergeom_fisher(M, n, N, odds)`: Fisher's non-central hypergeometric distribution. |
+| `OddsKind` | enum | How the odds ratio is estimated. |
+| `OddsRatio` | struct | The result of `odds_ratio`. |
+| `odds_ratio` | fn | `scipy.stats.contingency.odds_ratio(table, kind)` for a 2x2 table of counts. |
 | `mean` | fn | The arithmetic mean. |
 | `var` | fn | The variance with `ddof` degrees of freedom removed (`numpy.var`). |
 | `std` | fn | The standard deviation (`numpy.std`). |
@@ -172,6 +184,8 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `GenInvGauss` | struct | `scipy.stats.geninvgauss`. |
 | `RelBreitWigner` | struct | `scipy.stats.rel_breitwigner`. |
 | `Kappa4` | struct | `scipy.stats.kappa4`. |
+| `VonMisesLine` | struct | `scipy.stats.vonmises_line`: the von Mises density truncated to `[-pi, pi]`, with the ordinary (non-periodic) distribution function. |
+| `KsOne` | struct | `scipy.stats.ksone`: the distribution of the one-sided Kolmogorov-Smirnov statistic for `n` observations. |
 | `AndersonDist` | enum | The distribution tested by `anderson`. |
 | `AndersonResult` | struct | The result of `anderson`. |
 | `anderson` | fn | `scipy.stats.anderson(x, dist)` with the parameters fitted from the sample; the p-value is `method='interpolate'`. |
@@ -326,6 +340,358 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `relfreq` | fn | `scipy.stats.relfreq(a, numbins)`. |
 | `BinStat` | enum | The statistic of `binned_statistic`. |
 | `binned_statistic` | fn | `scipy.stats.binned_statistic(x, values, statistic, bins)` with `bins` equal-width bins over the range of `x`: the statistic per bin (NaN for an empty bin, except 0 for `Count` and `Sum`), the bin edges, and the 1-based bin number of each v |
+
+## `margins`
+
+`sci_rs::stats::margins`
+
+```rust
+pub fn margins(data: &[f64], shape: &[usize]) -> Result<Vec<Vec<f64>>>
+```
+
+The sums of a C-ordered array of the given `shape` over all axes but one, for each axis (`scipy.stats.contingency.margins`).
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+| `shape` | `&[usize]` |
+
+Returns `Result<Vec<Vec<f64>>>`.
+
+### Errors
+`ValueError` when the data does not fill the shape.
+
+## `expected_freq`
+
+`sci_rs::stats::expected_freq`
+
+```rust
+pub fn expected_freq(data: &[f64], shape: &[usize]) -> Result<Vec<f64>>
+```
+
+The expected frequencies under independence, in the layout of `data` (`scipy.stats.contingency.expected_freq`).
+
+| Parameter | Type |
+|---|---|
+| `data` | `&[f64]` |
+| `shape` | `&[usize]` |
+
+Returns `Result<Vec<f64>>`.
+
+### Errors
+`ValueError` when the data does not fill the shape.
+
+## `AssociationMethod`
+
+`sci_rs::stats::AssociationMethod`
+
+```rust
+pub enum AssociationMethod {
+    Cramer,
+    Tschuprow,
+    Pearson,
+}
+```
+
+The measure of association of `scipy.stats.contingency.association`.
+
+| Variant | Meaning |
+|---|---|
+| `Cramer` | Cramer's V. |
+| `Tschuprow` | Tschuprow's T. |
+| `Pearson` | Pearson's contingency coefficient. |
+
+### Trait implementations
+
+```rust
+impl Clone for AssociationMethod
+impl Copy for AssociationMethod
+impl Debug for AssociationMethod
+impl Eq for AssociationMethod
+impl PartialEq for AssociationMethod
+impl StructuralPartialEq for AssociationMethod
+```
+
+## `association`
+
+`sci_rs::stats::association`
+
+```rust
+pub fn association(observed: &[Vec<f64>], method: AssociationMethod, correction: bool) -> Result<f64>
+```
+
+`scipy.stats.contingency.association(observed, method, correction)`.
+
+| Parameter | Type |
+|---|---|
+| `observed` | `&[Vec<f64>]` |
+| `method` | `AssociationMethod` |
+| `correction` | `bool` |
+
+Returns `Result<f64>`.
+
+### Errors
+`ValueError` for a table `chi2_contingency` rejects.
+
+## `Crosstab`
+
+`sci_rs::stats::Crosstab`
+
+```rust
+pub struct Crosstab {
+    pub levels: Vec<Vec<f64>>,
+    pub shape: Vec<usize>,
+    pub counts: Vec<f64>,
+}
+```
+
+The result of `crosstab`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `levels` | `Vec<Vec<f64>>` | The sorted unique values of each argument. |
+| `shape` | `Vec<usize>` | The shape of the table (the number of levels of each argument). |
+| `counts` | `Vec<f64>` | The counts, C-ordered. |
+
+### Trait implementations
+
+```rust
+impl Clone for Crosstab
+impl Debug for Crosstab
+impl PartialEq for Crosstab
+impl StructuralPartialEq for Crosstab
+```
+
+## `crosstab`
+
+`sci_rs::stats::crosstab`
+
+```rust
+pub fn crosstab(args: &[&[f64]]) -> Result<Crosstab>
+```
+
+`scipy.stats.contingency.crosstab(*args)`: the contingency table of the observed combinations.
+
+| Parameter | Type |
+|---|---|
+| `args` | `&[&[f64]]` |
+
+Returns `Result<Crosstab>`.
+
+### Errors
+`ValueError` for no arguments or arguments of different lengths.
+
+## `RelativeRisk`
+
+`sci_rs::stats::RelativeRisk`
+
+```rust
+pub struct RelativeRisk {
+    pub relative_risk: f64,
+    // private fields
+}
+```
+
+The result of `relative_risk`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `relative_risk` | `f64` | The relative risk. |
+
+### `impl RelativeRisk`
+
+#### `confidence_interval`
+
+```rust
+pub fn confidence_interval(&self, confidence_level: f64) -> Result<(f64, f64)>
+```
+
+The Katz confidence interval `(low, high)` for the relative risk.
+
+| Parameter | Type |
+|---|---|
+| `confidence_level` | `f64` |
+
+Returns `Result<(f64, f64)>`.
+
+##### Errors
+`ValueError` unless `confidence_level` is in `[0, 1]`.
+
+### Trait implementations
+
+```rust
+impl Clone for RelativeRisk
+impl Copy for RelativeRisk
+impl Debug for RelativeRisk
+impl PartialEq for RelativeRisk
+impl StructuralPartialEq for RelativeRisk
+```
+
+## `relative_risk`
+
+`sci_rs::stats::relative_risk`
+
+```rust
+pub fn relative_risk(
+    exposed_cases: u64,
+    exposed_total: u64,
+    control_cases: u64,
+    control_total: u64,
+) -> Result<RelativeRisk>
+```
+
+`scipy.stats.contingency.relative_risk(exposed_cases, exposed_total, control_cases, control_total)`.
+
+| Parameter | Type |
+|---|---|
+| `exposed_cases` | `u64` |
+| `exposed_total` | `u64` |
+| `control_cases` | `u64` |
+| `control_total` | `u64` |
+
+Returns `Result<RelativeRisk>`.
+
+### Errors
+`ValueError` for negative counts, a zero total, or cases above the total.
+
+## `NcHypergeomFisher`
+
+`sci_rs::stats::NcHypergeomFisher`
+
+```rust
+pub struct NcHypergeomFisher {
+    pub big_m: f64,
+    pub n: f64,
+    pub big_n: f64,
+    pub odds: f64,
+}
+```
+
+`scipy.stats.nchypergeom_fisher(M, n, N, odds)`: Fisher's non-central hypergeometric distribution.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `big_m` | `f64` | The population size. |
+| `n` | `f64` | The number of type-I objects. |
+| `big_n` | `f64` | The number of draws. |
+| `odds` | `f64` | The odds ratio. |
+
+### `impl NcHypergeomFisher`
+
+#### `mean`
+
+```rust
+pub fn mean(&self) -> f64
+```
+
+The mean `sum k pmf(k)`.
+
+Returns `f64`.
+
+### Trait implementations
+
+```rust
+impl Clone for NcHypergeomFisher
+impl Copy for NcHypergeomFisher
+impl Debug for NcHypergeomFisher
+impl DiscreteDist for NcHypergeomFisher
+```
+
+## `OddsKind`
+
+`sci_rs::stats::OddsKind`
+
+```rust
+pub enum OddsKind {
+    Conditional,
+    Sample,
+}
+```
+
+How the odds ratio is estimated.
+
+| Variant | Meaning |
+|---|---|
+| `Conditional` | The conditional maximum likelihood estimate. |
+| `Sample` | The sample (cross-product) estimate. |
+
+### Trait implementations
+
+```rust
+impl Clone for OddsKind
+impl Copy for OddsKind
+impl Debug for OddsKind
+impl Eq for OddsKind
+impl PartialEq for OddsKind
+impl StructuralPartialEq for OddsKind
+```
+
+## `OddsRatio`
+
+`sci_rs::stats::OddsRatio`
+
+```rust
+pub struct OddsRatio {
+    pub statistic: f64,
+    // private fields
+}
+```
+
+The result of `odds_ratio`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The estimate. |
+
+### `impl OddsRatio`
+
+#### `confidence_interval`
+
+```rust
+pub fn confidence_interval(&self, confidence_level: f64, alternative: Alternative) -> Result<(f64, f64)>
+```
+
+The confidence interval `(low, high)` of the odds ratio.
+
+| Parameter | Type |
+|---|---|
+| `confidence_level` | `f64` |
+| `alternative` | `Alternative` |
+
+Returns `Result<(f64, f64)>`.
+
+##### Errors
+`ValueError` unless `confidence_level` is in `[0, 1]`.
+
+### Trait implementations
+
+```rust
+impl Clone for OddsRatio
+impl Copy for OddsRatio
+impl Debug for OddsRatio
+impl PartialEq for OddsRatio
+impl StructuralPartialEq for OddsRatio
+```
+
+## `odds_ratio`
+
+`sci_rs::stats::odds_ratio`
+
+```rust
+pub fn odds_ratio(table: [[f64; 2]; 2], kind: OddsKind) -> Result<OddsRatio>
+```
+
+`scipy.stats.contingency.odds_ratio(table, kind)` for a 2x2 table of counts.
+
+| Parameter | Type |
+|---|---|
+| `table` | `[[f64; 2]; 2]` |
+| `kind` | `OddsKind` |
+
+Returns `Result<OddsRatio>`.
+
+### Errors
+`ValueError` for a negative entry.
 
 ## `mean`
 
@@ -1211,7 +1577,7 @@ Mean, variance, skewness and excess kurtosis.
 
 ### Implemented for
 
-`Bernoulli`, `BetaBinom`, `BetaNegBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `NHypergeom`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
+`Bernoulli`, `BetaBinom`, `BetaNegBinom`, `Binom`, `Boltzmann`, `DLaplace`, `Geom`, `Hypergeom`, `Logser`, `NBinom`, `NHypergeom`, `NcHypergeomFisher`, `Planck`, `Poisson`, `PoissonBinom`, `Randint`, `Skellam`, `YuleSimon`, `Zipf`, `Zipfian`
 
 ## `FrozenDiscrete`
 
@@ -2084,7 +2450,7 @@ The differential entropy.
 
 ### Implemented for
 
-`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform`, `Logistic` and more
+`Alpha`, `Anglit`, `Arcsine`, `Argus`, `Beta`, `BetaPrime`, `Bradford`, `Burr`, `Burr12`, `Cauchy`, `Chi`, `Chi2`, `Cosine`, `CrystalBall`, `DGamma`, `DWeibull`, `Expon`, `ExponNorm`, `ExponPow`, `ExponWeib`, `FDist`, `FatigueLife`, `Fisk`, `FoldCauchy`, `FoldNorm`, `Gamma`, `GenExpon`, `GenExtreme`, `GenGamma`, `GenHalfLogistic`, `GenInvGauss`, `GenLogistic`, `GenNorm`, `GenPareto`, `Gibrat`, `Gompertz`, `GumbelL`, `GumbelR`, `HalfCauchy`, `HalfGenNorm`, `HalfLogistic`, `HalfNorm`, `HypSecant`, `InvGamma`, `InvGauss`, `InvWeibull`, `IrwinHall`, `JohnsonSb`, `JohnsonSu`, `Kappa3`, `Kappa4`, `KsOne`, `KsTwoBign`, `Laplace`, `LaplaceAsymmetric`, `Levy`, `LevyL`, `LogGamma`, `LogLaplace`, `LogUniform` and more
 
 ## `Frozen`
 
@@ -4718,6 +5084,57 @@ impl Clone for Kappa4
 impl ContinuousDist for Kappa4
 impl Copy for Kappa4
 impl Debug for Kappa4
+```
+
+## `VonMisesLine`
+
+`sci_rs::stats::VonMisesLine`
+
+```rust
+pub struct VonMisesLine {
+    pub kappa: f64,
+}
+```
+
+`scipy.stats.vonmises_line`: the von Mises density truncated to `[-pi, pi]`, with the ordinary (non-periodic) distribution
+function.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kappa` | `f64` | The concentration. |
+
+### Trait implementations
+
+```rust
+impl Clone for VonMisesLine
+impl ContinuousDist for VonMisesLine
+impl Copy for VonMisesLine
+impl Debug for VonMisesLine
+```
+
+## `KsOne`
+
+`sci_rs::stats::KsOne`
+
+```rust
+pub struct KsOne {
+    pub n: f64,
+}
+```
+
+`scipy.stats.ksone`: the distribution of the one-sided Kolmogorov-Smirnov statistic for `n` observations.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n` | `f64` | The (integer) sample size. |
+
+### Trait implementations
+
+```rust
+impl Clone for KsOne
+impl ContinuousDist for KsOne
+impl Copy for KsOne
+impl Debug for KsOne
 ```
 
 ## `AndersonDist`

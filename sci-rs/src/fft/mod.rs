@@ -1,9 +1,11 @@
 //! `scipy.fft`: the discrete Fourier transforms (those of `numpy.fft`, re-exported), the discrete cosine and sine transforms of types
 //! 1 to 4, and the helpers for choosing a transform length.
 
+mod fftlog;
 mod hermitian;
 mod realtransforms;
 
+pub use fftlog::{fht, fhtoffset, ifht};
 pub use hermitian::{hfft2, hfftn, ihfft2, ihfftn};
 pub use num_rs::fft::{
     Norm, fft, fft2, fftfreq, fftn, fftshift, hfft, ifft, ifft2, ifftn, ifftshift, ihfft, irfft,

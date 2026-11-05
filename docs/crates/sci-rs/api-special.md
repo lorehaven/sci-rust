@@ -65,6 +65,19 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `chndtrix` | fn | `chndtrix(p, df, nc)`: the `x` with `chndtr(x, df, nc) = p`. |
 | `chndtridf` | fn | `chndtridf(x, p, nc)`: the `df` with `chndtr(x, df, nc) = p`. |
 | `chndtrinc` | fn | `chndtrinc(x, df, p)`: the `nc` with `chndtr(x, df, nc) = p`. |
+| `nctdtr` | fn | `nctdtr(df, nc, t)`: the distribution function of the non-central t distribution. |
+| `nctdtridf` | fn | `nctdtridf(p, nc, t)`: the `df` with `nctdtr(df, nc, t) = p`. |
+| `nctdtrinc` | fn | `nctdtrinc(df, p, t)`: the `nc` with `nctdtr(df, nc, t) = p`. |
+| `nctdtrit` | fn | `nctdtrit(df, nc, p)`: the `t` with `nctdtr(df, nc, t) = p`. |
+| `ncfdtr` | fn | `ncfdtr(dfn, dfd, nc, f)`: the distribution function of the non-central F distribution. |
+| `ncfdtri` | fn | `ncfdtri(dfn, dfd, nc, p)`: the `f` with `ncfdtr(dfn, dfd, nc, f) = p`. |
+| `ncfdtridfd` | fn | `ncfdtridfd(dfn, p, nc, f)`: the `dfd` with `ncfdtr(dfn, dfd, nc, f) = p`. |
+| `ncfdtridfn` | fn | `ncfdtridfn(p, dfd, nc, f)`: the `dfn` with `ncfdtr(dfn, dfd, nc, f) = p`. |
+| `ncfdtrinc` | fn | `ncfdtrinc(dfn, dfd, p, f)`: the `nc` with `ncfdtr(dfn, dfd, nc, f) = p`. |
+| `tklmbda` | fn | `tklmbda(x, lmbda)`: the distribution function of Tukey's lambda distribution. |
+| `nrdtrimn` | fn | `nrdtrimn(p, std, x)`: the mean with `ndtr((x - mean) / std) = p`. |
+| `nrdtrisd` | fn | `nrdtrisd(mn, p, x)`: the standard deviation with `ndtr((x - mn) / std) = p`. |
+| `loggamma_complex` | fn | `scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to `Re z >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic |
 | `bdtr` | fn | `bdtr(k, n, p)`: the binomial distribution function, the probability of at most `k` successes in `n` trials of probability `p`. |
 | `bdtrc` | fn | `bdtrc(k, n, p)`: the probability of more than `k` successes. |
 | `bdtri` | fn | `bdtri(k, n, y)`: the `p` with `bdtr(k, n, p) = y`. |
@@ -168,6 +181,14 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `kei` | fn | `kei(x)`, NaN for `x < 0`, `-pi/4` at 0. |
 | `struve` | fn | The Struve function `H_v(x)` for `x >= 0`. |
 | `modstruve` | fn | The modified Struve function `L_v(x)` for `x >= 0`. |
+| `legendre_p` | fn | `P_n(z)` and its derivatives up to order `diff_n` (`scipy.special.legendre_p`). |
+| `legendre_p_all` | fn | `P_k(z)` for `k = 0..=n`, with derivatives up to order `diff_n`: `result[derivative][k]` (`scipy.special.legendre_p_all`). |
+| `BranchCut` | enum | Which branch cut `assoc_legendre_p` uses. |
+| `assoc_legendre_p` | fn | `P_n^m(z)` and its derivatives up to `diff_n` (`scipy.special.assoc_legendre_p`). |
+| `assoc_legendre_p_all` | fn | All `P_k^j(z)` for `k = 0..=n` and `j = -m..=m` with derivatives: `result[derivative][k][j]`, the orders laid out as `0, 1, .., m, -m, .., -1` (`scipy.special.assoc_legendre_p_all`). |
+| `sph_legendre_p` | fn | `sqrt((2n + 1) (n - m)! / (4 pi (n + m)!))`-normalised `P_n^m(cos theta)` and its derivatives in `theta` (`scipy.special.sph_legendre_p`). |
+| `sph_legendre_p_all` | fn | All spherical Legendre functions for `k = 0..=n`, `j = -m..=m` with derivatives: `result[derivative][k][j]` (`scipy.special.sph_legendre_p_all`). |
+| `assoc_laguerre` | fn | `assoc_laguerre(x, n, k)`: the generalised Laguerre polynomial `L_n^(k)(x)`. |
 | `expit` | fn | `expit(x) = 1 / (1 + e^-x)`: the logistic sigmoid. |
 | `logit` | fn | `logit(p) = ln(p / (1 - p))`. |
 | `log_expit` | fn | `log_expit(x) = ln(expit(x))`, without overflow. |
@@ -253,6 +274,11 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `logsumexp` | fn | `scipy.special.logsumexp(a)`: `log(sum(exp(a)))` without overflow. |
 | `softmax` | fn | `scipy.special.softmax(x)`. |
 | `log_softmax` | fn | `scipy.special.log_softmax(x)`. |
+| `itairy` | fn | `itairy(x)`: the integrals of the Airy functions `(int_0^x Ai(t) dt, int_0^x Bi(t) dt, int_0^x Ai(-t) dt, int_0^x Bi(-t) dt)`. |
+| `modfresnelp` | fn | `modfresnelp(x)`: `(F_+(x), K_+(x))` (for `x >= 0`). |
+| `modfresnelm` | fn | `modfresnelm(x)`: `(F_-(x), K_-(x))`, the complex conjugates of those of `modfresnelp` (for `x >= 0`). |
+| `hyperu` | fn | `hyperu(a, b, x)`: Tricomi's confluent hypergeometric function `U(a, b, x)` for `a > 0` and `x > 0`, from its integral `U = 1 / Gamma(a) int_0^inf exp(-x t) t^(a - 1) (1 + t)^(b - a - 1) dt`. |
+| `log_wright_bessel` | fn | `log_wright_bessel(a, b, x)`: the logarithm of the Wright generalised Bessel function. |
 | `eval_legendre` | fn | `eval_legendre(n, x)`: the Legendre polynomial `P_n(x)`. |
 | `eval_chebyt` | fn | `eval_chebyt(n, x)`: the Chebyshev polynomial of the first kind. |
 | `eval_chebyu` | fn | `eval_chebyu(n, x)`: the Chebyshev polynomial of the second kind. |
@@ -282,6 +308,17 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `roots_jacobi` | fn | `roots_jacobi(n, alpha, beta)`: the Gauss-Jacobi nodes and weights for the weight `(1 - x)^alpha (1 + x)^beta`. |
 | `roots_gegenbauer` | fn | `roots_gegenbauer(n, alpha)`: the Gauss-Gegenbauer nodes and weights for the weight `(1 - x^2)^(alpha - 1/2)`. |
 | `lqn` | fn | `lqn(n, x)`: the Legendre functions of the second kind `Q_0..Q_n` and their derivatives at real `x` (`\|x\| != 1`). |
+| `roots_sh_chebyt` | fn | `roots_sh_chebyt(n)`: the nodes and weights for the shifted Chebyshev polynomials of the first kind, on `[0, 1]`. |
+| `roots_sh_chebyu` | fn | `roots_sh_chebyu(n)`: the nodes and weights for the shifted Chebyshev polynomials of the second kind, on `[0, 1]`. |
+| `roots_sh_jacobi` | fn | `roots_sh_jacobi(n, p1, q1)`: the nodes and weights for the shifted Jacobi polynomials, on `[0, 1]`. |
+| `y0_zeros` | fn | `y0_zeros(nt)`: the first `nt` zeros of `Y_0` and, as SciPy returns them, the values of `Y_1` at them. |
+| `y1_zeros` | fn | `y1_zeros(nt)`: the first `nt` zeros of `Y_1` and the values of `Y_1'` at them. |
+| `y1p_zeros` | fn | `y1p_zeros(nt)`: the first `nt` zeros of `Y_1'` and the values of `Y_1` at them. |
+| `jnyn_zeros` | fn | `jnyn_zeros(n, nt)`: the first `nt` zeros of `J_n`, `J_n'`, `Y_n` and `Y_n'`. |
+| `KelvinZeros` | struct | The zeros of the Kelvin functions, as returned by `kelvin_zeros(nt)`. |
+| `kelvin_zeros` | fn | `kelvin_zeros(nt)`: the first `nt` zeros of each Kelvin function and its derivative. |
+| `JnJnpZeros` | struct | The result of `jnjnp_zeros`. |
+| `jnjnp_zeros` | fn | `jnjnp_zeros(nt)`: the `nt` smallest zeros of the Bessel functions `J_n` and their derivatives, over all orders `n`. |
 
 ## `jv`
 
@@ -1204,6 +1241,244 @@ pub fn chndtrinc(x: f64, df: f64, p: f64) -> f64
 | `p` | `f64` |
 
 Returns `f64`.
+
+## `nctdtr`
+
+`sci_rs::special::nctdtr`
+
+```rust
+pub fn nctdtr(df: f64, nc: f64, t: f64) -> f64
+```
+
+`nctdtr(df, nc, t)`: the distribution function of the non-central t distribution.
+
+| Parameter | Type |
+|---|---|
+| `df` | `f64` |
+| `nc` | `f64` |
+| `t` | `f64` |
+
+Returns `f64`.
+
+## `nctdtridf`
+
+`sci_rs::special::nctdtridf`
+
+```rust
+pub fn nctdtridf(p: f64, nc: f64, t: f64) -> f64
+```
+
+`nctdtridf(p, nc, t)`: the `df` with `nctdtr(df, nc, t) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `nc` | `f64` |
+| `t` | `f64` |
+
+Returns `f64`.
+
+## `nctdtrinc`
+
+`sci_rs::special::nctdtrinc`
+
+```rust
+pub fn nctdtrinc(df: f64, p: f64, t: f64) -> f64
+```
+
+`nctdtrinc(df, p, t)`: the `nc` with `nctdtr(df, nc, t) = p`.
+
+| Parameter | Type |
+|---|---|
+| `df` | `f64` |
+| `p` | `f64` |
+| `t` | `f64` |
+
+Returns `f64`.
+
+## `nctdtrit`
+
+`sci_rs::special::nctdtrit`
+
+```rust
+pub fn nctdtrit(df: f64, nc: f64, p: f64) -> f64
+```
+
+`nctdtrit(df, nc, p)`: the `t` with `nctdtr(df, nc, t) = p`.
+
+| Parameter | Type |
+|---|---|
+| `df` | `f64` |
+| `nc` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `ncfdtr`
+
+`sci_rs::special::ncfdtr`
+
+```rust
+pub fn ncfdtr(dfn: f64, dfd: f64, nc: f64, f: f64) -> f64
+```
+
+`ncfdtr(dfn, dfd, nc, f)`: the distribution function of the non-central F distribution.
+
+| Parameter | Type |
+|---|---|
+| `dfn` | `f64` |
+| `dfd` | `f64` |
+| `nc` | `f64` |
+| `f` | `f64` |
+
+Returns `f64`.
+
+## `ncfdtri`
+
+`sci_rs::special::ncfdtri`
+
+```rust
+pub fn ncfdtri(dfn: f64, dfd: f64, nc: f64, p: f64) -> f64
+```
+
+`ncfdtri(dfn, dfd, nc, p)`: the `f` with `ncfdtr(dfn, dfd, nc, f) = p`.
+
+| Parameter | Type |
+|---|---|
+| `dfn` | `f64` |
+| `dfd` | `f64` |
+| `nc` | `f64` |
+| `p` | `f64` |
+
+Returns `f64`.
+
+## `ncfdtridfd`
+
+`sci_rs::special::ncfdtridfd`
+
+```rust
+pub fn ncfdtridfd(dfn: f64, p: f64, nc: f64, f: f64) -> f64
+```
+
+`ncfdtridfd(dfn, p, nc, f)`: the `dfd` with `ncfdtr(dfn, dfd, nc, f) = p`.
+
+| Parameter | Type |
+|---|---|
+| `dfn` | `f64` |
+| `p` | `f64` |
+| `nc` | `f64` |
+| `f` | `f64` |
+
+Returns `f64`.
+
+## `ncfdtridfn`
+
+`sci_rs::special::ncfdtridfn`
+
+```rust
+pub fn ncfdtridfn(p: f64, dfd: f64, nc: f64, f: f64) -> f64
+```
+
+`ncfdtridfn(p, dfd, nc, f)`: the `dfn` with `ncfdtr(dfn, dfd, nc, f) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `dfd` | `f64` |
+| `nc` | `f64` |
+| `f` | `f64` |
+
+Returns `f64`.
+
+## `ncfdtrinc`
+
+`sci_rs::special::ncfdtrinc`
+
+```rust
+pub fn ncfdtrinc(dfn: f64, dfd: f64, p: f64, f: f64) -> f64
+```
+
+`ncfdtrinc(dfn, dfd, p, f)`: the `nc` with `ncfdtr(dfn, dfd, nc, f) = p`.
+
+| Parameter | Type |
+|---|---|
+| `dfn` | `f64` |
+| `dfd` | `f64` |
+| `p` | `f64` |
+| `f` | `f64` |
+
+Returns `f64`.
+
+## `tklmbda`
+
+`sci_rs::special::tklmbda`
+
+```rust
+pub fn tklmbda(x: f64, lmbda: f64) -> f64
+```
+
+`tklmbda(x, lmbda)`: the distribution function of Tukey's lambda distribution.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `lmbda` | `f64` |
+
+Returns `f64`.
+
+## `nrdtrimn`
+
+`sci_rs::special::nrdtrimn`
+
+```rust
+pub fn nrdtrimn(p: f64, std: f64, x: f64) -> f64
+```
+
+`nrdtrimn(p, std, x)`: the mean with `ndtr((x - mean) / std) = p`.
+
+| Parameter | Type |
+|---|---|
+| `p` | `f64` |
+| `std` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `nrdtrisd`
+
+`sci_rs::special::nrdtrisd`
+
+```rust
+pub fn nrdtrisd(mn: f64, p: f64, x: f64) -> f64
+```
+
+`nrdtrisd(mn, p, x)`: the standard deviation with `ndtr((x - mn) / std) = p`.
+
+| Parameter | Type |
+|---|---|
+| `mn` | `f64` |
+| `p` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `loggamma_complex`
+
+`sci_rs::special::loggamma_complex`
+
+```rust
+pub fn loggamma_complex(z: Complex<f64>) -> Complex<f64>
+```
+
+`scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to
+`Re z >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic ones
+in the right half-plane).
+
+| Parameter | Type |
+|---|---|
+| `z` | `Complex<f64>` |
+
+Returns `Complex<f64>`.
 
 ## `bdtr`
 
@@ -2948,6 +3223,179 @@ The modified Struve function `L_v(x)` for `x >= 0`.
 
 Returns `f64`.
 
+## `legendre_p`
+
+`sci_rs::special::legendre_p`
+
+```rust
+pub fn legendre_p(n: u32, z: f64, diff_n: usize) -> Vec<f64>
+```
+
+`P_n(z)` and its derivatives up to order `diff_n` (`scipy.special.legendre_p`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `z` | `f64` |
+| `diff_n` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `legendre_p_all`
+
+`sci_rs::special::legendre_p_all`
+
+```rust
+pub fn legendre_p_all(n: u32, z: f64, diff_n: usize) -> Vec<Vec<f64>>
+```
+
+`P_k(z)` for `k = 0..=n`, with derivatives up to order `diff_n`: `result[derivative][k]` (`scipy.special.legendre_p_all`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `z` | `f64` |
+| `diff_n` | `usize` |
+
+Returns `Vec<Vec<f64>>`.
+
+## `BranchCut`
+
+`sci_rs::special::BranchCut`
+
+```rust
+pub enum BranchCut {
+    Two,
+    Three,
+}
+```
+
+Which branch cut `assoc_legendre_p` uses.
+
+| Variant | Meaning |
+|---|---|
+| `Two` | The cut on the real axis `\|z\| > 1` (the default). |
+| `Three` | The cut on the real axis `-1 < z < 1`. |
+
+### Trait implementations
+
+```rust
+impl Clone for BranchCut
+impl Copy for BranchCut
+impl Debug for BranchCut
+impl Eq for BranchCut
+impl PartialEq for BranchCut
+impl StructuralPartialEq for BranchCut
+```
+
+## `assoc_legendre_p`
+
+`sci_rs::special::assoc_legendre_p`
+
+```rust
+pub fn assoc_legendre_p(n: u32, m: i32, z: f64, branch_cut: BranchCut, norm: bool, diff_n: usize) -> Vec<f64>
+```
+
+`P_n^m(z)` and its derivatives up to `diff_n` (`scipy.special.assoc_legendre_p`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `m` | `i32` |
+| `z` | `f64` |
+| `branch_cut` | `BranchCut` |
+| `norm` | `bool` |
+| `diff_n` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `assoc_legendre_p_all`
+
+`sci_rs::special::assoc_legendre_p_all`
+
+```rust
+pub fn assoc_legendre_p_all(
+    n: u32,
+    m: u32,
+    z: f64,
+    branch_cut: BranchCut,
+    norm: bool,
+    diff_n: usize,
+) -> Vec<Vec<Vec<f64>>>
+```
+
+All `P_k^j(z)` for `k = 0..=n` and `j = -m..=m` with derivatives: `result[derivative][k][j]`, the orders laid out as
+`0, 1, .., m, -m, .., -1` (`scipy.special.assoc_legendre_p_all`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `m` | `u32` |
+| `z` | `f64` |
+| `branch_cut` | `BranchCut` |
+| `norm` | `bool` |
+| `diff_n` | `usize` |
+
+Returns `Vec<Vec<Vec<f64>>>`.
+
+## `sph_legendre_p`
+
+`sci_rs::special::sph_legendre_p`
+
+```rust
+pub fn sph_legendre_p(n: u32, m: i32, theta: f64, diff_n: usize) -> Vec<f64>
+```
+
+`sqrt((2n + 1) (n - m)! / (4 pi (n + m)!))`-normalised `P_n^m(cos theta)` and its derivatives in `theta`
+(`scipy.special.sph_legendre_p`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `m` | `i32` |
+| `theta` | `f64` |
+| `diff_n` | `usize` |
+
+Returns `Vec<f64>`.
+
+## `sph_legendre_p_all`
+
+`sci_rs::special::sph_legendre_p_all`
+
+```rust
+pub fn sph_legendre_p_all(n: u32, m: u32, theta: f64, diff_n: usize) -> Vec<Vec<Vec<f64>>>
+```
+
+All spherical Legendre functions for `k = 0..=n`, `j = -m..=m` with derivatives: `result[derivative][k][j]`
+(`scipy.special.sph_legendre_p_all`).
+
+| Parameter | Type |
+|---|---|
+| `n` | `u32` |
+| `m` | `u32` |
+| `theta` | `f64` |
+| `diff_n` | `usize` |
+
+Returns `Vec<Vec<Vec<f64>>>`.
+
+## `assoc_laguerre`
+
+`sci_rs::special::assoc_laguerre`
+
+```rust
+pub fn assoc_laguerre(x: f64, n: f64, k: f64) -> f64
+```
+
+`assoc_laguerre(x, n, k)`: the generalised Laguerre polynomial `L_n^(k)(x)`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+| `n` | `f64` |
+| `k` | `f64` |
+
+Returns `f64`.
+
 ## `expit`
 
 `sci_rs::special::expit`
@@ -4409,6 +4857,92 @@ pub fn log_softmax(x: &[f64]) -> Vec<f64>
 
 Returns `Vec<f64>`.
 
+## `itairy`
+
+`sci_rs::special::itairy`
+
+```rust
+pub fn itairy(x: f64) -> (f64, f64, f64, f64)
+```
+
+`itairy(x)`: the integrals of the Airy functions `(int_0^x Ai(t) dt, int_0^x Bi(t) dt, int_0^x Ai(-t) dt, int_0^x Bi(-t) dt)`.
+For a negative `x` the roles swap and the signs flip, as in SciPy.
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(f64, f64, f64, f64)`.
+
+## `modfresnelp`
+
+`sci_rs::special::modfresnelp`
+
+```rust
+pub fn modfresnelp(x: f64) -> (Complex<f64>, Complex<f64>)
+```
+
+`modfresnelp(x)`: `(F_+(x), K_+(x))` (for `x >= 0`).
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(Complex<f64>, Complex<f64>)`.
+
+## `modfresnelm`
+
+`sci_rs::special::modfresnelm`
+
+```rust
+pub fn modfresnelm(x: f64) -> (Complex<f64>, Complex<f64>)
+```
+
+`modfresnelm(x)`: `(F_-(x), K_-(x))`, the complex conjugates of those of `modfresnelp` (for `x >= 0`).
+
+| Parameter | Type |
+|---|---|
+| `x` | `f64` |
+
+Returns `(Complex<f64>, Complex<f64>)`.
+
+## `hyperu`
+
+`sci_rs::special::hyperu`
+
+```rust
+pub fn hyperu(a: f64, b: f64, x: f64) -> f64
+```
+
+`hyperu(a, b, x)`: Tricomi's confluent hypergeometric function `U(a, b, x)` for `a > 0` and `x > 0`, from its integral
+`U = 1 / Gamma(a) int_0^inf exp(-x t) t^(a - 1) (1 + t)^(b - a - 1) dt`.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
+## `log_wright_bessel`
+
+`sci_rs::special::log_wright_bessel`
+
+```rust
+pub fn log_wright_bessel(a: f64, b: f64, x: f64) -> f64
+```
+
+`log_wright_bessel(a, b, x)`: the logarithm of the Wright generalised Bessel function.
+
+| Parameter | Type |
+|---|---|
+| `a` | `f64` |
+| `b` | `f64` |
+| `x` | `f64` |
+
+Returns `f64`.
+
 ## `eval_legendre`
 
 `sci_rs::special::eval_legendre`
@@ -4945,4 +5479,230 @@ pub fn lqn(n: usize, x: f64) -> (Vec<f64>, Vec<f64>)
 | `x` | `f64` |
 
 Returns `(Vec<f64>, Vec<f64>)`.
+
+## `roots_sh_chebyt`
+
+`sci_rs::special::roots_sh_chebyt`
+
+```rust
+pub fn roots_sh_chebyt(n: usize) -> Result<Quadrature>
+```
+
+`roots_sh_chebyt(n)`: the nodes and weights for the shifted Chebyshev polynomials of the first kind, on `[0, 1]`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<Quadrature>`.
+
+### Errors
+`ValueError` for `n < 1`.
+
+## `roots_sh_chebyu`
+
+`sci_rs::special::roots_sh_chebyu`
+
+```rust
+pub fn roots_sh_chebyu(n: usize) -> Result<Quadrature>
+```
+
+`roots_sh_chebyu(n)`: the nodes and weights for the shifted Chebyshev polynomials of the second kind, on `[0, 1]`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+
+Returns `Result<Quadrature>`.
+
+### Errors
+`ValueError` for `n < 1`.
+
+## `roots_sh_jacobi`
+
+`sci_rs::special::roots_sh_jacobi`
+
+```rust
+pub fn roots_sh_jacobi(n: usize, p1: f64, q1: f64) -> Result<Quadrature>
+```
+
+`roots_sh_jacobi(n, p1, q1)`: the nodes and weights for the shifted Jacobi polynomials, on `[0, 1]`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `p1` | `f64` |
+| `q1` | `f64` |
+
+Returns `Result<Quadrature>`.
+
+### Errors
+`ValueError` for `n < 1` or `q1 <= 0` or `p1 - q1 <= -1`.
+
+## `y0_zeros`
+
+`sci_rs::special::y0_zeros`
+
+```rust
+pub fn y0_zeros(nt: usize) -> (Vec<f64>, Vec<f64>)
+```
+
+`y0_zeros(nt)`: the first `nt` zeros of `Y_0` and, as SciPy returns them, the values of `Y_1` at them.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `y1_zeros`
+
+`sci_rs::special::y1_zeros`
+
+```rust
+pub fn y1_zeros(nt: usize) -> (Vec<f64>, Vec<f64>)
+```
+
+`y1_zeros(nt)`: the first `nt` zeros of `Y_1` and the values of `Y_1'` at them.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `y1p_zeros`
+
+`sci_rs::special::y1p_zeros`
+
+```rust
+pub fn y1p_zeros(nt: usize) -> (Vec<f64>, Vec<f64>)
+```
+
+`y1p_zeros(nt)`: the first `nt` zeros of `Y_1'` and the values of `Y_1` at them.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+## `jnyn_zeros`
+
+`sci_rs::special::jnyn_zeros`
+
+```rust
+pub fn jnyn_zeros(n: i32, nt: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)
+```
+
+`jnyn_zeros(n, nt)`: the first `nt` zeros of `J_n`, `J_n'`, `Y_n` and `Y_n'`.
+
+| Parameter | Type |
+|---|---|
+| `n` | `i32` |
+| `nt` | `usize` |
+
+Returns `(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)`.
+
+## `KelvinZeros`
+
+`sci_rs::special::KelvinZeros`
+
+```rust
+pub struct KelvinZeros {
+    pub ber: Vec<f64>,
+    pub bei: Vec<f64>,
+    pub ker: Vec<f64>,
+    pub kei: Vec<f64>,
+    pub berp: Vec<f64>,
+    pub beip: Vec<f64>,
+    pub kerp: Vec<f64>,
+    pub keip: Vec<f64>,
+}
+```
+
+The zeros of the Kelvin functions, as returned by `kelvin_zeros(nt)`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ber` | `Vec<f64>` | Zeros of `ber`. |
+| `bei` | `Vec<f64>` | Zeros of `bei`. |
+| `ker` | `Vec<f64>` | Zeros of `ker`. |
+| `kei` | `Vec<f64>` | Zeros of `kei`. |
+| `berp` | `Vec<f64>` | Zeros of `ber'`. |
+| `beip` | `Vec<f64>` | Zeros of `bei'`. |
+| `kerp` | `Vec<f64>` | Zeros of `ker'`. |
+| `keip` | `Vec<f64>` | Zeros of `kei'`. |
+
+### Trait implementations
+
+```rust
+impl Clone for KelvinZeros
+impl Debug for KelvinZeros
+impl PartialEq for KelvinZeros
+impl StructuralPartialEq for KelvinZeros
+```
+
+## `kelvin_zeros`
+
+`sci_rs::special::kelvin_zeros`
+
+```rust
+pub fn kelvin_zeros(nt: usize) -> KelvinZeros
+```
+
+`kelvin_zeros(nt)`: the first `nt` zeros of each Kelvin function and its derivative.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `KelvinZeros`.
+
+## `JnJnpZeros`
+
+`sci_rs::special::JnJnpZeros`
+
+```rust
+pub struct JnJnpZeros {
+    pub zo: Vec<f64>,
+    pub n: Vec<i32>,
+    pub m: Vec<i32>,
+    pub t: Vec<i32>,
+}
+```
+
+The result of `jnjnp_zeros`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `zo` | `Vec<f64>` | The zeros, ascending. |
+| `n` | `Vec<i32>` | The order of the Bessel function of each zero. |
+| `m` | `Vec<i32>` | The index of each zero among those of its function. |
+| `t` | `Vec<i32>` | 0 for a zero of `J_n`, 1 for a zero of `J_n'`. |
+
+### Trait implementations
+
+```rust
+impl Clone for JnJnpZeros
+impl Debug for JnJnpZeros
+impl PartialEq for JnJnpZeros
+impl StructuralPartialEq for JnJnpZeros
+```
+
+## `jnjnp_zeros`
+
+`sci_rs::special::jnjnp_zeros`
+
+```rust
+pub fn jnjnp_zeros(nt: usize) -> JnJnpZeros
+```
+
+`jnjnp_zeros(nt)`: the `nt` smallest zeros of the Bessel functions `J_n` and their derivatives, over all orders `n`.
+
+| Parameter | Type |
+|---|---|
+| `nt` | `usize` |
+
+Returns `JnJnpZeros`.
 

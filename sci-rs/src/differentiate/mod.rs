@@ -272,3 +272,28 @@ pub fn jacobian(
     }
     Ok(jac)
 }
+
+/// `scipy.differentiate.hessian(f, x)`: the Hessian of a scalar function `f: R^m -> R` at `x`, as the Jacobian of its gradient;
+/// the inner derivatives use a relative tolerance one hundred times tighter, as SciPy does.
+///
+/// # Errors
+/// As [`derivative`].
+pub fn hessian(
+    mut f: impl FnMut(&[f64]) -> f64,
+    x: &[f64],
+    o: &DerivativeOptions,
+) -> Result<Vec<Vec<f64>>> {
+    let inner = DerivativeOptions {
+        rtol: o.rtol / 100.0,
+        ..*o
+    };
+    jacobian(
+        |p| {
+            jacobian(|q| vec![f(q)], p, &inner)
+                .map(|mut rows| rows.remove(0))
+                .unwrap_or_else(|_| vec![f64::NAN; p.len()])
+        },
+        x,
+        o,
+    )
+}

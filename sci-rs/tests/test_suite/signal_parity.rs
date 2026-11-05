@@ -911,6 +911,250 @@ fn sims_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+fn mat(rows: &[Vec<f64>]) -> String {
+    nested(&rows.iter().map(|r| list(r)).collect::<Vec<_>>())
+}
+
+fn reim(v: &[Complex<f64>]) -> String {
+    nested(&[
+        list(&v.iter().map(|z| z.re).collect::<Vec<_>>()),
+        list(&v.iter().map(|z| z.im).collect::<Vec<_>>()),
+    ])
+}
+
+fn bytes(v: &[u8]) -> String {
+    list(&v.iter().map(|&b| f64::from(b)).collect::<Vec<_>>())
+}
+
+fn extras_cases(cases: &mut Vec<Case>) {
+    cases.push(case("sg.x_basic", || {
+        let sos: [ss::Sos; 3] = [
+            [0.2, 0.4, 0.2, 1.0, -0.4, 0.1],
+            [1.0, 2.0, 1.0, 1.0, -0.2, 0.3],
+            [0.5, 0.1, 0.0, 1.0, 0.3, 0.0],
+        ];
+        let (b, a) = ss::sos2tf(&sos);
+        let mut out = vec![nested(&[list(&b), list(&a)])];
+        out.push(nested(&[
+            list(&ss::findfreqs(&[1.0, 2.0], &[1.0, 3.0, 2.0], 7, ss::FindFreqsKind::Ba).unwrap()),
+            list(
+                &ss::findfreqs(
+                    &[2.0, 5.0, 3.0],
+                    &[1.0, 0.0, 4.0, 1.0],
+                    5,
+                    ss::FindFreqsKind::Ba,
+                )
+                .unwrap(),
+            ),
+            list(&ss::findfreqs(&[1.0], &[1.0, 0.0], 4, ss::FindFreqsKind::Ba).unwrap()),
+        ]));
+        let mut bso = Vec::new();
+        for wp in [0.25, 0.18] {
+            for t in [
+                ss::BandStopType::Butter,
+                ss::BandStopType::Cheby,
+                ss::BandStopType::Ellip,
+            ] {
+                bso.push(ss::band_stop_obj(wp, 0, [0.2, 0.7], &[0.3, 0.6], 1.0, 40.0, t).unwrap());
+            }
+        }
+        for t in [
+            ss::BandStopType::Butter,
+            ss::BandStopType::Cheby,
+            ss::BandStopType::Ellip,
+        ] {
+            bso.push(ss::band_stop_obj(0.65, 1, [0.2, 0.7], &[0.3, 0.6], 2.0, 30.0, t).unwrap());
+        }
+        out.push(list(&bso));
+        let t: Vec<f64> = (0..9).map(|i| 2.0 * f64::from(i) / 8.0).collect();
+        out.push(nested(&[
+            list(&ss::sweep_poly(&t, &[0.5, 1.0, 3.0], 0.0)),
+            list(&ss::sweep_poly(&t, &[2.0, -1.0], 30.0)),
+            list(&ss::sweep_poly(&t, &[4.0], 0.0)),
+        ]));
+        let hh = (Window::Hamming, Window::Hann);
+        out.push(nested(&[
+            mat(&ss::firwin_2d((5, 7), hh, Some(&[0.4]), None, false).unwrap()),
+            mat(&ss::firwin_2d((5, 7), hh, Some(&[0.3]), None, false).unwrap()),
+            mat(&ss::firwin_2d(
+                (6, 5),
+                (Window::Hamming, Window::Hamming),
+                Some(&[0.4]),
+                None,
+                true,
+            )
+            .unwrap()),
+            mat(&ss::firwin_2d(
+                (7, 7),
+                (Window::Hann, Window::Hann),
+                Some(&[0.25]),
+                None,
+                true,
+            )
+            .unwrap()),
+        ]));
+        let (s1, t1) = ss::max_len_seq(5, None, None, None).unwrap();
+        let (s2, t2) = ss::max_len_seq(8, Some(&[1, 0, 1, 1, 0, 0, 1, 0]), Some(40), None).unwrap();
+        let (s3, t3) = ss::max_len_seq(4, None, None, Some(&[4, 1])).unwrap();
+        let (s4, t4) = ss::max_len_seq(12, None, Some(100), None).unwrap();
+        out.push(nested(&[
+            nested(&[bytes(&s1), bytes(&t1)]),
+            nested(&[bytes(&s2), bytes(&t2)]),
+            nested(&[bytes(&s3), bytes(&t3)]),
+            nested(&[bytes(&s4), bytes(&t4)]),
+        ]));
+        let m1 = vec![
+            vec![0.5, -0.3, 1.2, 0.8, -1.5],
+            vec![0.2, 0.9, 1.7, -0.4, 0.1],
+            vec![-0.8, 1.1, 0.6, -1.9, 0.3],
+            vec![0.7, 0.2, -0.6, 1.4, 0.9],
+        ];
+        let m2 = vec![vec![0.5, -0.3, 1.2], vec![0.2, 0.9, 1.7]];
+        let split = |h: Vec<Vec<Complex<f64>>>| {
+            nested(&[
+                mat(&h
+                    .iter()
+                    .map(|r| r.iter().map(|z| z.re).collect())
+                    .collect::<Vec<_>>()),
+                mat(&h
+                    .iter()
+                    .map(|r| r.iter().map(|z| z.im).collect())
+                    .collect::<Vec<_>>()),
+            ])
+        };
+        out.push(nested(&[
+            split(ss::hilbert2(&m1, None).unwrap()),
+            split(ss::hilbert2(&m2, Some((4, 6))).unwrap()),
+        ]));
+        let combs = [
+            (60.0, 30.0, "notch", 600.0, false),
+            (50.0, 10.0, "peak", 1000.0, false),
+            (100.0, 20.0, "notch", 1000.0, true),
+            (125.0, 15.0, "peak", 1000.0, true),
+        ];
+        out.push(nested(
+            &combs
+                .iter()
+                .map(|&(w, q, ft, fs, pz)| {
+                    let (b, a) = ss::iircomb(w, q, ft, fs, pz).unwrap();
+                    nested(&[list(&b), list(&a)])
+                })
+                .collect::<Vec<_>>(),
+        ));
+        let h1 = ss::firwin(31, &[0.3], Window::Hamming, true, true, None).unwrap();
+        let h2 = ss::firwin(40, &[0.4], Window::Hamming, true, true, None).unwrap();
+        use ss::MinPhaseMethod::Homomorphic;
+        out.push(nested(&[
+            list(&ss::minimum_phase(&h1, Homomorphic, None, true).unwrap()),
+            list(&ss::minimum_phase(&h1, Homomorphic, None, false).unwrap()),
+            list(&ss::minimum_phase(&h2, Homomorphic, Some(1024), true).unwrap()),
+        ]));
+        nested(&out)
+    }));
+    cases.push(case("sg.x_minphase_hilbert", || {
+        use ss::MinPhaseMethod::Hilbert;
+        let h1 = ss::firwin(31, &[0.3], Window::Hamming, true, true, None).unwrap();
+        let h2 = ss::firwin(40, &[0.4], Window::Hamming, true, true, None).unwrap();
+        nested(&[
+            list(&ss::minimum_phase(&h1, Hilbert, Some(2048), true).unwrap()),
+            list(&ss::minimum_phase(&h2, Hilbert, None, true).unwrap()),
+        ])
+    }));
+    cases.push(case("sg.x_conv2", || {
+        let a: Vec<Vec<f64>> = (0..4)
+            .map(|i| (0..5).map(|j| f64::from(i * 5 + j).powf(1.3)).collect())
+            .collect();
+        let b: Vec<Vec<f64>> = (0..5)
+            .map(|i| (0..7).map(|j| (f64::from(i * 7 + j)).sin() * 3.0).collect())
+            .collect();
+        let methods: Vec<String> = [
+            (10, 5),
+            (1000, 300),
+            (50, 40),
+            (5000, 5000),
+            (100, 3),
+            (7, 40),
+            (2000, 2000),
+        ]
+        .iter()
+        .flat_map(|&(n1, n2)| {
+            [Mode::Full, Mode::Valid, Mode::Same].map(|m| match ss::choose_conv_method(n1, n2, m) {
+                ss::ConvMethod::Direct => "'direct'".to_string(),
+                ss::ConvMethod::Fft => "'fft'".to_string(),
+            })
+        })
+        .collect();
+        nested(&[
+            mat(&ss::sepfir2d(&a, &[0.2, 0.5, 0.3], &[0.1, 0.8, 0.4]).unwrap()),
+            mat(&ss::sepfir2d(&b, &[1.0, -2.0, 1.0, 0.5, 0.25], &[0.5, 1.0, 0.5]).unwrap()),
+            mat(&ss::sepfir2d(&a, &[0.7], &[1.0, 2.0, 3.0]).unwrap()),
+            format!("[{}]", methods.join(", ")),
+        ])
+    }));
+    cases.push(case("sg.x_transforms", || {
+        let c = |re, im| Complex { re, im };
+        let x = vec![
+            c(0.5, -0.2),
+            c(-0.3, 0.8),
+            c(1.2, 0.0),
+            c(0.8, 0.1),
+            c(-1.5, 0.0),
+            c(0.2, -0.7),
+            c(0.9, 0.0),
+            c(1.7, 0.3),
+        ];
+        let xr: Vec<Complex<f64>> = x.iter().map(|z| c(z.re, 0.0)).collect();
+        let polar = |r: f64, th: f64| c(r * th.cos(), r * th.sin());
+        let (w, a) = (polar(0.95, -0.3), polar(1.1, 0.2));
+        let one = c(1.0, 0.0);
+        let cz = ss::Czt::new(8, Some(11), Some(w), a).unwrap();
+        let zp = ss::zoom_fft_plan(8, (0.2, 0.8), Some(9), 2.0, false).unwrap();
+        let mut out = vec![
+            reim(&ss::czt(&x, None, None, one).unwrap()),
+            reim(&ss::czt(&x, Some(11), Some(w), a).unwrap()),
+            reim(&ss::czt(&xr, Some(5), None, one).unwrap()),
+            reim(&ss::zoom_fft(&x, (0.2, 0.8), Some(9), 2.0, false).unwrap()),
+            reim(&ss::zoom_fft(&xr, (0.0, 0.5), Some(6), 2.0, true).unwrap()),
+            reim(&ss::zoom_fft(&x, (0.1, 0.45), None, 1.0, false).unwrap()),
+            reim(&zp.points()),
+            reim(&cz.points()),
+            nested(&[list(&[cz.w().re, cz.w().im, cz.a().re, cz.a().im])]),
+        ];
+        let sig = [
+            0.5, -0.3, 1.2, 0.8, -1.5, 0.2, 0.9, 1.7, -0.4, 0.1, -0.8, 1.1, 0.6, -1.9, 0.3, 0.7,
+        ];
+        out.push(nested(
+            &[Mode::Full, Mode::Same, Mode::Valid]
+                .iter()
+                .map(|&m| list(&ss::oaconvolve(&sig, &[0.5, 0.25, 0.1], m).unwrap()))
+                .collect::<Vec<_>>(),
+        ));
+        use ss::EnvelopeResidual::{All, Lowpass, None as NoRes};
+        type Env = (
+            (Option<i64>, Option<i64>),
+            Option<usize>,
+            bool,
+            ss::EnvelopeResidual,
+        );
+        let envs: [Env; 6] = [
+            ((Some(1), None), None, false, Lowpass),
+            ((Some(2), Some(6)), None, false, Lowpass),
+            ((Some(-3), Some(4)), Some(10), true, Lowpass),
+            ((Some(1), None), None, false, All),
+            ((Some(0), Some(5)), None, false, NoRes),
+            ((Some(1), None), Some(24), false, Lowpass),
+        ];
+        for (bp, n_out, sq, res) in envs {
+            let (e, r) = ss::envelope(&sig, bp, n_out, sq, res).unwrap();
+            out.push(match r {
+                Some(r) => nested(&[list(&e), list(&r)]),
+                None => list(&e),
+            });
+        }
+        nested(&out)
+    }));
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     windows(&mut cases);
@@ -920,6 +1164,7 @@ fn all_cases() -> Vec<Case> {
     more(&mut cases);
     lti_cases(&mut cases);
     sims_cases(&mut cases);
+    extras_cases(&mut cases);
     cases
 }
 

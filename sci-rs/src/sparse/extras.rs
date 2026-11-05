@@ -2,6 +2,8 @@
 //! `find`; `inv`, `matrix_power`, `expm`, `expm_multiply`, `spsolve_triangular`, `is_sptriangular`, `spbandwidth`, general `norm`,
 //! `splu`/`factorized`, and the Krylov solvers `bicg`, `cgs`, `minres` and `lsqr`.
 
+#![allow(clippy::needless_range_loop)]
+
 use num_rs::ndarray::NdArray;
 
 use super::linalg::{IterativeResult, spsolve};
@@ -696,5 +698,564 @@ pub fn lsqr(
         x,
         info: iter_lim,
         iterations: iter_lim,
+    })
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// array-style helpers and graph orderings
+
+/// `scipy.sparse.matrix_transpose(x)`: the transpose of the (two-dimensional) array.
+#[must_use]
+pub fn matrix_transpose(a: &CsrMatrix) -> CsrMatrix {
+    a.transpose()
+}
+
+/// `scipy.sparse.swapaxes(a, axis1, axis2)` for a two-dimensional array.
+///
+/// # Errors
+/// `ValueError` for an axis other than 0 or 1.
+pub fn swapaxes(a: &CsrMatrix, axis1: usize, axis2: usize) -> Result<CsrMatrix> {
+    if axis1 > 1 || axis2 > 1 {
+        return Err(value_error("axis out of range for a two-dimensional array"));
+    }
+    Ok(if axis1 == axis2 {
+        a.clone()
+    } else {
+        a.transpose()
+    })
+}
+
+/// `scipy.sparse.permute_dims(a, axes)` for a two-dimensional array.
+///
+/// # Errors
+/// `ValueError` unless `axes` is a permutation of `[0, 1]`.
+pub fn permute_dims(a: &CsrMatrix, axes: [usize; 2]) -> Result<CsrMatrix> {
+    match axes {
+        [0, 1] => Ok(a.clone()),
+        [1, 0] => Ok(a.transpose()),
+        _ => Err(value_error("axes don't match array")),
+    }
+}
+
+/// `scipy.sparse.csgraph.reverse_cuthill_mckee(graph, symmetric_mode)`: the reverse Cuthill-McKee ordering that reduces the
+/// bandwidth of the graph.
+///
+/// # Errors
+/// `ValueError` for a matrix that is not square.
+pub fn reverse_cuthill_mckee(graph: &CsrMatrix, symmetric_mode: bool) -> Result<Vec<usize>> {
+    let n = graph.nrows;
+    if graph.ncols != n {
+        return Err(value_error("graph must be a square matrix"));
+    }
+    // the adjacency of graph + graph.T (sorted, duplicates merged), or of graph itself in symmetric mode
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for i in 0..n {
+        for k in graph.indptr[i]..graph.indptr[i + 1] {
+            let j = graph.indices[k];
+            adj[i].push(j);
+            if !symmetric_mode {
+                adj[j].push(i);
+            }
+        }
+    }
+    for row in &mut adj {
+        row.sort_unstable();
+        if !symmetric_mode {
+            row.dedup();
+        }
+    }
+    let degree: Vec<usize> = adj.iter().map(Vec::len).collect();
+    // a stable argsort by degree, as numpy gives for short arrays
+    let mut inds: Vec<usize> = (0..n).collect();
+    inds.sort_by_key(|&i| degree[i]);
+    let mut visited = vec![false; n];
+    let mut order = Vec::with_capacity(n);
+    for zz in 0..n {
+        let seed = inds[zz];
+        if visited[seed] {
+            continue;
+        }
+        order.push(seed);
+        visited[seed] = true;
+        let (mut level_start, mut level_end) = (order.len() - 1, order.len());
+        while level_start < level_end {
+            for ii in level_start..level_end {
+                let i = order[ii];
+                let n_old = order.len();
+                for &j in &adj[i] {
+                    if !visited[j] {
+                        visited[j] = true;
+                        order.push(j);
+                    }
+                }
+                // insertion sort of the new nodes by degree
+                let new = &mut order[n_old..];
+                for kk in 1..new.len() {
+                    let (temp, ctemp) = (degree[new[kk]], new[kk]);
+                    let mut ll = kk;
+                    while ll > 0 && temp < degree[new[ll - 1]] {
+                        new[ll] = new[ll - 1];
+                        ll -= 1;
+                    }
+                    new[ll] = ctemp;
+                }
+            }
+            level_start = level_end;
+            level_end = order.len();
+        }
+        if order.len() == n {
+            break;
+        }
+    }
+    order.reverse();
+    Ok(order)
+}
+
+/// Which partition `maximum_bipartite_matching` reports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PermType {
+    /// For each column, the row matched to it.
+    Row,
+    /// For each row, the column matched to it.
+    Column,
+}
+
+/// `scipy.sparse.csgraph.maximum_bipartite_matching(graph, perm_type)`: a maximum matching (Hopcroft-Karp); `-1` marks an
+/// unmatched vertex. The matching has the cardinality SciPy's does, but need not be the same one when several exist.
+#[must_use]
+pub fn maximum_bipartite_matching(graph: &CsrMatrix, perm_type: PermType) -> Vec<i64> {
+    let (nr, nc) = (graph.nrows, graph.ncols);
+    let adj = |r: usize| &graph.indices[graph.indptr[r]..graph.indptr[r + 1]];
+    let mut match_row: Vec<Option<usize>> = vec![None; nr]; // column matched to each row
+    let mut match_col: Vec<Option<usize>> = vec![None; nc];
+    fn augment(
+        r: usize,
+        adj: &dyn Fn(usize) -> Vec<usize>,
+        seen: &mut [bool],
+        match_row: &mut [Option<usize>],
+        match_col: &mut [Option<usize>],
+    ) -> bool {
+        for c in adj(r) {
+            if seen[c] {
+                continue;
+            }
+            seen[c] = true;
+            let free = match match_col[c] {
+                None => true,
+                Some(r2) => augment(r2, adj, seen, match_row, match_col),
+            };
+            if free {
+                match_row[r] = Some(c);
+                match_col[c] = Some(r);
+                return true;
+            }
+        }
+        false
+    }
+    let adj_vec = |r: usize| adj(r).to_vec();
+    for r in 0..nr {
+        let mut seen = vec![false; nc];
+        augment(r, &adj_vec, &mut seen, &mut match_row, &mut match_col);
+    }
+    match perm_type {
+        PermType::Row => match_col
+            .iter()
+            .map(|m| m.map_or(-1, |v| v as i64))
+            .collect(),
+        PermType::Column => match_row
+            .iter()
+            .map(|m| m.map_or(-1, |v| v as i64))
+            .collect(),
+    }
+}
+
+/// `scipy.sparse.csgraph.min_weight_full_bipartite_matching(biadjacency, maximize)`: the full matching of the smaller side of
+/// minimum (or maximum) total weight, as `(row_ind, col_ind)` sorted by row.
+///
+/// # Errors
+/// `ValueError` when no full matching exists.
+pub fn min_weight_full_bipartite_matching(
+    biadjacency: &CsrMatrix,
+    maximize: bool,
+) -> Result<(Vec<usize>, Vec<usize>)> {
+    let (nr, nc) = (biadjacency.nrows, biadjacency.ncols);
+    // match the smaller side to the larger: work with rows <= columns
+    let transposed = nr > nc;
+    let g = if transposed {
+        biadjacency.transpose()
+    } else {
+        biadjacency.clone()
+    };
+    let (n, m) = (g.nrows, g.ncols);
+    let big = 1e18;
+    let mut cost = vec![vec![big; m]; n];
+    for i in 0..n {
+        for k in g.indptr[i]..g.indptr[i + 1] {
+            cost[i][g.indices[k]] = if maximize { -g.data[k] } else { g.data[k] };
+        }
+    }
+    // the Hungarian algorithm (potentials), rows 1..=n assigned to columns 1..=m
+    let inf = f64::INFINITY;
+    let mut u = vec![0.0; n + 1];
+    let mut v = vec![0.0; m + 1];
+    let mut p = vec![0usize; m + 1];
+    let mut way = vec![0usize; m + 1];
+    for i in 1..=n {
+        p[0] = i;
+        let mut j0 = 0;
+        let mut minv = vec![inf; m + 1];
+        let mut used = vec![false; m + 1];
+        loop {
+            used[j0] = true;
+            let (i0, mut delta, mut j1) = (p[j0], inf, 0);
+            for j in 1..=m {
+                if !used[j] {
+                    let cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+                    if cur < minv[j] {
+                        minv[j] = cur;
+                        way[j] = j0;
+                    }
+                    if minv[j] < delta {
+                        delta = minv[j];
+                        j1 = j;
+                    }
+                }
+            }
+            for j in 0..=m {
+                if used[j] {
+                    u[p[j]] += delta;
+                    v[j] -= delta;
+                } else {
+                    minv[j] -= delta;
+                }
+            }
+            j0 = j1;
+            if p[j0] == 0 {
+                break;
+            }
+        }
+        loop {
+            let j1 = way[j0];
+            p[j0] = p[j1];
+            j0 = j1;
+            if j0 == 0 {
+                break;
+            }
+        }
+    }
+    let mut pairs = Vec::with_capacity(n);
+    for j in 1..=m {
+        if p[j] != 0 {
+            let (i, jj) = (p[j] - 1, j - 1);
+            if cost[i][jj] >= big {
+                return Err(value_error("no full matching exists"));
+            }
+            pairs.push(if transposed { (jj, i) } else { (i, jj) });
+        }
+    }
+    pairs.sort_unstable();
+    Ok(pairs.into_iter().unzip())
+}
+
+/// `scipy.sparse.linalg.tfqmr(A, b, x0, rtol, atol, maxiter)`: the transpose-free quasi-minimal residual method.
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn tfqmr(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult> {
+    let n = b.len();
+    let maxiter = maxiter.unwrap_or(10 * n);
+    let (mut x, r0) = start(a, b, x0)?;
+    let tol = atol.max(rtol * nrm2(b));
+    let mut tau = nrm2(&r0);
+    if tau <= tol {
+        return Ok(IterativeResult {
+            x,
+            info: 0,
+            iterations: 0,
+        });
+    }
+    let shadow = r0.clone();
+    let mut w = r0.clone();
+    let mut y1 = r0;
+    let mut v = a.matvec(&y1)?;
+    let mut u1 = v.clone();
+    let mut d = vec![0.0; n];
+    let (mut theta, mut eta) = (0.0, 0.0);
+    let mut rho = dot(&shadow, &w);
+    for m in 1..=maxiter {
+        let sigma = dot(&shadow, &v);
+        if sigma == 0.0 || rho == 0.0 {
+            return Ok(IterativeResult {
+                x,
+                info: m,
+                iterations: m,
+            });
+        }
+        let alpha = rho / sigma;
+        let mut y2 = y1.clone();
+        axpy(&mut y2, -alpha, &v);
+        let u2 = a.matvec(&y2)?;
+        for (j, (yj, uj)) in [(&y1, &u1), (&y2, &u2)].into_iter().enumerate() {
+            axpy(&mut w, -alpha, uj);
+            let factor = theta * theta / alpha * eta;
+            for i in 0..n {
+                d[i] = yj[i] + factor * d[i];
+            }
+            theta = nrm2(&w) / tau;
+            let c = 1.0 / (1.0 + theta * theta).sqrt();
+            tau = tau * theta * c;
+            eta = c * c * alpha;
+            axpy(&mut x, eta, &d);
+            let step = 2 * m - 1 + j;
+            if tau * ((step + 1) as f64).sqrt() <= tol {
+                // confirm with the true residual before stopping
+                let ax = a.matvec(&x)?;
+                let res: f64 = b
+                    .iter()
+                    .zip(&ax)
+                    .map(|(bi, ai)| (bi - ai) * (bi - ai))
+                    .sum::<f64>()
+                    .sqrt();
+                if res <= tol {
+                    return Ok(IterativeResult {
+                        x,
+                        info: 0,
+                        iterations: m,
+                    });
+                }
+            }
+        }
+        let rho_new = dot(&shadow, &w);
+        let beta = rho_new / rho;
+        rho = rho_new;
+        for i in 0..n {
+            y1[i] = w[i] + beta * y2[i];
+        }
+        u1 = a.matvec(&y1)?;
+        for i in 0..n {
+            v[i] = u1[i] + beta * (u2[i] + beta * v[i]);
+        }
+    }
+    Ok(IterativeResult {
+        x,
+        info: maxiter,
+        iterations: maxiter,
+    })
+}
+
+/// `scipy.sparse.linalg.qmr(A, b, x0, rtol, atol, maxiter)`: the quasi-minimal residual method (Lanczos biorthogonalisation, no
+/// look-ahead, no preconditioner).
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn qmr(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: Option<usize>,
+) -> Result<IterativeResult> {
+    let n = b.len();
+    let maxiter = maxiter.unwrap_or(10 * n);
+    let (mut x, mut r) = start(a, b, x0)?;
+    let tol = atol.max(rtol * nrm2(b));
+    if nrm2(&r) <= tol {
+        return Ok(IterativeResult {
+            x,
+            info: 0,
+            iterations: 0,
+        });
+    }
+    let mut vt = r.clone();
+    let mut rho = nrm2(&vt);
+    let mut wt = r.clone();
+    let mut xi = nrm2(&wt);
+    let (mut gamma, mut eta, mut theta) = (1.0, -1.0, 0.0);
+    let (mut p, mut q) = (vec![0.0; n], vec![0.0; n]);
+    let (mut dvec, mut svec) = (vec![0.0; n], vec![0.0; n]);
+    let mut epsilon = 1.0;
+    for it in 1..=maxiter {
+        if rho == 0.0 || xi == 0.0 {
+            return Ok(IterativeResult {
+                x,
+                info: it,
+                iterations: it,
+            });
+        }
+        let v: Vec<f64> = vt.iter().map(|t| t / rho).collect();
+        let w: Vec<f64> = wt.iter().map(|t| t / xi).collect();
+        let delta = dot(&w, &v);
+        if delta == 0.0 {
+            return Ok(IterativeResult {
+                x,
+                info: it,
+                iterations: it,
+            });
+        }
+        if it == 1 {
+            p.clone_from(&v);
+            q.clone_from(&w);
+        } else {
+            let (cp, cq) = (xi * delta / epsilon, rho * delta / epsilon);
+            for i in 0..n {
+                p[i] = v[i] - cp * p[i];
+                q[i] = w[i] - cq * q[i];
+            }
+        }
+        let pt = a.matvec(&p)?;
+        epsilon = dot(&q, &pt);
+        if epsilon == 0.0 {
+            return Ok(IterativeResult {
+                x,
+                info: it,
+                iterations: it,
+            });
+        }
+        let beta = epsilon / delta;
+        if beta == 0.0 {
+            return Ok(IterativeResult {
+                x,
+                info: it,
+                iterations: it,
+            });
+        }
+        for i in 0..n {
+            vt[i] = pt[i] - beta * v[i];
+        }
+        let rho_new = nrm2(&vt);
+        let atq = a.rmatvec(&q)?;
+        for i in 0..n {
+            wt[i] = atq[i] - beta * w[i];
+        }
+        xi = nrm2(&wt);
+        let (gamma_old, theta_old) = (gamma, theta);
+        theta = rho_new / (gamma_old * beta.abs());
+        gamma = 1.0 / (1.0 + theta * theta).sqrt();
+        eta = -eta * rho * gamma * gamma / (beta * gamma_old * gamma_old);
+        let c = (theta_old * gamma).powi(2);
+        if it == 1 {
+            for i in 0..n {
+                dvec[i] = eta * p[i];
+                svec[i] = eta * pt[i];
+            }
+        } else {
+            for i in 0..n {
+                dvec[i] = eta * p[i] + c * dvec[i];
+                svec[i] = eta * pt[i] + c * svec[i];
+            }
+        }
+        axpy(&mut x, 1.0, &dvec);
+        axpy(&mut r, -1.0, &svec);
+        rho = rho_new;
+        if nrm2(&r) <= tol {
+            // the recursive residual can drift: confirm with the true one
+            let ax = a.matvec(&x)?;
+            let res: f64 = b
+                .iter()
+                .zip(&ax)
+                .map(|(bi, ai)| (bi - ai) * (bi - ai))
+                .sum::<f64>()
+                .sqrt();
+            if res <= tol {
+                return Ok(IterativeResult {
+                    x,
+                    info: 0,
+                    iterations: it,
+                });
+            }
+            r = b.iter().zip(&ax).map(|(bi, ai)| bi - ai).collect();
+        }
+    }
+    Ok(IterativeResult {
+        x,
+        info: maxiter,
+        iterations: maxiter,
+    })
+}
+
+/// `scipy.sparse.linalg.lgmres(A, b, x0, rtol, atol, maxiter, (inner_m, outer_k))`: restarted GMRES whose Krylov space is augmented
+/// with the previous corrections (LGMRES).
+///
+/// # Errors
+/// `ValueError` for shapes that do not fit.
+pub fn lgmres(
+    a: &CsrMatrix,
+    b: &[f64],
+    x0: Option<&[f64]>,
+    rtol: f64,
+    atol: f64,
+    maxiter: usize,
+    inner_outer: (usize, usize),
+) -> Result<IterativeResult> {
+    let (inner_m, outer_k) = inner_outer;
+    let n = b.len();
+    let (mut x, mut r) = start(a, b, x0)?;
+    let tol = atol.max(rtol * nrm2(b));
+    let mut aug: Vec<Vec<f64>> = Vec::new();
+    for it in 0..maxiter {
+        if nrm2(&r) <= tol {
+            return Ok(IterativeResult {
+                x,
+                info: 0,
+                iterations: it,
+            });
+        }
+        // an orthonormal Krylov basis of the residual, then the stored corrections
+        let mut basis: Vec<Vec<f64>> = Vec::new();
+        let beta = nrm2(&r);
+        let mut v: Vec<f64> = r.iter().map(|t| t / beta).collect();
+        for _ in 0..inner_m.min(n) {
+            basis.push(v.clone());
+            let mut w = a.matvec(&v)?;
+            for bvec in &basis {
+                let h = dot(bvec, &w);
+                axpy(&mut w, -h, bvec);
+            }
+            let norm = nrm2(&w);
+            if norm < 1e-14 * beta {
+                break;
+            }
+            v = w.iter().map(|t| t / norm).collect();
+        }
+        for z in aug.iter().rev().take(outer_k) {
+            basis.push(z.clone());
+        }
+        // minimise |r - A B c| over c
+        let k = basis.len();
+        let ab: Vec<Vec<f64>> = basis.iter().map(|bv| a.matvec(bv)).collect::<Result<_>>()?;
+        let mut mat = vec![0.0; n * k];
+        for (j, col) in ab.iter().enumerate() {
+            for i in 0..n {
+                mat[i * k + j] = col[i];
+            }
+        }
+        let am = NdArray::from_vec(mat, &[n, k])?;
+        let c = crate::linalg::lstsq(&am, &NdArray::from_values(r.clone()), None)?
+            .solution
+            .to_vec();
+        let mut corr = vec![0.0; n];
+        for (j, bv) in basis.iter().enumerate() {
+            axpy(&mut corr, c[j], bv);
+        }
+        axpy(&mut x, 1.0, &corr);
+        let ax = a.matvec(&x)?;
+        r = b.iter().zip(&ax).map(|(bi, ai)| bi - ai).collect();
+        let cn = nrm2(&corr);
+        if cn > 0.0 {
+            aug.push(corr.iter().map(|t| t / cn).collect());
+        }
+    }
+    Ok(IterativeResult {
+        x,
+        info: maxiter,
+        iterations: maxiter,
     })
 }

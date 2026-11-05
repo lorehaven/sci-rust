@@ -477,6 +477,73 @@ fn extras_cases(cases: &mut Vec<Case>) {
             list(&sx::factorized(&a).expect("fact").solve(&V).expect("solve")),
         ])
     }));
+    cases.push(case("sx.krylov2", || {
+        let (s, n) = (csr(&spd()), csr(&general()));
+        nested(&[
+            list(&sx::tfqmr(&n, &V, None, 1e-12, 0.0, None).expect("tfqmr").x),
+            list(&sx::tfqmr(&s, &V, None, 1e-12, 0.0, None).expect("tfqmr").x),
+            list(&sx::qmr(&n, &V, None, 1e-12, 0.0, None).expect("qmr").x),
+            list(&sx::qmr(&s, &V, None, 1e-12, 0.0, None).expect("qmr").x),
+            list(
+                &sx::lgmres(&n, &V, None, 1e-12, 0.0, 200, (30, 3))
+                    .expect("lgmres")
+                    .x,
+            ),
+            list(
+                &sx::lgmres(&s, &V, None, 1e-12, 0.0, 200, (3, 2))
+                    .expect("lgmres")
+                    .x,
+            ),
+        ])
+    }));
+    cases.push(case("sx.linearoperator", || {
+        let (s, n) = (csr(&spd()), csr(&general()));
+        let rc = csr(&[
+            vec![1.0, 0.0, 2.0, 0.0, 0.0, 1.0],
+            vec![0.0, 3.0, 0.0, 1.0, 0.0, 0.0],
+            vec![2.0, 0.0, 0.0, 0.0, 4.0, 0.0],
+            vec![0.0, 0.0, 1.0, 0.0, 0.0, 5.0],
+        ]);
+        let (ls, ln, lr) = (
+            sx::aslinearoperator(&s),
+            sx::aslinearoperator(&n),
+            sx::aslinearoperator(&rc),
+        );
+        let ld = sx::aslinearoperator_dense(&general()).unwrap();
+        let x = [
+            vec![1.0, 0.0, 2.0, 0.5, 1.0, -1.0],
+            vec![0.5, 1.0, -1.0, 0.0, 1.0, 2.0],
+        ];
+        let c = sx::LinearOperator::new(
+            (6, 6),
+            |x| x.iter().map(|v| 2.0 * v).collect(),
+            Some(Box::new(|x| x.iter().map(|v| 2.0 * v).collect())),
+        );
+        let lrs = lr.dot(&ls).unwrap();
+        let shape = |o: &sx::LinearOperator| format!("[{}, {}]", o.shape().0, o.shape().1);
+        let cols = ln.matmat(&x).unwrap();
+        // the result of matmat as the rows of the product
+        let rows: Vec<Vec<f64>> = (0..6)
+            .map(|i| cols.iter().map(|c| c[i]).collect())
+            .collect();
+        nested(&[
+            shape(&ls),
+            list(&ls.matvec(&V).unwrap()),
+            list(&ln.rmatvec(&V).unwrap()),
+            list(&lr.matvec(&V).unwrap()),
+            list(&lr.rmatvec(&[1.0, -1.0, 2.0, 0.5]).unwrap()),
+            matrix(&rows),
+            list(&ln.transpose().unwrap().matvec(&V).unwrap()),
+            list(&ls.dot(&ln).unwrap().matvec(&V).unwrap()),
+            list(&ls.add(&ln).unwrap().matvec(&V).unwrap()),
+            list(&ls.scale(3.0).matvec(&V).unwrap()),
+            list(&ls.dot(&c).unwrap().rmatvec(&V).unwrap()),
+            list(&ld.matvec(&V).unwrap()),
+            list(&ld.rmatvec(&V).unwrap()),
+            list(&lrs.matvec(&V).unwrap()),
+            shape(&lrs),
+        ])
+    }));
     cases.push(case("sx.krylov", || {
         let (s, n) = (csr(&spd()), csr(&general()));
         let ind: Vec<Vec<f64>> = spd()
@@ -647,6 +714,117 @@ fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     extras_cases(&mut cases);
     formats_cases(&mut cases);
+    cases.push(case("sx.graph_orders", || {
+        let graphs: [Vec<Vec<f64>>; 4] = [
+            vec![
+                vec![0.0, 1.0, 0.0, 0.0, 1.0, 0.0],
+                vec![1.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+                vec![0.0, 1.0, 0.0, 1.0, 0.0, 1.0],
+                vec![0.0, 0.0, 1.0, 0.0, 1.0, 0.0],
+                vec![1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                vec![0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+            ],
+            vec![
+                vec![0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+                vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+                vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0],
+                vec![0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+                vec![0.0; 7],
+                vec![0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+                vec![0.0; 7],
+            ],
+            vec![
+                vec![1.0, 0.0, 0.0, 1.0],
+                vec![0.0, 1.0, 0.0, 0.0],
+                vec![1.0, 0.0, 1.0, 0.0],
+                vec![0.0, 1.0, 0.0, 1.0],
+            ],
+            vec![
+                vec![0.0, 0.0, 2.0, 0.0, 0.0],
+                vec![0.0, 0.0, 0.0, 0.0, 1.0],
+                vec![2.0, 0.0, 0.0, 3.0, 0.0],
+                vec![0.0, 0.0, 3.0, 0.0, 0.0],
+                vec![0.0, 1.0, 0.0, 0.0, 0.0],
+            ],
+        ];
+        let sym = |g: &[Vec<f64>]| -> Vec<Vec<f64>> {
+            (0..g.len())
+                .map(|i| (0..g.len()).map(|j| g[i][j] + g[j][i]).collect())
+                .collect()
+        };
+        let mut out = Vec::new();
+        for g in &graphs {
+            let a = sx::reverse_cuthill_mckee(&csr(g), false).unwrap();
+            let b = sx::reverse_cuthill_mckee(&csr(&sym(g)), true).unwrap();
+            out.push(nested(&[ints(&a), ints(&b)]));
+        }
+        let bip: [Vec<Vec<f64>>; 4] = [
+            vec![
+                vec![1.0, 1.0, 0.0, 0.0],
+                vec![1.0, 0.0, 1.0, 0.0],
+                vec![0.0, 1.0, 1.0, 1.0],
+                vec![0.0, 0.0, 0.0, 1.0],
+                vec![0.0, 0.0, 0.0, 0.0],
+            ],
+            vec![
+                vec![1.0, 0.0, 0.0],
+                vec![1.0, 1.0, 0.0],
+                vec![0.0, 1.0, 1.0],
+                vec![0.0, 0.0, 1.0],
+            ],
+            vec![
+                vec![0.0, 0.0, 1.0, 0.0, 1.0],
+                vec![1.0, 0.0, 0.0, 0.0, 0.0],
+                vec![0.0, 1.0, 0.0, 1.0, 0.0],
+            ],
+            vec![vec![1.0, 1.0], vec![1.0, 1.0]],
+        ];
+        let card = |p: &[i64]| p.iter().filter(|&&v| v >= 0).count().to_string();
+        out.push(nested(
+            &bip.iter()
+                .map(|b| {
+                    let m = csr(b);
+                    nested(&[
+                        card(&sx::maximum_bipartite_matching(&m, sx::PermType::Row)),
+                        card(&sx::maximum_bipartite_matching(&m, sx::PermType::Column)),
+                    ])
+                })
+                .collect::<Vec<_>>(),
+        ));
+        let weights: [Vec<Vec<f64>>; 4] = [
+            vec![
+                vec![3.0, 1.0, 0.0, 0.0],
+                vec![2.0, 0.0, 5.0, 0.0],
+                vec![0.0, 4.0, 1.0, 2.0],
+                vec![0.0, 0.0, 0.0, 7.0],
+            ],
+            vec![
+                vec![5.0, 2.5, 0.0],
+                vec![1.0, 0.0, 4.5],
+                vec![0.0, 3.5, 2.0],
+            ],
+            vec![
+                vec![1.5, 0.0, 0.0, 2.5, 9.0],
+                vec![0.0, 3.0, 4.25, 0.0, 1.0],
+                vec![6.0, 0.0, 0.0, 1.75, 2.0],
+            ],
+            vec![vec![2.5, 0.0], vec![0.0, 4.0], vec![1.5, 3.5]],
+        ];
+        for w in &weights {
+            for mx in [false, true] {
+                let (a, b) = sx::min_weight_full_bipartite_matching(&csr(w), mx).unwrap();
+                out.push(nested(&[ints(&a), ints(&b)]));
+            }
+        }
+        let q = csr(&[vec![1.0, 0.0, 2.0], vec![0.0, 3.0, 0.0]]);
+        out.push(nested(&[
+            matrix(&sx::matrix_transpose(&q).to_dense()),
+            matrix(&sx::swapaxes(&q, 0, 1).unwrap().to_dense()),
+            matrix(&sx::permute_dims(&q, [1, 0]).unwrap().to_dense()),
+            matrix(&sx::permute_dims(&q, [0, 1]).unwrap().to_dense()),
+        ]));
+        nested(&out)
+    }));
     cases.push(case("sx.csr_arrays", || {
         let m = csr(&general());
         let c = m.tocsc();

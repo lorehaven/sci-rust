@@ -13,8 +13,8 @@ pub use distance::{
     sqeuclidean, squareform, squareform_to_condensed, yule,
 };
 pub use extras::{
-    Procrustes, Rectangle, directed_hausdorff, geometric_slerp, minkowski_distance,
-    minkowski_distance_p, procrustes,
+    Procrustes, Rectangle, directed_hausdorff, geometric_slerp, is_valid_dm, is_valid_y,
+    minkowski_distance, minkowski_distance_p, num_obs_dm, num_obs_y, procrustes,
 };
 pub use hull::{ConvexHull, Delaunay, Voronoi, tsearch};
 pub use kdtree::{KdTree, Neighbors};

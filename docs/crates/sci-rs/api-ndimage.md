@@ -44,6 +44,10 @@ Public items defined in `sci-rs/src/ndimage`, in source order.
 | `maximum_filter` | fn | `scipy.ndimage.maximum_filter(input, size, mode, cval)`. |
 | `median_filter` | fn | `scipy.ndimage.median_filter(input, size, mode, cval)`. |
 | `percentile_filter` | fn | `scipy.ndimage.percentile_filter(input, percentile, size, mode, cval)`. |
+| `fourier_gaussian` | fn | `scipy.ndimage.fourier_gaussian(input, sigma, n, axis)`: the spectrum times that of a Gaussian of standard deviation `sigma`. |
+| `fourier_uniform` | fn | `scipy.ndimage.fourier_uniform(input, size, n, axis)`: the spectrum times that of a box of the given `size`. |
+| `fourier_shift` | fn | `scipy.ndimage.fourier_shift(input, shift, n, axis)`: the spectrum of the input translated by `shift` samples. |
+| `fourier_ellipsoid` | fn | `scipy.ndimage.fourier_ellipsoid(input, size, n, axis)`: the spectrum times that of a filled ellipsoid (one to three axes). |
 | `InterpOptions` | struct | The options shared by the interpolating functions. |
 | `spline_filter1d` | fn | `scipy.ndimage.spline_filter1d(input, order, axis, mode)`. |
 | `spline_filter` | fn | `scipy.ndimage.spline_filter(input, order, mode)`: the filter along every axis. |
@@ -972,6 +976,114 @@ Returns `Result<NdArray<f64>>`.
 
 ### Errors
 As `rank_filter`.
+
+## `fourier_gaussian`
+
+`sci_rs::ndimage::fourier_gaussian`
+
+```rust
+pub fn fourier_gaussian(
+    input: &NdArray<Complex<f64>>,
+    sigma: &[f64],
+    n: isize,
+    axis: isize,
+) -> Result<NdArray<Complex<f64>>>
+```
+
+`scipy.ndimage.fourier_gaussian(input, sigma, n, axis)`: the spectrum times that of a Gaussian of standard deviation `sigma`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<Complex<f64>>` |
+| `sigma` | `&[f64]` |
+| `n` | `isize` |
+| `axis` | `isize` |
+
+Returns `Result<NdArray<Complex<f64>>>`.
+
+### Errors
+`ValueError` for a bad `sigma` length or `axis`.
+
+## `fourier_uniform`
+
+`sci_rs::ndimage::fourier_uniform`
+
+```rust
+pub fn fourier_uniform(
+    input: &NdArray<Complex<f64>>,
+    size: &[f64],
+    n: isize,
+    axis: isize,
+) -> Result<NdArray<Complex<f64>>>
+```
+
+`scipy.ndimage.fourier_uniform(input, size, n, axis)`: the spectrum times that of a box of the given `size`.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<Complex<f64>>` |
+| `size` | `&[f64]` |
+| `n` | `isize` |
+| `axis` | `isize` |
+
+Returns `Result<NdArray<Complex<f64>>>`.
+
+### Errors
+`ValueError` for a bad `size` length or `axis`.
+
+## `fourier_shift`
+
+`sci_rs::ndimage::fourier_shift`
+
+```rust
+pub fn fourier_shift(
+    input: &NdArray<Complex<f64>>,
+    shift: &[f64],
+    n: isize,
+    axis: isize,
+) -> Result<NdArray<Complex<f64>>>
+```
+
+`scipy.ndimage.fourier_shift(input, shift, n, axis)`: the spectrum of the input translated by `shift` samples.
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<Complex<f64>>` |
+| `shift` | `&[f64]` |
+| `n` | `isize` |
+| `axis` | `isize` |
+
+Returns `Result<NdArray<Complex<f64>>>`.
+
+### Errors
+`ValueError` for a bad `shift` length or `axis`.
+
+## `fourier_ellipsoid`
+
+`sci_rs::ndimage::fourier_ellipsoid`
+
+```rust
+pub fn fourier_ellipsoid(
+    input: &NdArray<Complex<f64>>,
+    size: &[f64],
+    n: isize,
+    axis: isize,
+) -> Result<NdArray<Complex<f64>>>
+```
+
+`scipy.ndimage.fourier_ellipsoid(input, size, n, axis)`: the spectrum times that of a filled ellipsoid (one to three axes).
+
+| Parameter | Type |
+|---|---|
+| `input` | `&NdArray<Complex<f64>>` |
+| `size` | `&[f64]` |
+| `n` | `isize` |
+| `axis` | `isize` |
+
+Returns `Result<NdArray<Complex<f64>>>`.
+
+### Errors
+`ValueError` for a bad `size` length or `axis`, or an input with more than three dimensions.
 
 ## `InterpOptions`
 

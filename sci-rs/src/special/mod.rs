@@ -6,6 +6,7 @@
 
 mod bessel;
 mod cdfinv;
+mod cgamma;
 mod dist;
 mod elliptic;
 mod erf;
@@ -15,12 +16,16 @@ mod gamma;
 mod hyper;
 mod incomplete;
 mod kelvin;
+mod legendre;
 mod misc;
 mod more;
+mod more2;
 mod ortho;
+mod zeros;
 
 pub use bessel::*;
 pub use cdfinv::*;
+pub use cgamma::loggamma_complex;
 pub use dist::*;
 pub use elliptic::*;
 pub use erf::*;
@@ -30,9 +35,12 @@ pub use gamma::*;
 pub use hyper::*;
 pub use incomplete::*;
 pub use kelvin::*;
+pub use legendre::*;
 pub use misc::*;
 pub use more::*;
+pub use more2::{hyperu, itairy, log_wright_bessel, modfresnelm, modfresnelp};
 pub use ortho::*;
+pub use zeros::*;
 
 use num_rs::ndarray::NdArray;
 

@@ -535,3 +535,46 @@ pub fn lqn(n: usize, x: f64) -> (Vec<f64>, Vec<f64>) {
     }
     (q, dq)
 }
+
+/// `roots_sh_chebyt(n)`: the nodes and weights for the shifted Chebyshev polynomials of the first kind, on `[0, 1]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_sh_chebyt(n: usize) -> Result<Quadrature> {
+    let q = roots_chebyt(n)?;
+    Ok(Quadrature {
+        x: q.x.iter().map(|x| (x + 1.0) / 2.0).collect(),
+        w: q.w,
+    })
+}
+
+/// `roots_sh_chebyu(n)`: the nodes and weights for the shifted Chebyshev polynomials of the second kind, on `[0, 1]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1`.
+pub fn roots_sh_chebyu(n: usize) -> Result<Quadrature> {
+    let q = roots_chebyu(n)?;
+    Ok(Quadrature {
+        x: q.x.iter().map(|x| (x + 1.0) / 2.0).collect(),
+        w: q.w.iter().map(|w| w / 4.0).collect(),
+    })
+}
+
+/// `roots_sh_jacobi(n, p1, q1)`: the nodes and weights for the shifted Jacobi polynomials, on `[0, 1]`.
+///
+/// # Errors
+/// `ValueError` for `n < 1` or `q1 <= 0` or `p1 - q1 <= -1`.
+pub fn roots_sh_jacobi(n: usize, p1: f64, q1: f64) -> Result<Quadrature> {
+    if p1 - q1 <= -1.0 || q1 <= 0.0 {
+        return Err(crate::NumError::new(
+            crate::ErrorKind::Value,
+            "(p - q) must be greater than -1, and q must be greater than 0.",
+        ));
+    }
+    let q = roots_jacobi(n, p1 - q1, q1 - 1.0)?;
+    let scale = 2.0_f64.powf(p1);
+    Ok(Quadrature {
+        x: q.x.iter().map(|x| (x + 1.0) / 2.0).collect(),
+        w: q.w.iter().map(|w| w / scale).collect(),
+    })
+}

@@ -1,6 +1,7 @@
 //! `scipy.signal`: window functions, linear filtering, convolution.
 
 mod design;
+mod extras;
 mod filter;
 mod iir;
 mod lti;
@@ -12,6 +13,11 @@ mod spectral;
 mod windows;
 
 pub use design::{StateSpace, firwin2, freqs, kaiser_atten, kaiser_beta, kaiserord, ss2tf, tf2ss};
+pub use extras::{
+    BandStopType, ConvMethod, Czt, EnvelopeResidual, FindFreqsKind, MinPhaseMethod, band_stop_obj,
+    choose_conv_method, czt, envelope, findfreqs, firwin_2d, hilbert2, iircomb, max_len_seq,
+    minimum_phase, oaconvolve, sepfir2d, sos2tf, sweep_poly, zoom_fft, zoom_fft_plan,
+};
 pub use filter::{
     Filtered, Mode, Sos, convolve, correlate, deconvolve, fftconvolve, filtfilt, freqz, lfilter,
     lfilter_zi, sosfilt, sosfilt_zi, sosfiltfilt,

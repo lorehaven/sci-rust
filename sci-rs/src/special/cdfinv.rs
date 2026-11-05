@@ -232,3 +232,166 @@ pub fn chndtrinc(x: f64, df: f64, p: f64) -> f64 {
     }
     solve(|nc| chndtr(x, df, nc), p, 0.0, None)
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the non-central t, the non-central F, Tukey's lambda and the normal-distribution inverses
+
+use crate::stats::{ContinuousDist, NcF, Nct, TukeyLambda};
+
+/// The solution of `f(t) = target` for a monotone `f` on the whole real line: bracketed by doubling around zero, then bisected.
+fn solve_real(f: impl Fn(f64) -> f64, target: f64) -> f64 {
+    if target.is_nan() {
+        return f64::NAN;
+    }
+    let g = |t: f64| f(t) - target;
+    let mut s = 1.0_f64;
+    let (mut a, mut b) = (-s, s);
+    let mut tries = 0;
+    while g(a).signum() == g(b).signum() && tries < 60 {
+        s *= 2.0;
+        a = -s;
+        b = s;
+        tries += 1;
+    }
+    let (mut ga, gb) = (g(a), g(b));
+    if ga.is_nan() || gb.is_nan() || ga.signum() == gb.signum() {
+        return f64::NAN;
+    }
+    for _ in 0..300 {
+        let mid = 0.5 * (a + b);
+        let gm = g(mid);
+        if gm == 0.0 {
+            return mid;
+        }
+        if gm.signum() == ga.signum() {
+            a = mid;
+            ga = gm;
+        } else {
+            b = mid;
+        }
+        if (b - a) <= 2.0 * f64::EPSILON * mid.abs() {
+            break;
+        }
+    }
+    0.5 * (a + b)
+}
+
+/// `nctdtr(df, nc, t)`: the distribution function of the non-central t distribution.
+#[must_use]
+pub fn nctdtr(df: f64, nc: f64, t: f64) -> f64 {
+    if df <= 0.0 || nc.is_nan() || t.is_nan() {
+        return f64::NAN;
+    }
+    Nct { df, nc }.cdf0(t)
+}
+
+/// `nctdtridf(p, nc, t)`: the `df` with `nctdtr(df, nc, t) = p`.
+#[must_use]
+pub fn nctdtridf(p: f64, nc: f64, t: f64) -> f64 {
+    if !valid_prob(p) {
+        return f64::NAN;
+    }
+    solve(|df| nctdtr(df, nc, t), p, 0.0, None)
+}
+
+/// `nctdtrinc(df, p, t)`: the `nc` with `nctdtr(df, nc, t) = p`.
+#[must_use]
+pub fn nctdtrinc(df: f64, p: f64, t: f64) -> f64 {
+    if !valid_prob(p) || df <= 0.0 {
+        return f64::NAN;
+    }
+    solve_real(|nc| nctdtr(df, nc, t), p)
+}
+
+/// `nctdtrit(df, nc, p)`: the `t` with `nctdtr(df, nc, t) = p`.
+#[must_use]
+pub fn nctdtrit(df: f64, nc: f64, p: f64) -> f64 {
+    if !valid_prob(p) || df <= 0.0 {
+        return f64::NAN;
+    }
+    solve_real(|t| nctdtr(df, nc, t), p)
+}
+
+/// `ncfdtr(dfn, dfd, nc, f)`: the distribution function of the non-central F distribution.
+#[must_use]
+pub fn ncfdtr(dfn: f64, dfd: f64, nc: f64, f: f64) -> f64 {
+    if dfn <= 0.0 || dfd <= 0.0 || nc < 0.0 || f.is_nan() {
+        return f64::NAN;
+    }
+    if f <= 0.0 {
+        return 0.0;
+    }
+    NcF { dfn, dfd, nc }.cdf0(f)
+}
+
+/// `ncfdtri(dfn, dfd, nc, p)`: the `f` with `ncfdtr(dfn, dfd, nc, f) = p`.
+#[must_use]
+pub fn ncfdtri(dfn: f64, dfd: f64, nc: f64, p: f64) -> f64 {
+    if !valid_prob(p) {
+        return f64::NAN;
+    }
+    solve(|f| ncfdtr(dfn, dfd, nc, f), p, 0.0, None)
+}
+
+/// `ncfdtridfd(dfn, p, nc, f)`: the `dfd` with `ncfdtr(dfn, dfd, nc, f) = p`.
+#[must_use]
+pub fn ncfdtridfd(dfn: f64, p: f64, nc: f64, f: f64) -> f64 {
+    if !valid_prob(p) {
+        return f64::NAN;
+    }
+    solve(|dfd| ncfdtr(dfn, dfd, nc, f), p, 0.0, None)
+}
+
+/// `ncfdtridfn(p, dfd, nc, f)`: the `dfn` with `ncfdtr(dfn, dfd, nc, f) = p`.
+#[must_use]
+pub fn ncfdtridfn(p: f64, dfd: f64, nc: f64, f: f64) -> f64 {
+    if !valid_prob(p) {
+        return f64::NAN;
+    }
+    solve(|dfn| ncfdtr(dfn, dfd, nc, f), p, 0.0, None)
+}
+
+/// `ncfdtrinc(dfn, dfd, p, f)`: the `nc` with `ncfdtr(dfn, dfd, nc, f) = p`.
+#[must_use]
+pub fn ncfdtrinc(dfn: f64, dfd: f64, p: f64, f: f64) -> f64 {
+    if !valid_prob(p) {
+        return f64::NAN;
+    }
+    solve(|nc| ncfdtr(dfn, dfd, nc, f), p, 0.0, None)
+}
+
+/// `tklmbda(x, lmbda)`: the distribution function of Tukey's lambda distribution.
+#[must_use]
+pub fn tklmbda(x: f64, lmbda: f64) -> f64 {
+    if x.is_nan() || lmbda.is_nan() {
+        return f64::NAN;
+    }
+    if lmbda > 0.0 {
+        if x <= -1.0 / lmbda {
+            return 0.0;
+        }
+        if x >= 1.0 / lmbda {
+            return 1.0;
+        }
+    }
+    TukeyLambda { lam: lmbda }.cdf0(x)
+}
+
+/// `nrdtrimn(p, std, x)`: the mean with `ndtr((x - mean) / std) = p`.
+#[must_use]
+pub fn nrdtrimn(p: f64, std: f64, x: f64) -> f64 {
+    if !valid_prob(p) || std <= 0.0 {
+        return f64::NAN;
+    }
+    x - std * super::ndtri(p)
+}
+
+/// `nrdtrisd(mn, p, x)`: the standard deviation with `ndtr((x - mn) / std) = p`.
+#[must_use]
+pub fn nrdtrisd(mn: f64, p: f64, x: f64) -> f64 {
+    if !valid_prob(p) {
+        return f64::NAN;
+    }
+    let sd = (x - mn) / super::ndtri(p);
+    if sd > 0.0 { sd } else { f64::NAN }
+}

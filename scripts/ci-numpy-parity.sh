@@ -11,6 +11,7 @@ rm -rf "$work"
 mkdir -p "$work"
 
 sh scripts/ci-numpy-install.sh
+. scripts/ci-pyenv.sh
 
 cp "$golden/generate.py" "$work/generate.py"
 cp -r "$golden/cases" "$work/cases"

@@ -11,6 +11,7 @@ rm -rf "$work"
 mkdir -p "$work"
 
 sh scripts/ci-scipy-install.sh
+. scripts/ci-pyenv.sh
 
 cp "$golden/generate.py" "$work/generate.py"
 python3 "$work/generate.py"

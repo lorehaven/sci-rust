@@ -7,26 +7,23 @@
 #   sh scripts/ci-numpy-install.sh        exactly that version, installed with pip if need be
 #   sh scripts/ci-numpy-install.sh any    any NumPy will do (the bench: the times are compared, not the results)
 #
-# pip comes from scripts/ci-pip.sh. A pip that cannot install the version
+# scripts/ci-pip.sh installs it (into target/ci/venv when python3 has no pip). A pip that cannot install the version
 # (the Python is older than that NumPy supports) ends the job with the reason. The CI image (forge's images/rust-builder) ships
 # a venv with Python 3.14 and the pinned NumPy first on PATH, so on it this script finds the version and does nothing.
 set -eu
 
 golden=num-rs/tests/golden/ndarray_cases.tsv
 want="${NUMPY_VERSION:-$(sed -n '1s/.*NumPy \([0-9][0-9.]*\).*/\1/p' "$golden")}"
+. scripts/ci-pyenv.sh
 have=$(python3 -c 'import numpy; print(numpy.__version__)' 2>/dev/null || true)
 
 if [ -n "$have" ] && { [ "${1:-}" = any ] || [ "$have" = "$want" ]; }; then
   exit 0
 fi
 
-sh scripts/ci-pip.sh
-
 spec="numpy==$want"
 [ "${1:-}" = any ] && spec=numpy
-# Debian and Ubuntu mark the system Python "externally managed": --break-system-packages with --user is the sanctioned override
-python3 -m pip install --quiet --user "$spec" 2>/dev/null \
-  || python3 -m pip install --quiet --user --break-system-packages "$spec" \
+sh scripts/ci-pip.sh install "$spec" \
   || {
     echo "ci-numpy-install: pip could not install $spec for $(python3 -V) (system NumPy: ${have:-none})." >&2
     echo "ci-numpy-install: that NumPy needs a newer Python than the image has; use an image with one, or set NUMPY_VERSION." >&2

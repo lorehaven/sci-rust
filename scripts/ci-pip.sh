@@ -1,19 +1,39 @@
 #!/bin/sh
-# Makes `python3 -m pip` work: pip is looked for, then brought by ensurepip, then by the package manager (as root). Ends the job
-# with the reason if none can be had (an interpreter without pip and without ensurepip, such as a stripped venv).
+# Installs Python packages for a step:  sh scripts/ci-pip.sh install SPEC...
+#
+# With a python3 that has pip they go to the user site (--break-system-packages where the distribution insists). With a python3
+# that has none (a stripped venv such as the image's /opt/numpy) a virtual environment is made in target/ci/venv - without pip,
+# which needs no ensurepip - and installed into by the pip of the system Python, brought by the package manager when the job
+# is root. Steps put the environment on PATH with `. scripts/ci-pyenv.sh`. Nothing is installed into the image's own Python.
 set -eu
+[ "${1:-}" = install ] || { echo "usage: ci-pip.sh install SPEC..." >&2; exit 2; }
+shift
 
-pip_ok() { python3 -m pip --version >/dev/null 2>&1; }
-pip_ok && exit 0
-python3 -m ensurepip --user >/dev/null 2>&1 || true
-if ! pip_ok && [ "$(id -u)" = 0 ]; then
+if python3 -m pip --version >/dev/null 2>&1; then
+  python3 -m pip install --quiet --user "$@" 2>/dev/null \
+    || python3 -m pip install --quiet --user --break-system-packages "$@"
+  exit
+fi
+
+venv=target/ci/venv
+if [ ! -x "$venv/bin/python3" ]; then
+  python3 -m venv --without-pip "$venv" \
+    || { echo "ci-pip: $(command -v python3) has no pip and cannot make a virtual environment" >&2; exit 1; }
+fi
+
+driver=
+for py in /usr/bin/python3 /usr/local/bin/python3; do
+  if [ -x "$py" ] && "$py" -m pip --version >/dev/null 2>&1; then driver=$py; break; fi
+done
+if [ -z "$driver" ] && [ "$(id -u)" = 0 ]; then
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -qq && apt-get install -y -qq python3-pip >/dev/null || true
   elif command -v apk >/dev/null 2>&1; then
     apk add --no-cache py3-pip >/dev/null || true
   fi
+  for py in /usr/bin/python3 /usr/local/bin/python3; do
+    if [ -x "$py" ] && "$py" -m pip --version >/dev/null 2>&1; then driver=$py; break; fi
+  done
 fi
-if ! pip_ok; then
-  echo "ci-pip: $(command -v python3) has no pip and none could be installed" >&2
-  exit 1
-fi
+[ -n "$driver" ] || { echo "ci-pip: no pip anywhere (and not root, or no package manager) to fill $venv" >&2; exit 1; }
+"$driver" -m pip --python "$venv/bin/python3" install --quiet "$@"

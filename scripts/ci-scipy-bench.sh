@@ -10,6 +10,7 @@
 set -eu
 
 sh scripts/ci-scipy-install.sh any
+. scripts/ci-pyenv.sh
 
 out="$PWD/target/perf/scipy"
 mkdir -p "$out"

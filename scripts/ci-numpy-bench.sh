@@ -21,6 +21,7 @@
 set -eu
 
 sh scripts/ci-numpy-install.sh any
+. scripts/ci-pyenv.sh
 
 out="$PWD/target/perf/numpy"
 mkdir -p "$out"

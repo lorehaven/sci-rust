@@ -276,8 +276,16 @@ fn small_dft(v: &mut [C]) {
 /// reads the buffer in order and writes interleaved runs to the other, so there is no bit reversal and every pass is
 /// sequential. A stage handles one radix (four for two binary stages at once); the radices 2 to 5 have their own butterflies,
 /// the others sum directly.
-fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) -> bool {
-    let n = x.len();
+fn stockham_into(
+    x: &mut [C],
+    radix_list: &[usize],
+    table: &[C],
+    y: &mut [C],
+    lanes: usize,
+) -> bool {
+    // with `lanes` transforms side by side, laid out as `[position][lane]`, one pass does them all: the data runs are `lanes` times
+    // as long, and the roots of unity are those of the length of one transform
+    let n = x.len() / lanes;
     // `table` holds the roots of unity of the whole length: the stage over `cur` values uses `table[k * s]` for exp(-2 pi i k / cur)
     // `cur` values per sub-transform, `s` interleaved sub-transforms; the data is in `x` on entry to each stage
     let (mut cur, mut s) = (n, 1);
@@ -286,17 +294,18 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
     for &radix in radix_list {
         let (src, dst): (&[C], &mut [C]) = if in_x { (&*x, &mut *y) } else { (&*y, &mut *x) };
         let m = cur / radix;
+        let big = s * lanes;
         if radix == 4 {
             for p in 0..m {
                 let (w1, w2, w3) = (table[p * s], table[2 * p * s], table[3 * p * s]);
-                let a = &src[p * s..(p + 1) * s];
-                let b = &src[(p + m) * s..(p + m + 1) * s];
-                let cc = &src[(p + 2 * m) * s..(p + 2 * m + 1) * s];
-                let d = &src[(p + 3 * m) * s..(p + 3 * m + 1) * s];
-                let (o0, rest) = dst[4 * p * s..(4 * p + 4) * s].split_at_mut(s);
-                let (o1, rest) = rest.split_at_mut(s);
-                let (o2, o3) = rest.split_at_mut(s);
-                for q in 0..s {
+                let a = &src[p * big..(p + 1) * big];
+                let b = &src[(p + m) * big..(p + m + 1) * big];
+                let cc = &src[(p + 2 * m) * big..(p + 2 * m + 1) * big];
+                let d = &src[(p + 3 * m) * big..(p + 3 * m + 1) * big];
+                let (o0, rest) = dst[4 * p * big..(4 * p + 4) * big].split_at_mut(big);
+                let (o1, rest) = rest.split_at_mut(big);
+                let (o2, o3) = rest.split_at_mut(big);
+                for q in 0..big {
                     let (u, v1, w, z) = (a[q], b[q], cc[q], d[q]);
                     let apc = add(u, w);
                     let amc = sub(u, w);
@@ -315,22 +324,22 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
                 for (k, slot) in w.iter_mut().enumerate().take(radix).skip(1) {
                     *slot = table[p * k * s];
                 }
-                let out = &mut dst[radix * p * s..(radix * p + radix) * s];
-                let at = |r: usize| &src[(p + r * m) * s..(p + r * m + 1) * s];
+                let out = &mut dst[radix * p * big..(radix * p + radix) * big];
+                let at = |r: usize| &src[(p + r * m) * big..(p + r * m + 1) * big];
                 match radix {
                     2 => {
                         let (a, b) = (at(0), at(1));
-                        let (o0, o1) = out.split_at_mut(s);
-                        for q in 0..s {
+                        let (o0, o1) = out.split_at_mut(big);
+                        for q in 0..big {
                             o0[q] = add(a[q], b[q]);
                             o1[q] = mul(sub(a[q], b[q]), w[1]);
                         }
                     }
                     3 => {
                         let (a, b, cc) = (at(0), at(1), at(2));
-                        let (o0, rest) = out.split_at_mut(s);
-                        let (o1, o2) = rest.split_at_mut(s);
-                        for q in 0..s {
+                        let (o0, rest) = out.split_at_mut(big);
+                        let (o1, o2) = rest.split_at_mut(big);
+                        for q in 0..big {
                             let r = dft3(a[q], b[q], cc[q]);
                             o0[q] = r[0];
                             o1[q] = mul(r[1], w[1]);
@@ -339,11 +348,11 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
                     }
                     _ => {
                         let (a, b, cc, d, e) = (at(0), at(1), at(2), at(3), at(4));
-                        let (o0, rest) = out.split_at_mut(s);
-                        let (o1, rest) = rest.split_at_mut(s);
-                        let (o2, rest) = rest.split_at_mut(s);
-                        let (o3, o4) = rest.split_at_mut(s);
-                        for q in 0..s {
+                        let (o0, rest) = out.split_at_mut(big);
+                        let (o1, rest) = rest.split_at_mut(big);
+                        let (o2, rest) = rest.split_at_mut(big);
+                        let (o3, o4) = rest.split_at_mut(big);
+                        for q in 0..big {
                             let r = dft5(a[q], b[q], cc[q], d[q], e[q]);
                             o0[q] = r[0];
                             o1[q] = mul(r[1], w[1]);
@@ -360,9 +369,9 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
                 .collect();
             v.resize(radix, c(0.0, 0.0));
             for p in 0..m {
-                for q in 0..s {
+                for q in 0..big {
                     for (r, slot) in v.iter_mut().enumerate() {
-                        *slot = src[q + s * (p + r * m)];
+                        *slot = src[q + big * (p + r * m)];
                     }
                     if radix <= 5 {
                         small_dft(&mut v);
@@ -377,7 +386,7 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
                         }
                     }
                     for (k, &z) in v.iter().enumerate() {
-                        dst[q + s * (radix * p + k)] =
+                        dst[q + big * (radix * p + k)] =
                             if k == 0 { z } else { mul(z, table[p * k * s]) };
                     }
                 }
@@ -391,11 +400,414 @@ fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) ->
     !in_x
 }
 
+/// The butterflies of [`stockham_soa`]: each takes every slice as a parameter of its own, so that the compiler knows they do not
+/// overlap (a `&mut` parameter is `noalias`) and needs no runtime checks to vectorise the loop over the `big` elements.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn bfly2(
+    ar: &[f64],
+    ai: &[f64],
+    br: &[f64],
+    bi: &[f64],
+    o0r: &mut [f64],
+    o0i: &mut [f64],
+    o1r: &mut [f64],
+    o1i: &mut [f64],
+    w1: C,
+) {
+    let len = ar.len();
+    let (ai, br, bi) = (&ai[..len], &br[..len], &bi[..len]);
+    let (o0r, o0i, o1r, o1i) = (
+        &mut o0r[..len],
+        &mut o0i[..len],
+        &mut o1r[..len],
+        &mut o1i[..len],
+    );
+    for q in 0..len {
+        o0r[q] = ar[q] + br[q];
+        o0i[q] = ai[q] + bi[q];
+        let (xr, xi) = (ar[q] - br[q], ai[q] - bi[q]);
+        o1r[q] = xr * w1.re - xi * w1.im;
+        o1i[q] = xr * w1.im + xi * w1.re;
+    }
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn bfly3(
+    ar: &[f64],
+    ai: &[f64],
+    br: &[f64],
+    bi: &[f64],
+    cr: &[f64],
+    ci: &[f64],
+    o0r: &mut [f64],
+    o0i: &mut [f64],
+    o1r: &mut [f64],
+    o1i: &mut [f64],
+    o2r: &mut [f64],
+    o2i: &mut [f64],
+    w1: C,
+    w2: C,
+    k3: f64,
+) {
+    let len = ar.len();
+    let (ai, br, bi, cr, ci) = (&ai[..len], &br[..len], &bi[..len], &cr[..len], &ci[..len]);
+    let (o0r, o0i, o1r, o1i, o2r, o2i) = (
+        &mut o0r[..len],
+        &mut o0i[..len],
+        &mut o1r[..len],
+        &mut o1i[..len],
+        &mut o2r[..len],
+        &mut o2i[..len],
+    );
+    for q in 0..len {
+        let (t_r, t_i) = (br[q] + cr[q], bi[q] + ci[q]);
+        let (d_r, d_i) = (br[q] - cr[q], bi[q] - ci[q]);
+        let (h_r, h_i) = (ar[q] - t_r * 0.5, ai[q] - t_i * 0.5);
+        // times -i, then the scale
+        let (rot_r, rot_i) = (d_i * k3, -d_r * k3);
+        o0r[q] = ar[q] + t_r;
+        o0i[q] = ai[q] + t_i;
+        let (x1r, x1i) = (h_r + rot_r, h_i + rot_i);
+        o1r[q] = x1r * w1.re - x1i * w1.im;
+        o1i[q] = x1r * w1.im + x1i * w1.re;
+        let (x2r, x2i) = (h_r - rot_r, h_i - rot_i);
+        o2r[q] = x2r * w2.re - x2i * w2.im;
+        o2i[q] = x2r * w2.im + x2i * w2.re;
+    }
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn bfly4(
+    ar: &[f64],
+    ai: &[f64],
+    br: &[f64],
+    bi: &[f64],
+    cr: &[f64],
+    ci: &[f64],
+    dr: &[f64],
+    di: &[f64],
+    o0r: &mut [f64],
+    o0i: &mut [f64],
+    o1r: &mut [f64],
+    o1i: &mut [f64],
+    o2r: &mut [f64],
+    o2i: &mut [f64],
+    o3r: &mut [f64],
+    o3i: &mut [f64],
+    w1: C,
+    w2: C,
+    w3: C,
+) {
+    let len = ar.len();
+    let (ai, br, bi, cr, ci, dr, di) = (
+        &ai[..len],
+        &br[..len],
+        &bi[..len],
+        &cr[..len],
+        &ci[..len],
+        &dr[..len],
+        &di[..len],
+    );
+    let (o0r, o0i, o1r, o1i) = (
+        &mut o0r[..len],
+        &mut o0i[..len],
+        &mut o1r[..len],
+        &mut o1i[..len],
+    );
+    let (o2r, o2i, o3r, o3i) = (
+        &mut o2r[..len],
+        &mut o2i[..len],
+        &mut o3r[..len],
+        &mut o3i[..len],
+    );
+    for q in 0..len {
+        let (apc_r, apc_i) = (ar[q] + cr[q], ai[q] + ci[q]);
+        let (amc_r, amc_i) = (ar[q] - cr[q], ai[q] - ci[q]);
+        let (bpd_r, bpd_i) = (br[q] + dr[q], bi[q] + di[q]);
+        let (t_r, t_i) = (br[q] - dr[q], bi[q] - di[q]);
+        let (jr, ji) = (-t_i, t_r);
+        o0r[q] = apc_r + bpd_r;
+        o0i[q] = apc_i + bpd_i;
+        let (x1r, x1i) = (amc_r - jr, amc_i - ji);
+        o1r[q] = x1r * w1.re - x1i * w1.im;
+        o1i[q] = x1r * w1.im + x1i * w1.re;
+        let (x2r, x2i) = (apc_r - bpd_r, apc_i - bpd_i);
+        o2r[q] = x2r * w2.re - x2i * w2.im;
+        o2i[q] = x2r * w2.im + x2i * w2.re;
+        let (x3r, x3i) = (amc_r + jr, amc_i + ji);
+        o3r[q] = x3r * w3.re - x3i * w3.im;
+        o3i[q] = x3r * w3.im + x3i * w3.re;
+    }
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn bfly5(
+    ar: &[f64],
+    ai: &[f64],
+    br: &[f64],
+    bi: &[f64],
+    cr: &[f64],
+    ci: &[f64],
+    dr: &[f64],
+    di: &[f64],
+    er: &[f64],
+    ei: &[f64],
+    o0r: &mut [f64],
+    o0i: &mut [f64],
+    o1r: &mut [f64],
+    o1i: &mut [f64],
+    o2r: &mut [f64],
+    o2i: &mut [f64],
+    o3r: &mut [f64],
+    o3i: &mut [f64],
+    o4r: &mut [f64],
+    o4i: &mut [f64],
+    w: [C; 5],
+    k: [f64; 4],
+) {
+    let [c1, c2, s1, s2] = k;
+    let len = ar.len();
+    let (ai, br, bi, cr, ci) = (&ai[..len], &br[..len], &bi[..len], &cr[..len], &ci[..len]);
+    let (dr, di, er, ei) = (&dr[..len], &di[..len], &er[..len], &ei[..len]);
+    let (o0r, o0i, o1r, o1i, o2r) = (
+        &mut o0r[..len],
+        &mut o0i[..len],
+        &mut o1r[..len],
+        &mut o1i[..len],
+        &mut o2r[..len],
+    );
+    let (o2i, o3r, o3i, o4r, o4i) = (
+        &mut o2i[..len],
+        &mut o3r[..len],
+        &mut o3i[..len],
+        &mut o4r[..len],
+        &mut o4i[..len],
+    );
+    for q in 0..len {
+        let (t1r, t1i) = (br[q] + er[q], bi[q] + ei[q]);
+        let (t2r, t2i) = (cr[q] + dr[q], ci[q] + di[q]);
+        let (d1r, d1i) = (br[q] - er[q], bi[q] - ei[q]);
+        let (d2r, d2i) = (cr[q] - dr[q], ci[q] - di[q]);
+        let a1r = ar[q] + (t1r * c1 + t2r * c2);
+        let a1i = ai[q] + (t1i * c1 + t2i * c2);
+        let a2r = ar[q] + (t1r * c2 + t2r * c1);
+        let a2i = ai[q] + (t1i * c2 + t2i * c1);
+        // times -i of d1 s1 + d2 s2 and of d1 s2 - d2 s1
+        let (u1r, u1i) = (d1r * s1 + d2r * s2, d1i * s1 + d2i * s2);
+        let (b1r, b1i) = (u1i, -u1r);
+        let (u2r, u2i) = (d1r * s2 - d2r * s1, d1i * s2 - d2i * s1);
+        let (b2r, b2i) = (u2i, -u2r);
+        o0r[q] = ar[q] + (t1r + t2r);
+        o0i[q] = ai[q] + (t1i + t2i);
+        let (x1r, x1i) = (a1r + b1r, a1i + b1i);
+        o1r[q] = x1r * w[1].re - x1i * w[1].im;
+        o1i[q] = x1r * w[1].im + x1i * w[1].re;
+        let (x2r, x2i) = (a2r + b2r, a2i + b2i);
+        o2r[q] = x2r * w[2].re - x2i * w[2].im;
+        o2i[q] = x2r * w[2].im + x2i * w[2].re;
+        let (x3r, x3i) = (a2r - b2r, a2i - b2i);
+        o3r[q] = x3r * w[3].re - x3i * w[3].im;
+        o3i[q] = x3r * w[3].im + x3i * w[3].re;
+        let (x4r, x4i) = (a1r - b1r, a1i - b1i);
+        o4r[q] = x4r * w[4].re - x4i * w[4].im;
+        o4i[q] = x4r * w[4].im + x4i * w[4].re;
+    }
+}
+
+/// [`stockham_into`] on `lanes` transforms side by side with the real and imaginary parts in separate arrays, each laid out as
+/// `[position][lane]`: the butterflies are then plain loops over long runs of `f64` with the same operation on every element, which
+/// the compiler turns into vector instructions. The arithmetic is that of the version on complex numbers, operation for operation.
+/// The result is in `yr`, `yi` if this returns `true`, else in `xr`, `xi`.
+fn stockham_soa(
+    xr: &mut [f64],
+    xi: &mut [f64],
+    radix_list: &[usize],
+    table: &[C],
+    yr: &mut [f64],
+    yi: &mut [f64],
+    lanes: usize,
+) -> bool {
+    let n = xr.len() / lanes;
+    let (mut cur, mut s) = (n, 1);
+    let mut in_x = true;
+    let (k3, c1, c2, s1, s2) = (
+        3.0_f64.sqrt() / 2.0,
+        (2.0 * std::f64::consts::PI / 5.0).cos(),
+        (4.0 * std::f64::consts::PI / 5.0).cos(),
+        (2.0 * std::f64::consts::PI / 5.0).sin(),
+        (4.0 * std::f64::consts::PI / 5.0).sin(),
+    );
+    for &radix in radix_list {
+        let (sr, si, dr, di): (&[f64], &[f64], &mut [f64], &mut [f64]) = if in_x {
+            (&*xr, &*xi, &mut *yr, &mut *yi)
+        } else {
+            (&*yr, &*yi, &mut *xr, &mut *xi)
+        };
+        let m = cur / radix;
+        let big = s * lanes;
+        let roots: Vec<C> = if radix > 5 {
+            (0..radix * radix)
+                .map(|i| table[(i / radix) * (i % radix) % radix * (n / radix)])
+                .collect()
+        } else {
+            Vec::new()
+        };
+        for p in 0..m {
+            let mut w = [c(1.0, 0.0); 5];
+            for (k, slot) in w.iter_mut().enumerate().take(radix.min(5)).skip(1) {
+                *slot = table[p * k * s];
+            }
+            let at = |r: usize| (p + r * m) * big..(p + r * m + 1) * big;
+            let out_r = &mut dr[radix * p * big..(radix * p + radix) * big];
+            let out_i = &mut di[radix * p * big..(radix * p + radix) * big];
+            match radix {
+                2 => {
+                    let (o0r, o1r) = out_r.split_at_mut(big);
+                    let (o0i, o1i) = out_i.split_at_mut(big);
+                    bfly2(
+                        &sr[at(0)],
+                        &si[at(0)],
+                        &sr[at(1)],
+                        &si[at(1)],
+                        o0r,
+                        o0i,
+                        o1r,
+                        o1i,
+                        w[1],
+                    );
+                }
+                3 => {
+                    let (o0r, rest) = out_r.split_at_mut(big);
+                    let (o1r, o2r) = rest.split_at_mut(big);
+                    let (o0i, rest) = out_i.split_at_mut(big);
+                    let (o1i, o2i) = rest.split_at_mut(big);
+                    bfly3(
+                        &sr[at(0)],
+                        &si[at(0)],
+                        &sr[at(1)],
+                        &si[at(1)],
+                        &sr[at(2)],
+                        &si[at(2)],
+                        o0r,
+                        o0i,
+                        o1r,
+                        o1i,
+                        o2r,
+                        o2i,
+                        w[1],
+                        w[2],
+                        k3,
+                    );
+                }
+                4 => {
+                    let (o0r, rest) = out_r.split_at_mut(big);
+                    let (o1r, rest) = rest.split_at_mut(big);
+                    let (o2r, o3r) = rest.split_at_mut(big);
+                    let (o0i, rest) = out_i.split_at_mut(big);
+                    let (o1i, rest) = rest.split_at_mut(big);
+                    let (o2i, o3i) = rest.split_at_mut(big);
+                    let (w1, w2, w3) = (table[p * s], table[2 * p * s], table[3 * p * s]);
+                    bfly4(
+                        &sr[at(0)],
+                        &si[at(0)],
+                        &sr[at(1)],
+                        &si[at(1)],
+                        &sr[at(2)],
+                        &si[at(2)],
+                        &sr[at(3)],
+                        &si[at(3)],
+                        o0r,
+                        o0i,
+                        o1r,
+                        o1i,
+                        o2r,
+                        o2i,
+                        o3r,
+                        o3i,
+                        w1,
+                        w2,
+                        w3,
+                    );
+                }
+                5 => {
+                    let (o0r, rest) = out_r.split_at_mut(big);
+                    let (o1r, rest) = rest.split_at_mut(big);
+                    let (o2r, rest) = rest.split_at_mut(big);
+                    let (o3r, o4r) = rest.split_at_mut(big);
+                    let (o0i, rest) = out_i.split_at_mut(big);
+                    let (o1i, rest) = rest.split_at_mut(big);
+                    let (o2i, rest) = rest.split_at_mut(big);
+                    let (o3i, o4i) = rest.split_at_mut(big);
+                    bfly5(
+                        &sr[at(0)],
+                        &si[at(0)],
+                        &sr[at(1)],
+                        &si[at(1)],
+                        &sr[at(2)],
+                        &si[at(2)],
+                        &sr[at(3)],
+                        &si[at(3)],
+                        &sr[at(4)],
+                        &si[at(4)],
+                        o0r,
+                        o0i,
+                        o1r,
+                        o1i,
+                        o2r,
+                        o2i,
+                        o3r,
+                        o3i,
+                        o4r,
+                        o4i,
+                        w,
+                        [c1, c2, s1, s2],
+                    );
+                }
+                _ => {
+                    // the other radices (7, 11, 13): the sums directly, one position at a time
+                    for q in 0..big {
+                        let mut vr = [0.0_f64; 13];
+                        let mut vi = [0.0_f64; 13];
+                        for r in 0..radix {
+                            vr[r] = sr[q + big * (p + r * m)];
+                            vi[r] = si[q + big * (p + r * m)];
+                        }
+                        for k in 0..radix {
+                            let (mut accr, mut acci) = (0.0, 0.0);
+                            for r in 0..radix {
+                                let rt = roots[r * radix + k];
+                                accr += vr[r] * rt.re - vi[r] * rt.im;
+                                acci += vr[r] * rt.im + vi[r] * rt.re;
+                            }
+                            let (zr, zi) = if k == 0 {
+                                (accr, acci)
+                            } else {
+                                let tw = table[p * k * s];
+                                (accr * tw.re - acci * tw.im, accr * tw.im + acci * tw.re)
+                            };
+                            out_r[q + big * k] = zr;
+                            out_i[q + big * k] = zi;
+                        }
+                    }
+                }
+            }
+        }
+        in_x = !in_x;
+        cur = m;
+        s *= radix;
+    }
+    !in_x
+}
+
 /// [`stockham_into`] with a table and scratch of its own, the result left in `x`.
 fn stockham(x: &mut [C], radix_list: &[usize]) {
     let table = twiddles(x.len(), x.len());
     let mut y = vec![c(0.0, 0.0); x.len()];
-    if stockham_into(x, radix_list, &table, &mut y) {
+    if stockham_into(x, radix_list, &table, &mut y, 1) {
         x.copy_from_slice(&y);
     }
 }
@@ -404,7 +816,7 @@ fn stockham(x: &mut [C], radix_list: &[usize]) {
 fn stockham_owned(mut x: Vec<C>, radix_list: &[usize]) -> Vec<C> {
     let table = twiddles(x.len(), x.len());
     let mut y = vec![c(0.0, 0.0); x.len()];
-    if stockham_into(&mut x, radix_list, &table, &mut y) {
+    if stockham_into(&mut x, radix_list, &table, &mut y, 1) {
         y
     } else {
         x
@@ -731,46 +1143,167 @@ fn transform_axis(
     )
 }
 
-/// [`transform_axis`] when the lanes have a length with no prime factor above 13: the lanes are gathered into one buffer
-/// and transformed in place with one table and one scratch buffer for all of them.
+/// [`transform_axis`] when the lanes have a length with no prime factor above 13. One lane (a vector) goes through the kernel in
+/// place. Several: the array stays in its own layout and a few lanes at a time (a tile) are gathered, as separate real and imaginary
+/// parts laid out `[position][lane]`, and transformed together by [`stockham_soa`], with one table and one scratch buffer for all
+/// the tiles. Along the last axis the gather reads consecutive rows; along another axis it copies runs of contiguous elements and
+/// needs no transpose.
 fn lanes_smooth(
     a: &NdArray<C>,
     ax: usize,
     norm: Norm,
     inverse: bool,
 ) -> Option<Result<NdArray<C>>> {
-    let n = a.shape()[ax];
+    let shape = a.shape().to_vec();
+    let mut buf = a.to_vec();
+    lanes_in_place(&mut buf, &shape, ax, norm, inverse)?;
+    Some(NdArray::from_vec(buf, &shape))
+}
+
+/// [`lanes_smooth`] on the C-order data `buf` of the given shape, in place; `None` (and `buf` untouched) when the length of the
+/// axis is not smooth.
+fn lanes_in_place(
+    buf: &mut [C],
+    shape: &[usize],
+    ax: usize,
+    norm: Norm,
+    inverse: bool,
+) -> Option<()> {
+    /// The lanes in a tile.
+    const TILE: usize = 8;
+    let n = shape[ax];
     let list = if n >= 2 { radices(n)? } else { return None };
-    let last = a.ndim() - 1;
-    let to = |v: usize| isize::try_from(v).unwrap_or(0);
-    let moved = a.moveaxis(&[to(ax)], &[to(last)]).ok()?;
-    let mut buf = moved.to_vec();
+    let outer: usize = shape[..ax].iter().product();
+    let inner: usize = shape[ax + 1..].iter().product();
     let table = twiddles(n, n);
-    let mut scratch = vec![c(0.0, 0.0); n];
     let factor = norm.factor(n, inverse);
-    for lane in buf.chunks_exact_mut(n) {
+    let unit = (factor - 1.0).abs() < f64::EPSILON;
+    // the sign of the imaginary part going in and out: the inverse is the conjugate of the transform of the conjugate
+    let sign = if inverse { -1.0 } else { 1.0 };
+    let lane_count = outer * inner;
+    if lane_count == 1 {
+        let mut scratch = vec![c(0.0, 0.0); n];
         if inverse {
-            lane.iter_mut().for_each(|z| *z = conj(*z));
+            buf.iter_mut().for_each(|z| *z = conj(*z));
         }
-        if stockham_into(lane, &list, &table, &mut scratch) {
-            lane.copy_from_slice(&scratch);
+        if stockham_into(buf, &list, &table, &mut scratch, 1) {
+            buf.copy_from_slice(&scratch);
         }
-        // the inverse is the conjugate of the transform of the conjugate; the scale is applied at the same time
-        for z in lane.iter_mut() {
+        for z in buf.iter_mut() {
             let v = if inverse { conj(*z) } else { *z };
-            *z = if (factor - 1.0).abs() < f64::EPSILON {
+            *z = if unit {
                 v
             } else {
                 c(v.re * factor, v.im * factor)
             };
         }
+        return Some(());
     }
-    let out = NdArray::from_vec(buf, moved.shape()).ok()?;
-    Some(if ax == last {
-        Ok(out)
+    let width = TILE.min(lane_count);
+    let (mut xr, mut xi) = (vec![0.0; width * n], vec![0.0; width * n]);
+    let (mut yr, mut yi) = (vec![0.0; width * n], vec![0.0; width * n]);
+    let mut run = |xr: &mut Vec<f64>, xi: &mut Vec<f64>, w: usize| {
+        let len = n * w;
+        let in_y = stockham_soa(
+            &mut xr[..len],
+            &mut xi[..len],
+            &list,
+            &table,
+            &mut yr[..len],
+            &mut yi[..len],
+            w,
+        );
+        if in_y {
+            xr[..len].copy_from_slice(&yr[..len]);
+            xi[..len].copy_from_slice(&yi[..len]);
+        }
+    };
+    let scale_out = |re: f64, im: f64| -> C {
+        let (re, im) = (re, im * sign);
+        if unit {
+            c(re, im)
+        } else {
+            c(re * factor, im * factor)
+        }
+    };
+    if inner == 1 {
+        let rows = buf.len() / n;
+        let mut r0 = 0;
+        while r0 < rows {
+            let w = TILE.min(rows - r0);
+            for b in 0..w {
+                for (i, v) in buf[(r0 + b) * n..(r0 + b + 1) * n].iter().enumerate() {
+                    xr[i * w + b] = v.re;
+                    xi[i * w + b] = v.im * sign;
+                }
+            }
+            run(&mut xr, &mut xi, w);
+            for b in 0..w {
+                for (i, v) in buf[(r0 + b) * n..(r0 + b + 1) * n].iter_mut().enumerate() {
+                    *v = scale_out(xr[i * w + b], xi[i * w + b]);
+                }
+            }
+            r0 += w;
+        }
     } else {
-        out.moveaxis(&[to(last)], &[to(ax)]).map(|v| v.copy())
-    })
+        for o in 0..outer {
+            let base = o * n * inner;
+            let mut j0 = 0;
+            while j0 < inner {
+                let w = TILE.min(inner - j0);
+                for i in 0..n {
+                    let src = base + i * inner + j0;
+                    for (b, v) in buf[src..src + w].iter().enumerate() {
+                        xr[i * w + b] = v.re;
+                        xi[i * w + b] = v.im * sign;
+                    }
+                }
+                run(&mut xr, &mut xi, w);
+                for i in 0..n {
+                    let dst = base + i * inner + j0;
+                    for (b, v) in buf[dst..dst + w].iter_mut().enumerate() {
+                        *v = scale_out(xr[i * w + b], xi[i * w + b]);
+                    }
+                }
+                j0 += w;
+            }
+        }
+    }
+    Some(())
+}
+
+/// The transforms of `a` along the axes of `plan` in order (an axis with the length it has, or cut or padded to `n`), forward or
+/// inverse. When every axis has a smooth length they are done one after the other in place on one copy of the data; otherwise one
+/// axis at a time.
+fn transform_axes(
+    a: NdArray<C>,
+    plan: &[(isize, Option<usize>)],
+    norm: Norm,
+    inverse: bool,
+) -> Result<NdArray<C>> {
+    let shape = a.shape().to_vec();
+    let mut resolved = Vec::with_capacity(plan.len());
+    let mut in_place = !plan.is_empty();
+    for &(axis, n) in plan {
+        let ax = fft_axis(axis, shape.len())?;
+        if n.is_some_and(|m| m != shape[ax]) || shape[ax] < 2 || radices(shape[ax]).is_none() {
+            in_place = false;
+        }
+        resolved.push(ax);
+    }
+    if in_place {
+        let mut buf = a.to_vec();
+        for &ax in &resolved {
+            // the lengths were checked above
+            lanes_in_place(&mut buf, &shape, ax, norm, inverse);
+        }
+        return NdArray::from_vec(buf, &shape);
+    }
+    let mut out = a;
+    for &(axis, n) in plan {
+        out = transform_axis(&out, n, axis, norm, inverse)?;
+    }
+    Ok(out)
 }
 
 /// `numpy.fft.fft(a, n, axis, norm)`: the one-dimensional discrete Fourier transform.
@@ -804,6 +1337,14 @@ pub fn ifft<T: FftInput>(
 /// # Errors
 /// `ValueError` for `n < 1`; `AxisError`.
 pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Result<NdArray<C>> {
+    if a.ndim() > 1
+        && let Ok(ax) = fft_axis(axis, a.ndim())
+        && ax == a.ndim() - 1
+        && n.is_none_or(|m| m == a.shape()[ax])
+        && let Some(done) = rfft_rows(a, norm)
+    {
+        return done;
+    }
     if a.ndim() == 1 {
         let ax = fft_axis(axis, 1)?;
         let wanted = n.unwrap_or(a.shape()[ax]);
@@ -837,6 +1378,50 @@ pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Resu
     )
 }
 
+/// [`rfft`] of every lane of an array along its last axis, for an even length whose half is smooth: the packed algorithm of
+/// [`packed_rfft`] with one table and one scratch buffer for all the lanes and no allocation per lane.
+fn rfft_rows(a: &NdArray<f64>, norm: Norm) -> Option<Result<NdArray<C>>> {
+    let n = *a.shape().last()?;
+    if n < 4 || !n.is_multiple_of(2) {
+        return None;
+    }
+    let m = n / 2;
+    let list = radices(m)?;
+    let data = a.to_vec();
+    let table = twiddles(m, m);
+    let w = twiddles(n, m + 1);
+    let mut scratch = vec![c(0.0, 0.0); m];
+    let mut z = vec![c(0.0, 0.0); m];
+    let factor = norm.factor(n, false);
+    let unit = (factor - 1.0).abs() < f64::EPSILON;
+    let mut out = Vec::with_capacity(data.len() / n * (m + 1));
+    for lane in data.chunks_exact(n) {
+        for (k, slot) in z.iter_mut().enumerate() {
+            *slot = c(lane[2 * k], lane[2 * k + 1]);
+        }
+        if stockham_into(&mut z, &list, &table, &mut scratch, 1) {
+            z.copy_from_slice(&scratch);
+        }
+        for k in 0..=m {
+            let x = z[k % m];
+            let y = conj(z[(m - k) % m]);
+            // even part (x + y) / 2, odd part (x - y) / 2i
+            let even = c((x.re + y.re) * 0.5, (x.im + y.im) * 0.5);
+            let odd = c((x.im - y.im) * 0.5, -(x.re - y.re) * 0.5);
+            let t = mul(odd, w[k]);
+            let v = c(even.re + t.re, even.im + t.im);
+            out.push(if unit {
+                v
+            } else {
+                c(v.re * factor, v.im * factor)
+            });
+        }
+    }
+    let mut shape = a.shape().to_vec();
+    *shape.last_mut()? = m + 1;
+    Some(NdArray::from_vec(out, &shape))
+}
+
 /// The first `n / 2 + 1` frequencies of a real input of even length, from one complex transform of half the length: the
 /// even samples are the real parts and the odd ones the imaginary parts, and the two spectra are told apart afterwards.
 fn packed_rfft(lane: &[f64]) -> Vec<C> {
@@ -854,6 +1439,38 @@ fn packed_rfft(lane: &[f64]) -> Vec<C> {
         let odd = c((a.im - b.im) * 0.5, -(a.re - b.re) * 0.5);
         let t = mul(odd, w[k]);
         out.push(c(even.re + t.re, even.im + t.im));
+    }
+    out
+}
+
+/// The real signal of even length `n` whose first `n / 2 + 1` frequencies are `half` (the imaginary parts of the zero-frequency and
+/// Nyquist terms do not count), from one complex transform of half the length: the inverse of [`packed_rfft`]. The values are
+/// those of the unnormalised inverse transform of length `n`, in the real parts of the result.
+fn packed_irfft(half: &[C], n: usize) -> Vec<C> {
+    let m = n / 2;
+    let w = twiddles(n, m + 1);
+    let get = |k: usize| -> C {
+        let v = half.get(k).copied().unwrap_or(c(0.0, 0.0));
+        if k == 0 || k == m { c(v.re, 0.0) } else { v }
+    };
+    let z: Vec<C> = (0..m)
+        .map(|k| {
+            let x = get(k);
+            let y = conj(get(m - k));
+            let even = c((x.re + y.re) * 0.5, (x.im + y.im) * 0.5);
+            // odd part (x - y) conj(w) / 2
+            let odd = mul(c((x.re - y.re) * 0.5, (x.im - y.im) * 0.5), conj(w[k]));
+            // the transform of the even samples plus i times that of the odd ones; the inverse is taken as the conjugate of the
+            // transform of the conjugate
+            conj(c(even.re - odd.im, even.im + odd.re))
+        })
+        .collect();
+    let raw = dft_vec(z);
+    let mut out = Vec::with_capacity(n);
+    for v in raw {
+        let v = conj(v);
+        out.push(c(2.0 * v.re, 0.0));
+        out.push(c(2.0 * v.im, 0.0));
     }
     out
 }
@@ -890,6 +1507,9 @@ pub fn irfft(a: &NdArray<C>, n: Option<usize>, axis: isize, norm: Norm) -> Resul
         axis,
         |_| out_n,
         |lane| {
+            if out_n >= 4 && out_n.is_multiple_of(2) {
+                return scaled(packed_irfft(lane, out_n), norm.factor(out_n, true));
+            }
             let full = hermitian_extend(lane, out_n);
             scaled(transform(&full, true), norm.factor(out_n, true))
         },
@@ -1013,11 +1633,13 @@ fn nd(
         _ => axes_or_default(a.ndim(), axes, default)?,
     };
     let sizes = sizes_for(s, &axes)?;
-    let mut out = a;
-    for (&axis, &n) in axes.iter().zip(&sizes).rev() {
-        out = transform_axis(&out, n, axis, norm, inverse)?;
-    }
-    Ok(out)
+    let plan: Vec<(isize, Option<usize>)> = axes
+        .iter()
+        .zip(&sizes)
+        .rev()
+        .map(|(&axis, &n)| (axis, n))
+        .collect();
+    transform_axes(a, &plan, norm, inverse)
 }
 
 /// `numpy.fft.rfftn(a, s, axes, norm)`: real input; the last axis keeps only its non-negative frequencies.
@@ -1061,11 +1683,14 @@ fn rnd(
     };
     let sizes = sizes_for(s, &axes)?;
     let last = axes.len() - 1;
-    let mut out = rfft(a, sizes[last], axes[last], norm)?;
-    for (&axis, &n) in axes[..last].iter().zip(&sizes[..last]).rev() {
-        out = fft(&out, n, axis, norm)?;
-    }
-    Ok(out)
+    let out = rfft(a, sizes[last], axes[last], norm)?;
+    let plan: Vec<(isize, Option<usize>)> = axes[..last]
+        .iter()
+        .zip(&sizes[..last])
+        .rev()
+        .map(|(&axis, &n)| (axis, n))
+        .collect();
+    transform_axes(out, &plan, norm, false)
 }
 
 /// `numpy.fft.irfftn(a, s, axes, norm)`: the inverse of [`rfftn`]; real output.

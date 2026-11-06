@@ -3,6 +3,7 @@ mod datetime_parity;
 mod dtypes_parity;
 mod exceptions_parity;
 mod fastpaths;
+mod fft_batched;
 mod iterators_parity;
 mod lib_parity;
 mod ma_parity;

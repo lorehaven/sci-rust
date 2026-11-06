@@ -4,6 +4,7 @@ mod cluster_leaf_order_exact;
 mod constants_parity;
 mod differentiate_parity;
 mod fft_parity;
+mod fft_realtransforms_exact;
 mod golden;
 mod integrate_parity;
 mod interpolate_griddata_exact;

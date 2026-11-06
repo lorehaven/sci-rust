@@ -10,7 +10,7 @@
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-use super::{gamma, iv, jv, rgamma};
+use super::{gamma, iv, jv};
 
 fn is_nonpositive_int(v: f64) -> bool {
     v <= 0.0 && v == v.round()
@@ -78,103 +78,10 @@ pub fn hyp1f1(a: f64, b: f64, x: f64) -> f64 {
     sum
 }
 
-/// The series of `2F1` about 0 and its derivative, at `0 <= x <= 1/2`.
-fn series_at(a: f64, b: f64, c: f64, x: f64) -> (f64, f64) {
-    let (mut term, mut f, mut df) = (1.0, 1.0, 0.0);
-    for k in 0..100_000 {
-        let k = f64::from(k);
-        term *= (a + k) * (b + k) / ((c + k) * (k + 1.0)) * x;
-        f += term;
-        if x != 0.0 {
-            df += term * (k + 1.0) / x;
-        }
-        if term == 0.0 || term.abs() < 1e-17 * f.abs().max(1e-300) && k > 5.0 {
-            break;
-        }
-    }
-    (f, df)
-}
-
-fn hyp2f1_unit(a: f64, b: f64, c: f64, x: f64) -> f64 {
-    let (mut x0, (mut f, mut df)) = (x.min(0.5), series_at(a, b, c, x.min(0.5)));
-    let ab = a * b;
-    let s = a + b + 1.0;
-    while x0 < x {
-        let t = (x - x0).min((1.0 - x0) / 2.0);
-        let (p0, p1, q0) = (x0 * (1.0 - x0), 1.0 - 2.0 * x0, c - s * x0);
-        let mut d = vec![f, df, (ab * f - q0 * df) / (2.0 * p0)];
-        for n in 1..300_usize {
-            let nf = n as f64;
-            let next = -((p1 * nf * (nf + 1.0) + q0 * (nf + 1.0)) * d[n + 1]
-                + (-nf * (nf - 1.0) - s * nf - ab) * d[n])
-                / (p0 * (nf + 1.0) * (nf + 2.0));
-            d.push(next);
-            if next.abs() * t.powi(n as i32 + 2) < 1e-18 * f.abs()
-                && d[n + 1].abs() * t.powi(n as i32 + 1) < 1e-18 * f.abs()
-            {
-                break;
-            }
-        }
-        let (mut nf, mut ndf, mut tp) = (0.0, 0.0, 1.0);
-        for (n, dn) in d.iter().enumerate() {
-            nf += dn * tp;
-            if n + 1 < d.len() {
-                ndf += (n + 1) as f64 * d[n + 1] * tp;
-            }
-            tp *= t;
-        }
-        f = nf;
-        df = ndf;
-        x0 += t;
-    }
-    f
-}
-
 /// `2F1(a, b; c; x)` for real `x < 1` (`inf` at 1 when the series diverges there; NaN beyond).
 #[must_use]
 pub fn hyp2f1(a: f64, b: f64, c: f64, x: f64) -> f64 {
-    if a.is_nan() || b.is_nan() || c.is_nan() || x.is_nan() {
-        return f64::NAN;
-    }
-    // a terminating series: sum it directly
-    let poly = [a, b]
-        .into_iter()
-        .filter(|&v| is_nonpositive_int(v))
-        .map(|v| -v)
-        .reduce(f64::min);
-    if let Some(n) = poly {
-        if is_nonpositive_int(c) && -c < n {
-            return f64::NAN;
-        }
-        let (mut term, mut sum) = (1.0, 1.0);
-        for k in 0..(n as u32) {
-            let k = f64::from(k);
-            term *= (a + k) * (b + k) / ((c + k) * (k + 1.0)) * x;
-            sum += term;
-        }
-        return sum;
-    }
-    if is_nonpositive_int(c) {
-        return f64::INFINITY;
-    }
-    if x == 0.0 {
-        return 1.0;
-    }
-    if x == 1.0 {
-        return if c - a - b > 0.0 {
-            gamma(c) * gamma(c - a - b) * rgamma(c - a) * rgamma(c - b)
-        } else {
-            f64::INFINITY
-        };
-    }
-    if x > 1.0 {
-        return f64::NAN;
-    }
-    if x < 0.0 {
-        let y = x / (x - 1.0);
-        return (1.0 - x).powf(-a) * hyp2f1_unit(a, c - b, c, y);
-    }
-    hyp2f1_unit(a, b, c, x)
+    super::hyp2f1::hyp2f1(a, b, c, x)
 }
 
 /// The associated Legendre function `P_v^m(x)` of integer order `m` and real degree `v`, with the Condon-Shortley phase, on

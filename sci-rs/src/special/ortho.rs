@@ -351,49 +351,21 @@ pub fn roots_chebys(n: usize) -> Result<Quadrature> {
 /// `ValueError` for `n < 1`.
 pub fn roots_hermite(n: usize) -> Result<Quadrature> {
     check_n(n)?;
-    if n <= 150 {
-        let b: Vec<f64> = (1..n).map(|k| (k as f64 / 2.0).sqrt()).collect();
-        return gen_roots_and_weights(
-            n,
-            PI.sqrt(),
-            &vec![0.0; n],
-            &b,
-            eval_hermite,
-            |n, x| 2.0 * n * eval_hermite(n - 1.0, x),
-            true,
-        );
+    if n > 150 {
+        // SciPy switches to the asymptotic method here
+        let (x, w) = super::hermite_asy::roots_hermite_asy(n);
+        return Ok(Quadrature { x, w });
     }
     let b: Vec<f64> = (1..n).map(|k| (k as f64 / 2.0).sqrt()).collect();
-    let mut q = golub_welsch(&vec![0.0; n], &b, PI.sqrt())?;
-    // Newton polish on H_n with H_n' = 2 n H_(n-1)
-    let nn = n as f64;
-    for xi in &mut q.x {
-        for _ in 0..2 {
-            let h = eval_hermite(nn, *xi);
-            let dh = 2.0 * nn * eval_hermite(nn - 1.0, *xi);
-            if dh != 0.0 && dh.is_finite() {
-                *xi -= h / dh;
-            }
-        }
-    }
-    let half = n / 2;
-    for i in 0..half {
-        let m = 0.5 * (q.x[n - 1 - i] - q.x[i]);
-        q.x[i] = -m;
-        q.x[n - 1 - i] = m;
-    }
-    if n % 2 == 1 {
-        q.x[half] = 0.0;
-    }
-    // w_i = 2^(n-1) n! sqrt(pi) / (n^2 H_(n-1)(x_i)^2), computed in logs
-    for (xi, wi) in q.x.iter().zip(q.w.iter_mut()) {
-        let hm = eval_hermite(nn - 1.0, *xi);
-        let lw = (nn - 1.0) * 2.0_f64.ln() + gammaln(nn + 1.0) + 0.5 * PI.ln() - 2.0 * nn.ln();
-        if hm != 0.0 && hm.is_finite() && lw < 700.0 {
-            *wi = lw.exp() / (hm * hm);
-        }
-    }
-    Ok(q)
+    gen_roots_and_weights(
+        n,
+        PI.sqrt(),
+        &vec![0.0; n],
+        &b,
+        eval_hermite,
+        |n, x| 2.0 * n * eval_hermite(n - 1.0, x),
+        true,
+    )
 }
 
 /// `roots_hermitenorm(n)`: the probabilists' Gauss-Hermite nodes and weights for the weight `e^(-x^2/2)`.

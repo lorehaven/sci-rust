@@ -72,6 +72,11 @@ fn main() {
             "zeta" => sp::zeta(a[0]),
             "zetac" => sp::zetac(a[0]),
             "hurwitz" => sp::hurwitz_zeta(a[0], a[1]),
+            "gammainc" => sp::gammainc(a[0], a[1]),
+            "gammaincc" => sp::gammaincc(a[0], a[1]),
+            "gammaincinv" => sp::gammaincinv(a[0], a[1]),
+            "gammainccinv" => sp::gammainccinv(a[0], a[1]),
+            "hyp2f1" => sp::hyp2f1(a[0], a[1], a[2], a[3]),
             _ => panic!("{name}"),
         };
         println!("{v:?}");

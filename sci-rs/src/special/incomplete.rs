@@ -1,184 +1,19 @@
-//! The regularised incomplete gamma and beta functions, `gammainc`, `gammaincc`, `betainc`, `betaincc` and their inverses.
-//!
-//! The prefactors are evaluated by Loader's saddle-point formula (`x^a e^-x / Gamma(a + 1)` without the cancellation of
-//! logarithms), the sums by the power series and the continued fractions of Legendre and Lentz.
-
-use std::f64::consts::PI;
+//! The regularised incomplete beta function `betainc`, `betaincc` and their inverses (by the continued fraction of Lentz); the
+//! incomplete gamma functions delegate to [`super::igam`].
 
 use super::erf::ndtri;
-use super::gamma::{betaln, gammaln};
-
-const LN_SQRT_2PI: f64 = 0.918_938_533_204_672_8;
-
-/// Stirling's error `ln Gamma(n + 1) - ((n + 1/2) ln n - n + ln sqrt(2 pi))`.
-fn stirlerr(n: f64) -> f64 {
-    if n >= 10.0 {
-        let inv = 1.0 / n;
-        let inv2 = inv * inv;
-        // the first terms of the Stirling series
-        const BERN: [f64; 8] = [
-            1.0 / 12.0,
-            -1.0 / 360.0,
-            1.0 / 1260.0,
-            -1.0 / 1680.0,
-            1.0 / 1188.0,
-            -691.0 / 360_360.0,
-            1.0 / 156.0,
-            -3617.0 / 122_400.0,
-        ];
-        let mut term = inv;
-        let mut sum = 0.0;
-        for c in BERN {
-            sum += c * term;
-            term *= inv2;
-        }
-        return sum;
-    }
-    if n == 0.0 {
-        return f64::INFINITY;
-    }
-    gammaln(n + 1.0) - (n + 0.5) * n.ln() + n - LN_SQRT_2PI
-}
-
-/// Loader's `bd0(x, np) = x ln(x / np) + np - x`, without cancellation when `x` is near `np`.
-fn bd0(x: f64, np: f64) -> f64 {
-    if (x - np).abs() < 0.1 * (x + np) {
-        let v = (x - np) / (x + np);
-        let mut s = (x - np) * v;
-        let mut ej = 2.0 * x * v;
-        let v2 = v * v;
-        for j in 1..1000 {
-            ej *= v2;
-            let s1 = s + ej / (2 * j + 1) as f64;
-            if s1 == s {
-                return s1;
-            }
-            s = s1;
-        }
-        return s;
-    }
-    x * (x / np).ln() + np - x
-}
-
-/// `x^a e^-x / Gamma(a + 1)` for `a > 0`, `x >= 0`.
-fn dpois(a: f64, x: f64) -> f64 {
-    if x == 0.0 {
-        return if a == 0.0 { 1.0 } else { 0.0 };
-    }
-    (-stirlerr(a) - bd0(a, x)).exp() / (2.0 * PI * a).sqrt()
-}
-
-/// `P(a, x)` by its series, for `x < a + 1`.
-fn p_series(a: f64, x: f64) -> f64 {
-    let mut term = 1.0;
-    let mut sum = 1.0;
-    let mut n = a;
-    for _ in 0..100_000 {
-        n += 1.0;
-        term *= x / n;
-        sum += term;
-        if term < sum * 1e-17 {
-            break;
-        }
-    }
-    dpois(a, x) * sum
-}
-
-/// `Q(a, x)` by Legendre's continued fraction, for `x >= a + 1`.
-fn q_cf(a: f64, x: f64) -> f64 {
-    let tiny = 1e-300;
-    let mut b = x + 1.0 - a;
-    let mut c = 1.0 / tiny;
-    let mut d = 1.0 / b;
-    let mut h = d;
-    for i in 1..100_000 {
-        let an = -(i as f64) * (i as f64 - a);
-        b += 2.0;
-        d = an * d + b;
-        if d.abs() < tiny {
-            d = tiny;
-        }
-        c = b + an / c;
-        if c.abs() < tiny {
-            c = tiny;
-        }
-        d = 1.0 / d;
-        let del = d * c;
-        h *= del;
-        if (del - 1.0).abs() < 1e-16 {
-            break;
-        }
-    }
-    // x^a e^-x / Gamma(a) = a dpois(a, x)
-    a * dpois(a, x) * h
-}
-
-fn gamma_args_invalid(a: f64, x: f64) -> bool {
-    a.is_nan() || x.is_nan() || a < 0.0 || x < 0.0
-}
+use super::gamma::betaln;
 
 /// `gammainc(a, x)`: the regularised lower incomplete gamma function `P(a, x)`.
 #[must_use]
 pub fn gammainc(a: f64, x: f64) -> f64 {
-    if gamma_args_invalid(a, x) {
-        return f64::NAN;
-    }
-    if a == 0.0 {
-        return if x > 0.0 { 1.0 } else { f64::NAN };
-    }
-    if x == 0.0 {
-        return 0.0;
-    }
-    if a.is_infinite() {
-        return if x.is_infinite() { f64::NAN } else { 0.0 };
-    }
-    if x.is_infinite() {
-        return 1.0;
-    }
-    if x < a + 1.0 || x < 1.0 {
-        p_series(a, x)
-    } else {
-        1.0 - q_cf(a, x)
-    }
+    super::igam::igam(a, x)
 }
 
 /// `gammaincc(a, x)`: the regularised upper incomplete gamma function `Q(a, x) = 1 - P(a, x)`.
 #[must_use]
 pub fn gammaincc(a: f64, x: f64) -> f64 {
-    if gamma_args_invalid(a, x) {
-        return f64::NAN;
-    }
-    if a == 0.0 {
-        return if x > 0.0 { 0.0 } else { f64::NAN };
-    }
-    if x == 0.0 {
-        return 1.0;
-    }
-    if a.is_infinite() {
-        return if x.is_infinite() { f64::NAN } else { 1.0 };
-    }
-    if x.is_infinite() {
-        return 0.0;
-    }
-    if x < a + 1.0 || x < 1.0 {
-        1.0 - p_series(a, x)
-    } else {
-        q_cf(a, x)
-    }
-}
-
-/// `dP/dx = x^(a-1) e^-x / Gamma(a)`.
-fn gamma_density(a: f64, x: f64) -> f64 {
-    if x == 0.0 {
-        return if a < 1.0 {
-            f64::INFINITY
-        } else if a == 1.0 {
-            1.0
-        } else {
-            0.0
-        };
-    }
-    a * dpois(a, x) / x
+    super::igam::igamc(a, x)
 }
 
 /// Solves `f(x) = target` for increasing (`sign = 1`) or decreasing (`sign = -1`) `f` by Newton's method kept inside a bracket.
@@ -219,79 +54,16 @@ fn solve_monotone(
     x
 }
 
-/// Wilson and Hilferty's starting value for the quantile of the gamma distribution with shape `a` at the normal score `z`.
-fn wilson_hilferty(a: f64, z: f64) -> f64 {
-    let c = 1.0 / (9.0 * a);
-    let t = 1.0 - c + z * (c).sqrt();
-    (a * t * t * t).max(1e-300)
-}
-
 /// `gammaincinv(a, y)`: the `x` with `gammainc(a, x) = y`.
 #[must_use]
 pub fn gammaincinv(a: f64, y: f64) -> f64 {
-    if a.is_nan() || y.is_nan() || a <= 0.0 || !(0.0..=1.0).contains(&y) {
-        return f64::NAN;
-    }
-    if y == 0.0 {
-        return 0.0;
-    }
-    if y == 1.0 {
-        return f64::INFINITY;
-    }
-    if y > 0.9 {
-        return gammainccinv(a, 1.0 - y);
-    }
-    let start = if a > 1.0 {
-        wilson_hilferty(a, ndtri(y))
-    } else {
-        (y * super::gamma::gamma(a + 1.0)).powf(1.0 / a)
-    };
-    let start = if start.is_finite() && start > 0.0 {
-        start
-    } else {
-        a
-    };
-    solve_monotone(
-        |x| gammainc(a, x),
-        |x| gamma_density(a, x),
-        y,
-        true,
-        start,
-        0.0,
-        f64::INFINITY,
-    )
+    super::igam::igami(a, y)
 }
 
 /// `gammainccinv(a, y)`: the `x` with `gammaincc(a, x) = y`.
 #[must_use]
 pub fn gammainccinv(a: f64, y: f64) -> f64 {
-    if a.is_nan() || y.is_nan() || a <= 0.0 || !(0.0..=1.0).contains(&y) {
-        return f64::NAN;
-    }
-    if y == 0.0 {
-        return f64::INFINITY;
-    }
-    if y == 1.0 {
-        return 0.0;
-    }
-    if y > 0.9 {
-        return gammaincinv(a, 1.0 - y);
-    }
-    let start = if a > 1.0 {
-        wilson_hilferty(a, -ndtri(y))
-    } else {
-        // Q(a, x) ~ x^(a-1) e^-x / Gamma(a) for large x
-        (a.max(1.0) - ((y * super::gamma::gamma(a)).ln())).max(1.0)
-    };
-    solve_monotone(
-        |x| gammaincc(a, x),
-        |x| -gamma_density(a, x),
-        y,
-        false,
-        start,
-        0.0,
-        f64::INFINITY,
-    )
+    super::igam::igamci(a, y)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

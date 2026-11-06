@@ -69,7 +69,7 @@ specs['hurwitz'] = ([(2.0, 1.0), (1.0, 1.0), (0.5, 1.0), (3.0, -2.5), (3.0, -2.0
     + [(float(a), float(b)) for a, b in zip(dense(1.0001, 40, 500), dense(-30, 0, 500))] + [(float(k), float(b)) for k in range(2, 20) for b in (-3.5, -0.5, 0.3, 7.0)])
 
 for _kind, _args in (('legendre', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (500,), (1000,)]),
-                     ('hermite', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (150,)]),
+                     ('hermite', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (150,), (151,), (152,), (200,), (333,), (500,), (1000,)]),
                      ('laguerre', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (300,)]),
                      ('genlaguerre', [(5, 0.5), (50, 1.5), (100, -0.5), (20, 3.0)])):
     for _part in ('x', 'w'):
@@ -92,6 +92,21 @@ def compare_roots(name):
     print(f"{name:22} worst rel err {worst[0]:.2e} at {worst[1]}")
 
 
+_pairs = lambda xs, ys: [(float(a), float(b)) for a, b in zip(xs, ys)]
+_ga = [0.0, 1e-300, 1e-10, 0.01, 0.3, 0.5, 1.0, 1.5, 2.5, 10.0, 19.99, 20.0, 20.01, 50.0, 100.0, 199.9, 200.0, 200.1, 500.0, 1e4, 1e6, 1e10, inf, nan]
+_gx = [0.0, 1e-300, 1e-10, 0.01, 0.4, 0.5, 0.51, 1.0, 1.1, 1.2, 2.5, 10.0, 50.0, 200.0, 5e3, 1e6, 1e10, inf, nan]
+specs['gammainc'] = [(a, x) for a in _ga for x in _gx] + _pairs(dense(0.01, 30, 3000), dense(0, 60, 3000)) + _pairs(dense(1e-3, 1e3, 3000, True), dense(1e-3, 1e3, 3000, True)) + [(a, a * f) for a in (21.0, 100.0, 250.0, 1000.0, 1e5) for f in (0.7, 0.95, 0.999, 1.0, 1.001, 1.05, 1.3)] + [(-1.0, 1.0), (1.0, -1.0)]
+specs['gammaincc'] = specs['gammainc']
+_gp = [0.0, 1e-300, 1e-10, 0.1, 0.5, 0.9, 0.9000001, 0.99, 1 - 1e-10, 1.0, -0.1, 1.1, nan]
+specs['gammaincinv'] = [(a, p) for a in (0.0, 0.01, 0.1, 0.3, 0.5, 1.0, 2.5, 10.0, 100.0, 499.0, 501.0, 1e4, 1e6, inf, -1.0, nan) for p in _gp] + _pairs(dense(0.01, 50, 3000), dense(0, 1, 3000)) + _pairs(dense(1e-3, 1e4, 1500, True), dense(0, 1, 1500)) + _pairs(dense(0.01, 50, 1000), dense(1e-12, 1e-3, 1000, True))
+specs['gammainccinv'] = specs['gammaincinv']
+
+_h = lambda n: [tuple(float(u) for u in row) for row in zip(*n)]
+_hx = [0.0, 1e-300, 1e-8, 0.1, 0.5, 0.89, 0.9, 0.91, 0.99, 0.999999, 1.0, 1.0000001, 1.5, -1e-8, -0.3, -0.5, -0.50001, -0.99, -1.0, -1.0001, -1.9, -2.0, -2.0001, -5.0, -50.0, nan, inf, -inf]
+_hp = [(1.5, 2.5, 3.5), (0.5, 0.5, 1.0), (1.0, 1.0, 2.0), (2.0, 3.0, 5.0), (-1.0, 2.0, 3.0), (-3.0, 1.5, 2.0), (-3.0, -2.0, -5.0), (1.0, 2.0, -3.0), (2.0, 3.0, 1.0),
+       (0.3, 0.7, 1.0), (1.0, 2.0, 3.0), (3.0, 4.0, 2.5), (10.0, 0.5, 3.0), (-30.0, 0.5, 2.5), (50.0, 0.25, 1.5), (0.5, 1.5, 2.0), (1.0, 1.0, 1.0), (2.5, 3.5, 1.0), (1.0, 2.0, 4.0), (0.1, 0.2, 0.3)]
+specs['hyp2f1'] = [(a, b, c, x) for (a, b, c) in _hp for x in _hx] + [(float(a), float(b), float(c), float(x)) for a, b, c, x in zip(dense(-6, 10, 3000), dense(-6, 10, 3000), dense(-6, 12, 3000), dense(-3, 0.999, 3000))] + [(float(a), float(b), float(c), float(x)) for a, b, c, x in zip(dense(0.01, 20, 2000), dense(0.01, 20, 2000), dense(0.01, 30, 2000), dense(0, 1, 2000))]
+
 names = sys.argv[1:] or list(specs)
 for name in names:
     if name.startswith('roots_'):
@@ -106,6 +121,8 @@ for name in names:
         f = (lambda x, _f=getattr(sp, base), _i=parts[base].index(part): _f(x)[_i])
     else:
         f = sp.zeta if name == 'hurwitz' else getattr(sp, name)
+    if len(out) != len(xs):
+        sys.exit(f"{name}: the binary printed {len(out)} values for {len(xs)} inputs (is it built? cargo build --release -p sci-rs --example special_check)")
     worst = (0.0, None, None, None); nbad = 0
     with np.errstate(all='ignore'):
         for x, g in zip(xs, out):

@@ -17,24 +17,24 @@ use super::cephes_tables as t;
 const SQRT1OPI: f64 = 5.641_895_835_477_563e-1;
 const SQRT2OPI: f64 = 7.978_845_608_028_654e-1;
 const THPIO4: f64 = 2.356_194_490_192_345;
-const MAXLOG: f64 = 7.097_827_128_933_84e2;
+pub(super) const MAXLOG: f64 = 7.097_827_128_933_84e2;
 /// `sqrt(2 pi)`, the machine epsilon `2^-53` and Euler's constant (`cephes/const.h`).
 const SQRT2PI: f64 = 2.506_628_274_631_000_5;
-const MACHEP: f64 = 1.110_223_024_625_156_5e-16;
-const EULER: f64 = 0.577_215_664_901_532_9;
+pub(super) const MACHEP: f64 = 1.110_223_024_625_156_5e-16;
+pub(super) const EULER: f64 = 0.577_215_664_901_532_9;
 
 /// The polynomial with the coefficients `c` (highest degree first) at `x`.
-fn polevl(x: f64, c: &[f64]) -> f64 {
+pub(super) fn polevl(x: f64, c: &[f64]) -> f64 {
     c[1..].iter().fold(c[0], |ans, &v| ans * x + v)
 }
 
 /// As [`polevl`] for a polynomial whose leading coefficient is one and is not in `c`.
-fn p1evl(x: f64, c: &[f64]) -> f64 {
+pub(super) fn p1evl(x: f64, c: &[f64]) -> f64 {
     c[1..].iter().fold(x + c[0], |ans, &v| ans * x + v)
 }
 
 /// The Chebyshev series with the coefficients `c` at `x`.
-fn chbevl(x: f64, c: &[f64]) -> f64 {
+pub(super) fn chbevl(x: f64, c: &[f64]) -> f64 {
     let (mut b0, mut b1, mut b2) = (c[0], 0.0, 0.0);
     for &v in &c[1..] {
         b2 = b1;
@@ -547,17 +547,23 @@ fn lgam_large_x(x: f64) -> f64 {
 }
 
 /// `lgam(x) = log|Gamma(x)|`.
-pub(super) fn lgam(mut x: f64) -> f64 {
+pub(super) fn lgam(x: f64) -> f64 {
+    lgam_sgn(x).0
+}
+
+/// `log|Gamma(x)|` and the sign of `Gamma(x)`.
+pub(super) fn lgam_sgn(mut x: f64) -> (f64, i32) {
     if !x.is_finite() {
-        return x;
+        return (x, 1);
     }
     if x < -34.0 {
         let q = -x;
-        let w = lgam(q);
+        let (w, _) = lgam_sgn(q);
         let mut p = q.floor();
         if p == q {
-            return f64::INFINITY;
+            return (f64::INFINITY, 1);
         }
+        let sign = if (p as i64) & 1 == 0 { -1 } else { 1 };
         let mut z = q - p;
         if z > 0.5 {
             p += 1.0;
@@ -565,9 +571,9 @@ pub(super) fn lgam(mut x: f64) -> f64 {
         }
         z = q * sinpi(z);
         if z == 0.0 {
-            return f64::INFINITY;
+            return (f64::INFINITY, sign);
         }
-        return LOGPI - z.ln() - w;
+        return (LOGPI - z.ln() - w, sign);
     }
     if x < 13.0 {
         let mut z = 1.0;
@@ -580,32 +586,33 @@ pub(super) fn lgam(mut x: f64) -> f64 {
         }
         while u < 2.0 {
             if u == 0.0 {
-                return f64::INFINITY;
+                return (f64::INFINITY, 1);
             }
             z /= u;
             p += 1.0;
             u = x + p;
         }
+        let sign = if z < 0.0 { -1 } else { 1 };
         if z < 0.0 {
             z = -z;
         }
         if u == 2.0 {
-            return z.ln();
+            return (z.ln(), sign);
         }
         p -= 2.0;
         x += p;
         p = x * polevl(x, &t::GAMMA_B) / p1evl(x, &t::GAMMA_C);
-        return z.ln() + p;
+        return (z.ln() + p, sign);
     }
     if x > t::MAXLGM {
-        return f64::INFINITY;
+        return (f64::INFINITY, 1);
     }
     if x >= 1000.0 {
-        return lgam_large_x(x);
+        return (lgam_large_x(x), 1);
     }
     let q = (x - 0.5) * x.ln() - x + t::LS2PI;
     let p = 1.0 / (x * x);
-    q + polevl(p, &t::GAMMA_A) / x
+    (q + polevl(p, &t::GAMMA_A) / x, 1)
 }
 
 /// `sici(x)`: the sine and cosine integrals `(Si(x), Ci(x))`; for negative `x` the real part of `Ci`.
@@ -933,7 +940,7 @@ fn ratevl(x: f64, num: &[f64], denom: &[f64]) -> f64 {
 }
 
 /// The Lanczos sum scaled by `exp(g)` (`cephes/lanczos.h`).
-fn lanczos_sum_expg_scaled(x: f64) -> f64 {
+pub(super) fn lanczos_sum_expg_scaled(x: f64) -> f64 {
     ratevl(
         x,
         &t::LANCZOS_SUM_EXPG_SCALED_NUM,
@@ -1085,4 +1092,34 @@ pub(super) fn riemann_zeta(x: f64) -> f64 {
     } else {
         1.0 + zetac_positive(x)
     }
+}
+
+/// `1 / Gamma(x)`.
+pub(super) fn rgamma(x: f64) -> f64 {
+    if x == 0.0 {
+        return x;
+    }
+    if x < 0.0 && x == x.floor() {
+        return 0.0;
+    }
+    if x.abs() > 4.0 {
+        return 1.0 / gamma(x);
+    }
+    let mut z = 1.0;
+    let mut w = x;
+    while w > 1.0 {
+        w -= 1.0;
+        z *= w;
+    }
+    while w < 0.0 {
+        z /= w;
+        w += 1.0;
+    }
+    if w == 0.0 {
+        return 0.0;
+    }
+    if w == 1.0 {
+        return 1.0 / z;
+    }
+    w * (1.0 + chbevl(4.0 * w - 2.0, &t::RGAMMA_R)) / z
 }

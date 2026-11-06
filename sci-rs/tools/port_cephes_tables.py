@@ -10,6 +10,7 @@ The headers are those of the checkout of SciPy in external/scipy (the `xsf` subm
 import re
 import sys
 
+ARRAY2D = re.compile(r"(?:static\s+)?const(?:expr)?\s+double\s+(\w+)\s*\[[^\]]*\]\s*\[[^\]]*\]\s*=\s*\{(.*?)\n\s*\};", re.S)
 ARRAY = re.compile(r"constexpr\s+double\s+(\w+)\s*\[\s*(\d*)\s*\]\s*=\s*\{(.*?)\};", re.S)
 SCALAR = re.compile(r"constexpr\s+double\s+(\w+)\s*=\s*([^;]+);")
 NUMBER = re.compile(r"^[+-]?\d+(\.\d*)?([eE][+-]?\d+)?$")
@@ -38,6 +39,16 @@ def main(paths):
             vals = [v + ".0" if re.fullmatch(r"[+-]?\d+", v) else v for v in vals]  # an integer in the C array is a float in Rust
             lines = ",\n    ".join(", ".join(vals[i:i + 3]) for i in range(0, len(vals), 3))
             print(f"pub(super) const {name.upper()}: [f64; {n}] = [\n    {lines},\n];")
+        for name, body in ARRAY2D.findall(text):
+            rows = [[v.strip() for v in r.replace("\n", " ").split(",") if v.strip()] for r in re.findall(r"\{([^{}]*)\}", body)]
+            width = len(rows[0])
+            assert all(len(r) == width for r in rows), (name, [len(r) for r in rows])
+            assert all(NUMBER.match(v) for r in rows for v in r), name
+            rows = [[v + ".0" if re.fullmatch(r"[+-]?\d+", v) else v for v in r] for r in rows]
+            print(f"pub(super) const {name.upper()}: [[f64; {width}]; {len(rows)}] = [")
+            for r in rows:
+                print("    [" + ", ".join(r) + "],")
+            print("];")
         for name, expr in SCALAR.findall(text):
             expr = expr.strip()
             if NUMBER.match(expr):

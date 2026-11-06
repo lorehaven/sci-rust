@@ -966,8 +966,16 @@ pub fn airy(x: f64) -> (f64, f64, f64, f64) {
     if x.is_infinite() {
         return (f64::NAN, f64::NAN, f64::NAN, f64::NAN);
     }
-    if x > 103.892 {
-        // Bi overflows and Ai underflows (cephes' MAXAIRY)
+    // as SciPy: Cephes for small arguments, AMOS (here: the series and asymptotics of `airy_all`) for large ones
+    if x.abs() <= 10.0 {
+        return super::cephes::airy(x);
+    }
+    if x <= -1_048_575.999_674_478_4 {
+        // AMOS gives up for arguments this negative (found by bisection, about -2^20)
+        return (f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+    }
+    if x >= 103.282_779_946_005_22 {
+        // Bi overflows and Ai underflows: where AMOS gives up (found by bisection; Cephes' MAXAIRY, 103.892, is further out)
         return (0.0, 0.0, f64::NAN, f64::NAN);
     }
     airy_all(x)

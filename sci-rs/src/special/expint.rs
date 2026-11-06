@@ -230,57 +230,10 @@ pub fn shichi(x: f64) -> (f64, f64) {
     if x < 0.0 { (-shi, chi) } else { (shi, chi) }
 }
 
-/// `Li_2(y)` for real `y <= 1`.
-fn dilog(y: f64) -> f64 {
-    if y == 1.0 {
-        return PI * PI / 6.0;
-    }
-    if y == 0.0 {
-        return 0.0;
-    }
-    if y > 1.0 {
-        return f64::NAN;
-    }
-    if y < -1.0 {
-        // inversion: Li2(y) = -pi^2/6 - ln^2(-y) / 2 - Li2(1/y)
-        let l = (-y).ln();
-        return -PI * PI / 6.0 - 0.5 * l * l - dilog(1.0 / y);
-    }
-    if y < -0.5 {
-        // Landen: Li2(y) = -Li2(y / (y - 1)) - ln^2(1 - y) / 2
-        let l = (1.0 - y).ln();
-        return -dilog(y / (y - 1.0)) - 0.5 * l * l;
-    }
-    if y > 0.5 {
-        // reflection: Li2(y) = pi^2/6 - ln y ln(1 - y) - Li2(1 - y)
-        return PI * PI / 6.0 - y.ln() * (1.0 - y).ln() - dilog(1.0 - y);
-    }
-    let mut sum = 0.0;
-    let mut p = y;
-    for k in 1..200 {
-        let kf = f64::from(k);
-        sum += p / (kf * kf);
-        p *= y;
-        if p.abs() < 1e-18 {
-            break;
-        }
-    }
-    sum
-}
-
 /// `spence(z)`: Spence's function `int_1^z ln(t) / (1 - t) dt = Li_2(1 - z)`, for `z >= 0` (NaN below, as SciPy's real ufunc).
 #[must_use]
 pub fn spence(z: f64) -> f64 {
-    if z.is_nan() || z < 0.0 {
-        return f64::NAN;
-    }
-    if z == 0.0 {
-        return PI * PI / 6.0;
-    }
-    if z.is_infinite() {
-        return f64::NAN;
-    }
-    dilog(1.0 - z)
+    super::cephes::spence(z)
 }
 
 /// `lambertw(z, k)`: the branch `k` of the Lambert W function, the solution of `w e^w = z`.

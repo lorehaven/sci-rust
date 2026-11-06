@@ -644,3 +644,445 @@ pub(super) fn sici(x: f64) -> (f64, f64) {
     let si = FRAC_PI_2 - f * c - g * s;
     (if negative { -si } else { si }, f * s - g * c)
 }
+
+/// `erfc(a)`: the complementary error function.
+pub(super) fn erfc(a: f64) -> f64 {
+    if a.is_nan() {
+        return f64::NAN;
+    }
+    let x = a.abs();
+    if x < 1.0 {
+        return 1.0 - erf(a);
+    }
+    let z = -a * a;
+    // below this the result underflows
+    if z < -MAXLOG {
+        return if a < 0.0 { 2.0 } else { 0.0 };
+    }
+    let z = z.exp();
+    let (p, q) = if x < 8.0 {
+        (polevl(x, &t::NDTR_P), p1evl(x, &t::NDTR_Q))
+    } else {
+        (polevl(x, &t::NDTR_R), p1evl(x, &t::NDTR_S))
+    };
+    let mut y = (z * p) / q;
+    if a < 0.0 {
+        y = 2.0 - y;
+    }
+    if y != 0.0 {
+        return y;
+    }
+    if a < 0.0 { 2.0 } else { 0.0 }
+}
+
+/// `erf(x)`: the error function.
+pub(super) fn erf(x: f64) -> f64 {
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if x < 0.0 {
+        return -erf(-x);
+    }
+    if x.abs() > 1.0 {
+        return 1.0 - erfc(x);
+    }
+    let z = x * x;
+    x * polevl(z, &t::NDTR_T) / p1evl(z, &t::NDTR_U)
+}
+
+/// `ndtr(a)`: the standard normal distribution function.
+pub(super) fn ndtr(a: f64) -> f64 {
+    if a.is_nan() {
+        return f64::NAN;
+    }
+    let x = a * FRAC_1_SQRT_2;
+    let z = x.abs();
+    if z < 1.0 {
+        0.5 + 0.5 * erf(x)
+    } else {
+        let y = 0.5 * erfc(z);
+        if x > 0.0 { 1.0 - y } else { y }
+    }
+}
+
+/// `log_ndtr(x)`: the logarithm of the standard normal distribution function.
+pub(super) fn log_ndtr(x: f64) -> f64 {
+    let t = x * FRAC_1_SQRT_2;
+    if x < -1.0 {
+        (super::faddeeva::erfcx(-t) / 2.0).ln() - t * t
+    } else {
+        (-erfc(t) / 2.0).ln_1p()
+    }
+}
+
+/// `cos(pi x)` with the argument reduced first, as Cephes does.
+fn cospi(x: f64) -> f64 {
+    let r = x.abs() % 2.0;
+    if r == 0.5 {
+        return 0.0;
+    }
+    if r < 1.0 {
+        -(PI * (r - 0.5)).sin()
+    } else {
+        (PI * (r - 1.5)).sin()
+    }
+}
+
+/// `spence(x)`: Spence's function (the dilogarithm of `1 - x`) for `x >= 0`.
+pub(super) fn spence(x: f64) -> f64 {
+    if x < 0.0 {
+        return f64::NAN;
+    }
+    if x == 1.0 {
+        return 0.0;
+    }
+    if x == 0.0 {
+        return PI * PI / 6.0;
+    }
+    let (mut x, mut flag) = (x, 0_u8);
+    if x > 2.0 {
+        x = 1.0 / x;
+        flag |= 2;
+    }
+    let w = if x > 1.5 {
+        flag |= 2;
+        1.0 / x - 1.0
+    } else if x < 0.5 {
+        flag |= 1;
+        -x
+    } else {
+        x - 1.0
+    };
+    let mut y = -w * polevl(w, &t::SPENCE_A) / polevl(w, &t::SPENCE_B);
+    if flag & 1 != 0 {
+        y = (PI * PI) / 6.0 - x.ln() * (1.0 - x).ln() - y;
+    }
+    if flag & 2 != 0 {
+        let z = x.ln();
+        y = -0.5 * z * z - y;
+    }
+    y
+}
+
+/// `fresnl(x)`: the Fresnel integrals `(S(x), C(x))`.
+pub(super) fn fresnl(xxa: f64) -> (f64, f64) {
+    let (mut ss, mut cc);
+    if xxa.is_infinite() {
+        cc = 0.5;
+        ss = 0.5;
+    } else {
+        let x = xxa.abs();
+        let mut x2 = x * x;
+        if x2 < 2.5625 {
+            let tt = x2 * x2;
+            ss = x * x2 * polevl(tt, &t::FRESNL_SN) / p1evl(tt, &t::FRESNL_SD);
+            cc = x * polevl(tt, &t::FRESNL_CN) / polevl(tt, &t::FRESNL_CD);
+        } else if x > 36974.0 {
+            cc = 0.5 + 1.0 / (PI * x) * sinpi(x * x / 2.0);
+            ss = 0.5 - 1.0 / (PI * x) * cospi(x * x / 2.0);
+        } else {
+            x2 = x * x;
+            let mut tt = PI * x2;
+            let u = 1.0 / (tt * tt);
+            tt = 1.0 / tt;
+            let f = 1.0 - u * polevl(u, &t::FRESNL_FN) / p1evl(u, &t::FRESNL_FD);
+            let g = tt * polevl(u, &t::FRESNL_GN) / p1evl(u, &t::FRESNL_GD);
+            let c = cospi(x2 / 2.0);
+            let sn = sinpi(x2 / 2.0);
+            tt = PI * x;
+            cc = 0.5 + (f * sn - g * c) / tt;
+            ss = 0.5 - (f * c + g * sn) / tt;
+        }
+    }
+    if xxa < 0.0 {
+        cc = -cc;
+        ss = -ss;
+    }
+    (ss, cc)
+}
+
+/// `airy(x)`: the Airy functions and their derivatives `(Ai, Ai', Bi, Bi')`.
+pub(super) fn airy(x: f64) -> (f64, f64, f64, f64) {
+    const SQRT3: f64 = 1.732_050_807_568_877_2;
+    if x > t::MAXAIRY {
+        return (0.0, 0.0, f64::INFINITY, f64::INFINITY);
+    }
+    let (mut ai, mut aip, mut bi, mut bip) = (0.0, 0.0, 0.0, 0.0);
+    let mut domflg = 0_u8;
+    if x < -2.09 {
+        let mut tt = (-x).sqrt();
+        let zeta = -2.0 * x * tt / 3.0;
+        tt = tt.sqrt();
+        let mut k = SQRT1OPI / tt;
+        let z = 1.0 / zeta;
+        let zz = z * z;
+        let mut uf = 1.0 + zz * polevl(zz, &t::AIRY_AFN) / p1evl(zz, &t::AIRY_AFD);
+        let mut ug = z * polevl(zz, &t::AIRY_AGN) / p1evl(zz, &t::AIRY_AGD);
+        let theta = zeta + 0.25 * PI;
+        let f = theta.sin();
+        let g = theta.cos();
+        ai = k * (f * uf - g * ug);
+        bi = k * (g * uf + f * ug);
+        uf = 1.0 + zz * polevl(zz, &t::AIRY_APFN) / p1evl(zz, &t::AIRY_APFD);
+        ug = z * polevl(zz, &t::AIRY_APGN) / p1evl(zz, &t::AIRY_APGD);
+        k = SQRT1OPI * tt;
+        aip = -k * (g * uf + f * ug);
+        bip = k * (f * uf - g * ug);
+        return (ai, aip, bi, bip);
+    }
+    if x >= 2.09 {
+        domflg = 5;
+        let mut tt = x.sqrt();
+        let zeta = 2.0 * x * tt / 3.0;
+        let g = zeta.exp();
+        tt = tt.sqrt();
+        let mut k = 2.0 * tt * g;
+        let z = 1.0 / zeta;
+        let mut f = polevl(z, &t::AIRY_AN) / polevl(z, &t::AIRY_AD);
+        ai = SQRT1OPI * f / k;
+        k = -0.5 * SQRT1OPI * tt / g;
+        f = polevl(z, &t::AIRY_APN) / polevl(z, &t::AIRY_APD);
+        aip = f * k;
+        if x > 8.320_335_3 {
+            f = z * polevl(z, &t::AIRY_BN16) / p1evl(z, &t::AIRY_BD16);
+            k = SQRT1OPI * g;
+            bi = k * (1.0 + f) / tt;
+            f = z * polevl(z, &t::AIRY_BPPN) / p1evl(z, &t::AIRY_BPPD);
+            bip = k * tt * (1.0 + f);
+            return (ai, aip, bi, bip);
+        }
+    }
+    let mut f = 1.0;
+    let mut g = x;
+    let mut tt = 1.0;
+    let mut uf = 1.0;
+    let mut ug = x;
+    let mut k = 1.0;
+    let z = x * x * x;
+    while tt > MACHEP {
+        uf *= z;
+        k += 1.0;
+        uf /= k;
+        ug *= z;
+        k += 1.0;
+        ug /= k;
+        uf /= k;
+        f += uf;
+        k += 1.0;
+        ug /= k;
+        g += ug;
+        tt = (uf / f).abs();
+    }
+    uf = t::AIRY_C1 * f;
+    ug = t::AIRY_C2 * g;
+    if domflg & 1 == 0 {
+        ai = uf - ug;
+    }
+    if domflg & 2 == 0 {
+        bi = SQRT3 * (uf + ug);
+    }
+    k = 4.0;
+    uf = x * x / 2.0;
+    ug = z / 3.0;
+    f = uf;
+    g = 1.0 + ug;
+    uf /= 3.0;
+    tt = 1.0;
+    while tt > MACHEP {
+        uf *= z;
+        ug /= k;
+        k += 1.0;
+        ug *= z;
+        uf /= k;
+        f += uf;
+        k += 1.0;
+        ug /= k;
+        uf /= k;
+        g += ug;
+        k += 1.0;
+        tt = (ug / g).abs();
+    }
+    uf = t::AIRY_C1 * f;
+    ug = t::AIRY_C2 * g;
+    if domflg & 4 == 0 {
+        aip = uf - ug;
+    }
+    if domflg & 8 == 0 {
+        bip = SQRT3 * (uf + ug);
+    }
+    (ai, aip, bi, bip)
+}
+
+/// The ratio of two polynomials, `num(x) / denom(x)`, evaluated in `x` for `|x| <= 1` and in `1/x` otherwise (`ratevl`).
+fn ratevl(x: f64, num: &[f64], denom: &[f64]) -> f64 {
+    let (m, n) = (num.len() - 1, denom.len() - 1);
+    if x.abs() > 1.0 {
+        let y = 1.0 / x;
+        let horner = |c: &[f64]| {
+            c.iter()
+                .rev()
+                .skip(1)
+                .fold(c[c.len() - 1], |acc, &v| acc * y + v)
+        };
+        let (num_ans, denom_ans) = (horner(num), horner(denom));
+        x.powf((m as f64) - (n as f64)) * num_ans / denom_ans
+    } else {
+        let horner = |c: &[f64]| c[1..].iter().fold(c[0], |acc, &v| acc * x + v);
+        horner(num) / horner(denom)
+    }
+}
+
+/// The Lanczos sum scaled by `exp(g)` (`cephes/lanczos.h`).
+fn lanczos_sum_expg_scaled(x: f64) -> f64 {
+    ratevl(
+        x,
+        &t::LANCZOS_SUM_EXPG_SCALED_NUM,
+        &t::LANCZOS_SUM_EXPG_SCALED_DENOM,
+    )
+}
+
+/// `zeta(x, q)`: the Hurwitz zeta function `sum_{n >= 0} (n + q)^-x`.
+pub(super) fn zeta_hurwitz(x: f64, q: f64) -> f64 {
+    if x == 1.0 {
+        return f64::INFINITY;
+    }
+    if x < 1.0 {
+        return f64::NAN;
+    }
+    if q <= 0.0 {
+        if q == q.floor() {
+            return f64::INFINITY;
+        }
+        // q^-x is not defined for a fractional x
+        if x != x.floor() {
+            return f64::NAN;
+        }
+    }
+    if q > 1e8 {
+        return (1.0 / (x - 1.0) + 1.0 / (2.0 * q)) * q.powf(1.0 - x);
+    }
+    let mut s = q.powf(-x);
+    let mut a = q;
+    let mut i = 0;
+    let mut b = 0.0;
+    while i < 9 || a <= 9.0 {
+        i += 1;
+        a += 1.0;
+        b = a.powf(-x);
+        s += b;
+        if (b / s).abs() < MACHEP {
+            return s;
+        }
+    }
+    let w = a;
+    s += b * w / (x - 1.0);
+    s -= 0.5 * b;
+    let mut a = 1.0;
+    let mut k = 0.0;
+    for coef in &t::ZETA_A {
+        a *= x + k;
+        b /= w;
+        let mut term = a * b / coef;
+        s += term;
+        term = (term / s).abs();
+        if term < MACHEP {
+            return s;
+        }
+        k += 1.0;
+        a *= x + k;
+        b /= w;
+        k += 1.0;
+    }
+    s
+}
+
+/// `zeta(x) - 1` for `x >= 0`.
+fn zetac_positive(x: f64) -> f64 {
+    if x == 1.0 {
+        return f64::INFINITY;
+    }
+    if x >= 127.0 {
+        return 0.0;
+    }
+    if x == x.floor() {
+        let i = x as usize;
+        if i < 31 {
+            return t::AZETAC[i];
+        }
+    }
+    if x < 1.0 {
+        let w = 1.0 - x;
+        return polevl(x, &t::ZETAC_R) / (w * p1evl(x, &t::ZETAC_S));
+    }
+    if x <= 10.0 {
+        let b = 2.0_f64.powf(x) * (x - 1.0);
+        let w = 1.0 / x;
+        return (x * polevl(w, &t::ZETAC_P)) / (b * p1evl(w, &t::ZETAC_Q));
+    }
+    if x <= 50.0 {
+        let b = 2.0_f64.powf(-x);
+        let w = polevl(x, &t::ZETAC_A) / p1evl(x, &t::ZETAC_B);
+        return w.exp() + b;
+    }
+    // zeta(x) - 1 = sum over odd integers >= 3 of n^-x, divided by (1 - 2^-x), plus 2^-x: the terms decay fast
+    let mut s = 0.0_f64;
+    let mut a = 1.0_f64;
+    loop {
+        a += 2.0;
+        let b = a.powf(-x);
+        s += b;
+        if b / s <= MACHEP {
+            break;
+        }
+    }
+    let b = 2.0_f64.powf(-x);
+    (s + b) / (1.0 - b)
+}
+
+/// The reflection `zeta(-x)` for `x > 0` through the functional equation.
+fn zeta_reflection(x: f64) -> f64 {
+    let hx = x / 2.0;
+    if hx == hx.floor() {
+        return 0.0;
+    }
+    let x_shift = x % 4.0;
+    let mut small = -SQRT2OPI * (0.5 * PI * x_shift).sin();
+    small *= lanczos_sum_expg_scaled(x + 1.0) * zeta_hurwitz(x + 1.0, 1.0);
+    let base = (x + t::LANCZOS_G + 0.5) / (2.0 * PI * std::f64::consts::E);
+    let large = base.powf(x + 0.5);
+    if large.is_finite() {
+        return large * small;
+    }
+    let large = base.powf(0.5 * x + 0.25);
+    (large * small) * large
+}
+
+/// `zetac(x) = zeta(x) - 1`.
+pub(super) fn zetac(x: f64) -> f64 {
+    if x.is_nan() {
+        x
+    } else if x == f64::NEG_INFINITY {
+        f64::NAN
+    } else if x < 0.0 && x > -0.01 {
+        polevl(x, &t::ZETAC_TAYLOR0)
+    } else if x < 0.0 {
+        zeta_reflection(-x) - 1.0
+    } else {
+        zetac_positive(x)
+    }
+}
+
+/// `zeta(x)`: the Riemann zeta function.
+pub(super) fn riemann_zeta(x: f64) -> f64 {
+    if x.is_nan() {
+        x
+    } else if x == f64::NEG_INFINITY {
+        f64::NAN
+    } else if x < 0.0 && x > -0.01 {
+        1.0 + polevl(x, &t::ZETAC_TAYLOR0)
+    } else if x < 0.0 {
+        zeta_reflection(-x)
+    } else {
+        1.0 + zetac_positive(x)
+    }
+}

@@ -7,30 +7,6 @@
 
 use std::f64::consts::PI;
 
-/// `B_{2k}` for `k = 1..=15` as `(numerator, denominator)`.
-const BERNOULLI: [(f64, f64); 15] = [
-    (1.0, 6.0),
-    (-1.0, 30.0),
-    (1.0, 42.0),
-    (-1.0, 30.0),
-    (5.0, 66.0),
-    (-691.0, 2730.0),
-    (7.0, 6.0),
-    (-3617.0, 510.0),
-    (43867.0, 798.0),
-    (-174_611.0, 330.0),
-    (854_513.0, 138.0),
-    (-236_364_091.0, 2730.0),
-    (8_553_103.0, 6.0),
-    (-23_749_461_029.0, 870.0),
-    (8_615_841_276_005.0, 14322.0),
-];
-
-fn bernoulli(k: usize) -> f64 {
-    let (n, d) = BERNOULLI[k - 1];
-    n / d
-}
-
 const GAMMA_OVERFLOW: f64 = 171.624_376_956_302_7;
 
 /// `sin(pi x)` with the argument reduced exactly first.
@@ -135,96 +111,19 @@ pub fn psi(x: f64) -> f64 {
 /// `zeta(s, q)`: the Hurwitz zeta function `sum_{n>=0} (n + q)^-s` (Euler-Maclaurin), for `s > 1`; `inf` at `s = 1`.
 #[must_use]
 pub fn hurwitz_zeta(s: f64, q: f64) -> f64 {
-    if s.is_nan() || q.is_nan() {
-        return f64::NAN;
-    }
-    if s == 1.0 {
-        return f64::INFINITY;
-    }
-    if s < 1.0 {
-        return f64::NAN;
-    }
-    if q <= 0.0 {
-        if q == q.floor() {
-            return f64::INFINITY;
-        }
-        // negative q: the series is defined only for integer s
-        if s != s.floor() {
-            return f64::NAN;
-        }
-    }
-    euler_maclaurin_zeta(s, q)
-}
-
-/// The Euler-Maclaurin sum for `zeta(s, q)`, valid for `q > 0` and any `s != 1`.
-fn euler_maclaurin_zeta(s: f64, q: f64) -> f64 {
-    const N: usize = 12;
-    let mut sum = 0.0;
-    for n in 0..N {
-        sum += (q + n as f64).powf(-s);
-    }
-    let a = q + N as f64;
-    sum += a.powf(1.0 - s) / (s - 1.0) + 0.5 * a.powf(-s);
-    // sum_{k>=1} B_2k / (2k)! * s (s+1) ... (s+2k-2) a^(-s-2k+1)
-    let mut fact = 1.0;
-    let mut rising = s;
-    let mut apow = a.powf(-s - 1.0);
-    let inv2 = 1.0 / (a * a);
-    for k in 1..=15_usize {
-        fact *= ((2 * k - 1) * (2 * k)) as f64;
-        let term = bernoulli(k) / fact * rising * apow;
-        sum += term;
-        if term.abs() < 1e-17 * sum.abs() {
-            break;
-        }
-        rising *= (s + (2 * k - 1) as f64) * (s + (2 * k) as f64);
-        apow *= inv2;
-    }
-    sum
+    super::cephes::zeta_hurwitz(s, q)
 }
 
 /// `scipy.special.zeta(x, q)` for `q = 1`: the Riemann zeta function for real `x`.
 #[must_use]
 pub fn zeta(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x == 1.0 {
-        return f64::INFINITY;
-    }
-    if x == f64::INFINITY {
-        return 1.0;
-    }
-    if x > 0.0 {
-        return euler_maclaurin_zeta(x, 1.0);
-    }
-    if x == 0.0 {
-        return -0.5;
-    }
-    if x < 0.0 && x == x.floor() && (x as i64) % 2 == 0 {
-        return 0.0;
-    }
-    // the functional equation: zeta(s) = 2^s pi^(s-1) sin(pi s / 2) Gamma(1 - s) zeta(1 - s)
-    2.0_f64.powf(x) * PI.powf(x - 1.0) * sinpi(x / 2.0) * gamma(1.0 - x) * zeta(1.0 - x)
+    super::cephes::riemann_zeta(x)
 }
 
 /// `zetac(x)`: `zeta(x) - 1` for real `x`, without the cancellation for large `x`.
 #[must_use]
 pub fn zetac(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x == 1.0 {
-        return f64::INFINITY;
-    }
-    if x > 1.0 {
-        if x >= 80.0 {
-            return 2.0_f64.powf(-x);
-        }
-        // zeta(x) - 1 = zeta(x, 2)
-        return hurwitz_zeta(x, 2.0);
-    }
-    zeta(x) - 1.0
+    super::cephes::zetac(x)
 }
 
 /// `polygamma(n, x)`: the `n`-th derivative of `psi`.

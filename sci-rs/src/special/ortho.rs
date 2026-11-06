@@ -193,6 +193,54 @@ fn golub_welsch(a: &[f64], b: &[f64], mu0: f64) -> Result<Quadrature> {
     Ok(Quadrature { x, w })
 }
 
+/// SciPy's `_gen_roots_and_weights`: the nodes are the eigenvalues of the Jacobi matrix (diagonal `a`, off-diagonal `b`; no
+/// eigenvectors, so O(n^2)), improved by one Newton step with `f` (the polynomial of degree `n`) and `df` (its derivative); the
+/// weights are `1 / (f_(n-1)(x) f'(x))`, both scaled by the geometric mean of their extremes so that the product keeps its digits,
+/// symmetrised if asked, and normalised to the sum `mu0`.
+fn gen_roots_and_weights(
+    n: usize,
+    mu0: f64,
+    a: &[f64],
+    b: &[f64],
+    f: impl Fn(f64, f64) -> f64,
+    df: impl Fn(f64, f64) -> f64,
+    symmetrize: bool,
+) -> Result<Quadrature> {
+    let d = NdArray::from_values(a.to_vec());
+    let e = NdArray::from_values(b.to_vec());
+    let mut x =
+        crate::linalg::eigvalsh_tridiagonal(&d, &e, crate::linalg::Select::All, 0.0)?.to_vec();
+    let nf = n as f64;
+    let mut dy: Vec<f64> = x.iter().map(|&xi| df(nf, xi)).collect();
+    for (xi, dyi) in x.iter_mut().zip(&dy) {
+        let y = f(nf, *xi);
+        *xi -= y / dyi;
+    }
+    let mut fm: Vec<f64> = x.iter().map(|&xi| f(nf - 1.0, xi)).collect();
+    let extent = |v: &[f64]| {
+        let logs = v.iter().map(|t| t.abs().ln());
+        let (lo, hi) = logs.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), l| {
+            (lo.min(l), hi.max(l))
+        });
+        ((hi + lo) / 2.0).exp()
+    };
+    let (sf, sd) = (extent(&fm), extent(&dy));
+    fm.iter_mut().for_each(|v| *v /= sf);
+    dy.iter_mut().for_each(|v| *v /= sd);
+    let mut w: Vec<f64> = fm.iter().zip(&dy).map(|(p, q)| 1.0 / (p * q)).collect();
+    if symmetrize {
+        let (wr, xr): (Vec<f64>, Vec<f64>) = (
+            w.iter().rev().copied().collect(),
+            x.iter().rev().copied().collect(),
+        );
+        w = w.iter().zip(&wr).map(|(p, q)| (p + q) / 2.0).collect();
+        x = x.iter().zip(&xr).map(|(p, q)| (p - q) / 2.0).collect();
+    }
+    let scale = mu0 / w.iter().sum::<f64>();
+    w.iter_mut().for_each(|v| *v *= scale);
+    Ok(Quadrature { x, w })
+}
+
 fn check_n(n: usize) -> Result<()> {
     if n == 0 {
         return Err(crate::NumError::new(
@@ -203,58 +251,25 @@ fn check_n(n: usize) -> Result<()> {
     Ok(())
 }
 
-/// One Newton step on `p_n` at each node, and the weights from the derivative (Legendre).
-fn polish_legendre(q: &mut Quadrature) {
-    let n = q.x.len();
-    for xi in &mut q.x {
-        for _ in 0..2 {
-            let (p, dp) = legendre_with_derivative(n, *xi);
-            *xi -= p / dp;
-        }
-    }
-    // symmetrise
-    let half = n / 2;
-    for i in 0..half {
-        let m = 0.5 * (q.x[n - 1 - i] - q.x[i]);
-        q.x[i] = -m;
-        q.x[n - 1 - i] = m;
-    }
-    if n % 2 == 1 {
-        q.x[half] = 0.0;
-    }
-    for (xi, wi) in q.x.iter().zip(q.w.iter_mut()) {
-        let (_, dp) = legendre_with_derivative(n, *xi);
-        *wi = 2.0 / ((1.0 - xi * xi) * dp * dp);
-    }
-}
-
-fn legendre_with_derivative(n: usize, x: f64) -> (f64, f64) {
-    let (mut p0, mut p1) = (1.0, x);
-    for k in 1..n {
-        let kf = k as f64;
-        let p2 = ((2.0 * kf + 1.0) * x * p1 - kf * p0) / (kf + 1.0);
-        p0 = p1;
-        p1 = p2;
-    }
-    let nf = n as f64;
-    let dp = nf * (x * p1 - p0) / (x * x - 1.0);
-    (p1, dp)
-}
-
 /// `roots_legendre(n)`: the Gauss-Legendre nodes and weights on `[-1, 1]`.
 ///
 /// # Errors
 /// `ValueError` for `n < 1`.
 pub fn roots_legendre(n: usize) -> Result<Quadrature> {
     check_n(n)?;
+    let a = vec![0.0; n];
     let b: Vec<f64> = (1..n)
-        .map(|k| k as f64 / (4.0 * (k * k) as f64 - 1.0).sqrt())
+        .map(|k| k as f64 * (1.0 / (4.0 * (k * k) as f64 - 1.0)).sqrt())
         .collect();
-    let mut q = golub_welsch(&vec![0.0; n], &b, 2.0)?;
-    if n > 1 {
-        polish_legendre(&mut q);
-    }
-    Ok(q)
+    gen_roots_and_weights(
+        n,
+        2.0,
+        &a,
+        &b,
+        eval_legendre,
+        |n, x| (-n * x * eval_legendre(n, x) + n * eval_legendre(n - 1.0, x)) / (1.0 - x * x),
+        true,
+    )
 }
 
 /// `roots_sh_legendre(n)`: the nodes and weights on `[0, 1]`.
@@ -336,6 +351,18 @@ pub fn roots_chebys(n: usize) -> Result<Quadrature> {
 /// `ValueError` for `n < 1`.
 pub fn roots_hermite(n: usize) -> Result<Quadrature> {
     check_n(n)?;
+    if n <= 150 {
+        let b: Vec<f64> = (1..n).map(|k| (k as f64 / 2.0).sqrt()).collect();
+        return gen_roots_and_weights(
+            n,
+            PI.sqrt(),
+            &vec![0.0; n],
+            &b,
+            eval_hermite,
+            |n, x| 2.0 * n * eval_hermite(n - 1.0, x),
+            true,
+        );
+    }
     let b: Vec<f64> = (1..n).map(|k| (k as f64 / 2.0).sqrt()).collect();
     let mut q = golub_welsch(&vec![0.0; n], &b, PI.sqrt())?;
     // Newton polish on H_n with H_n' = 2 n H_(n-1)
@@ -401,23 +428,29 @@ pub fn roots_genlaguerre(n: usize, alpha: f64) -> Result<Quadrature> {
             "alpha must be greater than -1.",
         ));
     }
+    let mu0 = gamma(alpha + 1.0);
+    if n == 1 {
+        return Ok(Quadrature {
+            x: vec![alpha + 1.0],
+            w: vec![mu0],
+        });
+    }
     let a: Vec<f64> = (0..n).map(|k| 2.0 * k as f64 + alpha + 1.0).collect();
     let b: Vec<f64> = (1..n)
-        .map(|k| (k as f64 * (k as f64 + alpha)).sqrt())
+        .map(|k| -(k as f64 * (k as f64 + alpha)).sqrt())
         .collect();
-    let mut q = golub_welsch(&a, &b, gamma(alpha + 1.0))?;
-    let nn = n as f64;
-    for xi in &mut q.x {
-        for _ in 0..2 {
-            let l = eval_genlaguerre(nn, alpha, *xi);
-            // L_n^(a)' = -L_(n-1)^(a+1)
-            let dl = -eval_genlaguerre(nn - 1.0, alpha + 1.0, *xi);
-            if dl != 0.0 && dl.is_finite() {
-                *xi -= l / dl;
-            }
-        }
-    }
-    Ok(q)
+    gen_roots_and_weights(
+        n,
+        mu0,
+        &a,
+        &b,
+        |n, x| eval_genlaguerre(n, alpha, x),
+        |n, x| {
+            (n * eval_genlaguerre(n, alpha, x) - (n + alpha) * eval_genlaguerre(n - 1.0, alpha, x))
+                / x
+        },
+        false,
+    )
 }
 
 /// `roots_laguerre(n)`: the Gauss-Laguerre nodes and weights for the weight `e^-x`.

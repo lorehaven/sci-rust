@@ -48,16 +48,68 @@ specs = {
  'sici_ci': [nan, inf, -inf, 0.0, -0.0, 1e-300, 1e-8, 0.5, 1.0, 3.9999999, 4.0, 4.0000001, 7.99, 8.0, 8.01, 30.0, 1e3, 1e8, 1e9, 1.0000001e9, 1e12, 1e300] + [-v for v in [nan, inf, -inf, 0.0, -0.0, 1e-300, 1e-8, 0.5, 1.0, 3.9999999, 4.0, 4.0000001, 7.99, 8.0, 8.01, 30.0, 1e3, 1e8, 1e9, 1.0000001e9, 1e12, 1e300][3:]] + dense(0,12,4000) + dense(-12,0,500) + dense(12,1e7,1000,True),
  'ellipe': [nan, inf, -inf, 0.0, 1.0, 1.5, -1.0, 0.5, 1-1e-16, -1e10] + dense(-5,1,4000),
 }
+_erf_edge = [nan, inf, -inf, 0.0, -0.0, 1e-300, 1e-8, 0.5, 0.999999, 1.0, 1.000001, 5.0, 8.0, 26.0, 26.64, 26.7, 27.3, 30.0]
+for _n, _lo, _hi in (('erf', -6, 6), ('erfc', -6, 27), ('ndtr', -40, 40), ('log_ndtr', -40, 40)):
+    specs[_n] = _erf_edge + [-v for v in _erf_edge[3:]] + dense(_lo, _hi, 4000) + dense(-30, 30, 1500) + dense(1e-12, 1, 500, True)
+specs['log_ndtr'] += [-1.0, -1.0000001, -0.9999999, -1e10, -37.5, -38.5]
+specs['spence'] = [nan, inf, 0.0, 1.0, 2.0, 1.5, 0.5, 2.0000001, 1.5000001, 0.4999999, -1.0, 1e-300, 1e300] + dense(0, 10, 4000) + dense(1e-300, 1, 1000, True) + dense(1, 1e12, 1000, True)
+_fr = [nan, inf, -inf, 0.0, -0.0, 1e-300, 1.6007, 1.6008, 36974.0, 36975.0, 1e6, 1e10, 1e300]
+_fr_all = _fr + [-v for v in _fr[3:]] + dense(-10, 10, 4000) + dense(0, 1e5, 1500, False) + dense(1e-3, 1e8, 1000, True)
+specs['fresnel_s'] = specs['fresnel_c'] = _fr_all
+_ai = [nan, inf, -inf, 0.0, -0.0, -2.09, -2.0900001, 2.09, 2.0900001, 8.3203353, 8.3203354, 10.0, 10.000001, -10.0, -10.000001, 103.8919, 103.891999, 103.892, 103.893, 200.0, -1e3, 1e3, -1e8]
+_ai_all = _ai + dense(-60, 60, 4000) + dense(-2.5, 2.5, 1000) + dense(8, 110, 500)
+for _n in ('airy_ai', 'airy_aip', 'airy_bi', 'airy_bip'):
+    specs[_n] = _ai_all
+
+_zx = [nan, inf, -inf, 0.0, -0.0, 1.0, 2.0, 3.0, 30.0, 31.0, 50.0, 50.0000001, 127.0, 126.9, 200.0, -1.0, -2.0, -0.005, -0.01, -0.0100001, -0.5, -2.5, -100.5, -170.0, -171.5, -1e10, 1e-300, 0.5, 1.0000001, 10.0, 10.0000001]
+specs['zeta'] = _zx + dense(-30, 60, 4000) + dense(1.0001, 130, 1500) + dense(-0.02, 0.02, 500) + [float(k) + 0.5 for k in range(-20, 20)]
+specs['zetac'] = specs['zeta']
+specs['hurwitz'] = ([(2.0, 1.0), (1.0, 1.0), (0.5, 1.0), (3.0, -2.5), (3.0, -2.0), (2.5, -2.5), (4.0, 0.0), (2.0, 1e9), (2.0, 5e7), (1.5, 1e-10), (nan, 1.0), (2.0, nan), (inf, 2.0), (2.0, inf)]
+    + [(float(a), float(b)) for a, b in zip(dense(1.0001, 40, 3000), dense(1e-3, 100, 3000))]
+    + [(float(a), float(b)) for a, b in zip(dense(1.0001, 40, 500), dense(-30, 0, 500))] + [(float(k), float(b)) for k in range(2, 20) for b in (-3.5, -0.5, 0.3, 7.0)])
+
+for _kind, _args in (('legendre', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (500,), (1000,)]),
+                     ('hermite', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (150,)]),
+                     ('laguerre', [(1,), (2,), (3,), (10,), (50,), (100,), (101,), (300,)]),
+                     ('genlaguerre', [(5, 0.5), (50, 1.5), (100, -0.5), (20, 3.0)])):
+    for _part in ('x', 'w'):
+        specs[f'roots_{_kind}_{_part}'] = _args
+
+
+def compare_roots(name):
+    kind, part = name[len('roots_'):].rsplit('_', 1)
+    worst = (0.0, ())
+    for args in specs[name]:
+        inp = f"{name} " + " ".join(repr(float(a)) for a in args) + "\n"
+        out = subprocess.run([BINARY], input=inp, capture_output=True, text=True).stdout.strip().split(",")
+        got = np.array([float(v) for v in out])
+        want = getattr(sp, 'roots_' + kind)(*args)[0 if part == 'x' else 1]
+        if part == 'x':
+            err = np.max(np.abs(got - want)) / max(np.max(np.abs(want)), 1e-300)   # nodes: against the largest node
+        else:
+            err = np.max(np.abs(got - want) / np.abs(want))
+        worst = max(worst, (float(err), args))
+    print(f"{name:22} worst rel err {worst[0]:.2e} at {worst[1]}")
+
+
 names = sys.argv[1:] or list(specs)
 for name in names:
-    xs = [float(v) for v in specs[name]]
-    inp = "".join(f"{name} {v!r}\n" for v in xs)
+    if name.startswith('roots_'):
+        compare_roots(name)
+        continue
+    xs = [tuple(float(u) for u in v) if isinstance(v, tuple) else float(v) for v in specs[name]]
+    inp = "".join(f"{name} " + " ".join(repr(u) for u in (v if isinstance(v, tuple) else (v,))) + "\n" for v in xs)
     out = subprocess.run([BINARY], input=inp, capture_output=True, text=True).stdout.split()
-    f = (lambda x, _i=(0 if name.endswith('_si') else 1): sp.sici(x)[_i]) if name.startswith('sici') else getattr(sp, name)
+    parts = {'sici': ('si', 'ci'), 'fresnel': ('s', 'c'), 'airy': ('ai', 'aip', 'bi', 'bip')}
+    base, _, part = name.partition('_')
+    if base in parts and part in parts[base]:
+        f = (lambda x, _f=getattr(sp, base), _i=parts[base].index(part): _f(x)[_i])
+    else:
+        f = sp.zeta if name == 'hurwitz' else getattr(sp, name)
     worst = (0.0, None, None, None); nbad = 0
     with np.errstate(all='ignore'):
         for x, g in zip(xs, out):
-            g = float(g); w = float(f(x))
+            g = float(g); w = float(f(*x)) if isinstance(x, tuple) else float(f(x))
             if math.isnan(w) and math.isnan(g): continue
             if w == g: continue
             if math.isinf(w) or math.isinf(g) or math.isnan(w) or math.isnan(g):

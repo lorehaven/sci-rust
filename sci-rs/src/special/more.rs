@@ -10,6 +10,8 @@ use super::{
     airy, bei, beip, ber, berp, betaincinv, binom, gammaln, hankel1, hankel2, i0, j0, jv, k0, kei,
     keip, ker, kerp, modstruve, psi, spherical_jn, spherical_yn, struve, y0,
 };
+use num_rs::ndarray::NdArray;
+
 use crate::integrate::quad_with;
 use crate::optimize::brentq;
 use crate::{ErrorKind, NumError, Result};
@@ -701,16 +703,23 @@ pub fn logsumexp(a: &[f64]) -> f64 {
             m
         };
     }
-    m + a.iter().map(|v| (v - m).exp()).sum::<f64>().ln()
+    m + exp_shifted(a, m).iter().sum::<f64>().ln()
 }
 
 /// `scipy.special.softmax(x)`.
 #[must_use]
 pub fn softmax(x: &[f64]) -> Vec<f64> {
     let m = x.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let e: Vec<f64> = x.iter().map(|v| (v - m).exp()).collect();
+    let e = exp_shifted(x, m);
     let s: f64 = e.iter().sum();
     e.iter().map(|v| v / s).collect()
+}
+
+/// `exp(x_i - m)` for every element, through the vectorised `exp` of `num-rs` (the C library's `exp` is several times slower
+/// on a long array).
+fn exp_shifted(x: &[f64], m: f64) -> Vec<f64> {
+    let shifted = NdArray::from_values(x.iter().map(|v| v - m).collect::<Vec<f64>>());
+    num_rs::exp(&shifted).to_vec()
 }
 
 /// `scipy.special.log_softmax(x)`.

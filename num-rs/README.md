@@ -108,12 +108,12 @@ The `simd` feature adds kernels written with `std::simd` (`src/vector.rs`): `exp
 
 ### The catalog
 
-`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 133 cases in num-rs
+`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 806 cases in num-rs
 and in NumPy on the same inputs: element-wise functions, broadcasting, reductions, sorting, linear algebra, FFTs, array
 manipulation, statistics, random numbers, polynomials, NaN functions, masked arrays and strings. `scripts/ci-numpy-bench.sh`
 runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.csv`) and `tools/perf_compare.py` compares a run
-with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The factor is NumPy's time over
-num-rs's, so above 1 num-rs is faster.
+with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The speed-up is NumPy's time over
+num-rs's, so above 1 num-rs is faster; the committed run's geometric mean is 1.18.
 
 Where num-rs is behind (geometric mean 1.1 on a Ryzen 9 9950X, built for x86-64-v3): NumPy's transcendental functions (`exp`, `sin`, `power`),
 sorting, and the simplest reductions (`min`, `max`, `argmax`) run on AVX2/AVX-512 kernels chosen at run time, which safe Rust

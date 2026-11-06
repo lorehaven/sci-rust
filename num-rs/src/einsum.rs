@@ -153,6 +153,31 @@ fn strided_sum<T: Copy + Arith + Zero>(d: &[T], start: usize, len: usize, stride
     acc
 }
 
+/// `acc` plus the sum, in order, of the products of two strided runs of `len` elements.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn strided_dot<T: Copy + Arith>(
+    mut acc: T,
+    a: &[T],
+    a0: usize,
+    sa: usize,
+    b: &[T],
+    b0: usize,
+    sb: usize,
+    len: usize,
+) -> T {
+    if sa == 1 && sb == 1 {
+        for (&x, &y) in a[a0..a0 + len].iter().zip(&b[b0..b0 + len]) {
+            acc = acc.add_(x.mul_(y));
+        }
+    } else {
+        for k in 0..len {
+            acc = acc.add_(a[a0 + k * sa].mul_(b[b0 + k * sb]));
+        }
+    }
+    acc
+}
+
 /// One loop nest over the labels: for every output position, the sum over the other labels of the product of the operands.
 fn contract_loops<T: Copy + Arith + Zero>(
     inputs: &[Vec<char>],
@@ -197,35 +222,65 @@ fn contract_loops<T: Copy + Arith + Zero>(
         .collect();
     let out_shape: Vec<usize> = out_dims.iter().map(|d| d.0).collect();
     let total_out: usize = out_shape.iter().product();
-    let total_sum: usize = sum_dims.iter().map(|d| d.0).product();
     let nops = operands.len();
     let mut result = Vec::with_capacity(total_out);
     let mut out_idx = vec![0_usize; out_dims.len()];
     let mut out_off = vec![0_usize; nops];
+    // the innermost summed label runs as a tight loop, the others (outer) by carry; the order of the additions is the
+    // one of the plain nested loops, last label fastest
+    let (inner_n, inner_st): (usize, &[usize]) = sum_dims
+        .last()
+        .map_or((1, &[][..]), |d| (d.0, d.1.as_slice()));
+    let outer = &sum_dims[..sum_dims.len().saturating_sub(1)];
+    let total_outer: usize = outer.iter().map(|d| d.0).product();
+    let mut sum_idx = vec![0_usize; outer.len()];
+    let mut off = vec![0_usize; nops];
     for _ in 0..total_out {
         let mut acc = T::zero();
-        if nops == 1 && sum_dims.len() == 1 {
+        if sum_dims.is_empty() {
+            // no summed label (an outer product, an elementwise product): the product at this position
+            let mut product = data[0][out_off[0]];
+            for t in 1..nops {
+                product = product.mul_(data[t][out_off[t]]);
+            }
+            acc = product;
+        } else if nops == 1 && sum_dims.len() == 1 {
             // one operand, one summed label (a trace, a row sum): a strided loop, in the same order of additions
             acc = strided_sum(&data[0], out_off[0], sum_dims[0].0, sum_dims[0].1[0]);
         } else {
-            let mut sum_idx = vec![0_usize; sum_dims.len()];
-            let mut off = out_off.clone();
-            for _ in 0..total_sum {
-                let mut product = data[0][off[0]];
-                for t in 1..nops {
-                    product = product.mul_(data[t][off[t]]);
+            sum_idx.fill(0);
+            off.copy_from_slice(&out_off);
+            for _ in 0..total_outer {
+                if nops == 2 {
+                    acc = strided_dot(
+                        acc,
+                        &data[0],
+                        off[0],
+                        inner_st[0],
+                        &data[1],
+                        off[1],
+                        inner_st[1],
+                        inner_n,
+                    );
+                } else {
+                    for k in 0..inner_n {
+                        let mut product = data[0][off[0] + k * inner_st[0]];
+                        for t in 1..nops {
+                            product = product.mul_(data[t][off[t] + k * inner_st[t]]);
+                        }
+                        acc = acc.add_(product);
+                    }
                 }
-                acc = acc.add_(product);
-                for d in (0..sum_dims.len()).rev() {
+                for d in (0..outer.len()).rev() {
                     sum_idx[d] += 1;
-                    for (o, st) in off.iter_mut().zip(&sum_dims[d].1) {
+                    for (o, st) in off.iter_mut().zip(&outer[d].1) {
                         *o += st;
                     }
-                    if sum_idx[d] < sum_dims[d].0 {
+                    if sum_idx[d] < outer[d].0 {
                         break;
                     }
-                    for (o, st) in off.iter_mut().zip(&sum_dims[d].1) {
-                        *o -= st * sum_dims[d].0;
+                    for (o, st) in off.iter_mut().zip(&outer[d].1) {
+                        *o -= st * outer[d].0;
                     }
                     sum_idx[d] = 0;
                 }

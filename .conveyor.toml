@@ -204,6 +204,7 @@ artifacts = [
   "target/perf/scipy/catalog_rust.tsv",
   "target/perf/scipy/catalog_scipy.tsv",
   "target/perf/scipy/report.md",
+  "target/perf/scipy/results.csv",
   "target/perf/scipy/machine.txt",
 ]
 

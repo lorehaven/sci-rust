@@ -709,6 +709,7 @@ fn latrs<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
 mod real {
     //! The real `latrs`, on flat slices with 1-based Fortran indexing helpers.
 
+    use crate::blas::dots::axpy_add;
     use fortran_array::prelude::*;
 
     use crate::blas::trsv::trsv;
@@ -727,7 +728,8 @@ mod real {
     }
 
     fn idamax<R: Ops>(x: &[R]) -> usize {
-        let v = vector(x);
+        // A view of the slice, not a copy of it: this runs once per column.
+        let v = MatRef::new(x, x.len(), x.len(), 1);
         crate::blas::iamax::iamax_real(x.len() as i32, &v, 1) as usize
     }
 
@@ -1005,9 +1007,7 @@ mod real {
                         if j > 1 {
                             let alpha = -x[j - 1] * tscal;
                             if alpha != zero {
-                                for i in 1..j {
-                                    x[i - 1] = x[i - 1] + alpha * at(i, j);
-                                }
+                                axpy_add(&mut x[..j - 1], alpha, col(j, 1, j - 1));
                             }
                             let i = idamax(&x[..j - 1]);
                             xmax = x[i - 1].abs();
@@ -1015,9 +1015,7 @@ mod real {
                     } else if j < nu {
                         let alpha = -x[j - 1] * tscal;
                         if alpha != zero {
-                            for i in (j + 1)..=nu {
-                                x[i - 1] = x[i - 1] + alpha * at(i, j);
-                            }
+                            axpy_add(&mut x[j..nu], alpha, col(j, j + 1, nu - j));
                         }
                         let i = j + idamax(&x[j..nu]);
                         xmax = x[i - 1].abs();
@@ -1050,21 +1048,21 @@ mod real {
                     let mut sumj = zero;
                     if uscal == one {
                         if upper {
-                            for i in 1..j {
-                                sumj = sumj + at(i, j) * x[i - 1];
+                            for (&av, &xv) in col(j, 1, j - 1).iter().zip(&x[..j - 1]) {
+                                sumj = sumj + av * xv;
                             }
                         } else if j < nu {
-                            for i in (j + 1)..=nu {
-                                sumj = sumj + at(i, j) * x[i - 1];
+                            for (&av, &xv) in col(j, j + 1, nu - j).iter().zip(&x[j..nu]) {
+                                sumj = sumj + av * xv;
                             }
                         }
                     } else if upper {
-                        for i in 1..j {
-                            sumj = sumj + (at(i, j) * uscal) * x[i - 1];
+                        for (&av, &xv) in col(j, 1, j - 1).iter().zip(&x[..j - 1]) {
+                            sumj = sumj + (av * uscal) * xv;
                         }
                     } else if j < nu {
-                        for i in (j + 1)..=nu {
-                            sumj = sumj + (at(i, j) * uscal) * x[i - 1];
+                        for (&av, &xv) in col(j, j + 1, nu - j).iter().zip(&x[j..nu]) {
+                            sumj = sumj + (av * uscal) * xv;
                         }
                     }
                     if uscal == tscal {

@@ -52,11 +52,11 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::gemv::gemv;
+use crate::blas::gemv::gemv_s;
 use crate::blas::herk::herk;
 use crate::blas::syrk::syrk;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vget, vput};
+use crate::helpers::blocks::{block, put_block};
 use crate::helpers::jacobi::Ops;
 use crate::ilaenv::ilaenv;
 use crate::options::{Trans, Uplo};
@@ -321,60 +321,63 @@ fn pstrf<T: Scalar<Real = R> + Number, R: RealScalar + Number + Ops>(
                 let nr = n - j;
                 let jk = j - k;
                 if upper {
-                    let mat = block(a, ix(k, j + 1), lda, jk, nr);
-                    let mut x = vget(a, ix(k, j), 1, jk);
-                    if cx {
-                        for v in &mut x.get_data_mut()[..jk] {
-                            *v = v.conjugate();
-                        }
-                    }
-                    let mut y = vget(a, ix(j, j + 1), lda, nr);
-                    let _ = gemv(
+                    // Row j of the trailing columns minus the block's columns times the
+                    // (conjugated) column j: `gemv_s` reads the block where it lies in `a`; only the
+                    // two vectors are copied, since `y` is written back into `a`.
+                    let x: Vec<T> = (0..jk)
+                        .map(|t| {
+                            let v = a[ix(k + t, j)];
+                            if cx { v.conjugate() } else { v }
+                        })
+                        .collect();
+                    let mut y: Vec<T> = (0..nr).map(|t| a[ix(j, j + 1 + t)]).collect();
+                    let _ = gemv_s(
                         Trans::Transpose,
                         jk as i32,
                         nr as i32,
                         neg1,
-                        &mat,
-                        jk.max(1) as i32,
+                        a,
+                        ix(k, j + 1),
+                        lda as i32,
                         &x,
+                        0,
                         1,
                         T::one(),
                         &mut y,
+                        0,
                         1,
                     );
-                    vput(a, ix(j, j + 1), lda, nr, &y);
                     let s = one / ajj;
-                    for t in 0..nr {
-                        let p = ix(j, j + 1 + t);
-                        a[p] = a[p].scale_real(s);
+                    for (t, yv) in y.iter().enumerate() {
+                        a[ix(j, j + 1 + t)] = yv.scale_real(s);
                     }
                 } else {
-                    let mat = block(a, ix(j + 1, k), lda, nr, jk);
-                    let mut x = vget(a, ix(j, k), lda, jk);
-                    if cx {
-                        for v in &mut x.get_data_mut()[..jk] {
-                            *v = v.conjugate();
-                        }
-                    }
-                    let mut y = vget(a, ix(j + 1, j), 1, nr);
-                    let _ = gemv(
+                    let x: Vec<T> = (0..jk)
+                        .map(|t| {
+                            let v = a[ix(j, k + t)];
+                            if cx { v.conjugate() } else { v }
+                        })
+                        .collect();
+                    let mut y: Vec<T> = (0..nr).map(|t| a[ix(j + 1 + t, j)]).collect();
+                    let _ = gemv_s(
                         Trans::NoTranspose,
                         nr as i32,
                         jk as i32,
                         neg1,
-                        &mat,
-                        nr.max(1) as i32,
+                        a,
+                        ix(j + 1, k),
+                        lda as i32,
                         &x,
+                        0,
                         1,
                         T::one(),
                         &mut y,
+                        0,
                         1,
                     );
-                    vput(a, ix(j + 1, j), 1, nr, &y);
                     let s = one / ajj;
-                    for t in 0..nr {
-                        let p = ix(j + 1 + t, j);
-                        a[p] = a[p].scale_real(s);
+                    for (t, yv) in y.iter().enumerate() {
+                        a[ix(j + 1 + t, j)] = yv.scale_real(s);
                     }
                 }
             }

@@ -42,9 +42,11 @@ No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.
 
 ## Speed
 
-`benches/catalog.rs` and `benches/catalog.py` time the same 23 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
-`python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`) has a geometric mean of
-2.7 over SciPy: faster for the ODE solver, quadrature, the filters' design, the optimisers, `welch`, `expm`, `jv` and the conjugate
-gradients; slower, by up to five times, for `betainc` and `gammaln` (SciPy uses Boost there), `dct`, the Ward linkage and the
-Gaussian filter. The nightly stage `scipy-bench` runs it.
+`benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
+`python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`, `perf/results.csv`) has a
+geometric mean of 0.92 against SciPy: well ahead for the optimisers (17.8), numerical differentiation and integration (8-10) and
+the signal functions (2.4), level on linear algebra and statistics (1.5-1.6), behind for `interpolate` (0.14), `ndimage` (0.23),
+`special` (0.32, SciPy uses Boost and Cephes kernels), `fft` (0.37), `cluster`, `spatial`, `sparse`. Some cases are far behind
+because of an algorithm, not a constant factor (`make_interp_spline`, `splrep`, `UnivariateSpline`, `RectBivariateSpline` build dense
+matrices); they are listed on the performance page. The nightly stage `scipy-bench` runs it.
 

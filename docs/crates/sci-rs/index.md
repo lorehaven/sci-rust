@@ -24,7 +24,7 @@ The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.lin
 
 ## Speed
 
-The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 23 cases on the same inputs) has a geometric mean of 2.7 for sci-rs over SciPy (SciPy's time over sci-rs's): faster for the ODE solver, quadrature, the filter design, the optimisers, `welch`, `expm`, `jv` and the conjugate gradients; slower for `betainc`, `gammaln`, `dct`, the Ward linkage and the Gaussian filter. The nightly stage `scipy-bench` reruns it.
+The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 447 cases on the same inputs) has a geometric mean of 0.92 for sci-rs over SciPy (SciPy's time over sci-rs's): ahead for the optimisers, integration, differentiation and the signal functions, level on linear algebra and statistics, behind for interpolation, `ndimage`, `special` functions and FFTs; [Performance](../../performance/sci-rs.md) has every case and the groups. The nightly stage `scipy-bench` reruns it.
 
 ## Example
 

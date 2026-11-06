@@ -4,6 +4,7 @@
 #
 #   catalog_rust.tsv, catalog_scipy.tsv   the raw timings of the two sides
 #   report.md                             the comparison (SciPy's time over sci-rs's, per case and as a geometric mean)
+#   results.csv                           one row per case (the format of sci-rs/perf/results.csv)
 #   machine.txt                           the machine and versions the numbers come from
 #
 #   CATALOG_FILTER   only the cases whose name contains one of these (space separated), for a trial run
@@ -30,4 +31,4 @@ cat "$out/machine.txt"
 filter="${CATALOG_FILTER:-}"
 cargo bench -p sci-rs --bench catalog -- $filter >"$out/catalog_rust.tsv"
 python3 sci-rs/benches/catalog.py $filter >"$out/catalog_scipy.tsv"
-python3 sci-rs/tools/bench_report.py "$out/catalog_rust.tsv" "$out/catalog_scipy.tsv" | tee "$out/report.md"
+python3 sci-rs/tools/bench_report.py "$out/catalog_rust.tsv" "$out/catalog_scipy.tsv" --csv "$out/results.csv" | tee "$out/report.md"

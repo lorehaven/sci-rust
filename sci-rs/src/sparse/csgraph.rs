@@ -106,36 +106,68 @@ pub fn connected_components(
         }
         return Ok((count, label));
     }
-    // strong components by reachability (the graphs here are small): u and v are together iff each reaches the other
+    // strong components (Tarjan, with an explicit stack so that a long path cannot overflow the call stack): linear in nodes
+    // plus edges. The components are then numbered in order of their first node.
     let adj = adjacency(g, true);
-    let reach: Vec<Vec<bool>> = (0..n)
-        .map(|s| {
-            let mut seen = vec![false; n];
-            let mut stack = vec![s];
-            seen[s] = true;
-            while let Some(u) = stack.pop() {
-                for &(v, _) in &adj[u] {
-                    if !seen[v] {
-                        seen[v] = true;
-                        stack.push(v);
-                    }
-                }
-            }
-            seen
-        })
-        .collect();
-    let mut label = vec![usize::MAX; n];
-    let mut count = 0;
-    for s in 0..n {
-        if label[s] != usize::MAX {
+    let none = usize::MAX;
+    let mut index = vec![none; n];
+    let mut low = vec![0_usize; n];
+    let mut on_stack = vec![false; n];
+    let mut comp = vec![none; n];
+    let mut stack: Vec<usize> = Vec::new();
+    let mut call: Vec<(usize, usize)> = Vec::new(); // (node, next neighbour to look at)
+    let (mut next_index, mut ncomp) = (0_usize, 0_usize);
+    for root in 0..n {
+        if index[root] != none {
             continue;
         }
-        for t in 0..n {
-            if reach[s][t] && reach[t][s] {
-                label[t] = count;
+        call.push((root, 0));
+        index[root] = next_index;
+        low[root] = next_index;
+        next_index += 1;
+        stack.push(root);
+        on_stack[root] = true;
+        while let Some(&(u, k)) = call.last() {
+            if let Some(&(v, _)) = adj[u].get(k) {
+                call.last_mut().expect("a frame").1 += 1;
+                if index[v] == none {
+                    index[v] = next_index;
+                    low[v] = next_index;
+                    next_index += 1;
+                    stack.push(v);
+                    on_stack[v] = true;
+                    call.push((v, 0));
+                } else if on_stack[v] {
+                    low[u] = low[u].min(index[v]);
+                }
+            } else {
+                call.pop();
+                if low[u] == index[u] {
+                    while let Some(w) = stack.pop() {
+                        on_stack[w] = false;
+                        comp[w] = ncomp;
+                        if w == u {
+                            break;
+                        }
+                    }
+                    ncomp += 1;
+                }
+                if let Some(&(parent, _)) = call.last() {
+                    low[parent] = low[parent].min(low[u]);
+                }
             }
         }
-        count += 1;
+    }
+    let mut renumber = vec![none; ncomp];
+    let mut label = vec![none; n];
+    let mut count = 0;
+    for s in 0..n {
+        let c = comp[s];
+        if renumber[c] == none {
+            renumber[c] = count;
+            count += 1;
+        }
+        label[s] = renumber[c];
     }
     Ok((count, label))
 }

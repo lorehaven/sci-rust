@@ -301,11 +301,17 @@ pub fn upfirdn(h: &[f64], x: &[f64], up: usize, down: usize) -> Result<Vec<f64>>
     let mut out = vec![0.0; out_len];
     for (k, o) in out.iter_mut().enumerate() {
         let n = k * down;
+        // the inputs i with i * up <= n < i * up + h.len(), in ascending i (the order of the additions is unchanged)
+        let lo = if n + 1 > h.len() {
+            (n + 1 - h.len()).div_ceil(up)
+        } else {
+            0
+        };
+        let hi = (n / up).min(x.len() - 1);
         let mut acc = 0.0;
-        for (i, &xv) in x.iter().enumerate() {
-            let pos = i * up;
-            if pos <= n && n - pos < h.len() {
-                acc += xv * h[n - pos];
+        if lo <= hi {
+            for (i, &xv) in x[lo..=hi].iter().enumerate() {
+                acc += xv * h[n - (lo + i) * up];
             }
         }
         *o = acc;

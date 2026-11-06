@@ -151,9 +151,11 @@ where
     for ri in r.iter_mut().take(mu) {
         *ri = zero;
     }
-    for j in 0..nu {
-        for i in 0..mu {
-            r[i] = r[i].max(a[i + j * ld].abs1());
+    // Column slices, not `a[i + j * ld]`: no index arithmetic or bounds check per element, so the
+    // row maxima vectorise (the operations and their order are the same).
+    for col in a.chunks(ld).take(nu) {
+        for (ri, v) in r[..mu].iter_mut().zip(&col[..mu]) {
+            *ri = ri.max(v.abs1());
         }
     }
     if radix_scaling {
@@ -185,12 +187,14 @@ where
     for cj in c.iter_mut().take(nu) {
         *cj = zero;
     }
-    for j in 0..nu {
-        for i in 0..mu {
-            c[j] = c[j].max(a[i + j * ld].abs1() * r[i]);
+    for (cj, col) in c[..nu].iter_mut().zip(a.chunks(ld)) {
+        let mut acc = *cj;
+        for (v, ri) in col[..mu].iter().zip(&r[..mu]) {
+            acc = acc.max(v.abs1() * *ri);
         }
-        if radix_scaling && c[j] > zero {
-            c[j] = pow(c[j]);
+        *cj = acc;
+        if radix_scaling && *cj > zero {
+            *cj = pow(*cj);
         }
     }
     rcmin = bignum;

@@ -83,9 +83,10 @@ operands were generated, so it cannot be reproduced by one rule. `lasq1` and
 `perf/report.html` (summary in `perf/report.md`, data in `perf/results.csv`
 and `perf/raw.tsv`) compares every routine a call could be generated for
 against the reference built with `gfortran -O3`: 2284 of 2284 cases timed on
-both sides with agreeing results (geometric mean Rust/Fortran 1.12x; the BLAS
-is within a few percent of the reference, most of LAPACK is within 2x, and the
-slowest routines are about 3.5-5x slower).
+both sides with agreeing results (geometric mean Rust/Fortran 0.975, i.e. 1.03 times as fast; BLAS 0.86,
+single precision 1.13, double 1.04, complex 0.96 and 0.81; the slowest
+routines of more than a microsecond are about 2.2-3.4x slower: `zlasr`, `sgbmv`,
+`slatm6`, `sgbcon`). The numbers are in the book's performance pages.
 
 Reproduce:
 

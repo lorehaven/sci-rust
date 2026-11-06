@@ -232,15 +232,22 @@ pub(crate) fn trmv<N: Number + Scalar>(
 
         if uplo == Uplo::Upper {
             if incx == 1 {
-                for j in (1..=n).rev() {
-                    let mut temp = x[j];
+                // The dot product of column j with x, summed in the reference's order (descending
+                // i), over slices instead of indexed elements.
+                let ldau = lda.unsigned_abs() as usize;
+                let nu = n.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in (0..nu).rev() {
+                    let ja = jj * ldau;
+                    let mut temp = x_data[jj];
                     if nounit {
-                        temp *= ca(a[(j, j)]);
+                        temp *= ca(a_data[ja + jj]);
                     }
-                    for i in (1..j).rev() {
-                        temp += ca(a[(i, j)]) * x[i];
+                    for (&aij, &xi) in a_data[ja..ja + jj].iter().zip(&x_data[..jj]).rev() {
+                        temp += ca(aij) * xi;
                     }
-                    x[j] = temp;
+                    x_data[jj] = temp;
                 }
             } else {
                 let mut jx = kx + (n - 1) * incx;
@@ -260,15 +267,21 @@ pub(crate) fn trmv<N: Number + Scalar>(
             }
         } else {
             if incx == 1 {
-                for j in 1..=n {
-                    let mut temp = x[j];
+                let ldau = lda.unsigned_abs() as usize;
+                let nu = n.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in 0..nu {
+                    let ja = jj * ldau;
+                    let mut temp = x_data[jj];
                     if nounit {
-                        temp *= ca(a[(j, j)]);
+                        temp *= ca(a_data[ja + jj]);
                     }
-                    for i in j + 1..=n {
-                        temp += ca(a[(i, j)]) * x[i];
+                    for (&aij, &xi) in a_data[ja + jj + 1..ja + nu].iter().zip(&x_data[jj + 1..nu])
+                    {
+                        temp += ca(aij) * xi;
                     }
-                    x[j] = temp;
+                    x_data[jj] = temp;
                 }
             } else {
                 let mut jx = kx;

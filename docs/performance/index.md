@@ -10,8 +10,8 @@ Three services, one question each: is the Rust version as fast as the library it
 
 | Service | Baseline | Cases | Geometric mean | Median | Faster by 5%+ | Within 5% | Slower by 5%+ | Slowest case |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| [num-rs](num-rs.md) | NumPy | 806 | 1.18 | 1.18 | 497 | 71 | 238 | einsum i,i-> 1000000 (0.05) |
-| [sci-rs](sci-rs.md) | SciPy | 447 | 1.40 | 1.10 | 233 | 26 | 188 | cluster.fcluster maxclust 500 (0.03) |
+| [num-rs](num-rs.md) | NumPy | 806 | 1.19 | 1.18 | 508 | 69 | 229 | einsum i,i-> 1000000 (0.05) |
+| [sci-rs](sci-rs.md) | SciPy | 447 | 1.46 | 1.10 | 236 | 23 | 188 | cluster.fcluster maxclust 500 (0.03) |
 | [lapack-rs](lapack-rs.md) | Fortran LAPACK | 2284 | 1.03 | 0.99 | 924 | 356 | 1004 | slapmt (0.25) |
 
 ## Pages

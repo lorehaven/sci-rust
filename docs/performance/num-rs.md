@@ -14,19 +14,19 @@ The catalog of `num-rs/benches` times the same operation on the same input in nu
 | | |
 |---|---:|
 | cases compared | 806 |
-| geometric mean of the speed-up | 1.18 |
+| geometric mean of the speed-up | 1.19 |
 | median | 1.18 |
-| num-rs faster by 2 times or more | 186 |
-| num-rs faster by 5% to 2 times | 311 |
-| num-rs within 5% | 71 |
-| num-rs slower by 5% to 2 times | 114 |
-| num-rs slower by more than 2 times | 124 |
+| num-rs faster by 2 times or more | 191 |
+| num-rs faster by 5% to 2 times | 317 |
+| num-rs within 5% | 69 |
+| num-rs slower by 5% to 2 times | 108 |
+| num-rs slower by more than 2 times | 121 |
 
 ## The machine
 
 ```text
-date:      2026-11-06T17:04:01Z
-commit:    28563209c1ced8d77d409dc061285c047207b4c7
+date:      2026-11-06T20:26:53Z
+commit:    641b73119c846e0fa1fba0143ff68252e9d1a1eb
 kernel:    Linux 7.2.14-arch1-1 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32
@@ -39,75 +39,75 @@ numpy:     2.5.4
 
 | Group | Cases | Geometric mean | Median | Best | Worst |
 |---|---:|---:|---:|---:|---:|
-| nanfuncs | 40 | 2.34 | 2.03 | 18.67 | 0.47 |
-| strings | 38 | 2.10 | 1.20 | 29.15 | 0.39 |
-| ma | 39 | 1.92 | 1.87 | 17.82 | 0.33 |
-| broadcast | 9 | 1.84 | 1.82 | 5.45 | 0.98 |
-| statistics | 22 | 1.82 | 1.94 | 8.68 | 0.48 |
-| linalg | 69 | 1.56 | 1.84 | 13.30 | 0.05 |
-| reductions | 102 | 1.44 | 1.40 | 12.56 | 0.18 |
-| logic | 42 | 1.42 | 1.15 | 7.74 | 0.15 |
-| random | 77 | 1.37 | 1.38 | 6.32 | 0.53 |
-| bitwise | 16 | 1.32 | 1.23 | 5.11 | 1.05 |
-| polynomial | 30 | 1.27 | 1.10 | 618.42 | 0.09 |
-| windows | 10 | 1.05 | 1.17 | 4.16 | 0.17 |
-| sorting | 28 | 0.85 | 1.19 | 4.10 | 0.12 |
-| fft | 33 | 0.84 | 0.94 | 4.59 | 0.23 |
-| elementwise | 165 | 0.80 | 1.02 | 33.46 | 0.06 |
-| manipulation | 45 | 0.75 | 0.95 | 4.58 | 0.07 |
-| numerics | 7 | 0.68 | 0.82 | 2.00 | 0.30 |
-| sets | 13 | 0.61 | 0.94 | 9.49 | 0.07 |
-| creation | 12 | 0.45 | 0.53 | 2.71 | 0.07 |
-| datetime | 9 | 0.26 | 0.13 | 2.88 | 0.12 |
+| nanfuncs | 40 | 2.35 | 2.03 | 19.54 | 0.46 |
+| strings | 38 | 2.02 | 1.16 | 30.22 | 0.39 |
+| broadcast | 9 | 1.92 | 1.84 | 5.97 | 1.05 |
+| ma | 39 | 1.89 | 1.92 | 15.95 | 0.33 |
+| statistics | 22 | 1.84 | 1.95 | 8.54 | 0.48 |
+| linalg | 69 | 1.58 | 1.86 | 15.58 | 0.05 |
+| reductions | 102 | 1.44 | 1.34 | 13.03 | 0.19 |
+| logic | 42 | 1.38 | 1.11 | 7.54 | 0.16 |
+| random | 77 | 1.36 | 1.35 | 6.34 | 0.53 |
+| polynomial | 30 | 1.27 | 1.10 | 623.42 | 0.09 |
+| bitwise | 16 | 1.19 | 1.07 | 2.77 | 1.01 |
+| fft | 33 | 1.12 | 1.11 | 4.53 | 0.27 |
+| windows | 10 | 1.05 | 1.16 | 5.00 | 0.17 |
+| sorting | 28 | 0.83 | 1.17 | 4.05 | 0.13 |
+| elementwise | 165 | 0.80 | 1.04 | 22.39 | 0.06 |
+| numerics | 7 | 0.78 | 0.75 | 1.91 | 0.30 |
+| manipulation | 45 | 0.75 | 0.94 | 7.61 | 0.07 |
+| sets | 13 | 0.61 | 0.95 | 10.27 | 0.07 |
+| creation | 12 | 0.44 | 0.53 | 2.61 | 0.07 |
+| datetime | 9 | 0.26 | 0.13 | 2.83 | 0.12 |
 
 ## The 20 slowest
 
 | Case | n | NumPy | num-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| einsum i,i-> 1000000 | 1000000 | 188.3 us | 3.65 ms | 0.05 |
-| cbrt 100000 | 100000 | 41.3 us | 697.1 us | 0.06 |
-| cbrt 1000000 | 1000000 | 439.3 us | 7.04 ms | 0.06 |
-| pad constant 100000 | 100200 | 16.4 us | 240.1 us | 0.07 |
-| pad reflect 100000 | 100200 | 17.2 us | 245.4 us | 0.07 |
-| diag 1000 from vector | 1000000 | 55.5 us | 749.1 us | 0.07 |
-| isin invert 100000 in 1000 | 100000 | 176.4 us | 2.35 ms | 0.07 |
-| isin 100000 in 1000 | 100000 | 178.3 us | 2.35 ms | 0.08 |
-| eye 1000 | 1000000 | 55.4 us | 731.1 us | 0.08 |
-| identity 1000 | 1000000 | 55.6 us | 729.0 us | 0.08 |
-| astype int64 from f64 1000000 | 1000000 | 194.6 us | 2.54 ms | 0.08 |
-| astype int64 from f64 100000 | 100000 | 19.7 us | 252.4 us | 0.08 |
-| pad edge 256x256 | 67600 | 18.6 us | 233.3 us | 0.08 |
-| einsum i,j->ij 1000 | 1000000 | 240.2 us | 2.94 ms | 0.08 |
-| isin 1000000 in 1000 | 1000000 | 1.95 ms | 23.51 ms | 0.08 |
-| polynomial.polyvander deg 10, 100000 | 100000 | 310.8 us | 3.54 ms | 0.09 |
-| resize 100000 -> 300000 | 300000 | 31.5 us | 335.8 us | 0.09 |
-| arctan 100000 | 100000 | 51.5 us | 538.9 us | 0.10 |
-| column_stack 2x100000 | 200000 | 34.8 us | 359.7 us | 0.10 |
-| sin f32 1000000 | 1000000 | 283.3 us | 2.89 ms | 0.10 |
+| einsum i,i-> 1000000 | 1000000 | 188.8 us | 3.73 ms | 0.05 |
+| cbrt 1000000 | 1000000 | 425.8 us | 7.14 ms | 0.06 |
+| cbrt 100000 | 100000 | 44.1 us | 734.5 us | 0.06 |
+| pad constant 100000 | 100200 | 16.3 us | 239.7 us | 0.07 |
+| identity 1000 | 1000000 | 54.6 us | 787.5 us | 0.07 |
+| diag 1000 from vector | 1000000 | 54.1 us | 773.9 us | 0.07 |
+| eye 1000 | 1000000 | 55.3 us | 783.2 us | 0.07 |
+| pad reflect 100000 | 100200 | 17.1 us | 237.9 us | 0.07 |
+| isin 1000000 in 1000 | 1000000 | 1.72 ms | 23.49 ms | 0.07 |
+| resize 100000 -> 300000 | 300000 | 31.1 us | 424.6 us | 0.07 |
+| isin invert 100000 in 1000 | 100000 | 175.5 us | 2.35 ms | 0.07 |
+| isin 100000 in 1000 | 100000 | 175.6 us | 2.34 ms | 0.07 |
+| column_stack 2x100000 | 200000 | 35.1 us | 466.9 us | 0.08 |
+| astype int64 from f64 1000000 | 1000000 | 193.0 us | 2.55 ms | 0.08 |
+| astype int64 from f64 100000 | 100000 | 19.6 us | 251.3 us | 0.08 |
+| einsum i,j->ij 1000 | 1000000 | 237.4 us | 2.98 ms | 0.08 |
+| pad edge 256x256 | 67600 | 18.8 us | 226.6 us | 0.08 |
+| polynomial.polyvander deg 10, 100000 | 100000 | 319.0 us | 3.57 ms | 0.09 |
+| cbrt 1000 | 1000 | 687 ns | 7.4 us | 0.09 |
+| arctan 100000 | 100000 | 52.1 us | 535.7 us | 0.10 |
 
 ## The 20 fastest
 
 | Case | n | NumPy | num-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| polydiv deg 100 by deg 20 | 101 | 530.7 us | 858 ns | 618.42 |
-| clip int64 1000 | 1000 | 3.6 us | 108 ns | 33.46 |
-| strings.swapcase 100000 | 100000 | 11.70 ms | 401.4 us | 29.15 |
-| strings.capitalize 100000 | 100000 | 10.53 ms | 402.8 us | 26.13 |
-| strings.capitalize 1000 | 1000 | 104.5 us | 4.1 us | 25.28 |
-| strings.lower 1000 | 1000 | 93.1 us | 3.7 us | 24.88 |
-| strings.upper 100000 | 100000 | 9.11 ms | 375.5 us | 24.26 |
-| strings.upper 1000 | 1000 | 92.0 us | 3.9 us | 23.39 |
-| strings.lower 100000 | 100000 | 9.27 ms | 428.8 us | 21.62 |
-| polyder deg 100 | 101 | 2.0 us | 107 ns | 19.02 |
-| nanmin 1000 | 1000 | 1.6 us | 88 ns | 18.67 |
-| nanmax 1000 | 1000 | 1.6 us | 88 ns | 18.46 |
-| masked_invalid 1000000 | 1000000 | 3.21 ms | 180.2 us | 17.82 |
-| clip 1000 | 1000 | 1.4 us | 80 ns | 17.26 |
-| polymul deg 100 x deg 100 | 101 | 14.0 us | 934 ns | 15.01 |
-| matmul 1024 | 1024 | 213.61 ms | 16.06 ms | 13.30 |
-| mean 1000 | 1000 | 1.2 us | 96 ns | 12.56 |
-| var 1000 | 1000 | 4.1 us | 338 ns | 12.00 |
-| std 1000 | 1000 | 4.3 us | 370 ns | 11.72 |
-| polyint deg 100 | 101 | 2.1 us | 183 ns | 11.54 |
+| polydiv deg 100 by deg 20 | 101 | 530.3 us | 851 ns | 623.42 |
+| strings.swapcase 100000 | 100000 | 11.61 ms | 384.0 us | 30.22 |
+| strings.capitalize 100000 | 100000 | 10.41 ms | 392.1 us | 26.56 |
+| strings.capitalize 1000 | 1000 | 103.3 us | 4.0 us | 25.72 |
+| clip int64 1000 | 1000 | 2.3 us | 103 ns | 22.39 |
+| strings.upper 1000 | 1000 | 89.9 us | 4.2 us | 21.47 |
+| strings.lower 100000 | 100000 | 9.36 ms | 441.1 us | 21.22 |
+| strings.upper 100000 | 100000 | 9.18 ms | 433.2 us | 21.20 |
+| strings.lower 1000 | 1000 | 92.1 us | 4.4 us | 20.80 |
+| polyder deg 100 | 101 | 2.1 us | 106 ns | 19.58 |
+| nanmin 1000 | 1000 | 1.6 us | 83 ns | 19.54 |
+| nanmax 1000 | 1000 | 1.6 us | 84 ns | 19.45 |
+| masked_invalid 1000000 | 1000000 | 2.86 ms | 179.5 us | 15.95 |
+| matmul 1024 | 1024 | 213.00 ms | 13.67 ms | 15.58 |
+| clip 1000 | 1000 | 1.4 us | 94 ns | 14.85 |
+| polymul deg 100 x deg 100 | 101 | 14.0 us | 959 ns | 14.64 |
+| mean 1000 | 1000 | 1.2 us | 92 ns | 13.03 |
+| matmul 512 | 512 | 27.27 ms | 2.20 ms | 12.38 |
+| polyint deg 100 | 101 | 2.1 us | 173 ns | 12.30 |
+| var 1000 | 1000 | 4.0 us | 332 ns | 12.18 |
 
 Every case, by group, is on [num-rs: every case](num-rs-cases.md). Very short calls (a few nanoseconds) mostly measure the timing loop; the extremes of the lists are often such calls, the geometric mean and the bands are the numbers to read.

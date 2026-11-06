@@ -44,9 +44,9 @@ No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.
 
 `benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
 `python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`, `perf/results.csv`) has a
-geometric mean of 1.40 against SciPy: well ahead for the optimisers (18), numerical differentiation and integration (8-9) and
+geometric mean of 1.46 against SciPy: well ahead for the optimisers (18), numerical differentiation and integration (8-9) and
 the signal functions (2.4), ahead on statistics (2.0) and linear algebra (1.5), ahead on `special` (1.10), nearly level on
-`interpolate` (0.85), behind for `ndimage` (0.56), `fft` (0.37), `cluster`, `spatial`, `sparse`. The Bessel, error, gamma, incomplete
+`interpolate` (0.85), behind for `ndimage` (0.56), `fft` (0.60), `cluster`, `spatial`, `sparse`. The Bessel, error, gamma, incomplete
 gamma, elliptic, zeta, Airy, Fresnel and hypergeometric functions of `special`, and the Gauss-Hermite rules for large orders, are ports
 of the Cephes and Faddeeva routines and the algorithms SciPy uses (generated coefficient tables, `tools/port_*.py`; checked against
 SciPy on 237 000 inputs with `tools/compare_special.py`: 39 of the 46 functions checked there never differ by more than 1e-13 relative,

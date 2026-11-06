@@ -24,7 +24,7 @@ The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.lin
 
 ## Speed
 
-The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 447 cases on the same inputs) has a geometric mean of 1.40 for sci-rs over SciPy (SciPy's time over sci-rs's): ahead for the optimisers, integration, differentiation, the signal functions, statistics, linear algebra and `special` functions, nearly level on interpolation, behind for `ndimage` and FFTs; [Performance](../../performance/sci-rs.md) has every case and the groups. The nightly stage `scipy-bench` reruns it.
+The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 447 cases on the same inputs) has a geometric mean of 1.46 for sci-rs over SciPy (SciPy's time over sci-rs's): ahead for the optimisers, integration, differentiation, the signal functions, statistics, linear algebra and `special` functions, nearly level on interpolation, behind for `ndimage` and FFTs; [Performance](../../performance/sci-rs.md) has every case and the groups. The nightly stage `scipy-bench` reruns it.
 
 ## Example
 

@@ -14,6 +14,17 @@ sh scripts/ci-numpy-install.sh
 want=$(sed -n '1s/.*SciPy \([0-9][0-9.]*\).*/\1/p' "$golden/scipy_cases.tsv")
 have=$(python3 -c 'import scipy; print(scipy.__version__)' 2>/dev/null || true)
 if [ "$have" != "$want" ]; then
+  # an interpreter without pip (the image's /opt/numpy venv): bring pip as ci-numpy-install.sh does
+  if ! python3 -m pip --version >/dev/null 2>&1; then
+    python3 -m ensurepip --user >/dev/null 2>&1 || true
+  fi
+  if ! python3 -m pip --version >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
+    if command -v apt-get >/dev/null 2>&1; then
+      apt-get update -qq && apt-get install -y -qq python3-pip >/dev/null || true
+    elif command -v apk >/dev/null 2>&1; then
+      apk add --no-cache py3-pip >/dev/null || true
+    fi
+  fi
   python3 -m pip install --quiet --user "scipy==$want" 2>/dev/null \
     || python3 -m pip install --quiet --user --break-system-packages "scipy==$want" \
     || { echo "ci-scipy-parity: could not install scipy==$want (have: ${have:-none})" >&2; exit 1; }

@@ -9,14 +9,7 @@
 #   CATALOG_FILTER   only the cases whose name contains one of these (space separated), for a trial run
 set -eu
 
-sh scripts/ci-numpy-install.sh any
-want=$(sed -n '1s/.*SciPy \([0-9][0-9.]*\).*/\1/p' sci-rs/tests/golden/scipy_cases.tsv)
-have=$(python3 -c 'import scipy; print(scipy.__version__)' 2>/dev/null || true)
-if [ "$have" != "$want" ]; then
-  python3 -m pip install --quiet --user "scipy==$want" 2>/dev/null \
-    || python3 -m pip install --quiet --user --break-system-packages "scipy==$want" \
-    || { echo "ci-scipy-bench: could not install scipy==$want (have: ${have:-none})" >&2; exit 1; }
-fi
+sh scripts/ci-scipy-install.sh any
 
 out="$PWD/target/perf/scipy"
 mkdir -p "$out"

@@ -7,7 +7,7 @@
 #   sh scripts/ci-numpy-install.sh        exactly that version, installed with pip if need be
 #   sh scripts/ci-numpy-install.sh any    any NumPy will do (the bench: the times are compared, not the results)
 #
-# pip is looked for, then brought by ensurepip, then by the package manager (as root). A pip that cannot install the version
+# pip comes from scripts/ci-pip.sh. A pip that cannot install the version
 # (the Python is older than that NumPy supports) ends the job with the reason. The CI image (forge's images/rust-builder) ships
 # a venv with Python 3.14 and the pinned NumPy first on PATH, so on it this script finds the version and does nothing.
 set -eu
@@ -20,21 +20,7 @@ if [ -n "$have" ] && { [ "${1:-}" = any ] || [ "$have" = "$want" ]; }; then
   exit 0
 fi
 
-pip_ok() { python3 -m pip --version >/dev/null 2>&1; }
-if ! pip_ok; then
-  python3 -m ensurepip --user >/dev/null 2>&1 || true
-fi
-if ! pip_ok && [ "$(id -u)" = 0 ]; then
-  if command -v apt-get >/dev/null 2>&1; then
-    apt-get update -qq && apt-get install -y -qq python3-pip >/dev/null || true
-  elif command -v apk >/dev/null 2>&1; then
-    apk add --no-cache py3-pip >/dev/null || true
-  fi
-fi
-if ! pip_ok; then
-  echo "ci-numpy-install: python3 has no pip and none could be installed" >&2
-  exit 1
-fi
+sh scripts/ci-pip.sh
 
 spec="numpy==$want"
 [ "${1:-}" = any ] && spec=numpy

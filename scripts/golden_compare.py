@@ -10,8 +10,10 @@ and the cases that differ only within it are listed, not failed. Two more kinds 
 library's, and are tolerated and listed apart: results that are only defined up to a sign (eigenvectors, singular vectors,
 orthogonal factors of a decomposition: LAPACK builds pick either) are compared by absolute value; and the cases whose digits
 depend on an adaptive step-size controller or an error estimate (`it.ivp_*`, `it.odeint*`, `la.sqrtm*`: these sit near the
-rounding level of the estimate, so another libm moves a step) are compared at rel 1e-2 / abs 1e-6. Exit 1 on any other
-difference.
+rounding level of the estimate, so another libm moves a step) are compared at rel 1e-2 / abs 1e-6; and the line-search
+minimisers (`op.bfgs_*`, `op.cg_*`, `op.fe_min_*`, `op.leg_fmin_*`, `op.cons_legacy`), whose iteration and evaluation counts
+change with a last-digit difference in a step, must keep the shape of the result and agree on every real number to abs 1e-3
+(the minimiser found, the value there). Exit 1 on any other difference.
 """
 import math
 import re
@@ -21,6 +23,9 @@ NUM = re.compile(r"-?\d+\.\d*(?:[eE][+-]?\d+)?|-?\d+[eE][+-]?\d+")
 REL, ABS = 1e-6, 1e-12
 SENSITIVE = ("it.ivp_", "it.odeint", "la.sqrtm")
 SENS_REL, SENS_ABS = 1e-2, 1e-6
+PATH = ("op.bfgs_", "op.cg_", "op.fe_min_", "op.leg_fmin_", "op.cons_legacy")
+PATH_ABS = 1e-3
+ANYNUM = re.compile(r"-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?")
 
 
 def load(path):
@@ -42,12 +47,22 @@ def main(committed, fresh):
         print(f"golden-compare: the cases differ: only in committed {sorted(sa - sb)[:10]}, only in fresh {sorted(sb - sa)[:10]}"
               + ("" if sa != sb else " (same set, other order)"))
         return 1
-    bad, tolerated, signs, sensitive = [], [], [], []
+    bad, tolerated, signs, sensitive, paths = [], [], [], [], []
     for x, y in zip(a, b):
         if x == y:
             continue
         name, va = split(x)
         _, vb = split(y)
+        if name.startswith(PATH):
+            # integers (counts, flags) may differ; the shape and the real numbers may not, beyond PATH_ABS
+            if ANYNUM.sub("#", va) == ANYNUM.sub("#", vb) and all(
+                math.isclose(float(p), float(q), rel_tol=0.0, abs_tol=PATH_ABS)
+                for p, q in zip(NUM.findall(va), NUM.findall(vb))
+            ) and len(NUM.findall(va)) == len(NUM.findall(vb)):
+                paths.append(name)
+            else:
+                bad.append((name, va, vb))
+            continue
         fa, fb = NUM.findall(va), NUM.findall(vb)
         if NUM.sub("#", va) != NUM.sub("#", vb) or len(fa) != len(fb):
             bad.append((name, va, vb))
@@ -71,6 +86,9 @@ def main(committed, fresh):
     if sensitive:
         print(f"golden-compare: {len(sensitive)} case(s) differ within rel {SENS_REL} (step-size or error-estimate sensitive):")
         print("  " + ", ".join(sensitive))
+    if paths:
+        print(f"golden-compare: {len(paths)} case(s) took another path to the same minimiser (counts differ, reals within {PATH_ABS}):")
+        print("  " + ", ".join(paths))
     for name, va, vb in bad:
         print(f"golden-compare: {name}\n  committed: {va[:200]}\n  fresh:     {vb[:200]}", file=sys.stderr)
     if bad:

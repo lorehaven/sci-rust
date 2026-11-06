@@ -14,6 +14,7 @@ sh scripts/ci-scipy-install.sh
 . scripts/ci-pyenv.sh
 
 cp "$golden/generate.py" "$work/generate.py"
+cp -r "$golden/idl" "$work/idl"
 python3 "$work/generate.py"
 tail -n +2 "$golden/scipy_cases.tsv" >"$work/committed.tsv"
 tail -n +2 "$work/scipy_cases.tsv" >"$work/fresh.tsv"

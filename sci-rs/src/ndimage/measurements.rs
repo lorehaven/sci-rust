@@ -189,31 +189,61 @@ pub fn binary_fill_holes(input: &NdArray<f64>) -> Result<NdArray<f64>> {
 pub fn distance_transform_edt(input: &NdArray<f64>) -> Result<NdArray<f64>> {
     let shape = input.shape().to_vec();
     let data = input.to_vec();
+    if !data.contains(&0.0) {
+        return NdArray::from_vec(vec![f64::INFINITY; data.len()], &shape);
+    }
+    // The squared distance to the nearest zero, exactly (all the values are integers): one pass of the lower envelope of
+    // parabolas along each axis in turn (Felzenszwalb and Huttenlocher), instead of every point against every zero.
+    const FAR: f64 = 1e20;
     let st = strides(&shape);
-    let zeros: Vec<Vec<f64>> = (0..data.len())
-        .filter(|&f| data[f] == 0.0)
-        .map(|f| {
-            (0..shape.len())
-                .map(|d| ((f / st[d]) % shape[d]) as f64)
-                .collect()
-        })
+    let mut g: Vec<f64> = data
+        .iter()
+        .map(|&v| if v == 0.0 { 0.0 } else { FAR })
         .collect();
-    let out: Vec<f64> = (0..data.len())
-        .map(|f| {
-            if data[f] == 0.0 {
-                return 0.0;
+    for (d, &n) in shape.iter().enumerate() {
+        if n < 2 {
+            continue;
+        }
+        let (mut line, mut out) = (vec![0.0; n], vec![0.0; n]);
+        let (mut v, mut z) = (vec![0_usize; n], vec![0.0_f64; n + 1]);
+        for base in (0..g.len()).filter(|&i| (i / st[d]).is_multiple_of(n)) {
+            for (q, slot) in line.iter_mut().enumerate() {
+                *slot = g[base + q * st[d]];
             }
-            let p: Vec<f64> = (0..shape.len())
-                .map(|d| ((f / st[d]) % shape[d]) as f64)
-                .collect();
-            zeros
-                .iter()
-                .map(|z| p.iter().zip(z).map(|(a, b)| (a - b) * (a - b)).sum::<f64>())
-                .fold(f64::INFINITY, f64::min)
-                .sqrt()
-        })
-        .collect();
-    NdArray::from_vec(out, &shape)
+            let mut k = 0;
+            v[0] = 0;
+            z[0] = f64::NEG_INFINITY;
+            z[1] = f64::INFINITY;
+            for q in 1..n {
+                let fq = line[q] + (q * q) as f64;
+                loop {
+                    let p = v[k];
+                    let sect = (fq - (line[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64));
+                    if sect <= z[k] {
+                        k -= 1;
+                    } else {
+                        k += 1;
+                        v[k] = q;
+                        z[k] = sect;
+                        z[k + 1] = f64::INFINITY;
+                        break;
+                    }
+                }
+            }
+            k = 0;
+            for (q, o) in out.iter_mut().enumerate() {
+                while z[k + 1] < q as f64 {
+                    k += 1;
+                }
+                let dq = q as f64 - v[k] as f64;
+                *o = dq * dq + line[v[k]];
+            }
+            for (q, &o) in out.iter().enumerate() {
+                g[base + q * st[d]] = o;
+            }
+        }
+    }
+    NdArray::from_vec(g.into_iter().map(f64::sqrt).collect(), &shape)
 }
 
 /// Gathers the values of every label `1..=n` (`labels` must be integer valued).
@@ -222,16 +252,26 @@ fn groups(input: &NdArray<f64>, labels: &NdArray<f64>, index: &[usize]) -> Resul
         return Err(value_error("input and labels must have the same shape"));
     }
     let (a, l) = (input.to_vec(), labels.to_vec());
-    Ok(index
-        .iter()
-        .map(|&i| {
-            a.iter()
-                .zip(&l)
-                .filter(|(_, lv)| **lv == i as f64)
-                .map(|(v, _)| *v)
-                .collect()
-        })
-        .collect())
+    // one pass over the data: the slots of `index` that ask for each label, then the values of a label go to each of them in
+    // the order of the data
+    let mut slots: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
+    for (slot, &i) in index.iter().enumerate() {
+        slots.entry(i).or_default().push(slot);
+    }
+    let mut out: Vec<Vec<f64>> = vec![Vec::new(); index.len()];
+    for (v, lv) in a.iter().zip(&l) {
+        // a label that is not a whole number never equals an index
+        if *lv >= 0.0
+            && lv.fract() == 0.0
+            && *lv < usize::MAX as f64
+            && let Some(list) = slots.get(&(*lv as usize))
+        {
+            for &slot in list {
+                out[slot].push(*v);
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// `scipy.ndimage.sum(input, labels, index)`: the sum of the values of each label.

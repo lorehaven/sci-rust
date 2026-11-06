@@ -19,6 +19,7 @@ pub use extras::{
     HalfspaceIntersection, Procrustes, Rectangle, directed_hausdorff, geometric_slerp, is_valid_dm,
     is_valid_y, minkowski_distance, minkowski_distance_p, num_obs_dm, num_obs_y, procrustes,
 };
+pub(crate) use hull::TriGrid;
 pub use hull::{ConvexHull, Delaunay, Voronoi, tsearch};
 pub use kdtree::{KdTree, Neighbors};
 pub use rigid::RigidTransform;

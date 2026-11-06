@@ -998,38 +998,63 @@ pub fn optimal_leaf_ordering(z: &[[f64; 4]], y: &[f64]) -> Result<Vec<[f64; 4]>>
         let (a, b) = if i < j { (i, j) } else { (j, i) };
         y[n * a - a * (a + 1) / 2 + (b - a - 1)]
     };
-    // the leaves below every node, and the cost of the best ordering with leaves (i, j) at its ends
-    let mut leaves: Vec<Vec<usize>> = (0..n).map(|i| vec![i]).collect();
-    let mut cost: Vec<std::collections::HashMap<(usize, usize), f64>> = (0..n)
-        .map(|i| std::collections::HashMap::from([((i, i), 0.0)]))
+    // For every node: its leaves, the place of each leaf among them, and the cost of the best ordering with leaves (i, j) at its
+    // ends (`INFINITY` where there is none: two leaves of the same child, except a single leaf, which is at both ends).
+    struct Node {
+        leaves: Vec<usize>,
+        loc: Vec<usize>,
+        cost: Vec<f64>,
+    }
+    impl Node {
+        fn at(&self, i: usize, j: usize) -> f64 {
+            self.cost[self.loc[i] * self.leaves.len() + self.loc[j]]
+        }
+    }
+    let mut nodes: Vec<Node> = (0..n)
+        .map(|i| {
+            let mut loc = vec![usize::MAX; n];
+            loc[i] = 0;
+            Node {
+                leaves: vec![i],
+                loc,
+                cost: vec![0.0],
+            }
+        })
         .collect();
     for row in z {
         let (a, b) = (row[0] as usize, row[1] as usize);
-        let (la, lb) = (leaves[a].clone(), leaves[b].clone());
-        let mut m = std::collections::HashMap::new();
-        for &i in &la {
-            // best cost of A ending in k, then the step to l: m1[l] = min_k M(A,i,k) + D(k,l)
-            for &j in &lb {
+        let (na, nb) = (&nodes[a], &nodes[b]);
+        let (sa, sb) = (na.leaves.len(), nb.leaves.len());
+        // t[x][y]: the best cost of A from leaf la[x] to a leaf k, plus the step from k to leaf lb[y]
+        let mut t = vec![f64::INFINITY; sa * sb];
+        for (x, &i) in na.leaves.iter().enumerate() {
+            for (y, &l) in nb.leaves.iter().enumerate() {
                 let mut best = f64::INFINITY;
-                for &k in &la {
-                    let Some(&ca) = cost[a].get(&(i, k)) else {
-                        continue;
-                    };
-                    for &l in &lb {
-                        let Some(&cb) = cost[b].get(&(l, j)) else {
-                            continue;
-                        };
-                        best = best.min(ca + dist(k, l) + cb);
-                    }
+                for &k in &na.leaves {
+                    best = best.min(na.at(i, k) + dist(k, l));
                 }
-                m.insert((i, j), best);
-                m.insert((j, i), best);
+                t[x * sb + y] = best;
             }
         }
-        let mut all = la;
-        all.extend(lb);
-        leaves.push(all);
-        cost.push(m);
+        let size = sa + sb;
+        let mut cost = vec![f64::INFINITY; size * size];
+        for (x, _) in na.leaves.iter().enumerate() {
+            for (y, &j) in nb.leaves.iter().enumerate() {
+                let mut best = f64::INFINITY;
+                for (yl, &l) in nb.leaves.iter().enumerate() {
+                    best = best.min(t[x * sb + yl] + nb.at(l, j));
+                }
+                cost[x * size + sa + y] = best;
+                cost[(sa + y) * size + x] = best;
+            }
+        }
+        let mut leaves = na.leaves.clone();
+        leaves.extend(&nb.leaves);
+        let mut loc = vec![usize::MAX; n];
+        for (p, &leaf) in leaves.iter().enumerate() {
+            loc[leaf] = p;
+        }
+        nodes.push(Node { leaves, loc, cost });
     }
     let mut out = z.to_vec();
     // backtrack from the best ends of the root
@@ -1041,8 +1066,7 @@ pub fn optimal_leaf_ordering(z: &[[f64; 4]], y: &[f64]) -> Result<Vec<[f64; 4]>>
         n: usize,
         z: &[[f64; 4]],
         out: &mut [[f64; 4]],
-        leaves: &[Vec<usize>],
-        cost: &[std::collections::HashMap<(usize, usize), f64>],
+        nodes: &[Node],
         dist: &dyn Fn(usize, usize) -> f64,
     ) {
         if node < n {
@@ -1050,41 +1074,51 @@ pub fn optimal_leaf_ordering(z: &[[f64; 4]], y: &[f64]) -> Result<Vec<[f64; 4]>>
         }
         let row = z[node - n];
         let (mut a, mut b) = (row[0] as usize, row[1] as usize);
-        if !leaves[a].contains(&i) {
+        if nodes[a].loc[i] == usize::MAX {
             std::mem::swap(&mut a, &mut b);
         }
         out[node - n][0] = a as f64;
         out[node - n][1] = b as f64;
         let mut best = (f64::INFINITY, 0, 0);
-        for &k in &leaves[a] {
-            let Some(&ca) = cost[a].get(&(i, k)) else {
+        for &k in &nodes[a].leaves {
+            let ca = nodes[a].at(i, k);
+            if ca == f64::INFINITY {
                 continue;
-            };
-            for &l in &leaves[b] {
-                let Some(&cb) = cost[b].get(&(l, j)) else {
+            }
+            for &l in &nodes[b].leaves {
+                let cb = nodes[b].at(l, j);
+                if cb == f64::INFINITY {
                     continue;
-                };
+                }
                 let c = ca + dist(k, l) + cb;
                 if c < best.0 {
                     best = (c, k, l);
                 }
             }
         }
-        place(a, i, best.1, n, z, out, leaves, cost, dist);
-        place(b, best.2, j, n, z, out, leaves, cost, dist);
+        place(a, i, best.1, n, z, out, nodes, dist);
+        place(b, best.2, j, n, z, out, nodes, dist);
     }
     if n >= 2 {
         let root = 2 * n - 2;
         let mut best = (f64::INFINITY, 0, 0);
-        let mut keys: Vec<(usize, usize)> = cost[root].keys().copied().collect();
-        keys.sort_unstable();
-        for (i, j) in keys {
-            let c = cost[root][&(i, j)];
+        // the ends in increasing order, as the first of equal costs wins
+        let mut ends: Vec<(usize, usize)> = Vec::new();
+        for &i in &nodes[root].leaves {
+            for &j in &nodes[root].leaves {
+                if nodes[root].at(i, j) < f64::INFINITY {
+                    ends.push((i, j));
+                }
+            }
+        }
+        ends.sort_unstable();
+        for (i, j) in ends {
+            let c = nodes[root].at(i, j);
             if c < best.0 {
                 best = (c, i, j);
             }
         }
-        place(root, best.1, best.2, n, z, &mut out, &leaves, &cost, &dist);
+        place(root, best.1, best.2, n, z, &mut out, &nodes, &dist);
     }
     Ok(out)
 }

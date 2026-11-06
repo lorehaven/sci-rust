@@ -2,9 +2,8 @@
 
 use num_rs::ndarray::NdArray;
 
-use super::bspline::{BSpline, design_matrix};
+use super::bspline::BSpline;
 use super::ppoly::{Extrapolate, PPoly};
-use crate::linalg::AssumeA;
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(message: impl Into<String>) -> NumError {
@@ -40,45 +39,46 @@ pub fn make_smoothing_spline(x: &[f64], y: &[f64], w: Option<&[f64]>, lam: f64) 
     t.extend_from_slice(x);
     t.extend(std::iter::repeat_n(x[m - 1], 3));
     let n = t.len() - 4;
-    let a = design_matrix(x, &t, 3)?;
+    let mut unit = BSpline {
+        t: t.clone(),
+        c: vec![0.0; n],
+        k: 3,
+        extrapolate: Extrapolate::Yes,
+    };
+    // The matrices are banded (a cubic B-spline overlaps three others), so only the 4 x 4 block of the basis functions that
+    // are not zero on an interval or at a point is touched; the sums are those of the dense matrices, with zeros left out.
+    // `ab` holds the upper triangle in the band form of `solveh_banded`: ab[3 + p - q][q] = A[p][q] for p <= q.
+    let add = |ab: &mut Vec<f64>, lo: usize, f: &dyn Fn(usize, usize) -> f64| {
+        for q in lo..lo + 4 {
+            for p in lo..=q {
+                ab[(3 + p - q) * n + q] += f(p - lo, q - lo);
+            }
+        }
+    };
     // the penalty matrix: B'' is linear between knots, so two Gauss points integrate its products exactly
-    let basis: Vec<BSpline> = (0..n)
-        .map(|j| {
-            let mut c = vec![0.0; n];
-            c[j] = 1.0;
-            BSpline::new(t.clone(), c, 3, Extrapolate::Yes)
-        })
-        .collect::<Result<_>>()?;
     let g = 0.5 / 3f64.sqrt();
-    let mut omega = vec![0.0; n * n];
+    let mut omega = vec![0.0; 4 * n];
     for i in 0..m - 1 {
         let (h, mid) = (x[i + 1] - x[i], 0.5 * (x[i] + x[i + 1]));
         let pts = [mid - h * g, mid + h * g];
-        let d: Vec<[f64; 2]> = basis
-            .iter()
-            .map(|b| [b.eval_nu(pts[0], 2), b.eval_nu(pts[1], 2)])
-            .collect();
-        for p in 0..n {
-            for q in 0..n {
-                omega[p * n + q] += 0.5 * h * (d[p][0] * d[q][0] + d[p][1] * d[q][1]);
-            }
-        }
+        let (lo, d0) = unit.basis_row(pts[0], 2);
+        let (_, d1) = unit.basis_row(pts[1], 2);
+        add(&mut omega, lo, &|p, q| {
+            0.5 * h * (d0[p] * d0[q] + d1[p] * d1[q])
+        });
     }
-    let mut lhs = omega.iter().map(|v| v * lam).collect::<Vec<_>>();
+    let mut lhs: Vec<f64> = omega.iter().map(|v| v * lam).collect();
     let mut rhs = vec![0.0; n];
-    for (r, row) in a.iter().enumerate() {
-        for p in 0..n {
-            rhs[p] += row[p] * w[r] * y[r];
-            for q in 0..n {
-                lhs[p * n + q] += row[p] * w[r] * row[q];
-            }
+    for r in 0..m {
+        let (lo, row) = unit.basis_row(x[r], 0);
+        for p in 0..4 {
+            rhs[lo + p] += row[p] * w[r] * y[r];
         }
+        add(&mut lhs, lo, &|p, q| row[p] * w[r] * row[q]);
     }
-    let sol = crate::linalg::solve(
-        &NdArray::from_vec(lhs, &[n, n])?,
+    let sol = crate::linalg::solveh_banded(
+        &NdArray::from_vec(lhs, &[4, n])?,
         &NdArray::from_values(rhs),
-        AssumeA::Symmetric,
-        false,
         false,
     )?;
     BSpline::new(t, sol.to_vec(), 3, Extrapolate::Yes)

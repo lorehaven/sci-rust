@@ -44,9 +44,9 @@ No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.
 
 `benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
 `python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`, `perf/results.csv`) has a
-geometric mean of 0.92 against SciPy: well ahead for the optimisers (17.8), numerical differentiation and integration (8-10) and
-the signal functions (2.4), level on linear algebra and statistics (1.5-1.6), behind for `interpolate` (0.14), `ndimage` (0.23),
-`special` (0.32, SciPy uses Boost and Cephes kernels), `fft` (0.37), `cluster`, `spatial`, `sparse`. Some cases are far behind
-because of an algorithm, not a constant factor (`make_interp_spline`, `splrep`, `UnivariateSpline`, `RectBivariateSpline` build dense
-matrices); they are listed on the performance page. The nightly stage `scipy-bench` runs it.
+geometric mean of 1.09 against SciPy: well ahead for the optimisers (17.7), numerical differentiation and integration (8-10) and
+the signal functions (2.4), ahead on linear algebra and statistics (1.5-1.6), level on `interpolate` (0.85), behind for `ndimage`
+(0.55), `special` (0.32, SciPy uses Boost and Cephes kernels), `fft` (0.37), `cluster`, `spatial`, `sparse`. The cases that were
+orders of magnitude behind because of an algorithm and not a constant factor (dense matrices in the splines, an all-pairs
+distance transform, a quadratic leaf ordering) have been fixed; the performance page lists what is still slowest. The nightly stage `scipy-bench` runs it.
 

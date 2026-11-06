@@ -69,6 +69,76 @@ pub(super) fn strides(shape: &[usize]) -> Vec<usize> {
     s
 }
 
+/// Marks a window position outside the input in a [`window_tables`] entry (the constant modes).
+const OUTSIDE: usize = usize::MAX;
+
+/// For every axis, the offset in the flat input of the position that kernel index `k` reaches from output index `i`
+/// (`table[d][i * wshape[d] + k]`), or [`OUTSIDE`]: the extension of the edges worked out once per axis, not once per pixel and
+/// kernel element.
+fn window_tables(
+    shape: &[usize],
+    st: &[usize],
+    wshape: &[usize],
+    origins: &[isize],
+    mode: BoundaryMode,
+) -> Vec<Vec<usize>> {
+    (0..shape.len())
+        .map(|d| {
+            let mut t = Vec::with_capacity(shape[d] * wshape[d]);
+            for i in 0..shape[d] {
+                for k in 0..wshape[d] {
+                    let pos = i as isize + k as isize - (wshape[d] / 2) as isize - origins[d];
+                    t.push(extend_index(pos, shape[d], mode).map_or(OUTSIDE, |jj| jj * st[d]));
+                }
+            }
+            t
+        })
+        .collect()
+}
+
+/// Calls `f(output flat index, input flat index or None)` for every output position and, in the order of the kernel's flat
+/// index, every kernel element (`None` for an element outside the input).
+fn for_each_window(
+    shape: &[usize],
+    wshape: &[usize],
+    tables: &[Vec<usize>],
+    mut f: impl FnMut(usize, usize, Option<usize>),
+) {
+    let (nd, count): (usize, usize) = (shape.len(), wshape.iter().product());
+    let wst = strides(wshape);
+    // the kernel coordinates of every kernel element
+    let mut kc = Vec::with_capacity(count * nd);
+    for wk in 0..count {
+        for d in 0..nd {
+            kc.push((wk / wst[d]) % wshape[d]);
+        }
+    }
+    let total: usize = shape.iter().product();
+    let mut idx = vec![0_usize; nd];
+    for flat in 0..total {
+        for wk in 0..count {
+            let mut at = 0_usize;
+            let mut inside = true;
+            for d in 0..nd {
+                let t = tables[d][idx[d] * wshape[d] + kc[wk * nd + d]];
+                if t == OUTSIDE {
+                    inside = false;
+                    break;
+                }
+                at += t;
+            }
+            f(flat, wk, inside.then_some(at));
+        }
+        for d in (0..nd).rev() {
+            idx[d] += 1;
+            if idx[d] < shape[d] {
+                break;
+            }
+            idx[d] = 0;
+        }
+    }
+}
+
 fn axis_index(axis: isize, ndim: usize) -> Result<usize> {
     let a = if axis < 0 { axis + ndim as isize } else { axis };
     if a < 0 || a >= ndim as isize {
@@ -185,31 +255,11 @@ pub fn correlate_origin(
     let data = input.to_vec();
     let w = weights.to_vec();
     let st = strides(&shape);
-    let wst = strides(&wshape);
+    let tables = window_tables(&shape, &st, &wshape, origins, mode);
     let mut out = vec![0.0; data.len()];
-    for (flat, slot) in out.iter_mut().enumerate() {
-        let idx: Vec<isize> = (0..shape.len())
-            .map(|d| ((flat / st[d]) % shape[d]) as isize)
-            .collect();
-        let mut acc = 0.0;
-        for (wk, wv) in w.iter().enumerate() {
-            let mut at = 0usize;
-            let mut inside = true;
-            for d in 0..shape.len() {
-                let kd = ((wk / wst[d]) % wshape[d]) as isize;
-                let j = idx[d] + kd - (wshape[d] / 2) as isize - origins[d];
-                match extend_index(j, shape[d], mode) {
-                    Some(jj) => at += jj * st[d],
-                    None => {
-                        inside = false;
-                        break;
-                    }
-                }
-            }
-            acc += wv * if inside { data[at] } else { cval };
-        }
-        *slot = acc;
-    }
+    for_each_window(&shape, &wshape, &tables, |flat, wk, at| {
+        out[flat] += w[wk] * at.map_or(cval, |a| data[a]);
+    });
     NdArray::from_vec(out, &shape)
 }
 
@@ -408,6 +458,45 @@ pub fn laplace(input: &NdArray<f64>, mode: BoundaryMode, cval: f64) -> Result<Nd
     NdArray::from_vec(total, input.shape())
 }
 
+/// The minimum (`min`) or maximum over a rectangular window, as 1-D passes along each axis: the window of the pass is the
+/// window of that axis, and positions outside the input are `cval` (constant modes) or the extended input.
+fn extreme_filter(
+    shape: &[usize],
+    st: &[usize],
+    mut data: Vec<f64>,
+    size: &[usize],
+    mode: BoundaryMode,
+    cval: f64,
+    min: bool,
+) -> Result<NdArray<f64>> {
+    let pick = |a: f64, b: f64| if min { a.min(b) } else { a.max(b) };
+    for d in 0..shape.len() {
+        let (n, w) = (shape[d], size[d]);
+        if w == 1 {
+            continue;
+        }
+        let table = window_tables(&[n], &[1], &[w], &[0], mode).remove(0);
+        let mut next = vec![0.0; data.len()];
+        for base in (0..data.len()).filter(|&i| (i / st[d]).is_multiple_of(n)) {
+            for i in 0..n {
+                let mut acc: Option<f64> = None;
+                for k in 0..w {
+                    let t = table[i * w + k];
+                    let v = if t == OUTSIDE {
+                        cval
+                    } else {
+                        data[base + t * st[d]]
+                    };
+                    acc = Some(acc.map_or(v, |a| pick(a, v)));
+                }
+                next[base + i * st[d]] = acc.unwrap_or(cval);
+            }
+        }
+        data = next;
+    }
+    NdArray::from_vec(data, shape)
+}
+
 /// A rank filter over a rectangular window: the `rank`-th smallest value (negative ranks count from the largest).
 ///
 /// # Errors
@@ -434,26 +523,30 @@ pub fn rank_filter(
     }
     let data = input.to_vec();
     let st = strides(&shape);
-    let wst = strides(size);
+    let origins = vec![0_isize; shape.len()];
+    if (rank == 0 || rank == count as isize - 1)
+        && !data.iter().any(|v| v.is_nan())
+        && !cval.is_nan()
+    {
+        // the extreme of a rectangle is the extreme of the extremes along each axis in turn
+        return extreme_filter(&shape, &st, data, size, mode, cval, rank == 0);
+    }
+    let tables = window_tables(&shape, &st, size, &origins, mode);
     let mut out = vec![0.0; data.len()];
     let mut window = vec![0.0; count];
-    for (flat, slot) in out.iter_mut().enumerate() {
-        for (wk, w) in window.iter_mut().enumerate() {
-            let mut at = 0usize;
-            let mut inside = true;
-            for d in 0..shape.len() {
-                let i = ((flat / st[d]) % shape[d]) as isize;
-                let kd = ((wk / wst[d]) % size[d]) as isize;
-                match extend_index(i + kd - (size[d] / 2) as isize, shape[d], mode) {
-                    Some(jj) => at += jj * st[d],
-                    None => inside = false,
-                }
-            }
-            *w = if inside { data[at] } else { cval };
+    let by = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal);
+    let total: usize = shape.iter().product();
+    let mut filled = 0;
+    for_each_window(&shape, size, &tables, |flat, wk, at| {
+        window[wk] = at.map_or(cval, |a| data[a]);
+        filled += 1;
+        if filled == count {
+            filled = 0;
+            let (_, v, _) = window.select_nth_unstable_by(rank as usize, by);
+            out[flat] = *v;
         }
-        window.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        *slot = window[rank as usize];
-    }
+    });
+    debug_assert_eq!(out.len(), total);
     NdArray::from_vec(out, &shape)
 }
 

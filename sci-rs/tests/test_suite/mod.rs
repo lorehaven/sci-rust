@@ -1,10 +1,12 @@
 //! The parity tests: `sci-rs` against SciPy, by the cases of `tests/golden/generate.py`.
 
+mod cluster_leaf_order_exact;
 mod constants_parity;
 mod differentiate_parity;
 mod fft_parity;
 mod golden;
 mod integrate_parity;
+mod interpolate_griddata_exact;
 mod interpolate_parity;
 mod interpolate_sphere_poles;
 mod io_parity;
@@ -23,6 +25,7 @@ mod linalg_small_parity;
 mod linalg_solvers_parity;
 mod linalg_special_parity;
 mod linalg_toeplitz_parity;
+mod ndimage_edt_exact;
 mod ndimage_parity;
 mod optimize_global;
 mod optimize_parity;

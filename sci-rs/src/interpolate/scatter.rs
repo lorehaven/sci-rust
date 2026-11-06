@@ -5,7 +5,7 @@
 
 use super::bspline::{BSpline, SplineBc, make_interp_spline};
 use super::ppoly::Extrapolate;
-use crate::spatial::Delaunay;
+use crate::spatial::{Delaunay, TriGrid};
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(message: impl Into<String>) -> NumError {
@@ -72,10 +72,14 @@ impl RectBivariateSpline {
         })
     }
 
-    fn basis(t: &[f64], k: usize, n: usize, a: usize, v: f64, nu: usize) -> f64 {
-        let mut c = vec![0.0; n];
-        c[a] = 1.0;
-        BSpline::new(t.to_vec(), c, k, Extrapolate::Yes).map_or(f64::NAN, |s| s.eval_nu(v, nu))
+    /// A spline over the knots `t` with room for `n` coefficients, to take basis rows from.
+    fn unit(t: &[f64], k: usize, n: usize) -> BSpline {
+        BSpline {
+            t: t.to_vec(),
+            c: vec![0.0; n],
+            k,
+            extrapolate: Extrapolate::Yes,
+        }
     }
 
     /// The `(dx, dy)`-th partial derivative at one point (values outside the grid are clamped to its edge, as FITPACK does).
@@ -92,22 +96,25 @@ impl RectBivariateSpline {
     }
 
     fn eval_point(&self, xi: f64, yi: f64, dx: usize, dy: usize) -> f64 {
+        let (nx, ny) = (self.coef.len(), self.coef[0].len());
         let xc = xi.clamp(self.x_range.0, self.x_range.1);
         let yc = yi.clamp(self.y_range.0, self.y_range.1);
-        let (nx, ny) = (self.coef.len(), self.coef[0].len());
-        let bx: Vec<f64> = (0..nx)
-            .map(|a| Self::basis(&self.tx, self.kx, nx, a, xc, dx))
-            .collect();
-        let by: Vec<f64> = (0..ny)
-            .map(|b| Self::basis(&self.ty, self.ky, ny, b, yc, dy))
-            .collect();
+        let bx = Self::unit(&self.tx, self.kx, nx).basis_row(xc, dx);
+        let by = Self::unit(&self.ty, self.ky, ny).basis_row(yc, dy);
+        self.combine(&bx, &by)
+    }
+
+    /// The sum of `coef[a][b] * bx[a] * by[b]` over the basis functions that are not zero (the others add nothing), in the
+    /// order of `a`, then `b`.
+    fn combine(&self, bx: &(usize, Vec<f64>), by: &(usize, Vec<f64>)) -> f64 {
         let mut total = 0.0;
-        for a in 0..nx {
-            if bx[a] == 0.0 {
+        for (i, &vx) in bx.1.iter().enumerate() {
+            if vx == 0.0 {
                 continue;
             }
-            for b in 0..ny {
-                total += self.coef[a][b] * bx[a] * by[b];
+            let row = &self.coef[bx.0 + i];
+            for (j, &vy) in by.1.iter().enumerate() {
+                total += row[by.0 + j] * vx * vy;
             }
         }
         total
@@ -116,8 +123,20 @@ impl RectBivariateSpline {
     /// The values on the grid of `xs` times `ys` (`__call__`).
     #[must_use]
     pub fn grid(&self, xs: &[f64], ys: &[f64]) -> Vec<Vec<f64>> {
-        xs.iter()
-            .map(|&x| ys.iter().map(|&y| self.eval_point(x, y, 0, 0)).collect())
+        let (nx, ny) = (self.coef.len(), self.coef[0].len());
+        let mut ux = Self::unit(&self.tx, self.kx, nx);
+        let mut uy = Self::unit(&self.ty, self.ky, ny);
+        // the basis rows of every coordinate once, not once per pair
+        let bx: Vec<_> = xs
+            .iter()
+            .map(|&v| ux.basis_row(v.clamp(self.x_range.0, self.x_range.1), 0))
+            .collect();
+        let by: Vec<_> = ys
+            .iter()
+            .map(|&v| uy.basis_row(v.clamp(self.y_range.0, self.y_range.1), 0))
+            .collect();
+        bx.iter()
+            .map(|rx| by.iter().map(|ry| self.combine(rx, ry)).collect())
             .collect()
     }
 }
@@ -164,10 +183,12 @@ pub fn griddata(
             .collect()),
         GridDataMethod::Linear => {
             let tri = Delaunay::new(points)?;
+            let grid = TriGrid::new(points, &tri.simplices);
             Ok(xi
                 .iter()
                 .map(|q| {
-                    for t in &tri.simplices {
+                    for &ti in grid.candidates([q[0], q[1]]) {
+                        let t = &tri.simplices[ti as usize];
                         let (a, b, c) = (&points[t[0]], &points[t[1]], &points[t[2]]);
                         let det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
                         let l1 =

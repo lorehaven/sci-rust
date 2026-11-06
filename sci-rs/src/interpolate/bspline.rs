@@ -61,6 +61,12 @@ impl BSpline {
 
     /// The interval index `l` with `t[l] <= x < t[l + 1]`, within `k..n`.
     fn find_interval(&self, x: f64, extrapolate: bool) -> Option<usize> {
+        self.find_interval_hint(x, extrapolate, &mut 0)
+    }
+
+    /// [`Self::find_interval`] that first tries the interval of the previous call (`hint`) and the next one, which are the right
+    /// ones when the points come in increasing order; the interval found is the same as without the hint.
+    fn find_interval_hint(&self, x: f64, extrapolate: bool, hint: &mut usize) -> Option<usize> {
         let (k, n) = (self.k, self.n());
         if x.is_nan() {
             return None;
@@ -68,10 +74,58 @@ impl BSpline {
         if !extrapolate && (x < self.t[k] || x > self.t[n]) {
             return None;
         }
+        let h = *hint;
+        if (k..n).contains(&h) {
+            if self.t[h] <= x && x < self.t[h + 1] {
+                return Some(h);
+            }
+            if h + 1 < n && self.t[h + 1] <= x && x < self.t[h + 2] {
+                *hint = h + 1;
+                return Some(h + 1);
+            }
+        }
         // searchsorted(t, x, 'right') - 1, clipped to [k, n - 1]
         let pos = self.t.partition_point(|&v| v <= x);
-        let l = pos.saturating_sub(1);
-        Some(l.clamp(k, n - 1))
+        let l = pos.saturating_sub(1).clamp(k, n - 1);
+        *hint = l;
+        Some(l)
+    }
+
+    /// The values at `x` (or of their `nu`-th derivative) of the `k + 1` basis functions that are not zero there: the index of
+    /// the first of them and the values. Each is the spline with a single unit coefficient, evaluated as `eval` does, so the
+    /// numbers are those of the full row of the collocation matrix; the other entries of the row are zero.
+    pub(super) fn basis_row(&mut self, x: f64, nu: usize) -> (usize, Vec<f64>) {
+        let k = self.k;
+        let l = self.find_interval(x, true).unwrap_or(k);
+        let lo = l - k;
+        if nu == 0 {
+            let vals = (lo..=l)
+                .map(|j| {
+                    self.c[j] = 1.0;
+                    let v = self.eval(x);
+                    self.c[j] = 0.0;
+                    v
+                })
+                .collect();
+            return (lo, vals);
+        }
+        // A derivative at `x` only involves the knots t[l-k ..= l+k+1] and the coefficients c[l-k ..= l], so it is taken on
+        // that window (2k + 2 knots) instead of on the whole spline; the operations and their operands are the same.
+        let window = self.t[lo..lo + 2 * k + 2].to_vec();
+        let vals = (0..=k)
+            .map(|j| {
+                let mut c = vec![0.0; k + 1];
+                c[j] = 1.0;
+                let s = BSpline {
+                    t: window.clone(),
+                    c,
+                    k,
+                    extrapolate: Extrapolate::Yes,
+                };
+                s.eval_nu(x, nu)
+            })
+            .collect();
+        (lo, vals)
     }
 
     /// The `nu`-th derivative at `x`.
@@ -89,6 +143,11 @@ impl BSpline {
     /// The value at `x` (de Boor's algorithm).
     #[must_use]
     pub fn eval(&self, x: f64) -> f64 {
+        self.eval_hint(x, &mut 0)
+    }
+
+    /// [`Self::eval`] with the interval of the previous point as a starting guess (see `find_interval_hint`).
+    pub(super) fn eval_hint(&self, x: f64, hint: &mut usize) -> f64 {
         let (x, extra) = match self.extrapolate {
             Extrapolate::Periodic => {
                 let (a, b) = (self.t[self.k], self.t[self.n()]);
@@ -97,11 +156,20 @@ impl BSpline {
             Extrapolate::Yes => (x, true),
             Extrapolate::No => (x, false),
         };
-        let Some(l) = self.find_interval(x, extra) else {
+        let Some(l) = self.find_interval_hint(x, extra, hint) else {
             return f64::NAN;
         };
         let k = self.k;
-        let mut d: Vec<f64> = self.c[l - k..=l].to_vec();
+        // the k + 1 coefficients of the interval, on the stack for the usual degrees
+        let mut small = [0.0_f64; 8];
+        let mut large;
+        let d: &mut [f64] = if k < small.len() {
+            small[..=k].copy_from_slice(&self.c[l - k..=l]);
+            &mut small[..=k]
+        } else {
+            large = self.c[l - k..=l].to_vec();
+            &mut large
+        };
         for r in 1..=k {
             for j in (r..=k).rev() {
                 let i = l - k + j;
@@ -120,7 +188,8 @@ impl BSpline {
     /// The values at every `x`.
     #[must_use]
     pub fn eval_all(&self, x: &[f64]) -> Vec<f64> {
-        x.iter().map(|&v| self.eval(v)).collect()
+        let mut hint = 0;
+        x.iter().map(|&v| self.eval_hint(v, &mut hint)).collect()
     }
 
     /// The B-spline of the `nu`-th derivative.
@@ -250,31 +319,46 @@ pub fn design_matrix(x: &[f64], t: &[f64], k: usize) -> Result<Vec<Vec<f64>>> {
     if x.iter().any(|&v| v < t[k] || v > t[n]) {
         return Err(value_error("Out of bounds w/ extrapolate=False"));
     }
+    let mut unit = BSpline {
+        t: t.to_vec(),
+        c: vec![0.0; n],
+        k,
+        extrapolate: Extrapolate::No,
+    };
     let mut rows = Vec::with_capacity(x.len());
     for &xv in x {
         let mut row = vec![0.0; n];
-        for (j, slot) in row.iter_mut().enumerate() {
-            let mut c = vec![0.0; n];
-            c[j] = 1.0;
-            let b = BSpline {
-                t: t.to_vec(),
-                c,
-                k,
-                extrapolate: Extrapolate::No,
-            };
-            *slot = b.eval(xv);
+        // only the k + 1 basis functions of the interval of `xv` are not zero
+        let l = unit.find_interval(xv, false).unwrap_or(k);
+        for (slot, j) in row[l - k..=l].iter_mut().zip(l - k..=l) {
+            unit.c[j] = 1.0;
+            *slot = unit.eval(xv);
+            unit.c[j] = 0.0;
         }
         rows.push(row);
     }
     Ok(rows)
 }
 
-fn solve_square(a: &[Vec<f64>], b: &[f64]) -> Result<Vec<f64>> {
-    let n = b.len();
-    let flat: Vec<f64> = a.iter().flatten().copied().collect();
-    let am = NdArray::from_vec(flat, &[n, n])?;
-    let bm = NdArray::from_values(b.to_vec());
-    Ok(crate::linalg::solve(&am, &bm, crate::linalg::AssumeA::General, false, false)?.to_vec())
+/// Solves the banded collocation system whose row `r` has the values `rows[r].1` from column `rows[r].0` (the others are zero),
+/// with the banded LU of LAPACK as SciPy does.
+fn solve_collocation(rows: &[(usize, Vec<f64>)], rhs: &[f64], m: usize) -> Result<Vec<f64>> {
+    // the widths of the band below and above the diagonal
+    let (mut kl, mut ku) = (0_usize, 0_usize);
+    for (r, (lo, vals)) in rows.iter().enumerate() {
+        kl = kl.max(r.saturating_sub(*lo));
+        ku = ku.max((lo + vals.len()).saturating_sub(r + 1));
+    }
+    let mut ab = vec![0.0; (kl + ku + 1) * m];
+    for (r, (lo, vals)) in rows.iter().enumerate() {
+        for (i, &v) in vals.iter().enumerate() {
+            let col = lo + i;
+            ab[(ku + r - col) * m + col] = v;
+        }
+    }
+    let abm = NdArray::from_vec(ab, &[kl + ku + 1, m])?;
+    let bm = NdArray::from_values(rhs.to_vec());
+    Ok(crate::linalg::solve_banded((kl, ku), &abm, &bm)?.to_vec())
 }
 
 /// A boundary condition of [`make_interp_spline`] at one end.
@@ -374,34 +458,28 @@ pub fn make_interp_spline(
         )));
     }
     let m = nt - k - 1;
-    let basis = |j: usize| BSpline {
+    let mut unit = BSpline {
         t: knots.clone(),
-        c: (0..m).map(|i| f64::from(u8::from(i == j))).collect(),
+        c: vec![0.0; m],
         k,
         extrapolate: Extrapolate::Yes,
     };
-    let basis_fns: Vec<BSpline> = (0..m).map(basis).collect();
-    let mut a: Vec<Vec<f64>> = Vec::with_capacity(m);
+    // the rows of the collocation matrix, each as its first column and the k + 1 values that are not zero
+    let mut rows: Vec<(usize, Vec<f64>)> = Vec::with_capacity(m);
     let mut rhs: Vec<f64> = Vec::with_capacity(m);
     for &(order, val) in &dl {
-        a.push(basis_fns.iter().map(|b| b.eval_nu(x[0], order)).collect());
+        rows.push(unit.basis_row(x[0], order));
         rhs.push(val);
     }
     for (xi, yi) in x.iter().zip(y) {
-        a.push(basis_fns.iter().map(|b| b.eval(*xi)).collect());
+        rows.push(unit.basis_row(*xi, 0));
         rhs.push(*yi);
     }
     for &(order, val) in &dr {
-        a.push(
-            basis_fns
-                .iter()
-                .map(|b| b.eval_nu(x[n - 1], order))
-                .collect(),
-        );
+        rows.push(unit.basis_row(x[n - 1], order));
         rhs.push(val);
     }
-    // the last point belongs to the last interval: evaluate it from the left
-    let c = solve_square(&a, &rhs)?;
+    let c = solve_collocation(&rows, &rhs, m)?;
     BSpline::new(knots, c, k, Extrapolate::Yes)
 }
 

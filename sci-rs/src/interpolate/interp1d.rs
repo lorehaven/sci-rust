@@ -109,14 +109,21 @@ impl Interp1d {
         })
     }
 
-    fn call_one(&self, v: f64) -> f64 {
+    fn call_one(&self, v: f64, hint: &mut usize) -> f64 {
         let n = self.x.len();
         match self.kind {
             Kind::Linear => {
                 if n == 1 {
                     return self.y[0];
                 }
-                let idx = self.x.partition_point(|&p| p < v).clamp(1, n - 1);
+                // the number of points below v, clamped: the previous call's interval first (queries are mostly sorted)
+                let h = *hint;
+                let idx = if h >= 1 && h < n && self.x[h - 1] < v && v <= self.x[h] {
+                    h
+                } else {
+                    self.x.partition_point(|&p| p < v).clamp(1, n - 1)
+                };
+                *hint = idx;
                 let (lo, hi) = (idx - 1, idx);
                 let slope = (self.y[hi] - self.y[lo]) / (self.x[hi] - self.x[lo]);
                 slope * (v - self.x[lo]) + self.y[lo]
@@ -143,7 +150,10 @@ impl Interp1d {
                 let idx = self.x.partition_point(|&p| p < v).min(n - 1);
                 self.y[idx]
             }
-            Kind::Spline(_) => self.spline.as_ref().map_or(f64::NAN, |s| s.eval(v)),
+            Kind::Spline(_) => self
+                .spline
+                .as_ref()
+                .map_or(f64::NAN, |s| s.eval_hint(v, hint)),
         }
     }
 
@@ -160,6 +170,7 @@ impl Interp1d {
             Fill::Extrapolate => (f64::NAN, f64::NAN),
         };
         let mut out = Vec::with_capacity(xnew.len());
+        let mut hint = 0;
         for &v in xnew {
             if v.is_nan() {
                 out.push(f64::NAN);
@@ -171,7 +182,7 @@ impl Interp1d {
                 }
                 out.push(
                     if self.fill == Fill::Extrapolate && self.kind != Kind::Previous {
-                        self.call_one(v)
+                        self.call_one(v, &mut hint)
                     } else {
                         fill_lo
                     },
@@ -184,13 +195,13 @@ impl Interp1d {
                 }
                 out.push(
                     if self.fill == Fill::Extrapolate && self.kind != Kind::Next {
-                        self.call_one(v)
+                        self.call_one(v, &mut hint)
                     } else {
                         fill_hi
                     },
                 );
             } else {
-                out.push(self.call_one(v));
+                out.push(self.call_one(v, &mut hint));
             }
         }
         Ok(out)

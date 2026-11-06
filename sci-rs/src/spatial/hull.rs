@@ -187,6 +187,85 @@ impl Delaunay {
     }
 }
 
+/// A uniform grid over the bounding boxes of the triangles of a triangulation, to find the triangles that can contain a point
+/// without looking at all of them. The boxes are widened by a margin far larger than the tolerance of the containment test, so
+/// every triangle that passes the test for a point is among its candidates; the candidates are in increasing order, so the first
+/// of them that passes is the first of all.
+pub(crate) struct TriGrid {
+    lo: [f64; 2],
+    inv: [f64; 2],
+    n: usize,
+    margin: f64,
+    cells: Vec<Vec<u32>>,
+}
+
+impl TriGrid {
+    pub(crate) fn new(points: &[Vec<f64>], simplices: &[[usize; 3]]) -> Self {
+        let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+        for p in points {
+            for d in 0..2 {
+                lo[d] = lo[d].min(p[d]);
+                hi[d] = hi[d].max(p[d]);
+            }
+        }
+        let extent = (hi[0] - lo[0]).max(hi[1] - lo[1]);
+        let margin = 1e-9 * extent + 1e-300;
+        let n = ((simplices.len() as f64).sqrt().ceil() as usize).clamp(1, 1024);
+        let width = if extent > 0.0 { extent } else { 1.0 };
+        let inv = [n as f64 / width; 2];
+        let mut grid = Self {
+            lo: [lo[0] - margin, lo[1] - margin],
+            inv,
+            n,
+            margin,
+            cells: vec![Vec::new(); n * n],
+        };
+        let cell = |g: &Self, v: f64, d: usize| -> usize {
+            (((v - g.lo[d]) * g.inv[d]).floor().max(0.0) as usize).min(g.n - 1)
+        };
+        for (t, tri) in simplices.iter().enumerate() {
+            let (mut tlo, mut thi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+            for &v in tri {
+                for d in 0..2 {
+                    tlo[d] = tlo[d].min(points[v][d]);
+                    thi[d] = thi[d].max(points[v][d]);
+                }
+            }
+            let (x0, x1) = (
+                cell(&grid, tlo[0] - margin, 0),
+                cell(&grid, thi[0] + margin, 0),
+            );
+            let (y0, y1) = (
+                cell(&grid, tlo[1] - margin, 1),
+                cell(&grid, thi[1] + margin, 1),
+            );
+            for cx in x0..=x1 {
+                for cy in y0..=y1 {
+                    grid.cells[cx * n + cy].push(t as u32);
+                }
+            }
+        }
+        grid
+    }
+
+    /// The triangles that can contain `q`, in increasing order (none for a point outside the widened box or not finite).
+    pub(crate) fn candidates(&self, q: [f64; 2]) -> &[u32] {
+        let top = |d: usize| self.lo[d] + self.n as f64 / self.inv[d] + 2.0 * self.margin;
+        if !(q[0].is_finite() && q[1].is_finite())
+            || q[0] < self.lo[0]
+            || q[1] < self.lo[1]
+            || q[0] > top(0)
+            || q[1] > top(1)
+        {
+            return &[];
+        }
+        let cell = |v: f64, d: usize| {
+            (((v - self.lo[d]) * self.inv[d]).floor().max(0.0) as usize).min(self.n - 1)
+        };
+        &self.cells[cell(q[0], 0) * self.n + cell(q[1], 1)]
+    }
+}
+
 /// The Voronoi diagram of planar points (`scipy.spatial.Voronoi`), from the Delaunay triangulation: the vertices are the
 /// circumcentres of the triangles. The order of vertices, ridges and regions follows the triangulation, not Qhull's.
 #[derive(Clone, Debug)]

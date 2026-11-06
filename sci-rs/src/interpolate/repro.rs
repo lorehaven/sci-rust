@@ -8,9 +8,9 @@
 
 use num_rs::ndarray::NdArray;
 
-use super::bspline::{BSpline, SplineBc, design_matrix, make_interp_spline};
+use super::bspline::{BSpline, SplineBc, make_interp_spline};
 use super::ppoly::Extrapolate;
-use crate::linalg::{QrMode, lstsq, qr};
+use crate::linalg::lstsq;
 use crate::{ErrorKind, NumError, Result};
 
 const TOL: f64 = 0.001;
@@ -61,31 +61,133 @@ fn dense(rows: &[Vec<f64>], cols: usize) -> Result<NdArray<f64>> {
     NdArray::from_vec(flat, &[rows.len(), cols])
 }
 
+/// The upper triangular band `r` (`r[i][l]` is `R[i][i + l]`, `w` wide) and the transformed right-hand sides `z` of the banded
+/// system whose row `r` has the values `rows[r].1` from column `rows[r].0` (the other entries are zero) and the right-hand side
+/// `rhs[r]`, by Givens rotations as FITPACK does. `w` is the length of the longest row.
+fn band_triangularize(
+    rows: &[(usize, Vec<f64>)],
+    rhs: &[Vec<f64>],
+    nc: usize,
+    w: usize,
+    d: usize,
+) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
+    let mut r = vec![vec![0.0_f64; w]; nc];
+    let mut z = vec![vec![0.0_f64; d]; nc];
+    // in order of the first column, so that the fill-in of a row stays near the row
+    let mut order: Vec<usize> = (0..rows.len()).collect();
+    order.sort_by_key(|&n| rows[n].0);
+    for n in order {
+        let (lo, vals) = (&rows[n].0, &rows[n].1);
+        let mut h = vals.clone();
+        let mut yr = if d > 0 { rhs[n].clone() } else { Vec::new() };
+        let mut j = 0;
+        while j < h.len() {
+            if h[j] != 0.0 {
+                let i = lo + j;
+                let (a, b) = (r[i][0], h[j]);
+                let rr = a.hypot(b);
+                let (c, sn) = (a / rr, b / rr);
+                r[i][0] = rr;
+                // the triangular row may reach past the end of the working row, which then grows
+                for l in 1..w.min(nc - i) {
+                    if j + l >= h.len() {
+                        h.push(0.0);
+                    }
+                    let (ra, hb) = (r[i][l], h[j + l]);
+                    r[i][l] = c * ra + sn * hb;
+                    h[j + l] = c * hb - sn * ra;
+                }
+                for dd in 0..d {
+                    let (za, yb) = (z[i][dd], yr[dd]);
+                    z[i][dd] = c * za + sn * yb;
+                    yr[dd] = c * yb - sn * za;
+                }
+            }
+            j += 1;
+        }
+    }
+    (r, z)
+}
+
+/// The least-squares solution of a banded system (see [`band_triangularize`]) by back substitution. `None` when a diagonal of
+/// the triangular factor is zero to rounding (the rank is deficient: the minimum-norm solution of the dense solver is wanted).
+fn band_lsq(rows: &[(usize, Vec<f64>)], rhs: &[Vec<f64>], nc: usize) -> Option<Vec<Vec<f64>>> {
+    let w = rows.iter().map(|r| r.1.len()).max().unwrap_or(1);
+    let d = rhs.first().map_or(0, Vec::len);
+    let (r, z) = band_triangularize(rows, rhs, nc, w, d);
+    let big = r.iter().map(|row| row[0].abs()).fold(0.0_f64, f64::max);
+    if r.iter().any(|row| row[0].abs() <= big * 1e-12) {
+        return None;
+    }
+    let mut c = vec![vec![0.0; d]; nc];
+    for i in (0..nc).rev() {
+        for dd in 0..d {
+            let mut acc = z[i][dd];
+            for l in 1..w.min(nc - i) {
+                acc -= r[i][l] * c[i + l][dd];
+            }
+            c[i][dd] = acc / r[i][0];
+        }
+    }
+    Some(c)
+}
+
+/// The rows of the weighted data matrix: for each point the k + 1 basis functions that are not zero there (the first of them
+/// and the values), times the weight.
+fn weighted_rows(x: &[f64], w: &[f64], t: &[f64], k: usize) -> Result<Vec<(usize, Vec<f64>)>> {
+    let nc = t.len() - k - 1;
+    if x.iter().any(|&v| v < t[k] || v > t[nc]) {
+        return Err(value_error("Out of bounds w/ extrapolate=False"));
+    }
+    let mut unit = BSpline {
+        t: t.to_vec(),
+        c: vec![0.0; nc],
+        k,
+        extrapolate: Extrapolate::Yes,
+    };
+    Ok(x.iter()
+        .zip(w)
+        .map(|(&xi, &wi)| {
+            let (lo, v) = unit.basis_row(xi, 0);
+            (lo, v.into_iter().map(|a| a * wi).collect())
+        })
+        .collect())
+}
+
+/// The rows as a dense matrix.
+fn dense_rows(rows: &[(usize, Vec<f64>)], nc: usize) -> Vec<Vec<f64>> {
+    let mut out = vec![vec![0.0; nc]; rows.len()];
+    for (row, (lo, vals)) in out.iter_mut().zip(rows) {
+        row[*lo..lo + vals.len()].copy_from_slice(vals);
+    }
+    out
+}
+
 /// Least-squares spline coefficients for `x`, `y[i][d]`, weights `w` and knots `t`.
 fn lsq_solve(x: &[f64], y: &[Vec<f64>], t: &[f64], k: usize, w: &[f64]) -> Result<Lsq> {
     let nc = t.len() - k - 1;
     let d = y[0].len();
-    let basis = design_matrix(x, t, k)?;
-    let aw: Vec<Vec<f64>> = basis
-        .iter()
-        .zip(w)
-        .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
-        .collect();
+    let rows = weighted_rows(x, w, t, k)?;
     let yw: Vec<Vec<f64>> = y
         .iter()
         .zip(w)
         .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
         .collect();
-    let sol = lstsq(&dense(&aw, nc)?, &dense(&yw, d)?, None)?
-        .solution
-        .to_vec();
-    let c: Vec<Vec<f64>> = (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect();
+    let c = match band_lsq(&rows, &yw, nc) {
+        Some(c) => c,
+        None => {
+            let sol = lstsq(&dense(&dense_rows(&rows, nc), nc)?, &dense(&yw, d)?, None)?
+                .solution
+                .to_vec();
+            (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect()
+        }
+    };
     let mut residuals = Vec::with_capacity(x.len());
-    for (i, row) in aw.iter().enumerate() {
+    for ((lo, vals), yrow) in rows.iter().zip(&yw) {
         let mut r = 0.0;
         for j in 0..d {
-            let fit: f64 = row.iter().zip(&c).map(|(a, cc)| a * cc[j]).sum();
-            r += (yw[i][j] - fit).powi(2);
+            let fit: f64 = vals.iter().enumerate().map(|(i, a)| a * c[lo + i][j]).sum();
+            r += (yrow[j] - fit).powi(2);
         }
         residuals.push(r);
     }
@@ -386,16 +488,9 @@ fn make_impl(
     }
     let nc = t.len() - k - 1;
     // the initial p: nc over the sum of the diagonal of the triangular factor of the data matrix
-    let basis = design_matrix(x, &t, k)?;
-    let aw: Vec<Vec<f64>> = basis
-        .iter()
-        .zip(&p.w)
-        .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
-        .collect();
-    let (_, r) = qr(&dense(&aw, nc)?, QrMode::R)?;
-    let rv = r.to_vec();
-    let cols = r.shape()[1];
-    let diag_sum: f64 = (0..nc).map(|i| rv[i * cols + i].abs()).sum();
+    let data_rows = weighted_rows(x, &p.w, &t, k)?;
+    let (rfac, _) = band_triangularize(&data_rows, &[], nc, k + 1, 0);
+    let diag_sum: f64 = rfac.iter().map(|row| row[0].abs()).sum();
     let p0 = nc as f64 / diag_sum;
 
     let fpinf = lsq_solve(x, &p.y, &t, k, &p.w)?.fp - s;
@@ -407,31 +502,33 @@ fn make_impl(
     let jumps = disc(&t, k);
     let d = p.y[0].len();
     let mut last_c: Vec<Vec<f64>> = Vec::new();
+    let yw: Vec<Vec<f64>> =
+        p.y.iter()
+            .zip(&p.w)
+            .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
+            .collect();
     let mut f = |pp: f64| -> Result<f64> {
         // augmented least squares: the rows of the jump matrix scaled by 1/p are appended with zero right-hand side
-        let mut rows = aw.clone();
-        let mut rhs: Vec<Vec<f64>> =
-            p.y.iter()
-                .zip(&p.w)
-                .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
-                .collect();
+        let mut rows = data_rows.clone();
+        let mut rhs = yw.clone();
         for (jj, jr) in jumps.iter().enumerate() {
-            let mut row = vec![0.0; nc];
-            for (ii, v) in jr.iter().enumerate() {
-                row[jj + ii] = v / pp;
-            }
-            rows.push(row);
+            rows.push((jj, jr.iter().map(|v| v / pp).collect()));
             rhs.push(vec![0.0; d]);
         }
-        let sol = lstsq(&dense(&rows, nc)?, &dense(&rhs, d)?, None)?
-            .solution
-            .to_vec();
-        let c: Vec<Vec<f64>> = (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect();
+        let c = match band_lsq(&rows, &rhs, nc) {
+            Some(c) => c,
+            None => {
+                let sol = lstsq(&dense(&dense_rows(&rows, nc), nc)?, &dense(&rhs, d)?, None)?
+                    .solution
+                    .to_vec();
+                (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect()
+            }
+        };
         let mut fp = 0.0;
-        for (i, row) in aw.iter().enumerate() {
+        for ((lo, vals), yrow) in data_rows.iter().zip(&yw) {
             for j in 0..d {
-                let fit: f64 = row.iter().zip(&c).map(|(a, cc)| a * cc[j]).sum();
-                fp += (rhs[i][j] - fit).powi(2);
+                let fit: f64 = vals.iter().enumerate().map(|(i, a)| a * c[lo + i][j]).sum();
+                fp += (yrow[j] - fit).powi(2);
             }
         }
         last_c = c;
@@ -745,8 +842,6 @@ impl UnivariateSpline {
         };
         let fit = make_impl(&p, None, None, true, true)?;
         let c: Vec<f64> = fit.c.iter().map(|r| r[0]).collect();
-        let fp = lsq_solve(x, &p.y, &fit.t, k, &p.w)?;
-        let _ = fp;
         let spline = BSpline::new(fit.t.clone(), c.clone(), k, Extrapolate::Yes)?;
         let fp = x
             .iter()

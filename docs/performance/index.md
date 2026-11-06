@@ -11,7 +11,7 @@ Three services, one question each: is the Rust version as fast as the library it
 | Service | Baseline | Cases | Geometric mean | Median | Faster by 5%+ | Within 5% | Slower by 5%+ | Slowest case |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | [num-rs](num-rs.md) | NumPy | 806 | 1.18 | 1.18 | 497 | 71 | 238 | einsum i,i-> 1000000 (0.05) |
-| [sci-rs](sci-rs.md) | SciPy | 447 | 1.09 | 0.87 | 200 | 9 | 238 | special.erfcx 1e5 (0.01) |
+| [sci-rs](sci-rs.md) | SciPy | 447 | 1.33 | 1.04 | 221 | 14 | 212 | integrate.fixed_quad 100 (0.03) |
 | [lapack-rs](lapack-rs.md) | Fortran LAPACK | 2284 | 1.03 | 0.99 | 924 | 356 | 1004 | slapmt (0.25) |
 
 ## Pages

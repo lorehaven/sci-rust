@@ -6,6 +6,8 @@
 
 mod bessel;
 mod cdfinv;
+mod cephes;
+mod cephes_tables;
 mod cgamma;
 mod czeros;
 mod dist;
@@ -14,6 +16,8 @@ mod elliptic;
 mod erf;
 mod expint;
 mod extras;
+mod faddeeva;
+mod faddeeva_tables;
 mod gamma;
 mod hyper;
 mod incomplete;

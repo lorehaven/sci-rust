@@ -188,58 +188,7 @@ pub fn sici(x: f64) -> (f64, f64) {
     if x.is_nan() {
         return (x, x);
     }
-    if x.is_infinite() {
-        return (PI / 2.0 * x.signum(), if x > 0.0 { 0.0 } else { f64::NAN });
-    }
-    if x == 0.0 {
-        return (0.0, f64::NEG_INFINITY);
-    }
-    let t = x.abs();
-    let (si, ci);
-    if t <= 2.0 {
-        // Si = sum (-1)^k t^(2k+1) / ((2k+1)(2k+1)!), Ci = gamma + ln t + sum (-1)^k t^(2k) / (2k (2k)!)
-        let (mut s, mut c) = (0.0, 0.0);
-        let mut term = t; // t^j / j!
-        let mut j = 1.0_f64;
-        let mut sign_s = 1.0;
-        let mut sign_c = -1.0;
-        for _ in 0..200 {
-            s += sign_s * term / j;
-            sign_s = -sign_s;
-            term *= t / (j + 1.0);
-            j += 1.0;
-            c += sign_c * term / j;
-            sign_c = -sign_c;
-            term *= t / (j + 1.0);
-            j += 1.0;
-            if term < 1e-19 {
-                break;
-            }
-        }
-        si = s;
-        ci = EULER + t.ln() + c;
-    } else {
-        // the complex continued fraction
-        let mut b = Complex::new(1.0, t);
-        let mut c = Complex::new(1.0 / TINY, 0.0);
-        let mut d = Complex::new(1.0, 0.0) / b;
-        let mut h = d;
-        for i in 2..100_000 {
-            let a = -f64::from(i - 1) * f64::from(i - 1);
-            b += Complex::new(2.0, 0.0);
-            d = Complex::new(1.0, 0.0) / (Complex::new(a, 0.0) * d + b);
-            c = b + Complex::new(a, 0.0) / c;
-            let del = c * d;
-            h *= del;
-            if (del.re - 1.0).abs() + del.im.abs() < EPS {
-                break;
-            }
-        }
-        h *= Complex::new(t.cos(), -t.sin());
-        ci = -h.re;
-        si = PI / 2.0 + h.im;
-    }
-    if x < 0.0 { (-si, ci) } else { (si, ci) }
+    super::cephes::sici(x)
 }
 
 /// `shichi(x)`: the hyperbolic sine and cosine integrals `(Shi(x), Chi(x))`.

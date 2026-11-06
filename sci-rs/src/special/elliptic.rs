@@ -9,37 +9,13 @@ use std::f64::consts::{FRAC_PI_2, PI};
 /// `ellipkm1(p) = K(1 - p)`, the complete elliptic integral of the first kind of the complementary parameter `p`.
 #[must_use]
 pub fn ellipkm1(p: f64) -> f64 {
-    if p.is_nan() {
-        return p;
-    }
-    if p < 0.0 || p > 1.0 + f64::MAX.min(1e300) {
-        return f64::NAN;
-    }
-    if p == 0.0 {
-        return f64::INFINITY;
-    }
-    if p.is_infinite() {
-        return 0.0;
-    }
-    FRAC_PI_2 / agm(1.0, p.sqrt())
+    super::cephes::ellpk(p)
 }
 
 /// `ellipk(m) = K(m)`: the complete elliptic integral of the first kind of the parameter `m` (`m < 1`).
 #[must_use]
 pub fn ellipk(m: f64) -> f64 {
-    if m.is_nan() {
-        return m;
-    }
-    if m > 1.0 {
-        return f64::NAN;
-    }
-    if m == 1.0 {
-        return f64::INFINITY;
-    }
-    if m == f64::NEG_INFINITY {
-        return 0.0;
-    }
-    ellipkm1(1.0 - m)
+    super::cephes::ellpk(1.0 - m)
 }
 
 /// The arithmetic-geometric mean of two positive numbers.
@@ -58,40 +34,7 @@ fn agm(mut a: f64, mut b: f64) -> f64 {
 /// `ellipe(m) = E(m)`: the complete elliptic integral of the second kind of the parameter `m` (`m <= 1`).
 #[must_use]
 pub fn ellipe(m: f64) -> f64 {
-    if m.is_nan() {
-        return m;
-    }
-    if m > 1.0 {
-        return f64::NAN;
-    }
-    if m == 1.0 {
-        return 1.0;
-    }
-    if m == 0.0 {
-        return FRAC_PI_2;
-    }
-    if m == f64::NEG_INFINITY {
-        return f64::INFINITY;
-    }
-    // E = K (1 - sum 2^(n-1) c_n^2), c_0^2 = m, with the AGM of 1 and sqrt(1 - m)
-    let (mut a, mut b) = (1.0, (1.0 - m).sqrt());
-    let mut c2 = m;
-    let mut sum = 0.5 * c2;
-    let mut pow = 0.5;
-    for _ in 0..60 {
-        let c = 0.5 * (a - b);
-        let (na, nb) = (0.5 * (a + b), (a * b).sqrt());
-        a = na;
-        b = nb;
-        pow *= 2.0;
-        c2 = c * c;
-        sum += pow * c2;
-        if c.abs() <= 1e-17 * a {
-            break;
-        }
-    }
-    let k = FRAC_PI_2 / a;
-    k * (1.0 - sum)
+    super::cephes::ellpe(m)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

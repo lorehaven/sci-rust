@@ -6,7 +6,6 @@
 //! sum for the Hurwitz zeta. Each is accurate to a few units in the last place.
 
 use std::f64::consts::PI;
-use std::sync::OnceLock;
 
 /// `B_{2k}` for `k = 1..=15` as `(numerator, denominator)`.
 const BERNOULLI: [(f64, f64); 15] = [
@@ -32,8 +31,6 @@ fn bernoulli(k: usize) -> f64 {
     n / d
 }
 
-const EULER_GAMMA: f64 = 0.577_215_664_901_532_9;
-const LN_SQRT_2PI: f64 = 0.918_938_533_204_672_8;
 const GAMMA_OVERFLOW: f64 = 171.624_376_956_302_7;
 
 /// `sin(pi x)` with the argument reduced exactly first.
@@ -62,155 +59,16 @@ pub(crate) fn cospi(x: f64) -> f64 {
     }
 }
 
-/// Stirling's series correction `sum B_2k / (2k (2k-1) x^(2k-1))`, for `x >= 10`.
-fn stirling_series(x: f64) -> f64 {
-    let inv = 1.0 / x;
-    let inv2 = inv * inv;
-    let mut term = inv;
-    let mut sum = 0.0;
-    for k in 1..=15 {
-        sum += bernoulli(k) / ((2 * k) as f64 * (2 * k - 1) as f64) * term;
-        term *= inv2;
-    }
-    sum
-}
-
-/// `ln Gamma(x)` for `x >= 10`.
-fn lgamma_stirling(x: f64) -> f64 {
-    (x - 0.5) * x.ln() - x + LN_SQRT_2PI + stirling_series(x)
-}
-
-/// `zeta(2..=60)`, computed with the Euler-Maclaurin sum.
-fn zeta_table() -> &'static [f64; 61] {
-    static TABLE: OnceLock<[f64; 61]> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        let mut t = [0.0; 61];
-        for (k, slot) in t.iter_mut().enumerate().skip(2) {
-            *slot = hurwitz_zeta(k as f64, 1.0);
-        }
-        t
-    })
-}
-
-/// `ln Gamma(1 + z)` for `|z| <= 0.5` by its Taylor series in the zeta values.
-fn lgamma1p_taylor(z: f64) -> f64 {
-    let zt = zeta_table();
-    let mut sum = 0.0;
-    let mut power = z * z;
-    // -gamma z + sum_{k>=2} zeta(k) (-z)^k / k
-    let mut sign = 1.0;
-    for (k, zk) in zt.iter().enumerate().skip(2) {
-        sum += sign * zk * power / k as f64;
-        power *= z;
-        sign = -sign;
-        if k > 40 && power.abs() < 1e-18 {
-            break;
-        }
-    }
-    -EULER_GAMMA * z + sum
-}
-
 /// `gammaln(x)`: `ln |Gamma(x)|`. Infinite at zero and the negative integers.
 #[must_use]
 pub fn gammaln(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x.is_infinite() {
-        return x;
-    }
-    if x <= 0.0 {
-        if x == x.floor() {
-            return f64::INFINITY;
-        }
-        // reflection: ln|Gamma(x)| = ln(pi / |sin(pi x)|) - ln Gamma(1 - x)
-        return (PI / sinpi(x).abs()).ln() - gammaln(1.0 - x);
-    }
-    if x == 1.0 || x == 2.0 {
-        return 0.0;
-    }
-    if (x - 1.0).abs() <= 0.5 {
-        return lgamma1p_taylor(x - 1.0);
-    }
-    if (x - 2.0).abs() <= 0.5 {
-        let z = x - 2.0;
-        return lgamma1p_taylor(z) + z.ln_1p();
-    }
-    if x >= 10.0 {
-        return lgamma_stirling(x);
-    }
-    // recurrence upward to 10 or more
-    let mut y = x;
-    let mut prod = 1.0;
-    while y < 10.0 {
-        prod *= y;
-        y += 1.0;
-    }
-    lgamma_stirling(y) - prod.ln()
+    super::cephes::lgam(x)
 }
 
 /// `gamma(x)`: the gamma function. `inf` at `+0`, `-inf` at `-0`, NaN at the negative integers.
 #[must_use]
 pub fn gamma(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x == 0.0 {
-        return if x.is_sign_negative() {
-            f64::NEG_INFINITY
-        } else {
-            f64::INFINITY
-        };
-    }
-    if x.is_infinite() {
-        return if x > 0.0 { f64::INFINITY } else { f64::NAN };
-    }
-    if x < 0.0 {
-        if x == x.floor() {
-            return f64::NAN;
-        }
-        let s = sinpi(x);
-        let g = gamma(1.0 - x);
-        // for very negative x the result underflows to zero
-        return PI / (s * g);
-    }
-    if x > GAMMA_OVERFLOW {
-        return f64::INFINITY;
-    }
-    if x == x.floor() && x <= 171.0 {
-        let mut p = 1.0;
-        let mut k = 2.0;
-        while k < x {
-            p *= k;
-            k += 1.0;
-        }
-        return p;
-    }
-    if x >= 15.0 {
-        return gamma_stirling(x);
-    }
-    // recurrence upward to 15 or more
-    let mut y = x;
-    let mut prod = 1.0;
-    while y < 15.0 {
-        prod *= y;
-        y += 1.0;
-    }
-    gamma_stirling(y) / prod
-}
-
-/// `Gamma(x)` for `x >= 15` by Stirling's series, with `x^x` split to postpone overflow.
-fn gamma_stirling(x: f64) -> f64 {
-    let w = stirling_series(x).exp();
-    let y = (x / std::f64::consts::E).powf(x);
-    let root = (2.0 * PI / x).sqrt();
-    if x > 143.0 {
-        // (x/e)^x alone would overflow with the rest still to multiply
-        let half = (x / std::f64::consts::E).powf(0.5 * x);
-        root * half * (w * half)
-    } else {
-        root * y * w
-    }
+    super::cephes::gamma(x)
 }
 
 /// `gammasgn(x)`: the sign of the gamma function (`1`, `-1`, and `0` at the poles).
@@ -261,80 +119,17 @@ pub fn rgamma(x: f64) -> f64 {
 /// `loggamma(x)` for real `x`: `ln Gamma(x)`, NaN for negative `x` (as SciPy's real-valued ufunc), infinite at zero.
 #[must_use]
 pub fn loggamma(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
     if x < 0.0 {
-        return f64::NAN;
+        f64::NAN
+    } else {
+        super::cephes::lgam(x)
     }
-    gammaln(x)
 }
 
 /// `psi(x)` (`digamma`): the logarithmic derivative of the gamma function.
 #[must_use]
 pub fn psi(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x == f64::INFINITY {
-        return x;
-    }
-    if x == f64::NEG_INFINITY {
-        return f64::NAN;
-    }
-    if x == 0.0 {
-        return if x.is_sign_negative() {
-            f64::INFINITY
-        } else {
-            f64::NEG_INFINITY
-        };
-    }
-    if x < 0.0 {
-        if x == x.floor() {
-            return f64::NAN;
-        }
-        // psi(1 - x) - psi(x) = pi cot(pi x)
-        return psi(1.0 - x) - PI * cospi(x) / sinpi(x);
-    }
-    // near the positive zero the sum below cancels: a Taylor series about it keeps the relative accuracy
-    const ROOT: f64 = 1.461_632_144_968_362_3;
-    const ROOT_HI: f64 = 1.461_632_144_968_362_3;
-    const ROOT_LO: f64 = 0.0;
-    if (x - ROOT).abs() < 0.2 {
-        return psi_near_root(x - ROOT_HI - ROOT_LO);
-    }
-    let mut y = x;
-    let mut acc = 0.0;
-    while y < 10.0 {
-        acc += 1.0 / y;
-        y += 1.0;
-    }
-    let inv2 = 1.0 / (y * y);
-    let mut term = inv2;
-    let mut series = 0.0;
-    for k in 1..=15 {
-        series += bernoulli(k) / (2 * k) as f64 * term;
-        term *= inv2;
-    }
-    y.ln() - 0.5 / y - series - acc
-}
-
-/// `psi(root + d)` by the Taylor series `sum psi^(n)(root) d^n / n!`, whose coefficients are `(-1)^(n+1) zeta(n+1, root)`.
-fn psi_near_root(d: f64) -> f64 {
-    const ROOT: f64 = 1.461_632_144_968_362_3;
-    let mut sum = 0.0;
-    let mut power = d;
-    let mut sign = 1.0;
-    for n in 1..60 {
-        // psi^(n)(x) / n! = (-1)^(n+1) zeta(n + 1, x)
-        sum += sign * hurwitz_zeta((n + 1) as f64, ROOT) * power;
-        power *= d;
-        sign = -sign;
-        if power.abs() < 1e-20 {
-            break;
-        }
-    }
-    sum
+    super::cephes::psi(x)
 }
 
 /// `zeta(s, q)`: the Hurwitz zeta function `sum_{n>=0} (n + q)^-s` (Euler-Maclaurin), for `s > 1`; `inf` at `s = 1`.

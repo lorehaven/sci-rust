@@ -4,51 +4,14 @@
 //! The error function is summed from a series of positive terms for small arguments and from Laplace's continued fraction for
 //! large ones; the inverses are Newton or Halley iterations on those.
 
-use std::f64::consts::{FRAC_1_SQRT_2, FRAC_2_SQRT_PI, PI, SQRT_2};
+use std::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use num_core::Complex;
-
-const SQRT_PI: f64 = 1.772_453_850_905_516;
-
-/// `sqrt(pi) e^{x^2} erfc(x)` for `x >= 2`, by Laplace's continued fraction evaluated backwards from a fixed depth.
-fn erfcx_cf(x: f64) -> f64 {
-    // x + (1/2)/(x + (2/2)/(x + (3/2)/(x + ...)))
-    let depth = if x >= 8.0 {
-        20
-    } else if x >= 4.0 {
-        60
-    } else {
-        200
-    };
-    let mut tail = x;
-    for k in (1..=depth).rev() {
-        tail = x + (k as f64 / 2.0) / tail;
-    }
-    1.0 / tail
-}
 
 /// `erfcx(x) = e^{x^2} erfc(x)`.
 #[must_use]
 pub fn erfcx(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x == f64::INFINITY {
-        return 0.0;
-    }
-    if x == f64::NEG_INFINITY {
-        return f64::INFINITY;
-    }
-    if x < 0.0 {
-        if x < -26.7 {
-            return f64::INFINITY;
-        }
-        return 2.0 * (x * x).exp() - erfcx(-x);
-    }
-    if x >= 2.0 {
-        return erfcx_cf(x) / SQRT_PI;
-    }
-    (x * x).exp() * (1.0 - erf(x))
+    super::faddeeva::erfcx(x)
 }
 
 /// `1 / sqrt(pi)`.
@@ -189,146 +152,25 @@ pub fn erfc(x: f64) -> f64 {
 /// `dawsn(x)`: Dawson's integral `e^{-x^2} int_0^x e^{t^2} dt`.
 #[must_use]
 pub fn dawsn(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x < 0.0 {
-        return -dawsn(-x);
-    }
-    if x == 0.0 {
-        return x;
-    }
-    if x < 8.0 {
-        // e^{-x^2} sum x^(2n+1) / (n! (2n+1)), all terms positive
-        let x2 = x * x;
-        let mut power = x;
-        let mut sum = x;
-        let mut n = 0.0;
-        loop {
-            n += 1.0;
-            power *= x2 / n;
-            let term = power / (2.0 * n + 1.0);
-            sum += term;
-            if term < 1e-17 * sum {
-                break;
-            }
-        }
-        return (-x2).exp() * sum;
-    }
-    // the asymptotic series 1/(2x) sum (2k-1)!! / (2 x^2)^k, summed while its terms shrink
-    let r = 1.0 / (2.0 * x * x);
-    let mut term = 1.0;
-    let mut sum = 1.0;
-    for k in 1..200 {
-        let next = term * (2 * k - 1) as f64 * r;
-        if next >= term {
-            break;
-        }
-        term = next;
-        sum += term;
-        if term < 1e-17 {
-            break;
-        }
-    }
-    sum / (2.0 * x)
+    super::faddeeva::dawsn(x)
 }
 
 /// `erfi(x) = -i erf(i x)`: the imaginary error function.
 #[must_use]
 pub fn erfi(x: f64) -> f64 {
-    if x.is_nan() {
-        return x;
-    }
-    if x.is_infinite() {
-        return x;
-    }
-    if x.abs() > 26.7 {
-        return if x > 0.0 {
-            f64::INFINITY
-        } else {
-            f64::NEG_INFINITY
-        };
-    }
-    FRAC_2_SQRT_PI * (x * x).exp() * dawsn(x)
-}
-
-/// The initial approximation of Winitzki for `erfinv`.
-fn erfinv_start(y: f64) -> f64 {
-    let a = 0.147;
-    let l = (1.0 - y * y).ln();
-    let t = 2.0 / (PI * a) + l / 2.0;
-    y.signum() * ((t * t - l / a).sqrt() - t).sqrt()
+    super::faddeeva::erfi(x)
 }
 
 /// `erfinv(y)`: the inverse of `erf`, on `(-1, 1)`; `+-inf` at `+-1`, NaN outside.
 #[must_use]
 pub fn erfinv(y: f64) -> f64 {
-    if y.is_nan() || y.abs() > 1.0 {
-        return f64::NAN;
-    }
-    if y == 1.0 {
-        return f64::INFINITY;
-    }
-    if y == -1.0 {
-        return f64::NEG_INFINITY;
-    }
-    if y == 0.0 {
-        return y;
-    }
-    if y.abs() > 0.9 {
-        return y.signum() * erfcinv(1.0 - y.abs());
-    }
-    let mut x = erfinv_start(y);
-    for _ in 0..6 {
-        let f = erf(x) - y;
-        let d = FRAC_2_SQRT_PI * (-x * x).exp();
-        // Halley's step
-        let dx = f / (d + x * f);
-        x -= dx;
-        if dx.abs() <= 1e-16 * x.abs() {
-            break;
-        }
-    }
-    x
+    super::cephes::erfinv(y)
 }
 
 /// `erfcinv(y)`: the inverse of `erfc`, on `(0, 2)`; `inf` at 0, `-inf` at 2, NaN outside.
 #[must_use]
 pub fn erfcinv(y: f64) -> f64 {
-    if y.is_nan() || !(0.0..=2.0).contains(&y) {
-        return f64::NAN;
-    }
-    if y == 0.0 {
-        return f64::INFINITY;
-    }
-    if y == 2.0 {
-        return f64::NEG_INFINITY;
-    }
-    if y == 1.0 {
-        return -0.0;
-    }
-    if y > 1.0 {
-        return -erfcinv(2.0 - y);
-    }
-    if y > 0.1 {
-        return erfinv(1.0 - y);
-    }
-    // solve ln erfcx(x) - x^2 = ln y by Newton's method, from the asymptotic start x ~ sqrt(-ln(y sqrt(pi) x))
-    let ly = y.ln();
-    let mut x = (-ly - 0.5 * (-ly).max(1.0).ln() - 0.5 * PI.ln())
-        .max(0.2)
-        .sqrt();
-    for _ in 0..30 {
-        let ex = erfcx(x);
-        let g = ex.ln() - x * x - ly;
-        let dg = -FRAC_2_SQRT_PI / ex;
-        let dx = g / dg;
-        x -= dx;
-        if dx.abs() <= 1e-16 * x.abs() {
-            break;
-        }
-    }
-    x
+    super::cephes::erfcinv(y)
 }
 
 /// `ndtr(x)`: the standard normal distribution function.
@@ -363,16 +205,7 @@ pub fn log_ndtr(x: f64) -> f64 {
 /// `ndtri(p)`: the inverse of `ndtr`, the standard normal quantile.
 #[must_use]
 pub fn ndtri(p: f64) -> f64 {
-    if p.is_nan() || !(0.0..=1.0).contains(&p) {
-        return f64::NAN;
-    }
-    if p == 0.0 {
-        return f64::NEG_INFINITY;
-    }
-    if p == 1.0 {
-        return f64::INFINITY;
-    }
-    -SQRT_2 * erfcinv(2.0 * p)
+    super::cephes::ndtri(p)
 }
 
 /// `fresnel(x)`: the Fresnel integrals `(S(x), C(x))`.

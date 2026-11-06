@@ -477,25 +477,25 @@ pub fn yv(v: f64, x: f64) -> f64 {
 /// `j0(x)`.
 #[must_use]
 pub fn j0(x: f64) -> f64 {
-    jv(0.0, x.abs())
+    super::cephes::j0(x)
 }
 
 /// `j1(x)`.
 #[must_use]
 pub fn j1(x: f64) -> f64 {
-    jv(1.0, x)
+    super::cephes::j1(x)
 }
 
 /// `y0(x)`.
 #[must_use]
 pub fn y0(x: f64) -> f64 {
-    yv(0.0, x)
+    super::cephes::y0(x)
 }
 
 /// `y1(x)`.
 #[must_use]
 pub fn y1(x: f64) -> f64 {
-    yv(1.0, x)
+    super::cephes::y1(x)
 }
 
 /// `jn(n, x)`: the Bessel function of the first kind of integer order.
@@ -673,53 +673,49 @@ pub fn kv(v: f64, x: f64) -> f64 {
 /// `i0(x)`.
 #[must_use]
 pub fn i0(x: f64) -> f64 {
-    iv(0.0, x)
+    super::cephes::i0(x)
 }
 
 /// `i0e(x) = exp(-|x|) i0(x)`.
 #[must_use]
 pub fn i0e(x: f64) -> f64 {
-    if x.is_infinite() { 0.0 } else { ive(0.0, x) }
+    super::cephes::i0e(x)
 }
 
 /// `i1(x)`.
 #[must_use]
 pub fn i1(x: f64) -> f64 {
-    iv(1.0, x)
+    super::cephes::i1(x)
 }
 
 /// `i1e(x) = exp(-|x|) i1(x)`.
 #[must_use]
 pub fn i1e(x: f64) -> f64 {
-    if x.is_infinite() {
-        x.signum() * 0.0
-    } else {
-        ive(1.0, x)
-    }
+    super::cephes::i1e(x)
 }
 
 /// `k0(x)`.
 #[must_use]
 pub fn k0(x: f64) -> f64 {
-    kv(0.0, x)
+    super::cephes::k0(x)
 }
 
 /// `k0e(x) = exp(x) k0(x)`.
 #[must_use]
 pub fn k0e(x: f64) -> f64 {
-    if x == f64::INFINITY { 0.0 } else { kve(0.0, x) }
+    super::cephes::k0e(x)
 }
 
 /// `k1(x)`.
 #[must_use]
 pub fn k1(x: f64) -> f64 {
-    kv(1.0, x)
+    super::cephes::k1(x)
 }
 
 /// `k1e(x) = exp(x) k1(x)`.
 #[must_use]
 pub fn k1e(x: f64) -> f64 {
-    if x == f64::INFINITY { 0.0 } else { kve(1.0, x) }
+    super::cephes::k1e(x)
 }
 
 /// The `n`-th derivative of a cylinder function `c(v, x)` by `c^(n) = 2^-n sum_k (-1)^k binom(n, k) c(v - n + 2k, x)`.

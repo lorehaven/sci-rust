@@ -75,41 +75,73 @@ fn sorted(a: &[f64]) -> Vec<f64> {
     v
 }
 
+/// The values at the given positions of the sorted sample (`ks` ascending, the sample without NaN): selection instead of a sort.
+fn nth_values(a: &[f64], ks: &[usize]) -> Vec<f64> {
+    let mut v = a.to_vec();
+    let cmp = |x: &f64, y: &f64| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal);
+    let mut out = Vec::with_capacity(ks.len());
+    let mut base = 0;
+    for &k in ks {
+        v[base..].select_nth_unstable_by(k - base, cmp);
+        out.push(v[k]);
+        base = k;
+    }
+    out
+}
+
 /// The median.
 #[must_use]
 pub fn median(a: &[f64]) -> f64 {
-    let s = sorted(a);
-    let n = s.len();
-    if n == 0 || s[n - 1].is_nan() {
+    let n = a.len();
+    if n == 0 || a.iter().any(|v| v.is_nan()) {
         return f64::NAN;
     }
     if n % 2 == 1 {
-        s[n / 2]
+        nth_values(a, &[n / 2])[0]
     } else {
-        mean(&[s[n / 2 - 1], s[n / 2]])
+        let m = nth_values(a, &[n / 2 - 1, n / 2]);
+        mean(&[m[0], m[1]])
     }
+}
+
+/// `numpy.percentile(a, q)` with linear interpolation, for several `q` at once with one pass of selection.
+fn percentiles(a: &[f64], qs: &[f64]) -> Vec<f64> {
+    let n = a.len();
+    if n == 0 || a.iter().any(|v| v.is_nan()) || qs.iter().any(|q| !(0.0..=100.0).contains(q)) {
+        return vec![f64::NAN; qs.len()];
+    }
+    let places: Vec<(usize, usize, f64)> = qs
+        .iter()
+        .map(|&q| {
+            let virtual_index = q / 100.0 * (n as f64 - 1.0);
+            let prev = virtual_index.floor();
+            let i = prev as usize;
+            (i, (i + 1).min(n - 1), virtual_index - prev)
+        })
+        .collect();
+    let mut ks: Vec<usize> = places.iter().flat_map(|p| [p.0, p.1]).collect();
+    ks.sort_unstable();
+    ks.dedup();
+    let vals = nth_values(a, &ks);
+    let at = |k: usize| vals[ks.binary_search(&k).unwrap_or(0)];
+    places
+        .iter()
+        .map(|&(i, j, gamma)| {
+            let (lo, hi) = (at(i), at(j));
+            let diff = hi - lo;
+            if gamma >= 0.5 {
+                hi - diff * (1.0 - gamma)
+            } else {
+                lo + diff * gamma
+            }
+        })
+        .collect()
 }
 
 /// `numpy.percentile(a, q)` with linear interpolation.
 #[must_use]
 pub fn percentile(a: &[f64], q: f64) -> f64 {
-    let s = sorted(a);
-    let n = s.len();
-    if n == 0 || s[n - 1].is_nan() || !(0.0..=100.0).contains(&q) {
-        return f64::NAN;
-    }
-    let virtual_index = q / 100.0 * (n as f64 - 1.0);
-    let prev = virtual_index.floor();
-    let gamma = virtual_index - prev;
-    let i = prev as usize;
-    let j = (i + 1).min(n - 1);
-    let (lo, hi) = (s[i], s[j]);
-    let diff = hi - lo;
-    let mut r = lo + diff * gamma;
-    if gamma >= 0.5 {
-        r = hi - diff * (1.0 - gamma);
-    }
-    r
+    percentiles(a, &[q])[0]
 }
 
 /// `scipy.stats.moment(a, order, center)`: the central moment of the given order (about `center`, the mean by default).
@@ -443,7 +475,8 @@ pub fn trimboth(a: &[f64], proportiontocut: f64) -> Result<Vec<f64>> {
 /// `scipy.stats.iqr(a, rng, scale)`: the interquartile range (linear interpolation).
 #[must_use]
 pub fn iqr(a: &[f64], rng: (f64, f64), scale: f64) -> f64 {
-    (percentile(a, rng.1) - percentile(a, rng.0)) / scale
+    let p = percentiles(a, &[rng.0, rng.1]);
+    (p[1] - p[0]) / scale
 }
 
 /// `scipy.stats.median_abs_deviation(x, scale)`.

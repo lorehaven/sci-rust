@@ -404,6 +404,15 @@ impl Metric {
 pub fn pdist(x: &[Vec<f64>], metric: &Metric) -> Result<Vec<f64>> {
     let n = x.len();
     let mut out = Vec::with_capacity(n * n.saturating_sub(1) / 2);
+    let width = x.first().map(Vec::len);
+    if x.iter().all(|r| Some(r.len()) == width)
+        && let Some(p) = Prepared::new(x, metric)
+    {
+        for i in 0..n {
+            p.row(&p, i, i + 1..n, &mut out);
+        }
+        return Ok(out);
+    }
     for i in 0..n {
         for j in i + 1..n {
             out.push(metric.distance(&x[i], &x[j])?);
@@ -412,11 +421,107 @@ pub fn pdist(x: &[Vec<f64>], metric: &Metric) -> Result<Vec<f64>> {
     Ok(out)
 }
 
+/// The rows of a set of vectors with what `correlation` and `cosine` compute from one vector alone (the centred values and the sum of
+/// their squares), done once per row instead of once per pair; the arithmetic is that of the functions, in the same order.
+struct Prepared {
+    rows: Vec<Vec<f64>>,
+    squares: Vec<f64>,
+    centred: bool,
+}
+
+impl Prepared {
+    fn new(x: &[Vec<f64>], metric: &Metric) -> Option<Self> {
+        let centred = match metric {
+            Metric::Correlation => true,
+            Metric::Cosine => false,
+            _ => return None,
+        };
+        let rows: Vec<Vec<f64>> = x
+            .iter()
+            .map(|u| {
+                if centred {
+                    let m = mean(u);
+                    u.iter().map(|v| v - m).collect()
+                } else {
+                    u.clone()
+                }
+            })
+            .collect();
+        let squares = rows.iter().map(|r| r.iter().map(|a| a * a).sum()).collect();
+        Some(Self {
+            rows,
+            squares,
+            centred,
+        })
+    }
+
+    /// The distance of the sum of products `uv` of row `i` of `self` and row `j` of `other`.
+    fn finish(&self, other: &Self, i: usize, j: usize, uv: f64) -> f64 {
+        let d = 1.0 - uv / (self.squares[i] * other.squares[j]).sqrt();
+        if self.centred { d } else { d.clamp(0.0, 2.0) }
+    }
+
+    /// The distance of row `i` of `self` and row `j` of `other`; both rows must have the same length.
+    fn distance(&self, other: &Self, i: usize, j: usize) -> f64 {
+        let uv: f64 = self.rows[i]
+            .iter()
+            .zip(&other.rows[j])
+            .map(|(a, b)| a * b)
+            .sum();
+        self.finish(other, i, j, uv)
+    }
+
+    /// The distances of row `i` of `self` to the rows `js` of `other`, appended to `out`. Four rows go through one loop, so that
+    /// their sums (each added up in the order of `distance`) proceed side by side instead of each waiting on its own additions.
+    fn row(&self, other: &Self, i: usize, js: std::ops::Range<usize>, out: &mut Vec<f64>) {
+        let a = &self.rows[i];
+        let len = a.len();
+        let mut j = js.start;
+        while j + 4 <= js.end {
+            let (b0, b1, b2, b3) = (
+                &other.rows[j][..len],
+                &other.rows[j + 1][..len],
+                &other.rows[j + 2][..len],
+                &other.rows[j + 3][..len],
+            );
+            // the start of the sum of an iterator of f64 is -0.0
+            let mut s = [-0.0_f64; 4];
+            for k in 0..len {
+                let x = a[k];
+                s[0] += x * b0[k];
+                s[1] += x * b1[k];
+                s[2] += x * b2[k];
+                s[3] += x * b3[k];
+            }
+            for (t, &uv) in s.iter().enumerate() {
+                out.push(self.finish(other, i, j + t, uv));
+            }
+            j += 4;
+        }
+        while j < js.end {
+            out.push(self.distance(other, i, j));
+            j += 1;
+        }
+    }
+}
+
 /// `scipy.spatial.distance.cdist(XA, XB, metric)`.
 ///
 /// # Errors
 /// `ValueError` for rows of different lengths.
 pub fn cdist(xa: &[Vec<f64>], xb: &[Vec<f64>], metric: &Metric) -> Result<Vec<Vec<f64>>> {
+    let width = xa.first().map(Vec::len);
+    if xa.iter().chain(xb).all(|r| Some(r.len()) == width)
+        && let (Some(pa), Some(pb)) = (Prepared::new(xa, metric), Prepared::new(xb, metric))
+    {
+        return Ok((0..xa.len())
+            .map(|i| {
+                let mut r = Vec::with_capacity(xb.len());
+                pa.row(&pb, i, 0..xb.len(), &mut r);
+                r
+            })
+            .collect());
+    }
     xa.iter()
         .map(|a| xb.iter().map(|b| metric.distance(a, b)).collect())
         .collect()

@@ -262,16 +262,10 @@ pub fn fcluster_maxclust(z: &[[f64; 4]], t: usize) -> Vec<usize> {
     let mut heights: Vec<f64> = z.iter().map(|r| r[2]).collect();
     heights.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     heights.insert(0, f64::NEG_INFINITY);
-    let mut best = heights.last().copied().unwrap_or(0.0);
-    for &h in &heights {
-        let labels = fcluster_distance(z, h);
-        let k = labels.iter().copied().max().unwrap_or(0);
-        if k <= t {
-            best = h;
-            break;
-        }
-    }
-    let _ = n;
+    // the number of clusters only falls as the threshold rises: the first threshold with at most `t` of them, by bisection
+    let at =
+        heights.partition_point(|&h| fcluster_distance(z, h).into_iter().max().unwrap_or(0) > t);
+    let best = heights.get(at).or(heights.last()).copied().unwrap_or(0.0);
     fcluster_distance(z, best)
 }
 
@@ -540,14 +534,14 @@ pub fn fcluster(z: &[[f64; 4]], t: f64, criterion: &Criterion<'_>) -> Result<Vec
                 return Ok((1..=z.len() + 1).collect());
             }
             thresholds.insert(0, f64::NEG_INFINITY);
-            let mut best = thresholds.last().copied().unwrap_or(0.0);
-            for &h in &thresholds {
-                let k = cluster_monocrit(z, &mx, h).into_iter().max().unwrap_or(0);
-                if k <= want {
-                    best = h;
-                    break;
-                }
-            }
+            let at = thresholds.partition_point(|&h| {
+                cluster_monocrit(z, &mx, h).into_iter().max().unwrap_or(0) > want
+            });
+            let best = thresholds
+                .get(at)
+                .or(thresholds.last())
+                .copied()
+                .unwrap_or(0.0);
             cluster_monocrit(z, &mx, best)
         }
     })

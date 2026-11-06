@@ -109,26 +109,42 @@ impl CooMatrix {
     /// `tocsr()`: duplicates summed, explicit zeros kept.
     #[must_use]
     pub fn tocsr(&self) -> CsrMatrix {
-        let mut order: Vec<usize> = (0..self.data.len()).collect();
-        order.sort_by_key(|&k| (self.row[k], self.col[k]));
-        let mut indptr = vec![0usize; self.nrows + 1];
-        let (mut indices, mut data): (Vec<usize>, Vec<f64>) = (Vec::new(), Vec::new());
-        let mut last: Option<(usize, usize)> = None;
-        for &k in &order {
-            let key = (self.row[k], self.col[k]);
-            if last == Some(key) {
-                if let Some(v) = data.last_mut() {
-                    *v += self.data[k];
-                }
-            } else {
-                indices.push(key.1);
-                data.push(self.data[k]);
-                indptr[key.0 + 1] += 1;
-                last = Some(key);
-            }
+        // a stable counting sort by row, then a stable sort by column inside the rows that need one: the entries of one position
+        // keep their order, so the duplicates are summed in the order they were given
+        let nnz = self.data.len();
+        let mut start = vec![0usize; self.nrows + 1];
+        for &r in &self.row {
+            start[r + 1] += 1;
         }
         for i in 0..self.nrows {
-            indptr[i + 1] += indptr[i];
+            start[i + 1] += start[i];
+        }
+        let mut next = start.clone();
+        let mut order = vec![0usize; nnz];
+        for (k, &r) in self.row.iter().enumerate() {
+            order[next[r]] = k;
+            next[r] += 1;
+        }
+        let mut indptr = vec![0usize; self.nrows + 1];
+        let (mut indices, mut data): (Vec<usize>, Vec<f64>) =
+            (Vec::with_capacity(nnz), Vec::with_capacity(nnz));
+        for i in 0..self.nrows {
+            let seg = &mut order[start[i]..start[i + 1]];
+            if seg.windows(2).any(|w| self.col[w[0]] > self.col[w[1]]) {
+                seg.sort_by_key(|&k| self.col[k]);
+            }
+            let first = indices.len();
+            for &k in seg.iter() {
+                if indices.len() > first && indices.last() == Some(&self.col[k]) {
+                    if let Some(v) = data.last_mut() {
+                        *v += self.data[k];
+                    }
+                } else {
+                    indices.push(self.col[k]);
+                    data.push(self.data[k]);
+                }
+            }
+            indptr[i + 1] = indices.len();
         }
         CsrMatrix {
             nrows: self.nrows,
@@ -215,15 +231,64 @@ impl CsrMatrix {
     /// `transpose()`.
     #[must_use]
     pub fn transpose(&self) -> CsrMatrix {
-        let coo = self.tocoo();
-        CooMatrix {
+        // a counting sort of the entries by column; running through the rows in order leaves each row of the transpose sorted, and
+        // duplicates (the same row and column twice) next to each other, where they are summed as `tocsr` of a COO matrix does
+        let nnz = self.indices.len();
+        let mut indptr = vec![0usize; self.ncols + 1];
+        for &j in &self.indices {
+            indptr[j + 1] += 1;
+        }
+        for j in 0..self.ncols {
+            indptr[j + 1] += indptr[j];
+        }
+        let mut next = indptr.clone();
+        let mut indices = vec![0usize; nnz];
+        let mut data = vec![0.0; nnz];
+        for i in 0..self.nrows {
+            for k in self.indptr[i]..self.indptr[i + 1] {
+                let slot = &mut next[self.indices[k]];
+                indices[*slot] = i;
+                data[*slot] = self.data[k];
+                *slot += 1;
+            }
+        }
+        if (0..self.ncols).any(|j| {
+            indices[indptr[j]..indptr[j + 1]]
+                .windows(2)
+                .any(|w| w[0] == w[1])
+        }) {
+            let (mut out_indices, mut out_data) =
+                (Vec::with_capacity(nnz), Vec::with_capacity(nnz));
+            let mut out_ptr = vec![0usize; self.ncols + 1];
+            for j in 0..self.ncols {
+                let start = out_indices.len();
+                for k in indptr[j]..indptr[j + 1] {
+                    if out_indices.len() > start && out_indices.last() == Some(&indices[k]) {
+                        if let Some(v) = out_data.last_mut() {
+                            *v += data[k];
+                        }
+                    } else {
+                        out_indices.push(indices[k]);
+                        out_data.push(data[k]);
+                    }
+                }
+                out_ptr[j + 1] = out_indices.len();
+            }
+            return CsrMatrix {
+                nrows: self.ncols,
+                ncols: self.nrows,
+                indptr: out_ptr,
+                indices: out_indices,
+                data: out_data,
+            };
+        }
+        CsrMatrix {
             nrows: self.ncols,
             ncols: self.nrows,
-            row: coo.col,
-            col: coo.row,
-            data: coo.data,
+            indptr,
+            indices,
+            data,
         }
-        .tocsr()
     }
 
     /// `A @ x` for a dense vector.
@@ -448,6 +513,56 @@ pub fn diags(
 ) -> Result<CsrMatrix> {
     if diagonals.len() != offsets.len() {
         return Err(value_error("Different number of diagonals and offsets."));
+    }
+    if offsets.windows(2).all(|w| w[0] < w[1]) {
+        // increasing offsets give the columns of each row in increasing order, so the CSR arrays can be written row by row
+        let mut lens = Vec::with_capacity(offsets.len());
+        for (d, &k) in diagonals.iter().zip(offsets) {
+            let (r0, c0) = if k >= 0 {
+                (0usize, k as usize)
+            } else {
+                ((-k) as usize, 0usize)
+            };
+            let len = shape.0.saturating_sub(r0).min(shape.1.saturating_sub(c0));
+            if d.len() != len && d.len() != 1 {
+                return Err(value_error(format!(
+                    "Diagonal length (index {}: {} at offset {k}) does not agree with matrix size ({},{}).",
+                    0,
+                    d.len(),
+                    shape.0,
+                    shape.1
+                )));
+            }
+            lens.push((r0, c0, len));
+        }
+        let total: usize = lens.iter().map(|l| l.2).sum();
+        let (mut indptr, mut indices, mut data) = (
+            Vec::with_capacity(shape.0 + 1),
+            Vec::with_capacity(total),
+            Vec::with_capacity(total),
+        );
+        indptr.push(0);
+        for i in 0..shape.0 {
+            for (di, &(r0, c0, len)) in lens.iter().enumerate() {
+                if i >= r0 && i - r0 < len {
+                    let t = i - r0;
+                    indices.push(c0 + t);
+                    data.push(if diagonals[di].len() == 1 {
+                        diagonals[di][0]
+                    } else {
+                        diagonals[di][t]
+                    });
+                }
+            }
+            indptr.push(indices.len());
+        }
+        return Ok(CsrMatrix {
+            nrows: shape.0,
+            ncols: shape.1,
+            indptr,
+            indices,
+            data,
+        });
     }
     let (mut row, mut col, mut data) = (Vec::new(), Vec::new(), Vec::new());
     for (d, &k) in diagonals.iter().zip(offsets) {

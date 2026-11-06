@@ -27,13 +27,14 @@ fn ln(a: C) -> C {
 }
 
 /// `scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to
-/// `Re z >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic ones
+/// `Re z >= 0, |z| >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic ones
 /// in the right half-plane).
 #[must_use]
 pub fn loggamma_complex(z: C) -> C {
     let mut shifted = z;
     let mut acc = C { re: 0.0, im: 0.0 };
-    while shifted.re < 15.0 {
+    // Stirling's series (these terms) is accurate to a few 1e-17 for Re z >= 0 and |z| >= 15, so a large imaginary part needs no shift
+    while shifted.re < 0.0 || shifted.re * shifted.re + shifted.im * shifted.im < 225.0 {
         let l = ln(shifted);
         acc.re += l.re;
         acc.im += l.im;

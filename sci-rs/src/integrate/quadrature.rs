@@ -288,12 +288,33 @@ pub fn romb(y: &NdArray<f64>, dx: f64, axis: isize) -> Result<NdArray<f64>> {
     })
 }
 
+/// The Gauss-Legendre rule of `n` points, kept for the next call (as SciPy's `fixed_quad` does with `functools.cache`): computing
+/// the rule costs far more than evaluating a function at its nodes.
+fn cached_legendre(n: usize) -> Result<std::rc::Rc<crate::special::Quadrature>> {
+    type Rules = Vec<(usize, std::rc::Rc<crate::special::Quadrature>)>;
+    thread_local! {
+        static RULES: std::cell::RefCell<Rules> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    RULES.with(|cell| {
+        if let Some((_, q)) = cell.borrow().iter().find(|(k, _)| *k == n) {
+            return Ok(std::rc::Rc::clone(q));
+        }
+        let q = std::rc::Rc::new(crate::special::roots_legendre(n)?);
+        let mut rules = cell.borrow_mut();
+        if rules.len() >= 16 {
+            rules.remove(0);
+        }
+        rules.push((n, std::rc::Rc::clone(&q)));
+        Ok(q)
+    })
+}
+
 /// `scipy.integrate.fixed_quad(func, a, b, n)`: Gauss-Legendre quadrature of order `n`.
 ///
 /// # Errors
 /// `ValueError` for `n < 1`.
 pub fn fixed_quad(func: impl Fn(f64) -> f64, a: f64, b: f64, n: usize) -> Result<f64> {
-    let q = crate::special::roots_legendre(n)?;
+    let q = cached_legendre(n)?;
     let half = (b - a) / 2.0;
     Ok(q.x
         .iter()

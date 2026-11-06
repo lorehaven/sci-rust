@@ -85,31 +85,43 @@ pub fn connected_components(
     let n = square(g)?;
     let weak = !directed || !strong;
     if weak {
-        let adj = adjacency(g, false);
+        // union-find over the edges (a stored entry is an edge, whichever way it points); the components are numbered in order of
+        // their first node
+        let mut parent: Vec<usize> = (0..n).collect();
+        let find = |parent: &mut Vec<usize>, mut x: usize| {
+            while parent[x] != x {
+                parent[x] = parent[parent[x]];
+                x = parent[x];
+            }
+            x
+        };
+        for i in 0..n {
+            for &j in &g.indices[g.indptr[i]..g.indptr[i + 1]] {
+                let (a, b) = (find(&mut parent, i), find(&mut parent, j));
+                if a != b {
+                    parent[a.max(b)] = a.min(b);
+                }
+            }
+        }
         let mut label = vec![usize::MAX; n];
         let mut count = 0;
         for s in 0..n {
-            if label[s] != usize::MAX {
-                continue;
+            let r = find(&mut parent, s);
+            if label[r] == usize::MAX {
+                label[r] = count;
+                count += 1;
             }
-            let mut stack = vec![s];
-            label[s] = count;
-            while let Some(u) = stack.pop() {
-                for &(v, _) in &adj[u] {
-                    if label[v] == usize::MAX {
-                        label[v] = count;
-                        stack.push(v);
-                    }
-                }
-            }
-            count += 1;
+            label[s] = label[r];
         }
         return Ok((count, label));
     }
     // strong components (Tarjan, with an explicit stack so that a long path cannot overflow the call stack): linear in nodes
     // plus edges. The components are then numbered in order of their first node.
-    let adj = adjacency(g, true);
     let none = usize::MAX;
+    let neighbour = |u: usize, k: usize| -> Option<usize> {
+        let p = g.indptr[u] + k;
+        (p < g.indptr[u + 1]).then(|| g.indices[p])
+    };
     let mut index = vec![none; n];
     let mut low = vec![0_usize; n];
     let mut on_stack = vec![false; n];
@@ -128,7 +140,7 @@ pub fn connected_components(
         stack.push(root);
         on_stack[root] = true;
         while let Some(&(u, k)) = call.last() {
-            if let Some(&(v, _)) = adj[u].get(k) {
+            if let Some(v) = neighbour(u, k) {
                 call.last_mut().expect("a frame").1 += 1;
                 if index[v] == none {
                     index[v] = next_index;

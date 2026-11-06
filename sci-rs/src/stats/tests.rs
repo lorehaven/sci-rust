@@ -463,6 +463,108 @@ fn kendall_exact_p(n: usize, k: usize) -> f64 {
     (2.0 * c / fact).min(1.0)
 }
 
+/// The pairs of observations that are ordered the same way by `x` and `y` (concordant) and the opposite way (discordant); pairs tied
+/// in either are in neither. Knight's algorithm: sorted by `(x, y)`, the discordant pairs are the strict inversions of `y`, counted
+/// by a merge sort, and the concordant ones are what remains of the pairs tied in neither.
+fn kendall_pairs(x: &[f64], y: &[f64]) -> (f64, f64) {
+    let n = x.len();
+    if x.iter().chain(y).any(|v| v.is_nan()) {
+        // comparisons with NaN order nothing: the pairs are counted one by one
+        let (mut conc, mut disc) = (0.0_f64, 0.0_f64);
+        for i in 0..n {
+            for j in i + 1..n {
+                let sx = if x[i] == x[j] {
+                    0.0
+                } else {
+                    (x[i] - x[j]).signum()
+                };
+                let sy = if y[i] == y[j] {
+                    0.0
+                } else {
+                    (y[i] - y[j]).signum()
+                };
+                let prod = sx * sy;
+                if prod > 0.0 {
+                    conc += 1.0;
+                } else if prod < 0.0 {
+                    disc += 1.0;
+                }
+            }
+        }
+        return (conc, disc);
+    }
+    let pairs = |c: u64| c * c.saturating_sub(1) / 2;
+    let mut order: Vec<usize> = (0..n).collect();
+    // no NaN here: -0 and 0 compare equal, as the tie counts below take them
+    let cmp = |a: f64, b: f64| a.partial_cmp(&b).unwrap_or(std::cmp::Ordering::Equal);
+    order.sort_by(|&i, &j| cmp(x[i], x[j]).then(cmp(y[i], y[j])));
+    // pairs tied in x, and in both
+    let (mut xtie, mut joint) = (0u64, 0u64);
+    let (mut run_x, mut run_xy) = (0u64, 0u64);
+    for k in 0..n {
+        let same_x = k > 0 && x[order[k]] == x[order[k - 1]];
+        let same_xy = same_x && y[order[k]] == y[order[k - 1]];
+        if same_x {
+            run_x += 1;
+        } else {
+            xtie += pairs(run_x);
+            run_x = 1;
+        }
+        if same_xy {
+            run_xy += 1;
+        } else {
+            joint += pairs(run_xy);
+            run_xy = 1;
+        }
+    }
+    xtie += pairs(run_x);
+    joint += pairs(run_xy);
+    // strict inversions of y in that order
+    let mut v: Vec<f64> = order.iter().map(|&i| y[i]).collect();
+    let mut buf = v.clone();
+    let mut inversions = 0u64;
+    let mut width = 1;
+    while width < n {
+        let mut lo = 0;
+        while lo < n {
+            let (mid, hi) = ((lo + width).min(n), (lo + 2 * width).min(n));
+            let (mut i, mut j, mut k) = (lo, mid, lo);
+            while i < mid && j < hi {
+                if v[i] > v[j] {
+                    inversions += (mid - i) as u64;
+                    buf[k] = v[j];
+                    j += 1;
+                } else {
+                    buf[k] = v[i];
+                    i += 1;
+                }
+                k += 1;
+            }
+            buf[k..k + mid - i].copy_from_slice(&v[i..mid]);
+            k += mid - i;
+            buf[k..k + hi - j].copy_from_slice(&v[j..hi]);
+            lo = hi;
+        }
+        std::mem::swap(&mut v, &mut buf);
+        width *= 2;
+    }
+    // pairs tied in y, from the sorted values (v is sorted now)
+    let mut ytie = 0u64;
+    let mut run = 0u64;
+    for k in 0..n {
+        if k > 0 && v[k] == v[k - 1] {
+            run += 1;
+        } else {
+            ytie += pairs(run);
+            run = 1;
+        }
+    }
+    ytie += pairs(run);
+    let total = pairs(n as u64);
+    let untied = total + joint - xtie - ytie;
+    (untied.saturating_sub(inversions) as f64, inversions as f64)
+}
+
 /// `scipy.stats.kendalltau(x, y)`: Kendall's tau-b and the two-sided p-value (exact for small samples without ties).
 ///
 /// # Errors
@@ -474,29 +576,7 @@ pub fn kendalltau(x: &[f64], y: &[f64]) -> Result<TestResult> {
         ));
     }
     let n = x.len();
-    let (mut conc, mut disc) = (0.0_f64, 0.0_f64);
-    for i in 0..n {
-        for j in i + 1..n {
-            let s = (x[i] - x[j]).signum() * (y[i] - y[j]).signum();
-            let sx = if x[i] == x[j] {
-                0.0
-            } else {
-                (x[i] - x[j]).signum()
-            };
-            let sy = if y[i] == y[j] {
-                0.0
-            } else {
-                (y[i] - y[j]).signum()
-            };
-            let prod = sx * sy;
-            let _ = s;
-            if prod > 0.0 {
-                conc += 1.0;
-            } else if prod < 0.0 {
-                disc += 1.0;
-            }
-        }
-    }
+    let (conc, disc) = kendall_pairs(x, y);
     let ties = |v: &[f64]| -> Vec<f64> {
         let mut s = v.to_vec();
         s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));

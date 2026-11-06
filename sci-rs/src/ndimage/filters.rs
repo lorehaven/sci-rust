@@ -174,28 +174,71 @@ pub fn correlate1d(
     let size = weights.len();
     let centre = (size / 2) as isize + origin;
     let mut out = vec![0.0; data.len()];
+    // the value at position `i` along the axis in the line that starts at `base`, the window reaching over the edge
+    let edge = |base: usize, i: usize| -> f64 {
+        let first = i as isize - centre;
+        let mut acc = 0.0;
+        for (k, w) in weights.iter().enumerate() {
+            let v = match extend_index(first + k as isize, n, mode) {
+                Some(jj) => data[base + jj * inner],
+                None => cval,
+            };
+            acc += w * v;
+        }
+        acc
+    };
+    // the positions whose window lies inside the line
+    let lo = (centre.max(0) as usize).min(n);
+    let hi = (n as isize + centre - size as isize + 1).clamp(lo as isize, n as isize) as usize;
     for o in 0..outer {
-        for i in 0..n {
-            let first = i as isize - centre;
-            let interior = first >= 0 && first as usize + size <= n;
-            for inn in 0..inner {
-                let base = o * n * inner + inn;
+        if inner == 1 {
+            let line = &data[o * n..(o + 1) * n];
+            let dst = &mut out[o * n..(o + 1) * n];
+            for i in (0..lo).chain(hi..n) {
+                dst[i] = edge(o * n, i);
+            }
+            // four outputs per pass: their sums are independent, each added up in the order of the weights
+            let mut i = lo;
+            while i + 4 <= hi {
+                let first = (i as isize - centre) as usize;
+                let win = &line[first..first + size + 3];
+                let mut s = [0.0_f64; 4];
+                for (k, w) in weights.iter().enumerate() {
+                    s[0] += w * win[k];
+                    s[1] += w * win[k + 1];
+                    s[2] += w * win[k + 2];
+                    s[3] += w * win[k + 3];
+                }
+                dst[i..i + 4].copy_from_slice(&s);
+                i += 4;
+            }
+            while i < hi {
+                let first = (i as isize - centre) as usize;
                 let mut acc = 0.0;
-                if interior {
-                    let start = base + first as usize * inner;
-                    for (k, w) in weights.iter().enumerate() {
-                        acc += w * data[start + k * inner];
+                for (k, w) in weights.iter().enumerate() {
+                    acc += w * line[first + k];
+                }
+                dst[i] = acc;
+                i += 1;
+            }
+        } else {
+            for i in 0..n {
+                let row = o * n * inner + i * inner;
+                if i < lo || i >= hi {
+                    for inn in 0..inner {
+                        out[row + inn] = edge(o * n * inner + inn, i);
                     }
-                } else {
-                    for (k, w) in weights.iter().enumerate() {
-                        let v = match extend_index(first + k as isize, n, mode) {
-                            Some(jj) => data[base + jj * inner],
-                            None => cval,
-                        };
-                        acc += w * v;
+                    continue;
+                }
+                // whole rows of the other positions at once, one weight after another
+                let first = (i as isize - centre) as usize;
+                let dst = &mut out[row..row + inner];
+                for (k, w) in weights.iter().enumerate() {
+                    let src = &data[o * n * inner + (first + k) * inner..][..inner];
+                    for (a, v) in dst.iter_mut().zip(src) {
+                        *a += w * v;
                     }
                 }
-                out[base + i * inner] = acc;
             }
         }
     }
@@ -257,9 +300,63 @@ pub fn correlate_origin(
     let st = strides(&shape);
     let tables = window_tables(&shape, &st, &wshape, origins, mode);
     let mut out = vec![0.0; data.len()];
-    for_each_window(&shape, &wshape, &tables, |flat, wk, at| {
-        out[flat] += w[wk] * at.map_or(cval, |a| data[a]);
-    });
+    let nd = shape.len();
+    if nd == 0 || data.is_empty() || wshape.contains(&0) {
+        for_each_window(&shape, &wshape, &tables, |flat, wk, at| {
+            out[flat] += w[wk] * at.map_or(cval, |a| data[a]);
+        });
+        return NdArray::from_vec(out, &shape);
+    }
+    // one kernel element at a time over a whole row of outputs: the terms of an output are added in the order of the kernel's flat
+    // index, as in `for_each_window`, and inside the row the input is a shifted slice, which the compiler turns into vector code
+    let last = nd - 1;
+    let (nl, wl) = (shape[last], wshape[last]);
+    let centre = (wl / 2) as isize + origins[last];
+    let wst = strides(&wshape);
+    let count: usize = wshape.iter().product();
+    let mut idx = vec![0_usize; last];
+    for row in 0..data.len() / nl {
+        let dst = &mut out[row * nl..(row + 1) * nl];
+        for (wk, &wv) in w.iter().enumerate().take(count) {
+            let mut at = 0_usize;
+            let mut inside = true;
+            for d in 0..last {
+                let t = tables[d][idx[d] * wshape[d] + (wk / wst[d]) % wshape[d]];
+                if t == OUTSIDE {
+                    inside = false;
+                    break;
+                }
+                at += t;
+            }
+            if !inside {
+                for o in dst.iter_mut() {
+                    *o += wv * cval;
+                }
+                continue;
+            }
+            let kl = wk % wl;
+            let shift = kl as isize - centre;
+            let lo = ((-shift).max(0) as usize).min(nl);
+            let hi = (nl as isize - shift).clamp(lo as isize, nl as isize) as usize;
+            for x in (0..lo).chain(hi..nl) {
+                let t = tables[last][x * wl + kl];
+                dst[x] += wv * if t == OUTSIDE { cval } else { data[at + t] };
+            }
+            if hi > lo {
+                let src = &data[(at as isize + lo as isize + shift) as usize..][..hi - lo];
+                for (o, v) in dst[lo..hi].iter_mut().zip(src) {
+                    *o += wv * v;
+                }
+            }
+        }
+        for d in (0..last).rev() {
+            idx[d] += 1;
+            if idx[d] < shape[d] {
+                break;
+            }
+            idx[d] = 0;
+        }
+    }
     NdArray::from_vec(out, &shape)
 }
 
@@ -531,22 +628,66 @@ pub fn rank_filter(
         // the extreme of a rectangle is the extreme of the extremes along each axis in turn
         return extreme_filter(&shape, &st, data, size, mode, cval, rank == 0);
     }
+    if shape.is_empty() {
+        // a single value: its own window
+        return NdArray::from_vec(data, &shape);
+    }
     let tables = window_tables(&shape, &st, size, &origins, mode);
     let mut out = vec![0.0; data.len()];
-    let mut window = vec![0.0; count];
     let by = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal);
-    let total: usize = shape.iter().product();
-    let mut filled = 0;
-    for_each_window(&shape, size, &tables, |flat, wk, at| {
-        window[wk] = at.map_or(cval, |a| data[a]);
-        filled += 1;
-        if filled == count {
-            filled = 0;
-            let (_, v, _) = window.select_nth_unstable_by(rank as usize, by);
-            out[flat] = *v;
+    let nd = shape.len();
+    let last = nd - 1;
+    let (nl, wl) = (shape[last], size[last]);
+    let centre = wl / 2;
+    let wst = strides(size);
+    // the windows of a whole row of outputs at once, one kernel element after another: `windows[x * count + wk]`
+    let mut windows = vec![0.0; nl * count];
+    let mut idx = vec![0_usize; last];
+    for row in 0..data.len() / nl.max(1) {
+        for wk in 0..count {
+            let mut at = 0_usize;
+            let mut inside = true;
+            for d in 0..last {
+                let t = tables[d][idx[d] * size[d] + (wk / wst[d]) % size[d]];
+                if t == OUTSIDE {
+                    inside = false;
+                    break;
+                }
+                at += t;
+            }
+            if !inside {
+                for x in 0..nl {
+                    windows[x * count + wk] = cval;
+                }
+                continue;
+            }
+            let kl = wk % wl;
+            let shift = kl as isize - centre as isize;
+            let lo = ((-shift).max(0) as usize).min(nl);
+            let hi = (nl as isize - shift).clamp(lo as isize, nl as isize) as usize;
+            for x in (0..lo).chain(hi..nl) {
+                let t = tables[last][x * wl + kl];
+                windows[x * count + wk] = if t == OUTSIDE { cval } else { data[at + t] };
+            }
+            if hi > lo {
+                let src = &data[(at as isize + lo as isize + shift) as usize..][..hi - lo];
+                for (x, v) in (lo..hi).zip(src) {
+                    windows[x * count + wk] = *v;
+                }
+            }
         }
-    });
-    debug_assert_eq!(out.len(), total);
+        for (x, window) in windows.chunks_exact_mut(count).enumerate() {
+            let (_, v, _) = window.select_nth_unstable_by(rank as usize, by);
+            out[row * nl + x] = *v;
+        }
+        for d in (0..last).rev() {
+            idx[d] += 1;
+            if idx[d] < shape[d] {
+                break;
+            }
+            idx[d] = 0;
+        }
+    }
     NdArray::from_vec(out, &shape)
 }
 

@@ -264,6 +264,9 @@ Public items defined in `sci-rs/src/stats`, in source order.
 | `MatrixT` | struct | `scipy.stats.matrix_t(mean, row_spread, col_spread, df)`. |
 | `MultivariateHypergeom` | struct | `scipy.stats.multivariate_hypergeom(m, n)`. |
 | `NormalInverseGamma` | struct | `scipy.stats.normal_inverse_gamma(mu, lmbda, a, b)`: the joint distribution of a normal mean and variance. |
+| `MgcResult` | struct | What `multiscale_graphcorr` returns. |
+| `multiscale_graphcorr` | fn | `scipy.stats.multiscale_graphcorr(x, y, reps=reps, random_state=seed)` with Euclidean distances. |
+| `mgc_from_distances` | fn | The test on given distance matrices (`compute_distance=None`). |
 | `alexandergovern` | fn | `scipy.stats.alexandergovern(*samples)`: the Alexander-Govern test of equal means under unequal variances. |
 | `brunnermunzel` | fn | `scipy.stats.brunnermunzel(x, y, alternative, distribution)`: the Brunner-Munzel test; the `t` reference when `normal` is false. |
 | `CombineMethod` | enum | The method of `combine_pvalues`. |
@@ -8239,6 +8242,93 @@ impl Clone for NormalInverseGamma
 impl Copy for NormalInverseGamma
 impl Debug for NormalInverseGamma
 ```
+
+## `MgcResult`
+
+`sci_rs::stats::MgcResult`
+
+```rust
+pub struct MgcResult {
+    pub statistic: f64,
+    pub pvalue: f64,
+    pub mgc_map: Vec<Vec<f64>>,
+    pub opt_scale: Vec<usize>,
+    pub null_dist: Vec<f64>,
+}
+```
+
+What `multiscale_graphcorr` returns.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `statistic` | `f64` | The MGC statistic. |
+| `pvalue` | `f64` | The permutation p-value. |
+| `mgc_map` | `Vec<Vec<f64>>` | The MGC map of the local correlations. |
+| `opt_scale` | `Vec<usize>` | The optimal scale: `[k, l]`, or the single value `m n` when the map has one row or column. |
+| `null_dist` | `Vec<f64>` | The statistic of every permutation. |
+
+### Trait implementations
+
+```rust
+impl Clone for MgcResult
+impl Debug for MgcResult
+```
+
+## `multiscale_graphcorr`
+
+`sci_rs::stats::multiscale_graphcorr`
+
+```rust
+pub fn multiscale_graphcorr(
+    x: &[Vec<f64>],
+    y: &[Vec<f64>],
+    reps: usize,
+    seed: Option<u64>,
+) -> Result<MgcResult>
+```
+
+`scipy.stats.multiscale_graphcorr(x, y, reps=reps, random_state=seed)` with Euclidean distances. With samples of
+different sizes (and equal dimension) the two-sample test is run. `seed` seeds the legacy `RandomState` that SciPy
+builds from an integer; `None` uses operating-system entropy.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[Vec<f64>]` |
+| `y` | `&[Vec<f64>]` |
+| `reps` | `usize` |
+| `seed` | `Option<u64>` |
+
+Returns `Result<MgcResult>`.
+
+### Errors
+`ValueError` for fewer than five observations, mismatched shapes, or non-finite values.
+
+## `mgc_from_distances`
+
+`sci_rs::stats::mgc_from_distances`
+
+```rust
+pub fn mgc_from_distances(
+    distx: &Vec<Vec<f64>>,
+    disty: &Vec<Vec<f64>>,
+    reps: usize,
+    seed: Option<u64>,
+) -> Result<MgcResult>
+```
+
+The test on given distance matrices (`compute_distance=None`).
+
+| Parameter | Type |
+|---|---|
+| `distx` | `&Vec<Vec<f64>>` |
+| `disty` | `&Vec<Vec<f64>>` |
+| `reps` | `usize` |
+| `seed` | `Option<u64>` |
+
+Returns `Result<MgcResult>`.
+
+### Errors
+`ValueError` for non-square or mismatched matrices, or fewer than five observations.
 
 ## `alexandergovern`
 

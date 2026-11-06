@@ -240,6 +240,301 @@ fn bspline_cases(cases: &mut Vec<Case>) {
             .collect();
         format!("[{}]", rows.join(", "))
     }));
+    cases.push(case("ip.surfit", || {
+        let mut g = num_rs::random::default_rng(Some(21));
+        let x: Vec<f64> = g.random(&[150]).to_vec().iter().map(|v| v * 4.0).collect();
+        let y: Vec<f64> = g.random(&[150]).to_vec().iter().map(|v| v * 3.0).collect();
+        let noise = g.standard_normal(&[150]).to_vec();
+        let z: Vec<f64> = (0..150)
+            .map(|i| x[i].sin() * y[i].cos() + 0.02 * noise[i])
+            .collect();
+        let w: Vec<f64> = g.random(&[150]).to_vec().iter().map(|v| 0.5 + v).collect();
+        let pts = [(1.5, 1.2), (0.3, 2.7), (3.9, 0.1), (2.0, 2.0)];
+        let row = |s: &ip::BivariateSpline, kx: usize| {
+            let (tx, ty) = s.get_knots();
+            let ev = |dx: usize| {
+                list(
+                    &pts.iter()
+                        .map(|&(a, b)| s.ev(a, b, dx, 0).expect("ev"))
+                        .collect::<Vec<_>>(),
+                )
+            };
+            format!(
+                "[{}, {}, {}, {}, {}, {}, {}]",
+                list(&tx),
+                list(&ty),
+                list(&s.get_coeffs()),
+                s.get_residual().py_repr(),
+                s.ier(),
+                ev(0),
+                if kx > 1 { ev(1) } else { "[]".to_string() }
+            )
+        };
+        let mut rows = Vec::new();
+        type Smooth<'a> = (usize, usize, Option<f64>, Option<&'a [f64]>);
+        let smooth_runs: [Smooth<'_>; 9] = [
+            (3, 3, None, None),
+            (3, 3, Some(0.5), None),
+            (3, 3, Some(0.1), None),
+            (3, 3, Some(0.05), Some(&w)),
+            (2, 4, Some(0.15), None),
+            (4, 2, Some(0.15), None),
+            (1, 1, Some(0.6), None),
+            (5, 3, Some(0.08), None),
+            (3, 3, Some(0.0), None),
+        ];
+        for (kx, ky, s, ww) in smooth_runs {
+            let sp = ip::SmoothBivariateSpline::smooth(&x, &y, &z, ww, None, kx, ky, s, 1e-16)
+                .expect("smooth");
+            rows.push(row(&sp, kx));
+        }
+        type Rep<'a> = (
+            usize,
+            usize,
+            Option<f64>,
+            Option<&'a [f64]>,
+            Option<[f64; 4]>,
+            Option<(usize, usize)>,
+        );
+        let reps: [Rep<'_>; 7] = [
+            (3, 3, None, None, None, None),
+            (3, 3, Some(0.3), None, None, None),
+            (2, 4, Some(0.2), None, None, None),
+            (4, 2, Some(0.2), None, None, Some((14, 12))),
+            (3, 3, Some(0.0), None, None, None),
+            (3, 3, Some(0.1), Some(&w), None, None),
+            (3, 3, Some(0.3), None, Some([-0.5, 4.5, -0.2, 3.3]), None),
+        ];
+        for (kx, ky, s, ww, bb, est) in reps {
+            let sp = ip::bisplrep(
+                &x,
+                &y,
+                &z,
+                ww,
+                bb,
+                kx,
+                ky,
+                0,
+                s,
+                1e-16,
+                None,
+                None,
+                est.map(|e| e.0),
+                est.map(|e| e.1),
+            )
+            .expect("bisplrep");
+            rows.push(row(&sp, kx));
+        }
+        let xx: Vec<f64> = x.iter().map(|v| v + 1.0).collect();
+        let yy: Vec<f64> = y.iter().map(|v| v + 2.0).collect();
+        for (tx, ty, kx, ky) in [
+            (&[1.5, 2.5, 3.5][..], &[2.8, 3.5, 4.2][..], 3, 3),
+            (&[2.0, 3.0][..], &[3.0, 4.0][..], 2, 3),
+        ] {
+            let sp =
+                ip::BivariateSpline::lsq(&xx, &yy, &z, tx, ty, None, None, kx, ky).expect("lsq");
+            let (a, b) = sp.get_knots();
+            rows.push(format!(
+                "[{}, {}, {}, {}]",
+                list(&a),
+                list(&b),
+                list(&sp.get_coeffs()),
+                sp.get_residual().py_repr()
+            ));
+        }
+        let gx: Vec<f64> = (0..8).map(|i| f64::from(i) / 7.0).collect();
+        let mut gxs = Vec::new();
+        let mut gys = Vec::new();
+        for &b in &gx {
+            for &a in &gx {
+                gxs.push(a);
+                gys.push(b);
+            }
+        }
+        let gz: Vec<f64> = gxs
+            .iter()
+            .zip(&gys)
+            .map(|(a, b)| (3.0 * a).sin() + b * b)
+            .collect();
+        let sp = ip::BivariateSpline::lsq(
+            &gxs,
+            &gys,
+            &gz,
+            &[0.18, 0.2, 0.22],
+            &[0.55, 0.6, 0.65],
+            None,
+            None,
+            3,
+            3,
+        )
+        .expect("lsq");
+        let (a, b) = sp.get_knots();
+        rows.push(format!(
+            "[{}, {}, {}, {}, {}]",
+            list(&a),
+            list(&b),
+            list(&sp.get_coeffs()),
+            sp.get_residual().py_repr(),
+            list(
+                &pts.iter()
+                    .map(|&(p, q)| sp.ev(p, q, 0, 0).expect("ev"))
+                    .collect::<Vec<_>>()
+            )
+        ));
+        format!("[{}]", rows.join(", "))
+    }));
+    cases.push(case("ip.sphere_fit", || {
+        use std::f64::consts::PI;
+        let mut g = num_rs::random::default_rng(Some(31));
+        let n = 120;
+        let u = g.random(&[n]).to_vec();
+        let th: Vec<f64> = u.iter().map(|v| (1.0 - 2.0 * v).acos()).collect();
+        let ph: Vec<f64> = g
+            .random(&[n])
+            .to_vec()
+            .iter()
+            .map(|v| 2.0 * PI * v)
+            .collect();
+        let noise = g.standard_normal(&[n]).to_vec();
+        let r: Vec<f64> = (0..n)
+            .map(|i| {
+                1.0 + 0.3 * th[i].cos()
+                    + 0.2 * th[i].sin() * ph[i].cos()
+                    + 0.1 * (2.0 * th[i]).sin() * (2.0 * ph[i]).sin()
+                    + 0.01 * noise[i]
+            })
+            .collect();
+        let w: Vec<f64> = g.random(&[n]).to_vec().iter().map(|v| 0.5 + v).collect();
+        let pts = [(0.5, 1.0), (1.2, 3.0), (2.0, 5.5), (2.9, 0.2), (1.57, 6.0)];
+        let row = |s: &ip::SphereBivariateSpline| {
+            let (tt, tp) = s.get_knots();
+            let ev = |a: usize, b: usize| {
+                list(
+                    &pts.iter()
+                        .map(|&(x, y)| s.ev(x, y, a, b).expect("ev"))
+                        .collect::<Vec<_>>(),
+                )
+            };
+            format!(
+                "[{}, {}, {}, {}, {}, {}, {}]",
+                list(&tt),
+                list(&tp),
+                list(&s.get_coeffs()),
+                s.get_residual().py_repr(),
+                s.ier(),
+                ev(0, 0),
+                ev(1, 1)
+            )
+        };
+        let mut rows = Vec::new();
+        let smooth_runs: [(f64, Option<&[f64]>); 6] = [
+            (50.0, None),
+            (1.0, None),
+            (0.2, None),
+            (0.05, None),
+            (0.05, Some(&w)),
+            (0.0, None),
+        ];
+        for (s, ww) in smooth_runs {
+            rows.push(
+                ip::SphereBivariateSpline::smooth(&th, &ph, &r, ww, s, 1e-16)
+                    .map_or_else(|_| "'error'".to_string(), |sp| row(&sp)),
+            );
+        }
+        type Lsq<'a> = (&'a [f64], &'a [f64], Option<&'a [f64]>);
+        let lsq_runs: [Lsq<'_>; 4] = [
+            (&[1.0, 2.0], &[1.5, 3.1, 4.7], None),
+            (&[1.57], &[1.0, 2.5, 4.0, 5.5], Some(&w)),
+            (&[], &[1.5, 3.1, 4.7], None),
+            (&[0.8, 1.6, 2.4], &[1.0, 2.0, 3.0, 4.0, 5.0], None),
+        ];
+        for (tt, tp, ww) in lsq_runs {
+            let sp = ip::SphereBivariateSpline::lsq(&th, &ph, &r, tt, tp, ww, 1e-16).expect("lsq");
+            rows.push(row(&sp));
+        }
+        format!("[{}]", rows.join(", "))
+    }));
+    cases.push(case("ip.sphere_rect", || {
+        use std::f64::consts::PI;
+        let mut g = num_rs::random::default_rng(Some(41));
+        let u: Vec<f64> = (0..9)
+            .map(|i| 0.15 + (PI - 0.3) * f64::from(i) / 8.0)
+            .collect();
+        let v: Vec<f64> = (0..14)
+            .map(|i| (-PI + 0.1) + ((PI - 0.3) - (-PI + 0.1)) * f64::from(i) / 13.0)
+            .collect();
+        let noise = g.standard_normal(&[9 * 14]).to_vec();
+        let mut r = Vec::new();
+        for (i, &a) in u.iter().enumerate() {
+            for (j, &b) in v.iter().enumerate() {
+                r.push(
+                    1.0 + 0.3 * a.cos()
+                        + 0.2 * a.sin() * b.cos()
+                        + 0.1 * (2.0 * a).sin() * (2.0 * b).sin()
+                        + 0.01 * noise[i * 14 + j],
+                );
+            }
+        }
+        let pts = [(0.5, 1.0), (1.2, -2.0), (2.0, 2.5), (2.9, 0.2), (1.57, 3.0)];
+        let t = |a: bool, b: bool| (a, b);
+        let base = ip::RectSphereOptions::default();
+        let runs = [
+            ip::RectSphereOptions { s: 0.0, ..base },
+            ip::RectSphereOptions { s: 0.5, ..base },
+            ip::RectSphereOptions { s: 0.05, ..base },
+            ip::RectSphereOptions { s: 0.02, ..base },
+            ip::RectSphereOptions {
+                s: 0.05,
+                pole_values: (Some(1.3), Some(0.7)),
+                ..base
+            },
+            ip::RectSphereOptions {
+                s: 0.05,
+                pole_values: (Some(1.3), Some(0.7)),
+                pole_exact: t(true, true),
+                ..base
+            },
+            ip::RectSphereOptions {
+                s: 0.0,
+                pole_values: (Some(1.3), Some(1.3)),
+                pole_exact: t(true, true),
+                ..base
+            },
+            ip::RectSphereOptions {
+                s: 0.05,
+                pole_flat: t(true, true),
+                ..base
+            },
+        ];
+        let rows: Vec<String> = runs
+            .iter()
+            .map(|o| {
+                ip::RectSphereBivariateSpline::new(&u, &v, &r, o).map_or_else(
+                    |_| "'error'".to_string(),
+                    |sp| {
+                        let (tu, tv) = sp.get_knots();
+                        let ev = |a: usize, b: usize| {
+                            list(
+                                &pts.iter()
+                                    .map(|&(x, y)| sp.ev(x, y, a, b).expect("ev"))
+                                    .collect::<Vec<_>>(),
+                            )
+                        };
+                        format!(
+                            "[{}, {}, {}, {}, {}, {}]",
+                            list(&tu),
+                            list(&tv),
+                            list(&sp.get_coeffs()),
+                            sp.get_residual().py_repr(),
+                            ev(0, 0),
+                            ev(1, 1)
+                        )
+                    },
+                )
+            })
+            .collect();
+        format!("[{}]", rows.join(", "))
+    }));
     cases.push(case("ip.clough_tocher", || {
         let mut rows = Vec::new();
         for (seed, n) in [(1_u128, 30_usize), (2, 60), (5, 12)] {

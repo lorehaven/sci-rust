@@ -15,8 +15,13 @@ mod rational;
 mod repro;
 mod scatter;
 mod smoothing;
+mod spgrid;
+mod sphere;
+mod surfit;
 
-pub use bivariate::{BivariateSpline, LsqBivariateSpline, bisplev};
+pub use bivariate::{
+    BivariateSpline, LsqBivariateSpline, SmoothBivariateSpline, bisplev, bisplrep,
+};
 pub use bspline::{BSpline, SplineBc, design_matrix, make_interp_spline, make_lsq_spline};
 pub use clough::CloughTocher2DInterpolator;
 pub use cubic::{CubicBc, akima, cubic_hermite_spline, cubic_spline, pchip};
@@ -36,3 +41,5 @@ pub use repro::{
 };
 pub use scatter::{GridDataMethod, RectBivariateSpline, griddata};
 pub use smoothing::{BPoly, make_smoothing_spline};
+pub use spgrid::{RectSphereBivariateSpline, RectSphereOptions};
+pub use sphere::{LsqSphereBivariateSpline, SmoothSphereBivariateSpline, SphereBivariateSpline};

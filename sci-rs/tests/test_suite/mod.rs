@@ -6,6 +6,7 @@ mod fft_parity;
 mod golden;
 mod integrate_parity;
 mod interpolate_parity;
+mod interpolate_sphere_poles;
 mod io_parity;
 mod linalg_balance_parity;
 mod linalg_banded_parity;

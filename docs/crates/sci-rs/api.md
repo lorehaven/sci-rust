@@ -17,7 +17,7 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [fft](api-fft.md) | 17 |
 | [fftpack](api-fftpack.md) | 24 |
 | [integrate](api-integrate.md) | 45 |
-| [interpolate](api-interpolate.md) | 63 |
+| [interpolate](api-interpolate.md) | 70 |
 | [io](api-io.md) | 33 |
 | [linalg](api-linalg.md) | 134 |
 | [ndimage](api-ndimage.md) | 80 |
@@ -26,4 +26,4 @@ Every public item of `sci_rs`, grouped by the source module that defines it. Ite
 | [sparse](api-sparse.md) | 102 |
 | [spatial](api-spatial.md) | 50 |
 | [special](api-special.md) | 350 |
-| [stats](api-stats.md) | 475 |
+| [stats](api-stats.md) | 478 |

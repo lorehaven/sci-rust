@@ -1468,6 +1468,99 @@ fn tests(cases: &mut Vec<Case>) {
         }
         list(&ps)
     }));
+    cases.push(case("st.t_mgc", || {
+        let mx = |n: usize, p: usize, k: usize| -> Vec<Vec<f64>> {
+            (0..n)
+                .map(|i| {
+                    (0..p)
+                        .map(|j| {
+                            (((i + 1) * (j + 3) * 37 + i * i * 11 + k * 101 + j * j * 7) % 257)
+                                as f64
+                                / 257.0
+                        })
+                        .collect()
+                })
+                .collect()
+        };
+        let show = |m: &st::MgcResult| {
+            nested(&[
+                m.statistic.py_repr(),
+                m.pvalue.py_repr(),
+                format!(
+                    "[{}]",
+                    m.mgc_map
+                        .iter()
+                        .map(|r| list(r))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                format!(
+                    "[{}]",
+                    m.opt_scale
+                        .iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                list(&m.null_dist),
+            ])
+        };
+        let mut rows = Vec::new();
+        for (n, p, q, k, dep, reps, seed) in [
+            (12, 1, 1, 1, false, 25, 11),
+            (15, 1, 1, 2, true, 25, 11),
+            (20, 2, 1, 3, true, 25, 11),
+            (10, 2, 2, 4, false, 25, 11),
+            (14, 1, 2, 5, true, 25, 11),
+        ] {
+            let x = mx(n, p, k);
+            let mut y = mx(n, q, k + 7);
+            if dep {
+                for (i, row) in y.iter_mut().enumerate() {
+                    for v in row.iter_mut() {
+                        *v = *v * 0.1 + x[i][0] * x[i][0];
+                    }
+                }
+            }
+            rows.push(show(
+                &st::multiscale_graphcorr(&x, &y, reps, Some(seed)).expect("mgc"),
+            ));
+        }
+        let x = mx(9, 2, 3);
+        let y: Vec<Vec<f64>> = mx(7, 2, 9)
+            .iter()
+            .map(|r| r.iter().map(|v| v + 0.4).collect())
+            .collect();
+        rows.push(show(
+            &st::multiscale_graphcorr(&x, &y, 15, Some(3)).expect("mgc"),
+        ));
+        let disc = |n: usize, k: usize, levels: f64| -> Vec<Vec<f64>> {
+            mx(n, 1, k)
+                .iter()
+                .map(|r| vec![(r[0] * levels).floor()])
+                .collect()
+        };
+        rows.push(show(
+            &st::multiscale_graphcorr(&disc(12, 2, 4.0), &disc(12, 5, 3.0), 15, Some(5))
+                .expect("mgc"),
+        ));
+        let name = |r: sci_rs::Result<st::MgcResult>| {
+            r.map_or_else(|e| format!("'{}'", e.kind().name()), |_| "'ok'".to_string())
+        };
+        rows.push(name(st::multiscale_graphcorr(
+            &mx(4, 1, 1),
+            &mx(4, 1, 2),
+            5,
+            None,
+        )));
+        rows.push(name(st::multiscale_graphcorr(
+            &mx(8, 2, 1),
+            &mx(7, 3, 2),
+            5,
+            None,
+        )));
+        nested(&rows)
+    }));
     cases.push(case("st.t_power", || {
         let rg = || num_rs::random::default_rng(Some(42));
         let ttest = |p: &[&[f64]]| {

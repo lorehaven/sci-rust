@@ -16,6 +16,7 @@ mod hyptests;
 mod kde;
 mod ks;
 mod matrixdist;
+mod mgc;
 mod more;
 pub mod mstats;
 mod multivariate;
@@ -85,6 +86,7 @@ pub use ks::{KsMethod, ks_1samp, ks_2samp, kstest, kstwo_cdf, kstwo_sf};
 pub use matrixdist::{
     InvWishart, MatrixNormal, MatrixT, MultivariateHypergeom, NormalInverseGamma, Wishart,
 };
+pub use mgc::{MgcResult, mgc_from_distances, multiscale_graphcorr};
 pub use more::{
     CombineMethod, EntropyMethod, alexandergovern, brunnermunzel, combine_pvalues,
     differential_entropy, directional_stats, expectile, false_discovery_control, gzscore, lmoment,

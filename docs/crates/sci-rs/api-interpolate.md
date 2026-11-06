@@ -12,6 +12,8 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | Item | Kind | Summary |
 |---|---|---|
 | `bisplev` | fn | `scipy.interpolate.bisplev(x, y, tck, dx, dy)`: the surface with knots `tx`, `ty`, coefficients `c` (row-major, `x` index first) and degrees `kx`, `ky`, or one of its partial derivatives, at a point. |
+| `bisplrep` | fn | `scipy.interpolate.bisplrep(x, y, z, w, xb, xe, yb, ye, kx, ky, task, s, eps, tx, ty, nxest, nyest)`: the B-spline representation of a surface through scattered data. |
+| `SmoothBivariateSpline` | type | `scipy.interpolate.SmoothBivariateSpline`: see `BivariateSpline::smooth`. |
 | `BivariateSpline` | struct | `scipy.interpolate.BivariateSpline` and `LSQBivariateSpline`: a tensor-product spline surface. |
 | `LsqBivariateSpline` | type | `scipy.interpolate.LSQBivariateSpline`: see `BivariateSpline::lsq`. |
 | `BSpline` | struct | A B-spline of degree `k` with knots `t` and coefficients `c`. |
@@ -74,6 +76,11 @@ Public items defined in `sci-rs/src/interpolate`, in source order.
 | `griddata` | fn | `scipy.interpolate.griddata(points, values, xi, method, fill_value)` for two-dimensional scattered points. |
 | `make_smoothing_spline` | fn | `scipy.interpolate.make_smoothing_spline(x, y, w, lam)` for a given `lam`: the cubic spline minimising `sum w_i (y_i - f(x_i))^2 + lam * integral f''(t)^2 dt`, with knots at the data. |
 | `BPoly` | struct | `scipy.interpolate.BPoly`: a piecewise polynomial in the Bernstein basis; on `x[i] <= t < x[i + 1]` it is `sum_a c[a][i] C(k-1, a) s^a (1-s)^(k-1-a)` with `s = (t - x[i]) / (x[i + 1] - x[i])`. |
+| `RectSphereBivariateSpline` | struct | `scipy.interpolate.RectSphereBivariateSpline`: a smoothing (or interpolating) cubic spline on the sphere for data given on a rectangular grid of colatitudes `u` and longitudes `v`. |
+| `RectSphereOptions` | struct | The pole conditions and smoothing factor of `RectSphereBivariateSpline::new` (`s = 0`, no conditions by default). |
+| `SphereBivariateSpline` | struct | `scipy.interpolate.SphereBivariateSpline` and its fitted subclasses `SmoothSphereBivariateSpline` and `LSQSphereBivariateSpline`: a cubic spline surface on the sphere, `theta` the colatitude in `[0, pi]` and `phi` the longitude in `[0, 2 pi |
+| `SmoothSphereBivariateSpline` | type | `scipy.interpolate.SmoothSphereBivariateSpline`: see `SphereBivariateSpline::smooth`. |
+| `LsqSphereBivariateSpline` | type | `scipy.interpolate.LSQSphereBivariateSpline`: see `SphereBivariateSpline::lsq`. |
 
 ## `bisplev`
 
@@ -112,6 +119,67 @@ Returns `Result<f64>`.
 
 ### Errors
 `ValueError` for inconsistent knot and coefficient counts or derivative orders above the degree.
+
+## `bisplrep`
+
+`sci_rs::interpolate::bisplrep`
+
+```rust
+pub fn bisplrep(
+    x: &[f64],
+    y: &[f64],
+    z: &[f64],
+    w: Option<&[f64]>,
+    bbox: Option<[f64; 4]>,
+    kx: usize,
+    ky: usize,
+    task: i32,
+    s: Option<f64>,
+    eps: f64,
+    _tx: Option<&[f64]>,
+    _ty: Option<&[f64]>,
+    nxest: Option<usize>,
+    nyest: Option<usize>,
+) -> Result<BivariateSpline>
+```
+
+`scipy.interpolate.bisplrep(x, y, z, w, xb, xe, yb, ye, kx, ky, task, s, eps, tx, ty, nxest, nyest)`: the
+B-spline representation of a surface through scattered data. `task = 0` computes a smoothing surface (`s` defaults
+to `m - sqrt(2m)`), `task = -1` a least-squares surface with the given interior knots `tx`, `ty`. Returns the
+surface (its `BivariateSpline::ier` is FITPACK's code).
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `z` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bbox` | `Option<[f64; 4]>` |
+| `kx` | `usize` |
+| `ky` | `usize` |
+| `task` | `i32` |
+| `s` | `Option<f64>` |
+| `eps` | `f64` |
+| `_tx` | `Option<&[f64]>` |
+| `_ty` | `Option<&[f64]>` |
+| `nxest` | `Option<usize>` |
+| `nyest` | `Option<usize>` |
+
+Returns `Result<BivariateSpline>`.
+
+### Errors
+`ValueError` for inconsistent data or options, `task = 1` (SciPy's wrapper does not carry the previous knots),
+or an entry error of FITPACK.
+
+## `SmoothBivariateSpline`
+
+`sci_rs::interpolate::SmoothBivariateSpline`
+
+```rust
+pub type SmoothBivariateSpline = BivariateSpline;
+```
+
+`scipy.interpolate.SmoothBivariateSpline`: see `BivariateSpline::smooth`.
 
 ## `BivariateSpline`
 
@@ -183,6 +251,55 @@ Returns `Result<Self>`.
 
 ##### Errors
 `ValueError` for inconsistent data, knots outside the box, or fewer points than coefficients.
+
+#### `smooth`
+
+```rust
+pub fn smooth(
+    x: &[f64],
+    y: &[f64],
+    z: &[f64],
+    w: Option<&[f64]>,
+    bbox: Option<[f64; 4]>,
+    kx: usize,
+    ky: usize,
+    s: Option<f64>,
+    eps: f64,
+) -> Result<Self>
+```
+
+`SmoothBivariateSpline(x, y, z, w=w, bbox=bbox, kx=kx, ky=ky, s=s, eps=eps)`: a smoothing spline surface for
+scattered data (FITPACK `surfit`, `iopt = 0`). `s` defaults to the number of points, `eps` to `1e-16` and
+`bbox` (`[xb, xe, yb, ye]`) to the data range.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&[f64]` |
+| `y` | `&[f64]` |
+| `z` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `bbox` | `Option<[f64; 4]>` |
+| `kx` | `usize` |
+| `ky` | `usize` |
+| `s` | `Option<f64>` |
+| `eps` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for inconsistent data, negative weights or `s`, `eps` outside `(0, 1)`, fewer points than
+`(kx+1)*(ky+1)`, or an entry error of FITPACK (zero weights, points outside the box).
+
+#### `ier`
+
+```rust
+pub fn ier(&self) -> i32
+```
+
+FITPACK's return code of the fit (`0` normal, `-1` interpolating, `-2` least-squares polynomial, `< -2` rank
+deficiency, `1..=5` warnings such as too few knots allowed).
+
+Returns `i32`.
 
 #### `ev`
 
@@ -2999,4 +3116,297 @@ impl Debug for BPoly
 impl PartialEq for BPoly
 impl StructuralPartialEq for BPoly
 ```
+
+## `RectSphereBivariateSpline`
+
+`sci_rs::interpolate::RectSphereBivariateSpline`
+
+```rust
+pub struct RectSphereBivariateSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.RectSphereBivariateSpline`: a smoothing (or interpolating) cubic spline on the sphere for data
+given on a rectangular grid of colatitudes `u` and longitudes `v`.
+
+### `impl RectSphereBivariateSpline`
+
+#### `new`
+
+```rust
+pub fn new(u: &[f64], v: &[f64], r: &[f64], opts: &RectSphereOptions) -> Result<Self>
+```
+
+`RectSphereBivariateSpline(u, v, r, s=s, pole_continuity=..., pole_values=..., pole_exact=..., pole_flat=...)`
+for the values `r` (row-major, `u.len()` rows and `v.len()` columns).
+
+| Parameter | Type |
+|---|---|
+| `u` | `&[f64]` |
+| `v` | `&[f64]` |
+| `r` | `&[f64]` |
+| `opts` | `&RectSphereOptions` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for unordered or out-of-range grids, mismatched shapes, inconsistent pole options, negative `s`
+or a FITPACK failure (`ier` not in `{0, -1, -2}`).
+
+#### `get_knots`
+
+```rust
+pub fn get_knots(&self) -> (Vec<f64>, Vec<f64>)
+```
+
+The knots in `u` and `v` (`get_knots`).
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+#### `get_coeffs`
+
+```rust
+pub fn get_coeffs(&self) -> Vec<f64>
+```
+
+The coefficients (`get_coeffs`).
+
+Returns `Vec<f64>`.
+
+#### `get_residual`
+
+```rust
+pub fn get_residual(&self) -> f64
+```
+
+The sum of squared residuals (`get_residual`).
+
+Returns `f64`.
+
+#### `ev`
+
+```rust
+pub fn ev(&self, theta: f64, phi: f64, dtheta: usize, dphi: usize) -> Result<f64>
+```
+
+The spline (or its `dtheta`, `dphi` partial derivative) at a point (`ev`).
+
+| Parameter | Type |
+|---|---|
+| `theta` | `f64` |
+| `phi` | `f64` |
+| `dtheta` | `usize` |
+| `dphi` | `usize` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for `theta` outside `[0, pi]` or derivative orders above 2.
+
+### Trait implementations
+
+```rust
+impl Clone for RectSphereBivariateSpline
+impl Debug for RectSphereBivariateSpline
+impl PartialEq for RectSphereBivariateSpline
+impl StructuralPartialEq for RectSphereBivariateSpline
+```
+
+## `RectSphereOptions`
+
+`sci_rs::interpolate::RectSphereOptions`
+
+```rust
+pub struct RectSphereOptions {
+    pub s: f64,
+    pub pole_continuity: (bool, bool),
+    pub pole_values: (Option<f64>, Option<f64>),
+    pub pole_exact: (bool, bool),
+    pub pole_flat: (bool, bool),
+}
+```
+
+The pole conditions and smoothing factor of `RectSphereBivariateSpline::new` (`s = 0`, no conditions by default).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `s` | `f64` | Smoothing factor (`0` interpolates). |
+| `pole_continuity` | `(bool, bool)` | Continuity of the derivative at the north and south pole. |
+| `pole_values` | `(Option<f64>, Option<f64>)` | Values of the surface at the two poles (`None` to estimate them). |
+| `pole_exact` | `(bool, bool)` | Whether the given pole values are exact. |
+| `pole_flat` | `(bool, bool)` | Whether the surface is flat (zero derivatives) at the poles. |
+
+### Trait implementations
+
+```rust
+impl Clone for RectSphereOptions
+impl Copy for RectSphereOptions
+impl Debug for RectSphereOptions
+impl Default for RectSphereOptions
+impl PartialEq for RectSphereOptions
+impl StructuralPartialEq for RectSphereOptions
+```
+
+## `SphereBivariateSpline`
+
+`sci_rs::interpolate::SphereBivariateSpline`
+
+```rust
+pub struct SphereBivariateSpline {
+    // private fields
+}
+```
+
+`scipy.interpolate.SphereBivariateSpline` and its fitted subclasses `SmoothSphereBivariateSpline` and
+`LSQSphereBivariateSpline`: a cubic spline surface on the sphere, `theta` the colatitude in `[0, pi]` and `phi` the
+longitude in `[0, 2 pi]`.
+
+### `impl SphereBivariateSpline`
+
+#### `smooth`
+
+```rust
+pub fn smooth(theta: &[f64], phi: &[f64], r: &[f64], w: Option<&[f64]>, s: f64, eps: f64) -> Result<Self>
+```
+
+`SmoothSphereBivariateSpline(theta, phi, r, w=w, s=s, eps=eps)`: a smoothing spline of degree 3 through the
+scattered values `r` on the sphere (SciPy's default is `s = 0`, `eps = 1e-16`).
+
+| Parameter | Type |
+|---|---|
+| `theta` | `&[f64]` |
+| `phi` | `&[f64]` |
+| `r` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `s` | `f64` |
+| `eps` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for out-of-range angles, negative weights or `s`, `eps` outside `(0, 1)`, or a FITPACK failure
+(`ier` not in `{0, -1, -2}`).
+
+#### `lsq`
+
+```rust
+pub fn lsq(
+    theta: &[f64],
+    phi: &[f64],
+    r: &[f64],
+    tt: &[f64],
+    tp: &[f64],
+    w: Option<&[f64]>,
+    eps: f64,
+) -> Result<Self>
+```
+
+`LSQSphereBivariateSpline(theta, phi, r, tt, tp, w=w, eps=eps)`: the weighted least-squares spline with the
+interior knots `tt` (in `(0, pi)`) and `tp` (in `(0, 2 pi)`).
+
+| Parameter | Type |
+|---|---|
+| `theta` | `&[f64]` |
+| `phi` | `&[f64]` |
+| `r` | `&[f64]` |
+| `tt` | `&[f64]` |
+| `tp` | `&[f64]` |
+| `w` | `Option<&[f64]>` |
+| `eps` | `f64` |
+
+Returns `Result<Self>`.
+
+##### Errors
+`ValueError` for out-of-range angles or knots, negative weights, `eps` outside `(0, 1)`, or a FITPACK entry
+error.
+
+#### `get_knots`
+
+```rust
+pub fn get_knots(&self) -> (Vec<f64>, Vec<f64>)
+```
+
+The knots in `theta` and `phi` (`get_knots`).
+
+Returns `(Vec<f64>, Vec<f64>)`.
+
+#### `get_coeffs`
+
+```rust
+pub fn get_coeffs(&self) -> Vec<f64>
+```
+
+The coefficients (`get_coeffs`).
+
+Returns `Vec<f64>`.
+
+#### `get_residual`
+
+```rust
+pub fn get_residual(&self) -> f64
+```
+
+The weighted sum of squared residuals (`get_residual`).
+
+Returns `f64`.
+
+#### `ier`
+
+```rust
+pub fn ier(&self) -> i32
+```
+
+FITPACK's return code.
+
+Returns `i32`.
+
+#### `ev`
+
+```rust
+pub fn ev(&self, theta: f64, phi: f64, dtheta: usize, dphi: usize) -> Result<f64>
+```
+
+The spline (or its `dtheta`, `dphi` partial derivative) at a point (`ev`).
+
+| Parameter | Type |
+|---|---|
+| `theta` | `f64` |
+| `phi` | `f64` |
+| `dtheta` | `usize` |
+| `dphi` | `usize` |
+
+Returns `Result<f64>`.
+
+##### Errors
+`ValueError` for `theta` outside `[0, pi]`, `phi` outside `[0, 2 pi]` or derivative orders above 2.
+
+### Trait implementations
+
+```rust
+impl Clone for SphereBivariateSpline
+impl Debug for SphereBivariateSpline
+impl PartialEq for SphereBivariateSpline
+impl StructuralPartialEq for SphereBivariateSpline
+```
+
+## `SmoothSphereBivariateSpline`
+
+`sci_rs::interpolate::SmoothSphereBivariateSpline`
+
+```rust
+pub type SmoothSphereBivariateSpline = SphereBivariateSpline;
+```
+
+`scipy.interpolate.SmoothSphereBivariateSpline`: see `SphereBivariateSpline::smooth`.
+
+## `LsqSphereBivariateSpline`
+
+`sci_rs::interpolate::LsqSphereBivariateSpline`
+
+```rust
+pub type LsqSphereBivariateSpline = SphereBivariateSpline;
+```
+
+`scipy.interpolate.LSQSphereBivariateSpline`: see `SphereBivariateSpline::lsq`.
 

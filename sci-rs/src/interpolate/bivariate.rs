@@ -2,11 +2,9 @@
 
 #![allow(clippy::needless_range_loop)]
 
-use num_rs::ndarray::NdArray;
-
 use super::bspline::BSpline;
 use super::ppoly::Extrapolate;
-use crate::linalg::lstsq;
+use super::surfit::surfit;
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(m: impl Into<String>) -> NumError {
@@ -76,6 +74,123 @@ pub fn bisplev(
     Ok(s)
 }
 
+/// The data range as the default `[xb, xe, yb, ye]`.
+fn data_box(x: &[f64], y: &[f64], bbox: Option<[f64; 4]>) -> [f64; 4] {
+    let fold = |v: &[f64], f: fn(f64, f64) -> f64, init: f64| v.iter().copied().fold(init, f);
+    bbox.unwrap_or([
+        fold(x, f64::min, f64::INFINITY),
+        fold(x, f64::max, f64::NEG_INFINITY),
+        fold(y, f64::min, f64::INFINITY),
+        fold(y, f64::max, f64::NEG_INFINITY),
+    ])
+}
+
+/// `scipy.interpolate.bisplrep(x, y, z, w, xb, xe, yb, ye, kx, ky, task, s, eps, tx, ty, nxest, nyest)`: the
+/// B-spline representation of a surface through scattered data. `task = 0` computes a smoothing surface (`s` defaults
+/// to `m - sqrt(2m)`), `task = -1` a least-squares surface with the given interior knots `tx`, `ty`. Returns the
+/// surface (its [`BivariateSpline::ier`] is FITPACK's code).
+///
+/// # Errors
+/// `ValueError` for inconsistent data or options, `task = 1` (SciPy's wrapper does not carry the previous knots),
+/// or an entry error of FITPACK.
+#[allow(clippy::too_many_arguments)]
+pub fn bisplrep(
+    x: &[f64],
+    y: &[f64],
+    z: &[f64],
+    w: Option<&[f64]>,
+    bbox: Option<[f64; 4]>,
+    kx: usize,
+    ky: usize,
+    task: i32,
+    s: Option<f64>,
+    eps: f64,
+    _tx: Option<&[f64]>,
+    _ty: Option<&[f64]>,
+    nxest: Option<usize>,
+    nyest: Option<usize>,
+) -> Result<BivariateSpline> {
+    let m = x.len();
+    if y.len() != m || z.len() != m {
+        return Err(value_error("len(x)==len(y)==len(z) must hold."));
+    }
+    if w.is_some_and(|w| w.len() != m) {
+        return Err(value_error("len(w) is not equal to m"));
+    }
+    if !(-1..=1).contains(&task) {
+        return Err(value_error("task must be -1, 0 or 1"));
+    }
+    if task != 0 {
+        // SciPy 1.18.1: task=-1 fails inside its wrapper ("negative dimensions are not allowed") and task=1 starts
+        // from uninitialised knots, so only task=0 is available
+        return Err(value_error(
+            "only task=0 is supported (task=-1 raises in SciPy 1.18.1 and task=1 needs state it does not carry)",
+        ));
+    }
+    if !((1..=5).contains(&kx) && (1..=5).contains(&ky)) {
+        return Err(value_error(
+            "Given degree of the spline is not supported. (1<=k<=5)",
+        ));
+    }
+    if m < (kx + 1) * (ky + 1) {
+        return Err(value_error("m >= (kx+1)(ky+1) must hold"));
+    }
+    let bb = data_box(x, y, bbox);
+    let weights = w.map_or_else(|| vec![1.0; m], <[f64]>::to_vec);
+    let mf = m as f64;
+    let s = s.unwrap_or(mf - (2.0 * mf).sqrt());
+    let (mut nxe, mut nye) = (
+        nxest.unwrap_or((kx as f64 + (mf / 2.0).sqrt()) as usize),
+        nyest.unwrap_or((ky as f64 + (mf / 2.0).sqrt()) as usize),
+    );
+    nxe = nxe.max(2 * kx + 3);
+    nye = nye.max(2 * ky + 3);
+    if task >= 0 && s == 0.0 {
+        nxe = (kx as f64 + (3.0 * mf).sqrt()) as usize;
+        nye = (ky as f64 + (3.0 * mf).sqrt()) as usize;
+    }
+    let out = {
+        surfit(
+            0,
+            x,
+            y,
+            z,
+            &weights,
+            bb[0],
+            bb[1],
+            bb[2],
+            bb[3],
+            kx,
+            ky,
+            s,
+            nxe,
+            nye,
+            eps,
+            0,
+            0,
+            &[],
+            &[],
+        )
+    };
+    if out.ier == 10 {
+        return Err(value_error(
+            "Error on entry, no approximation returned. The following conditions must hold: xb<=x[i]<=xe, yb<=y[i]<=ye, w[i]>0",
+        ));
+    }
+    Ok(BivariateSpline {
+        tx: out.tx,
+        ty: out.ty,
+        c: out.c,
+        kx,
+        ky,
+        fp: out.fp,
+        ier: out.ier,
+    })
+}
+
+/// `scipy.interpolate.SmoothBivariateSpline`: see [`BivariateSpline::smooth`].
+pub type SmoothBivariateSpline = BivariateSpline;
+
 /// `scipy.interpolate.BivariateSpline` and `LSQBivariateSpline`: a tensor-product spline surface.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BivariateSpline {
@@ -85,6 +200,7 @@ pub struct BivariateSpline {
     kx: usize,
     ky: usize,
     fp: f64,
+    ier: i32,
 }
 
 /// `scipy.interpolate.LSQBivariateSpline`: see [`BivariateSpline::lsq`].
@@ -109,6 +225,7 @@ impl BivariateSpline {
             kx,
             ky,
             fp: f64::NAN,
+            ier: 0,
         })
     }
 
@@ -136,13 +253,39 @@ impl BivariateSpline {
         if !(1..=5).contains(&kx) || !(1..=5).contains(&ky) {
             return Err(value_error("kx and ky must be between 1 and 5."));
         }
-        let fold = |v: &[f64], f: fn(f64, f64) -> f64, init: f64| v.iter().copied().fold(init, f);
-        let bb = bbox.unwrap_or([
-            fold(x, f64::min, f64::INFINITY),
-            fold(x, f64::max, f64::NEG_INFINITY),
-            fold(y, f64::min, f64::INFINITY),
-            fold(y, f64::max, f64::NEG_INFINITY),
-        ]);
+        let bb = bbox.unwrap_or_else(|| {
+            // SciPy computes the missing bounds from the data and the zero-padded knot buffers (`_calc_b`, `_calc_e`)
+            let nmax = (2 * kx + 2 + tx.len()).max(2 * ky + 2 + ty.len());
+            let pad = |k: usize, t: &[f64]| {
+                let mut v = vec![0.0; nmax];
+                v[k + 1..k + 1 + t.len()].copy_from_slice(t);
+                v
+            };
+            let (px, py) = (pad(kx, tx), pad(ky, ty));
+            let lo = |d: &[f64], k: &[f64]| {
+                let (v1, v2) = (
+                    d.iter().copied().fold(f64::INFINITY, f64::min),
+                    k.iter().copied().fold(f64::INFINITY, f64::min),
+                );
+                if v2 > v1 {
+                    return v1;
+                }
+                let vmax = k.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                v2 - (vmax - v2) / k.len() as f64
+            };
+            let hi = |d: &[f64], k: &[f64]| {
+                let (v1, v2) = (
+                    d.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                    k.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                );
+                if v2 < v1 {
+                    return v1;
+                }
+                let vmin = k.iter().copied().fold(f64::INFINITY, f64::min);
+                v2 + (v2 - vmin) / k.len() as f64
+            };
+            [lo(x, &px), hi(x, &px), lo(y, &py), hi(y, &py)]
+        });
         let mut fx = vec![bb[0]; kx + 1];
         fx.extend_from_slice(tx);
         fx.extend(std::iter::repeat_n(bb[1], kx + 1));
@@ -171,42 +314,129 @@ impl BivariateSpline {
             ));
         }
         let weights = w.map_or_else(|| vec![1.0; m], <[f64]>::to_vec);
-        let mut a = Vec::with_capacity(m * nx * ny);
-        let mut rhs = Vec::with_capacity(m);
-        for p in 0..m {
-            let bx = basis_row(&fx, kx, x[p], 0);
-            let by = basis_row(&fy, ky, y[p], 0);
-            for i in 0..nx {
-                for j in 0..ny {
-                    a.push(weights[p] * bx[i] * by[j]);
-                }
-            }
-            rhs.push(weights[p] * z[p]);
-        }
-        let sol = lstsq(
-            &NdArray::from_vec(a.clone(), &[m, nx * ny])?,
-            &NdArray::from_vec(rhs.clone(), &[m])?,
-            None,
-        )?
-        .solution
-        .to_vec();
-        let mut fp = 0.0;
-        for p in 0..m {
-            let fit: f64 = a[p * nx * ny..(p + 1) * nx * ny]
-                .iter()
-                .zip(&sol)
-                .map(|(u, v)| u * v)
-                .sum();
-            fp += (rhs[p] - fit).powi(2);
-        }
-        Ok(Self {
-            tx: fx,
-            ty: fy,
-            c: sol,
+        let out = surfit(
+            -1,
+            x,
+            y,
+            z,
+            &weights,
+            bb[0],
+            bb[1],
+            bb[2],
+            bb[3],
             kx,
             ky,
-            fp,
+            0.0,
+            fx.len(),
+            fy.len(),
+            1e-16,
+            fx.len(),
+            fy.len(),
+            &fx,
+            &fy,
+        );
+        if out.ier == 10 {
+            return Err(value_error(
+                "Error on entry, no approximation returned (weights must be positive and the data inside the box).",
+            ));
+        }
+        Ok(Self {
+            tx: out.tx,
+            ty: out.ty,
+            c: out.c,
+            kx,
+            ky,
+            fp: out.fp,
+            ier: out.ier,
         })
+    }
+
+    /// `SmoothBivariateSpline(x, y, z, w=w, bbox=bbox, kx=kx, ky=ky, s=s, eps=eps)`: a smoothing spline surface for
+    /// scattered data (FITPACK `surfit`, `iopt = 0`). `s` defaults to the number of points, `eps` to `1e-16` and
+    /// `bbox` (`[xb, xe, yb, ye]`) to the data range.
+    ///
+    /// # Errors
+    /// `ValueError` for inconsistent data, negative weights or `s`, `eps` outside `(0, 1)`, fewer points than
+    /// `(kx+1)*(ky+1)`, or an entry error of FITPACK (zero weights, points outside the box).
+    #[allow(clippy::too_many_arguments)]
+    pub fn smooth(
+        x: &[f64],
+        y: &[f64],
+        z: &[f64],
+        w: Option<&[f64]>,
+        bbox: Option<[f64; 4]>,
+        kx: usize,
+        ky: usize,
+        s: Option<f64>,
+        eps: f64,
+    ) -> Result<Self> {
+        let m = x.len();
+        if y.len() != m || z.len() != m {
+            return Err(value_error("x, y, and z should have a same length"));
+        }
+        if w.is_some_and(|w| w.len() != m) {
+            return Err(value_error("x, y, z, and w should have a same length"));
+        }
+        if w.is_some_and(|w| w.iter().any(|&v| v < 0.0 || v.is_nan())) {
+            return Err(value_error("w should be positive"));
+        }
+        if !(eps > 0.0 && eps < 1.0) {
+            return Err(value_error("eps should be between (0, 1)"));
+        }
+        if m < (kx + 1) * (ky + 1) {
+            return Err(value_error(
+                "The length of x, y and z should be at least (kx+1) * (ky+1)",
+            ));
+        }
+        if s.is_some_and(|s| s.is_nan() || s < 0.0) {
+            return Err(value_error("s should be s >= 0.0"));
+        }
+        let weights = w.map_or_else(|| vec![1.0; m], <[f64]>::to_vec);
+        let bb = data_box(x, y, bbox);
+        let nxest = (kx + 1 + ((m as f64) / 2.0).sqrt() as usize).max(2 * (kx + 1));
+        let nyest = (ky + 1 + ((m as f64) / 2.0).sqrt() as usize).max(2 * (ky + 1));
+        let out = surfit(
+            0,
+            x,
+            y,
+            z,
+            &weights,
+            bb[0],
+            bb[1],
+            bb[2],
+            bb[3],
+            kx,
+            ky,
+            s.unwrap_or(m as f64),
+            nxest,
+            nyest,
+            eps,
+            0,
+            0,
+            &[],
+            &[],
+        );
+        if out.ier == 10 {
+            return Err(value_error(
+                "Error on entry, no approximation returned (weights must be positive, the data inside the box).",
+            ));
+        }
+        Ok(Self {
+            tx: out.tx,
+            ty: out.ty,
+            c: out.c,
+            kx,
+            ky,
+            fp: out.fp,
+            ier: out.ier,
+        })
+    }
+
+    /// FITPACK's return code of the fit (`0` normal, `-1` interpolating, `-2` least-squares polynomial, `< -2` rank
+    /// deficiency, `1..=5` warnings such as too few knots allowed).
+    #[must_use]
+    pub fn ier(&self) -> i32 {
+        self.ier
     }
 
     /// The surface at a point (`__call__`), clamped to the box.

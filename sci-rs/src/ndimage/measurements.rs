@@ -42,19 +42,26 @@ pub fn label(input: &NdArray<f64>, connectivity: usize) -> Result<(NdArray<f64>,
     let offs = offsets(shape.len(), connectivity);
     let mut labels = vec![0usize; data.len()];
     let mut next = 0usize;
+    let nd = shape.len();
+    let mut stack: Vec<usize> = Vec::new();
+    let mut coords = vec![0isize; nd];
     for start in 0..data.len() {
         if data[start] == 0.0 || labels[start] != 0 {
             continue;
         }
         next += 1;
         labels[start] = next;
-        let mut stack = vec![start];
+        stack.push(start);
         while let Some(cur) = stack.pop() {
+            // the coordinates of this element, worked out once for all its neighbours
+            for d in 0..nd {
+                coords[d] = ((cur / st[d]) % shape[d]) as isize;
+            }
             for off in &offs {
                 let mut at = 0usize;
                 let mut ok = true;
-                for d in 0..shape.len() {
-                    let i = ((cur / st[d]) % shape[d]) as isize + off[d];
+                for d in 0..nd {
+                    let i = coords[d] + off[d];
                     if i < 0 || i >= shape[d] as isize {
                         ok = false;
                         break;
@@ -82,31 +89,103 @@ fn morph(
 ) -> Result<NdArray<f64>> {
     let shape = input.shape().to_vec();
     let data = input.to_vec();
+    let nd = shape.len();
+    if nd == 0 || data.is_empty() {
+        let st = strides(&shape);
+        let mut offs = offsets(nd, connectivity);
+        offs.push(vec![0; nd]);
+        let out: Vec<f64> = (0..data.len())
+            .map(|flat| {
+                let mut hit = offs.iter().map(|off| {
+                    let mut at = 0usize;
+                    for d in 0..nd {
+                        let i = ((flat / st[d]) % shape[d]) as isize + off[d];
+                        match extend_index(i, shape[d], BoundaryMode::Constant) {
+                            Some(j) => at += j * st[d],
+                            None => return border_value,
+                        }
+                    }
+                    data[at] != 0.0
+                });
+                let v = if erode {
+                    hit.all(|b| b)
+                } else {
+                    hit.any(|b| b)
+                };
+                f64::from(u8::from(v))
+            })
+            .collect();
+        return NdArray::from_vec(out, &shape);
+    }
+    // the element itself and then each neighbour in turn, over whole rows: an erosion keeps an element only if all of them are set,
+    // a dilation sets it if any is; beyond the edge a neighbour has the border value
     let st = strides(&shape);
-    let mut offs = offsets(shape.len(), connectivity);
-    offs.push(vec![0; shape.len()]);
-    let out: Vec<f64> = (0..data.len())
-        .map(|flat| {
-            let mut hit = offs.iter().map(|off| {
-                let mut at = 0usize;
-                for d in 0..shape.len() {
-                    let i = ((flat / st[d]) % shape[d]) as isize + off[d];
-                    match extend_index(i, shape[d], BoundaryMode::Constant) {
-                        Some(j) => at += j * st[d],
-                        None => return border_value,
+    let mask: Vec<u8> = data.iter().map(|v| u8::from(*v != 0.0)).collect();
+    let mut out = mask.clone();
+    let offs = offsets(nd, connectivity);
+    let last = nd - 1;
+    let nl = shape[last];
+    let border = u8::from(border_value);
+    // combine a neighbour value into the result
+    let apply = |o: &mut u8, v: u8| {
+        if erode {
+            *o &= v;
+        } else {
+            *o |= v;
+        }
+    };
+    let mut idx = vec![0usize; last];
+    for row in 0..data.len() / nl {
+        let dst = &mut out[row * nl..(row + 1) * nl];
+        for off in &offs {
+            // the row of the neighbour, if it is inside along the other axes
+            let mut base = 0usize;
+            let mut inside = true;
+            for d in 0..last {
+                let i = idx[d] as isize + off[d];
+                if i < 0 || i >= shape[d] as isize {
+                    inside = false;
+                    break;
+                }
+                base += i as usize * st[d];
+            }
+            if !inside {
+                for o in dst.iter_mut() {
+                    apply(o, border);
+                }
+                continue;
+            }
+            let sh = off[last];
+            let lo = ((-sh).max(0) as usize).min(nl);
+            let hi = ((nl as isize - sh).clamp(lo as isize, nl as isize)) as usize;
+            for o in &mut dst[..lo] {
+                apply(o, border);
+            }
+            for o in &mut dst[hi..] {
+                apply(o, border);
+            }
+            if hi > lo {
+                let src = &mask[(base as isize + lo as isize + sh) as usize..][..hi - lo];
+                if erode {
+                    for (o, v) in dst[lo..hi].iter_mut().zip(src) {
+                        *o &= *v;
+                    }
+                } else {
+                    for (o, v) in dst[lo..hi].iter_mut().zip(src) {
+                        *o |= *v;
                     }
                 }
-                data[at] != 0.0
-            });
-            let v = if erode {
-                hit.all(|b| b)
-            } else {
-                hit.any(|b| b)
-            };
-            f64::from(u8::from(v))
-        })
-        .collect();
-    NdArray::from_vec(out, &shape)
+            }
+        }
+        for d in (0..last).rev() {
+            idx[d] += 1;
+            if idx[d] < shape[d] {
+                break;
+            }
+            idx[d] = 0;
+        }
+    }
+    NdArray::from_vec(out.iter().map(|&b| f64::from(b)).collect(), &shape)
 }
 
 /// `scipy.ndimage.binary_erosion(input, structure, border_value=0)` with a cross (`connectivity` 1) or full structure.

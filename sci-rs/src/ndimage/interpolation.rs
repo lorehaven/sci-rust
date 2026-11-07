@@ -328,6 +328,141 @@ fn bspline(k: usize, x: f64) -> f64 {
     sum / fact
 }
 
+/// No input position: the constant value is used.
+const NONE: usize = usize::MAX;
+
+/// The weight of the tap at distance `t` from the point, for a spline of degree `order` (the closed forms of the cardinal B-spline for
+/// the degrees up to three, which are the ones used in practice).
+fn spline_weight(order: usize, t: f64) -> f64 {
+    let a = t.abs();
+    match order {
+        1 => {
+            if a < 1.0 {
+                1.0 - a
+            } else {
+                0.0
+            }
+        }
+        2 => {
+            if a < 0.5 {
+                0.75 - a * a
+            } else if a < 1.5 {
+                let y = 1.5 - a;
+                0.5 * y * y
+            } else {
+                0.0
+            }
+        }
+        3 => {
+            if a < 1.0 {
+                2.0 / 3.0 - a * a + 0.5 * a * a * a
+            } else if a < 2.0 {
+                let y = 2.0 - a;
+                y * y * y / 6.0
+            } else {
+                0.0
+            }
+        }
+        _ => bspline(order, t),
+    }
+}
+
+/// The stencil of one output point: for each axis `taps` indices with their weights, starting at `base[axis]` in `at` and `wt`.
+struct Stencil<'a> {
+    nd: usize,
+    taps: usize,
+    base: &'a [usize],
+    at: &'a [usize],
+    wt: &'a [f64],
+    st: &'a [usize],
+    data: &'a [f64],
+    cval: f64,
+}
+
+impl Stencil<'_> {
+    /// Adds the terms of axes `d..` to `sum`, given the product `w` of the weights and the offset `off` of the axes before.
+    fn walk(&self, d: usize, w: f64, off: usize, sum: &mut f64) {
+        if d == self.nd {
+            *sum += w * if off == NONE {
+                self.cval
+            } else {
+                self.data[off]
+            };
+            return;
+        }
+        let b = self.base[d];
+        if d + 1 == self.nd {
+            // the last axis: its terms directly, without a call for each
+            for h in 0..self.taps {
+                let a = self.at[b + h];
+                let v = if off == NONE || a == NONE {
+                    self.cval
+                } else {
+                    self.data[off + a * self.st[d]]
+                };
+                *sum += w * self.wt[b + h] * v;
+            }
+            return;
+        }
+        for h in 0..self.taps {
+            let a = self.at[b + h];
+            let next = if off == NONE || a == NONE {
+                NONE
+            } else {
+                off + a * self.st[d]
+            };
+            self.walk(d + 1, w * self.wt[b + h], next, sum);
+        }
+    }
+}
+
+/// The stencil of one axis of length `len` at the coordinate `coord` (before the padding is added): the `at.len()` indices and weights,
+/// or `false` if the point is outside and takes the constant.
+fn axis_stencil(
+    coord: f64,
+    len: usize,
+    npad: usize,
+    o: &InterpOptions,
+    at: &mut [usize],
+    wt: &mut [f64],
+) -> bool {
+    let order = o.order;
+    let mut c = coord + npad as f64;
+    if o.mode != BoundaryMode::GridConstant {
+        c = map_coordinate(c, len, o.mode);
+    }
+    if !(c > -1.0 || o.mode == BoundaryMode::GridConstant) || c.is_nan() {
+        return false;
+    }
+    let start = if order % 2 == 1 {
+        c.floor() as isize - (order / 2) as isize
+    } else {
+        (c + 0.5).floor() as isize - (order / 2) as isize
+    };
+    for h in 0..=order {
+        let i = start + h as isize;
+        wt[h] = if order == 0 {
+            1.0
+        } else {
+            spline_weight(order, c - i as f64)
+        };
+        at[h] = if (0..len as isize).contains(&i) {
+            i as usize
+        } else if o.mode == BoundaryMode::GridConstant {
+            NONE
+        } else {
+            let m = if matches!(o.mode, BoundaryMode::Constant | BoundaryMode::Wrap) {
+                BoundaryMode::Mirror
+            } else {
+                o.mode
+            };
+            let j = map_coordinate(i as f64, len, m).floor();
+            if j >= 0.0 { j as usize } else { NONE }
+        };
+    }
+    true
+}
+
 /// Interpolates `filtered` (the spline coefficients) at the coordinates that `coord` gives for each output index.
 fn transform(
     filtered: &NdArray<f64>,
@@ -344,86 +479,116 @@ fn transform(
     let mut out = Vec::with_capacity(total);
     let mut idx = vec![0_usize; out_shape.len()];
     let mut cc = vec![0.0; nd];
-    let order = o.order;
-    // the stencil of each axis: (index or None for cval, weight)
-    let mut stencil: Vec<Vec<(Option<usize>, f64)>> = vec![Vec::new(); nd];
+    // the stencil of each axis, `taps` entries: the index (`NONE` for the constant) and the weight
+    let taps = o.order + 1;
+    let base: Vec<usize> = (0..nd).map(|d| d * taps).collect();
+    let mut at = vec![NONE; nd * taps];
+    let mut wt = vec![0.0; nd * taps];
     for _ in 0..total {
         coord(&idx, &mut cc);
         let mut constant = false;
         for d in 0..nd {
-            let len = shape[d];
-            let mut c = cc[d] + npad as f64;
-            if o.mode != BoundaryMode::GridConstant {
-                c = map_coordinate(c, len, o.mode);
-            }
-            if !(c > -1.0 || o.mode == BoundaryMode::GridConstant) || c.is_nan() {
+            let (a, w) = (
+                &mut at[d * taps..(d + 1) * taps],
+                &mut wt[d * taps..(d + 1) * taps],
+            );
+            if !axis_stencil(cc[d], shape[d], npad, o, a, w) {
                 constant = true;
                 break;
-            }
-            let start = if order % 2 == 1 {
-                c.floor() as isize - (order / 2) as isize
-            } else {
-                (c + 0.5).floor() as isize - (order / 2) as isize
-            };
-            stencil[d].clear();
-            for h in 0..=order {
-                let i = start + h as isize;
-                let w = if order == 0 {
-                    1.0
-                } else {
-                    bspline(order, c - i as f64)
-                };
-                let at = if (0..len as isize).contains(&i) {
-                    Some(i as usize)
-                } else if o.mode == BoundaryMode::GridConstant {
-                    None
-                } else {
-                    let m = if matches!(o.mode, BoundaryMode::Constant | BoundaryMode::Wrap) {
-                        BoundaryMode::Mirror
-                    } else {
-                        o.mode
-                    };
-                    let j = map_coordinate(i as f64, len, m).floor();
-                    (j >= 0.0).then_some(j as usize)
-                };
-                stencil[d].push((at, w));
             }
         }
         if constant {
             out.push(o.cval);
         } else {
-            let mut total_sum = 0.0;
-            let mut pick = vec![0_usize; nd];
-            loop {
-                let mut w = 1.0;
-                let mut off = Some(0_usize);
-                for d in 0..nd {
-                    let (at, wd) = stencil[d][pick[d]];
-                    w *= wd;
-                    off = match (off, at) {
-                        (Some(acc), Some(i)) => Some(acc + i * st[d]),
-                        _ => None,
-                    };
-                }
-                total_sum += w * off.map_or(o.cval, |k| data[k]);
-                let mut d = nd;
-                let mut done = true;
-                while d > 0 {
-                    d -= 1;
-                    pick[d] += 1;
-                    if pick[d] <= order {
-                        done = false;
-                        break;
-                    }
-                    pick[d] = 0;
-                }
-                if done {
-                    break;
-                }
-            }
-            out.push(total_sum);
+            // the products of the weights and the sum run in the order of the nested loops over the axes, the last fastest
+            let mut sum = 0.0;
+            let stencil = Stencil {
+                nd,
+                taps,
+                base: &base,
+                at: &at,
+                wt: &wt,
+                st: &st,
+                data: &data,
+                cval: o.cval,
+            };
+            stencil.walk(0, 1.0, 0, &mut sum);
+            out.push(sum);
         }
         for d in (0..out_shape.len()).rev() {
+            idx[d] += 1;
+            if idx[d] < out_shape[d] {
+                break;
+            }
+            idx[d] = 0;
+        }
+    }
+    NdArray::from_vec(out, out_shape)
+}
+
+/// As [`transform`] for coordinates of which each depends on the index of its own axis only (`axis_coord(axis, index)`, as in `shift`
+/// and `zoom`): the stencil of every index of every axis is worked out once, and a point only walks them.
+fn transform_separable(
+    filtered: &NdArray<f64>,
+    npad: usize,
+    out_shape: &[usize],
+    axis_coord: impl Fn(usize, usize) -> f64,
+    o: &InterpOptions,
+) -> Result<NdArray<f64>> {
+    let shape = filtered.shape().to_vec();
+    let nd = shape.len();
+    let data = filtered.to_vec();
+    let st = strides(&shape);
+    let taps = o.order + 1;
+    // the tables of all axes one after the other: axis `d`, index `i` at `(axis_start[d] + i) * taps`
+    let mut axis_start = Vec::with_capacity(nd);
+    let mut count = 0;
+    for &n in out_shape {
+        axis_start.push(count);
+        count += n;
+    }
+    let mut at = vec![NONE; count * taps];
+    let mut wt = vec![0.0; count * taps];
+    let mut outside = vec![false; count];
+    for d in 0..nd {
+        for i in 0..out_shape[d] {
+            let k = axis_start[d] + i;
+            let (a, w) = (
+                &mut at[k * taps..(k + 1) * taps],
+                &mut wt[k * taps..(k + 1) * taps],
+            );
+            outside[k] = !axis_stencil(axis_coord(d, i), shape[d], npad, o, a, w);
+        }
+    }
+    let total: usize = out_shape.iter().product();
+    let mut out = Vec::with_capacity(total);
+    let mut idx = vec![0_usize; nd];
+    let mut base = vec![0_usize; nd];
+    for _ in 0..total {
+        let mut constant = false;
+        for d in 0..nd {
+            let k = axis_start[d] + idx[d];
+            constant |= outside[k];
+            base[d] = k * taps;
+        }
+        if constant {
+            out.push(o.cval);
+        } else {
+            let mut sum = 0.0;
+            let stencil = Stencil {
+                nd,
+                taps,
+                base: &base,
+                at: &at,
+                wt: &wt,
+                st: &st,
+                data: &data,
+                cval: o.cval,
+            };
+            stencil.walk(0, 1.0, 0, &mut sum);
+            out.push(sum);
+        }
+        for d in (0..nd).rev() {
             idx[d] += 1;
             if idx[d] < out_shape[d] {
                 break;
@@ -565,15 +730,11 @@ pub fn shift(input: &NdArray<f64>, shift: &[f64], o: &InterpOptions) -> Result<N
         return Err(value_error("shift does not fit the input"));
     }
     let (filtered, npad) = prepare(input, o)?;
-    transform(
+    transform_separable(
         &filtered,
         npad,
         input.shape(),
-        |idx, cc| {
-            for i in 0..nd {
-                cc[i] = idx[i] as f64 - shift[i];
-            }
-        },
+        |d, i| i as f64 - shift[d],
         o,
     )
 }
@@ -613,17 +774,15 @@ pub fn zoom(
         })
         .collect();
     let (filtered, npad) = prepare(input, o)?;
-    transform(
+    transform_separable(
         &filtered,
         npad,
         &out_shape,
-        |idx, cc| {
-            for i in 0..nd {
-                cc[i] = if grid_mode {
-                    (idx[i] as f64 + 0.5) * ratio[i] - 0.5
-                } else {
-                    idx[i] as f64 * ratio[i]
-                };
+        |d, i| {
+            if grid_mode {
+                (i as f64 + 0.5) * ratio[d] - 0.5
+            } else {
+                i as f64 * ratio[d]
             }
         },
         o,

@@ -391,3 +391,77 @@ fn large_real_input_transforms_over_two_axes_equal_the_complex_ones() {
         );
     }
 }
+
+#[test]
+fn lengths_with_a_large_prime_factor_equal_the_definition_and_repeat() {
+    let mut seed = 555_u64;
+    for n in [
+        67_usize, 71, 97, 101, 134, 202, 303, 404, 917, 1009, 1011, 2018,
+    ] {
+        let data: Vec<C> = (0..n)
+            .map(|_| Complex {
+                re: lcg(&mut seed),
+                im: lcg(&mut seed),
+            })
+            .collect();
+        let scale = n as f64;
+        let a = NdArray::from_vec(data.clone(), &[n]).expect("shape");
+        // twice: the second time the plan of the length comes from the cache
+        for round in 0..2 {
+            for inverse in [false, true] {
+                let want = dft(&data, inverse);
+                let got = if inverse {
+                    ifft(&a, None, -1, Norm::Forward)
+                } else {
+                    fft(&a, None, -1, Norm::Backward)
+                }
+                .expect("transform")
+                .to_vec();
+                for (k, (g, w)) in got.iter().zip(&want).enumerate() {
+                    assert!(
+                        close(*g, *w, scale),
+                        "n={n} inverse={inverse} round {round} at {k}"
+                    );
+                }
+            }
+        }
+        // lanes along axis 0
+        let lanes_n = 3;
+        let all: Vec<C> = (0..n * lanes_n)
+            .map(|_| Complex {
+                re: lcg(&mut seed),
+                im: lcg(&mut seed),
+            })
+            .collect();
+        let b = NdArray::from_vec(all.clone(), &[n, lanes_n]).expect("shape");
+        let got = fft(&b, None, 0, Norm::Backward)
+            .expect("transform")
+            .to_vec();
+        for l in 0..lanes_n {
+            let lane: Vec<C> = (0..n).map(|i| all[i * lanes_n + l]).collect();
+            let want = dft(&lane, false);
+            for (k, w) in want.iter().enumerate() {
+                assert!(
+                    close(got[k * lanes_n + l], *w, scale),
+                    "lanes n={n} lane {l} at {k}"
+                );
+            }
+        }
+        // a real signal of that length
+        let real: Vec<f64> = data.iter().map(|z| z.re).collect();
+        let r = NdArray::from_vec(real.clone(), &[n]).expect("shape");
+        let want = dft(
+            &real
+                .iter()
+                .map(|&x| Complex { re: x, im: 0.0 })
+                .collect::<Vec<C>>(),
+            false,
+        );
+        let got = fft(&r, None, -1, Norm::Backward)
+            .expect("transform")
+            .to_vec();
+        for (k, (g, w)) in got.iter().zip(&want).enumerate() {
+            assert!(close(*g, *w, scale), "real n={n} at {k}");
+        }
+    }
+}

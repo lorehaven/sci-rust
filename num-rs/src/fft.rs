@@ -930,6 +930,17 @@ fn dft(input: &[C]) -> Vec<C> {
             bluestein(input)
         };
     }
+    // a large prime factor makes the splitting expensive (a Bluestein transform for each of the pieces): one convolution of the
+    // whole length costs less
+    let (mut rest, mut largest) = (n, p);
+    while rest > 1 {
+        let q = smallest_factor(rest);
+        largest = largest.max(q);
+        rest /= q;
+    }
+    if largest > 64 {
+        return bluestein(input);
+    }
     let table = twiddles(n, n);
     let mut out = vec![c(0.0, 0.0); n];
     let mut scratch = Vec::new();
@@ -1022,31 +1033,74 @@ fn naive(input: &[C]) -> Vec<C> {
         .collect()
 }
 
-/// Bluestein's algorithm: a transform of any length from a power-of-two convolution.
+/// What Bluestein's algorithm needs for one length: the chirp, the length of the convolution (the next number of the form
+/// 2^a 3^b 5^c not below 2n - 1), and the transform of the chirp's kernel, which does not depend on the data.
+struct BluesteinPlan {
+    m: usize,
+    chirp: Vec<C>,
+    kernel: Vec<C>,
+    radices: Vec<usize>,
+}
+
+thread_local! {
+    /// The plans made so far, for the lengths that come again and again.
+    static BLUESTEIN: RefCell<Vec<(usize, Rc<BluesteinPlan>)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn bluestein_plan(n: usize) -> Rc<BluesteinPlan> {
+    BLUESTEIN.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some((_, plan)) = cache.iter().find(|(len, _)| *len == n) {
+            return Rc::clone(plan);
+        }
+        let mut m = 2 * n - 1;
+        let list = loop {
+            if let Some(list) = radices(m)
+                && list.iter().all(|&r| r <= 5)
+            {
+                break list;
+            }
+            m += 1;
+        };
+        let chirp: Vec<C> = (0..n).map(|k| twiddle_half((k * k) % (2 * n), n)).collect();
+        let mut kernel = vec![c(0.0, 0.0); m];
+        kernel[0] = conj(chirp[0]);
+        for k in 1..n {
+            kernel[k] = conj(chirp[k]);
+            kernel[m - k] = conj(chirp[k]);
+        }
+        stockham(&mut kernel, &list);
+        let plan = Rc::new(BluesteinPlan {
+            m,
+            chirp,
+            kernel,
+            radices: list,
+        });
+        if cache.len() >= 8 {
+            cache.remove(0);
+        }
+        cache.push((n, Rc::clone(&plan)));
+        plan
+    })
+}
+
+/// Bluestein's algorithm: a transform of any length from a convolution of a length with small prime factors.
 fn bluestein(input: &[C]) -> Vec<C> {
     let n = input.len();
-    let m = (2 * n - 1).next_power_of_two();
-    let chirp: Vec<C> = (0..n).map(|k| twiddle_half((k * k) % (2 * n), n)).collect();
+    let plan = bluestein_plan(n);
+    let m = plan.m;
     let mut a = vec![c(0.0, 0.0); m];
     for k in 0..n {
-        a[k] = mul(input[k], chirp[k]);
+        a[k] = mul(input[k], plan.chirp[k]);
     }
-    let mut b = vec![c(0.0, 0.0); m];
-    b[0] = conj(chirp[0]);
-    for k in 1..n {
-        b[k] = conj(chirp[k]);
-        b[m - k] = conj(chirp[k]);
+    stockham(&mut a, &plan.radices);
+    // the product with the transform of the kernel, conjugated: the inverse transform is the forward one of the conjugate
+    for (z, &w) in a.iter_mut().zip(&plan.kernel) {
+        *z = conj(mul(*z, w));
     }
-    radix2(&mut a);
-    radix2(&mut b);
-    let mut product: Vec<C> = a.iter().zip(&b).map(|(&x, &y)| mul(x, y)).collect();
-    // inverse transform via conjugation
-    for z in &mut product {
-        *z = conj(*z);
-    }
-    radix2(&mut product);
+    stockham(&mut a, &plan.radices);
     (0..n)
-        .map(|k| mul(conj(product[k]), chirp[k]))
+        .map(|k| mul(conj(a[k]), plan.chirp[k]))
         .map(|z| c(z.re / m as f64, z.im / m as f64))
         .collect()
 }

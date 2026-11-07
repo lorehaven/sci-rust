@@ -163,6 +163,42 @@ fn roots(count: usize, denom: usize, sign: f64) -> Vec<C> {
         .collect()
 }
 
+/// A root table with the (count, denominator, kind) it was made for.
+type CachedRoots = ((usize, usize, u8), std::rc::Rc<Vec<C>>);
+
+thread_local! {
+    /// The root tables made so far: the same lengths come again and again, and a table costs about as much as the transform it serves.
+    static ROOTS: std::cell::RefCell<Vec<CachedRoots>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// [`roots`] from the cache: `kind` 0 is the table for `sign = -1`, 1 the one for `sign = +1`, and 2 the table for `-1` multiplied by
+/// `cis(-pi / (2 denom))`, which type 4 needs after its complex transform.
+fn roots_cached(count: usize, denom: usize, kind: u8) -> std::rc::Rc<Vec<C>> {
+    ROOTS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some((_, table)) = cache.iter().find(|(k, _)| *k == (count, denom, kind)) {
+            return std::rc::Rc::clone(table);
+        }
+        let table = match kind {
+            0 => roots(count, denom, -1.0),
+            1 => roots(count, denom, 1.0),
+            _ => {
+                let shift = cis(-PI / (2.0 * denom as f64));
+                roots(count, denom, -1.0)
+                    .iter()
+                    .map(|&w| cmul(w, shift))
+                    .collect()
+            }
+        };
+        let table = std::rc::Rc::new(table);
+        if cache.len() >= 12 {
+            cache.remove(0);
+        }
+        cache.push(((count, denom, kind), std::rc::Rc::clone(&table)));
+        table
+    })
+}
+
 fn conj(z: C) -> C {
     c(z.re, -z.im)
 }
@@ -223,13 +259,18 @@ fn raw_batch(kind: Kind, ty: usize, data: &[f64], n: usize) -> Result<Vec<f64>> 
             }
             let half = n / 2 + 1;
             let spec = real_rows(v, n)?;
-            let w = roots(n, 4 * n, -1.0);
-            let mut out = Vec::with_capacity(data.len());
-            for l in 0..lanes {
+            let w = roots_cached(n, 4 * n, 0);
+            let mut out = vec![0.0; data.len()];
+            let lo = half.min(n);
+            for (l, o) in out.chunks_exact_mut(n).enumerate() {
                 let z = &spec[l * half..(l + 1) * half];
-                for (k, wk) in w.iter().enumerate() {
-                    let zk = if k < half { z[k] } else { conj(z[n - k]) };
-                    out.push(2.0 * (zk.re * wk.re - zk.im * wk.im));
+                // the frequencies up to the half, then those of the conjugate half
+                for ((ok, zk), wk) in o[..lo].iter_mut().zip(z).zip(&w[..lo]) {
+                    *ok = 2.0 * (zk.re * wk.re - zk.im * wk.im);
+                }
+                for k in lo..n {
+                    let (zk, wk) = (conj(z[n - k]), w[k]);
+                    o[k] = 2.0 * (zk.re * wk.re - zk.im * wk.im);
                 }
             }
             Ok(out)
@@ -238,7 +279,7 @@ fn raw_batch(kind: Kind, ty: usize, data: &[f64], n: usize) -> Result<Vec<f64>> 
             // the transpose of type 2: the half spectrum (x_k - i x_(n-k)) e^(i pi k / 2n) of the input, an inverse real transform of
             // length n, and the even-odd reordering undone
             let half = n / 2 + 1;
-            let phase = roots(half, 4 * n, 1.0);
+            let phase = roots_cached(half, 4 * n, 1);
             let mut spec = Vec::with_capacity(lanes * half);
             for x in data.chunks_exact(n) {
                 spec.push(c(x[0], 0.0));
@@ -267,11 +308,8 @@ fn raw_batch(kind: Kind, ty: usize, data: &[f64], n: usize) -> Result<Vec<f64>> 
         (Kind::Cos, 4) if n.is_multiple_of(2) => {
             // a complex transform of length n / 2 of the pairs (x_2p, x_(n-1-2p)), between two sets of phases
             let m = n / 2;
-            let pre = roots(m, 2 * n, -1.0);
-            let post: Vec<C> = {
-                let shift = cis(-PI / (4.0 * n as f64));
-                pre.iter().map(|&w| cmul(w, shift)).collect()
-            };
+            let pre = roots_cached(m, 2 * n, 0);
+            let post = roots_cached(m, 2 * n, 2);
             let mut d = Vec::with_capacity(lanes * m);
             for x in data.chunks_exact(n) {
                 for p in 0..m {

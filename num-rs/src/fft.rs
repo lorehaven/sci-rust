@@ -1847,6 +1847,7 @@ pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Resu
 /// [`rfft`] of every lane of an array along its last axis, for an even length whose half is smooth: the packed algorithm of
 /// [`packed_rfft`] with one table and one scratch buffer for all the lanes and no allocation per lane.
 fn rfft_rows(a: &NdArray<f64>, norm: Norm) -> Option<Result<NdArray<C>>> {
+    const W: usize = 8;
     let n = *a.shape().last()?;
     if n < 4 || !n.is_multiple_of(2) {
         return None;
@@ -1856,12 +1857,66 @@ fn rfft_rows(a: &NdArray<f64>, norm: Norm) -> Option<Result<NdArray<C>>> {
     let data = a.to_vec();
     let table = twiddles(m, m);
     let w = twiddles(n, m + 1);
-    let mut scratch = vec![c(0.0, 0.0); m];
-    let mut z = vec![c(0.0, 0.0); m];
     let factor = norm.factor(n, false);
     let unit = (factor - 1.0).abs() < f64::EPSILON;
-    let mut out = Vec::with_capacity(data.len() / n * (m + 1));
-    for lane in data.chunks_exact(n) {
+    let rows = data.len() / n;
+    // appended to in the order of the rows: no pass over a zeroed output first
+    let mut out: Vec<C> = Vec::with_capacity(rows * (m + 1));
+    let tiles = rows / W;
+    if tiles > 0 {
+        let (mut xr, mut xi) = (vec![0.0; W * m], vec![0.0; W * m]);
+        let (mut yr, mut yi) = (vec![0.0; W * m], vec![0.0; W * m]);
+        let mut tile_out = vec![c(0.0, 0.0); W * (m + 1)];
+        for t in 0..tiles {
+            let r0 = t * W;
+            // the even samples of each row as real parts and the odd ones as imaginary parts, in the tile [position][lane]
+            let mut k0 = 0;
+            while k0 < m {
+                let k1 = (k0 + 8).min(m);
+                for b in 0..W {
+                    let row = &data[(r0 + b) * n + 2 * k0..(r0 + b) * n + 2 * k1];
+                    for d in 0..k1 - k0 {
+                        xr[(k0 + d) * W + b] = row[2 * d];
+                        xi[(k0 + d) * W + b] = row[2 * d + 1];
+                    }
+                }
+                k0 = k1;
+            }
+            let in_y = stockham_soa(&mut xr, &mut xi, &list, &table, &mut yr, &mut yi, W);
+            let (zr, zi) = if in_y { (&yr, &yi) } else { (&xr, &xi) };
+            // the spectra of the even and of the odd samples told apart, for the eight rows at once
+            for k in 0..=m {
+                let (k1, k2) = (k % m, (m - k) % m);
+                let (xr_k, xi_k) = (&zr[k1 * W..k1 * W + W], &zi[k1 * W..k1 * W + W]);
+                let (yr_k, yi_k) = (&zr[k2 * W..k2 * W + W], &zi[k2 * W..k2 * W + W]);
+                let wk = w[k];
+                let mut vr = [0.0_f64; W];
+                let mut vi = [0.0_f64; W];
+                for b in 0..W {
+                    // x = z[k], y = conj(z[m - k]); even part (x + y) / 2, odd part (x - y) / 2i
+                    let (xre, xim, yre, yim) = (xr_k[b], xi_k[b], yr_k[b], -yi_k[b]);
+                    let even = c((xre + yre) * 0.5, (xim + yim) * 0.5);
+                    let odd = c((xim - yim) * 0.5, -(xre - yre) * 0.5);
+                    let tw = mul(odd, wk);
+                    vr[b] = even.re + tw.re;
+                    vi[b] = even.im + tw.im;
+                }
+                for b in 0..W {
+                    tile_out[b * (m + 1) + k] = if unit {
+                        c(vr[b], vi[b])
+                    } else {
+                        c(vr[b] * factor, vi[b] * factor)
+                    };
+                }
+            }
+            out.extend_from_slice(&tile_out);
+        }
+    }
+    // the rows after the full tiles, one at a time
+    let mut scratch = vec![c(0.0, 0.0); m];
+    let mut z = vec![c(0.0, 0.0); m];
+    for r in tiles * W..rows {
+        let lane = &data[r * n..(r + 1) * n];
         for (k, slot) in z.iter_mut().enumerate() {
             *slot = c(lane[2 * k], lane[2 * k + 1]);
         }
@@ -1941,6 +1996,77 @@ fn packed_irfft(half: &[C], n: usize) -> Vec<C> {
     out
 }
 
+/// [`irfft`] of an array of more than one dimension along its last axis, for an even output length `n >= 4` whose half has a smooth
+/// length and input rows of exactly `n / 2 + 1` values: full tiles of eight rows through the lane passes (the arithmetic of
+/// [`packed_irfft`], operation for operation), the other rows one at a time. `None` where this does not apply.
+fn irfft_rows(a: &NdArray<C>, n: usize, norm: Norm) -> Option<Result<NdArray<f64>>> {
+    const W: usize = 8;
+    let m = n / 2;
+    if n < 4 || !n.is_multiple_of(2) || a.ndim() < 2 || *a.shape().last()? != m + 1 {
+        return None;
+    }
+    let list = radices(m)?;
+    let half = a.c_data();
+    let table = twiddles(m, m);
+    let w = twiddles(n, m + 1);
+    let factor = norm.factor(n, true);
+    let unit = (factor - 1.0).abs() < f64::EPSILON;
+    let rows = half.len() / (m + 1);
+    let mut out: Vec<f64> = Vec::with_capacity(rows * n);
+    let tiles = rows / W;
+    // the zero-frequency and Nyquist terms count only by their real parts
+    let get = |row: usize, k: usize| -> C {
+        let v = half[row * (m + 1) + k];
+        if k == 0 || k == m { c(v.re, 0.0) } else { v }
+    };
+    if tiles > 0 {
+        let (mut xr, mut xi) = (vec![0.0; W * m], vec![0.0; W * m]);
+        let (mut yr, mut yi) = (vec![0.0; W * m], vec![0.0; W * m]);
+        let mut tile_out = vec![0.0; W * n];
+        for t in 0..tiles {
+            let r0 = t * W;
+            // the transform of the even samples plus i times that of the odd ones, from the frequencies k and m - k; the inverse is
+            // taken as the conjugate of the transform of the conjugate
+            for k in 0..m {
+                let wk = conj(w[k]);
+                for b in 0..W {
+                    let x = get(r0 + b, k);
+                    let y = conj(get(r0 + b, m - k));
+                    let even = c((x.re + y.re) * 0.5, (x.im + y.im) * 0.5);
+                    let odd = mul(c((x.re - y.re) * 0.5, (x.im - y.im) * 0.5), wk);
+                    let z = conj(c(even.re - odd.im, even.im + odd.re));
+                    xr[k * W + b] = z.re;
+                    xi[k * W + b] = z.im;
+                }
+            }
+            let in_y = stockham_soa(&mut xr, &mut xi, &list, &table, &mut yr, &mut yi, W);
+            let (zr, zi) = if in_y { (&yr, &yi) } else { (&xr, &xi) };
+            for k in 0..m {
+                for b in 0..W {
+                    // conj of the transform, twice the real and the imaginary part: the samples 2k and 2k + 1
+                    let (re, im) = (2.0 * zr[k * W + b], 2.0 * -zi[k * W + b]);
+                    let at = b * n + 2 * k;
+                    tile_out[at] = if unit { re } else { re * factor };
+                    tile_out[at + 1] = if unit { im } else { im * factor };
+                }
+            }
+            out.extend_from_slice(&tile_out);
+        }
+    }
+    for r in tiles * W..rows {
+        let lane = &half[r * (m + 1)..(r + 1) * (m + 1)];
+        let samples = packed_irfft(lane, n);
+        out.extend(
+            samples
+                .iter()
+                .map(|v| if unit { v.re } else { v.re * factor }),
+        );
+    }
+    let mut shape = a.shape().to_vec();
+    *shape.last_mut()? = n;
+    Some(NdArray::from_vec(out, &shape))
+}
+
 /// The Hermitian-symmetric full spectrum of length `n` from its first `n / 2 + 1` entries.
 fn hermitian_extend(half: &[C], n: usize) -> Vec<C> {
     let mut full = vec![c(0.0, 0.0); n];
@@ -1967,6 +2093,11 @@ pub fn irfft(a: &NdArray<C>, n: Option<usize>, axis: isize, norm: Norm) -> Resul
     let ax = fft_axis(axis, a.ndim())?;
     let out_n = n.unwrap_or_else(|| 2 * (a.shape()[ax].max(1) - 1));
     check_points(out_n)?;
+    if ax + 1 == a.ndim()
+        && let Some(done) = irfft_rows(a, out_n, norm)
+    {
+        return done;
+    }
     let spectrum = along(
         a,
         Some(out_n / 2 + 1),

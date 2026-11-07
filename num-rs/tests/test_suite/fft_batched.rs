@@ -527,3 +527,81 @@ fn full_tiles_with_fused_first_and_last_passes_equal_the_definition() {
         }
     }
 }
+
+#[test]
+fn real_transforms_of_many_rows_equal_the_definition() {
+    let mut seed = 31415_u64;
+    for n in [
+        4_usize, 6, 8, 10, 12, 16, 20, 24, 30, 32, 64, 100, 128, 200, 256, 512,
+    ] {
+        for rows in [8_usize, 19, 64] {
+            let data: Vec<f64> = (0..rows * n).map(|_| lcg(&mut seed)).collect();
+            let a = NdArray::from_vec(data.clone(), &[rows, n]).expect("shape");
+            for norm in [Norm::Backward, Norm::Ortho, Norm::Forward] {
+                // rfft: the first n / 2 + 1 frequencies of every row
+                let got = rfft(&a, None, -1, norm).expect("rfft").to_vec();
+                let factor = match norm {
+                    Norm::Backward => 1.0,
+                    Norm::Ortho => 1.0 / (n as f64).sqrt(),
+                    Norm::Forward => 1.0 / n as f64,
+                };
+                let h = n / 2 + 1;
+                for r in 0..rows {
+                    let lane: Vec<C> = data[r * n..(r + 1) * n]
+                        .iter()
+                        .map(|&x| Complex { re: x, im: 0.0 })
+                        .collect();
+                    let want = dft(&lane, false);
+                    for k in 0..h {
+                        let w = Complex {
+                            re: want[k].re * factor,
+                            im: want[k].im * factor,
+                        };
+                        assert!(
+                            close(got[r * h + k], w, n as f64),
+                            "rfft n={n} rows={rows} {norm:?} row {r} k={k}"
+                        );
+                    }
+                }
+                // irfft of an arbitrary half spectrum: the real part of the inverse transform of its Hermitian extension
+                let spec: Vec<C> = (0..rows * h)
+                    .map(|_| Complex {
+                        re: lcg(&mut seed),
+                        im: lcg(&mut seed),
+                    })
+                    .collect();
+                let s = NdArray::from_vec(spec.clone(), &[rows, h]).expect("shape");
+                let back = irfft(&s, Some(n), -1, norm).expect("irfft").to_vec();
+                let inv_factor = match norm {
+                    Norm::Backward => 1.0 / n as f64,
+                    Norm::Ortho => 1.0 / (n as f64).sqrt(),
+                    Norm::Forward => 1.0,
+                };
+                for r in 0..rows {
+                    let mut full = vec![Complex { re: 0.0, im: 0.0 }; n];
+                    for (k, slot) in full.iter_mut().enumerate() {
+                        *slot = if k <= n / 2 {
+                            spec[r * h + k]
+                        } else {
+                            let z = spec[r * h + n - k];
+                            Complex {
+                                re: z.re,
+                                im: -z.im,
+                            }
+                        };
+                    }
+                    full[0].im = 0.0;
+                    full[n / 2].im = 0.0;
+                    let want = dft(&full, true);
+                    for j in 0..n {
+                        let (g, w) = (back[r * n + j], want[j].re * inv_factor);
+                        assert!(
+                            (g - w).abs() <= 1e-12 * n as f64,
+                            "irfft n={n} rows={rows} {norm:?} row {r} j={j}: {g} vs {w}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

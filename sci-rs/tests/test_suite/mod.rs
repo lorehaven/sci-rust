@@ -33,6 +33,8 @@ mod ndimage_edt_exact;
 mod ndimage_interpolation_exact;
 mod ndimage_parity;
 mod optimize_global;
+mod optimize_lsap_exact;
+mod optimize_lsq_linear_exact;
 mod optimize_parity;
 mod signal_filters_exact;
 mod signal_parity;

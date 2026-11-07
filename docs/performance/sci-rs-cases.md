@@ -13,516 +13,516 @@ All 447 cases of [sci-rs against SciPy](sci-rs.md), by group. Times are per call
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| cluster.cophenet 500 | 500 | 166.8 us | 280.9 us | 0.59 |
-| cluster.fcluster maxclust 500 | 500 | 58.0 us | 38.6 us | 1.50 |
-| cluster.kmeans 1e4 | 10000 | 2.40 ms | 2.71 ms | 0.89 |
-| cluster.kmeans2 1e4 | 10000 | 1.31 ms | 1.47 ms | 0.90 |
-| cluster.leaves_list 500 | 500 | 62.0 us | 1.6 us | 39.54 |
-| cluster.linkage average 1000 | 1000 | 3.13 ms | 5.73 ms | 0.55 |
-| cluster.linkage centroid 1000 | 1000 | 4.23 ms | 5.87 ms | 0.72 |
-| cluster.linkage complete 1000 | 1000 | 3.09 ms | 5.77 ms | 0.54 |
+| cluster.cophenet 500 | 500 | 166.3 us | 281.6 us | 0.59 |
+| cluster.fcluster maxclust 500 | 500 | 57.8 us | 39.3 us | 1.47 |
+| cluster.kmeans 1e4 | 10000 | 2.41 ms | 2.70 ms | 0.89 |
+| cluster.kmeans2 1e4 | 10000 | 1.32 ms | 1.47 ms | 0.90 |
+| cluster.leaves_list 500 | 500 | 61.5 us | 1.5 us | 39.71 |
+| cluster.linkage average 1000 | 1000 | 3.12 ms | 5.96 ms | 0.52 |
+| cluster.linkage centroid 1000 | 1000 | 4.24 ms | 6.21 ms | 0.68 |
+| cluster.linkage complete 1000 | 1000 | 3.05 ms | 6.09 ms | 0.50 |
 | cluster.linkage single 1000 | 1000 | 1.09 ms | 1.04 ms | 1.05 |
-| cluster.linkage ward 1000 | 1000 | 3.56 ms | 6.35 ms | 0.56 |
-| cluster.linkage ward 300 | 300 | 373.1 us | 635.3 us | 0.59 |
-| cluster.optimal_leaf_ordering 200 | 200 | 5.64 ms | 3.27 ms | 1.72 |
-| cluster.vq 1e5 | 100000 | 1.98 ms | 2.82 ms | 0.70 |
-| cluster.whiten 1e5 | 100000 | 2.24 ms | 1.65 ms | 1.36 |
+| cluster.linkage ward 1000 | 1000 | 3.54 ms | 6.77 ms | 0.52 |
+| cluster.linkage ward 300 | 300 | 371.7 us | 652.0 us | 0.57 |
+| cluster.optimal_leaf_ordering 200 | 200 | 5.62 ms | 3.29 ms | 1.71 |
+| cluster.vq 1e5 | 100000 | 1.98 ms | 2.81 ms | 0.70 |
+| cluster.whiten 1e5 | 100000 | 2.25 ms | 1.61 ms | 1.40 |
 
 ## differentiate
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| differentiate.derivative sin 1 | 1 | 293.4 us | 1.4 us | 212.45 |
-| differentiate.derivative sin 1e3 | 1000 | 1.05 ms | 1.63 ms | 0.65 |
-| differentiate.hessian 4 | 4 | 7.48 ms | 1.73 ms | 4.33 |
-| differentiate.jacobian 5 | 5 | 484.3 us | 43.1 us | 11.25 |
+| differentiate.derivative sin 1 | 1 | 295.1 us | 1.3 us | 225.24 |
+| differentiate.derivative sin 1e3 | 1000 | 1.06 ms | 1.54 ms | 0.69 |
+| differentiate.hessian 4 | 4 | 7.55 ms | 1.65 ms | 4.58 |
+| differentiate.jacobian 5 | 5 | 487.8 us | 43.2 us | 11.29 |
 
 ## fft
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| fft.dct 1e5 | 100000 | 455.2 us | 715.3 us | 0.64 |
-| fft.dct type1 1e5 | 100000 | 2.22 ms | 7.69 ms | 0.29 |
-| fft.dct type2 1e3 | 1000 | 4.8 us | 6.7 us | 0.72 |
-| fft.dct type2 1e6 | 1000000 | 5.97 ms | 9.94 ms | 0.60 |
-| fft.dct type3 1e5 | 100000 | 453.2 us | 713.9 us | 0.63 |
-| fft.dct type4 1e5 | 100000 | 450.1 us | 529.3 us | 0.85 |
-| fft.dctn 512x512 | 512 | 740.2 us | 2.79 ms | 0.27 |
-| fft.dst type2 1e5 | 100000 | 464.1 us | 824.9 us | 0.56 |
-| fft.fft 10007 | 10007 | 288.8 us | 529.0 us | 0.55 |
+| fft.dct 1e5 | 100000 | 456.2 us | 721.1 us | 0.63 |
+| fft.dct type1 1e5 | 100000 | 2.24 ms | 7.70 ms | 0.29 |
+| fft.dct type2 1e3 | 1000 | 4.8 us | 6.6 us | 0.73 |
+| fft.dct type2 1e6 | 1000000 | 6.19 ms | 10.18 ms | 0.61 |
+| fft.dct type3 1e5 | 100000 | 454.0 us | 658.9 us | 0.69 |
+| fft.dct type4 1e5 | 100000 | 453.2 us | 502.6 us | 0.90 |
+| fft.dctn 512x512 | 512 | 731.6 us | 2.82 ms | 0.26 |
+| fft.dst type2 1e5 | 100000 | 471.3 us | 829.5 us | 0.57 |
+| fft.fft 10007 | 10007 | 292.8 us | 529.2 us | 0.55 |
 | fft.fft 1e3 | 1000 | 4.3 us | 4.5 us | 0.95 |
-| fft.fft 1e5 | 100000 | 447.8 us | 651.7 us | 0.69 |
-| fft.fft 1e6 | 1000000 | 5.50 ms | 11.30 ms | 0.49 |
-| fft.fft2 1024x1024 | 1024 | 3.09 ms | 7.34 ms | 0.42 |
-| fft.fft2 256x256 | 256 | 152.4 us | 306.3 us | 0.50 |
-| fft.fft2 512x512 | 512 | 638.5 us | 1.46 ms | 0.44 |
-| fft.fftn 64x64x64 |  | 773.8 us | 1.63 ms | 0.47 |
-| fft.fht 1e4 | 10000 | 532.7 us | 549.5 us | 0.97 |
-| fft.idct type2 1e5 | 100000 | 473.0 us | 717.4 us | 0.66 |
-| fft.ifft 1e5 | 100000 | 772.8 us | 713.7 us | 1.08 |
-| fft.irfft 1e5 | 100000 | 444.0 us | 438.5 us | 1.01 |
-| fft.rfft 1e3 | 1000 | 4.3 us | 3.3 us | 1.29 |
-| fft.rfft 1e5 | 100000 | 426.9 us | 418.3 us | 1.02 |
-| fft.rfft 1e6 | 1000000 | 5.22 ms | 5.04 ms | 1.03 |
-| fft.rfft2 1024x1024 | 1024 | 2.48 ms | 4.41 ms | 0.56 |
-| fft.rfft2 256x256 | 256 | 130.4 us | 270.8 us | 0.48 |
-| fft.rfft2 512x512 | 512 | 561.7 us | 1.08 ms | 0.52 |
+| fft.fft 1e5 | 100000 | 450.6 us | 647.0 us | 0.70 |
+| fft.fft 1e6 | 1000000 | 5.66 ms | 12.15 ms | 0.47 |
+| fft.fft2 1024x1024 | 1024 | 3.25 ms | 7.45 ms | 0.44 |
+| fft.fft2 256x256 | 256 | 154.1 us | 309.8 us | 0.50 |
+| fft.fft2 512x512 | 512 | 643.7 us | 1.45 ms | 0.44 |
+| fft.fftn 64x64x64 |  | 793.0 us | 1.65 ms | 0.48 |
+| fft.fht 1e4 | 10000 | 538.9 us | 554.6 us | 0.97 |
+| fft.idct type2 1e5 | 100000 | 474.9 us | 665.8 us | 0.71 |
+| fft.ifft 1e5 | 100000 | 769.3 us | 699.4 us | 1.10 |
+| fft.irfft 1e5 | 100000 | 442.1 us | 445.8 us | 0.99 |
+| fft.rfft 1e3 | 1000 | 4.3 us | 3.3 us | 1.31 |
+| fft.rfft 1e5 | 100000 | 433.9 us | 414.2 us | 1.05 |
+| fft.rfft 1e6 | 1000000 | 5.21 ms | 5.04 ms | 1.03 |
+| fft.rfft2 1024x1024 | 1024 | 2.58 ms | 4.47 ms | 0.58 |
+| fft.rfft2 256x256 | 256 | 129.7 us | 275.2 us | 0.47 |
+| fft.rfft2 512x512 | 512 | 564.9 us | 1.08 ms | 0.52 |
 
 ## fftpack
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| fftpack.cs_diff 1e5 | 100000 | 824.2 us | 1.08 ms | 0.76 |
-| fftpack.dct 1e5 | 100000 | 454.1 us | 713.5 us | 0.64 |
-| fftpack.diff 1e5 | 100000 | 816.3 us | 1.01 ms | 0.81 |
-| fftpack.dst 1e5 | 100000 | 465.7 us | 829.6 us | 0.56 |
-| fftpack.fft 1e5 | 100000 | 446.1 us | 641.7 us | 0.70 |
-| fftpack.hilbert 1e5 | 100000 | 818.8 us | 936.5 us | 0.87 |
-| fftpack.irfft 1e5 | 100000 | 422.5 us | 515.5 us | 0.82 |
-| fftpack.rfft 1e5 | 100000 | 411.1 us | 479.5 us | 0.86 |
-| fftpack.rfft 1e6 | 1000000 | 4.80 ms | 6.03 ms | 0.80 |
-| fftpack.shift 1e5 | 100000 | 829.9 us | 1.32 ms | 0.63 |
-| fftpack.tilbert 1e5 | 100000 | 819.3 us | 1.00 ms | 0.82 |
+| fftpack.cs_diff 1e5 | 100000 | 827.2 us | 1.08 ms | 0.77 |
+| fftpack.dct 1e5 | 100000 | 455.9 us | 713.9 us | 0.64 |
+| fftpack.diff 1e5 | 100000 | 822.8 us | 1.00 ms | 0.82 |
+| fftpack.dst 1e5 | 100000 | 465.9 us | 837.0 us | 0.56 |
+| fftpack.fft 1e5 | 100000 | 452.6 us | 655.0 us | 0.69 |
+| fftpack.hilbert 1e5 | 100000 | 823.9 us | 935.2 us | 0.88 |
+| fftpack.irfft 1e5 | 100000 | 420.9 us | 502.8 us | 0.84 |
+| fftpack.rfft 1e5 | 100000 | 406.3 us | 482.9 us | 0.84 |
+| fftpack.rfft 1e6 | 1000000 | 4.87 ms | 6.13 ms | 0.79 |
+| fftpack.shift 1e5 | 100000 | 836.8 us | 1.32 ms | 0.63 |
+| fftpack.tilbert 1e5 | 100000 | 822.4 us | 992.7 us | 0.83 |
 
 ## integrate
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| integrate.cumulative_trapezoid 1e5 | 100000 | 282.7 us | 264.5 us | 1.07 |
-| integrate.cumulative_trapezoid 1e6 | 1000000 | 2.77 ms | 3.32 ms | 0.83 |
-| integrate.dblquad exp |  | 144.2 us | 4.9 us | 29.64 |
-| integrate.fixed_quad 100 | 100 | 9.1 us | 777 ns | 11.73 |
-| integrate.odeint 200 | 200 | 2.65 ms | 227.8 us | 11.65 |
-| integrate.quad oscillatory |  | 383.1 us | 15.3 us | 25.11 |
-| integrate.quad sin |  | 251.9 us | 11.3 us | 22.25 |
-| integrate.quad_vec 3 | 3 | 222.0 us | 1.4 us | 154.06 |
-| integrate.romb 65537 | 65537 | 66.2 us | 37.6 us | 1.76 |
-| integrate.simpson 1e5 | 100000 | 80.9 us | 46.0 us | 1.76 |
-| integrate.simpson 1e6 | 1000000 | 440.3 us | 528.0 us | 0.83 |
-| integrate.solve_ivp BDF vdp |  | 33.09 ms | 285.6 us | 115.84 |
-| integrate.solve_ivp DOP853 |  | 23.78 ms | 289.8 us | 82.05 |
-| integrate.solve_ivp RK23 |  | 53.33 ms | 601.7 us | 88.63 |
-| integrate.solve_ivp RK45 |  | 24.32 ms | 279.7 us | 86.96 |
-| integrate.solve_ivp Radau vdp |  | 43.97 ms | 665.6 us | 66.06 |
-| integrate.tanhsinh exp |  | 498.3 us | 14.5 us | 34.33 |
-| integrate.trapezoid 1e5 | 100000 | 60.6 us | 64.1 us | 0.94 |
-| integrate.trapezoid 1e6 | 1000000 | 521.7 us | 734.6 us | 0.71 |
+| integrate.cumulative_trapezoid 1e5 | 100000 | 279.4 us | 266.7 us | 1.05 |
+| integrate.cumulative_trapezoid 1e6 | 1000000 | 2.89 ms | 5.01 ms | 0.58 |
+| integrate.dblquad exp |  | 143.0 us | 4.9 us | 29.31 |
+| integrate.fixed_quad 100 | 100 | 9.0 us | 782 ns | 11.45 |
+| integrate.odeint 200 | 200 | 2.64 ms | 226.0 us | 11.67 |
+| integrate.quad oscillatory |  | 341.8 us | 15.7 us | 21.72 |
+| integrate.quad sin |  | 252.0 us | 11.6 us | 21.79 |
+| integrate.quad_vec 3 | 3 | 222.5 us | 1.4 us | 154.39 |
+| integrate.romb 65537 | 65537 | 65.8 us | 37.5 us | 1.76 |
+| integrate.simpson 1e5 | 100000 | 81.9 us | 45.3 us | 1.81 |
+| integrate.simpson 1e6 | 1000000 | 437.3 us | 557.4 us | 0.78 |
+| integrate.solve_ivp BDF vdp |  | 33.40 ms | 275.0 us | 121.46 |
+| integrate.solve_ivp DOP853 |  | 23.53 ms | 284.2 us | 82.78 |
+| integrate.solve_ivp RK23 |  | 53.18 ms | 620.5 us | 85.69 |
+| integrate.solve_ivp RK45 |  | 24.37 ms | 284.9 us | 85.55 |
+| integrate.solve_ivp Radau vdp |  | 44.84 ms | 653.1 us | 68.65 |
+| integrate.tanhsinh exp |  | 506.2 us | 13.6 us | 37.20 |
+| integrate.trapezoid 1e5 | 100000 | 61.2 us | 63.4 us | 0.97 |
+| integrate.trapezoid 1e6 | 1000000 | 548.5 us | 714.0 us | 0.77 |
 
 ## interpolate
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| interpolate.BSpline eval 1e5 | 100000 | 2.61 ms | 960.2 us | 2.72 |
-| interpolate.BarycentricInterpolator 200 | 200 | 5.71 ms | 2.08 ms | 2.75 |
-| interpolate.CubicSpline 2000 eval 1e5 | 100000 | 522.8 us | 790.7 us | 0.66 |
-| interpolate.CubicSpline construct 1e5 | 100000 | 1.52 ms | 2.50 ms | 0.61 |
-| interpolate.CubicSpline eval 1e6 | 1000000 | 4.09 ms | 8.06 ms | 0.51 |
-| interpolate.LinearNDInterpolator 2000 eval 1e4 | 10000 | 12.12 ms | 8.15 ms | 1.49 |
-| interpolate.RBFInterpolator 2000 eval 1e4 | 10000 | 411.83 ms | 310.34 ms | 1.33 |
-| interpolate.RBFInterpolator 500 eval 1e4 | 10000 | 33.99 ms | 29.44 ms | 1.15 |
-| interpolate.RectBivariateSpline 60x60 grid 120x120 | 120 | 197.1 us | 1.33 ms | 0.15 |
-| interpolate.RegularGridInterpolator linear 50^3 eval 1e5 | 100000 | 5.29 ms | 10.19 ms | 0.52 |
-| interpolate.RegularGridInterpolator nearest 50^3 eval 1e5 | 100000 | 2.63 ms | 4.54 ms | 0.58 |
-| interpolate.UnivariateSpline 500 | 500 | 1.32 ms | 2.77 ms | 0.48 |
-| interpolate.akima construct 1e5 | 100000 | 1.02 ms | 867.5 us | 1.18 |
-| interpolate.griddata linear 2000 eval 1e4 | 10000 | 12.11 ms | 8.09 ms | 1.50 |
-| interpolate.griddata nearest 2000 eval 1e4 | 10000 | 3.04 ms | 11.22 ms | 0.27 |
-| interpolate.interp1d cubic 1000 eval 1e5 | 100000 | 2.72 ms | 1.32 ms | 2.05 |
-| interpolate.interp1d linear eval 1e6 | 1000000 | 1.82 ms | 6.28 ms | 0.29 |
-| interpolate.make_interp_spline 1000 | 1000 | 67.1 us | 198.6 us | 0.34 |
-| interpolate.make_smoothing_spline 300 | 300 | 1.47 ms | 241.1 us | 6.10 |
-| interpolate.pchip construct 1e5 | 100000 | 898.2 us | 774.1 us | 1.16 |
-| interpolate.splev 1e5 | 100000 | 2.58 ms | 931.3 us | 2.77 |
-| interpolate.splrep 1000 | 1000 | 66.6 us | 195.6 us | 0.34 |
+| interpolate.BSpline eval 1e5 | 100000 | 2.62 ms | 917.4 us | 2.85 |
+| interpolate.BarycentricInterpolator 200 | 200 | 6.47 ms | 2.33 ms | 2.78 |
+| interpolate.CubicSpline 2000 eval 1e5 | 100000 | 522.4 us | 754.7 us | 0.69 |
+| interpolate.CubicSpline construct 1e5 | 100000 | 1.52 ms | 2.55 ms | 0.59 |
+| interpolate.CubicSpline eval 1e6 | 1000000 | 4.06 ms | 7.76 ms | 0.52 |
+| interpolate.LinearNDInterpolator 2000 eval 1e4 | 10000 | 12.41 ms | 8.16 ms | 1.52 |
+| interpolate.RBFInterpolator 2000 eval 1e4 | 10000 | 421.87 ms | 317.50 ms | 1.33 |
+| interpolate.RBFInterpolator 500 eval 1e4 | 10000 | 32.84 ms | 29.06 ms | 1.13 |
+| interpolate.RectBivariateSpline 60x60 grid 120x120 | 120 | 197.5 us | 232.8 us | 0.85 |
+| interpolate.RegularGridInterpolator linear 50^3 eval 1e5 | 100000 | 5.43 ms | 9.99 ms | 0.54 |
+| interpolate.RegularGridInterpolator nearest 50^3 eval 1e5 | 100000 | 2.65 ms | 4.37 ms | 0.61 |
+| interpolate.UnivariateSpline 500 | 500 | 1.33 ms | 2.74 ms | 0.49 |
+| interpolate.akima construct 1e5 | 100000 | 1.03 ms | 873.0 us | 1.18 |
+| interpolate.griddata linear 2000 eval 1e4 | 10000 | 12.46 ms | 8.09 ms | 1.54 |
+| interpolate.griddata nearest 2000 eval 1e4 | 10000 | 3.04 ms | 1.31 ms | 2.32 |
+| interpolate.interp1d cubic 1000 eval 1e5 | 100000 | 2.73 ms | 1.31 ms | 2.08 |
+| interpolate.interp1d linear eval 1e6 | 1000000 | 1.79 ms | 6.66 ms | 0.27 |
+| interpolate.make_interp_spline 1000 | 1000 | 67.1 us | 197.6 us | 0.34 |
+| interpolate.make_smoothing_spline 300 | 300 | 1.49 ms | 236.7 us | 6.31 |
+| interpolate.pchip construct 1e5 | 100000 | 895.9 us | 776.5 us | 1.15 |
+| interpolate.splev 1e5 | 100000 | 2.59 ms | 914.1 us | 2.83 |
+| interpolate.splrep 1000 | 1000 | 66.8 us | 202.2 us | 0.33 |
 
 ## linalg
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| linalg.cholesky 200 | 200 | 337.2 us | 274.0 us | 1.23 |
-| linalg.cholesky 500 | 500 | 4.61 ms | 3.26 ms | 1.41 |
-| linalg.det 200 | 200 | 662.4 us | 286.2 us | 2.31 |
-| linalg.det 500 | 500 | 8.94 ms | 3.32 ms | 2.70 |
-| linalg.eig 200 | 200 | 15.34 ms | 9.70 ms | 1.58 |
-| linalg.eig 50 | 50 | 238.5 us | 197.5 us | 1.21 |
-| linalg.eigh 200 | 200 | 9.24 ms | 7.89 ms | 1.17 |
-| linalg.eigh 500 | 500 | 87.47 ms | 64.53 ms | 1.36 |
-| linalg.eigvals 200 | 200 | 7.06 ms | 5.38 ms | 1.31 |
-| linalg.eigvalsh 200 | 200 | 1.52 ms | 1.22 ms | 1.24 |
-| linalg.eigvalsh 500 | 500 | 18.27 ms | 13.33 ms | 1.37 |
-| linalg.expm 200 | 200 | 27.88 ms | 10.93 ms | 2.55 |
-| linalg.expm 50 | 50 | 366.8 us | 197.1 us | 1.86 |
-| linalg.expm 500 | 500 | 419.48 ms | 177.50 ms | 2.36 |
-| linalg.hessenberg 200 | 200 | 4.54 ms | 2.33 ms | 1.95 |
-| linalg.inv 200 | 200 | 2.05 ms | 658.2 us | 3.11 |
-| linalg.inv 50 | 50 | 41.3 us | 30.7 us | 1.34 |
-| linalg.inv 500 | 500 | 27.61 ms | 9.34 ms | 2.96 |
-| linalg.logm 100 | 100 | 10.36 ms | 6.62 ms | 1.56 |
-| linalg.lstsq 400x200 | 400 | 7.81 ms | 4.29 ms | 1.82 |
-| linalg.lu_factor 200 | 200 | 663.7 us | 282.8 us | 2.35 |
-| linalg.lu_factor 500 | 500 | 9.10 ms | 3.30 ms | 2.76 |
-| linalg.norm 200 | 200 | 20.1 us | 16.1 us | 1.25 |
-| linalg.norm 500 | 500 | 118.8 us | 139.6 us | 0.85 |
-| linalg.null_space 200 | 200 | 8.03 ms | 4.63 ms | 1.73 |
-| linalg.pinv 200 | 200 | 10.41 ms | 10.69 ms | 0.97 |
-| linalg.polar 200 | 200 | 11.41 ms | 10.19 ms | 1.12 |
-| linalg.qr 200 | 200 | 2.78 ms | 1.42 ms | 1.97 |
-| linalg.qr 500 | 500 | 44.88 ms | 19.28 ms | 2.33 |
-| linalg.schur 200 | 200 | 12.85 ms | 7.56 ms | 1.70 |
-| linalg.sinm 100 | 100 | 11.15 ms | 5.02 ms | 2.22 |
-| linalg.solve 200 | 200 | 821.7 us | 293.6 us | 2.80 |
-| linalg.solve 50 | 50 | 30.1 us | 15.2 us | 1.98 |
-| linalg.solve 500 | 500 | 9.64 ms | 3.21 ms | 3.00 |
-| linalg.solve pos 200 | 200 | 480.1 us | 266.0 us | 1.80 |
-| linalg.solve pos 500 | 500 | 6.44 ms | 3.21 ms | 2.01 |
+| linalg.cholesky 200 | 200 | 335.9 us | 272.9 us | 1.23 |
+| linalg.cholesky 500 | 500 | 4.65 ms | 3.24 ms | 1.43 |
+| linalg.det 200 | 200 | 683.0 us | 279.5 us | 2.44 |
+| linalg.det 500 | 500 | 9.02 ms | 2.94 ms | 3.07 |
+| linalg.eig 200 | 200 | 15.64 ms | 9.75 ms | 1.60 |
+| linalg.eig 50 | 50 | 246.1 us | 198.0 us | 1.24 |
+| linalg.eigh 200 | 200 | 9.21 ms | 7.87 ms | 1.17 |
+| linalg.eigh 500 | 500 | 88.02 ms | 64.28 ms | 1.37 |
+| linalg.eigvals 200 | 200 | 7.12 ms | 5.42 ms | 1.31 |
+| linalg.eigvalsh 200 | 200 | 1.51 ms | 1.22 ms | 1.24 |
+| linalg.eigvalsh 500 | 500 | 18.70 ms | 13.40 ms | 1.40 |
+| linalg.expm 200 | 200 | 27.73 ms | 10.04 ms | 2.76 |
+| linalg.expm 50 | 50 | 403.7 us | 192.4 us | 2.10 |
+| linalg.expm 500 | 500 | 422.07 ms | 178.09 ms | 2.37 |
+| linalg.hessenberg 200 | 200 | 4.53 ms | 2.32 ms | 1.95 |
+| linalg.inv 200 | 200 | 2.04 ms | 643.4 us | 3.17 |
+| linalg.inv 50 | 50 | 41.0 us | 30.7 us | 1.34 |
+| linalg.inv 500 | 500 | 27.79 ms | 8.30 ms | 3.35 |
+| linalg.logm 100 | 100 | 10.47 ms | 6.35 ms | 1.65 |
+| linalg.lstsq 400x200 | 400 | 8.03 ms | 4.28 ms | 1.87 |
+| linalg.lu_factor 200 | 200 | 675.3 us | 275.3 us | 2.45 |
+| linalg.lu_factor 500 | 500 | 9.10 ms | 2.92 ms | 3.12 |
+| linalg.norm 200 | 200 | 20.1 us | 16.2 us | 1.24 |
+| linalg.norm 500 | 500 | 119.1 us | 139.0 us | 0.86 |
+| linalg.null_space 200 | 200 | 8.26 ms | 4.64 ms | 1.78 |
+| linalg.pinv 200 | 200 | 10.48 ms | 10.72 ms | 0.98 |
+| linalg.polar 200 | 200 | 11.85 ms | 10.28 ms | 1.15 |
+| linalg.qr 200 | 200 | 2.75 ms | 1.41 ms | 1.95 |
+| linalg.qr 500 | 500 | 45.62 ms | 18.29 ms | 2.49 |
+| linalg.schur 200 | 200 | 13.13 ms | 7.64 ms | 1.72 |
+| linalg.sinm 100 | 100 | 11.24 ms | 5.03 ms | 2.24 |
+| linalg.solve 200 | 200 | 801.0 us | 279.0 us | 2.87 |
+| linalg.solve 50 | 50 | 30.6 us | 15.6 us | 1.96 |
+| linalg.solve 500 | 500 | 9.77 ms | 2.98 ms | 3.28 |
+| linalg.solve pos 200 | 200 | 453.1 us | 263.8 us | 1.72 |
+| linalg.solve pos 500 | 500 | 6.52 ms | 3.19 ms | 2.04 |
 | linalg.solve_banded 1e3 | 1000 | 18.4 us | 16.0 us | 1.15 |
-| linalg.solve_banded 1e5 | 100000 | 972.2 us | 1.60 ms | 0.61 |
-| linalg.solve_continuous_lyapunov 100 | 100 | 2.92 ms | 2.51 ms | 1.16 |
-| linalg.solve_discrete_lyapunov 100 | 100 | 4.52 ms | 3.16 ms | 1.43 |
-| linalg.solve_sylvester 100 | 100 | 4.42 ms | 4.11 ms | 1.08 |
-| linalg.solve_toeplitz 1000 | 1000 | 898.8 us | 639.9 us | 1.40 |
-| linalg.solve_toeplitz 5000 | 5000 | 22.17 ms | 16.05 ms | 1.38 |
-| linalg.solve_triangular 500 | 500 | 72.1 us | 220.1 us | 0.33 |
-| linalg.sqrtm 100 | 100 | 2.02 ms | 2.43 ms | 0.83 |
-| linalg.sqrtm 200 | 200 | 16.77 ms | 14.35 ms | 1.17 |
-| linalg.svd 200 | 200 | 8.15 ms | 4.63 ms | 1.76 |
-| linalg.svd 50 | 50 | 251.7 us | 243.3 us | 1.03 |
-| linalg.svd 500 | 500 | 111.49 ms | 53.33 ms | 2.09 |
-| linalg.svdvals 200 | 200 | 3.70 ms | 2.47 ms | 1.50 |
-| linalg.svdvals 500 | 500 | 47.15 ms | 21.63 ms | 2.18 |
+| linalg.solve_banded 1e5 | 100000 | 968.5 us | 1.60 ms | 0.60 |
+| linalg.solve_continuous_lyapunov 100 | 100 | 3.03 ms | 2.53 ms | 1.20 |
+| linalg.solve_discrete_lyapunov 100 | 100 | 4.56 ms | 3.10 ms | 1.47 |
+| linalg.solve_sylvester 100 | 100 | 4.55 ms | 4.14 ms | 1.10 |
+| linalg.solve_toeplitz 1000 | 1000 | 901.6 us | 640.0 us | 1.41 |
+| linalg.solve_toeplitz 5000 | 5000 | 22.25 ms | 16.19 ms | 1.37 |
+| linalg.solve_triangular 500 | 500 | 72.4 us | 225.8 us | 0.32 |
+| linalg.sqrtm 100 | 100 | 2.07 ms | 2.45 ms | 0.84 |
+| linalg.sqrtm 200 | 200 | 17.25 ms | 14.75 ms | 1.17 |
+| linalg.svd 200 | 200 | 8.56 ms | 4.62 ms | 1.85 |
+| linalg.svd 50 | 50 | 256.0 us | 243.5 us | 1.05 |
+| linalg.svd 500 | 500 | 111.55 ms | 53.00 ms | 2.10 |
+| linalg.svdvals 200 | 200 | 3.73 ms | 2.40 ms | 1.56 |
+| linalg.svdvals 500 | 500 | 46.63 ms | 22.20 ms | 2.10 |
 
 ## ndimage
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| ndimage.affine_transform 256x256 | 256 | 3.22 ms | 3.86 ms | 0.84 |
-| ndimage.binary_dilation 512x512 | 512 | 653.8 us | 96.0 us | 6.81 |
-| ndimage.binary_erosion 512x512 | 512 | 733.6 us | 96.2 us | 7.63 |
-| ndimage.binary_fill_holes 256x256 | 256 | 549.0 us | 624.5 us | 0.88 |
-| ndimage.binary_opening 512x512 | 512 | 1.78 ms | 191.0 us | 9.33 |
-| ndimage.convolve 256x256 | 256 | 443.7 us | 164.5 us | 2.70 |
-| ndimage.correlate 256x256 | 256 | 454.0 us | 155.1 us | 2.93 |
-| ndimage.correlate1d 512x512 | 512 | 591.9 us | 246.8 us | 2.40 |
-| ndimage.distance_transform_edt 128x128 | 128 | 296.8 us | 191.8 us | 1.55 |
-| ndimage.gaussian_filter 1024x1024 | 1024 | 14.69 ms | 3.27 ms | 4.50 |
-| ndimage.gaussian_filter 128x128 | 128 | 149.4 us | 80.8 us | 1.85 |
-| ndimage.gaussian_filter 512x512 | 512 | 3.48 ms | 915.8 us | 3.79 |
-| ndimage.gaussian_filter1d 512x512 | 512 | 1.07 ms | 641.2 us | 1.67 |
-| ndimage.gaussian_gradient_magnitude 256x256 | 256 | 1.34 ms | 545.7 us | 2.46 |
-| ndimage.gaussian_laplace 256x256 | 256 | 1.29 ms | 530.3 us | 2.43 |
-| ndimage.grey_erosion 256x256 | 256 | 460.4 us | 591.8 us | 0.78 |
-| ndimage.grey_opening 256x256 | 256 | 919.2 us | 1.19 ms | 0.77 |
-| ndimage.label 512x512 | 512 | 636.1 us | 1.50 ms | 0.42 |
-| ndimage.laplace 512x512 | 512 | 2.23 ms | 373.0 us | 5.99 |
-| ndimage.map_coordinates 128x128 2e4 | 20000 | 920.0 us | 1.04 ms | 0.88 |
-| ndimage.maximum_filter 512x512 | 512 | 2.15 ms | 3.30 ms | 0.65 |
-| ndimage.median_filter 128x128 k3 |  | 216.7 us | 218.8 us | 0.99 |
-| ndimage.median_filter 256x256 k5 |  | 1.88 ms | 5.19 ms | 0.36 |
-| ndimage.median_filter 512x512 k3 |  | 3.55 ms | 3.18 ms | 1.11 |
-| ndimage.minimum_filter 512x512 | 512 | 2.28 ms | 3.36 ms | 0.68 |
-| ndimage.morphological_gradient 256x256 | 256 | 872.7 us | 1.03 ms | 0.85 |
-| ndimage.percentile_filter 256x256 | 256 | 1.80 ms | 4.97 ms | 0.36 |
-| ndimage.prewitt 512x512 | 512 | 1.91 ms | 228.9 us | 8.36 |
-| ndimage.rank_filter 256x256 | 256 | 1.89 ms | 5.35 ms | 0.35 |
-| ndimage.rotate 128x128 | 128 | 887.5 us | 1.04 ms | 0.85 |
-| ndimage.shift 256x256 | 256 | 2.68 ms | 2.37 ms | 1.13 |
-| ndimage.sobel 512x512 | 512 | 2.07 ms | 235.6 us | 8.77 |
-| ndimage.spline_filter 256x256 | 256 | 712.1 us | 997.2 us | 0.71 |
-| ndimage.sum_labels 256x256 | 256 | 193.7 us | 646.8 us | 0.30 |
-| ndimage.uniform_filter 1024x1024 | 1024 | 10.79 ms | 1.42 ms | 7.59 |
-| ndimage.uniform_filter 512x512 | 512 | 2.52 ms | 338.5 us | 7.44 |
-| ndimage.white_tophat 256x256 | 256 | 922.0 us | 1.22 ms | 0.76 |
-| ndimage.zoom 128x128 x2 |  | 2.22 ms | 1.59 ms | 1.39 |
-| ndimage.zoom order1 256x256 x2 |  | 2.33 ms | 3.04 ms | 0.77 |
+| ndimage.affine_transform 256x256 | 256 | 3.04 ms | 3.96 ms | 0.77 |
+| ndimage.binary_dilation 512x512 | 512 | 648.5 us | 91.3 us | 7.11 |
+| ndimage.binary_erosion 512x512 | 512 | 689.5 us | 91.7 us | 7.52 |
+| ndimage.binary_fill_holes 256x256 | 256 | 527.3 us | 641.1 us | 0.82 |
+| ndimage.binary_opening 512x512 | 512 | 1.69 ms | 181.6 us | 9.31 |
+| ndimage.convolve 256x256 | 256 | 446.7 us | 153.1 us | 2.92 |
+| ndimage.correlate 256x256 | 256 | 445.8 us | 155.4 us | 2.87 |
+| ndimage.correlate1d 512x512 | 512 | 592.0 us | 223.9 us | 2.64 |
+| ndimage.distance_transform_edt 128x128 | 128 | 293.5 us | 191.0 us | 1.54 |
+| ndimage.gaussian_filter 1024x1024 | 1024 | 14.57 ms | 3.85 ms | 3.79 |
+| ndimage.gaussian_filter 128x128 | 128 | 152.8 us | 85.6 us | 1.78 |
+| ndimage.gaussian_filter 512x512 | 512 | 3.59 ms | 853.9 us | 4.20 |
+| ndimage.gaussian_filter1d 512x512 | 512 | 1.07 ms | 598.5 us | 1.78 |
+| ndimage.gaussian_gradient_magnitude 256x256 | 256 | 1.35 ms | 571.3 us | 2.36 |
+| ndimage.gaussian_laplace 256x256 | 256 | 1.29 ms | 546.1 us | 2.36 |
+| ndimage.grey_erosion 256x256 | 256 | 466.6 us | 772.0 us | 0.60 |
+| ndimage.grey_opening 256x256 | 256 | 910.2 us | 1.37 ms | 0.66 |
+| ndimage.label 512x512 | 512 | 617.2 us | 1.58 ms | 0.39 |
+| ndimage.laplace 512x512 | 512 | 2.65 ms | 375.3 us | 7.05 |
+| ndimage.map_coordinates 128x128 2e4 | 20000 | 872.3 us | 1.04 ms | 0.84 |
+| ndimage.maximum_filter 512x512 | 512 | 2.17 ms | 2.87 ms | 0.76 |
+| ndimage.median_filter 128x128 k3 |  | 217.3 us | 213.2 us | 1.02 |
+| ndimage.median_filter 256x256 k5 |  | 1.89 ms | 5.22 ms | 0.36 |
+| ndimage.median_filter 512x512 k3 |  | 3.56 ms | 3.35 ms | 1.06 |
+| ndimage.minimum_filter 512x512 | 512 | 2.24 ms | 3.16 ms | 0.71 |
+| ndimage.morphological_gradient 256x256 | 256 | 862.1 us | 1.10 ms | 0.79 |
+| ndimage.percentile_filter 256x256 | 256 | 1.77 ms | 4.88 ms | 0.36 |
+| ndimage.prewitt 512x512 | 512 | 1.90 ms | 233.5 us | 8.13 |
+| ndimage.rank_filter 256x256 | 256 | 1.88 ms | 5.21 ms | 0.36 |
+| ndimage.rotate 128x128 | 128 | 849.7 us | 1.08 ms | 0.79 |
+| ndimage.shift 256x256 | 256 | 2.63 ms | 2.40 ms | 1.10 |
+| ndimage.sobel 512x512 | 512 | 1.91 ms | 243.4 us | 7.87 |
+| ndimage.spline_filter 256x256 | 256 | 695.7 us | 1.01 ms | 0.69 |
+| ndimage.sum_labels 256x256 | 256 | 194.6 us | 630.5 us | 0.31 |
+| ndimage.uniform_filter 1024x1024 | 1024 | 10.82 ms | 1.56 ms | 6.92 |
+| ndimage.uniform_filter 512x512 | 512 | 2.67 ms | 311.7 us | 8.58 |
+| ndimage.white_tophat 256x256 | 256 | 926.9 us | 1.38 ms | 0.67 |
+| ndimage.zoom 128x128 x2 |  | 2.21 ms | 1.60 ms | 1.38 |
+| ndimage.zoom order1 256x256 x2 |  | 2.32 ms | 3.10 ms | 0.75 |
 
 ## optimize
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| optimize.BFGS rosen 10 | 10 | 5.69 ms | 60.9 us | 93.37 |
-| optimize.BFGS rosen_der 10 | 10 | 1.49 ms | 52.9 us | 28.16 |
-| optimize.CG rosen 10 | 10 | 39.09 ms | 104.4 us | 374.26 |
-| optimize.L-BFGS-B rosen 10 | 10 | 3.76 ms | 18.8 us | 199.52 |
-| optimize.Nelder-Mead rosen 5 | 5 | 2.44 ms | 20.2 us | 120.37 |
-| optimize.Powell rosen 5 | 5 | 8.02 ms | 18.0 us | 444.88 |
-| optimize.bisect |  | 27.3 us | 378 ns | 72.13 |
-| optimize.brenth |  | 5.8 us | 83 ns | 69.57 |
-| optimize.brentq |  | 5.8 us | 85 ns | 67.65 |
-| optimize.curve_fit exp 1000 | 1000 | 172.1 us | 352.5 us | 0.49 |
-| optimize.direct rosen 2 | 2 | 4.06 ms | 496.0 us | 8.19 |
-| optimize.fminbound |  | 31.7 us | 243 ns | 130.63 |
-| optimize.isotonic_regression 1e5 | 100000 | 168.5 us | 578.9 us | 0.29 |
-| optimize.least_squares exp 1000 | 1000 | 490.7 us | 258.7 us | 1.90 |
-| optimize.linear_sum_assignment 100 | 100 | 34.9 us | 66.3 us | 0.53 |
-| optimize.linear_sum_assignment 500 | 500 | 690.2 us | 3.67 ms | 0.19 |
-| optimize.linprog 100x200 | 100 | 5.73 ms | 86.9 us | 65.97 |
-| optimize.linprog 30x50 | 30 | 1.06 ms | 7.9 us | 134.90 |
-| optimize.lsq_linear 200x100 | 200 | 965.7 us | 6.42 ms | 0.15 |
-| optimize.minimize_scalar brent |  | 22.7 us | 152 ns | 149.36 |
-| optimize.newton |  | 27.8 us | 55 ns | 505.91 |
-| optimize.nnls 200x100 | 200 | 13.9 us | 18.8 us | 0.74 |
-| optimize.ridder |  | 8.4 us | 97 ns | 86.16 |
-| optimize.root hybr 10 | 10 | 159.1 us | 9.1 us | 17.54 |
-| optimize.root hybr 50 | 50 | 578.1 us | 326.4 us | 1.77 |
+| optimize.BFGS rosen 10 | 10 | 5.78 ms | 61.0 us | 94.85 |
+| optimize.BFGS rosen_der 10 | 10 | 1.51 ms | 53.6 us | 28.15 |
+| optimize.CG rosen 10 | 10 | 38.96 ms | 87.4 us | 445.66 |
+| optimize.L-BFGS-B rosen 10 | 10 | 3.74 ms | 18.8 us | 199.15 |
+| optimize.Nelder-Mead rosen 5 | 5 | 2.42 ms | 20.0 us | 121.15 |
+| optimize.Powell rosen 5 | 5 | 7.99 ms | 17.9 us | 447.20 |
+| optimize.bisect |  | 26.8 us | 376 ns | 71.18 |
+| optimize.brenth |  | 5.7 us | 83 ns | 68.84 |
+| optimize.brentq |  | 5.9 us | 83 ns | 70.93 |
+| optimize.curve_fit exp 1000 | 1000 | 172.6 us | 360.6 us | 0.48 |
+| optimize.direct rosen 2 | 2 | 3.91 ms | 508.1 us | 7.69 |
+| optimize.fminbound |  | 32.0 us | 245 ns | 130.41 |
+| optimize.isotonic_regression 1e5 | 100000 | 167.3 us | 578.3 us | 0.29 |
+| optimize.least_squares exp 1000 | 1000 | 486.9 us | 260.1 us | 1.87 |
+| optimize.linear_sum_assignment 100 | 100 | 34.5 us | 29.1 us | 1.19 |
+| optimize.linear_sum_assignment 500 | 500 | 695.7 us | 680.1 us | 1.02 |
+| optimize.linprog 100x200 | 100 | 5.74 ms | 93.9 us | 61.18 |
+| optimize.linprog 30x50 | 30 | 1.06 ms | 8.2 us | 129.22 |
+| optimize.lsq_linear 200x100 | 200 | 974.8 us | 654.9 us | 1.49 |
+| optimize.minimize_scalar brent |  | 22.9 us | 153 ns | 149.48 |
+| optimize.newton |  | 26.8 us | 55 ns | 487.56 |
+| optimize.nnls 200x100 | 200 | 13.8 us | 19.5 us | 0.71 |
+| optimize.ridder |  | 8.1 us | 97 ns | 83.43 |
+| optimize.root hybr 10 | 10 | 156.9 us | 9.1 us | 17.28 |
+| optimize.root hybr 50 | 50 | 576.1 us | 329.4 us | 1.75 |
 
 ## signal
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| signal.bessel sos order 8 | 8 | 725.2 us | 8.5 us | 85.42 |
-| signal.butter ba order 8 | 8 | 71.8 us | 293 ns | 245.03 |
-| signal.butter bandpass sos order 4 | 4 | 253.0 us | 1.6 us | 161.86 |
-| signal.butter sos order 8 | 8 | 235.3 us | 1.1 us | 218.43 |
-| signal.cheby1 sos order 8 | 8 | 239.1 us | 1.2 us | 194.04 |
-| signal.cheby2 sos order 8 | 8 | 255.8 us | 1.2 us | 215.47 |
-| signal.coherence 1e5 | 100000 | 24.14 ms | 5.65 ms | 4.27 |
-| signal.convolve 1e4x1e2 | 10000 | 259.4 us | 81.2 us | 3.20 |
-| signal.convolve2d 128x128 | 128 | 470.2 us | 236.4 us | 1.99 |
-| signal.convolve2d 512x512 | 512 | 7.24 ms | 3.46 ms | 2.09 |
-| signal.correlate 1e4x1e2 | 10000 | 262.6 us | 71.7 us | 3.66 |
-| signal.csd 1e5 | 100000 | 11.97 ms | 1.88 ms | 6.38 |
-| signal.decimate 1e5 | 100000 | 1.32 ms | 896.1 us | 1.47 |
-| signal.detrend 1e5 | 100000 | 1.11 ms | 1.08 ms | 1.02 |
-| signal.ellip sos order 8 | 8 | 284.5 us | 1.9 us | 152.07 |
-| signal.fftconvolve 1e3x1e2 | 1000 | 26.5 us | 18.1 us | 1.46 |
+| signal.bessel sos order 8 | 8 | 723.4 us | 8.4 us | 85.83 |
+| signal.butter ba order 8 | 8 | 72.7 us | 308 ns | 236.14 |
+| signal.butter bandpass sos order 4 | 4 | 251.7 us | 1.6 us | 161.32 |
+| signal.butter sos order 8 | 8 | 235.1 us | 1.1 us | 222.67 |
+| signal.cheby1 sos order 8 | 8 | 240.0 us | 1.2 us | 194.96 |
+| signal.cheby2 sos order 8 | 8 | 259.5 us | 1.2 us | 211.15 |
+| signal.coherence 1e5 | 100000 | 24.49 ms | 5.55 ms | 4.42 |
+| signal.convolve 1e4x1e2 | 10000 | 261.2 us | 81.1 us | 3.22 |
+| signal.convolve2d 128x128 | 128 | 475.1 us | 271.4 us | 1.75 |
+| signal.convolve2d 512x512 | 512 | 7.35 ms | 4.27 ms | 1.72 |
+| signal.correlate 1e4x1e2 | 10000 | 262.5 us | 71.3 us | 3.68 |
+| signal.csd 1e5 | 100000 | 12.12 ms | 1.85 ms | 6.56 |
+| signal.decimate 1e5 | 100000 | 1.33 ms | 882.3 us | 1.50 |
+| signal.detrend 1e5 | 100000 | 1.14 ms | 1.09 ms | 1.05 |
+| signal.ellip sos order 8 | 8 | 284.5 us | 1.9 us | 150.36 |
+| signal.fftconvolve 1e3x1e2 | 1000 | 26.3 us | 17.9 us | 1.47 |
 | signal.fftconvolve 1e5x1e3 | 100000 | 1.50 ms | 1.49 ms | 1.01 |
-| signal.filtfilt 1e5 | 100000 | 794.1 us | 1.03 ms | 0.77 |
-| signal.find_peaks 1e5 | 100000 | 170.2 us | 246.9 us | 0.69 |
-| signal.firwin 1001 | 1001 | 60.3 us | 23.2 us | 2.60 |
-| signal.firwin 101 | 101 | 30.3 us | 2.4 us | 12.87 |
-| signal.freqz 8192 | 8192 | 150.7 us | 414.4 us | 0.36 |
-| signal.hilbert 1e5 | 100000 | 1.26 ms | 1.50 ms | 0.84 |
-| signal.lfilter 1e3 | 1000 | 6.0 us | 5.0 us | 1.21 |
-| signal.lfilter 1e5 | 100000 | 374.0 us | 489.4 us | 0.76 |
-| signal.lfilter 1e6 | 1000000 | 3.69 ms | 4.93 ms | 0.75 |
-| signal.medfilt 1e5 | 100000 | 714.9 us | 1.86 ms | 0.38 |
-| signal.medfilt2d 256x256 | 256 | 2.74 ms | 5.39 ms | 0.51 |
-| signal.oaconvolve 1e6x1e3 | 1000000 | 8.38 ms | 21.70 ms | 0.39 |
-| signal.periodogram 1e5 | 100000 | 5.03 ms | 553.1 us | 9.10 |
-| signal.remez 101 | 101 | 154.2 us | 468.2 us | 0.33 |
-| signal.resample 1e5 | 100000 | 693.1 us | 660.3 us | 1.05 |
-| signal.resample_poly 1e4 | 10000 | 126.8 us | 152.3 us | 0.83 |
-| signal.savgol_filter 1e5 | 100000 | 478.1 us | 301.8 us | 1.58 |
-| signal.sosfilt 1e5 | 100000 | 431.3 us | 414.1 us | 1.04 |
-| signal.sosfiltfilt 1e5 | 100000 | 1.02 ms | 889.8 us | 1.15 |
-| signal.sosfreqz 8192 | 8192 | 607.1 us | 1.35 ms | 0.45 |
-| signal.spectrogram 1e5 | 100000 | 525.5 us | 977.5 us | 0.54 |
-| signal.upfirdn 1e4 | 10000 | 51.4 us | 73.2 us | 0.70 |
-| signal.welch 1e6 | 1000000 | 23.24 ms | 7.24 ms | 3.21 |
-| signal.welch 2e4 | 20000 | 1.26 ms | 183.4 us | 6.90 |
-| signal.wiener 1e4 | 10000 | 65.2 us | 46.2 us | 1.41 |
+| signal.filtfilt 1e5 | 100000 | 791.3 us | 1.04 ms | 0.76 |
+| signal.find_peaks 1e5 | 100000 | 157.4 us | 248.7 us | 0.63 |
+| signal.firwin 1001 | 1001 | 60.7 us | 23.3 us | 2.61 |
+| signal.firwin 101 | 101 | 30.8 us | 2.4 us | 13.01 |
+| signal.freqz 8192 | 8192 | 150.9 us | 392.9 us | 0.38 |
+| signal.hilbert 1e5 | 100000 | 1.26 ms | 1.51 ms | 0.83 |
+| signal.lfilter 1e3 | 1000 | 5.9 us | 5.0 us | 1.20 |
+| signal.lfilter 1e5 | 100000 | 371.6 us | 491.3 us | 0.76 |
+| signal.lfilter 1e6 | 1000000 | 3.72 ms | 4.92 ms | 0.76 |
+| signal.medfilt 1e5 | 100000 | 712.4 us | 1.73 ms | 0.41 |
+| signal.medfilt2d 256x256 | 256 | 2.73 ms | 5.25 ms | 0.52 |
+| signal.oaconvolve 1e6x1e3 | 1000000 | 9.37 ms | 22.51 ms | 0.42 |
+| signal.periodogram 1e5 | 100000 | 5.04 ms | 545.7 us | 9.24 |
+| signal.remez 101 | 101 | 153.6 us | 465.5 us | 0.33 |
+| signal.resample 1e5 | 100000 | 697.0 us | 662.7 us | 1.05 |
+| signal.resample_poly 1e4 | 10000 | 127.6 us | 151.7 us | 0.84 |
+| signal.savgol_filter 1e5 | 100000 | 483.5 us | 299.9 us | 1.61 |
+| signal.sosfilt 1e5 | 100000 | 431.1 us | 416.7 us | 1.03 |
+| signal.sosfiltfilt 1e5 | 100000 | 1.02 ms | 884.0 us | 1.16 |
+| signal.sosfreqz 8192 | 8192 | 600.1 us | 1.35 ms | 0.45 |
+| signal.spectrogram 1e5 | 100000 | 506.8 us | 960.0 us | 0.53 |
+| signal.upfirdn 1e4 | 10000 | 51.4 us | 72.8 us | 0.71 |
+| signal.welch 1e6 | 1000000 | 23.35 ms | 7.14 ms | 3.27 |
+| signal.welch 2e4 | 20000 | 1.25 ms | 179.6 us | 6.96 |
+| signal.wiener 1e4 | 10000 | 66.6 us | 45.0 us | 1.48 |
 
 ## sparse
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| sparse.bicgstab 2d 100x100 | 100 | 10.68 ms | 9.87 ms | 1.08 |
-| sparse.cg 2d 100x100 | 100 | 7.49 ms | 6.33 ms | 1.18 |
-| sparse.cg tridiagonal 2000 | 2000 | 234.8 us | 90.8 us | 2.59 |
-| sparse.coo tocsr 8e4 | 80000 | 280.8 us | 226.2 us | 1.24 |
-| sparse.csgraph.breadth_first_order 1e4 | 10000 | 28.8 us | 34.2 us | 0.84 |
-| sparse.csgraph.connected_components 1e4 | 10000 | 27.5 us | 111.6 us | 0.25 |
-| sparse.csgraph.dijkstra all 1000 | 1000 | 80.31 ms | 45.27 ms | 1.77 |
-| sparse.csgraph.floyd_warshall 300 | 300 | 9.62 ms | 14.35 ms | 0.67 |
-| sparse.csgraph.johnson 300 | 300 | 7.34 ms | 3.84 ms | 1.91 |
-| sparse.csgraph.minimum_spanning_tree 1e4 | 10000 | 444.6 us | 406.1 us | 1.09 |
-| sparse.csr matmul 1e4 | 10000 | 411.5 us | 481.8 us | 0.85 |
-| sparse.csr matvec 1e4 | 10000 | 17.0 us | 20.1 us | 0.85 |
-| sparse.csr tocsc 1e4 | 10000 | 57.5 us | 89.7 us | 0.64 |
-| sparse.csr transpose 1e4 | 10000 | 62.8 us | 90.0 us | 0.70 |
-| sparse.diags 1e5 | 100000 | 416.3 us | 440.6 us | 0.94 |
-| sparse.eigsh 2d 30x30 | 30 | 5.02 ms | 16.46 ms | 0.30 |
-| sparse.gmres 2d 100x100 | 100 | 105.76 ms | 105.77 ms | 1.00 |
-| sparse.kron 100 | 100 | 211.8 us | 149.6 us | 1.42 |
-| sparse.minres 2d 100x100 | 100 | 7.00 ms | 6.34 ms | 1.10 |
-| sparse.reverse_cuthill_mckee 1e4 | 10000 | 157.6 us | 435.4 us | 0.36 |
-| sparse.splu 2d 30x30 | 30 | 733.7 us | 224.4 us | 3.27 |
-| sparse.spsolve 2d 30x30 | 30 | 733.0 us | 223.1 us | 3.29 |
-| sparse.spsolve 2d 60x60 | 60 | 3.46 ms | 2.12 ms | 1.63 |
-| sparse.spsolve tridiagonal 2000 | 2000 | 247.5 us | 38.2 us | 6.47 |
-| sparse.svds 2d 30x30 | 30 | 7.52 ms | 17.22 ms | 0.44 |
+| sparse.bicgstab 2d 100x100 | 100 | 10.85 ms | 9.69 ms | 1.12 |
+| sparse.cg 2d 100x100 | 100 | 7.45 ms | 6.16 ms | 1.21 |
+| sparse.cg tridiagonal 2000 | 2000 | 237.0 us | 90.7 us | 2.61 |
+| sparse.coo tocsr 8e4 | 80000 | 279.8 us | 226.2 us | 1.24 |
+| sparse.csgraph.breadth_first_order 1e4 | 10000 | 30.9 us | 33.0 us | 0.94 |
+| sparse.csgraph.connected_components 1e4 | 10000 | 27.1 us | 110.7 us | 0.24 |
+| sparse.csgraph.dijkstra all 1000 | 1000 | 81.65 ms | 45.91 ms | 1.78 |
+| sparse.csgraph.floyd_warshall 300 | 300 | 7.97 ms | 14.19 ms | 0.56 |
+| sparse.csgraph.johnson 300 | 300 | 7.43 ms | 3.81 ms | 1.95 |
+| sparse.csgraph.minimum_spanning_tree 1e4 | 10000 | 450.8 us | 403.2 us | 1.12 |
+| sparse.csr matmul 1e4 | 10000 | 409.7 us | 490.5 us | 0.84 |
+| sparse.csr matvec 1e4 | 10000 | 16.9 us | 19.7 us | 0.86 |
+| sparse.csr tocsc 1e4 | 10000 | 57.8 us | 92.0 us | 0.63 |
+| sparse.csr transpose 1e4 | 10000 | 63.5 us | 91.5 us | 0.69 |
+| sparse.diags 1e5 | 100000 | 404.6 us | 450.3 us | 0.90 |
+| sparse.eigsh 2d 30x30 | 30 | 5.11 ms | 16.39 ms | 0.31 |
+| sparse.gmres 2d 100x100 | 100 | 105.91 ms | 105.93 ms | 1.00 |
+| sparse.kron 100 | 100 | 214.1 us | 149.4 us | 1.43 |
+| sparse.minres 2d 100x100 | 100 | 7.07 ms | 6.14 ms | 1.15 |
+| sparse.reverse_cuthill_mckee 1e4 | 10000 | 158.1 us | 439.5 us | 0.36 |
+| sparse.splu 2d 30x30 | 30 | 728.6 us | 230.3 us | 3.16 |
+| sparse.spsolve 2d 30x30 | 30 | 723.2 us | 230.6 us | 3.14 |
+| sparse.spsolve 2d 60x60 | 60 | 3.38 ms | 2.30 ms | 1.47 |
+| sparse.spsolve tridiagonal 2000 | 2000 | 250.3 us | 38.1 us | 6.56 |
+| sparse.svds 2d 30x30 | 30 | 7.48 ms | 17.23 ms | 0.43 |
 
 ## spatial
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| spatial.ConvexHull 1e4 | 10000 | 736.2 us | 178.0 us | 4.14 |
-| spatial.ConvexHull 1e5 | 100000 | 7.09 ms | 2.82 ms | 2.52 |
-| spatial.Delaunay 200 | 200 | 234.5 us | 90.5 us | 2.59 |
-| spatial.Delaunay 2000 | 2000 | 2.51 ms | 7.19 ms | 0.35 |
-| spatial.KDTree build 1e4 | 10000 | 1.34 ms | 737.1 us | 1.82 |
-| spatial.KDTree count_neighbors 2000 | 2000 | 749.5 us | 296.9 us | 2.52 |
-| spatial.KDTree query 1e4 of 1e4 | 10000 | 8.14 ms | 6.10 ms | 1.33 |
-| spatial.KDTree query 300 of 3000 | 3000 | 298.3 us | 230.0 us | 1.30 |
-| spatial.KDTree query_ball_point 1e3 of 1e4 | 10000 | 1.12 ms | 435.0 us | 2.57 |
-| spatial.KDTree query_pairs 2000 | 2000 | 403.1 us | 353.2 us | 1.14 |
-| spatial.Voronoi 1000 | 1000 | 2.33 ms | 5.68 ms | 0.41 |
-| spatial.cdist cityblock 1000x800 | 1000 | 1.21 ms | 3.32 ms | 0.36 |
-| spatial.cdist euclidean 500x400 | 500 | 291.3 us | 575.0 us | 0.51 |
-| spatial.distance_matrix 500x400 | 500 | 2.99 ms | 631.1 us | 4.74 |
-| spatial.pdist 500x3 | 500 | 185.8 us | 296.4 us | 0.63 |
-| spatial.pdist chebyshev 1000x10 | 1000 | 1.47 ms | 1.78 ms | 0.82 |
-| spatial.pdist cityblock 1000x10 | 1000 | 770.2 us | 1.87 ms | 0.41 |
-| spatial.pdist correlation 1000x10 | 1000 | 815.4 us | 1.12 ms | 0.73 |
-| spatial.pdist cosine 1000x10 | 1000 | 806.0 us | 1.20 ms | 0.67 |
-| spatial.pdist euclidean 2000x3 | 2000 | 2.82 ms | 4.71 ms | 0.60 |
-| spatial.pdist minkowski3 1000x10 | 1000 | 34.71 ms | 40.75 ms | 0.85 |
-| spatial.pdist sqeuclidean 1000x10 | 1000 | 775.0 us | 1.81 ms | 0.43 |
-| spatial.procrustes 1000x3 | 1000 | 58.1 us | 66.0 us | 0.88 |
-| spatial.squareform 1000 | 1000 | 253.8 us | 414.7 us | 0.61 |
+| spatial.ConvexHull 1e4 | 10000 | 744.5 us | 180.7 us | 4.12 |
+| spatial.ConvexHull 1e5 | 100000 | 7.15 ms | 2.85 ms | 2.51 |
+| spatial.Delaunay 200 | 200 | 238.5 us | 88.8 us | 2.69 |
+| spatial.Delaunay 2000 | 2000 | 2.53 ms | 7.22 ms | 0.35 |
+| spatial.KDTree build 1e4 | 10000 | 1.35 ms | 736.0 us | 1.83 |
+| spatial.KDTree count_neighbors 2000 | 2000 | 752.5 us | 297.5 us | 2.53 |
+| spatial.KDTree query 1e4 of 1e4 | 10000 | 8.24 ms | 5.99 ms | 1.38 |
+| spatial.KDTree query 300 of 3000 | 3000 | 285.8 us | 230.9 us | 1.24 |
+| spatial.KDTree query_ball_point 1e3 of 1e4 | 10000 | 1.12 ms | 416.5 us | 2.69 |
+| spatial.KDTree query_pairs 2000 | 2000 | 400.7 us | 361.3 us | 1.11 |
+| spatial.Voronoi 1000 | 1000 | 2.37 ms | 5.58 ms | 0.42 |
+| spatial.cdist cityblock 1000x800 | 1000 | 1.22 ms | 3.28 ms | 0.37 |
+| spatial.cdist euclidean 500x400 | 500 | 288.2 us | 575.4 us | 0.50 |
+| spatial.distance_matrix 500x400 | 500 | 3.03 ms | 633.0 us | 4.79 |
+| spatial.pdist 500x3 | 500 | 186.6 us | 300.1 us | 0.62 |
+| spatial.pdist chebyshev 1000x10 | 1000 | 1.47 ms | 1.82 ms | 0.80 |
+| spatial.pdist cityblock 1000x10 | 1000 | 772.3 us | 1.91 ms | 0.41 |
+| spatial.pdist correlation 1000x10 | 1000 | 817.8 us | 1.11 ms | 0.74 |
+| spatial.pdist cosine 1000x10 | 1000 | 809.1 us | 1.20 ms | 0.67 |
+| spatial.pdist euclidean 2000x3 | 2000 | 2.83 ms | 4.78 ms | 0.59 |
+| spatial.pdist minkowski3 1000x10 | 1000 | 34.80 ms | 41.09 ms | 0.85 |
+| spatial.pdist sqeuclidean 1000x10 | 1000 | 779.1 us | 1.85 ms | 0.42 |
+| spatial.procrustes 1000x3 | 1000 | 58.6 us | 66.0 us | 0.89 |
+| spatial.squareform 1000 | 1000 | 256.9 us | 404.9 us | 0.63 |
 
 ## special
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| special.airy 1e5 | 100000 | 16.74 ms | 19.55 ms | 0.86 |
-| special.beta(2.5) 1e5 | 100000 | 2.47 ms | 1.28 ms | 1.93 |
-| special.betainc 1e5 | 100000 | 1.86 ms | 4.12 ms | 0.45 |
-| special.betainc(2,3) 1e3 | 1000 | 19.1 us | 40.0 us | 0.48 |
-| special.betainc(2,3) 1e6 | 1000000 | 17.99 ms | 41.45 ms | 0.43 |
-| special.betaincinv(2,3) 1e5 | 100000 | 34.98 ms | 53.40 ms | 0.65 |
-| special.dawsn 1e5 | 100000 | 255.5 us | 385.0 us | 0.66 |
-| special.ellipe 1e5 | 100000 | 663.0 us | 587.8 us | 1.13 |
-| special.ellipk 1e5 | 100000 | 687.1 us | 462.0 us | 1.49 |
-| special.erf 1e3 | 1000 | 8.0 us | 7.6 us | 1.05 |
-| special.erf 1e5 | 100000 | 738.8 us | 763.9 us | 0.97 |
-| special.erf 1e6 | 1000000 | 7.37 ms | 7.62 ms | 0.97 |
-| special.erfc 1e5 | 100000 | 671.2 us | 669.1 us | 1.00 |
-| special.erfcinv 1e5 | 100000 | 753.8 us | 814.4 us | 0.93 |
-| special.erfcx 1e5 | 100000 | 206.3 us | 380.2 us | 0.54 |
-| special.erfi 1e5 | 100000 | 588.1 us | 582.8 us | 1.01 |
-| special.erfinv 1e5 | 100000 | 599.2 us | 829.2 us | 0.72 |
-| special.exp1 1e5 | 100000 | 16.60 ms | 10.67 ms | 1.55 |
-| special.expi 1e5 | 100000 | 8.30 ms | 4.95 ms | 1.68 |
-| special.expit 1e5 | 100000 | 318.3 us | 387.1 us | 0.82 |
-| special.expn(2) 1e5 | 100000 | 11.44 ms | 11.53 ms | 0.99 |
-| special.fresnel 1e5 | 100000 | 2.52 ms | 1.64 ms | 1.54 |
-| special.gamma 1e3 | 1000 | 5.6 us | 4.2 us | 1.32 |
-| special.gamma 1e5 | 100000 | 490.8 us | 411.5 us | 1.19 |
-| special.gammainc(2.5) 1e5 | 100000 | 5.69 ms | 5.53 ms | 1.03 |
-| special.gammainc(2.5) 1e6 | 1000000 | 56.60 ms | 55.37 ms | 1.02 |
-| special.gammaincc(2.5) 1e5 | 100000 | 5.55 ms | 5.45 ms | 1.02 |
-| special.gammaincinv(2.5) 1e5 | 100000 | 26.55 ms | 24.53 ms | 1.08 |
-| special.gammaln 1e3 | 1000 | 7.6 us | 5.9 us | 1.29 |
-| special.gammaln 1e5 | 100000 | 687.4 us | 585.4 us | 1.17 |
-| special.gammaln 1e6 | 1000000 | 6.87 ms | 5.84 ms | 1.18 |
-| special.hyp1f1(1.5,2.5) 1e5 | 100000 | 5.94 ms | 3.93 ms | 1.51 |
-| special.hyp2f1(1.5,2.5,3.5) 1e5 | 100000 | 12.89 ms | 11.85 ms | 1.09 |
-| special.i0 1e5 | 100000 | 2.34 ms | 2.13 ms | 1.10 |
-| special.i0e 1e5 | 100000 | 1.97 ms | 1.91 ms | 1.03 |
-| special.i1 1e5 | 100000 | 2.25 ms | 2.15 ms | 1.05 |
-| special.iv(2.5) 1e5 | 100000 | 7.77 ms | 8.07 ms | 0.96 |
-| special.j0 1e5 | 100000 | 893.5 us | 769.6 us | 1.16 |
-| special.j1 1e5 | 100000 | 874.4 us | 771.9 us | 1.13 |
-| special.jn_zeros 200 | 200 | 1.64 ms | 1.34 ms | 1.22 |
-| special.jv 1e5 | 100000 | 32.05 ms | 12.37 ms | 2.59 |
-| special.jv(2.5) 1e3 | 1000 | 324.5 us | 120.7 us | 2.69 |
-| special.k0 1e5 | 100000 | 2.14 ms | 2.10 ms | 1.02 |
-| special.k1 1e5 | 100000 | 2.17 ms | 2.13 ms | 1.02 |
-| special.kv(2.5) 1e5 | 100000 | 6.97 ms | 8.02 ms | 0.87 |
-| special.log_ndtr 1e5 | 100000 | 1.24 ms | 1.03 ms | 1.20 |
-| special.log_softmax 1e5 | 100000 | 95.8 us | 135.3 us | 0.71 |
-| special.loggamma 1e5 | 100000 | 708.8 us | 608.9 us | 1.16 |
-| special.logit 1e5 | 100000 | 348.3 us | 413.2 us | 0.84 |
-| special.logsumexp 1e5 | 100000 | 211.8 us | 124.8 us | 1.70 |
-| special.logsumexp 1e6 | 1000000 | 4.35 ms | 2.37 ms | 1.84 |
-| special.ndtr 1e5 | 100000 | 767.2 us | 799.3 us | 0.96 |
-| special.ndtri 1e5 | 100000 | 601.1 us | 638.9 us | 0.94 |
-| special.polygamma(2) 1e5 | 100000 | 11.33 ms | 10.33 ms | 1.10 |
-| special.psi 1e5 | 100000 | 673.6 us | 491.0 us | 1.37 |
-| special.roots_hermite 100 | 100 | 135.3 us | 126.8 us | 1.07 |
-| special.roots_hermite 500 | 500 | 1.11 ms | 262.8 us | 4.21 |
-| special.roots_jacobi 200 | 200 | 847.3 us | 1.01 ms | 0.84 |
-| special.roots_laguerre 100 | 100 | 160.0 us | 209.8 us | 0.76 |
-| special.roots_laguerre 500 | 500 | 3.32 ms | 5.45 ms | 0.61 |
-| special.roots_legendre 100 | 100 | 173.1 us | 219.9 us | 0.79 |
-| special.roots_legendre 1000 | 1000 | 13.64 ms | 21.97 ms | 0.62 |
-| special.sici 1e5 | 100000 | 1.18 ms | 1.02 ms | 1.15 |
-| special.softmax 1e5 | 100000 | 100.0 us | 142.8 us | 0.70 |
-| special.softmax 1e6 | 1000000 | 883.8 us | 2.35 ms | 0.38 |
-| special.spence 1e5 | 100000 | 999.4 us | 883.3 us | 1.13 |
-| special.stdtr(5) 1e5 | 100000 | 7.27 ms | 9.37 ms | 0.78 |
-| special.struve(1.5) 1e5 | 100000 | 392.00 ms | 3.77 ms | 103.98 |
-| special.voigt_profile(1,0.5) 1e5 | 100000 | 5.85 ms | 9.15 ms | 0.64 |
-| special.y0 1e5 | 100000 | 1.17 ms | 910.5 us | 1.28 |
-| special.y1 1e5 | 100000 | 1.14 ms | 950.5 us | 1.20 |
-| special.yv(1.5) 1e5 | 100000 | 9.88 ms | 11.37 ms | 0.87 |
-| special.zeta 1e5 | 100000 | 1.24 ms | 600.6 us | 2.06 |
-| special.zetac 1e5 | 100000 | 1.21 ms | 573.4 us | 2.12 |
+| special.airy 1e5 | 100000 | 16.81 ms | 19.60 ms | 0.86 |
+| special.beta(2.5) 1e5 | 100000 | 2.47 ms | 1.27 ms | 1.94 |
+| special.betainc 1e5 | 100000 | 1.88 ms | 4.09 ms | 0.46 |
+| special.betainc(2,3) 1e3 | 1000 | 19.0 us | 39.8 us | 0.48 |
+| special.betainc(2,3) 1e6 | 1000000 | 18.21 ms | 41.18 ms | 0.44 |
+| special.betaincinv(2,3) 1e5 | 100000 | 35.25 ms | 53.11 ms | 0.66 |
+| special.dawsn 1e5 | 100000 | 255.9 us | 386.0 us | 0.66 |
+| special.ellipe 1e5 | 100000 | 662.7 us | 589.0 us | 1.13 |
+| special.ellipk 1e5 | 100000 | 688.4 us | 463.7 us | 1.48 |
+| special.erf 1e3 | 1000 | 8.1 us | 7.6 us | 1.06 |
+| special.erf 1e5 | 100000 | 741.8 us | 768.9 us | 0.96 |
+| special.erf 1e6 | 1000000 | 7.47 ms | 7.63 ms | 0.98 |
+| special.erfc 1e5 | 100000 | 674.2 us | 676.4 us | 1.00 |
+| special.erfcinv 1e5 | 100000 | 795.1 us | 817.3 us | 0.97 |
+| special.erfcx 1e5 | 100000 | 226.3 us | 382.5 us | 0.59 |
+| special.erfi 1e5 | 100000 | 589.3 us | 589.3 us | 1.00 |
+| special.erfinv 1e5 | 100000 | 591.3 us | 836.2 us | 0.71 |
+| special.exp1 1e5 | 100000 | 16.77 ms | 10.69 ms | 1.57 |
+| special.expi 1e5 | 100000 | 8.34 ms | 4.96 ms | 1.68 |
+| special.expit 1e5 | 100000 | 320.5 us | 388.4 us | 0.83 |
+| special.expn(2) 1e5 | 100000 | 11.37 ms | 11.41 ms | 1.00 |
+| special.fresnel 1e5 | 100000 | 2.54 ms | 1.64 ms | 1.55 |
+| special.gamma 1e3 | 1000 | 5.7 us | 4.1 us | 1.39 |
+| special.gamma 1e5 | 100000 | 492.9 us | 400.6 us | 1.23 |
+| special.gammainc(2.5) 1e5 | 100000 | 5.68 ms | 5.52 ms | 1.03 |
+| special.gammainc(2.5) 1e6 | 1000000 | 57.09 ms | 55.14 ms | 1.04 |
+| special.gammaincc(2.5) 1e5 | 100000 | 5.56 ms | 5.41 ms | 1.03 |
+| special.gammaincinv(2.5) 1e5 | 100000 | 26.59 ms | 24.25 ms | 1.10 |
+| special.gammaln 1e3 | 1000 | 7.6 us | 5.9 us | 1.30 |
+| special.gammaln 1e5 | 100000 | 687.2 us | 580.0 us | 1.18 |
+| special.gammaln 1e6 | 1000000 | 6.92 ms | 5.79 ms | 1.19 |
+| special.hyp1f1(1.5,2.5) 1e5 | 100000 | 5.97 ms | 3.92 ms | 1.52 |
+| special.hyp2f1(1.5,2.5,3.5) 1e5 | 100000 | 12.79 ms | 11.88 ms | 1.08 |
+| special.i0 1e5 | 100000 | 2.34 ms | 2.14 ms | 1.10 |
+| special.i0e 1e5 | 100000 | 1.96 ms | 1.92 ms | 1.02 |
+| special.i1 1e5 | 100000 | 2.25 ms | 2.16 ms | 1.04 |
+| special.iv(2.5) 1e5 | 100000 | 7.80 ms | 8.05 ms | 0.97 |
+| special.j0 1e5 | 100000 | 921.8 us | 771.1 us | 1.20 |
+| special.j1 1e5 | 100000 | 896.9 us | 774.8 us | 1.16 |
+| special.jn_zeros 200 | 200 | 1.63 ms | 1.14 ms | 1.42 |
+| special.jv 1e5 | 100000 | 32.38 ms | 12.24 ms | 2.64 |
+| special.jv(2.5) 1e3 | 1000 | 324.2 us | 120.2 us | 2.70 |
+| special.k0 1e5 | 100000 | 2.15 ms | 2.11 ms | 1.02 |
+| special.k1 1e5 | 100000 | 2.16 ms | 2.13 ms | 1.01 |
+| special.kv(2.5) 1e5 | 100000 | 6.95 ms | 7.99 ms | 0.87 |
+| special.log_ndtr 1e5 | 100000 | 1.25 ms | 1.04 ms | 1.20 |
+| special.log_softmax 1e5 | 100000 | 93.5 us | 134.4 us | 0.70 |
+| special.loggamma 1e5 | 100000 | 707.2 us | 602.9 us | 1.17 |
+| special.logit 1e5 | 100000 | 350.1 us | 415.2 us | 0.84 |
+| special.logsumexp 1e5 | 100000 | 210.1 us | 122.7 us | 1.71 |
+| special.logsumexp 1e6 | 1000000 | 4.52 ms | 2.36 ms | 1.92 |
+| special.ndtr 1e5 | 100000 | 766.7 us | 775.6 us | 0.99 |
+| special.ndtri 1e5 | 100000 | 574.5 us | 643.5 us | 0.89 |
+| special.polygamma(2) 1e5 | 100000 | 11.34 ms | 10.41 ms | 1.09 |
+| special.psi 1e5 | 100000 | 682.9 us | 495.3 us | 1.38 |
+| special.roots_hermite 100 | 100 | 137.1 us | 125.9 us | 1.09 |
+| special.roots_hermite 500 | 500 | 1.12 ms | 247.5 us | 4.51 |
+| special.roots_jacobi 200 | 200 | 857.4 us | 966.7 us | 0.89 |
+| special.roots_laguerre 100 | 100 | 161.9 us | 208.9 us | 0.77 |
+| special.roots_laguerre 500 | 500 | 3.35 ms | 5.38 ms | 0.62 |
+| special.roots_legendre 100 | 100 | 173.3 us | 217.2 us | 0.80 |
+| special.roots_legendre 1000 | 1000 | 13.70 ms | 22.10 ms | 0.62 |
+| special.sici 1e5 | 100000 | 1.20 ms | 1.03 ms | 1.17 |
+| special.softmax 1e5 | 100000 | 98.7 us | 142.9 us | 0.69 |
+| special.softmax 1e6 | 1000000 | 971.8 us | 2.34 ms | 0.41 |
+| special.spence 1e5 | 100000 | 1.00 ms | 885.7 us | 1.13 |
+| special.stdtr(5) 1e5 | 100000 | 7.24 ms | 9.31 ms | 0.78 |
+| special.struve(1.5) 1e5 | 100000 | 395.59 ms | 3.77 ms | 105.01 |
+| special.voigt_profile(1,0.5) 1e5 | 100000 | 5.86 ms | 9.16 ms | 0.64 |
+| special.y0 1e5 | 100000 | 1.19 ms | 915.0 us | 1.30 |
+| special.y1 1e5 | 100000 | 1.17 ms | 953.7 us | 1.23 |
+| special.yv(1.5) 1e5 | 100000 | 10.05 ms | 11.29 ms | 0.89 |
+| special.zeta 1e5 | 100000 | 1.24 ms | 599.6 us | 2.07 |
+| special.zetac 1e5 | 100000 | 1.22 ms | 573.9 us | 2.12 |
 
 ## stats
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| stats.bartlett 1e4 | 10000 | 220.2 us | 8.4 us | 26.22 |
-| stats.beta.cdf(2,3) 1e5 | 100000 | 2.21 ms | 4.21 ms | 0.52 |
-| stats.beta.ppf(2,3) 1e5 | 100000 | 35.69 ms | 53.37 ms | 0.67 |
-| stats.binned_statistic 1e5 | 100000 | 967.5 us | 403.7 us | 2.40 |
-| stats.boxcox 1e4 | 10000 | 5.77 ms | 1.31 ms | 4.39 |
-| stats.chi2.cdf(4) 1e5 | 100000 | 3.23 ms | 2.81 ms | 1.15 |
-| stats.chi2.ppf(4) 1e5 | 100000 | 20.77 ms | 18.26 ms | 1.14 |
-| stats.describe 1e5 | 100000 | 7.58 ms | 281.1 us | 26.96 |
-| stats.ecdf 1e5 | 100000 | 1.48 ms | 1.55 ms | 0.96 |
-| stats.energy_distance 1e5 | 100000 | 18.01 ms | 12.25 ms | 1.47 |
-| stats.expon.ppf 1e5 | 100000 | 760.0 us | 429.9 us | 1.77 |
-| stats.f.cdf(4,6) 1e5 | 100000 | 2.26 ms | 4.06 ms | 0.56 |
-| stats.f_oneway 1e4 | 10000 | 195.1 us | 27.6 us | 7.07 |
-| stats.gamma.cdf(2.5) 1e5 | 100000 | 6.09 ms | 5.60 ms | 1.09 |
-| stats.gamma.pdf(2.5) 1e5 | 100000 | 1.71 ms | 1.13 ms | 1.52 |
-| stats.gamma.ppf(2.5) 1e5 | 100000 | 26.84 ms | 24.43 ms | 1.10 |
-| stats.gaussian_kde 1000 | 1000 | 4.49 ms | 9.54 ms | 0.47 |
-| stats.gaussian_kde 500x2 | 500 | 1.22 ms | 2.82 ms | 0.43 |
-| stats.gmean 1e5 | 100000 | 141.0 us | 193.9 us | 0.73 |
-| stats.hmean 1e5 | 100000 | 162.5 us | 52.1 us | 3.12 |
-| stats.iqr 1e5 | 100000 | 446.7 us | 261.1 us | 1.71 |
-| stats.jarque_bera 1e5 | 100000 | 7.28 ms | 128.3 us | 56.74 |
-| stats.kendalltau 2000 | 2000 | 152.8 us | 158.5 us | 0.96 |
-| stats.kruskal 1e4 | 10000 | 1.61 ms | 1.06 ms | 1.52 |
-| stats.ks_1samp 1e5 | 100000 | 5.31 ms | 1.59 ms | 3.35 |
-| stats.ks_2samp 1e5 | 100000 | 20.67 ms | 8.63 ms | 2.39 |
-| stats.kurtosis 1e5 | 100000 | 3.65 ms | 107.3 us | 34.00 |
-| stats.laplace.pdf 1e5 | 100000 | 499.6 us | 273.0 us | 1.83 |
-| stats.levene 1e4 | 10000 | 326.1 us | 65.2 us | 5.00 |
-| stats.linregress 1e5 | 100000 | 340.3 us | 152.0 us | 2.24 |
-| stats.logistic.cdf 1e5 | 100000 | 728.5 us | 335.7 us | 2.17 |
-| stats.lognorm.cdf(0.5) 1e5 | 100000 | 1.22 ms | 1.53 ms | 0.80 |
-| stats.mannwhitneyu 1e5 | 100000 | 12.41 ms | 7.62 ms | 1.63 |
-| stats.median_abs_deviation 1e5 | 100000 | 887.9 us | 322.6 us | 2.75 |
-| stats.mood 1e4 | 10000 | 1.02 ms | 342.7 us | 2.97 |
-| stats.norm.cdf 1e3 | 1000 | 25.2 us | 7.7 us | 3.26 |
-| stats.norm.cdf 1e5 | 100000 | 1.11 ms | 731.6 us | 1.52 |
-| stats.norm.cdf 1e6 | 1000000 | 13.61 ms | 7.69 ms | 1.77 |
-| stats.norm.logpdf 1e5 | 100000 | 524.1 us | 77.5 us | 6.76 |
-| stats.norm.pdf 1e5 | 100000 | 528.9 us | 312.3 us | 1.69 |
-| stats.norm.ppf 1e5 | 100000 | 1.08 ms | 737.5 us | 1.46 |
-| stats.norm.sf 1e5 | 100000 | 1.11 ms | 768.3 us | 1.45 |
-| stats.normaltest 1e5 | 100000 | 7.30 ms | 224.1 us | 32.56 |
-| stats.pearsonr 1e5 | 100000 | 359.0 us | 190.6 us | 1.88 |
-| stats.rankdata 1e5 | 100000 | 5.34 ms | 2.23 ms | 2.39 |
-| stats.ranksums 1e5 | 100000 | 11.75 ms | 4.90 ms | 2.40 |
-| stats.sem 1e5 | 100000 | 139.5 us | 30.8 us | 4.53 |
-| stats.shapiro 1e3 | 1000 | 89.6 us | 12.0 us | 7.49 |
-| stats.shapiro 4000 | 4000 | 145.4 us | 51.9 us | 2.80 |
-| stats.siegelslopes 1e3 | 1000 | 5.88 ms | 3.38 ms | 1.74 |
-| stats.sigmaclip 1e5 | 100000 | 120.1 us | 76.3 us | 1.57 |
-| stats.skew 1e5 | 100000 | 3.67 ms | 119.1 us | 30.83 |
-| stats.skew 1e6 | 1000000 | 36.05 ms | 2.58 ms | 13.96 |
-| stats.spearmanr 1e5 | 100000 | 12.19 ms | 4.59 ms | 2.65 |
-| stats.t.cdf(5) 1e5 | 100000 | 9.57 ms | 11.41 ms | 0.84 |
-| stats.t.pdf(5) 1e5 | 100000 | 2.50 ms | 2.00 ms | 1.25 |
-| stats.t.ppf(5) 1e5 | 100000 | 16.73 ms | 39.15 ms | 0.43 |
-| stats.theilslopes 1e3 | 1000 | 32.61 ms | 8.81 ms | 3.70 |
-| stats.trim_mean 1e5 | 100000 | 610.8 us | 1.52 ms | 0.40 |
-| stats.ttest_1samp 1e5 | 100000 | 267.7 us | 40.4 us | 6.62 |
-| stats.ttest_ind 1e5 | 100000 | 442.0 us | 82.5 us | 5.36 |
-| stats.ttest_ind welch 1e5 | 100000 | 436.9 us | 81.8 us | 5.34 |
-| stats.ttest_rel 1e5 | 100000 | 266.6 us | 57.7 us | 4.62 |
-| stats.tukey_hsd 1e3 | 1000 | 25.27 ms | 16.29 ms | 1.55 |
-| stats.variation 1e5 | 100000 | 187.1 us | 41.0 us | 4.56 |
-| stats.wasserstein_distance 1e5 | 100000 | 18.26 ms | 12.25 ms | 1.49 |
-| stats.weibull_min.cdf(1.5) 1e5 | 100000 | 835.9 us | 1.51 ms | 0.55 |
-| stats.wilcoxon 1e3 | 1000 | 206.7 us | 19.0 us | 10.87 |
-| stats.yeojohnson 1e4 | 10000 | 2.32 ms | 1.78 ms | 1.31 |
-| stats.zscore 1e5 | 100000 | 204.1 us | 59.0 us | 3.46 |
-| stats.zscore 1e6 | 1000000 | 1.54 ms | 583.4 us | 2.63 |
+| stats.bartlett 1e4 | 10000 | 220.2 us | 8.1 us | 27.08 |
+| stats.beta.cdf(2,3) 1e5 | 100000 | 2.21 ms | 4.18 ms | 0.53 |
+| stats.beta.ppf(2,3) 1e5 | 100000 | 36.22 ms | 53.23 ms | 0.68 |
+| stats.binned_statistic 1e5 | 100000 | 969.9 us | 403.6 us | 2.40 |
+| stats.boxcox 1e4 | 10000 | 5.76 ms | 1.32 ms | 4.36 |
+| stats.chi2.cdf(4) 1e5 | 100000 | 3.15 ms | 2.81 ms | 1.12 |
+| stats.chi2.ppf(4) 1e5 | 100000 | 20.90 ms | 18.19 ms | 1.15 |
+| stats.describe 1e5 | 100000 | 7.53 ms | 282.6 us | 26.66 |
+| stats.ecdf 1e5 | 100000 | 1.50 ms | 1.56 ms | 0.96 |
+| stats.energy_distance 1e5 | 100000 | 17.87 ms | 12.28 ms | 1.46 |
+| stats.expon.ppf 1e5 | 100000 | 772.7 us | 413.1 us | 1.87 |
+| stats.f.cdf(4,6) 1e5 | 100000 | 2.27 ms | 4.05 ms | 0.56 |
+| stats.f_oneway 1e4 | 10000 | 196.3 us | 32.6 us | 6.01 |
+| stats.gamma.cdf(2.5) 1e5 | 100000 | 6.08 ms | 5.58 ms | 1.09 |
+| stats.gamma.pdf(2.5) 1e5 | 100000 | 1.70 ms | 1.12 ms | 1.52 |
+| stats.gamma.ppf(2.5) 1e5 | 100000 | 27.04 ms | 24.23 ms | 1.12 |
+| stats.gaussian_kde 1000 | 1000 | 4.52 ms | 9.71 ms | 0.47 |
+| stats.gaussian_kde 500x2 | 500 | 1.23 ms | 2.79 ms | 0.44 |
+| stats.gmean 1e5 | 100000 | 145.4 us | 190.7 us | 0.76 |
+| stats.hmean 1e5 | 100000 | 159.8 us | 52.4 us | 3.05 |
+| stats.iqr 1e5 | 100000 | 446.7 us | 259.4 us | 1.72 |
+| stats.jarque_bera 1e5 | 100000 | 7.28 ms | 128.4 us | 56.71 |
+| stats.kendalltau 2000 | 2000 | 155.3 us | 159.8 us | 0.97 |
+| stats.kruskal 1e4 | 10000 | 1.62 ms | 1.06 ms | 1.53 |
+| stats.ks_1samp 1e5 | 100000 | 5.32 ms | 1.58 ms | 3.37 |
+| stats.ks_2samp 1e5 | 100000 | 21.01 ms | 8.62 ms | 2.44 |
+| stats.kurtosis 1e5 | 100000 | 3.67 ms | 106.0 us | 34.64 |
+| stats.laplace.pdf 1e5 | 100000 | 497.2 us | 273.1 us | 1.82 |
+| stats.levene 1e4 | 10000 | 323.4 us | 64.1 us | 5.04 |
+| stats.linregress 1e5 | 100000 | 342.8 us | 151.7 us | 2.26 |
+| stats.logistic.cdf 1e5 | 100000 | 732.0 us | 335.8 us | 2.18 |
+| stats.lognorm.cdf(0.5) 1e5 | 100000 | 1.23 ms | 1.53 ms | 0.80 |
+| stats.mannwhitneyu 1e5 | 100000 | 12.61 ms | 7.62 ms | 1.65 |
+| stats.median_abs_deviation 1e5 | 100000 | 884.1 us | 314.7 us | 2.81 |
+| stats.mood 1e4 | 10000 | 1.02 ms | 345.1 us | 2.96 |
+| stats.norm.cdf 1e3 | 1000 | 25.1 us | 7.7 us | 3.26 |
+| stats.norm.cdf 1e5 | 100000 | 1.12 ms | 725.5 us | 1.55 |
+| stats.norm.cdf 1e6 | 1000000 | 14.01 ms | 7.69 ms | 1.82 |
+| stats.norm.logpdf 1e5 | 100000 | 522.2 us | 77.4 us | 6.75 |
+| stats.norm.pdf 1e5 | 100000 | 527.0 us | 311.9 us | 1.69 |
+| stats.norm.ppf 1e5 | 100000 | 1.08 ms | 736.7 us | 1.47 |
+| stats.norm.sf 1e5 | 100000 | 1.12 ms | 764.0 us | 1.46 |
+| stats.normaltest 1e5 | 100000 | 7.40 ms | 224.6 us | 32.96 |
+| stats.pearsonr 1e5 | 100000 | 360.8 us | 192.0 us | 1.88 |
+| stats.rankdata 1e5 | 100000 | 5.32 ms | 2.21 ms | 2.40 |
+| stats.ranksums 1e5 | 100000 | 11.87 ms | 4.92 ms | 2.41 |
+| stats.sem 1e5 | 100000 | 139.8 us | 31.2 us | 4.48 |
+| stats.shapiro 1e3 | 1000 | 90.9 us | 12.0 us | 7.57 |
+| stats.shapiro 4000 | 4000 | 143.6 us | 52.1 us | 2.76 |
+| stats.siegelslopes 1e3 | 1000 | 5.98 ms | 3.33 ms | 1.80 |
+| stats.sigmaclip 1e5 | 100000 | 118.1 us | 77.0 us | 1.53 |
+| stats.skew 1e5 | 100000 | 3.67 ms | 107.8 us | 34.05 |
+| stats.skew 1e6 | 1000000 | 36.50 ms | 2.79 ms | 13.07 |
+| stats.spearmanr 1e5 | 100000 | 12.31 ms | 4.59 ms | 2.68 |
+| stats.t.cdf(5) 1e5 | 100000 | 9.70 ms | 11.42 ms | 0.85 |
+| stats.t.pdf(5) 1e5 | 100000 | 2.48 ms | 2.00 ms | 1.24 |
+| stats.t.ppf(5) 1e5 | 100000 | 16.81 ms | 38.54 ms | 0.44 |
+| stats.theilslopes 1e3 | 1000 | 32.20 ms | 8.75 ms | 3.68 |
+| stats.trim_mean 1e5 | 100000 | 615.2 us | 1.51 ms | 0.41 |
+| stats.ttest_1samp 1e5 | 100000 | 265.2 us | 41.1 us | 6.45 |
+| stats.ttest_ind 1e5 | 100000 | 433.3 us | 83.4 us | 5.19 |
+| stats.ttest_ind welch 1e5 | 100000 | 434.2 us | 83.0 us | 5.23 |
+| stats.ttest_rel 1e5 | 100000 | 269.9 us | 58.1 us | 4.65 |
+| stats.tukey_hsd 1e3 | 1000 | 25.64 ms | 16.03 ms | 1.60 |
+| stats.variation 1e5 | 100000 | 189.1 us | 41.1 us | 4.60 |
+| stats.wasserstein_distance 1e5 | 100000 | 17.79 ms | 12.28 ms | 1.45 |
+| stats.weibull_min.cdf(1.5) 1e5 | 100000 | 836.4 us | 1.51 ms | 0.55 |
+| stats.wilcoxon 1e3 | 1000 | 208.0 us | 19.2 us | 10.85 |
+| stats.yeojohnson 1e4 | 10000 | 2.34 ms | 1.79 ms | 1.31 |
+| stats.zscore 1e5 | 100000 | 201.5 us | 59.4 us | 3.39 |
+| stats.zscore 1e6 | 1000000 | 1.51 ms | 601.3 us | 2.50 |
 

@@ -341,89 +341,123 @@ pub fn linear_sum_assignment(
             "expected a matrix (2-D array), got a ragged array".to_string(),
         ));
     }
-    if cost.iter().flatten().any(|v| v.is_nan()) {
+    if nr == 0 || nc == 0 {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    // SciPy's `rectangular_lsap`: rows are not more than columns (the matrix is transposed if they are), the signs are changed to
+    // maximise, and then the shortest augmenting path algorithm of Crouse, row by row
+    let transpose = nc < nr;
+    let (n, m) = if transpose { (nc, nr) } else { (nr, nc) };
+    let sign = if maximize { -1.0 } else { 1.0 };
+    let mut c = vec![0.0; n * m];
+    for i in 0..nr {
+        for j in 0..nc {
+            let v = sign * cost[i][j];
+            if transpose {
+                c[j * m + i] = v;
+            } else {
+                c[i * m + j] = v;
+            }
+        }
+    }
+    if c.iter().any(|v| v.is_nan() || *v == f64::NEG_INFINITY) {
         return Err(NumError::new(
             ErrorKind::Value,
             "matrix contains invalid numeric entries".to_string(),
         ));
     }
-    if nr == 0 || nc == 0 {
-        return Ok((Vec::new(), Vec::new()));
-    }
-    let sign = if maximize { -1.0 } else { 1.0 };
-    // work with rows <= columns
-    let transpose = nr > nc;
-    let (n, m) = if transpose { (nc, nr) } else { (nr, nc) };
-    let at = |i: usize, j: usize| -> f64 { sign * if transpose { cost[j][i] } else { cost[i][j] } };
-    let inf = f64::INFINITY;
-    // shortest augmenting paths with potentials (1-based)
-    let mut u = vec![0.0; n + 1];
-    let mut v = vec![0.0; m + 1];
-    let mut p = vec![0usize; m + 1];
-    let mut way = vec![0usize; m + 1];
-    for i in 1..=n {
-        p[0] = i;
-        let mut j0 = 0usize;
-        let mut minv = vec![inf; m + 1];
-        let mut used = vec![false; m + 1];
-        loop {
-            used[j0] = true;
-            let i0 = p[j0];
-            let mut delta = inf;
-            let mut j1 = 0usize;
-            for j in 1..=m {
-                if !used[j] {
-                    let cur = at(i0 - 1, j - 1) - u[i0] - v[j];
-                    if cur < minv[j] {
-                        minv[j] = cur;
-                        way[j] = j0;
-                    }
-                    if minv[j] < delta {
-                        delta = minv[j];
-                        j1 = j;
-                    }
-                }
-            }
-            if !delta.is_finite() {
-                return Err(NumError::new(
-                    ErrorKind::Value,
-                    "cost matrix is infeasible".to_string(),
-                ));
-            }
-            for j in 0..=m {
-                if used[j] {
-                    u[p[j]] += delta;
-                    v[j] -= delta;
-                } else {
-                    minv[j] -= delta;
-                }
-            }
-            j0 = j1;
-            if p[j0] == 0 {
-                break;
-            }
-        }
-        loop {
-            let j1 = way[j0];
-            p[j0] = p[j1];
-            j0 = j1;
-            if j0 == 0 {
-                break;
-            }
-        }
-    }
-    let mut pairs: Vec<(usize, usize)> = (1..=m)
-        .filter(|&j| p[j] != 0)
-        .map(|j| (p[j] - 1, j - 1))
-        .collect();
+    let Some(col4row) = lsap_rows(&c, n, m) else {
+        return Err(NumError::new(
+            ErrorKind::Value,
+            "cost matrix is infeasible".to_string(),
+        ));
+    };
     if transpose {
-        pairs = pairs.into_iter().map(|(i, j)| (j, i)).collect();
+        // the rows of the original are the columns assigned: ordered by them
+        let mut by_col: Vec<usize> = (0..n).collect();
+        by_col.sort_by_key(|&k| col4row[k]);
+        Ok((by_col.iter().map(|&k| col4row[k]).collect(), by_col))
+    } else {
+        Ok(((0..n).collect(), col4row))
     }
-    pairs.sort_unstable();
-    Ok((
-        pairs.iter().map(|p| p.0).collect(),
-        pairs.iter().map(|p| p.1).collect(),
-    ))
+}
+
+/// The columns assigned to the rows of the `n x m` cost matrix `cost` (row-major, `n <= m`) by the shortest augmenting path algorithm
+/// as `rectangular_lsap.cpp` of SciPy has it, or `None` if no assignment has a finite cost.
+fn lsap_rows(cost: &[f64], n: usize, m: usize) -> Option<Vec<usize>> {
+    const NONE: usize = usize::MAX;
+    let mut u = vec![0.0; n];
+    let mut v = vec![0.0; m];
+    let mut shortest = vec![0.0; m];
+    let mut path = vec![NONE; m];
+    let mut col4row = vec![NONE; n];
+    let mut row4col = vec![NONE; m];
+    let mut seen_row = vec![false; n];
+    let mut seen_col = vec![false; m];
+    let mut remaining = vec![0usize; m];
+    for cur_row in 0..n {
+        // the augmenting path from `cur_row`
+        for (it, r) in remaining.iter_mut().enumerate() {
+            *r = m - it - 1;
+        }
+        let mut num_remaining = m;
+        seen_row.fill(false);
+        seen_col.fill(false);
+        shortest.fill(f64::INFINITY);
+        let mut min_val = 0.0;
+        let mut i = cur_row;
+        let sink = loop {
+            let mut index = NONE;
+            let mut lowest = f64::INFINITY;
+            seen_row[i] = true;
+            let row = &cost[i * m..(i + 1) * m];
+            for (it, &j) in remaining[..num_remaining].iter().enumerate() {
+                let r = min_val + row[j] - u[i] - v[j];
+                if r < shortest[j] {
+                    path[j] = i;
+                    shortest[j] = r;
+                }
+                if shortest[j] < lowest || (shortest[j] == lowest && row4col[j] == NONE) {
+                    lowest = shortest[j];
+                    index = it;
+                }
+            }
+            min_val = lowest;
+            if min_val == f64::INFINITY {
+                return None;
+            }
+            let j = remaining[index];
+            seen_col[j] = true;
+            num_remaining -= 1;
+            remaining[index] = remaining[num_remaining];
+            if row4col[j] == NONE {
+                break j;
+            }
+            i = row4col[j];
+        };
+        u[cur_row] += min_val;
+        for r in 0..n {
+            if seen_row[r] && r != cur_row {
+                u[r] += min_val - shortest[col4row[r]];
+            }
+        }
+        for j in 0..m {
+            if seen_col[j] {
+                v[j] -= min_val - shortest[j];
+            }
+        }
+        // augment along the path
+        let mut j = sink;
+        loop {
+            let r = path[j];
+            row4col[j] = r;
+            std::mem::swap(&mut col4row[r], &mut j);
+            if r == cur_row {
+                break;
+            }
+        }
+    }
+    Some(col4row)
 }
 
 /// `scipy.optimize.isotonic_regression(y, weights, increasing)`: the pool-adjacent-violators solution.

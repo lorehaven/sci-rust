@@ -3,9 +3,9 @@
 
 #![allow(clippy::needless_range_loop)]
 
-use super::bspline::{BSpline, SplineBc, make_interp_spline};
+use super::bspline::{BSpline, SplineBc, make_interp_splines};
 use super::ppoly::Extrapolate;
-use crate::spatial::{Delaunay, TriGrid};
+use crate::spatial::{Delaunay, KdTree, TriGrid};
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(message: impl Into<String>) -> NumError {
@@ -42,21 +42,20 @@ impl RectBivariateSpline {
             ));
         }
         let nb = (&SplineBc::NotAKnot, &SplineBc::NotAKnot);
-        // along y for every row of z, then along x for every coefficient column
-        let mut rows: Vec<Vec<f64>> = Vec::with_capacity(x.len());
-        let mut ty = Vec::new();
-        for r in z {
-            let s = make_interp_spline(y, r, ky, None, nb)?;
-            ty = s.t.clone();
-            rows.push(s.c[..y.len()].to_vec());
-        }
+        // along y for every row of z (one factorisation for all of them), then along x for every coefficient column
+        let z_rows: Vec<&[f64]> = z.iter().map(Vec::as_slice).collect();
+        let along_y = make_interp_splines(y, &z_rows, ky, None, nb)?;
+        let ty = along_y.first().map(|s| s.t.clone()).unwrap_or_default();
+        let rows: Vec<&[f64]> = along_y.iter().map(|s| &s.c[..y.len()]).collect();
         let nyc = y.len();
+        let cols: Vec<Vec<f64>> = (0..nyc)
+            .map(|b| rows.iter().map(|r| r[b]).collect())
+            .collect();
+        let col_refs: Vec<&[f64]> = cols.iter().map(Vec::as_slice).collect();
+        let along_x = make_interp_splines(x, &col_refs, kx, None, nb)?;
+        let tx = along_x.first().map(|s| s.t.clone()).unwrap_or_default();
         let mut coef = vec![vec![0.0; nyc]; x.len()];
-        let mut tx = Vec::new();
-        for b in 0..nyc {
-            let col: Vec<f64> = rows.iter().map(|r| r[b]).collect();
-            let s = make_interp_spline(x, &col, kx, None, nb)?;
-            tx = s.t.clone();
+        for (b, s) in along_x.iter().enumerate() {
             for a in 0..x.len() {
                 coef[a][b] = s.c[a];
             }
@@ -168,19 +167,14 @@ pub fn griddata(
         ));
     }
     match method {
-        GridDataMethod::Nearest => Ok(xi
-            .iter()
-            .map(|q| {
-                let mut best = (f64::INFINITY, 0);
-                for (i, p) in points.iter().enumerate() {
-                    let d = (p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2);
-                    if d < best.0 {
-                        best = (d, i);
-                    }
-                }
-                values[best.1]
-            })
-            .collect()),
+        GridDataMethod::Nearest => {
+            // the nearest point by a search of the k-d tree (the lowest index among points at the same distance)
+            let tree = KdTree::new(points.to_vec())?;
+            Ok(xi
+                .iter()
+                .map(|q| values[tree.nearest_index(q).unwrap_or(0)])
+                .collect())
+        }
         GridDataMethod::Linear => {
             let tri = Delaunay::new(points)?;
             let grid = TriGrid::new(points, &tri.simplices);

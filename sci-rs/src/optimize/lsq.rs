@@ -567,6 +567,27 @@ pub fn lsq_linear(
     }
     let resid =
         move |x: &[f64]| -> Vec<f64> { (0..a.len()).map(|i| dot(&a[i], x) - b[i]).collect() };
+    // SciPy first takes the unconstrained least-squares solution (`lstsq` with `rcond=-1`, LAPACK's machine precision) and returns it
+    // if it lies within the bounds, which it always does without bounds
+    if n > 0 && !a.is_empty() {
+        let flat: Vec<f64> = a.iter().flatten().copied().collect();
+        if let Ok(am) = NdArray::from_vec(flat, &[a.len(), n])
+            && let Ok(sol) =
+                num_rs::linalg::lstsq(&am, &NdArray::from_values(b.to_vec()), Some(-1.0))
+        {
+            let x = sol.solution.to_vec();
+            let inside = bounds.as_ref().is_none_or(|(lb, ub)| {
+                x.iter()
+                    .enumerate()
+                    .all(|(i, v)| *v >= lb[i] && *v <= ub[i])
+            });
+            if inside {
+                let fun = resid(&x);
+                let cost = 0.5 * dot(&fun, &fun);
+                return Ok(LsqLinear { x, cost, fun });
+            }
+        }
+    }
     let x0: Vec<f64> = match &bounds {
         None => vec![0.0; n],
         Some((lb, ub)) => (0..n).map(|i| 0.0_f64.max(lb[i]).min(ub[i])).collect(),

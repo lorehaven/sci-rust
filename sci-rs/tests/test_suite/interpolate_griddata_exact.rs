@@ -63,3 +63,42 @@ fn grid_lookup_equals_the_scan_of_every_triangle() {
         }
     }
 }
+
+#[test]
+fn nearest_equals_the_scan_with_ties() {
+    use sci_rs::interpolate::{GridDataMethod, griddata};
+    let mut state = 77u64;
+    let mut next = move |m: u64| {
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (state >> 33) % m
+    };
+    for &(n, lattice) in &[(1usize, 4u64), (5, 3), (60, 5), (300, 9), (500, 1000)] {
+        // points on a coarse lattice (many equal distances, some duplicates), queries on its half steps
+        let points: Vec<Vec<f64>> = (0..n)
+            .map(|_| vec![next(lattice) as f64, next(lattice) as f64])
+            .collect();
+        let values: Vec<f64> = (0..n).map(|i| i as f64).collect();
+        let xi: Vec<Vec<f64>> = (0..400)
+            .map(|_| {
+                vec![
+                    next(2 * lattice + 3) as f64 * 0.5 - 0.5,
+                    next(2 * lattice + 3) as f64 * 0.5 - 0.5,
+                ]
+            })
+            .collect();
+        let got =
+            griddata(&points, &values, &xi, GridDataMethod::Nearest, f64::NAN).expect("griddata");
+        for (q, g) in xi.iter().zip(&got) {
+            let mut best = (f64::INFINITY, 0);
+            for (i, p) in points.iter().enumerate() {
+                let d = (p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2);
+                if d < best.0 {
+                    best = (d, i);
+                }
+            }
+            assert_eq!(*g, values[best.1], "n={n} lattice={lattice} query {q:?}");
+        }
+    }
+}

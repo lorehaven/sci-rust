@@ -255,6 +255,54 @@ impl KdTree {
         }
     }
 
+    /// Looks for the point nearest to `x` in the squared Euclidean distance (summed in the order of the coordinates), the lowest index among
+    /// equal distances; `best` is the (squared distance, index) so far. A far subtree is skipped only if its plane is farther than the best
+    /// distance (squares and sums of squares do not shrink with rounding, so no slack is needed).
+    fn nearest_search(&self, node: usize, x: &[f64], best: &mut (f64, usize)) {
+        match &self.nodes[node] {
+            Node::Leaf { start, end } => {
+                for &i in &self.order[*start..*end] {
+                    let d2: f64 = x
+                        .iter()
+                        .zip(&self.data[i])
+                        .map(|(a, b)| (a - b) * (a - b))
+                        .sum();
+                    if d2 < best.0 || (d2 == best.0 && i < best.1) {
+                        *best = (d2, i);
+                    }
+                }
+            }
+            Node::Split {
+                dim,
+                value,
+                left,
+                right,
+            } => {
+                let diff = x[*dim] - value;
+                let (near, far) = if diff < 0.0 {
+                    (*left, *right)
+                } else {
+                    (*right, *left)
+                };
+                self.nearest_search(near, x, best);
+                if diff * diff <= best.0 {
+                    self.nearest_search(far, x, best);
+                }
+            }
+        }
+    }
+
+    /// The index of the point nearest to `x` (squared Euclidean distance, lowest index among equals); `None` for an empty tree or if
+    /// every distance is NaN.
+    pub(crate) fn nearest_index(&self, x: &[f64]) -> Option<usize> {
+        if self.data.is_empty() || x.len() != self.data[0].len() {
+            return None;
+        }
+        let mut best = (f64::INFINITY, usize::MAX);
+        self.nearest_search(0, x, &mut best);
+        (best.1 != usize::MAX).then_some(best.1)
+    }
+
     /// `query_ball_point(x, r, p)`: the indices of the points within `r` of `x`, sorted.
     ///
     /// # Errors

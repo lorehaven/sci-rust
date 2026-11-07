@@ -341,8 +341,12 @@ pub fn design_matrix(x: &[f64], t: &[f64], k: usize) -> Result<Vec<Vec<f64>>> {
 }
 
 /// Solves the banded collocation system whose row `r` has the values `rows[r].1` from column `rows[r].0` (the others are zero),
-/// with the banded LU of LAPACK as SciPy does.
-fn solve_collocation(rows: &[(usize, Vec<f64>)], rhs: &[f64], m: usize) -> Result<Vec<f64>> {
+/// with the banded LU of LAPACK as SciPy does, for every right-hand side in `rhs` at once (one factorisation).
+fn solve_collocation(
+    rows: &[(usize, Vec<f64>)],
+    rhs: &[Vec<f64>],
+    m: usize,
+) -> Result<Vec<Vec<f64>>> {
     // the widths of the band below and above the diagonal
     let (mut kl, mut ku) = (0_usize, 0_usize);
     for (r, (lo, vals)) in rows.iter().enumerate() {
@@ -357,8 +361,18 @@ fn solve_collocation(rows: &[(usize, Vec<f64>)], rhs: &[f64], m: usize) -> Resul
         }
     }
     let abm = NdArray::from_vec(ab, &[kl + ku + 1, m])?;
-    let bm = NdArray::from_values(rhs.to_vec());
-    Ok(crate::linalg::solve_banded((kl, ku), &abm, &bm)?.to_vec())
+    let nrhs = rhs.len();
+    let mut b = vec![0.0; m * nrhs];
+    for (c, col) in rhs.iter().enumerate() {
+        for (r, v) in col.iter().enumerate() {
+            b[r * nrhs + c] = *v;
+        }
+    }
+    let bm = NdArray::from_vec(b, &[m, nrhs])?;
+    let x = crate::linalg::solve_banded((kl, ku), &abm, &bm)?.to_vec();
+    Ok((0..nrhs)
+        .map(|c| (0..m).map(|r| x[r * nrhs + c]).collect())
+        .collect())
 }
 
 /// A boundary condition of [`make_interp_spline`] at one end.
@@ -400,8 +414,24 @@ pub fn make_interp_spline(
     t: Option<&[f64]>,
     bc: (&SplineBc, &SplineBc),
 ) -> Result<BSpline> {
+    let mut all = make_interp_splines(x, &[y], k, t, bc)?;
+    Ok(all.remove(0))
+}
+
+/// [`make_interp_spline`] for several sets of values `ys` at the same `x`: the collocation matrix is built and factored once, and each
+/// spline is what `make_interp_spline` gives for its values (the solves of the columns do not depend on one another).
+///
+/// # Errors
+/// As [`make_interp_spline`].
+pub(crate) fn make_interp_splines(
+    x: &[f64],
+    ys: &[&[f64]],
+    k: usize,
+    t: Option<&[f64]>,
+    bc: (&SplineBc, &SplineBc),
+) -> Result<Vec<BSpline>> {
     let n = x.len();
-    if y.len() != n {
+    if ys.iter().any(|y| y.len() != n) {
         return Err(value_error("Shapes of x and y are incompatible"));
     }
     if x.windows(2).any(|w| w[1] <= w[0]) {
@@ -417,13 +447,19 @@ pub fn make_interp_spline(
         }
         let mut kn = x.to_vec();
         kn.push(x[n - 1]);
-        return BSpline::new(kn, y.to_vec(), 0, Extrapolate::Yes);
+        return ys
+            .iter()
+            .map(|y| BSpline::new(kn.clone(), y.to_vec(), 0, Extrapolate::Yes))
+            .collect();
     }
     if k == 1 && t.is_none() && bc.0 == &SplineBc::NotAKnot && bc.1 == &SplineBc::NotAKnot {
         let mut kn = vec![x[0]];
         kn.extend_from_slice(x);
         kn.push(x[n - 1]);
-        return BSpline::new(kn, y.to_vec(), 1, Extrapolate::Yes);
+        return ys
+            .iter()
+            .map(|y| BSpline::new(kn.clone(), y.to_vec(), 1, Extrapolate::Yes))
+            .collect();
     }
     let conds = |b: &SplineBc| -> Vec<(usize, f64)> {
         match b {
@@ -466,21 +502,30 @@ pub fn make_interp_spline(
     };
     // the rows of the collocation matrix, each as its first column and the k + 1 values that are not zero
     let mut rows: Vec<(usize, Vec<f64>)> = Vec::with_capacity(m);
-    let mut rhs: Vec<f64> = Vec::with_capacity(m);
-    for &(order, val) in &dl {
+    for &(order, _) in &dl {
         rows.push(unit.basis_row(x[0], order));
-        rhs.push(val);
     }
-    for (xi, yi) in x.iter().zip(y) {
+    for xi in x {
         rows.push(unit.basis_row(*xi, 0));
-        rhs.push(*yi);
     }
-    for &(order, val) in &dr {
+    for &(order, _) in &dr {
         rows.push(unit.basis_row(x[n - 1], order));
-        rhs.push(val);
     }
-    let c = solve_collocation(&rows, &rhs, m)?;
-    BSpline::new(knots, c, k, Extrapolate::Yes)
+    // the right-hand sides: the boundary values, the data, the boundary values
+    let rhs: Vec<Vec<f64>> = ys
+        .iter()
+        .map(|y| {
+            let mut r = Vec::with_capacity(m);
+            r.extend(dl.iter().map(|d| d.1));
+            r.extend_from_slice(y);
+            r.extend(dr.iter().map(|d| d.1));
+            r
+        })
+        .collect();
+    solve_collocation(&rows, &rhs, m)?
+        .into_iter()
+        .map(|c| BSpline::new(knots.clone(), c, k, Extrapolate::Yes))
+        .collect()
 }
 
 /// `scipy.interpolate.make_lsq_spline(x, y, t, k, w)`: the least-squares B-spline with the given knots.
@@ -523,4 +568,51 @@ pub fn make_lsq_spline(
     let bm = NdArray::from_values((0..m).map(|i| y[i] * w[i]).collect());
     let sol = crate::linalg::lstsq(&am, &bm, None)?;
     BSpline::new(t.to_vec(), sol.solution.to_vec(), k, Extrapolate::Yes)
+}
+
+#[cfg(test)]
+mod shared_solve_tests {
+    use super::*;
+
+    #[test]
+    fn shared_factorisation_gives_the_coefficients_of_separate_solves() {
+        let x: Vec<f64> = (0..23)
+            .map(|i| f64::from(i) + 0.1 * f64::from(i * i % 7))
+            .collect();
+        let ys: Vec<Vec<f64>> = (0..9)
+            .map(|c| {
+                (0..x.len())
+                    .map(|i| ((i * 31 + c * 17) % 29) as f64 / 7.0 - 2.0 + (i as f64 * 0.3).sin())
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<&[f64]> = ys.iter().map(Vec::as_slice).collect();
+        let derivatives = SplineBc::Derivatives(vec![(1, 0.5)]);
+        let bcs = [
+            (SplineBc::NotAKnot, SplineBc::NotAKnot),
+            (SplineBc::Natural, SplineBc::Natural),
+            (SplineBc::Clamped, SplineBc::Derivatives(vec![(1, 0.25)])),
+            (derivatives, SplineBc::Natural),
+        ];
+        for k in [1usize, 2, 3, 4, 5] {
+            for (l, r) in &bcs {
+                // the conditions need the degree to fit; skip the combinations the single call rejects too
+                let single = make_interp_spline(&x, &ys[0], k, None, (l, r));
+                let many = make_interp_splines(&x, &refs, k, None, (l, r));
+                match (single, many) {
+                    (Ok(_), Ok(many)) => {
+                        for (y, s) in ys.iter().zip(&many) {
+                            let one = make_interp_spline(&x, y, k, None, (l, r)).expect("single");
+                            assert_eq!(one.t, s.t);
+                            for (a, b) in one.c.iter().zip(&s.c) {
+                                assert_eq!(a.to_bits(), b.to_bits(), "k={k} {l:?} {r:?}");
+                            }
+                        }
+                    }
+                    (Err(_), Err(_)) => {}
+                    (a, b) => panic!("k={k}: {} vs {}", a.is_ok(), b.is_ok()),
+                }
+            }
+        }
+    }
 }

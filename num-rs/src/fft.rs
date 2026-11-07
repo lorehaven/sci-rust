@@ -411,36 +411,6 @@ fn stockham_into(
 /// overlap (a `&mut` parameter is `noalias`) and needs no runtime checks to vectorise the loop over the `big` elements.
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn bfly2(
-    ar: &[f64],
-    ai: &[f64],
-    br: &[f64],
-    bi: &[f64],
-    o0r: &mut [f64],
-    o0i: &mut [f64],
-    o1r: &mut [f64],
-    o1i: &mut [f64],
-    w1: C,
-) {
-    let len = ar.len();
-    let (ai, br, bi) = (&ai[..len], &br[..len], &bi[..len]);
-    let (o0r, o0i, o1r, o1i) = (
-        &mut o0r[..len],
-        &mut o0i[..len],
-        &mut o1r[..len],
-        &mut o1i[..len],
-    );
-    for q in 0..len {
-        o0r[q] = ar[q] + br[q];
-        o0i[q] = ai[q] + bi[q];
-        let (xr, xi) = (ar[q] - br[q], ai[q] - bi[q]);
-        o1r[q] = xr * w1.re - xi * w1.im;
-        o1i[q] = xr * w1.im + xi * w1.re;
-    }
-}
-
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
 fn bfly3(
     ar: &[f64],
     ai: &[f64],
@@ -482,71 +452,6 @@ fn bfly3(
         let (x2r, x2i) = (h_r - rot_r, h_i - rot_i);
         o2r[q] = x2r * w2.re - x2i * w2.im;
         o2i[q] = x2r * w2.im + x2i * w2.re;
-    }
-}
-
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn bfly4(
-    ar: &[f64],
-    ai: &[f64],
-    br: &[f64],
-    bi: &[f64],
-    cr: &[f64],
-    ci: &[f64],
-    dr: &[f64],
-    di: &[f64],
-    o0r: &mut [f64],
-    o0i: &mut [f64],
-    o1r: &mut [f64],
-    o1i: &mut [f64],
-    o2r: &mut [f64],
-    o2i: &mut [f64],
-    o3r: &mut [f64],
-    o3i: &mut [f64],
-    w1: C,
-    w2: C,
-    w3: C,
-) {
-    let len = ar.len();
-    let (ai, br, bi, cr, ci, dr, di) = (
-        &ai[..len],
-        &br[..len],
-        &bi[..len],
-        &cr[..len],
-        &ci[..len],
-        &dr[..len],
-        &di[..len],
-    );
-    let (o0r, o0i, o1r, o1i) = (
-        &mut o0r[..len],
-        &mut o0i[..len],
-        &mut o1r[..len],
-        &mut o1i[..len],
-    );
-    let (o2r, o2i, o3r, o3i) = (
-        &mut o2r[..len],
-        &mut o2i[..len],
-        &mut o3r[..len],
-        &mut o3i[..len],
-    );
-    for q in 0..len {
-        let (apc_r, apc_i) = (ar[q] + cr[q], ai[q] + ci[q]);
-        let (amc_r, amc_i) = (ar[q] - cr[q], ai[q] - ci[q]);
-        let (bpd_r, bpd_i) = (br[q] + dr[q], bi[q] + di[q]);
-        let (t_r, t_i) = (br[q] - dr[q], bi[q] - di[q]);
-        let (jr, ji) = (-t_i, t_r);
-        o0r[q] = apc_r + bpd_r;
-        o0i[q] = apc_i + bpd_i;
-        let (x1r, x1i) = (amc_r - jr, amc_i - ji);
-        o1r[q] = x1r * w1.re - x1i * w1.im;
-        o1i[q] = x1r * w1.im + x1i * w1.re;
-        let (x2r, x2i) = (apc_r - bpd_r, apc_i - bpd_i);
-        o2r[q] = x2r * w2.re - x2i * w2.im;
-        o2i[q] = x2r * w2.im + x2i * w2.re;
-        let (x3r, x3i) = (amc_r + jr, amc_i + ji);
-        o3r[q] = x3r * w3.re - x3i * w3.im;
-        o3i[q] = x3r * w3.im + x3i * w3.re;
     }
 }
 
@@ -625,6 +530,91 @@ fn bfly5(
     }
 }
 
+/// One radix-2 pass over the `[position][lane]` arrays, all of it in one function (the loop over `p` inside, the loop over the `big`
+/// values of a butterfly inline) so that nothing is set up for each butterfly but the slices; `sr`, `si` and `dr`, `di` are separate
+/// parameters, so that the compiler knows they do not overlap.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn pass2_soa(
+    sr: &[f64],
+    si: &[f64],
+    dr: &mut [f64],
+    di: &mut [f64],
+    table: &[C],
+    m: usize,
+    s: usize,
+    big: usize,
+) {
+    for p in 0..m {
+        let w1 = table[p * s];
+        let a = p * big;
+        let (ar, ai) = (&sr[a..a + big], &si[a..a + big]);
+        let b = (p + m) * big;
+        let (br, bi) = (&sr[b..b + big], &si[b..b + big]);
+        let o = 2 * p * big;
+        let (o0r, o1r) = dr[o..o + 2 * big].split_at_mut(big);
+        let (o0i, o1i) = di[o..o + 2 * big].split_at_mut(big);
+        for q in 0..big {
+            o0r[q] = ar[q] + br[q];
+            o0i[q] = ai[q] + bi[q];
+            let (xr, xi) = (ar[q] - br[q], ai[q] - bi[q]);
+            o1r[q] = xr * w1.re - xi * w1.im;
+            o1i[q] = xr * w1.im + xi * w1.re;
+        }
+    }
+}
+
+/// One radix-4 pass over the `[position][lane]` arrays, as [`pass2_soa`].
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn pass4_soa(
+    sr: &[f64],
+    si: &[f64],
+    dr: &mut [f64],
+    di: &mut [f64],
+    table: &[C],
+    m: usize,
+    s: usize,
+    big: usize,
+) {
+    for p in 0..m {
+        let (w1, w2, w3) = (table[p * s], table[2 * p * s], table[3 * p * s]);
+        let a = p * big;
+        let (ar, ai) = (&sr[a..a + big], &si[a..a + big]);
+        let b = (p + m) * big;
+        let (br, bi) = (&sr[b..b + big], &si[b..b + big]);
+        let c = (p + 2 * m) * big;
+        let (cr, ci) = (&sr[c..c + big], &si[c..c + big]);
+        let d = (p + 3 * m) * big;
+        let (er, ei) = (&sr[d..d + big], &si[d..d + big]);
+        let o = 4 * p * big;
+        let (o0r, rest) = dr[o..o + 4 * big].split_at_mut(big);
+        let (o1r, rest) = rest.split_at_mut(big);
+        let (o2r, o3r) = rest.split_at_mut(big);
+        let (o0i, rest) = di[o..o + 4 * big].split_at_mut(big);
+        let (o1i, rest) = rest.split_at_mut(big);
+        let (o2i, o3i) = rest.split_at_mut(big);
+        for q in 0..big {
+            let (apc_r, apc_i) = (ar[q] + cr[q], ai[q] + ci[q]);
+            let (amc_r, amc_i) = (ar[q] - cr[q], ai[q] - ci[q]);
+            let (bpd_r, bpd_i) = (br[q] + er[q], bi[q] + ei[q]);
+            let (t_r, t_i) = (br[q] - er[q], bi[q] - ei[q]);
+            let (jr, ji) = (-t_i, t_r);
+            o0r[q] = apc_r + bpd_r;
+            o0i[q] = apc_i + bpd_i;
+            let (x1r, x1i) = (amc_r - jr, amc_i - ji);
+            o1r[q] = x1r * w1.re - x1i * w1.im;
+            o1i[q] = x1r * w1.im + x1i * w1.re;
+            let (x2r, x2i) = (apc_r - bpd_r, apc_i - bpd_i);
+            o2r[q] = x2r * w2.re - x2i * w2.im;
+            o2i[q] = x2r * w2.im + x2i * w2.re;
+            let (x3r, x3i) = (amc_r + jr, amc_i + ji);
+            o3r[q] = x3r * w3.re - x3i * w3.im;
+            o3i[q] = x3r * w3.im + x3i * w3.re;
+        }
+    }
+}
+
 /// [`stockham_into`] on `lanes` transforms side by side with the real and imaginary parts in separate arrays, each laid out as
 /// `[position][lane]`: the butterflies are then plain loops over long runs of `f64` with the same operation on every element, which
 /// the compiler turns into vector instructions. The arithmetic is that of the version on complex numbers, operation for operation.
@@ -663,6 +653,17 @@ fn stockham_soa(
         } else {
             Vec::new()
         };
+        if radix == 2 || radix == 4 {
+            if radix == 4 {
+                pass4_soa(sr, si, dr, di, table, m, s, big);
+            } else {
+                pass2_soa(sr, si, dr, di, table, m, s, big);
+            }
+            in_x = !in_x;
+            cur = m;
+            s *= radix;
+            continue;
+        }
         for p in 0..m {
             let mut w = [c(1.0, 0.0); 5];
             for (k, slot) in w.iter_mut().enumerate().take(radix.min(5)).skip(1) {
@@ -672,21 +673,6 @@ fn stockham_soa(
             let out_r = &mut dr[radix * p * big..(radix * p + radix) * big];
             let out_i = &mut di[radix * p * big..(radix * p + radix) * big];
             match radix {
-                2 => {
-                    let (o0r, o1r) = out_r.split_at_mut(big);
-                    let (o0i, o1i) = out_i.split_at_mut(big);
-                    bfly2(
-                        &sr[at(0)],
-                        &si[at(0)],
-                        &sr[at(1)],
-                        &si[at(1)],
-                        o0r,
-                        o0i,
-                        o1r,
-                        o1i,
-                        w[1],
-                    );
-                }
                 3 => {
                     let (o0r, rest) = out_r.split_at_mut(big);
                     let (o1r, o2r) = rest.split_at_mut(big);
@@ -708,36 +694,6 @@ fn stockham_soa(
                         w[1],
                         w[2],
                         k3,
-                    );
-                }
-                4 => {
-                    let (o0r, rest) = out_r.split_at_mut(big);
-                    let (o1r, rest) = rest.split_at_mut(big);
-                    let (o2r, o3r) = rest.split_at_mut(big);
-                    let (o0i, rest) = out_i.split_at_mut(big);
-                    let (o1i, rest) = rest.split_at_mut(big);
-                    let (o2i, o3i) = rest.split_at_mut(big);
-                    let (w1, w2, w3) = (table[p * s], table[2 * p * s], table[3 * p * s]);
-                    bfly4(
-                        &sr[at(0)],
-                        &si[at(0)],
-                        &sr[at(1)],
-                        &si[at(1)],
-                        &sr[at(2)],
-                        &si[at(2)],
-                        &sr[at(3)],
-                        &si[at(3)],
-                        o0r,
-                        o0i,
-                        o1r,
-                        o1i,
-                        o2r,
-                        o2i,
-                        o3r,
-                        o3i,
-                        w1,
-                        w2,
-                        w3,
                     );
                 }
                 5 => {
@@ -1292,17 +1248,33 @@ fn lanes_in_place(
         let mut r0 = 0;
         while r0 < rows {
             let w = TILE.min(rows - r0);
-            for b in 0..w {
-                for (i, v) in buf[(r0 + b) * n..(r0 + b + 1) * n].iter().enumerate() {
-                    xr[i * w + b] = v.re;
-                    xi[i * w + b] = v.im * sign;
+            // for long rows, blocks of eight positions: each row gives eight consecutive values and the tile is written in one run of
+            // `8 * w` values, instead of every row walking the whole tile with a stride of `w` (the same cache lines again and again,
+            // and the same cache sets for lengths that are a power of two)
+            let block = if n >= 512 { 8 } else { n };
+            let mut i0 = 0;
+            while i0 < n {
+                let i1 = (i0 + block).min(n);
+                for b in 0..w {
+                    let row = &buf[(r0 + b) * n + i0..(r0 + b) * n + i1];
+                    for (d, v) in row.iter().enumerate() {
+                        xr[(i0 + d) * w + b] = v.re;
+                        xi[(i0 + d) * w + b] = v.im * sign;
+                    }
                 }
+                i0 = i1;
             }
             run(&mut xr, &mut xi, w);
-            for b in 0..w {
-                for (i, v) in buf[(r0 + b) * n..(r0 + b + 1) * n].iter_mut().enumerate() {
-                    *v = scale_out(xr[i * w + b], xi[i * w + b]);
+            let mut i0 = 0;
+            while i0 < n {
+                let i1 = (i0 + block).min(n);
+                for b in 0..w {
+                    let row = &mut buf[(r0 + b) * n + i0..(r0 + b) * n + i1];
+                    for (d, v) in row.iter_mut().enumerate() {
+                        *v = scale_out(xr[(i0 + d) * w + b], xi[(i0 + d) * w + b]);
+                    }
                 }
+                i0 = i1;
             }
             r0 += w;
         }

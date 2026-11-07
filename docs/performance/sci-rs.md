@@ -14,19 +14,19 @@ The catalog of `sci-rs/benches` times the same call on the same input in sci-rs 
 | | |
 |---|---:|
 | cases compared | 447 |
-| geometric mean of the speed-up | 1.71 |
+| geometric mean of the speed-up | 1.79 |
 | median | 1.19 |
-| sci-rs faster by 2 times or more | 133 |
-| sci-rs faster by 5% to 2 times | 117 |
-| sci-rs within 5% | 30 |
-| sci-rs slower by 5% to 2 times | 103 |
-| sci-rs slower by more than 2 times | 64 |
+| sci-rs faster by 2 times or more | 141 |
+| sci-rs faster by 5% to 2 times | 121 |
+| sci-rs within 5% | 27 |
+| sci-rs slower by 5% to 2 times | 104 |
+| sci-rs slower by more than 2 times | 54 |
 
 ## The machine
 
 ```text
-date:      2026-11-07T17:06:32Z
-commit:    b08fed29f6de58bd227c9242331ee7b3bd78a4a1
+date:      2026-11-07T17:17:41Z
+commit:    20c20b71ee0627bf997832bf33fe8aae82172ccb
 kernel:    Linux 7.2.14-arch1-1 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32
@@ -40,69 +40,69 @@ scipy:     1.18.1
 
 | Group | Cases | Geometric mean | Median | Best | Worst |
 |---|---:|---:|---:|---:|---:|
-| optimize | 25 | 18.24 | 70.04 | 491.82 | 0.18 |
-| integrate | 19 | 11.17 | 22.50 | 154.32 | 0.71 |
-| differentiate | 4 | 9.04 | 11.27 | 206.81 | 0.65 |
-| signal | 42 | 2.43 | 1.04 | 239.78 | 0.20 |
-| stats | 71 | 2.37 | 1.87 | 56.10 | 0.09 |
-| linalg | 51 | 1.55 | 1.62 | 3.44 | 0.23 |
-| ndimage | 39 | 1.52 | 1.12 | 9.32 | 0.31 |
-| special | 74 | 1.10 | 1.04 | 104.20 | 0.30 |
-| cluster | 14 | 0.95 | 0.70 | 39.74 | 0.20 |
-| sparse | 25 | 0.89 | 1.09 | 3.16 | 0.12 |
-| interpolate | 22 | 0.85 | 1.11 | 6.40 | 0.15 |
-| fftpack | 11 | 0.75 | 0.83 | 0.90 | 0.56 |
-| spatial | 24 | 0.67 | 0.67 | 4.84 | 0.06 |
-| fft | 26 | 0.63 | 0.64 | 1.35 | 0.26 |
+| optimize | 25 | 18.12 | 70.29 | 496.16 | 0.17 |
+| integrate | 19 | 11.19 | 22.58 | 151.57 | 0.72 |
+| differentiate | 4 | 9.40 | 11.21 | 221.12 | 0.68 |
+| signal | 42 | 2.99 | 1.42 | 240.64 | 0.32 |
+| stats | 71 | 2.38 | 1.90 | 56.55 | 0.09 |
+| ndimage | 39 | 1.58 | 1.13 | 10.07 | 0.31 |
+| linalg | 51 | 1.53 | 1.62 | 3.36 | 0.20 |
+| special | 74 | 1.11 | 1.04 | 103.88 | 0.30 |
+| spatial | 24 | 0.98 | 0.85 | 4.78 | 0.35 |
+| cluster | 14 | 0.96 | 0.69 | 39.16 | 0.21 |
+| sparse | 25 | 0.89 | 1.08 | 3.20 | 0.12 |
+| interpolate | 22 | 0.85 | 1.11 | 6.27 | 0.15 |
+| fftpack | 11 | 0.75 | 0.81 | 0.88 | 0.56 |
+| fft | 26 | 0.64 | 0.64 | 1.28 | 0.26 |
 
 ## The 20 slowest
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| spatial.KDTree query_ball_point 1e3 of 1e4 | 10000 | 1.14 ms | 18.83 ms | 0.06 |
-| stats.t.ppf(5) 1e5 | 100000 | 16.89 ms | 185.76 ms | 0.09 |
-| sparse.csgraph.breadth_first_order 1e4 | 10000 | 31.1 us | 257.2 us | 0.12 |
-| spatial.KDTree query_pairs 2000 | 2000 | 411.3 us | 3.23 ms | 0.13 |
-| interpolate.RectBivariateSpline 60x60 grid 120x120 | 120 | 199.1 us | 1.34 ms | 0.15 |
-| spatial.KDTree count_neighbors 2000 | 2000 | 763.9 us | 4.53 ms | 0.17 |
-| optimize.lsq_linear 200x100 | 200 | 980.1 us | 5.39 ms | 0.18 |
-| optimize.linear_sum_assignment 500 | 500 | 702.1 us | 3.78 ms | 0.19 |
-| signal.wiener 1e4 | 10000 | 67.0 us | 342.5 us | 0.20 |
-| sparse.csr matmul 1e4 | 10000 | 411.7 us | 2.09 ms | 0.20 |
-| cluster.linkage single 1000 | 1000 | 1.10 ms | 5.49 ms | 0.20 |
-| signal.savgol_filter 1e5 | 100000 | 490.9 us | 2.41 ms | 0.20 |
-| linalg.solve_banded 1e5 | 100000 | 983.1 us | 4.36 ms | 0.23 |
-| sparse.csgraph.connected_components 1e4 | 10000 | 27.5 us | 111.1 us | 0.25 |
-| fft.dctn 512x512 | 512 | 740.1 us | 2.81 ms | 0.26 |
-| signal.medfilt2d 256x256 | 256 | 2.92 ms | 11.04 ms | 0.26 |
-| interpolate.griddata nearest 2000 eval 1e4 | 10000 | 3.07 ms | 11.32 ms | 0.27 |
-| interpolate.CubicSpline construct 1e5 | 100000 | 1.54 ms | 5.32 ms | 0.29 |
-| interpolate.interp1d linear eval 1e6 | 1000000 | 1.96 ms | 6.76 ms | 0.29 |
-| fft.dct type1 1e5 | 100000 | 2.27 ms | 7.81 ms | 0.29 |
+| stats.t.ppf(5) 1e5 | 100000 | 16.84 ms | 187.18 ms | 0.09 |
+| sparse.csgraph.breadth_first_order 1e4 | 10000 | 31.2 us | 253.6 us | 0.12 |
+| interpolate.RectBivariateSpline 60x60 grid 120x120 | 120 | 198.3 us | 1.32 ms | 0.15 |
+| optimize.lsq_linear 200x100 | 200 | 987.3 us | 5.83 ms | 0.17 |
+| sparse.csr matmul 1e4 | 10000 | 413.6 us | 2.37 ms | 0.17 |
+| optimize.linear_sum_assignment 500 | 500 | 693.8 us | 3.72 ms | 0.19 |
+| linalg.solve_banded 1e5 | 100000 | 985.6 us | 4.88 ms | 0.20 |
+| cluster.linkage single 1000 | 1000 | 1.10 ms | 5.18 ms | 0.21 |
+| sparse.csgraph.connected_components 1e4 | 10000 | 27.3 us | 112.3 us | 0.24 |
+| interpolate.interp1d linear eval 1e6 | 1000000 | 1.80 ms | 6.89 ms | 0.26 |
+| fft.dctn 512x512 | 512 | 735.0 us | 2.78 ms | 0.26 |
+| fft.dct type1 1e5 | 100000 | 2.25 ms | 8.51 ms | 0.26 |
+| interpolate.CubicSpline construct 1e5 | 100000 | 1.53 ms | 5.51 ms | 0.28 |
+| interpolate.griddata nearest 2000 eval 1e4 | 10000 | 3.15 ms | 11.28 ms | 0.28 |
+| optimize.isotonic_regression 1e5 | 100000 | 170.0 us | 584.0 us | 0.29 |
+| special.betainc(2,3) 1e6 | 1000000 | 18.35 ms | 61.62 ms | 0.30 |
+| sparse.eigsh 2d 30x30 | 30 | 5.01 ms | 16.58 ms | 0.30 |
+| linalg.solve_triangular 500 | 500 | 72.6 us | 236.8 us | 0.31 |
+| ndimage.sum_labels 256x256 | 256 | 195.2 us | 634.6 us | 0.31 |
+| special.betainc 1e5 | 100000 | 1.88 ms | 5.99 ms | 0.31 |
 
 ## The 20 fastest
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| optimize.newton |  | 27.5 us | 56 ns | 491.82 |
-| optimize.Powell rosen 5 | 5 | 8.07 ms | 17.6 us | 457.54 |
-| optimize.CG rosen 10 | 10 | 39.25 ms | 93.0 us | 421.98 |
-| signal.butter ba order 8 | 8 | 73.4 us | 306 ns | 239.78 |
-| signal.butter sos order 8 | 8 | 234.6 us | 1.1 us | 221.92 |
-| signal.cheby2 sos order 8 | 8 | 259.0 us | 1.2 us | 211.81 |
-| differentiate.derivative sin 1 | 1 | 299.7 us | 1.4 us | 206.81 |
-| signal.cheby1 sos order 8 | 8 | 242.1 us | 1.2 us | 204.68 |
-| optimize.L-BFGS-B rosen 10 | 10 | 3.76 ms | 18.4 us | 203.80 |
-| signal.butter bandpass sos order 4 | 4 | 252.8 us | 1.5 us | 164.29 |
-| optimize.minimize_scalar brent |  | 24.2 us | 154 ns | 156.99 |
-| integrate.quad_vec 3 | 3 | 225.0 us | 1.5 us | 154.32 |
-| signal.ellip sos order 8 | 8 | 288.3 us | 1.9 us | 153.54 |
-| optimize.linprog 30x50 | 30 | 1.09 ms | 7.7 us | 141.58 |
-| optimize.fminbound |  | 33.4 us | 246 ns | 135.81 |
-| optimize.Nelder-Mead rosen 5 | 5 | 2.40 ms | 20.1 us | 119.44 |
-| integrate.solve_ivp BDF vdp |  | 33.44 ms | 281.6 us | 118.76 |
-| special.struve(1.5) 1e5 | 100000 | 394.79 ms | 3.79 ms | 104.20 |
-| optimize.BFGS rosen 10 | 10 | 5.78 ms | 62.4 us | 92.71 |
-| integrate.solve_ivp RK23 |  | 53.69 ms | 598.4 us | 89.71 |
+| optimize.newton |  | 27.3 us | 55 ns | 496.16 |
+| optimize.Powell rosen 5 | 5 | 8.04 ms | 17.7 us | 454.26 |
+| optimize.CG rosen 10 | 10 | 39.08 ms | 92.5 us | 422.40 |
+| signal.butter ba order 8 | 8 | 72.7 us | 302 ns | 240.64 |
+| differentiate.derivative sin 1 | 1 | 295.4 us | 1.3 us | 221.12 |
+| signal.cheby2 sos order 8 | 8 | 259.3 us | 1.2 us | 217.32 |
+| signal.butter sos order 8 | 8 | 234.4 us | 1.1 us | 214.45 |
+| signal.cheby1 sos order 8 | 8 | 238.2 us | 1.2 us | 198.84 |
+| optimize.L-BFGS-B rosen 10 | 10 | 3.75 ms | 19.2 us | 195.54 |
+| signal.butter bandpass sos order 4 | 4 | 253.9 us | 1.5 us | 166.59 |
+| integrate.quad_vec 3 | 3 | 221.7 us | 1.5 us | 151.57 |
+| signal.ellip sos order 8 | 8 | 287.9 us | 1.9 us | 149.79 |
+| optimize.minimize_scalar brent |  | 22.8 us | 153 ns | 149.15 |
+| optimize.linprog 30x50 | 30 | 1.07 ms | 8.1 us | 132.44 |
+| optimize.fminbound |  | 32.2 us | 245 ns | 131.48 |
+| integrate.solve_ivp BDF vdp |  | 33.11 ms | 271.8 us | 121.82 |
+| optimize.Nelder-Mead rosen 5 | 5 | 2.44 ms | 20.7 us | 117.67 |
+| special.struve(1.5) 1e5 | 100000 | 393.64 ms | 3.79 ms | 103.88 |
+| optimize.BFGS rosen 10 | 10 | 5.76 ms | 61.1 us | 94.15 |
+| integrate.solve_ivp RK23 |  | 53.07 ms | 611.6 us | 86.77 |
 
 Every case, by group, is on [sci-rs: every case](sci-rs-cases.md). Very short calls (a few nanoseconds) mostly measure the timing loop; the extremes of the lists are often such calls, the geometric mean and the bands are the numbers to read.

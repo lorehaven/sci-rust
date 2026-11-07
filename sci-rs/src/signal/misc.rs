@@ -162,14 +162,44 @@ pub fn savgol_filter(
             "If mode is 'interp', window_length must be less than or equal to the size of x.",
         ));
     }
-    let mut y: Vec<f64> = (0..n as isize)
-        .map(|i| {
-            // correlate with the coefficients, convolution mode: y[i] = sum_k coeffs[k] * x[i + half - k]
-            (0..window_length)
-                .map(|k| coeffs[k] * sample(i + half as isize - k as isize))
-                .sum()
-        })
-        .collect();
+    let at_edge = |i: isize| -> f64 {
+        // correlate with the coefficients, convolution mode: y[i] = sum_k coeffs[k] * x[i + half - k]
+        (0..window_length)
+            .map(|k| coeffs[k] * sample(i + half as isize - k as isize))
+            .sum()
+    };
+    let wl = window_length;
+    // the outputs whose window lies inside the signal: no boundary mode to apply, and four sums side by side (each added up in the order
+    // of the coefficients, starting from -0.0 as the sum of an iterator does)
+    let lo = (wl.saturating_sub(1 + half)).min(n);
+    let hi = n.saturating_sub(half).max(lo);
+    let mut y = vec![0.0; n];
+    for i in (0..lo).chain(hi..n) {
+        y[i] = at_edge(i as isize);
+    }
+    let mut i = lo;
+    while i + 4 <= hi {
+        let w = &x[i + half + 1 - wl..i + half + 4];
+        let mut acc = [-0.0_f64; 4];
+        for (k, c) in coeffs.iter().enumerate() {
+            let m = wl - 1 - k;
+            acc[0] += c * w[m];
+            acc[1] += c * w[m + 1];
+            acc[2] += c * w[m + 2];
+            acc[3] += c * w[m + 3];
+        }
+        y[i..i + 4].copy_from_slice(&acc);
+        i += 4;
+    }
+    while i < hi {
+        let w = &x[i + half + 1 - wl..i + half + 1];
+        let mut acc = -0.0_f64;
+        for (k, c) in coeffs.iter().enumerate() {
+            acc += c * w[wl - 1 - k];
+        }
+        y[i] = acc;
+        i += 1;
+    }
     if mode == SavgolMode::Interp {
         let wl = window_length;
         let xs: Vec<f64> = (0..wl).map(|i| i as f64).collect();
@@ -353,23 +383,54 @@ pub fn medfilt(volume: &[f64], kernel_size: usize) -> Result<Vec<f64>> {
     if kernel_size.is_multiple_of(2) {
         return Err(value_error("Each element of kernel_size should be odd."));
     }
-    let half = (kernel_size / 2) as isize;
-    let n = volume.len() as isize;
-    Ok((0..n)
-        .map(|i| {
-            let mut w: Vec<f64> = (i - half..=i + half)
-                .map(|j| {
-                    if j < 0 || j >= n {
-                        0.0
-                    } else {
-                        volume[j as usize]
-                    }
-                })
-                .collect();
-            w.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            w[w.len() / 2]
-        })
-        .collect())
+    let half = kernel_size / 2;
+    let n = volume.len();
+    if n == 0 {
+        return Ok(Vec::new());
+    }
+    if volume.iter().any(|v| v.is_nan()) {
+        // NaN has no place in an order: each window sorted on its own, as before
+        return Ok((0..n)
+            .map(|i| {
+                let mut w: Vec<f64> = (0..kernel_size)
+                    .map(|q| {
+                        let j = (i + q) as isize - half as isize;
+                        if j < 0 || j >= n as isize {
+                            0.0
+                        } else {
+                            volume[j as usize]
+                        }
+                    })
+                    .collect();
+                w.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                w[w.len() / 2]
+            })
+            .collect());
+    }
+    // the signal padded with zeros, and the window kept sorted while it slides: the value leaving and the value entering each find
+    // their place by bisection and the entries between them move over by one
+    let mut padded = vec![0.0; half];
+    padded.extend_from_slice(volume);
+    padded.resize(n + 2 * half, 0.0);
+    let mut w: Vec<f64> = padded[..kernel_size].to_vec();
+    w.sort_by(f64::total_cmp);
+    let mut out = Vec::with_capacity(n);
+    out.push(w[half]);
+    for i in 1..n {
+        let (gone, came) = (padded[i - 1], padded[i + kernel_size - 1]);
+        let from = w.partition_point(|&x| x < gone);
+        let to = w.partition_point(|&x| x < came);
+        if to > from {
+            // the new value belongs after the old one's place: the entries in between move down
+            w.copy_within(from + 1..to, from);
+            w[to - 1] = came;
+        } else {
+            w.copy_within(to..from, to + 1);
+            w[to] = came;
+        }
+        out.push(w[half]);
+    }
+    Ok(out)
 }
 
 /// `scipy.signal.resample(x, num)` for real input: Fourier-method resampling.

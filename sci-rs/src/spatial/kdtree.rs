@@ -116,12 +116,13 @@ impl KdTree {
             return id;
         }
         let data = &self.data;
-        self.order[start..end].sort_by(|&a, &b| {
+        let mid = (start + end) / 2;
+        // only the median is needed: everything before it is not above it, everything after it not below
+        self.order[start..end].select_nth_unstable_by(mid - start, |&a, &b| {
             data[a][dim]
                 .partial_cmp(&data[b][dim])
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        let mid = (start + end) / 2;
         let value = self.data[self.order[mid]][dim];
         self.nodes.push(Node::Leaf { start, end });
         let left = self.build(start, mid);
@@ -222,6 +223,38 @@ impl KdTree {
         Ok(Neighbors { distances, indices })
     }
 
+    /// Calls `visit(i)` for every point `i` within `r` of `x` (in the tree's order). A subtree is skipped when the plane that bounds
+    /// it is farther than `r`: any p-norm distance is at least the distance along one coordinate.
+    fn ball(&self, node: usize, x: &[f64], r: f64, p: f64, visit: &mut impl FnMut(usize)) {
+        match &self.nodes[node] {
+            Node::Leaf { start, end } => {
+                for &i in &self.order[*start..*end] {
+                    if minkowski(x, &self.data[i], p) <= r {
+                        visit(i);
+                    }
+                }
+            }
+            Node::Split {
+                dim,
+                value,
+                left,
+                right,
+            } => {
+                let diff = x[*dim] - value;
+                let (near, far) = if diff < 0.0 {
+                    (*left, *right)
+                } else {
+                    (*right, *left)
+                };
+                self.ball(near, x, r, p, visit);
+                // a few units in the last place of slack: the distance is computed with rounding
+                if diff.abs() <= r * (1.0 + 8.0 * f64::EPSILON) {
+                    self.ball(far, x, r, p, visit);
+                }
+            }
+        }
+    }
+
     /// `query_ball_point(x, r, p)`: the indices of the points within `r` of `x`, sorted.
     ///
     /// # Errors
@@ -230,13 +263,12 @@ impl KdTree {
         if self.data.first().is_some_and(|row| row.len() != x.len()) {
             return Err(value_error("x must consist of vectors of length m"));
         }
-        Ok(self
-            .data
-            .iter()
-            .enumerate()
-            .filter(|(_, row)| minkowski(x, row, p) <= r)
-            .map(|(i, _)| i)
-            .collect())
+        let mut out = Vec::new();
+        if !self.data.is_empty() {
+            self.ball(0, x, r, p, &mut |i| out.push(i));
+        }
+        out.sort_unstable();
+        Ok(out)
     }
 
     /// `query_pairs(r, p)`: the pairs `(i, j)`, `i < j`, of points within `r` of each other, sorted.
@@ -244,12 +276,16 @@ impl KdTree {
     pub fn query_pairs(&self, r: f64, p: f64) -> Vec<(usize, usize)> {
         let n = self.data.len();
         let mut out = Vec::new();
+        let mut near = Vec::new();
         for i in 0..n {
-            for j in i + 1..n {
-                if minkowski(&self.data[i], &self.data[j], p) <= r {
-                    out.push((i, j));
+            near.clear();
+            self.ball(0, &self.data[i], r, p, &mut |j| {
+                if j > i {
+                    near.push(j);
                 }
-            }
+            });
+            near.sort_unstable();
+            out.extend(near.iter().map(|&j| (i, j)));
         }
         out
     }
@@ -257,15 +293,22 @@ impl KdTree {
     /// `count_neighbors(other, r, p)`: the number of pairs (one point from each tree) within `r`.
     #[must_use]
     pub fn count_neighbors(&self, other: &KdTree, r: f64, p: f64) -> usize {
-        self.data
-            .iter()
-            .map(|a| {
-                other
+        if other.data.is_empty() {
+            return 0;
+        }
+        let mut count = 0;
+        for a in &self.data {
+            if other.data[0].len() == a.len() {
+                other.ball(0, a, r, p, &mut |_| count += 1);
+            } else {
+                // trees of another dimension: the distance compares the coordinates they share, point by point
+                count += other
                     .data
                     .iter()
                     .filter(|b| minkowski(a, b, p) <= r)
-                    .count()
-            })
-            .sum()
+                    .count();
+            }
+        }
+        count
     }
 }

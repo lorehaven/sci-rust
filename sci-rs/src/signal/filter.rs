@@ -177,15 +177,18 @@ pub fn sosfilt(
             ));
         }
     }
+    // a sample goes through all the sections before the next one starts: the recurrences of the sections do not wait for each other
+    // (the arithmetic of each section is the same whichever way the loops are nested)
     let mut y = x.to_vec();
-    for (s, st) in sos.iter().zip(state.iter_mut()) {
-        for v in &mut y {
-            let xi = *v;
+    for v in &mut y {
+        let mut xi = *v;
+        for (s, st) in sos.iter().zip(state.iter_mut()) {
             let yi = s[0] * xi + st[0];
             st[0] = s[1] * xi - s[4] * yi + st[1];
             st[1] = s[2] * xi - s[5] * yi;
-            *v = yi;
+            xi = yi;
         }
+        *v = xi;
     }
     Ok((y, state))
 }

@@ -448,18 +448,22 @@ pub fn medfilt2d(input: &Image, kernel_size: (usize, usize)) -> Result<Image> {
         return Err(value_error("Each element of kernel_size should be odd."));
     }
     let (r, c) = dims(input);
-    let mid = kernel_size.0 * kernel_size.1 / 2;
-    Ok((0..r)
-        .map(|i| {
-            (0..c)
-                .map(|j| {
-                    let mut v = window_values(input, i, j, kernel_size.0, kernel_size.1, None);
-                    v.sort_by(f64::total_cmp);
-                    v[mid]
-                })
-                .collect()
-        })
-        .collect())
+    if r == 0 || c == 0 {
+        return Ok(input.clone());
+    }
+    // the median of the window with zeros beyond the edges: the rank filter of `ndimage` with the constant mode
+    let flat: Vec<f64> = input.iter().flatten().copied().collect();
+    let img = num_rs::ndarray::NdArray::from_vec(flat, &[r, c])?;
+    let mid = (kernel_size.0 * kernel_size.1 / 2) as isize;
+    let out = crate::ndimage::rank_filter(
+        &img,
+        mid,
+        &[kernel_size.0, kernel_size.1],
+        crate::ndimage::BoundaryMode::Constant,
+        0.0,
+    )?
+    .to_vec();
+    Ok(out.chunks(c).map(<[f64]>::to_vec).collect())
 }
 
 /// `scipy.signal.order_filter(a, domain, rank)` for a 2-D array: the `rank`-th smallest value under the footprint (zero padded).
@@ -508,25 +512,43 @@ pub fn wiener(im: &[f64], mysize: usize, noise: Option<f64>) -> Result<Vec<f64>>
         return Err(value_error("mysize should be odd"));
     }
     let n = im.len();
-    let local = |f: &dyn Fn(f64) -> f64| -> Vec<f64> {
-        (0..n)
-            .map(|i| {
-                (0..mysize)
-                    .map(|p| {
-                        let k = i as isize + p as isize - (mysize / 2) as isize;
-                        if k < 0 || k >= n as isize {
-                            0.0
-                        } else {
-                            f(im[k as usize])
-                        }
-                    })
-                    .sum::<f64>()
-                    / mysize as f64
-            })
-            .collect()
+    let half = mysize / 2;
+    // the mean over the window of the values `vals` (zero beyond the edges); four windows at a time, each summed in the order of the
+    // window, starting from -0.0 as the sum of an iterator does
+    let local = |vals: &[f64]| -> Vec<f64> {
+        let mut padded = vec![0.0; half];
+        padded.extend_from_slice(vals);
+        padded.resize(n + 2 * half, 0.0);
+        let size = mysize as f64;
+        let mut out = vec![0.0; n];
+        let mut i = 0;
+        while i + 4 <= n {
+            let w = &padded[i..i + mysize + 3];
+            let mut acc = [-0.0_f64; 4];
+            for p in 0..mysize {
+                acc[0] += w[p];
+                acc[1] += w[p + 1];
+                acc[2] += w[p + 2];
+                acc[3] += w[p + 3];
+            }
+            for (o, a) in out[i..i + 4].iter_mut().zip(acc) {
+                *o = a / size;
+            }
+            i += 4;
+        }
+        while i < n {
+            let mut acc = -0.0_f64;
+            for v in &padded[i..i + mysize] {
+                acc += v;
+            }
+            out[i] = acc / size;
+            i += 1;
+        }
+        out
     };
-    let lmean = local(&|v| v);
-    let lvar: Vec<f64> = local(&|v| v * v)
+    let lmean = local(im);
+    let squares: Vec<f64> = im.iter().map(|v| v * v).collect();
+    let lvar: Vec<f64> = local(&squares)
         .iter()
         .zip(&lmean)
         .map(|(s, m)| s - m * m)

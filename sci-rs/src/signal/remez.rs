@@ -123,12 +123,20 @@ pub fn remez(
             "The grid has fewer points than the filter has free coefficients.",
         ));
     }
+    // the rows cos(2 pi f k), k < n, by the Chebyshev recurrence from the one cosine cos(2 pi f)
     let basis: Vec<Vec<f64>> = g
         .iter()
         .map(|&f| {
-            (0..n)
-                .map(|k| (2.0 * std::f64::consts::PI * f * k as f64).cos())
-                .collect()
+            let c1 = (2.0 * std::f64::consts::PI * f).cos();
+            let mut row = Vec::with_capacity(n);
+            for k in 0..n {
+                row.push(match k {
+                    0 => 1.0,
+                    1 => c1,
+                    _ => 2.0 * c1 * row[k - 1] - row[k - 2],
+                });
+            }
+            row
         })
         .collect();
     let mut reference: Vec<usize> = (0..n)

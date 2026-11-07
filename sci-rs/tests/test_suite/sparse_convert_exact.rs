@@ -1,5 +1,8 @@
 //! `tocsr`, `transpose` and `tocsc` on unsorted entries with duplicates and explicit zeros, against a dense reference.
 
+// loops over positions that index several arrays are the plainest way to write a check against the definition
+#![allow(clippy::needless_range_loop)]
+
 use sci_rs::sparse::CooMatrix;
 
 #[test]
@@ -197,6 +200,72 @@ fn breadth_first_order_visits_neighbours_in_the_documented_order() {
                 let (got_order, got_pred) = breadth_first_order(&g, start, directed).expect("bfs");
                 assert_eq!(got_order, order, "n={n} directed={directed} start={start}");
                 assert_eq!(got_pred, pred, "n={n} directed={directed} start={start}");
+            }
+        }
+    }
+}
+
+#[test]
+fn connected_components_equal_the_reachability_classes() {
+    use sci_rs::sparse::csgraph::connected_components;
+    for &(n, per_row) in &[(1usize, 0usize), (2, 1), (9, 1), (30, 2), (60, 1), (80, 3)] {
+        for salt in 0..6u64 {
+            let g = random_csr(n, n, per_row, 1000 + salt * 7 + n as u64);
+            // reachability by Warshall's closure, directed and undirected
+            let mut reach = vec![vec![false; n]; n];
+            for i in 0..n {
+                reach[i][i] = true;
+                for p in g.indptr[i]..g.indptr[i + 1] {
+                    reach[i][g.indices[p]] = true;
+                }
+            }
+            let mut sym = reach.clone();
+            for i in 0..n {
+                for j in 0..n {
+                    sym[i][j] = reach[i][j] || reach[j][i];
+                }
+            }
+            for closure in [&mut reach, &mut sym] {
+                for m in 0..n {
+                    for i in 0..n {
+                        if closure[i][m] {
+                            for j in 0..n {
+                                if closure[m][j] {
+                                    closure[i][j] = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for (strong, directed) in [(true, true), (false, true), (true, false)] {
+                let (count, labels) =
+                    connected_components(&g, directed, strong).expect("components");
+                // strongly connected: reachable both ways; otherwise: connected ignoring directions
+                let same = |i: usize, j: usize| {
+                    if directed && strong {
+                        reach[i][j] && reach[j][i]
+                    } else {
+                        sym[i][j]
+                    }
+                };
+                // numbered in order of the first node of each class
+                let mut number = vec![usize::MAX; n];
+                let mut expected = 0;
+                for i in 0..n {
+                    let first = (0..=i).find(|&j| same(j, i)).expect("itself");
+                    if first == i {
+                        number[i] = expected;
+                        expected += 1;
+                    } else {
+                        number[i] = number[first];
+                    }
+                    assert_eq!(
+                        labels[i], number[i],
+                        "n={n} salt={salt} strong={strong} directed={directed} node {i}"
+                    );
+                }
+                assert_eq!(count, expected);
             }
         }
     }

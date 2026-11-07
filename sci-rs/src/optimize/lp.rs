@@ -482,41 +482,68 @@ pub fn isotonic_regression(
         }
         None => vec![1.0; n],
     };
-    let ys: Vec<f64> = if increasing {
+    if n == 0 {
+        return Ok(Vec::new());
+    }
+    // SciPy's `pava` (pool adjacent violators, in place): blocks that violate the order (the previous value `>=` the next) are merged
+    // with the weighted sum carried along, then every element takes the value of its block
+    let mut x: Vec<f64> = if increasing {
         y.to_vec()
     } else {
         y.iter().rev().copied().collect()
     };
-    let ws: Vec<f64> = if increasing {
+    let mut wt: Vec<f64> = if increasing {
         w
     } else {
         w.iter().rev().copied().collect()
     };
-    // blocks of (value, weight, length)
-    let mut blocks: Vec<(f64, f64, usize)> = Vec::new();
-    for i in 0..n {
-        blocks.push((ys[i], ws[i], 1));
-        while blocks.len() > 1 {
-            let k = blocks.len();
-            if blocks[k - 2].0 > blocks[k - 1].0 {
-                let (v2, w2, l2) = blocks[k - 1];
-                let (v1, w1, l1) = blocks[k - 2];
-                blocks.truncate(k - 2);
-                let wt = w1 + w2;
-                blocks.push(((w1 * v1 + w2 * v2) / wt, wt, l1 + l2));
-            } else {
-                break;
+    let mut r = vec![0usize; n + 1];
+    r[1] = 1;
+    let mut b = 0usize;
+    let (mut xb_prev, mut wb_prev) = (x[0], wt[0]);
+    let mut i = 1;
+    while i < n {
+        b += 1;
+        let (mut xb, mut wb) = (x[i], wt[i]);
+        if xb_prev >= xb {
+            b -= 1;
+            let mut sb = wb_prev * xb_prev + wb * xb;
+            wb += wb_prev;
+            xb = sb / wb;
+            // up violations: absorb the following elements that the pooled value does not stay below
+            while i < n - 1 && xb >= x[i + 1] {
+                i += 1;
+                sb += wt[i] * x[i];
+                wb += wt[i];
+                xb = sb / wb;
+            }
+            // down violations: absorb the previous blocks that the pooled value does not stay above
+            while b > 0 && x[b - 1] >= xb {
+                b -= 1;
+                sb += wt[b] * x[b];
+                wb += wt[b];
+                xb = sb / wb;
             }
         }
+        x[b] = xb;
+        xb_prev = xb;
+        wt[b] = wb;
+        wb_prev = wb;
+        r[b + 1] = i + 1;
+        i += 1;
     }
-    let mut out = Vec::with_capacity(n);
-    for (v, _, l) in blocks {
-        out.extend(std::iter::repeat_n(v, l));
+    // spread the block values over their elements, from the last block back
+    let mut from = n;
+    for k in (0..=b).rev() {
+        let to = r[k];
+        let xk = x[k];
+        x[to..from].fill(xk);
+        from = to;
     }
     if !increasing {
-        out.reverse();
+        x.reverse();
     }
-    Ok(out)
+    Ok(x)
 }
 
 /// `scipy.optimize.rosen(x)`: the Rosenbrock function.

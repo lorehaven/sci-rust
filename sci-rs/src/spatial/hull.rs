@@ -129,34 +129,139 @@ impl Delaunay {
         all.push([mid[0] - big, mid[1] - big]);
         all.push([mid[0] + big, mid[1] - big]);
         all.push([mid[0], mid[1] + big]);
-        let mut tris: Vec<[usize; 3]> = vec![[n, n + 1, n + 2]];
+        // The triangles by number: their vertices (counter-clockwise), the triangle across each edge (`nb[t][k]` shares the edge from
+        // `v[t][k]` to `v[t][k + 1]`), and whether they are alive. A new point is located by walking from the last triangle made, and
+        // the triangles whose circumcircle holds it (a connected set) are found from there through the neighbours; the cavity they
+        // leave is joined to the point.
+        const NONE: usize = usize::MAX;
+        let mut tv: Vec<[usize; 3]> = Vec::with_capacity(2 * n + 8);
+        let mut nb: Vec<[usize; 3]> = Vec::with_capacity(2 * n + 8);
+        let mut alive: Vec<bool> = Vec::with_capacity(2 * n + 8);
+        let mut bad_stamp: Vec<usize> = Vec::with_capacity(2 * n + 8);
+        let mut good_stamp: Vec<usize> = Vec::with_capacity(2 * n + 8);
+        let mut free: Vec<usize> = Vec::new();
+        tv.push([n, n + 1, n + 2]);
+        nb.push([NONE; 3]);
+        alive.push(true);
+        bad_stamp.push(0);
+        good_stamp.push(0);
+        let mut hint = 0usize;
+        let mut start_of = vec![NONE; n + 3];
+        let circle = |tv: &[[usize; 3]], t: usize, q: [f64; 2]| -> f64 {
+            in_circle(all[tv[t][0]], all[tv[t][1]], all[tv[t][2]], q)
+        };
         for i in 0..n {
             let q = all[i];
-            let mut bad = Vec::new();
-            for (t, tri) in tris.iter().enumerate() {
-                if in_circle(all[tri[0]], all[tri[1]], all[tri[2]], q) > 0.0 {
-                    bad.push(t);
-                }
+            let stamp = i + 1;
+            if !alive[hint] {
+                hint = (0..tv.len()).rev().find(|&t| alive[t]).unwrap_or(0);
             }
-            let mut edges: Vec<[usize; 2]> = Vec::new();
-            for &t in &bad {
-                let tri = tris[t];
+            // walk towards the triangle that holds the point
+            let mut t = hint;
+            let mut located = false;
+            let mut steps = 0usize;
+            'walk: loop {
+                steps += 1;
+                if steps > 4 * tv.len() + 16 {
+                    break;
+                }
                 for k in 0..3 {
-                    let e = [tri[k], tri[(k + 1) % 3]];
-                    if let Some(pos) = edges.iter().position(|f| f[0] == e[1] && f[1] == e[0]) {
-                        edges.swap_remove(pos);
-                    } else {
-                        edges.push(e);
+                    let (a, b) = (tv[t][k], tv[t][(k + 1) % 3]);
+                    if cross(all[a], all[b], q) < 0.0 {
+                        let next = nb[t][k];
+                        if next == NONE {
+                            break 'walk;
+                        }
+                        t = next;
+                        continue 'walk;
                     }
                 }
+                located = true;
+                break;
             }
-            for &t in bad.iter().rev() {
-                tris.swap_remove(t);
+            let mut start = t;
+            if !located || circle(&tv, t, q) <= 0.0 {
+                // not found by the walk (or the point repeats a vertex): any triangle whose circle holds it, by a scan
+                match (0..tv.len()).find(|&u| alive[u] && circle(&tv, u, q) > 0.0) {
+                    Some(u) => start = u,
+                    None => continue,
+                }
             }
-            for e in edges {
-                tris.push([e[0], e[1], i]);
+            // the triangles whose circumcircle holds the point, and the edges that bound them
+            let mut bad = vec![start];
+            bad_stamp[start] = stamp;
+            let mut boundary: Vec<(usize, usize, usize)> = Vec::new();
+            let mut head = 0;
+            while head < bad.len() {
+                let u = bad[head];
+                head += 1;
+                for k in 0..3 {
+                    let next = nb[u][k];
+                    if next != NONE {
+                        if bad_stamp[next] == stamp {
+                            continue;
+                        }
+                        if good_stamp[next] != stamp && circle(&tv, next, q) > 0.0 {
+                            bad_stamp[next] = stamp;
+                            bad.push(next);
+                            continue;
+                        }
+                        good_stamp[next] = stamp;
+                    }
+                    boundary.push((tv[u][k], tv[u][(k + 1) % 3], next));
+                }
+            }
+            for &u in &bad {
+                alive[u] = false;
+                free.push(u);
+            }
+            // one new triangle on each boundary edge, joined to the triangle outside and to the new triangles on both sides
+            let mut created: Vec<usize> = Vec::with_capacity(boundary.len());
+            for &(a, b, outside) in &boundary {
+                let id = if let Some(f) = free.pop() {
+                    f
+                } else {
+                    tv.push([0; 3]);
+                    nb.push([NONE; 3]);
+                    alive.push(false);
+                    bad_stamp.push(0);
+                    good_stamp.push(0);
+                    tv.len() - 1
+                };
+                tv[id] = [a, b, i];
+                nb[id] = [outside, NONE, NONE];
+                alive[id] = true;
+                bad_stamp[id] = 0;
+                good_stamp[id] = 0;
+                if outside != NONE {
+                    for k in 0..3 {
+                        if tv[outside][k] == b && tv[outside][(k + 1) % 3] == a {
+                            nb[outside][k] = id;
+                        }
+                    }
+                }
+                start_of[a] = id;
+                created.push(id);
+            }
+            for &id in &created {
+                let next = start_of[tv[id][1]];
+                if next != NONE {
+                    nb[id][1] = next;
+                    nb[next][2] = id;
+                }
+            }
+            for &id in &created {
+                start_of[tv[id][0]] = NONE;
+            }
+            if let Some(&last) = created.last() {
+                hint = last;
             }
         }
+        let tris: Vec<[usize; 3]> = tv
+            .into_iter()
+            .zip(alive)
+            .filter_map(|(t, live)| live.then_some(t))
+            .collect();
         let mut simplices: Vec<[usize; 3]> = tris
             .into_iter()
             .filter(|t| t.iter().all(|&v| v < n))

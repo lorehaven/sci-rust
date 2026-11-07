@@ -117,71 +117,73 @@ pub fn connected_components(
     }
     // strong components (Tarjan, with an explicit stack so that a long path cannot overflow the call stack): linear in nodes
     // plus edges. The components are then numbered in order of their first node.
-    let none = usize::MAX;
-    let neighbour = |u: usize, k: usize| -> Option<usize> {
-        let p = g.indptr[u] + k;
-        (p < g.indptr[u + 1]).then(|| g.indices[p])
-    };
-    let mut index = vec![none; n];
-    let mut low = vec![0_usize; n];
-    let mut on_stack = vec![false; n];
-    let mut comp = vec![none; n];
-    let mut stack: Vec<usize> = Vec::new();
-    let mut call: Vec<(usize, usize)> = Vec::new(); // (node, next neighbour to look at)
-    let (mut next_index, mut ncomp) = (0_usize, 0_usize);
-    for root in 0..n {
-        if index[root] != none {
+    if n >= u32::MAX as usize {
+        return Err(value_error("the graph has too many nodes"));
+    }
+    // 32-bit indices keep the arrays small; a node is on the stack when it has an index and no component yet, and `cursor[u]` is the
+    // next edge of `u` to look at
+    const NONE: u32 = u32::MAX;
+    let mut index = vec![NONE; n];
+    let mut low = vec![0_u32; n];
+    let mut comp = vec![NONE; n];
+    let mut cursor: Vec<u32> = g.indptr[..n].iter().map(|&p| p as u32).collect();
+    let mut stack: Vec<u32> = Vec::new();
+    let mut call: Vec<u32> = Vec::new();
+    let (mut next_index, mut ncomp) = (0_u32, 0_u32);
+    for root in 0..n as u32 {
+        if index[root as usize] != NONE {
             continue;
         }
-        call.push((root, 0));
-        index[root] = next_index;
-        low[root] = next_index;
+        call.push(root);
+        index[root as usize] = next_index;
+        low[root as usize] = next_index;
         next_index += 1;
         stack.push(root);
-        on_stack[root] = true;
-        while let Some(&(u, k)) = call.last() {
-            if let Some(v) = neighbour(u, k) {
-                call.last_mut().expect("a frame").1 += 1;
-                if index[v] == none {
+        while let Some(&u) = call.last() {
+            let ui = u as usize;
+            let at = cursor[ui] as usize;
+            if at < g.indptr[ui + 1] {
+                cursor[ui] += 1;
+                let v = g.indices[at];
+                if index[v] == NONE {
                     index[v] = next_index;
                     low[v] = next_index;
                     next_index += 1;
-                    stack.push(v);
-                    on_stack[v] = true;
-                    call.push((v, 0));
-                } else if on_stack[v] {
-                    low[u] = low[u].min(index[v]);
+                    stack.push(v as u32);
+                    call.push(v as u32);
+                } else if comp[v] == NONE {
+                    low[ui] = low[ui].min(index[v]);
                 }
             } else {
                 call.pop();
-                if low[u] == index[u] {
+                if low[ui] == index[ui] {
                     while let Some(w) = stack.pop() {
-                        on_stack[w] = false;
-                        comp[w] = ncomp;
+                        comp[w as usize] = ncomp;
                         if w == u {
                             break;
                         }
                     }
                     ncomp += 1;
                 }
-                if let Some(&(parent, _)) = call.last() {
-                    low[parent] = low[parent].min(low[u]);
+                if let Some(&parent) = call.last() {
+                    let p = parent as usize;
+                    low[p] = low[p].min(low[ui]);
                 }
             }
         }
     }
-    let mut renumber = vec![none; ncomp];
-    let mut label = vec![none; n];
-    let mut count = 0;
+    let mut renumber = vec![NONE; ncomp as usize];
+    let mut label = vec![0usize; n];
+    let mut count = 0_u32;
     for s in 0..n {
-        let c = comp[s];
-        if renumber[c] == none {
+        let c = comp[s] as usize;
+        if renumber[c] == NONE {
             renumber[c] = count;
             count += 1;
         }
-        label[s] = renumber[c];
+        label[s] = renumber[c] as usize;
     }
-    Ok((count, label))
+    Ok((count as usize, label))
 }
 
 /// The method of [`shortest_path`].

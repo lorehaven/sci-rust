@@ -14,19 +14,19 @@ The catalog of `num-rs/benches` times the same operation on the same input in nu
 | | |
 |---|---:|
 | cases compared | 806 |
-| geometric mean of the speed-up | 1.19 |
-| median | 1.19 |
-| num-rs faster by 2 times or more | 194 |
-| num-rs faster by 5% to 2 times | 315 |
-| num-rs within 5% | 70 |
-| num-rs slower by 5% to 2 times | 107 |
-| num-rs slower by more than 2 times | 120 |
+| geometric mean of the speed-up | 1.20 |
+| median | 1.17 |
+| num-rs faster by 2 times or more | 196 |
+| num-rs faster by 5% to 2 times | 308 |
+| num-rs within 5% | 81 |
+| num-rs slower by 5% to 2 times | 104 |
+| num-rs slower by more than 2 times | 117 |
 
 ## The machine
 
 ```text
-date:      2026-11-07T21:20:24Z
-commit:    344f91fab376af8b99a8919a7ed027c6f1c2cbbd
+date:      2026-11-07T22:46:31Z
+commit:    ac62dbd7e65d99e6cbd77f423935a1f4398f5a64
 kernel:    Linux 7.2.14-arch1-1 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32
@@ -39,75 +39,75 @@ numpy:     2.5.4
 
 | Group | Cases | Geometric mean | Median | Best | Worst |
 |---|---:|---:|---:|---:|---:|
-| nanfuncs | 40 | 2.29 | 1.94 | 18.59 | 0.38 |
-| strings | 38 | 2.02 | 1.20 | 29.19 | 0.39 |
-| ma | 39 | 1.86 | 2.09 | 16.24 | 0.35 |
-| statistics | 22 | 1.82 | 1.99 | 8.78 | 0.49 |
-| broadcast | 9 | 1.82 | 1.63 | 5.57 | 1.02 |
-| linalg | 69 | 1.57 | 1.84 | 14.19 | 0.05 |
-| reductions | 102 | 1.41 | 1.34 | 13.53 | 0.16 |
-| random | 77 | 1.38 | 1.38 | 6.43 | 0.53 |
-| logic | 42 | 1.36 | 1.12 | 7.05 | 0.14 |
-| fft | 33 | 1.35 | 1.45 | 4.54 | 0.29 |
-| polynomial | 30 | 1.31 | 1.13 | 612.69 | 0.09 |
-| bitwise | 16 | 1.19 | 1.12 | 2.41 | 0.97 |
-| windows | 10 | 1.08 | 1.20 | 4.56 | 0.17 |
-| sorting | 28 | 0.79 | 1.13 | 3.96 | 0.12 |
-| elementwise | 165 | 0.79 | 1.02 | 23.68 | 0.06 |
-| manipulation | 45 | 0.77 | 1.03 | 4.22 | 0.07 |
-| numerics | 7 | 0.67 | 0.83 | 1.67 | 0.31 |
-| sets | 13 | 0.60 | 0.91 | 10.63 | 0.08 |
-| creation | 12 | 0.43 | 0.54 | 2.69 | 0.07 |
-| datetime | 9 | 0.28 | 0.15 | 2.57 | 0.13 |
+| nanfuncs | 40 | 2.35 | 2.00 | 18.60 | 0.46 |
+| strings | 38 | 2.03 | 1.22 | 30.31 | 0.40 |
+| ma | 39 | 1.89 | 2.07 | 15.79 | 0.34 |
+| statistics | 22 | 1.86 | 1.94 | 8.59 | 0.48 |
+| broadcast | 9 | 1.82 | 1.68 | 6.17 | 0.96 |
+| linalg | 69 | 1.58 | 1.93 | 13.92 | 0.05 |
+| reductions | 102 | 1.44 | 1.42 | 13.26 | 0.17 |
+| random | 77 | 1.37 | 1.36 | 6.49 | 0.53 |
+| logic | 42 | 1.35 | 1.13 | 6.98 | 0.14 |
+| fft | 33 | 1.35 | 1.41 | 4.45 | 0.29 |
+| polynomial | 30 | 1.25 | 1.05 | 477.74 | 0.09 |
+| bitwise | 16 | 1.17 | 1.06 | 2.32 | 1.01 |
+| windows | 10 | 1.01 | 1.16 | 3.96 | 0.15 |
+| sorting | 28 | 0.82 | 1.13 | 3.69 | 0.12 |
+| elementwise | 165 | 0.81 | 1.02 | 24.60 | 0.06 |
+| manipulation | 45 | 0.77 | 1.02 | 5.09 | 0.07 |
+| numerics | 7 | 0.71 | 0.82 | 1.72 | 0.30 |
+| sets | 13 | 0.60 | 0.93 | 10.25 | 0.09 |
+| creation | 12 | 0.43 | 0.53 | 2.57 | 0.07 |
+| datetime | 9 | 0.28 | 0.14 | 2.90 | 0.13 |
 
 ## The 20 slowest
 
 | Case | n | NumPy | num-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| einsum i,i-> 1000000 | 1000000 | 193.3 us | 3.99 ms | 0.05 |
-| cbrt 1000000 | 1000000 | 442.9 us | 7.56 ms | 0.06 |
-| cbrt 100000 | 100000 | 41.6 us | 709.4 us | 0.06 |
-| pad constant 100000 | 100200 | 16.7 us | 240.7 us | 0.07 |
-| eye 1000 | 1000000 | 56.2 us | 805.9 us | 0.07 |
-| diag 1000 from vector | 1000000 | 55.8 us | 776.2 us | 0.07 |
-| pad reflect 100000 | 100200 | 17.8 us | 245.8 us | 0.07 |
-| identity 1000 | 1000000 | 56.7 us | 780.5 us | 0.07 |
-| astype int64 from f64 1000000 | 1000000 | 196.3 us | 2.64 ms | 0.07 |
-| astype int64 from f64 100000 | 100000 | 19.9 us | 257.0 us | 0.08 |
-| einsum i,j->ij 1000 | 1000000 | 243.7 us | 2.91 ms | 0.08 |
-| pad edge 256x256 | 67600 | 20.0 us | 237.9 us | 0.08 |
-| isin 100000 in 1000 | 100000 | 177.3 us | 2.11 ms | 0.08 |
-| isin invert 100000 in 1000 | 100000 | 177.9 us | 2.07 ms | 0.09 |
-| polynomial.polyvander deg 10, 100000 | 100000 | 317.4 us | 3.59 ms | 0.09 |
-| isin 1000000 in 1000 | 1000000 | 1.86 ms | 20.93 ms | 0.09 |
-| cbrt 1000 | 1000 | 696 ns | 7.5 us | 0.09 |
-| resize 100000 -> 300000 | 300000 | 31.8 us | 342.5 us | 0.09 |
-| arctan 100000 | 100000 | 51.9 us | 558.2 us | 0.09 |
-| column_stack 2x100000 | 200000 | 35.1 us | 364.9 us | 0.10 |
+| einsum i,i-> 1000000 | 1000000 | 186.0 us | 3.63 ms | 0.05 |
+| cbrt 100000 | 100000 | 44.5 us | 700.3 us | 0.06 |
+| pad constant 100000 | 100200 | 15.7 us | 236.1 us | 0.07 |
+| pad reflect 100000 | 100200 | 16.4 us | 240.4 us | 0.07 |
+| cbrt 1000000 | 1000000 | 477.5 us | 6.99 ms | 0.07 |
+| diag 1000 from vector | 1000000 | 54.3 us | 782.4 us | 0.07 |
+| identity 1000 | 1000000 | 54.2 us | 777.6 us | 0.07 |
+| eye 1000 | 1000000 | 54.5 us | 776.9 us | 0.07 |
+| astype int64 from f64 1000000 | 1000000 | 193.9 us | 2.54 ms | 0.08 |
+| astype int64 from f64 100000 | 100000 | 19.5 us | 251.8 us | 0.08 |
+| einsum i,j->ij 1000 | 1000000 | 237.9 us | 2.91 ms | 0.08 |
+| pad edge 256x256 | 67600 | 18.8 us | 228.3 us | 0.08 |
+| polynomial.polyvander deg 10, 100000 | 100000 | 300.6 us | 3.50 ms | 0.09 |
+| isin 1000000 in 1000 | 1000000 | 1.71 ms | 19.63 ms | 0.09 |
+| isin invert 100000 in 1000 | 100000 | 173.5 us | 1.97 ms | 0.09 |
+| isin 100000 in 1000 | 100000 | 174.5 us | 1.96 ms | 0.09 |
+| resize 100000 -> 300000 | 300000 | 30.7 us | 332.0 us | 0.09 |
+| arctan 100000 | 100000 | 51.8 us | 540.1 us | 0.10 |
+| column_stack 2x100000 | 200000 | 34.4 us | 356.8 us | 0.10 |
+| sin f32 1000000 | 1000000 | 281.4 us | 2.85 ms | 0.10 |
 
 ## The 20 fastest
 
 | Case | n | NumPy | num-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| polydiv deg 100 by deg 20 | 101 | 547.6 us | 894 ns | 612.69 |
-| strings.swapcase 100000 | 100000 | 11.37 ms | 389.4 us | 29.19 |
-| strings.upper 1000 | 1000 | 93.2 us | 3.8 us | 24.40 |
-| strings.capitalize 100000 | 100000 | 10.71 ms | 445.7 us | 24.02 |
-| clip int64 1000 | 1000 | 2.4 us | 101 ns | 23.68 |
-| strings.capitalize 1000 | 1000 | 104.3 us | 4.5 us | 23.29 |
-| strings.lower 100000 | 100000 | 9.89 ms | 443.7 us | 22.28 |
-| strings.lower 1000 | 1000 | 93.8 us | 4.6 us | 20.41 |
-| polyder deg 100 | 101 | 2.1 us | 111 ns | 18.77 |
-| strings.upper 100000 | 100000 | 9.12 ms | 486.2 us | 18.76 |
-| nanmin 1000 | 1000 | 1.7 us | 89 ns | 18.59 |
-| nanmax 1000 | 1000 | 1.7 us | 89 ns | 18.49 |
-| polymul deg 100 x deg 100 | 101 | 14.5 us | 830 ns | 17.51 |
-| clip 1000 | 1000 | 1.4 us | 82 ns | 17.16 |
-| masked_invalid 1000000 | 1000000 | 2.98 ms | 183.4 us | 16.24 |
-| matmul 1024 | 1024 | 218.96 ms | 15.42 ms | 14.19 |
-| var 1000 | 1000 | 4.2 us | 310 ns | 13.53 |
-| std 1000 | 1000 | 4.4 us | 341 ns | 13.03 |
-| polyint deg 100 | 101 | 2.2 us | 177 ns | 12.53 |
-| mean 1000 | 1000 | 1.2 us | 98 ns | 12.52 |
+| polydiv deg 100 by deg 20 | 101 | 538.4 us | 1.1 us | 477.74 |
+| strings.swapcase 100000 | 100000 | 11.61 ms | 383.0 us | 30.31 |
+| clip int64 1000 | 1000 | 2.4 us | 97 ns | 24.60 |
+| strings.capitalize 100000 | 100000 | 10.70 ms | 441.2 us | 24.24 |
+| strings.capitalize 1000 | 1000 | 106.5 us | 4.5 us | 23.80 |
+| strings.lower 100000 | 100000 | 9.55 ms | 441.3 us | 21.63 |
+| strings.lower 1000 | 1000 | 95.9 us | 4.4 us | 21.61 |
+| strings.upper 1000 | 1000 | 94.0 us | 5.0 us | 18.71 |
+| nanmax 1000 | 1000 | 1.7 us | 89 ns | 18.60 |
+| polyder deg 100 | 101 | 2.1 us | 112 ns | 18.53 |
+| nanmin 1000 | 1000 | 1.7 us | 90 ns | 18.42 |
+| polymul deg 100 x deg 100 | 101 | 14.2 us | 774 ns | 18.35 |
+| clip 1000 | 1000 | 1.5 us | 80 ns | 18.21 |
+| strings.upper 100000 | 100000 | 9.22 ms | 518.6 us | 17.79 |
+| masked_invalid 1000000 | 1000000 | 2.83 ms | 179.0 us | 15.79 |
+| matmul 1024 | 1024 | 210.88 ms | 15.15 ms | 13.92 |
+| var 1000 | 1000 | 4.2 us | 313 ns | 13.26 |
+| std 1000 | 1000 | 4.4 us | 334 ns | 13.17 |
+| mean 1000 | 1000 | 1.2 us | 96 ns | 12.71 |
+| polyint deg 100 | 101 | 2.2 us | 176 ns | 12.52 |
 
 Every case, by group, is on [num-rs: every case](num-rs-cases.md). Very short calls (a few nanoseconds) mostly measure the timing loop; the extremes of the lists are often such calls, the geometric mean and the bands are the numbers to read.

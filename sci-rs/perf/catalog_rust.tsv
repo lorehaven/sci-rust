@@ -1,447 +1,447 @@
-special.gammaln 1e5	0.000579301
-special.erf 1e5	0.000771065
-special.jv 1e5	0.012563101
-special.betainc 1e5	0.004177725
-stats.norm.cdf 1e5	0.000731103
-fft.dct 1e5	0.000559878
-integrate.quad sin	0.000011394
-integrate.solve_ivp RK45	0.000280924
-signal.lfilter 1e6	0.005024653
-signal.fftconvolve 1e5x1e3	0.001487252
-signal.butter sos order 8	0.000001060
-signal.welch 2e4	0.000182944
-interpolate.CubicSpline 2000 eval 1e5	0.000757233
-spatial.pdist 500x3	0.000071998
-spatial.KDTree query 300 of 3000	0.000229978
-cluster.linkage ward 300	0.000572195
-ndimage.gaussian_filter 512x512	0.000888674
-ndimage.uniform_filter 512x512	0.000335535
-sparse.spsolve tridiagonal 2000	0.000038219
-sparse.cg tridiagonal 2000	0.000092522
-optimize.BFGS rosen 10	0.000061131
-optimize.brentq	0.000000084
-linalg.expm 200	0.010180474
-special.gamma 1e3	0.000004216
-special.gamma 1e5	0.000418777
-special.gammaln 1e3	0.000005833
-special.gammaln 1e6	0.005816177
-special.loggamma 1e5	0.000603851
-special.psi 1e5	0.000500024
-special.erf 1e3	0.000007612
-special.erf 1e6	0.007627876
-special.erfc 1e5	0.000676620
-special.erfcx 1e5	0.000382113
-special.erfi 1e5	0.000582455
-special.erfinv 1e5	0.000835585
-special.erfcinv 1e5	0.000818053
-special.ndtr 1e5	0.000776172
-special.ndtri 1e5	0.000640293
-special.log_ndtr 1e5	0.001037479
-special.dawsn 1e5	0.000385694
-special.expit 1e5	0.000390059
-special.logit 1e5	0.000416815
-special.exp1 1e5	0.010753462
-special.expi 1e5	0.004986044
-special.spence 1e5	0.000887725
-special.j0 1e5	0.000785252
-special.j1 1e5	0.000796444
-special.y0 1e5	0.000944381
-special.y1 1e5	0.000968826
-special.i0 1e5	0.002144907
-special.i0e 1e5	0.001928066
-special.i1 1e5	0.002169216
-special.k0 1e5	0.002136835
-special.k1 1e5	0.002149044
-special.ellipk 1e5	0.000466909
-special.ellipe 1e5	0.000590356
-special.zeta 1e5	0.000604291
-special.zetac 1e5	0.000577029
-special.airy 1e5	0.019669605
-special.fresnel 1e5	0.001658559
-special.sici 1e5	0.001031785
-special.jv(2.5) 1e3	0.000121078
-special.yv(1.5) 1e5	0.011429155
-special.iv(2.5) 1e5	0.008054855
-special.kv(2.5) 1e5	0.007973938
-special.struve(1.5) 1e5	0.003777124
-special.gammainc(2.5) 1e5	0.005563645
-special.gammainc(2.5) 1e6	0.055482101
-special.gammaincc(2.5) 1e5	0.005490113
-special.gammaincinv(2.5) 1e5	0.024915865
-special.betainc(2,3) 1e3	0.000041325
-special.betainc(2,3) 1e6	0.042786621
-special.betaincinv(2,3) 1e5	0.055244143
-special.polygamma(2) 1e5	0.010749715
-special.hyp1f1(1.5,2.5) 1e5	0.004021106
-special.hyp2f1(1.5,2.5,3.5) 1e5	0.012259309
-special.voigt_profile(1,0.5) 1e5	0.009560746
-special.stdtr(5) 1e5	0.009769194
-special.expn(2) 1e5	0.011726635
-special.beta(2.5) 1e5	0.001295718
-special.roots_legendre 100	0.000223862
-special.roots_legendre 1000	0.022884299
-special.roots_hermite 100	0.000131266
-special.roots_laguerre 100	0.000218617
-special.roots_hermite 500	0.000257769
-special.roots_laguerre 500	0.005665323
-special.roots_jacobi 200	0.000991340
-special.jn_zeros 200	0.001189806
-special.logsumexp 1e5	0.000124481
-special.softmax 1e5	0.000146394
-special.logsumexp 1e6	0.002155369
-special.softmax 1e6	0.002133766
-special.log_softmax 1e5	0.000137817
-stats.norm.cdf 1e3	0.000007876
-stats.norm.cdf 1e6	0.007833378
-stats.norm.pdf 1e5	0.000315892
-stats.norm.logpdf 1e5	0.000079036
-stats.norm.ppf 1e5	0.000758561
-stats.norm.sf 1e5	0.000784272
-stats.t.pdf(5) 1e5	0.002041135
-stats.t.cdf(5) 1e5	0.011985322
-stats.t.ppf(5) 1e5	0.040397281
-stats.gamma.pdf(2.5) 1e5	0.001145160
-stats.gamma.cdf(2.5) 1e5	0.005711096
-stats.gamma.ppf(2.5) 1e5	0.024683727
-stats.beta.cdf(2,3) 1e5	0.004317922
-stats.beta.ppf(2,3) 1e5	0.054791380
-stats.chi2.cdf(4) 1e5	0.002873236
-stats.chi2.ppf(4) 1e5	0.018351352
-stats.f.cdf(4,6) 1e5	0.004087255
-stats.lognorm.cdf(0.5) 1e5	0.001536631
-stats.weibull_min.cdf(1.5) 1e5	0.001515177
-stats.expon.ppf 1e5	0.000415688
-stats.logistic.cdf 1e5	0.000339229
-stats.laplace.pdf 1e5	0.000276094
-stats.skew 1e5	0.000116937
-stats.skew 1e6	0.002296975
-stats.kurtosis 1e5	0.000105748
-stats.zscore 1e5	0.000059695
-stats.zscore 1e6	0.000595007
-stats.rankdata 1e5	0.002261613
-stats.iqr 1e5	0.000259905
-stats.median_abs_deviation 1e5	0.000315567
-stats.gmean 1e5	0.000191527
-stats.hmean 1e5	0.000053363
-stats.trim_mean 1e5	0.001549957
-stats.sem 1e5	0.000030295
-stats.variation 1e5	0.000040481
-stats.describe 1e5	0.000279191
-stats.ttest_ind 1e5	0.000082761
-stats.ttest_ind welch 1e5	0.000081794
-stats.ttest_rel 1e5	0.000057272
-stats.ttest_1samp 1e5	0.000041025
-stats.mannwhitneyu 1e5	0.007631182
-stats.wilcoxon 1e3	0.000018839
-stats.ks_2samp 1e5	0.008738277
-stats.ks_1samp 1e5	0.001594420
-stats.pearsonr 1e5	0.000193195
-stats.spearmanr 1e5	0.004694025
-stats.kendalltau 2000	0.000178428
-stats.linregress 1e5	0.000152353
-stats.mood 1e4	0.000336893
-stats.ranksums 1e5	0.004875763
-stats.wasserstein_distance 1e5	0.012443806
-stats.energy_distance 1e5	0.012451770
-stats.theilslopes 1e3	0.008819410
-stats.siegelslopes 1e3	0.003317317
-stats.shapiro 1e3	0.000012337
-stats.shapiro 4000	0.000053507
-stats.normaltest 1e5	0.000218226
-stats.jarque_bera 1e5	0.000130758
-stats.boxcox 1e4	0.001322686
-stats.yeojohnson 1e4	0.001805115
-stats.sigmaclip 1e5	0.000076382
-stats.ecdf 1e5	0.001582999
-stats.kruskal 1e4	0.001064769
-stats.f_oneway 1e4	0.000029274
-stats.bartlett 1e4	0.000008311
-stats.levene 1e4	0.000064541
-stats.tukey_hsd 1e3	0.016093729
-stats.binned_statistic 1e5	0.000405045
-stats.gaussian_kde 1000	0.009612648
-stats.gaussian_kde 500x2	0.002803004
-linalg.solve 50	0.000015302
-linalg.inv 50	0.000031412
-linalg.solve 200	0.000281268
-linalg.inv 200	0.000649628
-linalg.solve 500	0.002976582
-linalg.inv 500	0.009296258
-linalg.solve pos 200	0.000262738
-linalg.det 200	0.000281551
-linalg.lu_factor 200	0.000277740
-linalg.cholesky 200	0.000274043
-linalg.qr 200	0.001417900
-linalg.svdvals 200	0.002404713
-linalg.eigh 200	0.007922781
-linalg.eigvalsh 200	0.001229916
-linalg.norm 200	0.000015521
-linalg.solve pos 500	0.003181425
-linalg.det 500	0.002977576
-linalg.lu_factor 500	0.002949587
-linalg.cholesky 500	0.003249585
-linalg.qr 500	0.018245151
-linalg.svdvals 500	0.021964435
-linalg.eigh 500	0.064667709
-linalg.eigvalsh 500	0.013375460
-linalg.norm 500	0.000128430
-linalg.svd 50	0.000245444
-linalg.svd 200	0.004639295
-linalg.svd 500	0.053571191
-linalg.eig 50	0.000199083
-linalg.eig 200	0.009706220
-linalg.eigvals 200	0.005378306
-linalg.pinv 200	0.010720821
-linalg.null_space 200	0.004643037
-linalg.schur 200	0.007603505
-linalg.hessenberg 200	0.002325047
-linalg.polar 200	0.010617607
-linalg.lstsq 400x200	0.004319781
-linalg.solve_triangular 500	0.000219474
-linalg.sqrtm 100	0.002453803
-linalg.sqrtm 200	0.014904439
-linalg.logm 100	0.006661976
-linalg.expm 50	0.000196095
-linalg.expm 500	0.178579350
-linalg.sinm 100	0.005026627
-linalg.solve_sylvester 100	0.004151719
-linalg.solve_continuous_lyapunov 100	0.002490517
-linalg.solve_discrete_lyapunov 100	0.003139296
-linalg.solve_toeplitz 1000	0.000637811
-linalg.solve_toeplitz 5000	0.016140197
-linalg.solve_banded 1e3	0.000015825
-linalg.solve_banded 1e5	0.001592759
-fft.fft 1e3	0.000003645
-fft.fft 10007	0.000265565
-fft.fft 1e5	0.000462312
-fft.fft 1e6	0.006100444
-fft.rfft 1e3	0.000003303
-fft.rfft 1e5	0.000416981
-fft.rfft 1e6	0.005014744
-fft.ifft 1e5	0.000682395
-fft.irfft 1e5	0.000446126
-fft.fft2 256x256	0.000228035
-fft.rfft2 256x256	0.000146805
-fft.fft2 512x512	0.000733967
-fft.rfft2 512x512	0.000627107
-fft.fft2 1024x1024	0.003960128
-fft.rfft2 1024x1024	0.002723835
-fft.fftn 64x64x64	0.001106118
-fft.dct type2 1e3	0.000004451
-fft.dct type2 1e6	0.010118376
-fft.dct type1 1e5	0.003606127
-fft.dct type3 1e5	0.000549399
-fft.dct type4 1e5	0.000435333
-fft.dst type2 1e5	0.000669564
-fft.idct type2 1e5	0.000576749
-fft.dctn 512x512	0.001861354
-fft.fht 1e4	0.000550988
-fftpack.rfft 1e5	0.000478442
-fftpack.rfft 1e6	0.006131237
-fftpack.irfft 1e5	0.000506074
-fftpack.fft 1e5	0.000463189
-fftpack.dct 1e5	0.000554260
-fftpack.dst 1e5	0.000666178
-fftpack.diff 1e5	0.000992861
-fftpack.hilbert 1e5	0.000927960
-fftpack.tilbert 1e5	0.000992344
-fftpack.cs_diff 1e5	0.001071102
-fftpack.shift 1e5	0.001312222
-differentiate.derivative sin 1	0.000001392
-differentiate.derivative sin 1e3	0.001603026
-differentiate.jacobian 5	0.000041781
-differentiate.hessian 4	0.001677761
-integrate.quad oscillatory	0.000015302
-integrate.dblquad exp	0.000005012
-integrate.fixed_quad 100	0.000000789
-integrate.quad_vec 3	0.000001452
-integrate.tanhsinh exp	0.000013603
-integrate.trapezoid 1e5	0.000065016
-integrate.simpson 1e5	0.000046014
-integrate.cumulative_trapezoid 1e5	0.000268762
-integrate.trapezoid 1e6	0.000732741
-integrate.simpson 1e6	0.000560064
-integrate.cumulative_trapezoid 1e6	0.004588446
-integrate.romb 65537	0.000037744
-integrate.solve_ivp RK23	0.000599634
-integrate.solve_ivp DOP853	0.000294147
-integrate.solve_ivp Radau vdp	0.000654052
-integrate.solve_ivp BDF vdp	0.000265038
-integrate.odeint 200	0.000237301
-signal.lfilter 1e3	0.000004968
-signal.lfilter 1e5	0.000492406
-signal.filtfilt 1e5	0.001033579
-signal.sosfilt 1e5	0.000417384
-signal.sosfiltfilt 1e5	0.000883804
-signal.convolve 1e4x1e2	0.000081681
-signal.correlate 1e4x1e2	0.000083497
-signal.fftconvolve 1e3x1e2	0.000018326
-signal.oaconvolve 1e6x1e3	0.022162689
-signal.convolve2d 128x128	0.000235039
-signal.convolve2d 512x512	0.003674362
-signal.medfilt2d 256x256	0.005248341
-signal.medfilt 1e5	0.001778724
-signal.savgol_filter 1e5	0.000303373
-signal.wiener 1e4	0.000046885
-signal.detrend 1e5	0.001096750
-signal.hilbert 1e5	0.001287609
-signal.resample 1e5	0.000671229
-signal.resample_poly 1e4	0.000154367
-signal.decimate 1e5	0.000889770
-signal.upfirdn 1e4	0.000074734
-signal.firwin 101	0.000002437
-signal.firwin 1001	0.000023550
-signal.remez 101	0.000375302
-signal.cheby1 sos order 8	0.000001197
-signal.cheby2 sos order 8	0.000001230
-signal.ellip sos order 8	0.000001945
-signal.bessel sos order 8	0.000008488
-signal.butter ba order 8	0.000000298
-signal.butter bandpass sos order 4	0.000001531
-signal.freqz 8192	0.000394809
-signal.sosfreqz 8192	0.001352202
-signal.welch 1e6	0.007277220
-signal.periodogram 1e5	0.000557602
-signal.spectrogram 1e5	0.000999738
-signal.csd 1e5	0.001870957
-signal.coherence 1e5	0.005562833
-signal.find_peaks 1e5	0.000263534
-ndimage.gaussian_filter 128x128	0.000080163
-ndimage.gaussian_filter 1024x1024	0.003382636
-ndimage.uniform_filter 1024x1024	0.001473518
-ndimage.gaussian_filter1d 512x512	0.000708065
-ndimage.correlate1d 512x512	0.000313708
-ndimage.sobel 512x512	0.000222092
-ndimage.laplace 512x512	0.000367901
-ndimage.prewitt 512x512	0.000245065
-ndimage.maximum_filter 512x512	0.003650798
-ndimage.minimum_filter 512x512	0.003680353
-ndimage.median_filter 128x128 k3	0.000202674
-ndimage.median_filter 512x512 k3	0.003152786
-ndimage.median_filter 256x256 k5	0.005086195
-ndimage.rank_filter 256x256	0.005098131
-ndimage.percentile_filter 256x256	0.004777988
-ndimage.gaussian_laplace 256x256	0.000542762
-ndimage.gaussian_gradient_magnitude 256x256	0.000576328
-ndimage.convolve 256x256	0.000155219
-ndimage.correlate 256x256	0.000156783
-ndimage.grey_erosion 256x256	0.000594085
-ndimage.grey_opening 256x256	0.001188924
-ndimage.morphological_gradient 256x256	0.001025725
-ndimage.white_tophat 256x256	0.001201340
-ndimage.zoom 128x128 x2	0.001606856
-ndimage.zoom order1 256x256 x2	0.003074061
-ndimage.rotate 128x128	0.001060448
-ndimage.shift 256x256	0.002417188
-ndimage.affine_transform 256x256	0.003998888
-ndimage.spline_filter 256x256	0.001039650
-ndimage.map_coordinates 128x128 2e4	0.001040462
-ndimage.label 512x512	0.000933978
-ndimage.binary_erosion 512x512	0.000094342
-ndimage.binary_dilation 512x512	0.000095058
-ndimage.binary_opening 512x512	0.000190757
-ndimage.binary_fill_holes 256x256	0.000523545
-ndimage.distance_transform_edt 128x128	0.000192004
-ndimage.sum_labels 256x256	0.000097828
-spatial.pdist sqeuclidean 1000x10	0.000689343
-spatial.pdist cityblock 1000x10	0.000691289
-spatial.pdist chebyshev 1000x10	0.000966268
-spatial.pdist cosine 1000x10	0.001232994
-spatial.pdist correlation 1000x10	0.001263200
-spatial.pdist minkowski3 1000x10	0.041484287
-spatial.pdist euclidean 2000x3	0.001134152
-spatial.cdist euclidean 500x400	0.000120020
-spatial.cdist cityblock 1000x800	0.001104341
-spatial.distance_matrix 500x400	0.000647567
-spatial.squareform 1000	0.000425695
-spatial.procrustes 1000x3	0.000069397
-spatial.KDTree build 1e4	0.000728756
-spatial.KDTree query 1e4 of 1e4	0.006011097
-spatial.KDTree query_ball_point 1e3 of 1e4	0.000438034
-spatial.KDTree query_pairs 2000	0.000359737
-spatial.KDTree count_neighbors 2000	0.000301394
-spatial.Delaunay 200	0.000032907
-spatial.Delaunay 2000	0.000710476
-spatial.Voronoi 1000	0.004074686
-spatial.ConvexHull 1e4	0.000184151
-spatial.ConvexHull 1e5	0.002703096
-cluster.linkage single 1000	0.001048672
-cluster.linkage complete 1000	0.005787857
-cluster.linkage average 1000	0.005653013
-cluster.linkage ward 1000	0.006409544
-cluster.linkage centroid 1000	0.005871942
-cluster.fcluster maxclust 500	0.000038569
-cluster.cophenet 500	0.000294709
-cluster.leaves_list 500	0.000001647
-cluster.optimal_leaf_ordering 200	0.003254860
-cluster.kmeans2 1e4	0.001479605
-cluster.kmeans 1e4	0.002714079
-cluster.vq 1e5	0.002838914
-cluster.whiten 1e5	0.001576003
-interpolate.CubicSpline construct 1e5	0.002551617
-interpolate.CubicSpline eval 1e6	0.007815088
-interpolate.pchip construct 1e5	0.000780412
-interpolate.akima construct 1e5	0.000870154
-interpolate.make_interp_spline 1000	0.000197938
-interpolate.BSpline eval 1e5	0.000919550
-interpolate.splrep 1000	0.000201132
-interpolate.splev 1e5	0.000921740
-interpolate.UnivariateSpline 500	0.002779721
-interpolate.make_smoothing_spline 300	0.000236494
-interpolate.interp1d linear eval 1e6	0.001860458
-interpolate.interp1d cubic 1000 eval 1e5	0.001332104
-interpolate.BarycentricInterpolator 200	0.002158390
-interpolate.RegularGridInterpolator linear 50^3 eval 1e5	0.009611797
-interpolate.RegularGridInterpolator nearest 50^3 eval 1e5	0.004489748
-interpolate.griddata linear 2000 eval 1e4	0.001610264
-interpolate.griddata nearest 2000 eval 1e4	0.001339717
-interpolate.LinearNDInterpolator 2000 eval 1e4	0.001672348
-interpolate.RBFInterpolator 500 eval 1e4	0.029834587
-interpolate.RBFInterpolator 2000 eval 1e4	0.323281209
-interpolate.RectBivariateSpline 60x60 grid 120x120	0.000233341
-optimize.BFGS rosen_der 10	0.000052632
-optimize.CG rosen 10	0.000093718
-optimize.L-BFGS-B rosen 10	0.000018831
-optimize.Nelder-Mead rosen 5	0.000020042
-optimize.Powell rosen 5	0.000017119
-optimize.brenth	0.000000083
+special.gammaln 1e5	0.000569627
+special.erf 1e5	0.000747394
+special.jv 1e5	0.012064679
+special.betainc 1e5	0.004024614
+stats.norm.cdf 1e5	0.000714327
+fft.dct 1e5	0.000548009
+integrate.quad sin	0.000011108
+integrate.solve_ivp RK45	0.000278504
+signal.lfilter 1e6	0.004815553
+signal.fftconvolve 1e5x1e3	0.001463239
+signal.butter sos order 8	0.000001045
+signal.welch 2e4	0.000179620
+interpolate.CubicSpline 2000 eval 1e5	0.000740809
+spatial.pdist 500x3	0.000070801
+spatial.KDTree query 300 of 3000	0.000227983
+cluster.linkage ward 300	0.000579588
+ndimage.gaussian_filter 512x512	0.000848970
+ndimage.uniform_filter 512x512	0.000312100
+sparse.spsolve tridiagonal 2000	0.000037601
+sparse.cg tridiagonal 2000	0.000089697
+optimize.BFGS rosen 10	0.000060246
+optimize.brentq	0.000000083
+linalg.expm 200	0.010048952
+special.gamma 1e3	0.000004145
+special.gamma 1e5	0.000410232
+special.gammaln 1e3	0.000005793
+special.gammaln 1e6	0.005729826
+special.loggamma 1e5	0.000593890
+special.psi 1e5	0.000486178
+special.erf 1e3	0.000007498
+special.erf 1e6	0.007504547
+special.erfc 1e5	0.000664514
+special.erfcx 1e5	0.000375760
+special.erfi 1e5	0.000575195
+special.erfinv 1e5	0.000817493
+special.erfcinv 1e5	0.000804900
+special.ndtr 1e5	0.000762756
+special.ndtri 1e5	0.000629810
+special.log_ndtr 1e5	0.001020881
+special.dawsn 1e5	0.000379127
+special.expit 1e5	0.000383214
+special.logit 1e5	0.000408290
+special.exp1 1e5	0.010611472
+special.expi 1e5	0.004906266
+special.spence 1e5	0.000873752
+special.j0 1e5	0.000759605
+special.j1 1e5	0.000763591
+special.y0 1e5	0.000899710
+special.y1 1e5	0.000941010
+special.i0 1e5	0.002116376
+special.i0e 1e5	0.001901463
+special.i1 1e5	0.002145755
+special.k0 1e5	0.002095995
+special.k1 1e5	0.002118596
+special.ellipk 1e5	0.000458559
+special.ellipe 1e5	0.000581316
+special.zeta 1e5	0.000590347
+special.zetac 1e5	0.000565247
+special.airy 1e5	0.019398388
+special.fresnel 1e5	0.001618227
+special.sici 1e5	0.001010791
+special.jv(2.5) 1e3	0.000118449
+special.yv(1.5) 1e5	0.011179641
+special.iv(2.5) 1e5	0.007931540
+special.kv(2.5) 1e5	0.007850578
+special.struve(1.5) 1e5	0.003702971
+special.gammainc(2.5) 1e5	0.005441353
+special.gammainc(2.5) 1e6	0.054396252
+special.gammaincc(2.5) 1e5	0.005370934
+special.gammaincinv(2.5) 1e5	0.023899044
+special.betainc(2,3) 1e3	0.000039167
+special.betainc(2,3) 1e6	0.040596235
+special.betaincinv(2,3) 1e5	0.052510951
+special.polygamma(2) 1e5	0.010235073
+special.hyp1f1(1.5,2.5) 1e5	0.003923963
+special.hyp2f1(1.5,2.5,3.5) 1e5	0.011664405
+special.voigt_profile(1,0.5) 1e5	0.009034708
+special.stdtr(5) 1e5	0.009247098
+special.expn(2) 1e5	0.011262538
+special.beta(2.5) 1e5	0.001258156
+special.roots_legendre 100	0.000213525
+special.roots_legendre 1000	0.021543388
+special.roots_hermite 100	0.000124159
+special.roots_laguerre 100	0.000206198
+special.roots_hermite 500	0.000246020
+special.roots_laguerre 500	0.005312380
+special.roots_jacobi 200	0.000964198
+special.jn_zeros 200	0.001121579
+special.logsumexp 1e5	0.000120867
+special.softmax 1e5	0.000140272
+special.logsumexp 1e6	0.001944388
+special.softmax 1e6	0.001945795
+special.log_softmax 1e5	0.000132376
+stats.norm.cdf 1e3	0.000007585
+stats.norm.cdf 1e6	0.007548439
+stats.norm.pdf 1e5	0.000307107
+stats.norm.logpdf 1e5	0.000075788
+stats.norm.ppf 1e5	0.000723563
+stats.norm.sf 1e5	0.000753277
+stats.t.pdf(5) 1e5	0.001957624
+stats.t.cdf(5) 1e5	0.011342087
+stats.t.ppf(5) 1e5	0.038359864
+stats.gamma.pdf(2.5) 1e5	0.001107159
+stats.gamma.cdf(2.5) 1e5	0.005525231
+stats.gamma.ppf(2.5) 1e5	0.024025922
+stats.beta.cdf(2,3) 1e5	0.004123322
+stats.beta.ppf(2,3) 1e5	0.052570714
+stats.chi2.cdf(4) 1e5	0.002767144
+stats.chi2.ppf(4) 1e5	0.017905537
+stats.f.cdf(4,6) 1e5	0.003989859
+stats.lognorm.cdf(0.5) 1e5	0.001503256
+stats.weibull_min.cdf(1.5) 1e5	0.001487846
+stats.expon.ppf 1e5	0.000431064
+stats.logistic.cdf 1e5	0.000332034
+stats.laplace.pdf 1e5	0.000269974
+stats.skew 1e5	0.000113352
+stats.skew 1e6	0.002103470
+stats.kurtosis 1e5	0.000105155
+stats.zscore 1e5	0.000058403
+stats.zscore 1e6	0.000574793
+stats.rankdata 1e5	0.002206196
+stats.iqr 1e5	0.000256460
+stats.median_abs_deviation 1e5	0.000310390
+stats.gmean 1e5	0.000187330
+stats.hmean 1e5	0.000051625
+stats.trim_mean 1e5	0.001498499
+stats.sem 1e5	0.000030063
+stats.variation 1e5	0.000040029
+stats.describe 1e5	0.000276683
+stats.ttest_ind 1e5	0.000081523
+stats.ttest_ind welch 1e5	0.000080876
+stats.ttest_rel 1e5	0.000056891
+stats.ttest_1samp 1e5	0.000040584
+stats.mannwhitneyu 1e5	0.007536432
+stats.wilcoxon 1e3	0.000018555
+stats.ks_2samp 1e5	0.008553622
+stats.ks_1samp 1e5	0.001559297
+stats.pearsonr 1e5	0.000189833
+stats.spearmanr 1e5	0.004605530
+stats.kendalltau 2000	0.000155583
+stats.linregress 1e5	0.000150435
+stats.mood 1e4	0.000335237
+stats.ranksums 1e5	0.004933054
+stats.wasserstein_distance 1e5	0.012178382
+stats.energy_distance 1e5	0.012132537
+stats.theilslopes 1e3	0.008603105
+stats.siegelslopes 1e3	0.003283159
+stats.shapiro 1e3	0.000012035
+stats.shapiro 4000	0.000052025
+stats.normaltest 1e5	0.000216149
+stats.jarque_bera 1e5	0.000127296
+stats.boxcox 1e4	0.001299366
+stats.yeojohnson 1e4	0.001759834
+stats.sigmaclip 1e5	0.000074923
+stats.ecdf 1e5	0.001525395
+stats.kruskal 1e4	0.001034701
+stats.f_oneway 1e4	0.000028406
+stats.bartlett 1e4	0.000008161
+stats.levene 1e4	0.000063350
+stats.tukey_hsd 1e3	0.015835720
+stats.binned_statistic 1e5	0.000399758
+stats.gaussian_kde 1000	0.009414528
+stats.gaussian_kde 500x2	0.002762636
+linalg.solve 50	0.000015265
+linalg.inv 50	0.000030363
+linalg.solve 200	0.000276879
+linalg.inv 200	0.000642860
+linalg.solve 500	0.002929415
+linalg.inv 500	0.009109073
+linalg.solve pos 200	0.000262645
+linalg.det 200	0.000277476
+linalg.lu_factor 200	0.000274343
+linalg.cholesky 200	0.000269988
+linalg.qr 200	0.001402728
+linalg.svdvals 200	0.002376342
+linalg.eigh 200	0.007810257
+linalg.eigvalsh 200	0.001214618
+linalg.norm 200	0.000015444
+linalg.solve pos 500	0.003159984
+linalg.det 500	0.002956033
+linalg.lu_factor 500	0.002933437
+linalg.cholesky 500	0.003206323
+linalg.qr 500	0.018085957
+linalg.svdvals 500	0.021942068
+linalg.eigh 500	0.062894474
+linalg.eigvalsh 500	0.013168517
+linalg.norm 500	0.000126364
+linalg.svd 50	0.000240851
+linalg.svd 200	0.004505795
+linalg.svd 500	0.051435295
+linalg.eig 50	0.000199413
+linalg.eig 200	0.009698267
+linalg.eigvals 200	0.005343726
+linalg.pinv 200	0.010352985
+linalg.null_space 200	0.004521179
+linalg.schur 200	0.007538470
+linalg.hessenberg 200	0.002321265
+linalg.polar 200	0.010309904
+linalg.lstsq 400x200	0.004209694
+linalg.solve_triangular 500	0.000218239
+linalg.sqrtm 100	0.002380288
+linalg.sqrtm 200	0.014517968
+linalg.logm 100	0.006551273
+linalg.expm 50	0.000193636
+linalg.expm 500	0.175265563
+linalg.sinm 100	0.004970480
+linalg.solve_sylvester 100	0.004097326
+linalg.solve_continuous_lyapunov 100	0.002486973
+linalg.solve_discrete_lyapunov 100	0.003085609
+linalg.solve_toeplitz 1000	0.000628733
+linalg.solve_toeplitz 5000	0.015755519
+linalg.solve_banded 1e3	0.000015671
+linalg.solve_banded 1e5	0.001567581
+fft.fft 1e3	0.000003626
+fft.fft 10007	0.000262313
+fft.fft 1e5	0.000452346
+fft.fft 1e6	0.005810025
+fft.rfft 1e3	0.000003296
+fft.rfft 1e5	0.000408644
+fft.rfft 1e6	0.004824785
+fft.ifft 1e5	0.000667553
+fft.irfft 1e5	0.000447258
+fft.fft2 256x256	0.000225382
+fft.rfft2 256x256	0.000145240
+fft.fft2 512x512	0.000725380
+fft.rfft2 512x512	0.000626490
+fft.fft2 1024x1024	0.003812286
+fft.rfft2 1024x1024	0.002647956
+fft.fftn 64x64x64	0.001102196
+fft.dct type2 1e3	0.000004479
+fft.dct type2 1e6	0.009844122
+fft.dct type1 1e5	0.003385601
+fft.dct type3 1e5	0.000541505
+fft.dct type4 1e5	0.000426334
+fft.dst type2 1e5	0.000648528
+fft.idct type2 1e5	0.000549244
+fft.dctn 512x512	0.001827286
+fft.fht 1e4	0.000543191
+fftpack.rfft 1e5	0.000462999
+fftpack.rfft 1e6	0.005841760
+fftpack.irfft 1e5	0.000501684
+fftpack.fft 1e5	0.000443142
+fftpack.dct 1e5	0.000545454
+fftpack.dst 1e5	0.000657019
+fftpack.diff 1e5	0.000979773
+fftpack.hilbert 1e5	0.000911175
+fftpack.tilbert 1e5	0.000975055
+fftpack.cs_diff 1e5	0.001051031
+fftpack.shift 1e5	0.001289060
+differentiate.derivative sin 1	0.000001382
+differentiate.derivative sin 1e3	0.001581612
+differentiate.jacobian 5	0.000043225
+differentiate.hessian 4	0.001655742
+integrate.quad oscillatory	0.000015115
+integrate.dblquad exp	0.000004847
+integrate.fixed_quad 100	0.000000773
+integrate.quad_vec 3	0.000001434
+integrate.tanhsinh exp	0.000013427
+integrate.trapezoid 1e5	0.000063634
+integrate.simpson 1e5	0.000045197
+integrate.cumulative_trapezoid 1e5	0.000260950
+integrate.trapezoid 1e6	0.000691670
+integrate.simpson 1e6	0.000492819
+integrate.cumulative_trapezoid 1e6	0.004490413
+integrate.romb 65537	0.000037072
+integrate.solve_ivp RK23	0.000605536
+integrate.solve_ivp DOP853	0.000299155
+integrate.solve_ivp Radau vdp	0.000664069
+integrate.solve_ivp BDF vdp	0.000267382
+integrate.odeint 200	0.000234575
+signal.lfilter 1e3	0.000004881
+signal.lfilter 1e5	0.000482994
+signal.filtfilt 1e5	0.001010078
+signal.sosfilt 1e5	0.000410704
+signal.sosfiltfilt 1e5	0.000860525
+signal.convolve 1e4x1e2	0.000080187
+signal.correlate 1e4x1e2	0.000080993
+signal.fftconvolve 1e3x1e2	0.000017905
+signal.oaconvolve 1e6x1e3	0.020934641
+signal.convolve2d 128x128	0.000232910
+signal.convolve2d 512x512	0.003542689
+signal.medfilt2d 256x256	0.005062754
+signal.medfilt 1e5	0.001714977
+signal.savgol_filter 1e5	0.000297680
+signal.wiener 1e4	0.000045330
+signal.detrend 1e5	0.001052737
+signal.hilbert 1e5	0.001242976
+signal.resample 1e5	0.000661396
+signal.resample_poly 1e4	0.000150943
+signal.decimate 1e5	0.000870353
+signal.upfirdn 1e4	0.000071652
+signal.firwin 101	0.000002349
+signal.firwin 1001	0.000022892
+signal.remez 101	0.000363464
+signal.cheby1 sos order 8	0.000001163
+signal.cheby2 sos order 8	0.000001175
+signal.ellip sos order 8	0.000001886
+signal.bessel sos order 8	0.000008340
+signal.butter ba order 8	0.000000300
+signal.butter bandpass sos order 4	0.000001506
+signal.freqz 8192	0.000386612
+signal.sosfreqz 8192	0.001327543
+signal.welch 1e6	0.007097555
+signal.periodogram 1e5	0.000540124
+signal.spectrogram 1e5	0.000986850
+signal.csd 1e5	0.001861520
+signal.coherence 1e5	0.005572540
+signal.find_peaks 1e5	0.000257330
+ndimage.gaussian_filter 128x128	0.000079323
+ndimage.gaussian_filter 1024x1024	0.003214723
+ndimage.uniform_filter 1024x1024	0.001348958
+ndimage.gaussian_filter1d 512x512	0.000653816
+ndimage.correlate1d 512x512	0.000255855
+ndimage.sobel 512x512	0.000219608
+ndimage.laplace 512x512	0.000334501
+ndimage.prewitt 512x512	0.000229700
+ndimage.maximum_filter 512x512	0.003515434
+ndimage.minimum_filter 512x512	0.003537193
+ndimage.median_filter 128x128 k3	0.000200793
+ndimage.median_filter 512x512 k3	0.003114628
+ndimage.median_filter 256x256 k5	0.005006825
+ndimage.rank_filter 256x256	0.004997403
+ndimage.percentile_filter 256x256	0.004670843
+ndimage.gaussian_laplace 256x256	0.000530937
+ndimage.gaussian_gradient_magnitude 256x256	0.000553350
+ndimage.convolve 256x256	0.000157455
+ndimage.correlate 256x256	0.000158179
+ndimage.grey_erosion 256x256	0.000580178
+ndimage.grey_opening 256x256	0.001157581
+ndimage.morphological_gradient 256x256	0.001008114
+ndimage.white_tophat 256x256	0.001176257
+ndimage.zoom 128x128 x2	0.001601253
+ndimage.zoom order1 256x256 x2	0.003093682
+ndimage.rotate 128x128	0.001037773
+ndimage.shift 256x256	0.002405797
+ndimage.affine_transform 256x256	0.003942512
+ndimage.spline_filter 256x256	0.000992937
+ndimage.map_coordinates 128x128 2e4	0.001028248
+ndimage.label 512x512	0.000902709
+ndimage.binary_erosion 512x512	0.000089547
+ndimage.binary_dilation 512x512	0.000088593
+ndimage.binary_opening 512x512	0.000178992
+ndimage.binary_fill_holes 256x256	0.000516412
+ndimage.distance_transform_edt 128x128	0.000189302
+ndimage.sum_labels 256x256	0.000095826
+spatial.pdist sqeuclidean 1000x10	0.000681703
+spatial.pdist cityblock 1000x10	0.000680378
+spatial.pdist chebyshev 1000x10	0.000948769
+spatial.pdist cosine 1000x10	0.001201355
+spatial.pdist correlation 1000x10	0.001252455
+spatial.pdist minkowski3 1000x10	0.040381941
+spatial.pdist euclidean 2000x3	0.001096075
+spatial.cdist euclidean 500x400	0.000118282
+spatial.cdist cityblock 1000x800	0.001094399
+spatial.distance_matrix 500x400	0.000648947
+spatial.squareform 1000	0.000396545
+spatial.procrustes 1000x3	0.000066496
+spatial.KDTree build 1e4	0.000733192
+spatial.KDTree query 1e4 of 1e4	0.006004113
+spatial.KDTree query_ball_point 1e3 of 1e4	0.000425397
+spatial.KDTree query_pairs 2000	0.000352736
+spatial.KDTree count_neighbors 2000	0.000295424
+spatial.Delaunay 200	0.000032870
+spatial.Delaunay 2000	0.000708362
+spatial.Voronoi 1000	0.004197582
+spatial.ConvexHull 1e4	0.000178174
+spatial.ConvexHull 1e5	0.002701945
+cluster.linkage single 1000	0.001048792
+cluster.linkage complete 1000	0.005815601
+cluster.linkage average 1000	0.005712467
+cluster.linkage ward 1000	0.006343031
+cluster.linkage centroid 1000	0.005832546
+cluster.fcluster maxclust 500	0.000038191
+cluster.cophenet 500	0.000289551
+cluster.leaves_list 500	0.000001549
+cluster.optimal_leaf_ordering 200	0.003195397
+cluster.kmeans2 1e4	0.001467947
+cluster.kmeans 1e4	0.002701808
+cluster.vq 1e5	0.002781923
+cluster.whiten 1e5	0.001634274
+interpolate.CubicSpline construct 1e5	0.002475623
+interpolate.CubicSpline eval 1e6	0.007701437
+interpolate.pchip construct 1e5	0.000759146
+interpolate.akima construct 1e5	0.000852971
+interpolate.make_interp_spline 1000	0.000195465
+interpolate.BSpline eval 1e5	0.000910064
+interpolate.splrep 1000	0.000196509
+interpolate.splev 1e5	0.000906953
+interpolate.UnivariateSpline 500	0.002729304
+interpolate.make_smoothing_spline 300	0.000246808
+interpolate.interp1d linear eval 1e6	0.001882410
+interpolate.interp1d cubic 1000 eval 1e5	0.001300287
+interpolate.BarycentricInterpolator 200	0.002423620
+interpolate.RegularGridInterpolator linear 50^3 eval 1e5	0.009672063
+interpolate.RegularGridInterpolator nearest 50^3 eval 1e5	0.004458190
+interpolate.griddata linear 2000 eval 1e4	0.001602271
+interpolate.griddata nearest 2000 eval 1e4	0.001272978
+interpolate.LinearNDInterpolator 2000 eval 1e4	0.001632194
+interpolate.RBFInterpolator 500 eval 1e4	0.028705143
+interpolate.RBFInterpolator 2000 eval 1e4	0.306411775
+interpolate.RectBivariateSpline 60x60 grid 120x120	0.000229588
+optimize.BFGS rosen_der 10	0.000051366
+optimize.CG rosen 10	0.000099348
+optimize.L-BFGS-B rosen 10	0.000019205
+optimize.Nelder-Mead rosen 5	0.000025209
+optimize.Powell rosen 5	0.000017127
+optimize.brenth	0.000000082
 optimize.bisect	0.000000376
-optimize.ridder	0.000000098
-optimize.newton	0.000000056
-optimize.fminbound	0.000000246
-optimize.minimize_scalar brent	0.000000153
-optimize.root hybr 10	0.000009013
-optimize.root hybr 50	0.000328296
-optimize.least_squares exp 1000	0.000261883
-optimize.curve_fit exp 1000	0.000354105
-optimize.linprog 30x50	0.000007511
-optimize.linprog 100x200	0.000083331
-optimize.linear_sum_assignment 100	0.000028025
-optimize.linear_sum_assignment 500	0.000643863
-optimize.nnls 200x100	0.000018898
-optimize.lsq_linear 200x100	0.000665573
-optimize.isotonic_regression 1e5	0.000144146
-optimize.direct rosen 2	0.000493432
-sparse.csr matvec 1e4	0.000019974
-sparse.csr matmul 1e4	0.000492100
-sparse.csr transpose 1e4	0.000090902
-sparse.csr tocsc 1e4	0.000090118
-sparse.kron 100	0.000152672
-sparse.diags 1e5	0.000429762
-sparse.coo tocsr 8e4	0.000229160
-sparse.spsolve 2d 30x30	0.000227391
-sparse.spsolve 2d 60x60	0.002179233
-sparse.splu 2d 30x30	0.000230549
-sparse.cg 2d 100x100	0.006344776
-sparse.bicgstab 2d 100x100	0.009963349
-sparse.gmres 2d 100x100	0.105713878
-sparse.minres 2d 100x100	0.006491973
-sparse.eigsh 2d 30x30	0.016828272
-sparse.svds 2d 30x30	0.017991463
-sparse.reverse_cuthill_mckee 1e4	0.000442958
-sparse.csgraph.dijkstra all 1000	0.046309634
-sparse.csgraph.floyd_warshall 300	0.014290273
-sparse.csgraph.johnson 300	0.003920235
-sparse.csgraph.connected_components 1e4	0.000115690
-sparse.csgraph.minimum_spanning_tree 1e4	0.000404065
-sparse.csgraph.breadth_first_order 1e4	0.000032332
+optimize.ridder	0.000000096
+optimize.newton	0.000000055
+optimize.fminbound	0.000000243
+optimize.minimize_scalar brent	0.000000151
+optimize.root hybr 10	0.000009177
+optimize.root hybr 50	0.000330989
+optimize.least_squares exp 1000	0.000260971
+optimize.curve_fit exp 1000	0.000354026
+optimize.linprog 30x50	0.000007874
+optimize.linprog 100x200	0.000085393
+optimize.linear_sum_assignment 100	0.000027671
+optimize.linear_sum_assignment 500	0.000634199
+optimize.nnls 200x100	0.000018595
+optimize.lsq_linear 200x100	0.000647748
+optimize.isotonic_regression 1e5	0.000141525
+optimize.direct rosen 2	0.000505654
+sparse.csr matvec 1e4	0.000020140
+sparse.csr matmul 1e4	0.000485044
+sparse.csr transpose 1e4	0.000088245
+sparse.csr tocsc 1e4	0.000088576
+sparse.kron 100	0.000149498
+sparse.diags 1e5	0.000429517
+sparse.coo tocsr 8e4	0.000227188
+sparse.spsolve 2d 30x30	0.000225646
+sparse.spsolve 2d 60x60	0.002137280
+sparse.splu 2d 30x30	0.000226794
+sparse.cg 2d 100x100	0.006232967
+sparse.bicgstab 2d 100x100	0.009725217
+sparse.gmres 2d 100x100	0.104107018
+sparse.minres 2d 100x100	0.006093564
+sparse.eigsh 2d 30x30	0.016098063
+sparse.svds 2d 30x30	0.017134746
+sparse.reverse_cuthill_mckee 1e4	0.000433811
+sparse.csgraph.dijkstra all 1000	0.044060658
+sparse.csgraph.floyd_warshall 300	0.013966089
+sparse.csgraph.johnson 300	0.003758864
+sparse.csgraph.connected_components 1e4	0.000097537
+sparse.csgraph.minimum_spanning_tree 1e4	0.000388374
+sparse.csgraph.breadth_first_order 1e4	0.000033147

@@ -406,6 +406,14 @@ pub fn pdist(x: &[Vec<f64>], metric: &Metric) -> Result<Vec<f64>> {
     let mut out = Vec::with_capacity(n * n.saturating_sub(1) / 2);
     let width = x.first().map(Vec::len);
     if x.iter().all(|r| Some(r.len()) == width)
+        && let Some(direct) = Direct::of(metric)
+    {
+        for i in 0..n {
+            direct.row(&x[i], x, i + 1..n, &mut out);
+        }
+        return Ok(out);
+    }
+    if x.iter().all(|r| Some(r.len()) == width)
         && let Some(p) = Prepared::new(x, metric)
     {
         for i in 0..n {
@@ -419,6 +427,83 @@ pub fn pdist(x: &[Vec<f64>], metric: &Metric) -> Result<Vec<f64>> {
         }
     }
     Ok(out)
+}
+
+/// The metrics that are one pass over the coordinates of a pair, computed for four pairs side by side.
+#[derive(Clone, Copy)]
+enum Direct {
+    CityBlock,
+    Euclidean,
+    SqEuclidean,
+    Chebyshev,
+}
+
+impl Direct {
+    fn of(metric: &Metric) -> Option<Self> {
+        match metric {
+            Metric::CityBlock => Some(Self::CityBlock),
+            Metric::Euclidean => Some(Self::Euclidean),
+            Metric::SqEuclidean => Some(Self::SqEuclidean),
+            Metric::Chebyshev => Some(Self::Chebyshev),
+            _ => None,
+        }
+    }
+
+    /// The distances of `a` to the rows `js` of `rows` (all as long as `a`), appended to `out`: four pairs per loop, each summed (or
+    /// maximised) in the order of the coordinates as the functions of one pair do.
+    fn row(self, a: &[f64], rows: &[Vec<f64>], js: std::ops::Range<usize>, out: &mut Vec<f64>) {
+        // the sum of an empty iterator, where the sums of the functions of one pair start
+        let zero: f64 = std::iter::empty::<f64>().sum();
+        match self {
+            Self::CityBlock => run4(zero, |acc, d| acc + d.abs(), false, a, rows, js, out),
+            Self::Euclidean => run4(zero, |acc, d| acc + d * d, true, a, rows, js, out),
+            Self::SqEuclidean => run4(zero, |acc, d| acc + d * d, false, a, rows, js, out),
+            Self::Chebyshev => run4(0.0, |acc, d| acc.max(d.abs()), false, a, rows, js, out),
+        }
+    }
+}
+
+/// Four rows at a time through one loop over the coordinates, with the accumulation `step(acc, a[k] - b[k])` (a closure of its own for
+/// each metric, so that the loop is compiled for it), and the square root of each result if `root`.
+#[allow(clippy::too_many_arguments)]
+fn run4(
+    init: f64,
+    step: impl Fn(f64, f64) -> f64,
+    root: bool,
+    a: &[f64],
+    rows: &[Vec<f64>],
+    js: std::ops::Range<usize>,
+    out: &mut Vec<f64>,
+) {
+    let len = a.len();
+    let finish = |acc: f64| if root { acc.sqrt() } else { acc };
+    let mut j = js.start;
+    while j + 4 <= js.end {
+        let (b0, b1, b2, b3) = (
+            &rows[j][..len],
+            &rows[j + 1][..len],
+            &rows[j + 2][..len],
+            &rows[j + 3][..len],
+        );
+        let mut s = [init; 4];
+        for k in 0..len {
+            let x = a[k];
+            s[0] = step(s[0], x - b0[k]);
+            s[1] = step(s[1], x - b1[k]);
+            s[2] = step(s[2], x - b2[k]);
+            s[3] = step(s[3], x - b3[k]);
+        }
+        out.extend(s.iter().map(|&v| finish(v)));
+        j += 4;
+    }
+    while j < js.end {
+        let mut acc = init;
+        for (x, y) in a.iter().zip(&rows[j]) {
+            acc = step(acc, x - y);
+        }
+        out.push(finish(acc));
+        j += 1;
+    }
 }
 
 /// The rows of a set of vectors with what `correlation` and `cosine` compute from one vector alone (the centred values and the sum of
@@ -511,6 +596,18 @@ impl Prepared {
 /// `ValueError` for rows of different lengths.
 pub fn cdist(xa: &[Vec<f64>], xb: &[Vec<f64>], metric: &Metric) -> Result<Vec<Vec<f64>>> {
     let width = xa.first().map(Vec::len);
+    if xa.iter().chain(xb).all(|r| Some(r.len()) == width)
+        && let Some(direct) = Direct::of(metric)
+    {
+        return Ok(xa
+            .iter()
+            .map(|a| {
+                let mut r = Vec::with_capacity(xb.len());
+                direct.row(a, xb, 0..xb.len(), &mut r);
+                r
+            })
+            .collect());
+    }
     if xa.iter().chain(xb).all(|r| Some(r.len()) == width)
         && let (Some(pa), Some(pb)) = (Prepared::new(xa, metric), Prepared::new(xb, metric))
     {

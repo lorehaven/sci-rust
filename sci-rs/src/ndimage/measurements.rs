@@ -325,32 +325,82 @@ pub fn distance_transform_edt(input: &NdArray<f64>) -> Result<NdArray<f64>> {
     NdArray::from_vec(g.into_iter().map(f64::sqrt).collect(), &shape)
 }
 
-/// Gathers the values of every label `1..=n` (`labels` must be integer valued).
-fn groups(input: &NdArray<f64>, labels: &NdArray<f64>, index: &[usize]) -> Result<Vec<Vec<f64>>> {
+/// Calls `visit(slot, value)` for every element whose label equals `index[slot]`, in the order of the data (`labels` integer valued; a
+/// label that is not a whole number never matches). Labels up to a few times the size of the data go through a table, larger ones
+/// through a hash map.
+fn visit_labels(
+    input: &NdArray<f64>,
+    labels: &NdArray<f64>,
+    index: &[usize],
+    mut visit: impl FnMut(usize, f64),
+) -> Result<()> {
     if input.shape() != labels.shape() {
         return Err(value_error("input and labels must have the same shape"));
     }
     let (a, l) = (input.to_vec(), labels.to_vec());
-    // one pass over the data: the slots of `index` that ask for each label, then the values of a label go to each of them in
-    // the order of the data
+    let Some(&max) = index.iter().max() else {
+        return Ok(());
+    };
+    const NONE: usize = usize::MAX;
+    if max <= 4 * a.len() + 1024 {
+        // `head[label]` is the first slot that asks for the label and `next[slot]` the following one, in the order of the slots
+        let mut head = vec![NONE; max + 1];
+        let mut next = vec![NONE; index.len()];
+        for (slot, &i) in index.iter().enumerate().rev() {
+            next[slot] = head[i];
+            head[i] = slot;
+        }
+        for (v, lv) in a.iter().zip(&l) {
+            if *lv >= 0.0 && lv.fract() == 0.0 && *lv <= max as f64 {
+                let mut slot = head[*lv as usize];
+                while slot != NONE {
+                    visit(slot, *v);
+                    slot = next[slot];
+                }
+            }
+        }
+        return Ok(());
+    }
     let mut slots: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
     for (slot, &i) in index.iter().enumerate() {
         slots.entry(i).or_default().push(slot);
     }
-    let mut out: Vec<Vec<f64>> = vec![Vec::new(); index.len()];
     for (v, lv) in a.iter().zip(&l) {
-        // a label that is not a whole number never equals an index
         if *lv >= 0.0
             && lv.fract() == 0.0
             && *lv < usize::MAX as f64
             && let Some(list) = slots.get(&(*lv as usize))
         {
             for &slot in list {
-                out[slot].push(*v);
+                visit(slot, *v);
             }
         }
     }
+    Ok(())
+}
+
+/// Gathers the values of every label `1..=n` (`labels` must be integer valued).
+fn groups(input: &NdArray<f64>, labels: &NdArray<f64>, index: &[usize]) -> Result<Vec<Vec<f64>>> {
+    let mut out: Vec<Vec<f64>> = vec![Vec::new(); index.len()];
+    visit_labels(input, labels, index, |slot, v| out[slot].push(v))?;
     Ok(out)
+}
+
+/// The sums and the counts of the values of each label, added in the order of the data.
+fn sums_and_counts(
+    input: &NdArray<f64>,
+    labels: &NdArray<f64>,
+    index: &[usize],
+) -> Result<(Vec<f64>, Vec<usize>)> {
+    // the sum of an empty iterator, which is where the sum of a group starts
+    let zero: f64 = std::iter::empty::<f64>().sum();
+    let mut sums = vec![zero; index.len()];
+    let mut counts = vec![0usize; index.len()];
+    visit_labels(input, labels, index, |slot, v| {
+        sums[slot] += v;
+        counts[slot] += 1;
+    })?;
+    Ok((sums, counts))
 }
 
 /// `scipy.ndimage.sum(input, labels, index)`: the sum of the values of each label.
@@ -362,10 +412,7 @@ pub fn sum_labels(
     labels: &NdArray<f64>,
     index: &[usize],
 ) -> Result<Vec<f64>> {
-    Ok(groups(input, labels, index)?
-        .iter()
-        .map(|g| g.iter().sum())
-        .collect())
+    Ok(sums_and_counts(input, labels, index)?.0)
 }
 
 /// `scipy.ndimage.mean(input, labels, index)`.
@@ -377,9 +424,11 @@ pub fn mean_labels(
     labels: &NdArray<f64>,
     index: &[usize],
 ) -> Result<Vec<f64>> {
-    Ok(groups(input, labels, index)?
+    let (sums, counts) = sums_and_counts(input, labels, index)?;
+    Ok(sums
         .iter()
-        .map(|g| g.iter().sum::<f64>() / g.len() as f64)
+        .zip(&counts)
+        .map(|(s, &c)| s / c as f64)
         .collect())
 }
 

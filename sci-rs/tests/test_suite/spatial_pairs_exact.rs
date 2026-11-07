@@ -29,6 +29,10 @@ fn prepared_rows_give_the_pair_functions_bit_for_bit() {
                 sd::correlation as fn(&[f64], &[f64]) -> sci_rs::Result<f64>,
             ),
             (Metric::Cosine, sd::cosine),
+            (Metric::CityBlock, sd::cityblock),
+            (Metric::Euclidean, sd::euclidean),
+            (Metric::SqEuclidean, sd::sqeuclidean),
+            (Metric::Chebyshev, sd::chebyshev),
         ] {
             let p = sd::pdist(&x, &metric).expect("pdist");
             let mut k = 0;

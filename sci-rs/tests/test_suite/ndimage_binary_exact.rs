@@ -148,3 +148,49 @@ fn label_numbers_the_components_in_scan_order() {
         }
     }
 }
+
+#[test]
+fn label_statistics_equal_the_per_label_sums() {
+    use sci_rs::ndimage::{mean_labels, sum_labels};
+    let (h, w) = (23usize, 31usize);
+    let mut state = 3u64;
+    let mut next = move |m: u64| {
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (state >> 33) % m
+    };
+    let values: Vec<f64> = (0..h * w).map(|_| next(1000) as f64 / 37.0 - 8.0).collect();
+    // labels 0..=6, a fractional one, and an index with a repeat, a gap and a label that does not occur
+    let labels: Vec<f64> = (0..h * w)
+        .map(|i| if i % 97 == 5 { 2.5 } else { next(7) as f64 })
+        .collect();
+    let a = NdArray::from_vec(values.clone(), &[h, w]).expect("shape");
+    let l = NdArray::from_vec(labels.clone(), &[h, w]).expect("shape");
+    for index in [
+        vec![1usize, 2, 3, 4, 5, 6],
+        vec![3, 3, 1, 9, 0],
+        vec![5],
+        vec![],
+        vec![1_000_000, 2],
+    ] {
+        let sums = sum_labels(&a, &l, &index).expect("sum");
+        let means = mean_labels(&a, &l, &index).expect("mean");
+        for (slot, &i) in index.iter().enumerate() {
+            let group: Vec<f64> = values
+                .iter()
+                .zip(&labels)
+                .filter(|(_, lv)| **lv == i as f64)
+                .map(|(v, _)| *v)
+                .collect();
+            let want: f64 = group.iter().sum();
+            assert_eq!(sums[slot].to_bits(), want.to_bits(), "sum of label {i}");
+            let want_mean = want / group.len() as f64;
+            assert!(
+                means[slot].to_bits() == want_mean.to_bits()
+                    || (means[slot].is_nan() && want_mean.is_nan()),
+                "mean of label {i}"
+            );
+        }
+    }
+}

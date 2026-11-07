@@ -465,3 +465,65 @@ fn lengths_with_a_large_prime_factor_equal_the_definition_and_repeat() {
         }
     }
 }
+
+#[test]
+fn full_tiles_with_fused_first_and_last_passes_equal_the_definition() {
+    let mut seed = 2718_u64;
+    for n in [4_usize, 8, 16, 32, 64, 128, 256, 512, 1024] {
+        for (shape, axis) in [
+            (vec![n, 16], 0_isize),
+            (vec![16, n], 1),
+            (vec![n, 11], 0),
+            (vec![11, n], 1),
+            (vec![3, n, 8], 1),
+        ] {
+            let total: usize = shape.iter().product();
+            let data: Vec<C> = (0..total)
+                .map(|_| Complex {
+                    re: lcg(&mut seed),
+                    im: lcg(&mut seed),
+                })
+                .collect();
+            let a = NdArray::from_vec(data.clone(), &shape).expect("shape");
+            let ax = axis as usize;
+            let strides: Vec<usize> = (0..shape.len())
+                .map(|d| shape[d + 1..].iter().product())
+                .collect();
+            for (inverse, norm) in [
+                (false, Norm::Backward),
+                (true, Norm::Forward),
+                (false, Norm::Ortho),
+                (true, Norm::Ortho),
+            ] {
+                let got = if inverse {
+                    ifft(&a, None, axis, norm)
+                } else {
+                    fft(&a, None, axis, norm)
+                }
+                .expect("transform")
+                .to_vec();
+                let factor = if norm == Norm::Ortho {
+                    1.0 / (n as f64).sqrt()
+                } else {
+                    1.0
+                };
+                for (idx, lane) in lanes(&data, &shape, ax) {
+                    let want = dft(&lane, inverse);
+                    for (k, w) in want.iter().enumerate() {
+                        let w = Complex {
+                            re: w.re * factor,
+                            im: w.im * factor,
+                        };
+                        let g = got[idx[k]];
+                        assert!(
+                            close(g, w, n as f64),
+                            "n={n} shape {shape:?} axis {axis} inverse={inverse} {norm:?} lane at {} k={k}: {g:?} vs {w:?}",
+                            idx[0]
+                        );
+                    }
+                }
+            }
+            let _ = strides;
+        }
+    }
+}

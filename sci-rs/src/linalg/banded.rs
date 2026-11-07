@@ -25,6 +25,92 @@ fn rhs_for(ab: &NdArray<f64>, b: &NdArray<f64>) -> Result<(NdArray<f64>, bool, u
     Ok((bm, vector, rows, m))
 }
 
+/// `dgbsv` for a tridiagonal matrix (`kl = ku = 1`, `ab` the three rows of the band, `m > 1`) and the right-hand sides `rhs`: the
+/// operations of `dgbtf2` (partial pivoting, the multipliers scaled by the reciprocal of the pivot) and `dgbtrs` written out for that
+/// band, so the result is the one `dgbsv` gives, bit for bit. Returns whether a pivot was exactly zero.
+fn tridiagonal_gbsv(ab: &[f64], m: usize, rhs: &mut [Vec<f64>]) -> bool {
+    // the LAPACK band storage by column: `f` the fill-in row above the superdiagonal `u`, then the diagonal `d`, the subdiagonal `l`
+    let mut f = vec![0.0; m];
+    let mut u = ab[..m].to_vec();
+    let mut d = ab[m..2 * m].to_vec();
+    let mut l = ab[2 * m..3 * m].to_vec();
+    let mut piv = vec![0usize; m];
+    let mut ju = 0usize;
+    let mut singular = false;
+    for j in 0..m {
+        if j + 2 < m {
+            f[j + 2] = 0.0;
+        }
+        let has_sub = j + 1 < m;
+        // `idamax`: the first of the largest magnitudes
+        let jp = if has_sub && l[j].abs() > d[j].abs() {
+            2
+        } else {
+            1
+        };
+        piv[j] = j + jp - 1;
+        let pivot = if jp == 1 { d[j] } else { l[j] };
+        if pivot == 0.0 {
+            singular = true;
+            continue;
+        }
+        ju = ju.max((j + jp).min(m - 1));
+        if jp == 2 {
+            // `dswap` of the row of the pivot with the row of the diagonal, over the columns j..=ju
+            for t in 0..=ju - j {
+                match t {
+                    0 => std::mem::swap(&mut l[j], &mut d[j]),
+                    1 => std::mem::swap(&mut d[j + 1], &mut u[j + 1]),
+                    _ => std::mem::swap(&mut u[j + 2], &mut f[j + 2]),
+                }
+            }
+        }
+        if has_sub {
+            l[j] *= 1.0 / d[j];
+            let x = l[j];
+            // `dger`: the trailing columns lose the multiple of the pivot row
+            for t in 0..ju - j {
+                let (y, a) = if t == 0 {
+                    (u[j + 1], &mut d[j + 1])
+                } else {
+                    (f[j + 2], &mut u[j + 2])
+                };
+                if y != 0.0 {
+                    *a += x * -y;
+                }
+            }
+        }
+    }
+    if singular {
+        return true;
+    }
+    for x in rhs.iter_mut() {
+        // `dgbtrs`: the row interchanges and the multipliers, then the back substitution (`dtbsv`)
+        for j in 0..m - 1 {
+            if piv[j] != j {
+                x.swap(piv[j], j);
+            }
+            let y = x[j];
+            if y != 0.0 {
+                x[j + 1] += l[j] * -y;
+            }
+        }
+        for j in (0..m).rev() {
+            if x[j] != 0.0 {
+                x[j] /= d[j];
+                let t = x[j];
+                if j >= 1 {
+                    x[j - 1] -= t * u[j];
+                }
+                if j >= 2 {
+                    x[j - 2] -= t * f[j];
+                }
+            }
+        }
+    }
+    false
+}
+
 /// `scipy.linalg.solve_banded((l, u), ab, b)`: `x` with `a x = b` for the banded `a`.
 ///
 /// # Errors
@@ -33,6 +119,16 @@ pub fn solve_banded(
     l_and_u: (usize, usize),
     ab: &NdArray<f64>,
     b: &NdArray<f64>,
+) -> Result<NdArray<f64>> {
+    solve_banded_with(l_and_u, ab, b, true)
+}
+
+/// [`solve_banded`], with the tridiagonal case done by `dgbsv` itself when `specialised` is false (to compare the two).
+fn solve_banded_with(
+    l_and_u: (usize, usize),
+    ab: &NdArray<f64>,
+    b: &NdArray<f64>,
+    specialised: bool,
 ) -> Result<NdArray<f64>> {
     let (nl, nu) = l_and_u;
     let (bm, vector, rows, m) = rhs_for(ab, b)?;
@@ -49,6 +145,23 @@ pub fn solve_banded(
     if m == 1 {
         let d = ab.to_vec()[nu];
         return back(bm.map(|&v| v / d), vector);
+    }
+    if specialised && nl == 1 && nu == 1 {
+        // the tridiagonal case, by the operations `dgbsv` performs on it, without the calls
+        let rows_major = bm.to_vec();
+        let mut cols: Vec<Vec<f64>> = (0..nrhs)
+            .map(|c| (0..m).map(|i| rows_major[i * nrhs + c]).collect())
+            .collect();
+        if tridiagonal_gbsv(&ab.to_vec(), m, &mut cols) {
+            return Err(lin_alg("singular matrix"));
+        }
+        let mut out = vec![0.0; m * nrhs];
+        for (c, col) in cols.iter().enumerate() {
+            for (i, v) in col.iter().enumerate() {
+                out[i * nrhs + c] = *v;
+            }
+        }
+        return back(NdArray::from_vec(out, &[m, nrhs])?, vector);
     }
     // the factorisation needs `l` more rows above the band
     let ldab = 2 * nl + nu + 1;
@@ -432,4 +545,57 @@ pub fn eigvalsh_tridiagonal(
     tol: f64,
 ) -> Result<NdArray<f64>> {
     Ok(eigh_tridiagonal(d, e, false, select, tol)?.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lcg(state: &mut u64) -> f64 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((*state >> 33) % 2001) as f64 / 500.0 - 2.0
+    }
+
+    #[test]
+    fn tridiagonal_path_equals_dgbsv_to_the_bit() {
+        let mut state = 4242;
+        for &m in &[2usize, 3, 4, 5, 8, 33, 200] {
+            for nrhs in [1usize, 3] {
+                for round in 0..40 {
+                    let mut ab: Vec<f64> = (0..3 * m).map(|_| lcg(&mut state)).collect();
+                    // some exact zeros on the diagonal and below, which force interchanges (and now and then a singular matrix)
+                    if round % 3 == 0 {
+                        for j in (0..m).step_by(3) {
+                            ab[m + j] = 0.0;
+                        }
+                    }
+                    if round % 7 == 0 {
+                        ab[m] = 0.0;
+                        ab[2 * m] = 0.0;
+                    }
+                    let b: Vec<f64> = (0..m * nrhs).map(|_| lcg(&mut state)).collect();
+                    let abm = NdArray::from_vec(ab, &[3, m]).expect("ab");
+                    let bm = NdArray::from_vec(b, &[m, nrhs]).expect("b");
+                    let fast = solve_banded_with((1, 1), &abm, &bm, true);
+                    let slow = solve_banded_with((1, 1), &abm, &bm, false);
+                    match (fast, slow) {
+                        (Ok(x), Ok(y)) => {
+                            assert_eq!(x.shape(), y.shape());
+                            for (p, q) in x.to_vec().iter().zip(y.to_vec()) {
+                                assert_eq!(
+                                    p.to_bits(),
+                                    q.to_bits(),
+                                    "m={m} nrhs={nrhs} round={round}"
+                                );
+                            }
+                        }
+                        (Err(_), Err(_)) => {}
+                        (a, b) => panic!("m={m} round={round}: {:?} vs {:?}", a.is_ok(), b.is_ok()),
+                    }
+                }
+            }
+        }
+    }
 }

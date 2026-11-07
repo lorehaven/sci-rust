@@ -338,28 +338,43 @@ impl CsrMatrix {
         if b.nrows != self.ncols {
             return Err(value_error("dimension mismatch"));
         }
-        let mut coo = CooMatrix {
-            nrows: self.nrows,
-            ncols: b.ncols,
-            row: Vec::new(),
-            col: Vec::new(),
-            data: Vec::new(),
-        };
+        // Gustavson's algorithm: a dense accumulator over the columns, the columns a row touches listed once and sorted; each entry
+        // adds its terms in the order they are met
+        const UNSEEN: usize = usize::MAX;
+        let mut acc = vec![0.0; b.ncols];
+        let mut stamp = vec![UNSEEN; b.ncols];
+        let mut touched: Vec<usize> = Vec::new();
+        let mut indptr = Vec::with_capacity(self.nrows + 1);
+        indptr.push(0);
+        let (mut indices, mut data) = (Vec::new(), Vec::new());
         for i in 0..self.nrows {
-            let mut acc: std::collections::BTreeMap<usize, f64> = std::collections::BTreeMap::new();
+            touched.clear();
             for k in self.indptr[i]..self.indptr[i + 1] {
-                let j = self.indices[k];
+                let (j, a) = (self.indices[k], self.data[k]);
                 for m in b.indptr[j]..b.indptr[j + 1] {
-                    *acc.entry(b.indices[m]).or_insert(0.0) += self.data[k] * b.data[m];
+                    let c = b.indices[m];
+                    if stamp[c] != i {
+                        stamp[c] = i;
+                        acc[c] = 0.0;
+                        touched.push(c);
+                    }
+                    acc[c] += a * b.data[m];
                 }
             }
-            for (c, v) in acc {
-                coo.row.push(i);
-                coo.col.push(c);
-                coo.data.push(v);
+            touched.sort_unstable();
+            for &c in &touched {
+                indices.push(c);
+                data.push(acc[c]);
             }
+            indptr.push(indices.len());
         }
-        Ok(coo.tocsr())
+        Ok(CsrMatrix {
+            nrows: self.nrows,
+            ncols: b.ncols,
+            indptr,
+            indices,
+            data,
+        })
     }
 
     /// Elementwise `self + alpha * other`.

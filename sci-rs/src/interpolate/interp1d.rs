@@ -46,6 +46,8 @@ pub struct Interp1d {
     fill: Fill,
     bounds_error: bool,
     spline: Option<BSpline>,
+    /// The slope of each interval for the linear kind, worked out once.
+    slopes: Vec<f64>,
 }
 
 impl Interp1d {
@@ -99,6 +101,13 @@ impl Interp1d {
             )?),
             _ => None,
         };
+        let slopes = if kind == Kind::Linear {
+            (1..xs.len())
+                .map(|i| (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]))
+                .collect()
+        } else {
+            Vec::new()
+        };
         Ok(Self {
             x: xs,
             y: ys,
@@ -106,6 +115,7 @@ impl Interp1d {
             fill,
             bounds_error,
             spline,
+            slopes,
         })
     }
 
@@ -124,9 +134,8 @@ impl Interp1d {
                     self.x.partition_point(|&p| p < v).clamp(1, n - 1)
                 };
                 *hint = idx;
-                let (lo, hi) = (idx - 1, idx);
-                let slope = (self.y[hi] - self.y[lo]) / (self.x[hi] - self.x[lo]);
-                slope * (v - self.x[lo]) + self.y[lo]
+                let lo = idx - 1;
+                self.slopes[lo] * (v - self.x[lo]) + self.y[lo]
             }
             Kind::Nearest | Kind::NearestUp => {
                 if n == 1 {

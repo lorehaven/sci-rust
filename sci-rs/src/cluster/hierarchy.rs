@@ -38,6 +38,9 @@ pub fn linkage(y: &[f64], method: Linkage) -> Result<Vec<[f64; 4]>> {
             "The condensed distance matrix must contain at least two observations.",
         ));
     }
+    if method == Linkage::Single {
+        return Ok(mst_single_linkage(y, n));
+    }
     // dense symmetric distances between active clusters; labels and sizes of clusters
     let mut d = vec![vec![f64::INFINITY; n]; n];
     let mut k = 0;
@@ -130,6 +133,78 @@ pub fn linkage(y: &[f64], method: Linkage) -> Result<Vec<[f64; 4]>> {
         z = relabel_sorted(z, n);
     }
     Ok(z)
+}
+
+/// `scipy.cluster.hierarchy`'s single linkage (`_hierarchy.mst_single_linkage`): the nearest unmerged observation to the growing tree
+/// is added in turn (`O(n^2)`), the edges are sorted by length (stably), and the clusters are labelled by a union-find over them.
+/// The edge recorded for each step joins the observation added last to the new one, as SciPy records it.
+fn mst_single_linkage(y: &[f64], n: usize) -> Vec<[f64; 4]> {
+    let mut z = vec![[0.0_f64; 4]; n - 1];
+    let mut merged = vec![false; n];
+    let mut nearest = vec![f64::INFINITY; n];
+    let (mut x, mut next) = (0usize, 0usize);
+    for step in z.iter_mut() {
+        merged[x] = true;
+        let mut current_min = f64::INFINITY;
+        // the condensed index of (x, i): the row of `x` for i > x is contiguous, the column of `x` for i < x is strided
+        let row = n * x - x * (x + 1) / 2;
+        for i in 0..n {
+            if merged[i] {
+                continue;
+            }
+            let dist = if i > x {
+                y[row + i - x - 1]
+            } else {
+                y[n * i - i * (i + 1) / 2 + (x - i - 1)]
+            };
+            if nearest[i] > dist {
+                nearest[i] = dist;
+            }
+            if nearest[i] < current_min {
+                next = i;
+                current_min = nearest[i];
+            }
+        }
+        *step = [x as f64, next as f64, current_min, 0.0];
+        x = next;
+    }
+    z.sort_by(|a, b| {
+        a[2].partial_cmp(&b[2])
+            .unwrap_or_else(|| a[2].is_nan().cmp(&b[2].is_nan()))
+    });
+    // label the clusters: the merged clusters get the numbers n, n+1, ...
+    let mut parent: Vec<usize> = (0..2 * n - 1).collect();
+    let mut size = vec![1.0_f64; 2 * n - 1];
+    let mut next_label = n;
+    let find = |parent: &mut Vec<usize>, mut v: usize| -> usize {
+        let start = v;
+        while parent[v] != v {
+            v = parent[v];
+        }
+        let root = v;
+        let mut p = start;
+        while parent[p] != root && p != root {
+            let up = parent[p];
+            parent[p] = root;
+            p = up;
+        }
+        root
+    };
+    for row in z.iter_mut() {
+        let (a, b) = (
+            find(&mut parent, row[0] as usize),
+            find(&mut parent, row[1] as usize),
+        );
+        let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+        row[0] = lo as f64;
+        row[1] = hi as f64;
+        parent[a] = next_label;
+        parent[b] = next_label;
+        size[next_label] = size[a] + size[b];
+        row[3] = size[next_label];
+        next_label += 1;
+    }
+    z
 }
 
 /// Sorts the merges by distance (stably) and renumbers the clusters accordingly.

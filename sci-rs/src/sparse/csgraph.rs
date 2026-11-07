@@ -495,7 +495,8 @@ pub fn breadth_first_order(
     if start >= n {
         return Err(value_error("i_start must be within the graph"));
     }
-    let adj = search_adjacency(g, directed);
+    // the outgoing edges in the order stored, then (undirected) the incoming by source: the rows of the transpose
+    let incoming = (!directed).then(|| g.transpose());
     let mut seen = vec![false; n];
     let mut pred = vec![None; n];
     let mut order = vec![start];
@@ -504,7 +505,11 @@ pub fn breadth_first_order(
     while head < order.len() {
         let u = order[head];
         head += 1;
-        for &(v, _) in &adj[u] {
+        let outgoing = &g.indices[g.indptr[u]..g.indptr[u + 1]];
+        let back: &[usize] = incoming
+            .as_ref()
+            .map_or(&[], |t| &t.indices[t.indptr[u]..t.indptr[u + 1]]);
+        for &v in outgoing.iter().chain(back) {
             if !seen[v] {
                 seen[v] = true;
                 pred[v] = Some(u);

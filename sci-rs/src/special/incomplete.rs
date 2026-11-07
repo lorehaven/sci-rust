@@ -69,6 +69,23 @@ pub fn gammainccinv(a: f64, y: f64) -> f64 {
 // ---------------------------------------------------------------------------------------------------------------------
 // beta
 
+/// `betaln(a, b)` for the parameters of the last call on this thread: a distribution evaluates the incomplete beta function many times
+/// with the same parameters, and the three `lgam` calls cost more than the rest of an evaluation.
+fn betaln_cached(a: f64, b: f64) -> f64 {
+    thread_local! {
+        static LAST: std::cell::Cell<(f64, f64, f64)> = const { std::cell::Cell::new((f64::NAN, f64::NAN, 0.0)) };
+    }
+    LAST.with(|last| {
+        let (ka, kb, v) = last.get();
+        if ka == a && kb == b {
+            return v;
+        }
+        let v = betaln(a, b);
+        last.set((a, b, v));
+        v
+    })
+}
+
 /// Lentz's continued fraction for the incomplete beta function.
 fn beta_cf(a: f64, b: f64, x: f64) -> f64 {
     let tiny = 1e-300;
@@ -115,7 +132,7 @@ fn beta_cf(a: f64, b: f64, x: f64) -> f64 {
 
 /// `x^a (1 - x)^b / (a B(a, b))` times the continued fraction: `I_x(a, b)` for `x` below the turning point.
 fn beta_direct(a: f64, b: f64, x: f64) -> f64 {
-    let lnpre = a * x.ln() + b * (-x).ln_1p() - betaln(a, b);
+    let lnpre = a * x.ln() + b * (-x).ln_1p() - betaln_cached(a, b);
     lnpre.exp() * beta_cf(a, b, x) / a
 }
 
@@ -162,6 +179,30 @@ pub fn betainc(a: f64, b: f64, x: f64) -> f64 {
     }
 }
 
+/// `betainc(a, b, x)` for `x` given together with its complement `y = 1 - x` worked out exactly by the caller: where `x` is close to
+/// one, `1 - x` computed here would have lost most of its digits. For `0 < x < 1` and positive finite parameters; the other cases are
+/// those of [`betainc`].
+#[must_use]
+pub(crate) fn betainc_xy(a: f64, b: f64, x: f64, y: f64) -> f64 {
+    if a.is_finite() && b.is_finite() && a > 0.0 && b > 0.0 && x > 0.0 && x < 1.0 && y > 0.0 {
+        return if x < (a + 1.0) / (a + b + 2.0) {
+            beta_direct_xy(a, b, x, y)
+        } else {
+            1.0 - beta_direct_xy(b, a, y, x)
+        };
+    }
+    betainc(a, b, x)
+}
+
+/// [`beta_direct`] with `y = 1 - x` supplied: the logarithms of `x` and of `y` are each taken from the argument that has the digits
+/// (`ln x` as `ln_1p(-y)` when `x` is near one, `ln y` as `ln_1p(-x)` when `y` is near one).
+fn beta_direct_xy(a: f64, b: f64, x: f64, y: f64) -> f64 {
+    let ln_x = if x > 0.5 { (-y).ln_1p() } else { x.ln() };
+    let ln_y = if y > 0.5 { (-x).ln_1p() } else { y.ln() };
+    let lnpre = a * ln_x + b * ln_y - betaln_cached(a, b);
+    lnpre.exp() * beta_cf(a, b, x) / a
+}
+
 /// `betaincc(a, b, x) = 1 - betainc(a, b, x)`.
 #[must_use]
 pub fn betaincc(a: f64, b: f64, x: f64) -> f64 {
@@ -179,7 +220,7 @@ pub fn betaincc(a: f64, b: f64, x: f64) -> f64 {
 }
 
 fn beta_density(a: f64, b: f64, x: f64) -> f64 {
-    ((a - 1.0) * x.ln() + (b - 1.0) * (-x).ln_1p() - betaln(a, b)).exp()
+    ((a - 1.0) * x.ln() + (b - 1.0) * (-x).ln_1p() - betaln_cached(a, b)).exp()
 }
 
 /// `betaincinv(a, b, y)`: the `x` with `betainc(a, b, x) = y`.

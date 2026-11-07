@@ -152,7 +152,25 @@ pub fn betaln(a: f64, b: f64) -> f64 {
     if is_pole(a + b) {
         return f64::NEG_INFINITY;
     }
+    let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+    if lo > 0.0 && hi >= 20.0 {
+        // `gammaln(hi) - gammaln(lo + hi)` from Stirling's series, without the cancellation of two large numbers
+        return gammaln(lo) + lgam_ratio(lo, hi);
+    }
     gammaln(a) + gammaln(b) - gammaln(a + b)
+}
+
+/// The correction of Stirling's series: `ln Gamma(x) = (x - 1/2) ln x - x + ln sqrt(2 pi) + stirling(x)`, for `x >= 20`.
+fn stirling(x: f64) -> f64 {
+    let r = 1.0 / x;
+    let r2 = r * r;
+    r * (1.0 / 12.0 - r2 * (1.0 / 360.0 - r2 * (1.0 / 1260.0 - r2 * (1.0 / 1680.0 - r2 / 1188.0))))
+}
+
+/// `ln Gamma(b) - ln Gamma(a + b)` for `a > 0` and `b >= 20` (`b >= a`), the large terms of the two Stirling series combined by hand.
+fn lgam_ratio(a: f64, b: f64) -> f64 {
+    let s = a + b;
+    -(b - 0.5) * (a / b).ln_1p() - a * s.ln() + a + stirling(b) - stirling(s)
 }
 
 /// `beta(a, b)`: the beta function `Gamma(a) Gamma(b) / Gamma(a + b)`.
@@ -177,7 +195,9 @@ pub fn beta(a: f64, b: f64) -> f64 {
             return gamma(a) / g * gamma(b);
         }
     }
-    let l = betaln(a, b);
+    // SciPy's own formula for large arguments, the difference of three log-gammas (so its rounding, which for arguments like (1e-5, 1e5)
+    // is about 1e-10, is the one SciPy's has); `betaln` takes the cancellation out
+    let l = gammaln(a) + gammaln(b) - gammaln(a + b);
     gammasgn(a) * gammasgn(b) * gammasgn(a + b) * l.exp()
 }
 

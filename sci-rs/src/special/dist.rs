@@ -173,8 +173,14 @@ pub fn stdtr(df: f64, t: f64) -> f64 {
     if t.is_infinite() {
         return if t > 0.0 { 1.0 } else { 0.0 };
     }
-    let x = df / (df + t * t);
-    let tail = 0.5 * betainc(0.5 * df, 0.5, x);
+    if t * t < df {
+        // the centre: the mass between 0 and t from the incomplete beta function at the small argument t^2 / (df + t^2), which keeps its
+        // digits where df / (df + t^2) is close to one
+        let w = df + t * t;
+        let mass = 0.5 * super::incomplete::betainc_xy(0.5, 0.5 * df, t * t / w, df / w);
+        return if t > 0.0 { 0.5 + mass } else { 0.5 - mass };
+    }
+    let tail = t_tail(df, t.abs());
     if t > 0.0 { 1.0 - tail } else { tail }
 }
 
@@ -193,11 +199,87 @@ pub fn stdtrit(df: f64, p: f64) -> f64 {
     if p == 1.0 {
         return f64::INFINITY;
     }
+    let q = p.min(1.0 - p);
+    if df >= 3.0
+        && let Some(t) = stdtrit_newton(df, q)
+    {
+        return if p > 0.5 { t } else { -t };
+    }
     // the smaller tail 2 min(p, 1 - p) = I_x(df/2, 1/2), x = df / (df + t^2)
-    let tail = 2.0 * p.min(1.0 - p);
+    let tail = 2.0 * q;
     let x = betaincinv(0.5 * df, 0.5, tail);
     let t = (df * (1.0 - x) / x).sqrt();
     if p > 0.5 { t } else { -t }
+}
+
+/// The upper tail `P(T > t)` of Student's t distribution (`t > 0`).
+fn t_tail(df: f64, t: f64) -> f64 {
+    let s = df + t * t;
+    0.5 * super::incomplete::betainc_xy(0.5 * df, 0.5, df / s, t * t / s)
+}
+
+/// The positive `t` with `P(T > t) = q` (`0 < q < 0.5`, `df >= 3`): the Cornish-Fisher expansion about the normal quantile for a start,
+/// then Newton's method on the tail itself (central quantiles) or on its logarithm against `ln t` (tails, where it is nearly linear).
+/// `None` if it does not settle.
+fn stdtrit_newton(df: f64, q: f64) -> Option<f64> {
+    let z = -super::erf::ndtri(q);
+    let nu = df;
+    let z2 = z * z;
+    let g1 = z * (z2 + 1.0) / 4.0;
+    let g2 = z * (5.0 * z2 * z2 + 16.0 * z2 + 3.0) / 96.0;
+    let g3 = z * (3.0 * z2 * z2 * z2 + 19.0 * z2 * z2 + 17.0 * z2 - 15.0) / 384.0;
+    let mut t = z + g1 / nu + g2 / (nu * nu) + g3 / (nu * nu * nu);
+    if !(t.is_finite() && t > 0.0) {
+        t = z.max(1e-3);
+    }
+    // ln of the density's constant: -ln(sqrt(df)) - ln B(df/2, 1/2)
+    let ln_c = -0.5 * nu.ln() - super::gamma::betaln(0.5 * nu, 0.5);
+    let pdf = |t: f64| (ln_c - 0.5 * (nu + 1.0) * (t * t / nu).ln_1p()).exp();
+    let ln_q = q.ln();
+    // the mass between 0 and t, 0.5 - tail, from the incomplete beta function at the small argument t^2 / (df + t^2), where it is accurate
+    let centre = |t: f64| {
+        let w = nu + t * t;
+        0.5 * super::incomplete::betainc_xy(0.5, 0.5 * nu, t * t / w, nu / w)
+    };
+    let target = 0.5 - q;
+    for _ in 0..60 {
+        let (step, converged) = if q > 0.25 {
+            // t moves by (target - centre) / density
+            let c = centre(t);
+            (
+                (target - c) / pdf(t),
+                (c - target).abs() <= 4.0 * f64::EPSILON * target,
+            )
+        } else if q > 0.1 {
+            let tail = t_tail(nu, t);
+            (
+                (tail - q) / pdf(t),
+                (tail - q).abs() <= 4.0 * f64::EPSILON * q,
+            )
+        } else {
+            // u = ln t moves by (ln tail - ln q) * tail / (density * t); as a step in t:
+            let tail = t_tail(nu, t);
+            let du = (tail.ln() - ln_q) * tail / (pdf(t) * t);
+            (
+                t * (du.exp() - 1.0),
+                (tail - q).abs() <= 4.0 * f64::EPSILON * q,
+            )
+        };
+        if !step.is_finite() {
+            return None;
+        }
+        if converged {
+            return Some(t);
+        }
+        let next = t + step;
+        let next = if next > 0.0 { next } else { 0.5 * t };
+        let done = (next - t).abs() <= 8.0 * f64::EPSILON * next;
+        t = next;
+        if done {
+            return Some(t);
+        }
+    }
+    None
 }
 
 /// `nbdtr(k, n, p)`: the negative binomial distribution function, at most `k` failures before the `n`-th success.
@@ -277,4 +359,64 @@ pub fn kolmogi(p: f64) -> f64 {
         }
     }
     0.5 * (lo + hi)
+}
+
+#[cfg(test)]
+mod t_quantile_tests {
+    use super::*;
+
+    /// The quantile through the inverse incomplete beta function, the path used for few degrees of freedom.
+    fn through_betaincinv(df: f64, p: f64) -> f64 {
+        let tail = 2.0 * p.min(1.0 - p);
+        let x = betaincinv(0.5 * df, 0.5, tail);
+        let t = (df * (1.0 - x) / x).sqrt();
+        if p > 0.5 { t } else { -t }
+    }
+
+    #[test]
+    fn newton_quantile_agrees_with_the_beta_inverse_and_round_trips() {
+        let ps = [
+            1e-300, 1e-100, 1e-30, 1e-12, 1e-8, 1e-5, 1e-3, 0.01, 0.05, 0.1, 0.2, 0.3, 0.45, 0.499,
+            0.5001, 0.7, 0.9, 0.99, 0.999999,
+        ];
+        for df in [3.0, 3.5, 4.0, 5.0, 7.0, 10.0, 30.0, 100.0, 1e4, 1e8] {
+            for &p in &ps {
+                let t = stdtrit(df, p);
+                let r = through_betaincinv(df, p);
+                assert!(t.is_finite(), "df={df} p={p}");
+                // the inverse beta path is the less accurate of the two near the median (about 1e-8 relative at p = 0.5001) and for huge df
+                if p.min(1.0 - p) < 0.45 && df < 1e6 {
+                    assert!(((t - r) / r).abs() < 5e-9, "df={df} p={p}: {t} vs {r}");
+                }
+                // the distribution function at the result is p, to a few units in the last place of the smaller tail
+                let back = stdtr(df, t);
+                let tol = 1e-12 * p.min(1.0 - p) + 1e-16;
+                assert!(
+                    (back - p).abs() < tol.max(4e-16),
+                    "df={df} p={p}: stdtr = {back}"
+                );
+            }
+        }
+        // values of scipy.stats.t.ppf
+        for (df, p, want) in [
+            (3.0, 0.5001, 0.000_272_069_909_110_518_64),
+            (5.0, 0.5001, 0.000_263_430_556_070_123_6),
+            (3.0, 0.499, -0.002_720_703_521_734_108),
+            (10.0, 0.3, -0.541_528_038_755_015_4),
+            (5.0, 1e-5, -15.546_854_534_954_758),
+            (1e8, 1e-8, -5.612_001_700_073_57),
+            (1e8, 1e-5, -4.264_890_998_523_436),
+            (1e4, 1e-12, -7.043_371_602_055_775_5),
+            (100.0, 1e-30, -16.564_489_177_605_758),
+            (1e4, 0.9, 1.281_636_229_730_477_4),
+            (30.0, 1e-300, -50_178_575_360.505_08),
+            (5.0, 1e-100, -1.568_392_559_099_337_8e20),
+        ] {
+            let got = stdtrit(df, p);
+            assert!(
+                ((got - want) / want).abs() < 1e-10,
+                "df={df} p={p}: {got} vs {want}"
+            );
+        }
+    }
 }

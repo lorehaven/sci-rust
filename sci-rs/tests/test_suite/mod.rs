@@ -9,6 +9,7 @@ mod fft_realtransforms_exact;
 mod golden;
 mod integrate_parity;
 mod interpolate_griddata_exact;
+mod interpolate_linear_exact;
 mod interpolate_parity;
 mod interpolate_sphere_poles;
 mod io_parity;

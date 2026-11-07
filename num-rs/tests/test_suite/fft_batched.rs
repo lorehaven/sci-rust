@@ -184,3 +184,59 @@ fn irfft_of_an_arbitrary_spectrum_equals_the_hermitian_extension() {
         }
     }
 }
+
+#[test]
+fn smooth_lengths_equal_the_definition_alone_and_in_lanes() {
+    let mut seed = 31_u64;
+    for n in [
+        8_usize, 16, 24, 32, 40, 56, 64, 72, 88, 96, 104, 120, 128, 200, 256, 512, 1000, 1024, 2048,
+    ] {
+        let data: Vec<C> = (0..n)
+            .map(|_| Complex {
+                re: lcg(&mut seed),
+                im: lcg(&mut seed),
+            })
+            .collect();
+        let scale = n as f64;
+        // one lane: the pass over whole runs
+        for inverse in [false, true] {
+            let want = dft(&data, inverse);
+            let a = NdArray::from_vec(data.clone(), &[n]).expect("shape");
+            let got = if inverse {
+                ifft(&a, None, -1, Norm::Forward)
+            } else {
+                fft(&a, None, -1, Norm::Backward)
+            }
+            .expect("transform")
+            .to_vec();
+            for (k, (g, w)) in got.iter().zip(&want).enumerate() {
+                assert!(
+                    close(*g, *w, scale),
+                    "n={n} inverse={inverse} at {k}: {g:?} vs {w:?}"
+                );
+            }
+        }
+        // several lanes along axis 0: the batched kernel
+        let lanes_n = 5;
+        let all: Vec<C> = (0..n * lanes_n)
+            .map(|_| Complex {
+                re: lcg(&mut seed),
+                im: lcg(&mut seed),
+            })
+            .collect();
+        let a = NdArray::from_vec(all.clone(), &[n, lanes_n]).expect("shape");
+        let got = fft(&a, None, 0, Norm::Backward)
+            .expect("transform")
+            .to_vec();
+        for l in 0..lanes_n {
+            let lane: Vec<C> = (0..n).map(|i| all[i * lanes_n + l]).collect();
+            let want = dft(&lane, false);
+            for (k, w) in want.iter().enumerate() {
+                assert!(
+                    close(got[k * lanes_n + l], *w, scale),
+                    "lanes n={n} lane {l} at {k}"
+                );
+            }
+        }
+    }
+}

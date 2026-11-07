@@ -14,19 +14,19 @@ The catalog of `sci-rs/benches` times the same call on the same input in sci-rs 
 | | |
 |---|---:|
 | cases compared | 447 |
-| geometric mean of the speed-up | 1.95 |
-| median | 1.23 |
-| sci-rs faster by 2 times or more | 147 |
-| sci-rs faster by 5% to 2 times | 129 |
-| sci-rs within 5% | 30 |
-| sci-rs slower by 5% to 2 times | 105 |
-| sci-rs slower by more than 2 times | 36 |
+| geometric mean of the speed-up | 1.97 |
+| median | 1.24 |
+| sci-rs faster by 2 times or more | 145 |
+| sci-rs faster by 5% to 2 times | 133 |
+| sci-rs within 5% | 32 |
+| sci-rs slower by 5% to 2 times | 106 |
+| sci-rs slower by more than 2 times | 31 |
 
 ## The machine
 
 ```text
-date:      2026-11-07T19:27:31Z
-commit:    827439b0926ac1b5b8d367084bee71f794887fc7
+date:      2026-11-07T19:41:48Z
+commit:    c5f3a717b5f79a287fa4dcbb503cb2826b71ab15
 kernel:    Linux 7.2.14-arch1-1 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32
@@ -40,69 +40,69 @@ scipy:     1.18.1
 
 | Group | Cases | Geometric mean | Median | Best | Worst |
 |---|---:|---:|---:|---:|---:|
-| optimize | 25 | 23.01 | 68.93 | 478.32 | 0.48 |
-| integrate | 19 | 11.26 | 22.33 | 152.96 | 0.68 |
-| differentiate | 4 | 9.51 | 11.65 | 219.27 | 0.70 |
-| signal | 42 | 3.00 | 1.44 | 241.96 | 0.38 |
-| stats | 71 | 2.46 | 1.93 | 56.08 | 0.41 |
-| ndimage | 39 | 1.68 | 1.33 | 9.41 | 0.36 |
-| spatial | 24 | 1.62 | 1.53 | 7.08 | 0.60 |
-| linalg | 51 | 1.59 | 1.60 | 3.36 | 0.34 |
-| interpolate | 22 | 1.23 | 1.15 | 7.72 | 0.28 |
-| special | 74 | 1.13 | 1.05 | 104.03 | 0.44 |
-| cluster | 14 | 1.08 | 0.88 | 39.57 | 0.49 |
-| sparse | 25 | 1.03 | 1.11 | 6.56 | 0.26 |
-| fftpack | 11 | 0.75 | 0.79 | 0.89 | 0.57 |
-| fft | 26 | 0.64 | 0.64 | 1.31 | 0.26 |
+| optimize | 25 | 23.53 | 69.48 | 486.36 | 0.49 |
+| integrate | 19 | 11.00 | 22.20 | 157.91 | 0.59 |
+| differentiate | 4 | 9.14 | 11.14 | 207.57 | 0.68 |
+| signal | 42 | 3.06 | 1.46 | 245.50 | 0.39 |
+| stats | 71 | 2.48 | 1.95 | 58.06 | 0.41 |
+| ndimage | 39 | 1.66 | 1.38 | 9.40 | 0.37 |
+| spatial | 24 | 1.61 | 1.53 | 7.30 | 0.54 |
+| linalg | 51 | 1.56 | 1.60 | 3.04 | 0.33 |
+| interpolate | 22 | 1.29 | 1.16 | 7.60 | 0.34 |
+| special | 74 | 1.13 | 1.05 | 106.09 | 0.43 |
+| cluster | 14 | 1.10 | 0.89 | 39.24 | 0.51 |
+| sparse | 25 | 1.06 | 1.09 | 6.47 | 0.28 |
+| fftpack | 11 | 0.75 | 0.80 | 0.89 | 0.56 |
+| fft | 26 | 0.65 | 0.64 | 1.35 | 0.27 |
 
 ## The 20 slowest
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| sparse.csgraph.connected_components 1e4 | 10000 | 27.8 us | 105.3 us | 0.26 |
-| fft.dctn 512x512 | 512 | 747.8 us | 2.83 ms | 0.26 |
-| interpolate.interp1d linear eval 1e6 | 1000000 | 1.79 ms | 6.33 ms | 0.28 |
-| fft.dct type1 1e5 | 100000 | 2.26 ms | 7.78 ms | 0.29 |
-| sparse.eigsh 2d 30x30 | 30 | 5.23 ms | 16.56 ms | 0.32 |
-| linalg.solve_triangular 500 | 500 | 71.9 us | 211.6 us | 0.34 |
-| interpolate.splrep 1000 | 1000 | 67.2 us | 197.4 us | 0.34 |
-| interpolate.make_interp_spline 1000 | 1000 | 67.5 us | 196.1 us | 0.34 |
-| sparse.reverse_cuthill_mckee 1e4 | 10000 | 157.2 us | 437.7 us | 0.36 |
-| ndimage.rank_filter 256x256 | 256 | 1.87 ms | 5.20 ms | 0.36 |
-| ndimage.median_filter 256x256 k5 |  | 1.87 ms | 5.16 ms | 0.36 |
-| ndimage.percentile_filter 256x256 | 256 | 1.78 ms | 4.84 ms | 0.37 |
-| signal.freqz 8192 | 8192 | 151.1 us | 394.6 us | 0.38 |
-| signal.oaconvolve 1e6x1e3 | 1000000 | 8.54 ms | 21.61 ms | 0.40 |
-| stats.trim_mean 1e5 | 100000 | 616.0 us | 1.51 ms | 0.41 |
-| ndimage.label 512x512 | 512 | 621.8 us | 1.52 ms | 0.41 |
-| signal.remez 101 | 101 | 152.7 us | 368.3 us | 0.41 |
-| signal.medfilt 1e5 | 100000 | 714.1 us | 1.72 ms | 0.41 |
-| stats.t.ppf(5) 1e5 | 100000 | 16.86 ms | 38.74 ms | 0.44 |
-| sparse.svds 2d 30x30 | 30 | 7.57 ms | 17.32 ms | 0.44 |
+| fft.dctn 512x512 | 512 | 757.5 us | 2.85 ms | 0.27 |
+| fft.dct type1 1e5 | 100000 | 2.28 ms | 8.57 ms | 0.27 |
+| sparse.csgraph.connected_components 1e4 | 10000 | 27.7 us | 99.5 us | 0.28 |
+| sparse.eigsh 2d 30x30 | 30 | 4.95 ms | 16.51 ms | 0.30 |
+| linalg.solve_triangular 500 | 500 | 72.4 us | 221.1 us | 0.33 |
+| interpolate.splrep 1000 | 1000 | 68.0 us | 200.8 us | 0.34 |
+| interpolate.make_interp_spline 1000 | 1000 | 67.9 us | 199.5 us | 0.34 |
+| sparse.reverse_cuthill_mckee 1e4 | 10000 | 157.3 us | 442.5 us | 0.36 |
+| ndimage.median_filter 256x256 k5 |  | 1.92 ms | 5.24 ms | 0.37 |
+| ndimage.rank_filter 256x256 | 256 | 1.94 ms | 5.20 ms | 0.37 |
+| ndimage.percentile_filter 256x256 | 256 | 1.83 ms | 4.85 ms | 0.38 |
+| signal.freqz 8192 | 8192 | 153.1 us | 396.3 us | 0.39 |
+| stats.trim_mean 1e5 | 100000 | 626.2 us | 1.52 ms | 0.41 |
+| signal.medfilt 1e5 | 100000 | 718.1 us | 1.73 ms | 0.41 |
+| signal.remez 101 | 101 | 153.5 us | 370.5 us | 0.41 |
+| signal.oaconvolve 1e6x1e3 | 1000000 | 9.82 ms | 23.02 ms | 0.43 |
+| special.softmax 1e6 | 1000000 | 935.3 us | 2.18 ms | 0.43 |
+| stats.gaussian_kde 500x2 | 500 | 1.23 ms | 2.87 ms | 0.43 |
+| stats.t.ppf(5) 1e5 | 100000 | 16.96 ms | 39.13 ms | 0.43 |
+| sparse.svds 2d 30x30 | 30 | 7.74 ms | 17.43 ms | 0.44 |
 
 ## The 20 fastest
 
 | Case | n | SciPy | sci-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| optimize.newton |  | 26.8 us | 56 ns | 478.32 |
-| optimize.Powell rosen 5 | 5 | 7.97 ms | 18.3 us | 436.47 |
-| optimize.CG rosen 10 | 10 | 39.17 ms | 98.1 us | 399.11 |
-| signal.butter ba order 8 | 8 | 72.8 us | 301 ns | 241.96 |
-| differentiate.derivative sin 1 | 1 | 297.6 us | 1.4 us | 219.27 |
-| signal.cheby2 sos order 8 | 8 | 256.3 us | 1.2 us | 214.31 |
-| signal.butter sos order 8 | 8 | 235.7 us | 1.1 us | 205.85 |
-| optimize.L-BFGS-B rosen 10 | 10 | 3.77 ms | 18.4 us | 205.23 |
-| signal.cheby1 sos order 8 | 8 | 241.8 us | 1.2 us | 204.20 |
-| signal.butter bandpass sos order 4 | 4 | 252.7 us | 1.6 us | 159.65 |
-| optimize.minimize_scalar brent |  | 23.6 us | 153 ns | 154.13 |
-| integrate.quad_vec 3 | 3 | 223.2 us | 1.5 us | 152.96 |
-| signal.ellip sos order 8 | 8 | 285.0 us | 1.9 us | 150.45 |
-| optimize.linprog 30x50 | 30 | 1.07 ms | 7.7 us | 138.33 |
-| optimize.fminbound |  | 32.4 us | 245 ns | 132.31 |
-| integrate.solve_ivp BDF vdp |  | 33.08 ms | 280.8 us | 117.77 |
-| optimize.Nelder-Mead rosen 5 | 5 | 2.41 ms | 20.5 us | 117.77 |
-| special.struve(1.5) 1e5 | 100000 | 394.15 ms | 3.79 ms | 104.03 |
-| optimize.BFGS rosen 10 | 10 | 5.73 ms | 61.1 us | 93.68 |
-| integrate.solve_ivp RK23 |  | 53.48 ms | 592.2 us | 90.30 |
+| optimize.newton |  | 27.2 us | 56 ns | 486.36 |
+| optimize.Powell rosen 5 | 5 | 8.08 ms | 17.8 us | 453.49 |
+| optimize.CG rosen 10 | 10 | 39.61 ms | 94.6 us | 418.63 |
+| signal.butter ba order 8 | 8 | 74.4 us | 303 ns | 245.50 |
+| signal.butter sos order 8 | 8 | 238.4 us | 1.1 us | 223.89 |
+| signal.cheby2 sos order 8 | 8 | 268.2 us | 1.2 us | 222.41 |
+| differentiate.derivative sin 1 | 1 | 302.4 us | 1.5 us | 207.57 |
+| optimize.L-BFGS-B rosen 10 | 10 | 3.83 ms | 18.9 us | 203.37 |
+| signal.cheby1 sos order 8 | 8 | 244.3 us | 1.2 us | 201.74 |
+| signal.butter bandpass sos order 4 | 4 | 259.1 us | 1.6 us | 165.79 |
+| integrate.quad_vec 3 | 3 | 225.3 us | 1.4 us | 157.91 |
+| signal.ellip sos order 8 | 8 | 298.8 us | 1.9 us | 156.83 |
+| optimize.minimize_scalar brent |  | 23.5 us | 154 ns | 152.83 |
+| optimize.linprog 30x50 | 30 | 1.08 ms | 8.0 us | 135.65 |
+| optimize.fminbound |  | 33.0 us | 248 ns | 132.86 |
+| integrate.solve_ivp BDF vdp |  | 34.40 ms | 270.2 us | 127.28 |
+| optimize.Nelder-Mead rosen 5 | 5 | 2.46 ms | 20.3 us | 121.08 |
+| special.struve(1.5) 1e5 | 100000 | 403.70 ms | 3.81 ms | 106.09 |
+| optimize.BFGS rosen 10 | 10 | 5.80 ms | 60.7 us | 95.48 |
+| integrate.solve_ivp RK23 |  | 53.29 ms | 578.9 us | 92.05 |
 
 Every case, by group, is on [sci-rs: every case](sci-rs-cases.md). Very short calls (a few nanoseconds) mostly measure the timing loop; the extremes of the lists are often such calls, the geometric mean and the bands are the numbers to read.

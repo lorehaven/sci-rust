@@ -39,40 +39,66 @@ pub fn label(input: &NdArray<f64>, connectivity: usize) -> Result<(NdArray<f64>,
     }
     let data = input.to_vec();
     let st = strides(&shape);
-    let offs = offsets(shape.len(), connectivity);
+    let nd = shape.len();
+    // One scan with a union-find: every element is joined to the neighbours that come before it in the scan (those whose offset is
+    // negative in the first axis it differs in). A root is always the smallest index of its component, which is the first element of
+    // it in the scan; the components are then numbered in the order of those.
+    let before: Vec<(Vec<isize>, isize)> = offsets(nd, connectivity)
+        .into_iter()
+        .filter(|off| off.iter().find(|v| **v != 0).is_some_and(|v| *v < 0))
+        .map(|off| {
+            let delta = off.iter().zip(&st).map(|(o, s)| o * *s as isize).sum();
+            (off, delta)
+        })
+        .collect();
+    let mut parent: Vec<usize> = (0..data.len()).collect();
+    let find = |parent: &mut Vec<usize>, mut x: usize| -> usize {
+        while parent[x] != x {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        x
+    };
+    let mut coords = vec![0usize; nd];
+    for flat in 0..data.len() {
+        if data[flat] != 0.0 {
+            for (off, delta) in &before {
+                let inside = (0..nd).all(|d| {
+                    let c = coords[d] as isize + off[d];
+                    c >= 0 && (c as usize) < shape[d]
+                });
+                if !inside {
+                    continue;
+                }
+                let other = (flat as isize + delta) as usize;
+                if data[other] != 0.0 {
+                    let (a, b) = (find(&mut parent, flat), find(&mut parent, other));
+                    if a != b {
+                        parent[a.max(b)] = a.min(b);
+                    }
+                }
+            }
+        }
+        for d in (0..nd).rev() {
+            coords[d] += 1;
+            if coords[d] < shape[d] {
+                break;
+            }
+            coords[d] = 0;
+        }
+    }
     let mut labels = vec![0usize; data.len()];
     let mut next = 0usize;
-    let nd = shape.len();
-    let mut stack: Vec<usize> = Vec::new();
-    let mut coords = vec![0isize; nd];
-    for start in 0..data.len() {
-        if data[start] == 0.0 || labels[start] != 0 {
+    for flat in 0..data.len() {
+        if data[flat] == 0.0 {
             continue;
         }
-        next += 1;
-        labels[start] = next;
-        stack.push(start);
-        while let Some(cur) = stack.pop() {
-            // the coordinates of this element, worked out once for all its neighbours
-            for d in 0..nd {
-                coords[d] = ((cur / st[d]) % shape[d]) as isize;
-            }
-            for off in &offs {
-                let mut at = 0usize;
-                let mut ok = true;
-                for d in 0..nd {
-                    let i = coords[d] + off[d];
-                    if i < 0 || i >= shape[d] as isize {
-                        ok = false;
-                        break;
-                    }
-                    at += i as usize * st[d];
-                }
-                if ok && data[at] != 0.0 && labels[at] == 0 {
-                    labels[at] = next;
-                    stack.push(at);
-                }
-            }
+        let root = find(&mut parent, flat);
+        if root == flat {
+            next += 1;
+            labels[flat] = next;
+        } else {
+            labels[flat] = labels[root];
         }
     }
     Ok((

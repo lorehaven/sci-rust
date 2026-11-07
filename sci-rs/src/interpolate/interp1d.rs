@@ -46,8 +46,8 @@ pub struct Interp1d {
     fill: Fill,
     bounds_error: bool,
     spline: Option<BSpline>,
-    /// The slope of each interval for the linear kind, worked out once.
-    slopes: Vec<f64>,
+    /// For the linear kind, each interval as `[x_lo, slope, y_lo, x_hi]` (one record to read per query).
+    intervals: Vec<[f64; 4]>,
 }
 
 impl Interp1d {
@@ -101,9 +101,12 @@ impl Interp1d {
             )?),
             _ => None,
         };
-        let slopes = if kind == Kind::Linear {
+        let intervals = if kind == Kind::Linear {
             (1..xs.len())
-                .map(|i| (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]))
+                .map(|i| {
+                    let slope = (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]);
+                    [xs[i - 1], slope, ys[i - 1], xs[i]]
+                })
                 .collect()
         } else {
             Vec::new()
@@ -115,7 +118,7 @@ impl Interp1d {
             fill,
             bounds_error,
             spline,
-            slopes,
+            intervals,
         })
     }
 
@@ -126,16 +129,27 @@ impl Interp1d {
                 if n == 1 {
                     return self.y[0];
                 }
-                // the number of points below v, clamped: the previous call's interval first (queries are mostly sorted)
+                // the interval with x_lo < v <= x_hi (the first for anything below its end): the previous call's interval first, then the
+                // next one (queries are mostly sorted), then a search
+                let inside = |r: &[f64; 4]| r[0] < v && v <= r[3];
                 let h = *hint;
-                let idx = if h >= 1 && h < n && self.x[h - 1] < v && v <= self.x[h] {
-                    h
-                } else {
-                    self.x.partition_point(|&p| p < v).clamp(1, n - 1)
-                };
-                *hint = idx;
-                let lo = idx - 1;
-                self.slopes[lo] * (v - self.x[lo]) + self.y[lo]
+                let found = self
+                    .intervals
+                    .get(h)
+                    .filter(|r| inside(r))
+                    .map(|r| (h, *r))
+                    .or_else(|| {
+                        self.intervals
+                            .get(h + 1)
+                            .filter(|r| inside(r))
+                            .map(|r| (h + 1, *r))
+                    });
+                let (lo, r) = found.unwrap_or_else(|| {
+                    let lo = self.x.partition_point(|&p| p < v).clamp(1, n - 1) - 1;
+                    (lo, self.intervals[lo])
+                });
+                *hint = lo;
+                r[1] * (v - r[0]) + r[2]
             }
             Kind::Nearest | Kind::NearestUp => {
                 if n == 1 {

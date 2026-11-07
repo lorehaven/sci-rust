@@ -240,3 +240,154 @@ fn smooth_lengths_equal_the_definition_alone_and_in_lanes() {
         }
     }
 }
+
+#[test]
+fn real_input_transforms_equal_those_of_the_same_numbers_as_complex() {
+    use num_rs::fft::{fft2, fftn};
+    let mut seed = 1234_u64;
+    let to_complex = |v: &[f64], shape: &[usize]| {
+        NdArray::from_vec(
+            v.iter()
+                .map(|&r| Complex { re: r, im: 0.0 })
+                .collect::<Vec<C>>(),
+            shape,
+        )
+        .expect("shape")
+    };
+    let same = |a: &NdArray<C>, b: &NdArray<C>, what: &str| {
+        assert_eq!(a.shape(), b.shape(), "{what}");
+        let scale = a.to_vec().len() as f64;
+        for (k, (x, y)) in a.to_vec().iter().zip(b.to_vec()).enumerate() {
+            assert!(close(*x, y, scale), "{what} at {k}: {x:?} vs {y:?}");
+        }
+    };
+    // one dimension: even, odd, tiny, smooth and not
+    for n in [
+        1_usize, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 16, 22, 26, 33, 64, 100, 202, 1000, 1024,
+    ] {
+        let v: Vec<f64> = (0..n).map(|_| lcg(&mut seed)).collect();
+        let (r, z) = (
+            NdArray::from_vec(v.clone(), &[n]).expect("shape"),
+            to_complex(&v, &[n]),
+        );
+        for norm in [Norm::Backward, Norm::Ortho, Norm::Forward] {
+            same(
+                &fft(&r, None, -1, norm).expect("real"),
+                &fft(&z, None, -1, norm).expect("complex"),
+                &format!("fft n={n} {norm:?}"),
+            );
+        }
+        // padded and cropped
+        for m in [n + 2, n.saturating_sub(1).max(1), 2 * n] {
+            same(
+                &fft(&r, Some(m), -1, Norm::Backward).expect("real"),
+                &fft(&z, Some(m), -1, Norm::Backward).expect("complex"),
+                &format!("fft n={n} m={m}"),
+            );
+        }
+    }
+    // several dimensions and axes
+    for shape in [
+        vec![8_usize, 6],
+        vec![5, 8],
+        vec![4, 6, 10],
+        vec![7, 4, 9, 6],
+        vec![16, 16],
+        vec![3, 5, 7],
+    ] {
+        let total: usize = shape.iter().product();
+        let v: Vec<f64> = (0..total).map(|_| lcg(&mut seed)).collect();
+        let (r, z) = (
+            NdArray::from_vec(v.clone(), &shape).expect("shape"),
+            to_complex(&v, &shape),
+        );
+        let nd = shape.len() as isize;
+        for axis in -nd..nd {
+            same(
+                &fft(&r, None, axis, Norm::Backward).expect("real"),
+                &fft(&z, None, axis, Norm::Backward).expect("complex"),
+                &format!("fft {shape:?} axis {axis}"),
+            );
+        }
+        if shape.len() >= 2 {
+            same(
+                &fft2(&r, None, None, Norm::Backward).expect("real"),
+                &fft2(&z, None, None, Norm::Backward).expect("complex"),
+                &format!("fft2 {shape:?}"),
+            );
+            same(
+                &fft2(&r, Some(&[6, 8]), None, Norm::Ortho).expect("real"),
+                &fft2(&z, Some(&[6, 8]), None, Norm::Ortho).expect("complex"),
+                &format!("fft2 s {shape:?}"),
+            );
+        }
+        same(
+            &fftn(&r, None, None, Norm::Backward).expect("real"),
+            &fftn(&z, None, None, Norm::Backward).expect("complex"),
+            &format!("fftn {shape:?}"),
+        );
+        for axes in [vec![0_isize, -1], vec![-1, 0], vec![0], vec![nd - 1]] {
+            same(
+                &fftn(&r, None, Some(&axes), Norm::Backward).expect("real"),
+                &fftn(&z, None, Some(&axes), Norm::Backward).expect("complex"),
+                &format!("fftn {shape:?} axes {axes:?}"),
+            );
+        }
+        if shape.len() == 3 {
+            let axes = [2_isize, 0];
+            same(
+                &fftn(&r, Some(&[8, 6]), Some(&axes), Norm::Forward).expect("real"),
+                &fftn(&z, Some(&[8, 6]), Some(&axes), Norm::Forward).expect("complex"),
+                "fftn s axes",
+            );
+        }
+    }
+}
+
+#[test]
+fn large_real_input_transforms_over_two_axes_equal_the_complex_ones() {
+    use num_rs::fft::{fft2, fftn};
+    let mut seed = 99_u64;
+    for shape in [
+        vec![512_usize, 512],
+        vec![600, 440],
+        vec![2, 512, 256],
+        vec![130, 2050],
+    ] {
+        let total: usize = shape.iter().product();
+        let v: Vec<f64> = (0..total).map(|_| lcg(&mut seed)).collect();
+        let r = NdArray::from_vec(v.clone(), &shape).expect("shape");
+        let z = NdArray::from_vec(
+            v.iter()
+                .map(|&x| Complex { re: x, im: 0.0 })
+                .collect::<Vec<C>>(),
+            &shape,
+        )
+        .expect("shape");
+        let same = |a: &NdArray<C>, b: &NdArray<C>, what: &str| {
+            assert_eq!(a.shape(), b.shape(), "{what}");
+            let scale = (shape[shape.len() - 1] * shape[shape.len() - 2]) as f64;
+            for (k, (x, y)) in a.to_vec().iter().zip(b.to_vec()).enumerate() {
+                assert!(close(*x, y, scale), "{what} at {k}: {x:?} vs {y:?}");
+            }
+        };
+        same(
+            &fft2(&r, None, None, Norm::Backward).expect("real"),
+            &fft2(&z, None, None, Norm::Backward).expect("complex"),
+            &format!("fft2 {shape:?}"),
+        );
+        let nd = shape.len() as isize;
+        for axes in [vec![nd - 2, nd - 1], vec![nd - 1, nd - 2]] {
+            same(
+                &fftn(&r, None, Some(&axes), Norm::Ortho).expect("real"),
+                &fftn(&z, None, Some(&axes), Norm::Ortho).expect("complex"),
+                &format!("fftn {shape:?} axes {axes:?}"),
+            );
+        }
+        same(
+            &fft2(&r, Some(&[300, 512]), None, Norm::Forward).expect("real"),
+            &fft2(&z, Some(&[300, 512]), None, Norm::Forward).expect("complex"),
+            &format!("fft2 s {shape:?}"),
+        );
+    }
+}

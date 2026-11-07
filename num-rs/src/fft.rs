@@ -69,17 +69,24 @@ impl Norm {
 
 /// Element types a transform accepts: real numbers and complex numbers.
 pub trait FftInput: Copy {
+    /// Whether the values are real numbers (a transform of them is conjugate-symmetric and costs about half).
+    const REAL: bool;
+
     /// The value as a complex number.
     fn to_complex(self) -> Complex<f64>;
 }
 
 impl FftInput for Complex<f64> {
+    const REAL: bool = false;
+
     fn to_complex(self) -> Complex<f64> {
         self
     }
 }
 
 impl<T: Promote<Float = f64>> FftInput for T {
+    const REAL: bool = true;
+
     fn to_complex(self) -> Complex<f64> {
         c(self.promote(), 0.0)
     }
@@ -1316,7 +1323,141 @@ pub fn fft<T: FftInput>(
     axis: isize,
     norm: Norm,
 ) -> Result<NdArray<C>> {
+    if T::REAL
+        && let Some(done) = real_input_fft(a, n, axis, norm)
+    {
+        return done;
+    }
     transform_axis(&complex_input(a), n, axis, norm, false)
+}
+
+/// The forward transform of real input along one axis: the real transform (about half the work) and the conjugate-symmetric half
+/// filled in. `None` where the real transform has no advantage (odd or tiny lengths) or the arguments are wrong, which the general
+/// path then reports.
+fn real_input_fft<T: FftInput>(
+    a: &NdArray<T>,
+    n: Option<usize>,
+    axis: isize,
+    norm: Norm,
+) -> Option<Result<NdArray<C>>> {
+    // of a single line only: the lanes of an array go through the batched complex kernel, which is faster than the real transform and
+    // the completion for lengths this short
+    if a.ndim() != 1 {
+        return None;
+    }
+    let ax = fft_axis(axis, a.ndim()).ok()?;
+    let wanted = n.unwrap_or(a.shape()[ax]);
+    if wanted < 4 || !wanted.is_multiple_of(2) {
+        return None;
+    }
+    let real = a.map(|v| v.to_complex().re);
+    Some(rfft(&real, n, axis, norm).and_then(|half| hermitian_complete(&half, wanted, ax, &[])))
+}
+
+/// The full spectrum of `full_len` points along `axis` from the `full_len / 2 + 1` non-negative frequencies `half` of real data: the
+/// frequency `k` beyond them is the conjugate of the frequency `full_len - k`, taken (in a transform over several axes) at the
+/// negated index of each axis in `negate`.
+fn hermitian_complete(
+    half: &NdArray<C>,
+    full_len: usize,
+    axis: usize,
+    negate: &[usize],
+) -> Result<NdArray<C>> {
+    let shape = half.shape().to_vec();
+    let h = shape[axis];
+    let data = half.c_data();
+    let inner: usize = shape[axis + 1..].iter().product();
+    let outer: usize = shape[..axis].iter().product();
+    let mut out_shape = shape.clone();
+    out_shape[axis] = full_len;
+    if inner == 1 {
+        // the axis is the innermost: each line is its half followed by the conjugate of the partner line read backwards
+        let before = &shape[..axis];
+        let mut out = Vec::with_capacity(outer * full_len);
+        for o in 0..outer {
+            let po = if negate.is_empty() {
+                o
+            } else {
+                let (mut idx, mut code) = (o, 0usize);
+                // decode the position among the lines before the axis, negate the axes asked, encode it again
+                let mut coords = vec![0usize; before.len()];
+                for (d, &len) in before.iter().enumerate().rev() {
+                    coords[d] = idx % len;
+                    idx /= len;
+                }
+                for (d, &len) in before.iter().enumerate() {
+                    let v = if negate.contains(&d) {
+                        (len - coords[d]) % len
+                    } else {
+                        coords[d]
+                    };
+                    code = code * len + v;
+                }
+                code
+            };
+            out.extend_from_slice(&data[o * h..(o + 1) * h]);
+            let partner = &data[po * h..(po + 1) * h];
+            out.extend((h..full_len).map(|k| {
+                let z = partner[full_len - k];
+                c(z.re, -z.im)
+            }));
+        }
+        return NdArray::from_vec(out, &out_shape);
+    }
+    let mut out = vec![c(0.0, 0.0); outer * full_len * inner];
+    // the index of the partner line when the axes of `negate` are negated: decode the position among the lines, flip, encode
+    let before = &shape[..axis];
+    let after = &shape[axis + 1..];
+    let flip = |mut idx: usize, dims: &[usize], first_axis: usize| -> usize {
+        let mut coords = vec![0usize; dims.len()];
+        for (d, &len) in dims.iter().enumerate().rev() {
+            coords[d] = idx % len;
+            idx /= len;
+        }
+        let mut code = 0usize;
+        for (d, &len) in dims.iter().enumerate() {
+            let v = if negate.contains(&(first_axis + d)) {
+                (len - coords[d]) % len
+            } else {
+                coords[d]
+            };
+            code = code * len + v;
+        }
+        code
+    };
+    // the partner of each line position among the lines before the axis and among those after it, worked out once
+    let partner_before: Vec<usize> = (0..outer)
+        .map(|o| {
+            if negate.is_empty() {
+                o
+            } else {
+                flip(o, before, 0)
+            }
+        })
+        .collect();
+    let partner_after: Vec<usize> = (0..inner)
+        .map(|i| {
+            if negate.is_empty() {
+                i
+            } else {
+                flip(i, after, axis + 1)
+            }
+        })
+        .collect();
+    for (o, &po) in partner_before.iter().enumerate() {
+        for (i, &pi) in partner_after.iter().enumerate() {
+            let (base, partner) = (o * h * inner + i, po * h * inner + pi);
+            let out_base = o * full_len * inner + i;
+            for k in 0..h {
+                out[out_base + k * inner] = data[base + k * inner];
+            }
+            for k in h..full_len {
+                let z = data[partner + (full_len - k) * inner];
+                out[out_base + k * inner] = c(z.re, -z.im);
+            }
+        }
+    }
+    NdArray::from_vec(out, &out_shape)
 }
 
 /// `numpy.fft.ifft(a, n, axis, norm)`: the inverse of [`fft`].
@@ -1576,6 +1717,11 @@ pub fn fftn<T: FftInput>(
     axes: Option<&[isize]>,
     norm: Norm,
 ) -> Result<NdArray<C>> {
+    if T::REAL
+        && let Some(done) = real_input_fftn(a, s, axes, &[], norm)
+    {
+        return done;
+    }
     nd(complex_input(a), s, axes, &[], norm, false)
 }
 
@@ -1602,7 +1748,67 @@ pub fn fft2<T: FftInput>(
     axes: Option<&[isize]>,
     norm: Norm,
 ) -> Result<NdArray<C>> {
+    if T::REAL
+        && let Some(done) = real_input_fftn(a, s, axes, &[-2, -1], norm)
+    {
+        return done;
+    }
     nd(complex_input(a), s, axes, &[-2, -1], norm, false)
+}
+
+/// [`real_input_fft`] for the transform over several axes: the real transform over them (the last of the axes is the real one) and
+/// the full spectrum from its non-negative half. `None` as there.
+fn real_input_fftn<T: FftInput>(
+    a: &NdArray<T>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    default: &[isize],
+    norm: Norm,
+) -> Option<Result<NdArray<C>>> {
+    let ndim = a.ndim();
+    // below about 2^18 values the full complex transform is as fast (the completion and the odd-width lanes cost what the real
+    // transform saves)
+    if a.shape().iter().product::<usize>() < 1 << 18 {
+        return None;
+    }
+    let resolved = match (s, axes) {
+        (Some(s), None) if default.is_empty() => (0..s.len())
+            .map(|d| ndim as isize - s.len() as isize + d as isize)
+            .collect(),
+        _ => axes_or_default(ndim, axes, default).ok()?,
+    };
+    let sizes = sizes_for(s, &resolved).ok()?;
+    let positions: Vec<usize> = resolved
+        .iter()
+        .map(|&ax| fft_axis(ax, ndim).ok())
+        .collect::<Option<_>>()?;
+    let last = positions.len().checked_sub(1)?;
+    // with more axes the transforms over the others run on lanes of an odd width (the half spectrum), which the tiles handle worse
+    // than the full complex transform
+    if positions.len() > 2 {
+        return None;
+    }
+    let mut distinct = positions.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    if distinct.len() != positions.len() {
+        return None;
+    }
+    let wanted = sizes[last].unwrap_or(a.shape()[positions[last]]);
+    if wanted < 4 || !wanted.is_multiple_of(2) {
+        return None;
+    }
+    let real = a.map(|v| v.to_complex().re);
+    let half = match rnd(&real, s, axes, default, norm) {
+        Ok(half) => half,
+        Err(e) => return Some(Err(e)),
+    };
+    Some(hermitian_complete(
+        &half,
+        wanted,
+        positions[last],
+        &positions[..last],
+    ))
 }
 
 /// `numpy.fft.ifft2(a, s, axes, norm)`.

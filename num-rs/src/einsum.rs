@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::{NumError, Result};
 use crate::ndarray::NdArray;
-use crate::products::{Axes, tensordot};
+use crate::products::{Axes, dot_unrolled, gemm, tensordot};
 use crate::promotion::{Arith, Number};
 use num_core::Zero;
 
@@ -304,6 +304,75 @@ fn contract_loops<T: Copy + Arith + Zero>(
     NdArray::from_vec(result, &out_shape)
 }
 
+/// `acc[j] += row[j]`, row after row: the additions of each column are in row order, as in the plain loops.
+#[inline(never)]
+fn add_into<T: Copy + Arith>(acc: &mut [T], row: &[T]) {
+    for (o, &x) in acc.iter_mut().zip(row) {
+        *o = o.add_(x);
+    }
+}
+
+/// `out` extended by `x * y` for every `y`, for a fixed `x` (a row of an outer product).
+#[inline(never)]
+fn scaled_row<T: Copy + Arith>(out: &mut Vec<T>, x: T, ys: &[T]) {
+    out.extend(ys.iter().map(|&y| x.mul_(y)));
+}
+
+/// The shapes that have a direct kernel and need no loop nest, copy or transpose: a dot product `i,i->`, an outer
+/// product `i,j->ij`, a matrix times a vector `ij,j->i`, a column sum `ij->j`. `None` for everything else.
+fn contract_direct<T: Copy + Arith + Number>(
+    inputs: &[Vec<char>],
+    output: &[char],
+    operands: &[&NdArray<T>],
+) -> Option<Result<NdArray<T>>> {
+    match (inputs, operands) {
+        ([t], [a]) if t.len() == 2 && t[0] != t[1] && output == [t[1]] => {
+            let (rows, cols) = (a.shape()[0], a.shape()[1]);
+            let data = a.c_data();
+            let mut acc = vec![T::zero(); cols];
+            for r in 0..rows {
+                add_into(&mut acc, &data[r * cols..(r + 1) * cols]);
+            }
+            Some(NdArray::from_vec(acc, &[cols]))
+        }
+        ([ta, tb], [a, b]) if ta.len() == 1 && tb.len() == 1 => {
+            let (ad, bd) = (a.c_data(), b.c_data());
+            if ta == tb && output.is_empty() && a.shape() == b.shape() {
+                return Some(NdArray::from_vec(vec![dot_unrolled(&ad, &bd)], &[]));
+            }
+            if ta != tb && output.len() == 2 {
+                let mut out = Vec::with_capacity(ad.len() * bd.len());
+                if output == [ta[0], tb[0]] {
+                    for &x in ad.iter() {
+                        scaled_row(&mut out, x, &bd);
+                    }
+                    return Some(NdArray::from_vec(out, &[ad.len(), bd.len()]));
+                }
+                if output == [tb[0], ta[0]] {
+                    for &y in bd.iter() {
+                        out.extend(ad.iter().map(|&x| x.mul_(y)));
+                    }
+                    return Some(NdArray::from_vec(out, &[bd.len(), ad.len()]));
+                }
+            }
+            None
+        }
+        ([ta, tb], [a, b])
+            if ta.len() == 2
+                && tb.len() == 1
+                && ta[0] != ta[1]
+                && tb[0] == ta[1]
+                && output == [ta[0]]
+                && a.shape()[1] == b.shape()[0] =>
+        {
+            let (n, k) = (a.shape()[0], a.shape()[1]);
+            let (ad, bd) = (a.c_data(), b.c_data());
+            Some(NdArray::from_vec(gemm(&ad, &bd, n, k, 1), &[n]))
+        }
+        _ => None,
+    }
+}
+
 /// Two operands that are a plain matrix product (each label once per term, shared labels summed, no broadcasting) go to
 /// `tensordot`, which uses the blocked, threaded kernel.
 fn contract<T: Copy + Arith + Number>(
@@ -311,6 +380,9 @@ fn contract<T: Copy + Arith + Number>(
     output: &[char],
     operands: &[&NdArray<T>],
 ) -> Result<NdArray<T>> {
+    if let Some(done) = contract_direct(inputs, output, operands) {
+        return done;
+    }
     if let ([ta, tb], [a, b]) = (inputs, operands) {
         let unique = |t: &[char]| t.iter().collect::<BTreeSet<_>>().len() == t.len();
         let no_broadcast = a.shape().iter().chain(b.shape()).all(|&n| n != 1);

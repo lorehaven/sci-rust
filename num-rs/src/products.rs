@@ -86,12 +86,12 @@ fn dot_unrolled_by<T: Number>(n: usize, x: &impl Fn(usize) -> T, y: &impl Fn(usi
     total
 }
 
-fn dot_unrolled<T: Number>(a: &[T], b: &[T]) -> T {
+pub(crate) fn dot_unrolled<T: Number>(a: &[T], b: &[T]) -> T {
     dot_unrolled_by(a.len().min(b.len()), &|i| a[i], &|i| b[i])
 }
 
 /// The `n` by `m` product of the row-major `n` by `k` matrix `a` and `k` by `m` matrix `b`, split over threads when large.
-fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) -> Vec<T> {
+pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) -> Vec<T> {
     let mut c = vec![T::zero(); n * m];
     if n == 0 || m == 0 || k == 0 {
         return c;

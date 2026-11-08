@@ -67,7 +67,11 @@ fn gemm_rows<T: Number>(a: &[T], b: &[T], c: &mut [T], first: usize, k: usize, m
 
 /// The sum product of two equal-length slices with eight independent running sums (so the loop can use vector registers),
 /// combined as NumPy combines its eight: deterministic, close to the exact value, not the same rounding as index order.
-fn dot_unrolled_by<T: Arith + Zero>(n: usize, x: &impl Fn(usize) -> T, y: &impl Fn(usize) -> T) -> T {
+fn dot_unrolled_by<T: Arith + Zero>(
+    n: usize,
+    x: &impl Fn(usize) -> T,
+    y: &impl Fn(usize) -> T,
+) -> T {
     let mut r = [T::zero(); 8];
     let blocks = n / 8;
     for blk in 0..blocks {

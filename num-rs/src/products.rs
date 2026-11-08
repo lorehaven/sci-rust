@@ -67,7 +67,7 @@ fn gemm_rows<T: Number>(a: &[T], b: &[T], c: &mut [T], first: usize, k: usize, m
 
 /// The sum product of two equal-length slices with eight independent running sums (so the loop can use vector registers),
 /// combined as NumPy combines its eight: deterministic, close to the exact value, not the same rounding as index order.
-fn dot_unrolled_by<T: Number>(n: usize, x: &impl Fn(usize) -> T, y: &impl Fn(usize) -> T) -> T {
+fn dot_unrolled_by<T: Arith + Zero>(n: usize, x: &impl Fn(usize) -> T, y: &impl Fn(usize) -> T) -> T {
     let mut r = [T::zero(); 8];
     let blocks = n / 8;
     for blk in 0..blocks {
@@ -86,7 +86,7 @@ fn dot_unrolled_by<T: Number>(n: usize, x: &impl Fn(usize) -> T, y: &impl Fn(usi
     total
 }
 
-pub(crate) fn dot_unrolled<T: Number>(a: &[T], b: &[T]) -> T {
+pub(crate) fn dot_unrolled<T: Arith + Zero>(a: &[T], b: &[T]) -> T {
     dot_unrolled_by(a.len().min(b.len()), &|i| a[i], &|i| b[i])
 }
 
@@ -267,6 +267,22 @@ pub fn inner<T: ResultType<U>, U: Copy>(a: &NdArray<T>, b: &NdArray<U>) -> Resul
 where
     T::Out: Arith + Zero,
 {
+    if a.ndim() == 1 && b.ndim() == 1 && a.shape() == b.shape() {
+        // two vectors of one length: one dot product, read in place when both are contiguous
+        let k = a.shape()[0];
+        let total = a
+            .with_contiguous(|sa| {
+                b.with_contiguous(|sb| {
+                    dot_unrolled_by(k, &|i| T::left(sa[i]), &|i| T::right(sb[i]))
+                })
+            })
+            .flatten()
+            .unwrap_or_else(|| {
+                let (av, bv) = (a.to_vec(), b.to_vec());
+                dot_unrolled_by(k, &|i| T::left(av[i]), &|i| T::right(bv[i]))
+            });
+        return NdArray::from_vec(vec![total], &[]);
+    }
     let (a, b) = common(a, b);
     if a.ndim() == 0 || b.ndim() == 0 {
         return a.zip_with(&b, |&x, &y| x.mul_(y));
@@ -281,7 +297,7 @@ where
             b.ndim() - 1
         )));
     }
-    let (av, bv) = (a.to_vec(), b.to_vec());
+    let (av, bv) = (a.c_data(), b.c_data());
     let (ra, rb) = (
         a.size().checked_div(ka).unwrap_or(0),
         b.size().checked_div(kb).unwrap_or(0),
@@ -289,9 +305,9 @@ where
     let mut out = Vec::with_capacity(ra * rb);
     for i in 0..ra {
         for j in 0..rb {
-            out.push(dot_lane(
+            out.push(dot_unrolled(
                 &av[i * ka..(i + 1) * ka],
-                bv[j * kb..(j + 1) * kb].iter().copied(),
+                &bv[j * kb..(j + 1) * kb],
             ));
         }
     }
@@ -327,8 +343,8 @@ where
     if a.size() != b.size() {
         return Err(NumError::value("vectors have different lengths"));
     }
-    let av: Vec<T::Out> = a.to_vec().into_iter().map(T::left).collect();
-    let total = dot_lane(&av, b.to_vec().into_iter().map(T::right));
+    let (av, bv) = (a.c_data(), b.c_data());
+    let total = dot_unrolled_by(av.len(), &|i| T::left(av[i]), &|i| T::right(bv[i]));
     NdArray::from_vec(vec![total], &[])
 }
 

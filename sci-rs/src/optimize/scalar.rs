@@ -525,7 +525,8 @@ pub(super) fn bracket_raw(
     grow_limit: f64,
     maxiter: usize,
 ) -> std::result::Result<Bracket, BracketFailure> {
-    let gold = std::f64::consts::GOLDEN_RATIO;
+    #[allow(clippy::approx_constant)] // SciPy's `_gold` is this truncated literal; parity needs it exactly
+    let gold = 1.618_034;
     let verysmall = 1e-21;
     let (mut xa, mut xb) = (xa, xb);
     let mut fa = func(xa);

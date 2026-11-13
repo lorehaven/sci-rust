@@ -119,7 +119,7 @@ pub fn find(sub: Option<&str>) -> Vec<&'static str> {
 /// `scipy.constants.pi`.
 pub const pi: f64 = std::f64::consts::PI;
 /// `scipy.constants.golden`: `(1 + sqrt(5)) / 2`.
-pub const golden: f64 = 1.618_033_988_749_895;
+pub const golden: f64 = std::f64::consts::GOLDEN_RATIO;
 /// `scipy.constants.golden_ratio`.
 pub const golden_ratio: f64 = golden;
 

@@ -4,7 +4,7 @@ use std::f64::consts::PI;
 
 use num_core::Complex;
 
-const EULER: f64 = 0.577_215_664_901_532_9;
+const EULER: f64 = std::f64::consts::EULER_GAMMA;
 const EPS: f64 = 1e-16;
 const TINY: f64 = 1e-300;
 

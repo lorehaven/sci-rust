@@ -457,7 +457,7 @@ impl ContinuousDist for Levy {
         (f64::INFINITY, f64::INFINITY, f64::NAN, f64::NAN)
     }
     fn entropy0(&self) -> f64 {
-        (1.0 + 3.0 * 0.577_215_664_901_532_9 + (16.0 * PI).ln()) / 2.0
+        (1.0 + 3.0 * std::f64::consts::EULER_GAMMA + (16.0 * PI).ln()) / 2.0
     }
 }
 
@@ -916,7 +916,7 @@ impl ContinuousDist for Moyal {
     }
     fn stats0(&self) -> (f64, f64, f64, f64) {
         (
-            0.577_215_664_901_532_9 + std::f64::consts::LN_2,
+            std::f64::consts::EULER_GAMMA + std::f64::consts::LN_2,
             PI * PI / 2.0,
             1.5351415907229,
             4.0,
@@ -1078,7 +1078,7 @@ impl ContinuousDist for GenExtreme {
         let c = self.c;
         if c == 0.0 {
             return (
-                0.577_215_664_901_532_9,
+                std::f64::consts::EULER_GAMMA,
                 PI * PI / 6.0,
                 12.0 * 6f64.sqrt() * sp::zeta(3.0) / PI.powi(3),
                 12.0 / 5.0,

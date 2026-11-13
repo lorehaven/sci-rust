@@ -12,7 +12,7 @@ fn test_pack_basic() {
 fn test_pack_none() {
     let arr = FortranArray::new(&[1., 2., 3.], &[3]);
     let packed = arr.pack(|&x| x > 10.);
-    assert!(packed.is_empty());
+    assert_eq!(packed, Vec::<f64>::new());
 }
 
 #[rstest]

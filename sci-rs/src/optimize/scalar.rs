@@ -525,7 +525,7 @@ pub(super) fn bracket_raw(
     grow_limit: f64,
     maxiter: usize,
 ) -> std::result::Result<Bracket, BracketFailure> {
-    let gold = 1.618_034;
+    let gold = std::f64::consts::GOLDEN_RATIO;
     let verysmall = 1e-21;
     let (mut xa, mut xb) = (xa, xb);
     let mut fa = func(xa);

@@ -5,7 +5,7 @@ use std::f64::consts::{E, PI};
 
 use crate::special as sp;
 
-const EULER: f64 = 0.577_215_664_901_532_9;
+const EULER: f64 = std::f64::consts::EULER_GAMMA;
 
 /// A continuous distribution in standard form (location 0, scale 1).
 pub trait ContinuousDist {

@@ -19,7 +19,7 @@ fn rgamma1p_coefficients() -> &'static [f64; 48] {
     C.get_or_init(|| {
         // 1/Gamma(1+z) = exp(S(z)), S(z) = gamma z - sum_{k>=2} (-1)^k zeta(k) z^k / k
         let mut s = [0.0; 48];
-        s[1] = 0.577_215_664_901_532_9;
+        s[1] = std::f64::consts::EULER_GAMMA;
         for (k, slot) in s.iter_mut().enumerate().skip(2) {
             let z = hurwitz_zeta(k as f64, 1.0);
             *slot = -(if k % 2 == 0 { 1.0 } else { -1.0 }) * z / k as f64;

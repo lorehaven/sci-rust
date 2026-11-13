@@ -20,7 +20,7 @@ pub const inf: f64 = f64::INFINITY;
 pub const nan: f64 = f64::NAN;
 /// `numpy.euler_gamma`.
 #[allow(non_upper_case_globals)]
-pub const euler_gamma: f64 = 0.577_215_664_901_532_9;
+pub const euler_gamma: f64 = std::f64::consts::EULER_GAMMA;
 /// `numpy.newaxis`: `None` in an index, a new axis of length one.
 #[allow(non_upper_case_globals)]
 pub const newaxis: Idx = Idx::NewAxis;

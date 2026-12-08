@@ -332,7 +332,8 @@ where
     NdArray::from_vec(out, &[av.len(), bv.len()])
 }
 
-/// `numpy.vdot(a, b)`: the dot product of the flattened arrays (real arrays; NumPy conjugates the first for complex).
+/// `numpy.vdot(a, b)`: the dot product of the flattened arrays, the first conjugated (`sum(conj(a) * b)`; for real
+/// arrays no conjugation).
 ///
 /// # Errors
 /// `ValueError` if the sizes differ.
@@ -344,11 +345,12 @@ where
         return Err(NumError::value("vectors have different lengths"));
     }
     let (av, bv) = (a.c_data(), b.c_data());
-    let total = dot_unrolled_by(av.len(), &|i| T::left(av[i]), &|i| T::right(bv[i]));
+    let total = dot_unrolled_by(av.len(), &|i| T::left(av[i]).conj_(), &|i| T::right(bv[i]));
     NdArray::from_vec(vec![total], &[])
 }
 
-/// `numpy.vecdot(x1, x2, axis)`: the sum product along `axis`, the rest broadcast.
+/// `numpy.vecdot(x1, x2, axis)`: the sum product along `axis` with the first operand conjugated (as for `vdot`), the
+/// rest broadcast.
 ///
 /// # Errors
 /// `ValueError` if the axis lengths differ or the shapes do not broadcast; `AxisError`.
@@ -383,10 +385,8 @@ where
     let count: usize = batch.iter().product();
     let out = (0..count)
         .map(|t| {
-            dot_lane(
-                &av[t * k..(t + 1) * k],
-                bv[t * k..(t + 1) * k].iter().copied(),
-            )
+            let lane: Vec<T::Out> = av[t * k..(t + 1) * k].iter().map(|&x| x.conj_()).collect();
+            dot_lane(&lane, bv[t * k..(t + 1) * k].iter().copied())
         })
         .collect();
     NdArray::from_vec(out, &batch)

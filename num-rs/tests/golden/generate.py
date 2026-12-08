@@ -548,7 +548,7 @@ CASES = [
     ("method_round", "r=np.array([0.5,1.5,2.5,-0.5,2.567]).round()"),
     ("method_round_decimals", "r=np.array([2.567,1.005,-3.14169]).round(2)"),
     ("method_round_negative_decimals", "r=np.array([1234.5,1250.0,1350.0]).round(-2)"),
-    ("method_resize", PRE + "r=np.resize(a,(2,4))"),
+    ("method_resize", PRE + "x=a.copy(); x.resize((2,4),refcheck=False); r=x"),
     ("method_T", PRE + "r=a.T.tolist()"),
     # --- buffers, text and files
     ("frombuffer", "r=np.frombuffer(bytes([1,0,0,0,2,0,0,0]),dtype='<i4')"),

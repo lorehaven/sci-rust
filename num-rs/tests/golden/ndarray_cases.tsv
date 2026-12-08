@@ -503,7 +503,7 @@ method_choose	[4, 2, 6]
 method_round	[0.0, 2.0, 2.0, -0.0, 3.0]
 method_round_decimals	[2.57, 1.0, -3.14]
 method_round_negative_decimals	[1200.0, 1200.0, 1400.0]
-method_resize	[[0, 1, 2, 3], [4, 5, 0, 1]]
+method_resize	[[0, 1, 2, 3], [4, 5, 0, 0]]
 method_T	[[0, 3], [1, 4], [2, 5]]
 frombuffer	[1, 2]
 frombuffer_offset	[2]
@@ -2854,12 +2854,25 @@ gap_np_ndarray_partition	(5, [1, 2, 3], [7, 8, 9])
 gap_np_ndarray_partition_axis	([2, 7], [[1], [6]], [[4, 5], [8, 9]])
 gap_np_ndarray_argpartition	([0, 1, 2, 3, 4, 5, 6], 5, [1, 2, 3], [7, 8, 9])
 gap_np_ndarray_resize_shrink	((2, 2), [[0, 1], [2, 3]])
+gap_np_ndarray_resize_grow	((2, 5), [[0, 1, 2, 3, 4], [5, 0, 0, 0, 0]])
+gap_np_ndarray_resize_grow_float	((2, 3), [[1.5, 2.5, 3.5], [0.0, 0.0, 0.0]])
+gap_np_ndarray_resize_flatten_2d	((4,), [0, 1, 2, 3])
+gap_np_resize_grow	([[0, 1, 2, 3, 4], [5, 0, 1, 2, 3]], [[1.5, 2.5, 3.5], [1.5, 2.5, 3.5]])
+gap_np_resize_shrink	([[0, 1], [2, 3]], [0, 1, 2, 3])
+gap_np_vdot_complex	((-3+8.5j), (-3-8.5j), (-3+8.5j))
+gap_np_vdot_complex_flatten	(1-9j)
+gap_np_vdot_complex_special	['(nan+nanj)', '(nan+nanj)']
+gap_np_vdot_real_int	(32, 13.0)
+gap_np_vecdot_complex	([(6.5+4.5j), (3+0j)], [(6.5-4.5j), (3+0j)], [(3.5-4.5j), (3+3j)])
+gap_np_inner_dot_no_conjugate	((6.5+2.5j), (6.5+2.5j), (6.5+2.5j))
 gap_ma_error_names	['MAError', 'MaskError', 'bool']
 gap_ma_print_option	('--', '--', True)
 gap_ma_constructors	[[[1.0, -1.0, 3.0], [False, True, False]], [[-1.0, 5.0], [True, False]], [[7.0, -1.0], [False, True]]]
 gap_ma_mask_property	([True, False, False], [True, False, False])
 gap_ma_array_attributes	(2, 6, 8, [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], True, [[1.0, -1.0, 3.0], [4.0, 5.0, -1.0]])
-gap_ma_base	True
+gap_ma_base	[[(2, 3), [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]], [(4,), [1.0, 2.0, 3.0, 4.0]], [(3,), [2.0, 3.0, 4.0]], [(2,), [1.0, 3.0]], [(3, 2), [[0.0, 3.0], [1.0, 4.0], [2.0, 5.0]]], [(3,), [1, 2, 3]]]
+gap_ma_resize_method_raises	('ValueError', 'A masked array does not own its data and therefore cannot be resized.\nUse the numpy.ma.resize function instead.')
+gap_ma_resize_function	[[[[1.0, -1.0, 3.0, 4.0], [5.0, -1.0, 1.0, -1.0], [3.0, 4.0, 5.0, -1.0]], [[False, True, False, False], [False, True, False, True], [False, False, False, True]]], [[[1.0, -1.0], [3.0, 4.0]], [[False, True], [False, False]]]]
 gap_ma_product	(60.0, [4.0, 5.0, 3.0], [3.0, 20.0])
 gap_ma_contains	(False, True, False, False)
 gap_ma_copies	[[[[1.0, -1.0, 3.0], [4.0, 5.0, -1.0]], [[False, True, False], [False, False, True]]], [[[1.0, -1.0, 3.0], [4.0, 5.0, -1.0]], [[False, True, False], [False, False, True]]], [[[99.0, -1.0, 3.0], [4.0, 5.0, -1.0]], [[False, True, False], [False, False, True]]]]

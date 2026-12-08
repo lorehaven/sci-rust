@@ -16,6 +16,21 @@ pub enum Mode {
     Clip,
 }
 
+/// The positions of the elements that are not zero, found without a branch on the data: every position is written and the
+/// write index moves on only past a hit, so the speed does not depend on how the zeros are spread.
+pub(crate) fn nonzero_positions<T: Zero>(data: &[T]) -> Vec<usize> {
+    let hits = data.iter().filter(|x| !x.is_zero()).count();
+    // one slot more, for the write that follows the last hit
+    let mut out = vec![0_usize; hits + 1];
+    let mut at = 0;
+    for (k, x) in data.iter().enumerate() {
+        out[at] = k;
+        at += usize::from(!x.is_zero());
+    }
+    out.truncate(hits);
+    out
+}
+
 /// `numpy.nonzero(a)`: one array of positions per axis.
 ///
 /// # Errors
@@ -29,14 +44,7 @@ pub fn nonzero<T: Zero + Clone>(a: &NdArray<T>) -> Result<Vec<NdArray<usize>>> {
     let data = a.c_data();
     let nd = a.ndim();
     if nd == 1 {
-        let hits = data.iter().filter(|x| !x.is_zero()).count();
-        let mut out = Vec::with_capacity(hits);
-        for (k, x) in data.iter().enumerate() {
-            if !x.is_zero() {
-                out.push(k);
-            }
-        }
-        return Ok(vec![NdArray::from_values(out)]);
+        return Ok(vec![NdArray::from_values(nonzero_positions(&data))]);
     }
     // one pass with a counter for the index, appending to one vector per axis
     let shape = a.shape().to_vec();
@@ -599,5 +607,39 @@ mod tests {
         assert_eq!(got(&z), vec![Vec::<usize>::new(), Vec::new()]);
         let zero_d = NdArray::from_vec(vec![1], &[]).unwrap();
         assert!(nonzero(&zero_d).is_err());
+    }
+}
+
+#[cfg(test)]
+mod nonzero_position_tests {
+    use super::*;
+
+    #[test]
+    fn positions_of_the_hits_without_a_branch() {
+        for n in [0_usize, 1, 2, 7, 64, 1000] {
+            for pattern in 0..4 {
+                let v: Vec<f64> = (0..n)
+                    .map(|i| match pattern {
+                        0 => 0.0,
+                        1 => 1.0,
+                        2 => f64::from(u8::from(i % 3 == 0)),
+                        _ => {
+                            if i == n - 1 {
+                                f64::NAN
+                            } else {
+                                0.0
+                            }
+                        }
+                    })
+                    .collect();
+                let want: Vec<usize> = (0..n).filter(|&i| v[i] != 0.0).collect();
+                assert_eq!(nonzero_positions(&v), want, "n {n} pattern {pattern}");
+                let a = NdArray::from_values(v);
+                assert_eq!(nonzero(&a).unwrap()[0].to_vec(), want);
+                assert_eq!(crate::flatnonzero(&a).to_vec(), want);
+            }
+        }
+        // -0.0 is zero
+        assert!(nonzero_positions(&[-0.0, 0.0]).is_empty());
     }
 }

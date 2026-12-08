@@ -54,105 +54,135 @@ float_unary! {
     degrees => to_degrees; radians => to_radians;
 }
 
-/// `f` applied to every element, `BLOCK` at a time: the elements become `f64` in a block, the kernel fills a block of results
+/// A block kernel on `f32`.
+type Kernel32 = fn(&[f32], &mut [f32]);
+
+/// Elements per thread below which a kernel call is not split: a block kernel takes one or two nanoseconds an element, and a
+/// thread costs 20 to 30 microseconds to start (a call spawns them one after the other), so a part should hold about 100
+/// microseconds of work.
+pub(crate) const PER_THREAD: usize = 65_536;
+
+/// `part[i] = kernel(src[i])`, `BLOCK` at a time: the elements become `f64` in a block, the kernel fills a block of results
 /// (straight-line code that the compiler vectorises, see [`crate::vecmath`]) and these are converted to the result type.
-/// Only the result array is allocated.
-fn block_map<T: Promote>(x: &NdArray<T>, kernel: fn(&[f64], &mut [f64])) -> NdArray<T::Float> {
+fn fill_part<T: Promote, F: Float>(src: &[T], part: &mut [F], kernel: fn(&[f64], &mut [f64])) {
     use crate::vecmath::BLOCK;
     use num_core::{NumCast, ToPrimitive};
-    let source = x.c_data();
-    let src: &[T] = &source;
-    let mut out: Vec<T::Float> = Vec::with_capacity(src.len());
     let mut input = [0.0_f64; BLOCK];
     let mut res = [0.0_f64; BLOCK];
-    for block in src.chunks(BLOCK) {
+    for (block, slot) in src.chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
         let n = block.len();
         for (t, &v) in input[..n].iter_mut().zip(block) {
             *t = v.promote().to_f64().unwrap_or(f64::NAN);
         }
         kernel(&input[..n], &mut res[..n]);
-        out.extend(
-            res[..n]
-                .iter()
-                .map(|&f| <T::Float as NumCast>::from(f).unwrap_or_else(<T::Float as Float>::nan)),
-        );
+        for (o, &f) in slot.iter_mut().zip(&res[..n]) {
+            *o = <F as NumCast>::from(f).unwrap_or_else(<F as Float>::nan);
+        }
     }
+}
+
+/// `f` applied to every element, by [`fill_part`] on parts of the result, one per thread for a long array. An `f64` array goes
+/// through the kernel with no conversion at all. Only the result array is allocated (zeroed lazily by the system for the two
+/// float types, so that each page is first written by the thread that fills it).
+fn block_map<T: Promote + Sync + 'static>(
+    x: &NdArray<T>,
+    kernel: fn(&[f64], &mut [f64]),
+    kernel32: Option<Kernel32>,
+    per_thread: usize,
+) -> NdArray<T::Float>
+where
+    T::Float: 'static,
+{
+    use crate::vecmath::BLOCK;
+    use std::any::{Any, TypeId};
+    let source = x.c_data();
+    let src: &[T] = &source;
+    let plain_data = (x as &dyn Any)
+        .downcast_ref::<NdArray<f64>>()
+        .map(NdArray::c_data);
+    let plain: Option<&[f64]> = plain_data.as_deref();
+    let plain32_data = (x as &dyn Any)
+        .downcast_ref::<NdArray<f32>>()
+        .map(NdArray::c_data);
+    let plain32: Option<&[f32]> = plain32_data.as_deref();
+    let boxed: Box<dyn Any> = if TypeId::of::<T::Float>() == TypeId::of::<f64>() {
+        let mut out = vec![0.0_f64; src.len()];
+        crate::parallel::fill_parallel(&mut out, per_thread, |start, part| {
+            if let Some(p) = &plain {
+                for (ib, ob) in p[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
+                    kernel(ib, ob);
+                }
+            } else {
+                fill_part(&src[start..], part, kernel);
+            }
+        });
+        Box::new(out)
+    } else if TypeId::of::<T::Float>() == TypeId::of::<f32>() {
+        let mut out = vec![0.0_f32; src.len()];
+        crate::parallel::fill_parallel(&mut out, per_thread, |start, part| {
+            if let (Some(k), Some(p)) = (kernel32, plain32) {
+                // single precision all the way: no conversion
+                for (ib, ob) in p[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
+                    k(ib, ob);
+                }
+            } else {
+                fill_part(&src[start..], part, kernel);
+            }
+        });
+        Box::new(out)
+    } else {
+        let mut out = vec![T::Float::zero(); src.len()];
+        fill_part(src, &mut out, kernel);
+        Box::new(out)
+    };
+    let out = *boxed
+        .downcast::<Vec<T::Float>>()
+        .unwrap_or_else(|_| unreachable!("the vector was built as that type"));
     NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"))
 }
 
 macro_rules! block_unary {
-    ($($name:ident => $kernel:ident, $what:literal;)*) => {$(
+    ($($name:ident => $kernel:ident, $k32:expr, $per:expr, $what:literal;)*) => {$(
         #[doc = concat!("`numpy.", stringify!($name), "(x)`: elementwise; integers become floats (see [`Promote`]). ", $what)]
         #[must_use]
-        pub fn $name<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
-            block_map(x, crate::vecmath::$kernel)
+        pub fn $name<T: Promote + Sync + 'static>(x: &NdArray<T>) -> NdArray<T::Float>
+        where
+            T::Float: 'static,
+        {
+            block_map(x, crate::vecmath::$kernel, $k32, $per)
         }
     )*};
 }
 
 block_unary! {
-    sin => sin_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    cos => cos_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    tan => tan_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    arctan => atan_block, "Computed as the C library does, in straight-line code, which the compiler vectorises.";
-    sinh => sinh_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    cosh => cosh_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    tanh => tanh_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    exp2 => exp2_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    expm1 => expm1_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    log => log_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    log2 => log2_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    log10 => log10_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    log1p => log1p_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    cbrt => cbrt_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    sin => sin_block, Some(crate::vecmath32::sin_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
+    cos => cos_block, Some(crate::vecmath32::cos_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
+    tan => tan_block, None, 16_384, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    exp => exp_block, Some(crate::vecmath32::exp_block32), 65_536, "Computed to about 1.5 ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
+    arctan => atan_block, None, 32_768, "Computed as the C library does, in straight-line code, which the compiler vectorises.";
+    sinh => sinh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    cosh => cosh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    tanh => tanh_block, None, 16_384, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    exp2 => exp2_block, None, 65_536, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    expm1 => expm1_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log => log_block, Some(crate::vecmath32::log_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
+    log2 => log2_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log10 => log10_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log1p => log1p_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    cbrt => cbrt_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
 }
 
-/// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). The values are computed in `f64` by
-/// [`crate::fastmath::exp_into`] (vectorised; an `f32` result is that rounded).
+/// `numpy.atan(x)`: the same as [`arctan`].
 #[must_use]
-pub fn exp<T: Promote + Sync + 'static>(x: &NdArray<T>) -> NdArray<T::Float>
+pub fn atan<T: Promote + Sync + 'static>(x: &NdArray<T>) -> NdArray<T::Float>
 where
     T::Float: 'static,
 {
-    use num_core::{NumCast, ToPrimitive};
-    use std::any::Any;
-    // converted a block at a time, so that the only array of the size of the input is the result; large arrays in parts, one per
-    // thread
-    let source = x.c_data();
-    let src: &[T] = &source;
-    // written once, block by block: a zero-filled array first would be a pass over as much memory again
-    let mut done: Vec<f64> = Vec::with_capacity(src.len());
-    if let Some(plain) = (x as &dyn Any).downcast_ref::<NdArray<f64>>() {
-        crate::fastmath::exp_extend(&plain.c_data(), &mut done);
-    } else {
-        let mut tmp = [0.0_f64; 256];
-        for block in src.chunks(256) {
-            for (t, &v) in tmp.iter_mut().zip(block) {
-                *t = v.promote().to_f64().unwrap_or(f64::NAN);
-            }
-            crate::fastmath::exp_extend(&tmp[..block.len()], &mut done);
-        }
-    }
-    // for f64 the vector is the answer; for f32 it is rounded
-    let boxed: Box<dyn Any> = Box::new(done);
-    let out: Vec<T::Float> = match boxed.downcast::<Vec<T::Float>>() {
-        Ok(same) => *same,
-        Err(other) => other
-            .downcast::<Vec<f64>>()
-            .map(|v| {
-                v.into_iter()
-                    .map(|f| {
-                        <T::Float as NumCast>::from(f).unwrap_or_else(<T::Float as Float>::nan)
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
-    };
-    NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"))
+    arctan(x)
 }
 
 float_alias! {
-    asin = arcsin; acos = arccos; atan = arctan;
+    asin = arcsin; acos = arccos;
     asinh = arcsinh; acosh = arccosh; atanh = arctanh;
     rad2deg = degrees; deg2rad = radians;
 }
@@ -274,6 +304,36 @@ pub fn i0<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
         }
         sum
     })
+}
+
+/// [`i0`] of a block of `f64` (at most 256), by the same series with the same rounding, the terms of all the values added
+/// together step by step so that the divisions and products run side by side (a series on its own is one chain of dependent
+/// divisions). A value whose series has converged goes on being added to: the terms are below its rounding by then and only get
+/// smaller, so its sum does not change, which is why the results are those of [`i0`] one value at a time.
+pub(crate) fn i0_block(xs: &[f64], out: &mut [f64]) {
+    const TOLERANCE: f64 = 1e-17;
+    let n = xs.len();
+    let mut q = [0.0_f64; 256];
+    let mut term = [1.0_f64; 256];
+    let mut sum = [1.0_f64; 256];
+    for (q, &x) in q[..n].iter_mut().zip(xs) {
+        *q = x * x / 4.0;
+    }
+    let mut k = 1.0_f64;
+    for _ in 1..500 {
+        let kk = k * k;
+        let mut done = true;
+        for ((t, s), &q) in term[..n].iter_mut().zip(sum[..n].iter_mut()).zip(&q[..n]) {
+            *t = *t * q / kk;
+            *s += *t;
+            done &= *t < *s * TOLERANCE;
+        }
+        k += 1.0;
+        if done {
+            break;
+        }
+    }
+    out[..n].copy_from_slice(&sum[..n]);
 }
 
 /// `numpy.nan_to_num(x, nan, posinf, neginf)`: NaN to `nan`, infinities to `posinf`/`neginf` (the largest/smallest
@@ -971,7 +1031,7 @@ where
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn arctan2<T: ResultType<U>, U: Copy>(
+pub fn arctan2<T: ResultType<U> + 'static, U: Copy + 'static>(
     x1: &NdArray<T>,
     x2: &NdArray<U>,
 ) -> Result<NdArray<<T::Out as Promote>::Float>>
@@ -980,6 +1040,30 @@ where
 {
     if x1.shape() != x2.shape() {
         return mixed(x1, x2, |a, b| Float::atan2(a.promote(), b.promote()));
+    }
+    // two `f64` arrays: the kernel on parts of the result, one per thread for a long array
+    {
+        use std::any::Any;
+        if let (Some(ya), Some(xa)) = (
+            (x1 as &dyn Any).downcast_ref::<NdArray<f64>>(),
+            (x2 as &dyn Any).downcast_ref::<NdArray<f64>>(),
+        ) {
+            let (yd, xd) = (ya.c_data(), xa.c_data());
+            let (ys, xs): (&[f64], &[f64]) = (&yd, &xd);
+            let mut out = vec![0.0_f64; ys.len()];
+            crate::parallel::fill_parallel(&mut out, 16_384, |start, part| {
+                let blocks = ys[start..]
+                    .chunks(crate::vecmath::BLOCK)
+                    .zip(xs[start..].chunks(crate::vecmath::BLOCK));
+                for ((yb, xb), ob) in blocks.zip(part.chunks_mut(crate::vecmath::BLOCK)) {
+                    crate::vecmath::atan2_block(yb, xb, ob);
+                }
+            });
+            let boxed: Box<dyn Any> = Box::new(out);
+            if let Ok(done) = boxed.downcast::<Vec<<T::Out as Promote>::Float>>() {
+                return NdArray::from_vec(*done, x1.shape());
+            }
+        }
     }
     // arrays of one shape: a block at a time through the kernel (see `block_map`)
     use crate::vecmath::{BLOCK, atan2_block};
@@ -1011,7 +1095,7 @@ where
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn atan2<T: ResultType<U>, U: Copy>(
+pub fn atan2<T: ResultType<U> + 'static, U: Copy + 'static>(
     x1: &NdArray<T>,
     x2: &NdArray<U>,
 ) -> Result<NdArray<<T::Out as Promote>::Float>>
@@ -1702,4 +1786,207 @@ pub fn unwrap(
         }
         out
     })
+}
+
+#[cfg(test)]
+mod block_tests {
+    use super::*;
+    use crate::vecmath::{self, BLOCK};
+
+    fn wave(n: usize, scale: f64) -> Vec<f64> {
+        (0..n)
+            .map(|i| ((i * 7919) % 20_011) as f64 / 20_011.0 * scale - scale / 2.0)
+            .collect()
+    }
+
+    /// `kernel` over the whole slice in blocks, on one thread.
+    fn blockwise(xs: &[f64], kernel: fn(&[f64], &mut [f64])) -> Vec<f64> {
+        let mut out = vec![0.0; xs.len()];
+        for (xb, ob) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
+            kernel(xb, ob);
+        }
+        out
+    }
+
+    #[test]
+    fn the_threaded_functions_give_the_blockwise_kernels_values() {
+        type Pair = (fn(&NdArray<f64>) -> NdArray<f64>, fn(&[f64], &mut [f64]));
+        let pairs: [Pair; 6] = [
+            (sin, vecmath::sin_block),
+            (exp, vecmath::exp_block),
+            (log, vecmath::log_block),
+            (tan, vecmath::tan_block),
+            (arctan, vecmath::atan_block),
+            (cbrt, vecmath::cbrt_block),
+        ];
+        // lengths either side of the block size, and long enough to be split among threads
+        for n in [0, 1, 255, 256, 257, 70_000, 300_001] {
+            let xs = wave(n, 40.0);
+            let a = NdArray::from_values(xs.clone());
+            for (f, kernel) in pairs {
+                let (got, want) = (f(&a).to_vec(), blockwise(&xs, kernel));
+                assert!(
+                    got.iter()
+                        .zip(&want)
+                        .all(|(g, w)| g.to_bits() == w.to_bits() || (g.is_nan() && w.is_nan())),
+                    "length {n}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn other_input_types_and_layouts() {
+        let xs = wave(100_000, 20.0);
+        // a strided view (every other element of a longer array) and a transposed one
+        let long = NdArray::from_values(wave(200_000, 20.0));
+        let strided = long
+            .slice(&[crate::ndarray::Idx::Range {
+                start: None,
+                stop: None,
+                step: Some(2),
+            }])
+            .unwrap();
+        let got = sin(&strided).to_vec();
+        let w = blockwise(
+            &long.to_vec().into_iter().step_by(2).collect::<Vec<_>>(),
+            vecmath::sin_block,
+        );
+        assert_eq!(got.len(), 100_000);
+        assert!(got.iter().zip(&w).all(|(g, w)| g.to_bits() == w.to_bits()));
+        let m = NdArray::from_vec(xs.clone(), &[250, 400]).unwrap().t();
+        let flat: Vec<f64> = m.to_vec();
+        let got = sin(&m);
+        assert_eq!(got.shape(), [400, 250]);
+        let w = blockwise(&flat, vecmath::sin_block);
+        assert!(
+            got.to_vec()
+                .iter()
+                .zip(&w)
+                .all(|(g, w)| g.to_bits() == w.to_bits())
+        );
+        // integers become f64; f32 stays f32
+        let ints = NdArray::from_values((0..70_000_i32).map(|i| i % 97 - 40).collect::<Vec<_>>());
+        let as_f: Vec<f64> = ints.to_vec().into_iter().map(f64::from).collect();
+        let w = blockwise(&as_f, vecmath::exp_block);
+        assert!(
+            exp(&ints)
+                .to_vec()
+                .iter()
+                .zip(&w)
+                .all(|(g, w)| g.to_bits() == w.to_bits())
+        );
+        let singles = NdArray::from_values(
+            wave(70_000, 30.0)
+                .into_iter()
+                .map(|v| v as f32)
+                .collect::<Vec<_>>(),
+        );
+        for (f, wide) in [
+            (
+                sin as fn(&NdArray<f32>) -> NdArray<f32>,
+                f64::sin as fn(f64) -> f64,
+            ),
+            (cos, f64::cos),
+            (exp, f64::exp),
+            (tan, f64::tan),
+        ] {
+            let got = f(&singles).to_vec();
+            for (&g, &x) in got.iter().zip(&singles.to_vec()) {
+                let w = wide(f64::from(x)) as f32;
+                let ulp = f64::from((w.abs().to_bits() as f32).max(0.0)).abs();
+                let _ = ulp;
+                assert!(
+                    (f64::from(g) - f64::from(w)).abs()
+                        <= 2.5 * f64::from(f32::EPSILON) * f64::from(w).abs().max(1e-30)
+                        || g == w,
+                    "x = {x}: {g} against {w}"
+                );
+            }
+        }
+        // NaN and the infinities pass through, in a long array too
+        let mut special = wave(100_000, 4.0);
+        special[3] = f64::NAN;
+        special[70_000] = f64::INFINITY;
+        special[99_999] = f64::NEG_INFINITY;
+        let e = exp(&NdArray::from_values(special)).to_vec();
+        assert!(e[3].is_nan() && e[70_000] == f64::INFINITY && e[99_999] == 0.0);
+    }
+
+    #[test]
+    fn the_two_array_arctan2_is_threaded_and_exact() {
+        for n in [0, 1, 257, 200_000] {
+            let ys = wave(n, 10.0);
+            let xs: Vec<f64> = wave(n, 6.0).into_iter().rev().collect();
+            let got = arctan2(
+                &NdArray::from_values(ys.clone()),
+                &NdArray::from_values(xs.clone()),
+            )
+            .unwrap()
+            .to_vec();
+            let mut want = vec![0.0; n];
+            for ((yb, xb), ob) in ys
+                .chunks(BLOCK)
+                .zip(xs.chunks(BLOCK))
+                .zip(want.chunks_mut(BLOCK))
+            {
+                vecmath::atan2_block(yb, xb, ob);
+            }
+            assert!(
+                got.iter()
+                    .zip(&want)
+                    .all(|(g, w)| g.to_bits() == w.to_bits())
+            );
+        }
+    }
+
+    #[test]
+    fn i0_by_blocks_is_the_series() {
+        let reference = |x: f64| -> f64 {
+            let q = x * x / 4.0;
+            let (mut term, mut sum, mut k) = (1.0_f64, 1.0_f64, 1.0_f64);
+            for _ in 1..500 {
+                term = term * q / (k * k);
+                sum += term;
+                k += 1.0;
+                if term < sum * 1e-17 {
+                    break;
+                }
+            }
+            sum
+        };
+        let mut xs = wave(BLOCK, 80.0);
+        xs[0] = 0.0;
+        xs[1] = -0.0;
+        xs[2] = 1e-300;
+        xs[3] = 14.0;
+        xs[4] = -14.0;
+        for len in 0..=BLOCK {
+            let mut out = vec![0.0; len];
+            i0_block(&xs[..len], &mut out);
+            for (&x, &g) in xs[..len].iter().zip(&out) {
+                assert_eq!(g.to_bits(), reference(x).to_bits(), "x = {x:e}");
+            }
+        }
+        // huge values, infinities and NaN do not converge (or overflow) in the series either way
+        let odd = [1e3, 1e5, f64::INFINITY, f64::NAN, 700.0, 2.0];
+        let mut out = [0.0; 6];
+        i0_block(&odd, &mut out);
+        for (&x, &g) in odd.iter().zip(&out) {
+            let w = reference(x);
+            assert!(
+                g.to_bits() == w.to_bits() || (g.is_nan() && w.is_nan()),
+                "x = {x:e}"
+            );
+        }
+        // and the public i0 agrees on ordinary values
+        let a = NdArray::from_values(vec![0.5_f64, 3.0, 9.0]);
+        assert!(
+            i0(&a)
+                .to_vec()
+                .iter()
+                .zip([0.5_f64, 3.0, 9.0])
+                .all(|(g, x)| g.to_bits() == reference(x).to_bits())
+        );
+    }
 }

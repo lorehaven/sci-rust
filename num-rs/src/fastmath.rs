@@ -291,33 +291,6 @@ pub(crate) fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
     }
 }
 
-/// Appends `e^x` for every `x` of `xs` to `out`: [`exp_into`] without an array to fill first, so that each result is written
-/// once, straight into the new memory. A block with an argument the series cannot take is left to the C library.
-pub(crate) fn exp_extend(xs: &[f64], out: &mut Vec<f64>) {
-    {
-        const BLOCK: usize = 256;
-        for xb in xs.chunks(BLOCK) {
-            let mut special = false;
-            for &x in xb {
-                special |= (x.abs() >= 700.0) | x.is_nan();
-            }
-            // the block is computed in an array on the stack (a loop over slices, which the compiler vectorises) and appended
-            let mut res = [0.0_f64; BLOCK];
-            let res = &mut res[..xb.len()];
-            if special {
-                for (o, &x) in res.iter_mut().zip(xb) {
-                    *o = x.exp();
-                }
-            } else {
-                for (o, &x) in res.iter_mut().zip(xb) {
-                    *o = exp_core_table::<false>(x);
-                }
-            }
-            out.extend_from_slice(res);
-        }
-    }
-}
-
 /// `xs[i]^ys[i]` (`ys` of one element is used for all), or `None` if some pair is outside what the fast path covers (a
 /// non-positive, subnormal, infinite or NaN base, a non-finite exponent, a result near overflow or underflow): then the C
 /// library's `pow` has to do it.

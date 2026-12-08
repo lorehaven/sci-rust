@@ -64,10 +64,10 @@ pub(crate) fn cores() -> usize {
 /// Runs `f(start, part)` on parts of `out`, where `part` is `out[start..start + part.len()]`; on the calling thread alone if
 /// `out` is too short to give each of two threads `per_thread` elements. Parts start at multiples of 256, the block size the
 /// kernels work in.
-pub(crate) fn fill_parallel(
-    out: &mut [f64],
+pub(crate) fn fill_parallel<U: Send>(
+    out: &mut [U],
     per_thread: usize,
-    f: impl Fn(usize, &mut [f64]) + Sync,
+    f: impl Fn(usize, &mut [U]) + Sync,
 ) {
     let n = out.len();
     let threads = cores().min(n / per_thread.max(1));
@@ -76,18 +76,28 @@ pub(crate) fn fill_parallel(
         return;
     }
     let share = n.div_ceil(threads).div_ceil(256) * 256;
-    let f = &f;
+    split(out, 0, share, &f);
+}
+
+/// Fills `out` (which starts at `start` in the whole) in parts of at most `share`: halves it, hands the upper half to a new
+/// thread, and goes on with the lower, so that the threads are started in a tree (a start takes 20 to 30 microseconds, and a
+/// line of sixteen of them would cost as much as the work of a cheap kernel).
+fn split<U: Send>(
+    out: &mut [U],
+    start: usize,
+    share: usize,
+    f: &(impl Fn(usize, &mut [U]) + Sync),
+) {
+    if out.len() <= share {
+        f(start, out);
+        return;
+    }
+    let parts = out.len().div_ceil(share);
+    let mid = (parts / 2) * share;
+    let (low, high) = out.split_at_mut(mid);
     std::thread::scope(|scope| {
-        let mut rest = out;
-        let mut start = 0;
-        while rest.len() > share {
-            let (head, tail) = rest.split_at_mut(share);
-            scope.spawn(move || f(start, head));
-            start += share;
-            rest = tail;
-        }
-        // the last part is the calling thread's own
-        f(start, rest);
+        scope.spawn(move || split(high, start + mid, share, f));
+        split(low, start, share, f);
     });
 }
 
@@ -120,5 +130,29 @@ mod tests {
         assert_eq!(num_threads(), 1);
         SETTING.store(saved, Ordering::Relaxed);
         assert_eq!(one, seven);
+    }
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::*;
+
+    #[test]
+    fn every_element_is_filled_once_with_its_own_start() {
+        for n in [0, 1, 255, 256, 257, 5000, 40_000, 100_003] {
+            for per_thread in [1, 100, 1000, 20_000] {
+                let mut out = vec![u64::MAX; n];
+                fill_parallel(&mut out, per_thread, |start, part| {
+                    for (i, slot) in part.iter_mut().enumerate() {
+                        assert_eq!(*slot, u64::MAX, "written twice");
+                        *slot = (start + i) as u64;
+                    }
+                });
+                assert!(
+                    out.iter().enumerate().all(|(i, &v)| v == i as u64),
+                    "n {n} per {per_thread}"
+                );
+            }
+        }
     }
 }

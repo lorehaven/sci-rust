@@ -51,6 +51,18 @@ fn copysign(magnitude: f64, sign: f64) -> f64 {
     f64::from_bits((magnitude.to_bits() & !(1 << 63)) | (sign.to_bits() & (1 << 63)))
 }
 
+/// `e^x` of a block: the table kernel of [`crate::fastmath`] when no argument has `|x| >= 700` or is NaN, else the C library's.
+#[inline(never)]
+pub(crate) fn exp_block(xs: &[f64], out: &mut [f64]) {
+    run(
+        xs,
+        out,
+        |x| x.abs() < 700.0,
+        exp_core_table::<false>,
+        f64::exp,
+    );
+}
+
 // ---- sin, cos, tan -----------------------------------------------------------------------------------------------
 
 /// `x` reduced to `r + rl` in `[-pi/4, pi/4]` (`rl` being what the double `r` does not hold) and the quadrant, for
@@ -1648,6 +1660,29 @@ mod tests {
         assert_eq!(o[1].to_bits(), (-0.0_f64).to_bits());
         assert_eq!(o[2], 2.0);
         assert_eq!(o[3], -3.0);
+    }
+
+    #[test]
+    fn exp_matches_the_library() {
+        let xs = both_signs(&samples(300_000, 1e-12, 699.0, true));
+        let dense = samples(100_000, -50.0, 50.0, false);
+        let w = worst(exp_block, f64::exp, &xs).max(worst(exp_block, f64::exp, &dense));
+        assert!(w <= 2.0, "exp: {w} ulps");
+        special(exp_block, f64::exp, &SPECIALS);
+        let mut o = [0.0; 3];
+        exp_block(&[0.0, -0.0, 1.0], &mut o);
+        assert_eq!((o[0], o[1], o[2]), (1.0, 1.0, std::f64::consts::E));
+        // the block sizes round the blocks the callers use, and the same value whatever it stands among
+        let xs = samples(BLOCK + 1, -30.0, 30.0, false);
+        for len in 0..=BLOCK + 1 {
+            let mut out = vec![0.0; len];
+            exp_block(&xs[..len], &mut out);
+            for (i, &g) in out.iter().enumerate() {
+                let mut one = [0.0];
+                exp_block(&xs[i..=i], &mut one);
+                assert_eq!(g.to_bits(), one[0].to_bits(), "len {len}, element {i}");
+            }
+        }
     }
 
     #[test]

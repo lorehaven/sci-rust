@@ -140,7 +140,43 @@ impl PPoly {
     /// The value at every `t`.
     #[must_use]
     pub fn eval_all(&self, t: &[f64]) -> Vec<f64> {
-        t.iter().map(|&v| self.eval(v)).collect()
+        if self.extrapolate == Extrapolate::Periodic {
+            return t.iter().map(|&v| self.eval(v)).collect();
+        }
+        let extra = self.extrapolate == Extrapolate::Yes;
+        let k = self.c.len();
+        // the coefficient rows by ascending power
+        let rows: Vec<&[f64]> = (0..k).map(|p| self.c[k - p - 1].as_slice()).collect();
+        let n = self.x.len();
+        let x = self.x.as_slice();
+        // the interval of the previous point: queries tend to come in order, so the next one is usually the same or the next interval
+        let mut hint = 0;
+        t.iter()
+            .map(|&v| {
+                let i = if v >= x[0] && v < x[n - 1] {
+                    if x[hint] <= v && v < x[hint + 1] {
+                        hint
+                    } else if hint + 2 < n && x[hint + 1] <= v && v < x[hint + 2] {
+                        hint + 1
+                    } else {
+                        self.interval(v, extra).unwrap_or(hint)
+                    }
+                } else {
+                    match self.interval(v, extra) {
+                        Some(i) => i,
+                        None => return f64::NAN,
+                    }
+                };
+                hint = i;
+                let s = v - x[i];
+                let (mut res, mut z) = (0.0, 1.0);
+                for row in &rows {
+                    res += row[i] * z;
+                    z *= s;
+                }
+                res
+            })
+            .collect()
     }
 
     /// The piecewise polynomial of the `nu`-th derivative.
@@ -369,4 +405,58 @@ pub(super) fn poly_real_roots(coeffs: &[f64]) -> Result<Vec<f64>> {
         }
     }
     Ok(roots)
+}
+
+#[cfg(test)]
+mod eval_all_tests {
+    use super::*;
+
+    #[test]
+    fn eval_all_matches_eval() {
+        let mut state = 99_u64;
+        let mut rnd = || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for (m, k) in [(1_usize, 1_usize), (1, 4), (2, 3), (50, 4), (7, 6)] {
+            let mut x = vec![0.0];
+            for _ in 0..m {
+                x.push(x[x.len() - 1] + 0.1 + rnd());
+            }
+            let c: Vec<Vec<f64>> = (0..k)
+                .map(|_| (0..m).map(|_| rnd() - 0.5).collect())
+                .collect();
+            let hi = x[m];
+            let mut q: Vec<f64> = (0..300).map(|_| rnd() * (hi + 2.0) - 1.0).collect();
+            q.extend([
+                f64::NAN,
+                x[0],
+                hi,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                x[m / 2],
+                -0.0,
+            ]);
+            let mut sorted = q.clone();
+            sorted.retain(|v| !v.is_nan());
+            sorted.sort_by(f64::total_cmp);
+            for extrapolate in [Extrapolate::Yes, Extrapolate::No, Extrapolate::Periodic] {
+                let p = PPoly::new(c.clone(), x.clone(), extrapolate).unwrap();
+                for queries in [&q, &sorted] {
+                    let got = p.eval_all(queries);
+                    for (g, &t) in got.iter().zip(queries) {
+                        let want = p.eval(t);
+                        assert!(
+                            g.to_bits() == want.to_bits() || (g.is_nan() && want.is_nan()),
+                            "{extrapolate:?} t={t}: {g} vs {want}"
+                        );
+                    }
+                }
+            }
+        }
+        let p = PPoly::new(vec![vec![1.0]], vec![0.0, 1.0], Extrapolate::Yes).unwrap();
+        assert!(p.eval_all(&[]).is_empty());
+    }
 }

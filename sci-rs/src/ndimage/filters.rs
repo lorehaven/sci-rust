@@ -555,6 +555,35 @@ pub fn laplace(input: &NdArray<f64>, mode: BoundaryMode, cval: f64) -> Result<Nd
     NdArray::from_vec(total, input.shape())
 }
 
+/// `out[i] = min(out[i], v[i])` (or the maximum), for values without NaN.
+#[inline(never)]
+fn fold_slice(out: &mut [f64], v: &[f64], min: bool) {
+    let v = &v[..out.len()];
+    if min {
+        for (o, &x) in out.iter_mut().zip(v) {
+            *o = if x < *o { x } else { *o };
+        }
+    } else {
+        for (o, &x) in out.iter_mut().zip(v) {
+            *o = if x > *o { x } else { *o };
+        }
+    }
+}
+
+/// `out[i] = min(out[i], c)` (or the maximum), for values without NaN.
+#[inline(never)]
+fn fold_constant(out: &mut [f64], c: f64, min: bool) {
+    if min {
+        for o in out {
+            *o = if c < *o { c } else { *o };
+        }
+    } else {
+        for o in out {
+            *o = if c > *o { c } else { *o };
+        }
+    }
+}
+
 /// The minimum (`min`) or maximum over a rectangular window, as 1-D passes along each axis: the window of the pass is the
 /// window of that axis, and positions outside the input are `cval` (constant modes) or the extended input.
 fn extreme_filter(
@@ -566,27 +595,55 @@ fn extreme_filter(
     cval: f64,
     min: bool,
 ) -> Result<NdArray<f64>> {
-    let pick = |a: f64, b: f64| if min { a.min(b) } else { a.max(b) };
     for d in 0..shape.len() {
         let (n, w) = (shape[d], size[d]);
-        if w == 1 {
+        if w == 1 || data.is_empty() {
             continue;
         }
         let table = window_tables(&[n], &[1], &[w], &[0], mode).remove(0);
+        let inner = st[d];
         let mut next = vec![0.0; data.len()];
-        for base in (0..data.len()).filter(|&i| (i / st[d]).is_multiple_of(n)) {
-            for i in 0..n {
-                let mut acc: Option<f64> = None;
-                for k in 0..w {
-                    let t = table[i * w + k];
-                    let v = if t == OUTSIDE {
-                        cval
-                    } else {
-                        data[base + t * st[d]]
-                    };
-                    acc = Some(acc.map_or(v, |a| pick(a, v)));
+        // blocks of `n` slices of `inner` contiguous values: the window along the axis moves slice by slice, and each slice is
+        // folded into the output slice as a whole (a vectorisable pass over `inner` values)
+        for (src, dst) in data
+            .chunks_exact(n * inner)
+            .zip(next.chunks_exact_mut(n * inner))
+        {
+            // along the last axis the slices are single values: the interior positions, whose windows lie inside the lane, are folded
+            // tap by tap over the whole lane instead
+            let c = w / 2;
+            let interior = if inner == 1 && n >= w {
+                let (lo, hi) = (c, n - (w - 1 - c));
+                (table[lo * w] == 0 && table[(hi - 1) * w + w - 1] == n - 1).then_some(lo..hi)
+            } else {
+                None
+            };
+            if let Some(range) = &interior {
+                let (lo, hi) = (range.start, range.end);
+                dst[lo..hi].copy_from_slice(&src[0..hi - lo]);
+                for k in 1..w {
+                    fold_slice(&mut dst[lo..hi], &src[k..k + hi - lo], min);
                 }
-                next[base + i * st[d]] = acc.unwrap_or(cval);
+            }
+            for i in 0..n {
+                if interior.as_ref().is_some_and(|r| r.contains(&i)) {
+                    continue;
+                }
+                let out = &mut dst[i * inner..(i + 1) * inner];
+                let taps = &table[i * w..(i + 1) * w];
+                let first = taps[0];
+                if first == OUTSIDE {
+                    out.fill(cval);
+                } else {
+                    out.copy_from_slice(&src[first * inner..(first + 1) * inner]);
+                }
+                for &t in &taps[1..] {
+                    if t == OUTSIDE {
+                        fold_constant(out, cval, min);
+                    } else {
+                        fold_slice(out, &src[t * inner..(t + 1) * inner], min);
+                    }
+                }
             }
         }
         data = next;
@@ -605,6 +662,40 @@ fn order_key(v: f64) -> u64 {
 #[inline]
 fn from_order_key(k: u64) -> f64 {
     f64::from_bits(if k >> 63 == 1 { k & !(1 << 63) } else { !k })
+}
+
+/// The `rank`-th smallest of `window` (a total order on the keys): one counting pass around `pivot`, a guess of the answer, then a
+/// selection only among the values on the side of the pivot where the answer lies. Reorders `window`.
+#[inline(never)]
+fn select_near(window: &mut [u64], rank: usize, pivot: u64) -> u64 {
+    const SMALL: usize = 64;
+    let n = window.len();
+    if n > SMALL {
+        return *window.select_nth_unstable(rank).1;
+    }
+    let (mut less, mut le) = (0_usize, 0_usize);
+    for &v in window.iter() {
+        less += usize::from(v < pivot);
+        le += usize::from(v <= pivot);
+    }
+    if rank >= less && rank < le {
+        return pivot;
+    }
+    let mut buf = [0_u64; SMALL];
+    let mut m = 0;
+    if rank < less {
+        for &v in window.iter() {
+            buf[m] = v;
+            m += usize::from(v < pivot);
+        }
+        *buf[..m].select_nth_unstable(rank).1
+    } else {
+        for &v in window.iter() {
+            buf[m] = v;
+            m += usize::from(v > pivot);
+        }
+        *buf[..m].select_nth_unstable(rank - le).1
+    }
 }
 
 /// A rank filter over a rectangular window: the `rank`-th smallest value (negative ranks count from the largest).
@@ -658,6 +749,8 @@ pub fn rank_filter(
     // the windows of a whole row of outputs at once, one kernel element after another: `windows[x * count + wk]`
     let mut windows = vec![0_u64; nl * count];
     let mut idx = vec![0_usize; last];
+    // the previous output, a pivot close to the next one (neighbouring windows share most of their values)
+    let mut pivot = u64::MAX / 2;
     for row in 0..data.len() / nl.max(1) {
         for wk in 0..count {
             let mut at = 0_usize;
@@ -692,8 +785,9 @@ pub fn rank_filter(
             }
         }
         for (x, window) in windows.chunks_exact_mut(count).enumerate() {
-            let (_, v, _) = window.select_nth_unstable(rank as usize);
-            out[row * nl + x] = from_order_key(*v);
+            let key = select_near(window, rank as usize, pivot);
+            pivot = key;
+            out[row * nl + x] = from_order_key(key);
         }
         for d in (0..last).rev() {
             idx[d] += 1;
@@ -769,4 +863,158 @@ pub fn percentile_filter(
         count as isize - 1
     };
     rank_filter(input, rank, size, mode, cval)
+}
+
+#[cfg(test)]
+mod rank_tests {
+    use super::*;
+
+    fn rnd(state: &mut u64) -> u64 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        *state >> 33
+    }
+
+    #[test]
+    fn select_near_matches_sorting() {
+        let mut s = 5;
+        for n in [1, 2, 3, 9, 25, 64, 65, 100] {
+            for _ in 0..200 {
+                // few distinct values give many ties
+                let modulus = 1 + rnd(&mut s) % 12;
+                let w: Vec<u64> = (0..n).map(|_| rnd(&mut s) % modulus).collect();
+                let mut sorted = w.clone();
+                sorted.sort_unstable();
+                for (rank, &want) in sorted.iter().enumerate() {
+                    let pivot = rnd(&mut s) % (modulus + 2);
+                    let mut c = w.clone();
+                    assert_eq!(select_near(&mut c, rank, pivot), want);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rank_filter_matches_brute_force() {
+        let mut s = 9;
+        for (h, w) in [(1, 1), (1, 7), (6, 1), (9, 11)] {
+            let mut data: Vec<f64> = (0..h * w).map(|_| (rnd(&mut s) % 6) as f64 - 2.0).collect();
+            if h * w > 4 {
+                data[3] = f64::NAN;
+            }
+            let img = NdArray::from_vec(data.clone(), &[h, w]).unwrap();
+            for size in [[1, 1], [3, 3], [3, 5], [5, 2]] {
+                let count = size[0] * size[1];
+                for rank in 0..count as isize {
+                    let got = rank_filter(&img, rank, &size, BoundaryMode::Constant, 0.5)
+                        .unwrap()
+                        .to_vec();
+                    for i in 0..h {
+                        for j in 0..w {
+                            let mut win = Vec::new();
+                            for a in 0..size[0] {
+                                for b in 0..size[1] {
+                                    let (y, x) = (
+                                        i as isize + a as isize - (size[0] / 2) as isize,
+                                        j as isize + b as isize - (size[1] / 2) as isize,
+                                    );
+                                    win.push(
+                                        if y < 0 || x < 0 || y >= h as isize || x >= w as isize {
+                                            0.5
+                                        } else {
+                                            data[y as usize * w + x as usize]
+                                        },
+                                    );
+                                }
+                            }
+                            win.sort_by(f64::total_cmp);
+                            let want = win[rank as usize];
+                            let g = got[i * w + j];
+                            assert!(
+                                g == want || (g.is_nan() && want.is_nan()),
+                                "{h}x{w} {size:?} r{rank}: {g} vs {want}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Position `j` of an axis of length `n` under a boundary mode, or `None` for the constant.
+    fn map_index(j: isize, n: usize, mode: BoundaryMode) -> Option<usize> {
+        let n = n as isize;
+        if (0..n).contains(&j) {
+            return Some(j as usize);
+        }
+        match mode {
+            BoundaryMode::Constant => None,
+            BoundaryMode::Nearest => Some(j.clamp(0, n - 1) as usize),
+            _ => {
+                let m = j.rem_euclid(2 * n);
+                Some(if m < n { m } else { 2 * n - 1 - m } as usize)
+            }
+        }
+    }
+
+    #[test]
+    fn minimum_and_maximum_filters_match_brute_force() {
+        let mut s = 21;
+        for shape in [[1_usize, 1], [1, 9], [8, 1], [3, 4], [7, 13], [16, 5]] {
+            let data: Vec<f64> = (0..shape[0] * shape[1])
+                .map(|_| (rnd(&mut s) % 9) as f64 - 4.0)
+                .collect();
+            let img = NdArray::from_vec(data.clone(), &shape).unwrap();
+            for size in [[1_usize, 1], [3, 1], [1, 5], [3, 3], [5, 7], [4, 2]] {
+                for mode in [
+                    BoundaryMode::Constant,
+                    BoundaryMode::Nearest,
+                    BoundaryMode::Reflect,
+                ] {
+                    for max in [false, true] {
+                        let got = if max {
+                            maximum_filter(&img, &size, mode, 1.5)
+                        } else {
+                            minimum_filter(&img, &size, mode, 1.5)
+                        }
+                        .unwrap()
+                        .to_vec();
+                        for i in 0..shape[0] {
+                            for j in 0..shape[1] {
+                                let mut best: Option<f64> = None;
+                                for a in 0..size[0] {
+                                    for b in 0..size[1] {
+                                        let y = map_index(
+                                            i as isize + a as isize - (size[0] / 2) as isize,
+                                            shape[0],
+                                            mode,
+                                        );
+                                        let x = map_index(
+                                            j as isize + b as isize - (size[1] / 2) as isize,
+                                            shape[1],
+                                            mode,
+                                        );
+                                        let v = match (y, x) {
+                                            (Some(y), Some(x)) => data[y * shape[1] + x],
+                                            _ => 1.5,
+                                        };
+                                        best =
+                                            Some(best.map_or(v, |p| {
+                                                if max { p.max(v) } else { p.min(v) }
+                                            }));
+                                    }
+                                }
+                                assert_eq!(
+                                    got[i * shape[1] + j],
+                                    best.unwrap(),
+                                    "{shape:?} {size:?} {mode:?} max={max} at {i},{j}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

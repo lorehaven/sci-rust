@@ -67,17 +67,33 @@ pub fn cumulative_trapezoid(
     let out_len = if initial_zero { n } else { n - 1 };
     map_lanes(y, axis, Some(out_len), |l| {
         let d = spacing.gaps(l.len())?;
-        let mut acc = 0.0;
-        let mut out = Vec::with_capacity(out_len);
-        if initial_zero {
-            out.push(0.0);
-        }
-        for (d, w) in d.iter().zip(l.windows(2)) {
-            acc += d * (w[0] + w[1]) / 2.0;
-            out.push(acc);
-        }
+        let mut out = vec![0.0; out_len];
+        let skip = usize::from(initial_zero);
+        trapezoid_terms(&mut out[skip..], &d, l);
+        running_sum(&mut out[skip..]);
         Ok(out)
     })
+}
+
+/// `out[i] = d[i] * (l[i] + l[i + 1]) / 2`: the areas of the trapezoids (a vectorisable pass).
+#[inline(never)]
+fn trapezoid_terms(out: &mut [f64], d: &[f64], l: &[f64]) {
+    let m = out.len();
+    let (d, hi) = (&d[..m], &l[1..=m]);
+    let lo = &l[..m];
+    for i in 0..m {
+        out[i] = d[i] * (lo[i] + hi[i]) / 2.0;
+    }
+}
+
+/// The running sum in place, added in order.
+#[inline(never)]
+fn running_sum(x: &mut [f64]) {
+    let mut acc = 0.0;
+    for v in x {
+        acc += *v;
+        *v = acc;
+    }
 }
 
 fn div_or_zero(a: f64, b: f64) -> f64 {
@@ -322,4 +338,53 @@ pub fn fixed_quad(func: impl Fn(f64) -> f64, a: f64, b: f64, n: usize) -> Result
         .map(|(x, w)| w * func(half * (x + 1.0) + a))
         .sum::<f64>()
         * half)
+}
+
+#[cfg(test)]
+mod cumulative_trapezoid_tests {
+    use super::*;
+
+    #[test]
+    fn matches_the_sequential_definition() {
+        let mut state = 17_u64;
+        let mut rnd = || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for n in [1_usize, 2, 3, 10, 1001] {
+            let y: Vec<f64> = (0..n).map(|_| rnd()).collect();
+            let x: Vec<f64> = (0..n)
+                .scan(0.0, |a, _| {
+                    *a += rnd() + 0.1;
+                    Some(*a)
+                })
+                .collect();
+            let arr = NdArray::from_values(y.clone());
+            for zero in [false, true] {
+                for sp in [Spacing::Dx(0.25), Spacing::X(&x)] {
+                    let got = cumulative_trapezoid(&arr, sp, -1, zero).unwrap().to_vec();
+                    let gaps = sp.gaps(n).unwrap();
+                    let mut want = Vec::new();
+                    if zero {
+                        want.push(0.0);
+                    }
+                    let mut acc = 0.0;
+                    for (d, w) in gaps.iter().zip(y.windows(2)) {
+                        acc += d * (w[0] + w[1]) / 2.0;
+                        want.push(acc);
+                    }
+                    assert_eq!(got, want);
+                }
+            }
+        }
+        // NaN propagates; a mismatched x is an error
+        let nan = NdArray::from_values(vec![1.0, f64::NAN, 2.0]);
+        let r = cumulative_trapezoid(&nan, Spacing::Dx(1.0), -1, true)
+            .unwrap()
+            .to_vec();
+        assert!(r[2].is_nan() && r[0] == 0.0);
+        assert!(cumulative_trapezoid(&nan, Spacing::X(&[0.0, 1.0]), -1, true).is_err());
+    }
 }

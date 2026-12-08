@@ -809,6 +809,15 @@ fn all_cases() -> Vec<Case> {
         unary("psi", g_gamma, sp::psi),
         unary("digamma", g_gamma, sp::psi),
     ];
+    cases.push(case("sp.n_cbrt", || {
+        list(
+            [
+                0.0, -0.0, 1.0, -1.0, 8.0, -8.0, 27.0, 2.0, 0.001, 1e-300, 1e300, -1e-5, 125.0001,
+                1e15, INF, -INF, NAN,
+            ]
+            .map(sp::cbrt),
+        )
+    }));
     for n in [1_u32, 2, 3, 5] {
         cases.push(case(format!("sp.polygamma_{n}"), move || {
             list(

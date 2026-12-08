@@ -76,6 +76,34 @@ fn nak() -> (SplineBc, SplineBc) {
 }
 
 fn bspline_cases(cases: &mut Vec<Case>) {
+    cases.push(case("ip.n_bspline", || {
+        let b = BSpline::new(
+            vec![0.0, 0.0, 0.0, 0.0, 1.0, 2.5, 4.0, 4.0, 4.0, 4.0],
+            vec![1.0, -0.5, 2.0, 0.3, 1.5, -1.0],
+            3,
+            sci_rs::interpolate::Extrapolate::Yes,
+        )
+        .expect("bspline");
+        let t: Vec<f64> = (0..13).map(|i| -0.5 + 5.0 * f64::from(i) / 12.0).collect();
+        let (d, a) = (b.derivative(1), b.antiderivative(1));
+        let int = |lo: f64, hi: f64| b.integrate(lo, hi, None).expect("integral").py_repr();
+        format!(
+            "[{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]",
+            list(&b.t),
+            list(&b.c),
+            b.k,
+            bat(&b, &t, 0),
+            bat(&b, &t, 1),
+            bat(&b, &t, 2),
+            list(&d.c[..5]),
+            bat(&d, &t, 0),
+            list(&a.t),
+            bat(&a, &t, 0),
+            int(0.3, 3.5),
+            int(-1.0, 5.0),
+            int(3.5, 0.3)
+        )
+    }));
     for k in 0..=5usize {
         for n in [8usize, 6] {
             cases.push(case(format!("ip.bs_k{k}_{n}"), move || {

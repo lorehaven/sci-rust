@@ -24,9 +24,12 @@ fn smooth(mut n: usize, primes: &[usize]) -> bool {
 }
 
 /// `scipy.fft.next_fast_len(target, real)`: the smallest length not below `target` that the transforms handle quickly (a product of
-/// 2, 3 and 5, and for complex transforms also 7 and 11).
+/// 2, 3 and 5, and for complex transforms also 7 and 11; 0 for a target of 0).
 #[must_use]
 pub fn next_fast_len(target: usize, real: bool) -> usize {
+    if target == 0 {
+        return 0;
+    }
     let primes: &[usize] = if real { &[2, 3, 5] } else { &[2, 3, 5, 7, 11] };
     let mut n = target.max(1);
     while !smooth(n, primes) {

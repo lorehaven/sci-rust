@@ -879,7 +879,18 @@ fn all_cases() -> Vec<Case> {
         let fixture = sx::load_npz(include_bytes!("../golden/sparse_fixture.npz")).expect("stored");
         let packed =
             sx::load_npz(include_bytes!("../golden/sparse_fixture_z.npz")).expect("compressed");
-        format!("[{}, {}, {}]", mat(&a), mat(&fixture), mat(&packed))
+        let trips: Vec<String> = [false, true]
+            .iter()
+            .map(|&c| mat(&sx::load_npz(&sx::save_npz(&a, c)).expect("round trip")))
+            .collect();
+        format!(
+            "[{}, {}, {}, {}, {}]",
+            mat(&a),
+            mat(&fixture),
+            mat(&packed),
+            trips[0],
+            trips[1]
+        )
     }));
     cases.push(case("sx.random", || {
         let rng = || num_rs::random::default_rng(Some(5));
@@ -1086,6 +1097,41 @@ fn all_cases() -> Vec<Case> {
             list(&a.sum(Some(1))),
             a.sum(None)[0].py_repr(),
             list(&a.rmatvec(&V).expect("rmatvec")),
+        ])
+    }));
+    cases.push(case("sx.n_arrays", || {
+        let d = vec![
+            vec![1.0, 0.0, 2.0, 0.0],
+            vec![0.0, 3.0, 0.0, 0.0],
+            vec![4.0, 0.0, 5.0, 6.0],
+        ];
+        let csr_d = |m: &CsrMatrix| matrix(&m.to_dense());
+        let a = csr(&[vec![1.0, 2.0], vec![0.0, 3.0]]);
+        let b = csr(&[vec![0.0, 1.0], vec![1.0, 1.0]]);
+        let diag = sx::diags(
+            &[vec![1.0, 2.0, 3.0], vec![4.0, 5.0], vec![6.0, 7.0]],
+            &[0, 1, -1],
+            (3, 3),
+        )
+        .expect("diags");
+        nested(&[
+            matrix(&sx::CscMatrix::from_dense(&d).to_dense()),
+            matrix(
+                &sx::BsrMatrix::from_dense(&d, (1, 2))
+                    .expect("bsr")
+                    .to_dense(),
+            ),
+            matrix(&sx::DiaMatrix::from_dense(&d).to_dense()),
+            matrix(&sx::DokMatrix::from_dense(&d).to_dense()),
+            matrix(&sx::LilMatrix::from_dense(&d).to_dense()),
+            csr_d(&sx::eye(3, 4, 1)),
+            csr_d(&sx::eye(4, 4, 0)),
+            csr_d(&diag),
+            csr_d(
+                &sx::bmat(&[vec![Some(a.clone()), None], vec![None, Some(b.clone())]])
+                    .expect("bmat"),
+            ),
+            csr_d(&sx::bmat(&[vec![Some(a), Some(b.clone())], vec![Some(b), None]]).expect("bmat")),
         ])
     }));
     cases.push(case("sx.constructors", || {

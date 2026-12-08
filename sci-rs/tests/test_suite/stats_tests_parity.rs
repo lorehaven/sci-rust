@@ -38,6 +38,37 @@ fn nested(parts: &[String]) -> String {
     format!("[{}]", parts.join(", "))
 }
 
+fn chi2_contingency_text() -> String {
+    let tables: Vec<(Vec<Vec<f64>>, bool)> = vec![
+        (vec![vec![10.0, 20.0], vec![25.0, 15.0]], true),
+        (vec![vec![10.0, 20.0], vec![25.0, 15.0]], false),
+        (
+            vec![
+                vec![10.0, 20.0, 30.0],
+                vec![6.0, 9.0, 17.0],
+                vec![5.0, 8.0, 20.0],
+            ],
+            true,
+        ),
+        (vec![vec![3.0, 4.0]], true),
+    ];
+    let parts: Vec<String> = tables
+        .iter()
+        .map(|(t, c)| {
+            let r = st::chi2_contingency(t, *c).expect("chi2");
+            let rows: Vec<String> = r.expected_freq.iter().map(|row| list(row)).collect();
+            format!(
+                "[{}, {}, {}, {}]",
+                f(r.statistic),
+                f(r.pvalue),
+                r.dof,
+                nested(&rows)
+            )
+        })
+        .collect();
+    nested(&parts)
+}
+
 fn pair(r: st::TestResult) -> String {
     list(&[r.statistic, r.pvalue])
 }
@@ -302,35 +333,16 @@ fn tests(cases: &mut Vec<Case>) {
                 .map(|l| pair(st::power_divergence(&o, Some(&e), 0, l).expect("pd"))),
         )
     }));
-    cases.push(case("st.t_chi2_contingency", || {
-        let tables: Vec<(Vec<Vec<f64>>, bool)> = vec![
-            (vec![vec![10.0, 20.0], vec![25.0, 15.0]], true),
-            (vec![vec![10.0, 20.0], vec![25.0, 15.0]], false),
-            (
-                vec![
-                    vec![10.0, 20.0, 30.0],
-                    vec![6.0, 9.0, 17.0],
-                    vec![5.0, 8.0, 20.0],
-                ],
-                true,
-            ),
-            (vec![vec![3.0, 4.0]], true),
-        ];
-        let parts: Vec<String> = tables
-            .iter()
-            .map(|(t, c)| {
-                let r = st::chi2_contingency(t, *c).expect("chi2");
-                let rows: Vec<String> = r.expected_freq.iter().map(|row| list(row)).collect();
-                format!(
-                    "[{}, {}, {}, {}]",
-                    f(r.statistic),
-                    f(r.pvalue),
-                    r.dof,
-                    nested(&rows)
-                )
-            })
-            .collect();
-        nested(&parts)
+    cases.push(case("st.t_chi2_contingency", chi2_contingency_text));
+    cases.push(case("st.t_contingency_chi2", chi2_contingency_text));
+    cases.push(case("st.t_kstest", || {
+        let norm = st::Frozen::new(st::Norm, 2.0, 1.0);
+        let cdf = |x: f64| norm.cdf(x);
+        let x = [1.2, 2.9, 0.4, 3.3, 2.1, 1.8, 4.2, 2.6, 1.1, 3.8, 2.35, 0.9];
+        nested(
+            &[st::KsMethod::Auto, st::KsMethod::Exact, st::KsMethod::Asymp]
+                .map(|m| pair(st::kstest(&x, cdf, m).expect("kstest"))),
+        )
     }));
     cases.push(case("st.t_fisher_exact", || {
         let tables = [

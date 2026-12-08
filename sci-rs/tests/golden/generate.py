@@ -1507,8 +1507,8 @@ case("sg.sos2zpk", f"_z,_p,_k=ss.sos2zpk({_SOS!r}); r=[[[v.real, v.imag] for v i
 _PX = [0.0, 1.0, 0.0, 2.0, 2.0, 2.0, 1.0, 3.0, 0.0, 1.0, 1.0, 0.0, 4.0, 3.0, 2.0, 3.0, 2.0, 1.0, 0.0, 5.0, 0.0]
 _PY = [0.3, 1.7, 0.9, 2.6, 1.1, 1.2, 0.2, 3.3, 2.2, 2.4, 0.8, 1.9, 1.6, 4.1, 0.4, 0.9, 2.8, 0.1, 1.5, 3.0, 2.0, 0.6]
 _PKEYS = ['peak_heights', 'left_thresholds', 'right_thresholds', 'prominences', 'left_bases', 'right_bases', 'widths', 'width_heights', 'left_ips', 'right_ips', 'plateau_sizes', 'left_edges', 'right_edges']
-def _fp(x, **kw):
-    pk, pr = ss.find_peaks(x, **kw)
+def _fp(x, fn, **kw):
+    pk, pr = fn(x, **kw)
     return [pk.tolist()] + [pr[k].tolist() if k in pr else [] for k in _PKEYS]
 _MENV["_fp"] = _fp
 _FPC = {"default": "", "height": "height=1.5", "height_pair": "height=(1.0, 3.0)", "threshold": "threshold=0.5", "threshold_pair": "threshold=(0.5, 1.5)",
@@ -1516,8 +1516,8 @@ _FPC = {"default": "", "height": "height=1.5", "height_pair": "height=(1.0, 3.0)
         "width_pair": "width=(1.0, 3.0), rel_height=0.7", "plateau": "plateau_size=2", "plateau_pair": "plateau_size=(1, 2)", "wlen": "prominence=0.5, wlen=5",
         "combo": "height=1.0, distance=2, prominence=0.5, width=0.5", "combo2": "height=0.5, threshold=0.1, plateau_size=1, width=0.1"}
 for _n, _kw in _FPC.items():
-    case(f"sg.peaks_{_n}_int", f"r=_fp(np.array(_PX), {_kw})")
-    case(f"sg.peaks_{_n}_float", f"r=_fp(np.array(_PY), {_kw})")
+    case(f"sg.peaks_{_n}_int", f"r=_fp(np.array(_PX), ss.find_peaks, {_kw})")
+    case(f"sg.peaks_{_n}_float", f"r=_fp(np.array(_PY), ss.find_peaks, {_kw})")
 case("sg.peak_prom_widths", "_p=np.array([3, 7, 12, 19]); _pr=ss.peak_prominences(_PX, _p); _w=ss.peak_widths(_PX, _p, rel_height=0.5); _w2=ss.peak_widths(_PX, _p, rel_height=1.0); r=[[v.tolist() for v in _pr], [v.tolist() for v in _w], [v.tolist() for v in _w2], [v.tolist() for v in ss.peak_prominences(_PX, _p, wlen=6)]]")
 case("sg.savgol_coeffs", "r=[ss.savgol_coeffs(w, o, deriv=d).tolist() for w, o, d in ((5, 2, 0), (5, 2, 1), (7, 3, 2), (9, 4, 0), (11, 2, 1), (4, 1, 0))] + [ss.savgol_coeffs(7, 2, deriv=1, delta=0.5, use='dot').tolist(), ss.savgol_coeffs(7, 2, pos=2).tolist()]")
 for _m in ("interp", "mirror", "nearest", "constant", "wrap"):
@@ -1780,11 +1780,11 @@ import scipy.io as sio_
 import scipy.sparse as sps2_
 def _mmw(a, **kw):
     b = io.BytesIO()
-    sio_.mmwrite(b, sps2_.coo_matrix(a) if kw.pop('sparse') else np.array(a), **kw)
+    kw.pop('fn')(b, sps2_.coo_matrix(a) if kw.pop('sparse') else np.array(a), **kw)
     lines = b.getvalue().decode().splitlines()
     return [lines[0], [float(x) for l in lines[2:] for x in l.split()]]
-def _mmr(text):
-    m = sio_.mmread(io.BytesIO(text.encode()))
+def _mmr(text, fn):
+    m = fn(io.BytesIO(text.encode()))
     return (m.toarray() if hasattr(m, 'toarray') else m).tolist()
 _MENV.update({"_mmw": _mmw, "_mmr": _mmr})
 _MMA = [[0.0, 1.5, 0.0], [2.25, 0.0, -3.0], [0.0, 0.0, 1e-07]]
@@ -1812,9 +1812,9 @@ def _fl(v):
             return [float(t) for t in v.ravel(order="F").real] + [float(t) for t in v.ravel(order="F").imag]
         return [float(t) for t in v.ravel(order="F")]
     return [float(v)]
-_MENV.update({"sio_m": sio_m, "_fx": _fx, "_fz": _fz, "_fl": _fl})
+_MENV.update({"sio_m": sio_m, "_fx": _fx, "_fz": _fz, "_fl": _fl, "_MATV": _MATV})
 case("io.matlab", "r=[[ [k, _fl(v)] for k, v in sio_m.loadmat(io.BytesIO(b)).items() if not k.startswith('__')] for b in (_fx.getvalue(), _fz.getvalue())]")
-case("io.matlab_save", "r=[float(t) for t in _fx.getvalue()[116:]]")
+case("io.matlab_save", "_b=io.BytesIO(); sio_m.savemat(_b, _MATV); r=[float(t) for t in _b.getvalue()[116:]]")
 case("io.matlab_whos", "r=[[list(x[:1]) + [[int(d) for d in x[1]]] + [x[2]] for x in sio_m.whosmat(io.BytesIO(b))] for b in (_fx.getvalue(), _fz.getvalue())]")
 case("io.matlab_version", "r=list(sio_m.matlab.matfile_version(io.BytesIO(_fx.getvalue())))")
 case("io.matlab_varmats", "r=[[n, len(v.getvalue()), sum(v.getvalue()[128:])] for n, v in sio_m.matlab.varmats_from_mat(io.BytesIO(_fx.getvalue()))]")
@@ -1835,7 +1835,7 @@ import scipy.sparse as _sps_n
 _nz = _sps_n.csr_array(np.array([[1.0, 0, 2], [0, 0, 3], [4.5, 0, 0], [0, -1.0, 0]]))
 for _c, _fn in ((False, "sparse_fixture.npz"), (True, "sparse_fixture_z.npz")):
     _sps_n.save_npz(os.path.join(_here, _fn), _nz, compressed=_c)
-case("sx.npz", "r=[_nz.toarray().tolist(), _sps_n.load_npz(os.path.join(_here, 'sparse_fixture.npz')).toarray().tolist(), _sps_n.load_npz(os.path.join(_here, 'sparse_fixture_z.npz')).toarray().tolist()]")
+case("sx.npz", "_rt=lambda c: (lambda b: (_sps_n.save_npz(b, _nz, compressed=c), _sps_n.load_npz(io.BytesIO(b.getvalue())).toarray().tolist())[1])(io.BytesIO()); r=[_nz.toarray().tolist(), _sps_n.load_npz(os.path.join(_here, 'sparse_fixture.npz')).toarray().tolist(), _sps_n.load_npz(os.path.join(_here, 'sparse_fixture_z.npz')).toarray().tolist(), _rt(False), _rt(True)]")
 _MENV.update({"_nz": _nz, "_here": _here, "_sps_n": _sps_n, "os": os})
 case("st.t_rv_histogram", "_r=st.rv_histogram((np.array([1.0,2.0,3.0,2.0]),np.array([0.0,2.0,3.0,5.0,8.0])), density=False); _u=st.rv_histogram((np.array([2.0,3.0,0.0,2.0]),np.array([0.0,2.5,5.0,7.5,10.0]))); _xs=[-1.0,0.0,0.5,2.0,2.5,4.0,6.0,8.0,9.0]; _qs=[0.0,0.1,0.5,0.9,1.0]\nr=[[float(_r.pdf(x)) for x in _xs],[float(_r.cdf(x)) for x in _xs],[float(_r.ppf(q)) for q in _qs],[float(v) for v in _r.stats(moments='mvsk')],float(_r.entropy()),[float(_u.pdf(x)) for x in _xs],[float(_u.cdf(x)) for x in _xs],[float(_u.ppf(q)) for q in _qs],float(_u.mean()),float(_u.std())]")
 case("sp.x_mathieu_fun", "_c=[(0,1.5,30),(1,1.5,30),(2,0.7,75),(3,2.5,20),(4,3.0,110),(5,0.4,200),(2,-1.0,40),(1,-1.5,10),(3,-0.5,300),(0,0.0,45),(6,8.0,15)]\n_s=[(1,1.5,30),(2,1.5,60),(3,2.5,20),(4,0.5,100),(2,-1.0,35),(1,-1.5,50),(5,6.0,70)]\nr=[[[float(t) for t in sp.mathieu_cem(m,q,x)] for m,q,x in _c],[[float(t) for t in sp.mathieu_sem(m,q,x)] for m,q,x in _s]]")
@@ -1909,23 +1909,23 @@ case("it.lebedev", "from scipy.integrate import lebedev_rule as _lr\nr=[]\nfor n
 _MENV["_IDL_DIR"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "idl")
 case("io.readsav", "import os, warnings\nwarnings.simplefilter('ignore')\nimport scipy.io as so_io\n_dd=_IDL_DIR\ndef _R(v):\n    if v is None: return None\n    if isinstance(v,bytes): return ['b',list(v)]\n    if isinstance(v,str): return ['s',[ord(c) for c in v]]\n    if isinstance(v,np.recarray) or isinstance(v,np.record):\n        a=np.atleast_1d(v) if isinstance(v,np.record) else v\n        return ['S',list(a.shape),list(a.dtype.names),[[_R(rec[n]) for n in a.dtype.names] for rec in a.reshape(-1)]]\n    if isinstance(v,np.ndarray):\n        return ['A',list(v.shape),[_R(e) for e in v.reshape(-1)]]\n    if isinstance(v,(complex,np.complexfloating)): return ['c',float(v.real),float(v.imag)]\n    if isinstance(v,(np.integer,int)): return int(v)\n    return float(v)\nr=[]\nfor _f in sorted(f for f in os.listdir(_dd) if f.endswith('.sav')):\n    _d=so_io.readsav(os.path.join(_dd,_f),python_dict=True)\n    r.append([_f,[[k,_R(v)] for k,v in _d.items()]])")
 case("io.formats", ("import io as _io, struct as _st\nfrom scipy.io import arff as _arff, mminfo as _mi, hb_read as _hbr, FortranFile as _FF\nimport tempfile as _tf, os as _os\n_d = _tf.mkdtemp(); _hb = []\nfor _i, _t in enumerate(__HBS__):\n    _p = _os.path.join(_d, f'{_i}.hb'); open(_p, 'w').write(_t); _hb.append(_hbr(_p).toarray().tolist())\n_data, _meta = _arff.loadarff(_io.StringIO(__ARFF__))\n_rows = [[(float(v) if isinstance(v, (float, np.floating)) else (v.decode() if isinstance(v, bytes) else str(v))) for v in row] for row in _data.tolist()]\n_mmi = [list(_mi(_io.BytesIO(t.encode()))) for t in __MMI__]\n_fp = _os.path.join(_d, 'f.bin'); _f = _FF(_fp, 'w'); _f.write_record(np.array([1.5, -2.0, 3.25])); _f.write_record(np.array([1, 2, 3, -4], dtype='i4')); _f.write_record(np.array([7], dtype='i4'), np.array([0.5])); _f.close()\n_by = open(_fp, 'rb').read()\n_rd = _FF(_fp, 'r'); _a = _rd.read_reals('f8').tolist(); _c = _rd.read_ints('i4').tolist(); _e = _rd.read_record('i4', 'f8')\nr = [_hb, _rows, [meta_n for meta_n in _meta.names()], [str(t) for t in _meta.types()], _mmi, list(_by), _a, _c, [_e[0].tolist(), _e[1].tolist()]]").replace("__HBS__", repr(_HBS)).replace("__ARFF__", repr(_ARFF)).replace("__MMI__", repr(_MMI)))
-case("io.mmwrite_coo", f"r=[_mmw({_MMA!r}, sparse=True, field='real'), _mmw({_MMS!r}, sparse=True, field='real', symmetry='symmetric'), _mmw({_MMK!r}, sparse=True, field='real', symmetry='skew-symmetric'), _mmw([[1, 0], [0, 3]], sparse=True, field='integer')]")
-case("io.mmwrite_array", f"r=[_mmw({_MMR_!r}, sparse=False), _mmw({_MMS!r}, sparse=False, symmetry='symmetric'), _mmw({_MMK!r}, sparse=False, symmetry='skew-symmetric')]")
+case("io.mmwrite_coo", f"import scipy.io as _sio; _w=_sio.mmwrite; r=[_mmw({_MMA!r}, sparse=True, field='real', fn=_w), _mmw({_MMS!r}, sparse=True, field='real', symmetry='symmetric', fn=_w), _mmw({_MMK!r}, sparse=True, field='real', symmetry='skew-symmetric', fn=_w), _mmw([[1, 0], [0, 3]], sparse=True, field='integer', fn=_w)]")
+case("io.mmwrite_array", f"import scipy.io as _sio; _w=_sio.mmwrite; r=[_mmw({_MMR_!r}, sparse=False, fn=_w), _mmw({_MMS!r}, sparse=False, symmetry='symmetric', fn=_w), _mmw({_MMK!r}, sparse=False, symmetry='skew-symmetric', fn=_w)]")
 _MMT = {"coo": "%%MatrixMarket matrix coordinate real general\n% c\n3 4 3\n1 1 1.5\n3 4 -2\n2 2 1e3\n", "sym": "%%MatrixMarket matrix coordinate real symmetric\n3 3 4\n1 1 4\n2 1 1\n3 2 -1.5\n3 3 2\n", "skew": "%%MatrixMarket matrix coordinate real skew-symmetric\n3 3 2\n2 1 5\n3 1 -2\n", "arr": "%%MatrixMarket matrix array real general\n2 3\n1\n2\n3\n4\n5\n6\n", "arrsym": "%%MatrixMarket matrix array real symmetric\n3 3\n1\n2\n3\n4\n5\n6\n", "int": "%%MatrixMarket matrix coordinate integer general\n2 2 2\n1 2 7\n2 1 -3\n", "dup": "%%MatrixMarket matrix coordinate real general\n2 2 3\n1 1 1\n1 1 2\n2 2 4\n"}
 for _k, _t in _MMT.items():
-    case(f"io.mmread_{_k}", f"r=_mmr({_t!r})")
-case("io.mmread_bad", "r=_mmr('hello\\n1 1\\n')")
+    case(f"io.mmread_{_k}", f"import scipy.io as _sio; r=_mmr({_t!r}, _sio.mmread)")
+case("io.mmread_bad", "import scipy.io as _sio; r=_mmr('hello\\n1 1\\n', _sio.mmread)")
 import scipy.io.wavfile as wav_
-def _wavw(rate, a):
-    b = io.BytesIO(); wav_.write(b, rate, a); return list(b.getvalue())
-def _wavr(rate, a):
-    b = io.BytesIO(); wav_.write(b, rate, a); b.seek(0)
-    r, d = wav_.read(b); return [int(r), list(d.shape), str(d.dtype), d.ravel().tolist()]
+def _wavw(rate, a, fw):
+    b = io.BytesIO(); fw(b, rate, a); return list(b.getvalue())
+def _wavr(rate, a, fw, fr):
+    b = io.BytesIO(); fw(b, rate, a); b.seek(0)
+    r, d = fr(b); return [int(r), list(d.shape), str(d.dtype), d.ravel().tolist()]
 _MENV.update({"_wavw": _wavw, "_wavr": _wavr})
 _WV = {"i16": "np.array([[0, 1], [-2, 300], [32767, -32768]], dtype=np.int16)", "u8": "np.array([0, 128, 255, 7, 9], dtype=np.uint8)", "i32": "np.array([1, -2, 2147483647, -5], dtype=np.int32)", "f32": "np.array([0.5, -1.0, 0.25], dtype=np.float32)", "f64": "np.array([[0.5, 0.125], [-1.0, 2.5]], dtype=np.float64)"}
 for _k, _v in _WV.items():
-    case(f"io.wav_write_{_k}", f"r=_wavw(8000, {_v})")
-    case(f"io.wav_read_{_k}", f"r=_wavr(22050, {_v})")
+    case(f"io.wav_write_{_k}", f"import scipy.io.wavfile as _wv; r=_wavw(8000, {_v}, _wv.write)")
+    case(f"io.wav_read_{_k}", f"import scipy.io.wavfile as _wv; r=_wavr(22050, {_v}, _wv.write, _wv.read)")
 import scipy.sparse.csgraph as csg_
 def _cg(edges, n):
     r, c, d = zip(*edges)
@@ -1978,6 +1978,81 @@ case("rot.mul", f"_a=_Rot.from_quat({_RQ[0]!r}); _b=_Rot.from_quat({_RQ[1]!r}); 
 case("rot.mean", f"_r=_Rot.from_quat({[_RQ[0], _RQ[1], _RQ[4]]!r}); r=_r.mean().as_quat(canonical=True).tolist()")
 case("rot.slerp", f"_k=_Rot.from_quat({[_RQ[0], _RQ[1], _RQ[4]]!r}); _s=_Slerp([0.0, 1.0, 2.5], _k); r=[_s(t).as_quat(canonical=True).tolist() for t in (0.0, 0.3, 1.0, 1.7, 2.5)]")
 
+
+# --- golden gaps: scipy.fft and scipy.fftpack named directly, windows named directly, the linkage wrappers, scipy.io.matlab ----------
+def _ftr(n, s=7, m=11, off=5):
+    return np.array([((k * s) % m - off) / 4 for k in range(n)], dtype=float)
+def _ftz(n):
+    return _ftr(n) + 1j * np.array([((k * 5) % 9 - 4) / 2 for k in range(n)], dtype=float)
+def _cx(y):
+    y = np.asarray(y)
+    return [np.real(y).tolist(), np.imag(y).tolist()]
+_MENV.update({"_ftr": _ftr, "_ftz": _ftz, "_cx": _cx})
+for _nm in ("backward", "ortho", "forward"):
+    case(f"ft.n_fft_1d_{_nm}", f"_n='{_nm}'; r=[_cx(sp_fft.fft(_ftz(8), norm=_n)), _cx(sp_fft.fft(_ftz(7), n=5, norm=_n)), _cx(sp_fft.fft(_ftr(6), n=10, norm=_n)), _cx(sp_fft.ifft(_ftz(9), norm=_n)), _cx(sp_fft.ifft(_ftz(6), n=8, norm=_n)), _cx(sp_fft.ifft(_ftr(5), norm=_n)), _cx(sp_fft.fft(_ftz(12).reshape(3, 4), axis=0, norm=_n)), _cx(sp_fft.fft(_ftr(12).reshape(3, 4), n=6, axis=-1, norm=_n)), _cx(sp_fft.ifft(_ftz(12).reshape(3, 4), axis=0, norm=_n)), _cx(sp_fft.fft(_ftz(1), norm=_n))]")
+    case(f"ft.n_rfft_1d_{_nm}", f"_n='{_nm}'; r=[_cx(sp_fft.rfft(_ftr(8), norm=_n)), _cx(sp_fft.rfft(_ftr(7), n=4, norm=_n)), _cx(sp_fft.rfft(_ftr(5), n=9, norm=_n)), _cx(sp_fft.rfft(_ftr(12).reshape(3, 4), axis=0, norm=_n)), sp_fft.irfft(sp_fft.rfft(_ftr(8), norm=_n), norm=_n).tolist(), sp_fft.irfft(_ftz(5), norm=_n).tolist(), sp_fft.irfft(_ftz(5), n=7, norm=_n).tolist(), sp_fft.irfft(_ftz(6), n=4, norm=_n).tolist(), sp_fft.irfft(_ftz(12).reshape(3, 4), axis=0, norm=_n).tolist(), sp_fft.irfft(_ftz(12).reshape(3, 4), n=5, norm=_n).tolist()]")
+    case(f"ft.n_hfft_1d_{_nm}", f"_n='{_nm}'; r=[sp_fft.hfft(_ftz(5), norm=_n).tolist(), sp_fft.hfft(_ftz(5), n=7, norm=_n).tolist(), sp_fft.hfft(_ftz(6), n=4, norm=_n).tolist(), _cx(sp_fft.ihfft(_ftr(8), norm=_n)), _cx(sp_fft.ihfft(_ftr(7), n=5, norm=_n)), _cx(sp_fft.ihfft(_ftr(12).reshape(3, 4), axis=0, norm=_n)), sp_fft.hfft(_ftz(12).reshape(3, 4), axis=0, norm=_n).tolist()]")
+    case(f"ft.n_fftn_{_nm}", f"_n='{_nm}'; _x=_ftz(24).reshape(2, 3, 4); _xr=_ftr(24).reshape(2, 3, 4); r=[_cx(sp_fft.fft2(_x, norm=_n)), _cx(sp_fft.fft2(_x, s=(2, 5), norm=_n)), _cx(sp_fft.fft2(_x, axes=(0, 2), norm=_n)), _cx(sp_fft.fftn(_x, norm=_n)), _cx(sp_fft.fftn(_x, s=(3, 3, 5), norm=_n)), _cx(sp_fft.fftn(_x, axes=(0, 1), norm=_n)), _cx(sp_fft.ifft2(_x, norm=_n)), _cx(sp_fft.ifftn(_x, s=(2, 2), axes=(1, 2), norm=_n)), _cx(sp_fft.ifftn(_x, norm=_n)), _cx(sp_fft.fft2(_xr, norm=_n)), _cx(sp_fft.fftn(_xr, norm=_n)), _cx(sp_fft.ifft2(_xr, s=(4, 3), norm=_n))]")
+    case(f"ft.n_rfftn_{_nm}", f"_n='{_nm}'; _x=_ftz(24).reshape(2, 3, 4); _xr=_ftr(24).reshape(2, 3, 4); r=[_cx(sp_fft.rfft2(_xr, norm=_n)), _cx(sp_fft.rfft2(_xr, s=(2, 5), norm=_n)), _cx(sp_fft.rfftn(_xr, norm=_n)), _cx(sp_fft.rfftn(_xr, axes=(0, 2), norm=_n)), _cx(sp_fft.rfftn(_xr, s=(3, 3, 6), norm=_n)), sp_fft.irfft2(_x, norm=_n).tolist(), sp_fft.irfft2(_x, s=(3, 6), norm=_n).tolist(), sp_fft.irfftn(_x, norm=_n).tolist(), sp_fft.irfftn(_x, s=(2, 3, 5), norm=_n).tolist(), sp_fft.irfftn(_x, axes=(0, 1), norm=_n).tolist(), sp_fft.irfftn(sp_fft.rfftn(_xr, norm=_n), s=_xr.shape, norm=_n).tolist()]")
+case("ft.n_freq_shift", "r=[[sp_fft.fftfreq(n, d).tolist() for n in (1, 2, 3, 4, 7, 8, 9, 10) for d in (1.0, 0.25)], [sp_fft.rfftfreq(n, d).tolist() for n in (1, 2, 3, 4, 7, 8, 9, 10) for d in (1.0, 0.25)], [sp_fft.fftshift(_ftr(n)).tolist() for n in (1, 2, 3, 6, 7)], [sp_fft.ifftshift(_ftr(n)).tolist() for n in (1, 2, 3, 6, 7)], [sp_fft.fftshift(_ftr(20).reshape(4, 5), axes=a).tolist() for a in (None, 0, 1, (0, 1), -1)], [sp_fft.ifftshift(_ftr(20).reshape(4, 5), axes=a).tolist() for a in (None, 0, 1, (0, 1), -1)], _cx(sp_fft.fftshift(_ftz(7))), _cx(sp_fft.ifftshift(_ftz(6)))]")
+case("ft.n_freq_bad", "r=sp_fft.fftfreq(0)")
+case("ft.n_rfreq_bad", "r=sp_fft.rfftfreq(0)")
+case("ft.n_fft_empty", "r=_cx(sp_fft.fft(_ftr(0)))")
+case("ft.n_fft_bad_axis", "r=_cx(sp_fft.fft(_ftr(4), axis=1))")
+case("ft.n_fft_bad_n", "r=_cx(sp_fft.fft(_ftr(4), n=0))")
+case("ft.p_fft", "_x=_ftz(12).reshape(3, 4); _x3=_ftz(24).reshape(2, 3, 4); _xr=_ftr(24).reshape(2, 3, 4); r=[_cx(fp_.fft(_ftz(8))), _cx(fp_.fft(_ftr(7), 5)), _cx(fp_.fft(_ftz(6), 9)), _cx(fp_.ifft(_ftz(6), 8)), _cx(fp_.ifft(_ftr(9))), _cx(fp_.fft(_x, axis=0)), _cx(fp_.ifft(_x, axis=0)), _cx(fp_.fft2(_x3)), _cx(fp_.fft2(_x3, shape=(2, 5))), _cx(fp_.fft2(_x3, axes=(0, 2))), _cx(fp_.ifft2(_x3)), _cx(fp_.ifft2(_xr, shape=(4, 3))), _cx(fp_.fftn(_x3)), _cx(fp_.fftn(_x3, shape=(3, 3, 5))), _cx(fp_.fftn(_x3, axes=(0, 1))), _cx(fp_.ifftn(_x3)), _cx(fp_.ifftn(_x3, shape=(2, 2), axes=(1, 2))), _cx(fp_.fftn(_xr))]")
+case("ft.p_freq_shift", "r=[[fp_.fftfreq(n, d).tolist() for n in (1, 2, 3, 4, 7, 8, 9) for d in (1.0, 0.25)], [fp_.rfftfreq(n, d).tolist() for n in (1, 2, 3, 4, 7, 8, 9) for d in (1.0, 0.25)], [fp_.fftshift(_ftr(n)).tolist() for n in (1, 2, 3, 6, 7)], [fp_.ifftshift(_ftr(n)).tolist() for n in (1, 2, 3, 6, 7)], [fp_.fftshift(_ftr(20).reshape(4, 5), a).tolist() for a in (None, 0, 1, (0, 1))], [fp_.ifftshift(_ftr(20).reshape(4, 5), a).tolist() for a in (None, 0, 1, (0, 1))], [fp_.next_fast_len(n) for n in (0, 1, 2, 7, 11, 13, 17, 31, 97, 127, 331, 1021, 4001)]]")
+for _nm in (None, "ortho"):
+    case(f"ft.p_dct_{_nm}", f"_nm={_nm!r}; _t=(1, 2, 3, 4) if _nm is None else (2, 3, 4); _g=np.arange(12.0).reshape(3, 4) ** 2 - 5; r=[[fp_.dct(_ftr(8), t, norm=_nm).tolist(), fp_.dct(_ftr(7), t, norm=_nm).tolist(), fp_.dct(_g, t, axis=0, norm=_nm).tolist(), fp_.idct(_ftr(8), t, norm=_nm).tolist(), fp_.idct(_g, t, norm=_nm).tolist(), fp_.dst(_ftr(8), t, norm=_nm).tolist(), fp_.dst(_ftr(5), t, norm=_nm).tolist(), fp_.dst(_g, t, axis=0, norm=_nm).tolist(), fp_.idst(_ftr(8), t, norm=_nm).tolist(), fp_.idst(_g, t, norm=_nm).tolist()] for t in _t]")
+    case(f"ft.p_dctn_{_nm}", f"_nm={_nm!r}; _t=(1, 2, 3, 4) if _nm is None else (2, 3, 4); _g=np.arange(12.0).reshape(3, 4) ** 2 - 5; _h=_ftr(24).reshape(2, 3, 4); r=[[fp_.dctn(_g, t, norm=_nm).tolist(), fp_.dctn(_h, t, axes=(0, 2), norm=_nm).tolist(), fp_.idctn(_g, t, norm=_nm).tolist(), fp_.idctn(_h, t, norm=_nm).tolist(), fp_.dstn(_g, t, norm=_nm).tolist(), fp_.dstn(_h, t, axes=(1, 2), norm=_nm).tolist(), fp_.idstn(_g, t, norm=_nm).tolist(), fp_.idstn(_h, t, norm=_nm).tolist()] for t in _t]")
+
+
+_WMS = (0, 1, 2, 3, 4, 7, 8, 15, 16)
+_WNAMED = ["barthann", "bartlett", "blackman", "blackmanharris", "bohman", "boxcar", "cosine", "flattop", "hamming", "hann", "lanczos", "nuttall", "parzen", "triang"]
+for _sym in (True, False):
+    _calls = [f"ss.windows.{_n}(m, sym={_sym})" for _n in _WNAMED]
+    _calls += [f"ss.windows.chebwin(m, 70.0, sym={_sym})", f"ss.windows.exponential(m, None, 2.5, sym={_sym})", f"ss.windows.gaussian(m, 2.0, sym={_sym})", f"ss.windows.general_cosine(m, [0.5, 0.3, 0.15, 0.05], sym={_sym})", f"ss.windows.general_gaussian(m, 1.5, 3.0, sym={_sym})", f"ss.windows.general_hamming(m, 0.6, sym={_sym})", f"ss.windows.kaiser(m, 5.0, sym={_sym})", f"ss.windows.taylor(m, 4, 30, True, sym={_sym})", f"ss.windows.taylor(m, 6, 45, False, sym={_sym})", f"ss.windows.tukey(m, 0.4, sym={_sym})"]
+    _calls += [f"ss.windows.get_window({_w}, max(m, 1), fftbins={not _sym})" for _w in ("'hann'", "'boxcar'", "('kaiser', 6.0)", "('tukey', 0.3)", "('gaussian', 3.0)", "('general_gaussian', 1.5, 3.0)", "('chebwin', 80)", "'triang'")]
+    case(f"sg.winf_{'sym' if _sym else 'periodic'}", "r=[[" + ", ".join(f"({_c}).tolist()" for _c in _calls) + "] for m in " + repr(_WMS) + "]")
+
+
+_CP2 = [[0.0, 0.0], [1.0, 0.2], [0.4, 1.3], [2.2, 1.1], [1.9, 2.4], [0.1, 2.0], [3.1, 0.3]]
+case("sc.n_wrappers", "r=[[sch.single(_y).tolist(), sch.complete(_y).tolist(), sch.average(_y).tolist(), sch.weighted(_y).tolist(), sch.centroid(_y).tolist(), sch.median(_y).tolist(), sch.ward(_y).tolist()] for _y in (spd.pdist(%r), spd.pdist(%r))]" % (_CP, _CP2))
+case("sc.n_clusternode", "_t=sch.to_tree(sch.average(spd.pdist(%r))); _l=_t.get_left(); _rr=_t.get_right(); r=[isinstance(_t, sch.ClusterNode), isinstance(_l, sch.ClusterNode), _t.is_leaf(), _l.is_leaf(), _t.get_count(), _l.get_count(), _rr.get_count(), float(_t.dist), _t.pre_order(), _l.pre_order(), _rr.pre_order(), _t.get_id(), _l.get_id(), _rr.get_id()]" % (_CP,))
+_MFUNC = bytes.fromhex("4d41544c414220352e30204d41542d66696c652c20506c6174666f726d3a20474c4e5838362c2043726561746564206f6e3a20467269204665622032302031353a32363a35392032303039202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020200001494d0f000000f5000000789c9d923d8ec23010852728206810d47b86c5010a101525e5de0039608425ff299e14dc8263712c32d8ec662344004b13fb8bf5de1b4d3204804b07a057edfdaa4610563772522b62141e0fa5d90dabf3b9a6eb3cd185f7e9cd9b785d95e6a8785e588be1de0bc70b8eb6803b1b9446a888409928add91eb9d92b0194bf81bffcf441feb8963f8accac4316c2bf6759b6e0f19efcb216bfe49f5f02ec43dd3aea7e92f7e63788fc559b07e0c9893021a904fc2ef25fb6f4d56dcc879893f18bfa5e434feca576d407e95d8b7ed5d013b3a3d582e97c3e9d31bf93ee949752edc3313ea58d1f90d1cfe8d9ade5890e3e5727b94235")
+_MOBJ = bytes.fromhex("4d41544c414220352e30204d41542d66696c652c20506c6174666f726d3a20474c4e5838362c2043726561746564206f6e3a20467269204665622032302031353a32363a35392032303039202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020200001494d0f000000aa000000789ce36300022606063620c501c4cc0c10c00ae53322612e202e492d2ec94fca4a4d2e81a8038983f466e6e564e6a582f4b180d581c46d8038b5a2a008a23233afa0b4c415c44d2c4a2f868a15bbe6169454025979a5b98e10e1b2d4a2e2ccfc3ca83bf880d88001e13e163cee03010120ab02aacf83803e71147d10be428582ad82a79f8fa79f6bbca75f406848707cb561ad3545ee40d6c746401f1394458e3e460af40100346521e3")
+open(os.path.join(_here, "matlab_func_fixture.mat"), "wb").write(_MFUNC); open(os.path.join(_here, "matlab_object_fixture.mat"), "wb").write(_MOBJ)
+_MENV.update({"_MFUNC": _MFUNC, "_MOBJ": _MOBJ})
+_MATNS = {"p": np.arange(6.0).reshape(2, 3), "q": "text", "z": np.array([1 + 1j, 2 - 1j]), "k": np.array([[1, 2], [3, 4]], dtype=np.int16), "st": {"a": 1.0, "b": "xy"}}
+_MENV["_MATNS"] = _MATNS
+case("io.matlab_ns_load", "_m=sio_m.matlab; r=[[[k, _fl(v)] for k, v in _m.loadmat(io.BytesIO(b), variable_names=vn).items() if not k.startswith('__')] for b in (_fx.getvalue(), _fz.getvalue()) for vn in (['a', 'st', 's'], ['e', 'cl'], ['nothing'])]")
+case("io.matlab_ns_whos", "_m=sio_m.matlab; r=[[[x[0], [int(d) for d in x[1]], x[2]] for x in _m.whosmat(io.BytesIO(b))] for b in (_fx.getvalue(), _fz.getvalue(), _MFUNC, _MOBJ)]")
+case("io.matlab_ns_save", "_m=sio_m.matlab; _b=io.BytesIO(); _m.savemat(_b, _MATNS); _l=_m.loadmat(io.BytesIO(_b.getvalue())); r=[[float(t) for t in _b.getvalue()[116:]], [[k, _fl(v)] for k, v in _l.items() if not k.startswith('__')], [[x[0], [int(d) for d in x[1]], x[2]] for x in _m.whosmat(io.BytesIO(_b.getvalue()))]]")
+case("io.matlab_ns_object", "_m=sio_m.matlab; _dt=np.dtype([('x', 'O'), ('y', 'O')]); _a=np.zeros((1, 1), dtype=_dt); _a[0, 0]['x']=np.array([[1.0, 2.0]]); _a[0, 0]['y']=np.array([[3.0]]); _o=_m.MatlabObject(_a, 'myclass'); _b=io.BytesIO(); _m.savemat(_b, {'o': _o, 'v': np.arange(3.0)}); _l=_m.loadmat(io.BytesIO(_b.getvalue())); r=[[float(t) for t in _b.getvalue()[116:]], isinstance(_l['o'], _m.MatlabObject), _l['o'].classname, _fl(_l['o']), [[x[0], [int(d) for d in x[1]], x[2]] for x in _m.whosmat(io.BytesIO(_b.getvalue()))]]")
+case("io.matlab_ns_real_object", "_m=sio_m.matlab; _l=_m.loadmat(io.BytesIO(_MOBJ)); _o=_l['testobject']; r=[isinstance(_o, _m.MatlabObject), _o.classname, list(_o.dtype.names), _fl(_o), list(_o.shape)]")
+case("io.matlab_ns_function", "_m=sio_m.matlab; _l=_m.loadmat(io.BytesIO(_MFUNC)); _f=_l['testfunc']; r=[isinstance(_f, _m.MatlabFunction), list(_f.shape), [k for k in _l if not k.startswith('__')], sio_m.matlab.matfile_version(io.BytesIO(_MFUNC))[0]]")
+case("io.matlab_ns_mat_struct", "_m=sio_m.matlab; _s=_m.loadmat(io.BytesIO(_fx.getvalue()), struct_as_record=False, squeeze_me=True)['st']; r=[isinstance(_s, _m.mat_struct), list(_s._fieldnames), float(_s.x), _s.y]")
+
+
+def _zpk(z, p, k):
+    pair = lambda v: sorted([round(float(x.real), 9) + 0.0, round(float(x.imag), 9) + 0.0] for x in np.atleast_1d(v))
+    return [pair(z), pair(p), float(k)]
+_MENV["_zpk"] = _zpk
+case("sg.n_analog", "r=[[_zpk(*ss.buttap(n)) for n in range(1, 7)], [_zpk(*ss.cheb1ap(n, rp)) for n in (1, 2, 3, 4, 5) for rp in (0.5, 3.0)], [_zpk(*ss.cheb2ap(n, rs)) for n in (1, 2, 3, 4, 5) for rs in (20.0, 40.0)], [_zpk(*ss.ellipap(n, rp, rs)) for n in (1, 2, 3, 4, 5) for rp, rs in ((1.0, 40.0), (0.5, 20.0))], [_zpk(*ss.besselap(n, nm)) for n in range(1, 7) for nm in ('phase', 'delay', 'mag')]]")
+case("sg.n_lp2", "r=[[_zpk(*f(*zpk, *a)) for f, a in ((ss.lp2lp_zpk, (2.0,)), (ss.lp2hp_zpk, (2.0,)), (ss.lp2bp_zpk, (2.0, 0.5)), (ss.lp2bs_zpk, (2.0, 0.5)), (ss.bilinear_zpk, (8.0,)))] for zpk in (ss.cheb1ap(4, 1.0), ss.cheb2ap(3, 30.0), ss.buttap(3), ss.besselap(4, 'delay'))]")
+case("sg.n_iirfilter", "r=[]\nfor ft, kw in (('butter', {}), ('cheby1', dict(rp=1.0)), ('cheby2', dict(rs=40.0)), ('ellip', dict(rp=1.0, rs=40.0)), ('bessel', {})):\n    for bt, wn in (('lowpass', 0.3), ('highpass', 0.4), ('bandpass', [0.2, 0.5]), ('bandstop', [0.25, 0.6])):\n        for n in (1, 3, 4):\n            r.append(_zpk(*ss.iirfilter(n, wn, btype=bt, ftype=ft, output='zpk', **kw)))\nr.append(_zpk(*ss.iirfilter(3, [20.0, 70.0], btype='bandpass', analog=True, ftype='butter', output='zpk')))\nr.append(_zpk(*ss.iirfilter(4, 300.0, btype='lowpass', ftype='cheby1', rp=2.0, fs=1000.0, output='zpk')))\nr.append([[x.tolist() for x in ss.iirfilter(3, 0.35, btype='lowpass', ftype='butter')], ss.iirfilter(4, [0.2, 0.5], btype='bandpass', ftype='cheby1', rp=1.0, output='sos').tolist()])")
+case("sg.n_freqz_sos", "_sos=ss.iirfilter(4, [0.2, 0.5], btype='bandpass', ftype='cheby1', rp=1.0, output='sos'); r=[[[float(v) for v in a] for a in (lambda w, h: (w, h.real, h.imag))(*ss.freqz_sos(_sos, worN=n, whole=wh))] for n in (8, 33) for wh in (False, True)]")
+case("sg.n_statespace", "_a=[[0.0, 1.0], [-2.0, -3.0]]; _b=[[0.0], [1.0]]; _c=[[1.0, 0.5]]; _d=[[0.25]]; _s=ss.StateSpace(_a, _b, _c, _d); _t=ss.ss2tf(_s.A, _s.B, _s.C, _s.D); _s3=ss.StateSpace([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [-6.0, -11.0, -6.0]], [[0.0], [0.0], [1.0]], [[2.0, 1.0, 0.0]], [[0.0]]); _t3=ss.ss2tf(_s3.A, _s3.B, _s3.C, _s3.D); r=[[_s.A.tolist(), _s.B.ravel().tolist(), _s.C.ravel().tolist(), float(_s.D[0, 0]), _t[0][0].tolist(), _t[1].tolist()], [_s3.A.tolist(), _s3.B.ravel().tolist(), _s3.C.ravel().tolist(), float(_s3.D[0, 0]), _t3[0][0].tolist(), _t3[1].tolist()]]")
+case("sp.n_cbrt", "r=sp.cbrt(np.array([0.0, -0.0, 1.0, -1.0, 8.0, -8.0, 27.0, 2.0, 0.001, 1e-300, 1e300, -1e-5, 125.0001, 1e15, float('inf'), float('-inf'), float('nan')])).tolist()")
+case("nd.n_sum_labels", f"_a=np.array({[[(i * 3 + j * 5) % 7 + 1.0 for j in range(8)] for i in range(7)]!r}); _l,_n=ndi.label(np.array({_BI!r})); r=[ndi.sum_labels(_a, _l, list(range(1, _n + 1))).tolist(), ndi.sum_labels(_a, _l, [2, 1, 3]).tolist(), float(ndi.sum_labels(_a, _l, 1)), ndi.sum_labels(_a, _l, [99]).tolist()]")
+case("st.t_kstest", "_n=st.norm(loc=2.0, scale=1.0).cdf; _x=np.array([1.2, 2.9, 0.4, 3.3, 2.1, 1.8, 4.2, 2.6, 1.1, 3.8, 2.35, 0.9]); r=[[float(v) for v in (lambda q: (q.statistic, q.pvalue))(st.kstest(_x, _n, method=m))] for m in ('auto', 'exact', 'asymp')]")
+case("st.t_contingency_chi2", "from scipy.stats.contingency import chi2_contingency as _c2; r=[[float(_x.statistic), float(_x.pvalue), int(_x.dof), _x.expected_freq.tolist()] for _x in (_c2([[10, 20], [25, 15]]), _c2([[10, 20], [25, 15]], correction=False), _c2([[10, 20, 30], [6, 9, 17], [5, 8, 20]]), _c2([[3, 4]]))]")
+
+
+_AD = [[1.0, 0.0, 2.0, 0.0], [0.0, 3.0, 0.0, 0.0], [4.0, 0.0, 5.0, 6.0]]
+case("sx.n_arrays", f"_d={_AD!r}; _a=sps_.csr_array([[1.0, 2.0], [0.0, 3.0]]); _b=sps_.csr_array([[0.0, 1.0], [1.0, 1.0]]); r=[sps_.csc_array(_d).toarray().tolist(), sps_.bsr_array(_d, blocksize=(1, 2)).toarray().tolist(), sps_.dia_array(_d).toarray().tolist(), sps_.dok_array(_d).toarray().tolist(), sps_.lil_array(_d).toarray().tolist(), sps_.eye_array(3, 4, k=1).toarray().tolist(), sps_.eye_array(4).toarray().tolist(), sps_.diags_array([[1.0, 2.0, 3.0], [4.0, 5.0], [6.0, 7.0]], offsets=[0, 1, -1], shape=(3, 3)).toarray().tolist(), sps_.block_array([[_a, None], [None, _b]]).toarray().tolist(), sps_.block_array([[_a, _b], [_b, None]]).toarray().tolist()]")
+
+case("ip.n_bspline", "_b=sip.BSpline([0, 0, 0, 0, 1, 2.5, 4, 4, 4, 4], [1.0, -0.5, 2.0, 0.3, 1.5, -1.0], 3); _t=np.linspace(-0.5, 4.5, 13); _d=_b.derivative(); _a=_b.antiderivative(); r=[_b.t.tolist(), _b.c.tolist(), _b.k, _b(_t).tolist(), _b(_t, 1).tolist(), _b(_t, 2).tolist(), _d.c[:5].tolist(), _d(_t).tolist(), _a.t.tolist(), _a(_t).tolist(), float(_b.integrate(0.3, 3.5)), float(_b.integrate(-1.0, 5.0)), float(_b.integrate(3.5, 0.3))]")
 
 def c2(x):
     x = np.asarray(x)

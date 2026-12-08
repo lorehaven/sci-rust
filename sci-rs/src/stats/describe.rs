@@ -393,7 +393,7 @@ pub fn mode(a: &[f64]) -> Result<(f64, usize)> {
     let (mut best, mut best_count) = (s[0], 0usize);
     let mut i = 0;
     while i < s.len() {
-        let mut j = i;
+        let mut j = i + 1; // NaN is not equal to itself: a run of one at least
         while j < s.len() && s[j] == s[i] {
             j += 1;
         }
@@ -677,7 +677,7 @@ pub fn tiecorrect(rankvals: &[f64]) -> f64 {
     let mut cnt = Vec::new();
     let mut i = 0;
     while i < s.len() {
-        let mut j = i;
+        let mut j = i + 1; // NaN is not equal to itself: a run of one at least
         while j < s.len() && s[j] == s[i] {
             j += 1;
         }

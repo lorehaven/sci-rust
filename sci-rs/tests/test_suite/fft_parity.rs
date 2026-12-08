@@ -124,10 +124,273 @@ fn fht_cases(cases: &mut Vec<Case>) {
     }));
 }
 
+/// `_ftr(n)` of the generator: `((7 k) % 11 - 5) / 4`.
+fn rr(n: usize) -> NdArray<f64> {
+    NdArray::from_values(
+        (0..n)
+            .map(|k| ((k * 7) % 11) as f64 / 4.0 - 5.0 / 4.0)
+            .collect::<Vec<f64>>(),
+    )
+}
+
+/// `_ftz(n)` of the generator: `_ftr(n)` plus `i ((5 k) % 9 - 4) / 2`.
+fn zz(n: usize) -> NdArray<num_core::Complex<f64>> {
+    NdArray::from_values(
+        (0..n)
+            .map(|k| num_core::Complex {
+                re: ((k * 7) % 11) as f64 / 4.0 - 5.0 / 4.0,
+                im: ((k * 5) % 9) as f64 / 2.0 - 2.0,
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+fn shaped<T: Clone>(a: NdArray<T>, shape: &[usize]) -> NdArray<T> {
+    let shape: Vec<isize> = shape.iter().map(|&d| d as isize).collect();
+    a.reshape(&shape).expect("reshape")
+}
+
+fn group(parts: &[String]) -> String {
+    format!("[{}]", parts.join(", "))
+}
+
+/// The cases that call `scipy.fft` and `scipy.fftpack` by name: every transform with `n`, `s`, `axes` and `norm`.
+fn named_cases(cases: &mut Vec<Case>) {
+    for (label, norm) in [
+        ("backward", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ] {
+        cases.push(case(format!("ft.n_fft_1d_{label}"), move || {
+            group(&[
+                cx(fft::fft(&zz(8), None, -1, norm)),
+                cx(fft::fft(&zz(7), Some(5), -1, norm)),
+                cx(fft::fft(&rr(6), Some(10), -1, norm)),
+                cx(fft::ifft(&zz(9), None, -1, norm)),
+                cx(fft::ifft(&zz(6), Some(8), -1, norm)),
+                cx(fft::ifft(&rr(5), None, -1, norm)),
+                cx(fft::fft(&shaped(zz(12), &[3, 4]), None, 0, norm)),
+                cx(fft::fft(&shaped(rr(12), &[3, 4]), Some(6), -1, norm)),
+                cx(fft::ifft(&shaped(zz(12), &[3, 4]), None, 0, norm)),
+                cx(fft::fft(&zz(1), None, -1, norm)),
+            ])
+        }));
+        cases.push(case(format!("ft.n_rfft_1d_{label}"), move || {
+            let roundtrip =
+                fft::rfft(&rr(8), None, -1, norm).and_then(|s| fft::irfft(&s, None, -1, norm));
+            group(&[
+                cx(fft::rfft(&rr(8), None, -1, norm)),
+                cx(fft::rfft(&rr(7), Some(4), -1, norm)),
+                cx(fft::rfft(&rr(5), Some(9), -1, norm)),
+                cx(fft::rfft(&shaped(rr(12), &[3, 4]), None, 0, norm)),
+                arr(roundtrip),
+                arr(fft::irfft(&zz(5), None, -1, norm)),
+                arr(fft::irfft(&zz(5), Some(7), -1, norm)),
+                arr(fft::irfft(&zz(6), Some(4), -1, norm)),
+                arr(fft::irfft(&shaped(zz(12), &[3, 4]), None, 0, norm)),
+                arr(fft::irfft(&shaped(zz(12), &[3, 4]), Some(5), -1, norm)),
+            ])
+        }));
+        cases.push(case(format!("ft.n_hfft_1d_{label}"), move || {
+            group(&[
+                arr(fft::hfft(&zz(5), None, -1, norm)),
+                arr(fft::hfft(&zz(5), Some(7), -1, norm)),
+                arr(fft::hfft(&zz(6), Some(4), -1, norm)),
+                cx(fft::ihfft(&rr(8), None, -1, norm)),
+                cx(fft::ihfft(&rr(7), Some(5), -1, norm)),
+                cx(fft::ihfft(&shaped(rr(12), &[3, 4]), None, 0, norm)),
+                arr(fft::hfft(&shaped(zz(12), &[3, 4]), None, 0, norm)),
+            ])
+        }));
+        cases.push(case(format!("ft.n_fftn_{label}"), move || {
+            let x = shaped(zz(24), &[2, 3, 4]);
+            let xr = shaped(rr(24), &[2, 3, 4]);
+            group(&[
+                cx(fft::fft2(&x, None, None, norm)),
+                cx(fft::fft2(&x, Some(&[2, 5]), None, norm)),
+                cx(fft::fft2(&x, None, Some(&[0, 2]), norm)),
+                cx(fft::fftn(&x, None, None, norm)),
+                cx(fft::fftn(&x, Some(&[3, 3, 5]), None, norm)),
+                cx(fft::fftn(&x, None, Some(&[0, 1]), norm)),
+                cx(fft::ifft2(&x, None, None, norm)),
+                cx(fft::ifftn(&x, Some(&[2, 2]), Some(&[1, 2]), norm)),
+                cx(fft::ifftn(&x, None, None, norm)),
+                cx(fft::fft2(&xr, None, None, norm)),
+                cx(fft::fftn(&xr, None, None, norm)),
+                cx(fft::ifft2(&xr, Some(&[4, 3]), None, norm)),
+            ])
+        }));
+        cases.push(case(format!("ft.n_rfftn_{label}"), move || {
+            let x = shaped(zz(24), &[2, 3, 4]);
+            let xr = shaped(rr(24), &[2, 3, 4]);
+            let roundtrip = fft::rfftn(&xr, None, None, norm)
+                .and_then(|s| fft::irfftn(&s, Some(&[2, 3, 4]), None, norm));
+            group(&[
+                cx(fft::rfft2(&xr, None, None, norm)),
+                cx(fft::rfft2(&xr, Some(&[2, 5]), None, norm)),
+                cx(fft::rfftn(&xr, None, None, norm)),
+                cx(fft::rfftn(&xr, None, Some(&[0, 2]), norm)),
+                cx(fft::rfftn(&xr, Some(&[3, 3, 6]), None, norm)),
+                arr(fft::irfft2(&x, None, None, norm)),
+                arr(fft::irfft2(&x, Some(&[3, 6]), None, norm)),
+                arr(fft::irfftn(&x, None, None, norm)),
+                arr(fft::irfftn(&x, Some(&[2, 3, 5]), None, norm)),
+                arr(fft::irfftn(&x, None, Some(&[0, 1]), norm)),
+                arr(roundtrip),
+            ])
+        }));
+    }
+    cases.push(case("ft.n_freq_shift", || {
+        let ns = [1usize, 2, 3, 4, 7, 8, 9, 10];
+        let freqs = |f: fn(usize, f64) -> sci_rs::Result<NdArray<f64>>| {
+            group(
+                &ns.iter()
+                    .flat_map(|&n| [1.0, 0.25].map(|d| arr(f(n, d))))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let small = [1usize, 2, 3, 6, 7];
+        let axes: [Option<&[isize]>; 5] =
+            [None, Some(&[0]), Some(&[1]), Some(&[0, 1]), Some(&[-1])];
+        let g = || shaped(rr(20), &[4, 5]);
+        group(&[
+            freqs(fft::fftfreq),
+            freqs(fft::rfftfreq),
+            group(&small.map(|n| arr(fft::fftshift(&rr(n), None)))),
+            group(&small.map(|n| arr(fft::ifftshift(&rr(n), None)))),
+            group(&axes.map(|a| arr(fft::fftshift(&g(), a)))),
+            group(&axes.map(|a| arr(fft::ifftshift(&g(), a)))),
+            cx(fft::fftshift(&zz(7), None)),
+            cx(fft::ifftshift(&zz(6), None)),
+        ])
+    }));
+    cases.push(case("ft.n_freq_bad", || arr(fft::fftfreq(0, 1.0))));
+    cases.push(case("ft.n_rfreq_bad", || arr(fft::rfftfreq(0, 1.0))));
+    cases.push(case("ft.n_fft_empty", || {
+        cx(fft::fft(&rr(0), None, -1, Norm::Backward))
+    }));
+    cases.push(case("ft.n_fft_bad_axis", || {
+        cx(fft::fft(&rr(4), None, 1, Norm::Backward))
+    }));
+    cases.push(case("ft.n_fft_bad_n", || {
+        cx(fft::fft(&rr(4), Some(0), -1, Norm::Backward))
+    }));
+    fftpack_named_cases(cases);
+}
+
+fn fftpack_named_cases(cases: &mut Vec<Case>) {
+    use sci_rs::fftpack as fp;
+    let b = Norm::Backward;
+    cases.push(case("ft.p_fft", move || {
+        let x = shaped(zz(12), &[3, 4]);
+        let x3 = shaped(zz(24), &[2, 3, 4]);
+        let xr = shaped(rr(24), &[2, 3, 4]);
+        group(&[
+            cx(fp::fft(&zz(8), None, -1, b)),
+            cx(fp::fft(&rr(7), Some(5), -1, b)),
+            cx(fp::fft(&zz(6), Some(9), -1, b)),
+            cx(fp::ifft(&zz(6), Some(8), -1, b)),
+            cx(fp::ifft(&rr(9), None, -1, b)),
+            cx(fp::fft(&x, None, 0, b)),
+            cx(fp::ifft(&x, None, 0, b)),
+            cx(fp::fft2(&x3, None, None, b)),
+            cx(fp::fft2(&x3, Some(&[2, 5]), None, b)),
+            cx(fp::fft2(&x3, None, Some(&[0, 2]), b)),
+            cx(fp::ifft2(&x3, None, None, b)),
+            cx(fp::ifft2(&xr, Some(&[4, 3]), None, b)),
+            cx(fp::fftn(&x3, None, None, b)),
+            cx(fp::fftn(&x3, Some(&[3, 3, 5]), None, b)),
+            cx(fp::fftn(&x3, None, Some(&[0, 1]), b)),
+            cx(fp::ifftn(&x3, None, None, b)),
+            cx(fp::ifftn(&x3, Some(&[2, 2]), Some(&[1, 2]), b)),
+            cx(fp::fftn(&xr, None, None, b)),
+        ])
+    }));
+    cases.push(case("ft.p_freq_shift", || {
+        let ns = [1usize, 2, 3, 4, 7, 8, 9];
+        let freqs = |f: fn(usize, f64) -> sci_rs::Result<NdArray<f64>>| {
+            group(
+                &ns.iter()
+                    .flat_map(|&n| [1.0, 0.25].map(|d| arr(f(n, d))))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let small = [1usize, 2, 3, 6, 7];
+        let axes: [Option<&[isize]>; 4] = [None, Some(&[0]), Some(&[1]), Some(&[0, 1])];
+        let g = || shaped(rr(20), &[4, 5]);
+        group(&[
+            freqs(fp::fftfreq),
+            freqs(fp::rfftfreq),
+            group(&small.map(|n| arr(fp::fftshift(&rr(n), None)))),
+            group(&small.map(|n| arr(fp::ifftshift(&rr(n), None)))),
+            group(&axes.map(|a| arr(fp::fftshift(&g(), a)))),
+            group(&axes.map(|a| arr(fp::ifftshift(&g(), a)))),
+            group(
+                &[0usize, 1, 2, 7, 11, 13, 17, 31, 97, 127, 331, 1021, 4001]
+                    .map(|n| fp::next_fast_len(n).to_string()),
+            ),
+        ])
+    }));
+    for (label, ortho) in [("None", false), ("ortho", true)] {
+        let types: Vec<usize> = if ortho {
+            vec![2, 3, 4]
+        } else {
+            vec![1, 2, 3, 4]
+        };
+        let norm = if ortho { Norm::Ortho } else { Norm::Backward };
+        let t1 = types.clone();
+        cases.push(case(format!("ft.p_dct_{label}"), move || {
+            let g = NdArray::from_vec((0..12).map(|i| f64::from(i * i) - 5.0).collect(), &[3, 4])
+                .expect("shape");
+            group(
+                &t1.iter()
+                    .map(|&t| {
+                        group(&[
+                            arr(fp::dct(&rr(8), t, -1, norm)),
+                            arr(fp::dct(&rr(7), t, -1, norm)),
+                            arr(fp::dct(&g, t, 0, norm)),
+                            arr(fp::idct(&rr(8), t, -1, norm)),
+                            arr(fp::idct(&g, t, -1, norm)),
+                            arr(fp::dst(&rr(8), t, -1, norm)),
+                            arr(fp::dst(&rr(5), t, -1, norm)),
+                            arr(fp::dst(&g, t, 0, norm)),
+                            arr(fp::idst(&rr(8), t, -1, norm)),
+                            arr(fp::idst(&g, t, -1, norm)),
+                        ])
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        }));
+        cases.push(case(format!("ft.p_dctn_{label}"), move || {
+            let g = NdArray::from_vec((0..12).map(|i| f64::from(i * i) - 5.0).collect(), &[3, 4])
+                .expect("shape");
+            let h = shaped(rr(24), &[2, 3, 4]);
+            group(
+                &types
+                    .iter()
+                    .map(|&t| {
+                        group(&[
+                            arr(fp::dctn(&g, t, None, norm)),
+                            arr(fp::dctn(&h, t, Some(&[0, 2]), norm)),
+                            arr(fp::idctn(&g, t, None, norm)),
+                            arr(fp::idctn(&h, t, None, norm)),
+                            arr(fp::dstn(&g, t, None, norm)),
+                            arr(fp::dstn(&h, t, Some(&[1, 2]), norm)),
+                            arr(fp::idstn(&g, t, None, norm)),
+                            arr(fp::idstn(&h, t, None, norm)),
+                        ])
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        }));
+    }
+}
+
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     hermitian_cases(&mut cases);
     fht_cases(&mut cases);
+    named_cases(&mut cases);
     let transforms: [(&str, Transform); 4] = [
         ("dct", fft::dct),
         ("dst", fft::dst),

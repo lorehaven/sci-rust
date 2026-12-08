@@ -78,6 +78,270 @@ fn windows(cases: &mut Vec<Case>) {
             ));
         }
     }
+
+    // the window functions by name
+    for sym in [true, false] {
+        cases.push(case(
+            format!("sg.winf_{}", if sym { "sym" } else { "periodic" }),
+            move || {
+                let rows: Vec<String> = [0usize, 1, 2, 3, 4, 7, 8, 15, 16]
+                    .iter()
+                    .map(|&m| {
+                        let plain: [fn(usize, bool) -> Vec<f64>; 14] = [
+                            ss::barthann,
+                            ss::bartlett,
+                            ss::blackman,
+                            ss::blackmanharris,
+                            ss::bohman,
+                            ss::boxcar,
+                            ss::cosine,
+                            ss::flattop,
+                            ss::hamming,
+                            ss::hann,
+                            ss::lanczos,
+                            ss::nuttall,
+                            ss::parzen,
+                            ss::triang,
+                        ];
+                        let mut parts: Vec<String> =
+                            plain.iter().map(|f| list(&f(m, sym))).collect();
+                        parts.push(list(&ss::chebwin(m, 70.0, sym).expect("chebwin")));
+                        parts.push(list(&ss::exponential(m, None, 2.5, sym)));
+                        parts.push(list(&ss::gaussian(m, 2.0, sym)));
+                        parts.push(list(&ss::general_cosine(m, &[0.5, 0.3, 0.15, 0.05], sym)));
+                        parts.push(list(&ss::general_gaussian(m, 1.5, 3.0, sym)));
+                        parts.push(list(&ss::general_hamming(m, 0.6, sym)));
+                        parts.push(list(&ss::kaiser(m, 5.0, sym)));
+                        parts.push(list(&ss::taylor(m, 4, 30.0, true, sym)));
+                        parts.push(list(&ss::taylor(m, 6, 45.0, false, sym)));
+                        parts.push(list(&ss::tukey(m, 0.4, sym)));
+                        for w in [
+                            Window::Hann,
+                            Window::Boxcar,
+                            Window::Kaiser(6.0),
+                            Window::Tukey(0.3),
+                            Window::Gaussian(3.0),
+                            Window::GeneralGaussian(1.5, 3.0),
+                            Window::Chebwin(80.0),
+                            Window::Triang,
+                        ] {
+                            parts.push(list(&ss::get_window(w, m.max(1), !sym).expect("window")));
+                        }
+                        nested(&parts)
+                    })
+                    .collect();
+                nested(&rows)
+            },
+        ));
+    }
+}
+
+/// `[zeros, poles, k]` as the generator's `_zpk` prints it: each root as `[re, im]` to nine places, sorted.
+fn zpk_text(f: &ss::Zpk) -> String {
+    let roots = |v: &[Complex<f64>]| {
+        let mut pairs: Vec<[f64; 2]> = v
+            .iter()
+            .map(|c| {
+                [
+                    (c.re * 1e9).round() / 1e9 + 0.0,
+                    (c.im * 1e9).round() / 1e9 + 0.0,
+                ]
+            })
+            .collect();
+        pairs.sort_by(|a, b| a.partial_cmp(b).expect("finite"));
+        nested(&pairs.iter().map(|p| list(p)).collect::<Vec<_>>())
+    };
+    format!("[{}, {}, {}]", roots(&f.z), roots(&f.p), f.k.py_repr())
+}
+
+fn named_filter_cases(cases: &mut Vec<Case>) {
+    use ss::{BandType, BesselNorm, FilterType, Wn};
+    cases.push(case("sg.n_analog", || {
+        let mut groups = Vec::new();
+        groups.push(nested(
+            &(1..=6)
+                .map(|n| zpk_text(&ss::buttap(n)))
+                .collect::<Vec<_>>(),
+        ));
+        let mut g = Vec::new();
+        for n in 1..=5 {
+            for rp in [0.5, 3.0] {
+                g.push(zpk_text(&ss::cheb1ap(n, rp)));
+            }
+        }
+        groups.push(nested(&g));
+        let mut g = Vec::new();
+        for n in 1..=5 {
+            for rs in [20.0, 40.0] {
+                g.push(zpk_text(&ss::cheb2ap(n, rs)));
+            }
+        }
+        groups.push(nested(&g));
+        let mut g = Vec::new();
+        for n in 1..=5 {
+            for (rp, rs) in [(1.0, 40.0), (0.5, 20.0)] {
+                g.push(zpk_text(&ss::ellipap(n, rp, rs).expect("ellipap")));
+            }
+        }
+        groups.push(nested(&g));
+        let mut g = Vec::new();
+        for n in 1..=6 {
+            for norm in [BesselNorm::Phase, BesselNorm::Delay, BesselNorm::Mag] {
+                g.push(zpk_text(&ss::besselap(n, norm).expect("besselap")));
+            }
+        }
+        groups.push(nested(&g));
+        nested(&groups)
+    }));
+    cases.push(case("sg.n_lp2", || {
+        let protos = [
+            ss::cheb1ap(4, 1.0),
+            ss::cheb2ap(3, 30.0),
+            ss::buttap(3),
+            ss::besselap(4, BesselNorm::Delay).expect("besselap"),
+        ];
+        let rows: Vec<String> = protos
+            .iter()
+            .map(|f| {
+                nested(&[
+                    zpk_text(&ss::lp2lp_zpk(f, 2.0).expect("lp2lp")),
+                    zpk_text(&ss::lp2hp_zpk(f, 2.0).expect("lp2hp")),
+                    zpk_text(&ss::lp2bp_zpk(f, 2.0, 0.5).expect("lp2bp")),
+                    zpk_text(&ss::lp2bs_zpk(f, 2.0, 0.5).expect("lp2bs")),
+                    zpk_text(&ss::bilinear_zpk(f, 8.0).expect("bilinear")),
+                ])
+            })
+            .collect();
+        nested(&rows)
+    }));
+    cases.push(case("sg.n_iirfilter", || {
+        let mut rows = Vec::new();
+        let kinds = [
+            FilterType::Butter,
+            FilterType::Cheby1(1.0),
+            FilterType::Cheby2(40.0),
+            FilterType::Ellip(1.0, 40.0),
+            FilterType::Bessel(BesselNorm::Phase),
+        ];
+        let bands = [
+            (BandType::Lowpass, Wn::One(0.3)),
+            (BandType::Highpass, Wn::One(0.4)),
+            (BandType::Bandpass, Wn::Two(0.2, 0.5)),
+            (BandType::Bandstop, Wn::Two(0.25, 0.6)),
+        ];
+        for ft in kinds {
+            for (bt, wn) in bands {
+                for n in [1, 3, 4] {
+                    rows.push(zpk_text(
+                        &ss::iirfilter_zpk(n, wn, bt, false, ft, None).expect("iirfilter"),
+                    ));
+                }
+            }
+        }
+        rows.push(zpk_text(
+            &ss::iirfilter_zpk(
+                3,
+                Wn::Two(20.0, 70.0),
+                BandType::Bandpass,
+                true,
+                FilterType::Butter,
+                None,
+            )
+            .expect("analog"),
+        ));
+        rows.push(zpk_text(
+            &ss::iirfilter_zpk(
+                4,
+                Wn::One(300.0),
+                BandType::Lowpass,
+                false,
+                FilterType::Cheby1(2.0),
+                Some(1000.0),
+            )
+            .expect("fs"),
+        ));
+        let (b, a) = ss::iirfilter_ba(
+            3,
+            Wn::One(0.35),
+            BandType::Lowpass,
+            false,
+            FilterType::Butter,
+            None,
+        )
+        .expect("ba");
+        let sos = ss::iirfilter_sos(
+            4,
+            Wn::Two(0.2, 0.5),
+            BandType::Bandpass,
+            false,
+            FilterType::Cheby1(1.0),
+            None,
+        )
+        .expect("sos");
+        rows.push(nested(&[
+            nested(&[list(&b), list(&a)]),
+            nested(&sos.iter().map(|r| list(r)).collect::<Vec<_>>()),
+        ]));
+        nested(&rows)
+    }));
+    cases.push(case("sg.n_freqz_sos", || {
+        let sos = ss::iirfilter_sos(
+            4,
+            Wn::Two(0.2, 0.5),
+            BandType::Bandpass,
+            false,
+            FilterType::Cheby1(1.0),
+            None,
+        )
+        .expect("sos");
+        let mut rows = Vec::new();
+        for n in [8usize, 33] {
+            for whole in [false, true] {
+                let (w, h) = ss::sosfreqz(&sos, n, whole).expect("sosfreqz");
+                rows.push(nested(&[
+                    list(&w),
+                    list(&h.iter().map(|z| z.re).collect::<Vec<_>>()),
+                    list(&h.iter().map(|z| z.im).collect::<Vec<_>>()),
+                ]));
+            }
+        }
+        nested(&rows)
+    }));
+    cases.push(case("sg.n_statespace", || {
+        let systems = [
+            ss::StateSpace {
+                a: vec![vec![0.0, 1.0], vec![-2.0, -3.0]],
+                b: vec![0.0, 1.0],
+                c: vec![1.0, 0.5],
+                d: 0.25,
+            },
+            ss::StateSpace {
+                a: vec![
+                    vec![0.0, 1.0, 0.0],
+                    vec![0.0, 0.0, 1.0],
+                    vec![-6.0, -11.0, -6.0],
+                ],
+                b: vec![0.0, 0.0, 1.0],
+                c: vec![2.0, 1.0, 0.0],
+                d: 0.0,
+            },
+        ];
+        let rows: Vec<String> = systems
+            .iter()
+            .map(|s| {
+                let (num, den) = ss::ss2tf(s).expect("ss2tf");
+                nested(&[
+                    nested(&s.a.iter().map(|r| list(r)).collect::<Vec<_>>()),
+                    list(&s.b),
+                    list(&s.c),
+                    s.d.py_repr(),
+                    list(&num),
+                    list(&den),
+                ])
+            })
+            .collect();
+        nested(&rows)
+    }));
 }
 
 fn filters(cases: &mut Vec<Case>) {
@@ -1816,6 +2080,7 @@ fn extras_cases(cases: &mut Vec<Case>) {
 fn all_cases() -> Vec<Case> {
     let mut cases = Vec::new();
     windows(&mut cases);
+    named_filter_cases(&mut cases);
     filters(&mut cases);
     designs(&mut cases);
     misc(&mut cases);

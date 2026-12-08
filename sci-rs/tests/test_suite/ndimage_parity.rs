@@ -266,6 +266,23 @@ fn morphology(cases: &mut Vec<Case>) {
             ok(nd::distance_transform_edt(&v)),
         ])
     }));
+    cases.push(case("nd.n_sum_labels", || {
+        let (l, n) = nd::label(&binary(), 1).expect("label");
+        let a = NdArray::from_vec(
+            (0..7)
+                .flat_map(|i| (0..8).map(move |j| f64::from((i * 3 + j * 5) % 7) + 1.0))
+                .collect(),
+            &[7, 8],
+        )
+        .expect("values");
+        let all: Vec<usize> = (1..=n).collect();
+        nested(&[
+            list(&nd::sum_labels(&a, &l, &all).expect("sum")),
+            list(&nd::sum_labels(&a, &l, &[2, 1, 3]).expect("sum")),
+            nd::sum_labels(&a, &l, &[1]).expect("sum")[0].py_repr(),
+            list(&nd::sum_labels(&a, &l, &[99]).expect("sum")),
+        ])
+    }));
     cases.push(case("nd.measurements", || {
         let (l, n) = nd::label(&binary(), 1).expect("label");
         let a2 = NdArray::from_vec(

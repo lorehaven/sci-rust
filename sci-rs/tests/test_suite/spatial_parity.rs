@@ -325,6 +325,63 @@ fn clusters(cases: &mut Vec<Case>) {
             ])
         }));
     }
+    cases.push(case("sc.n_wrappers", || {
+        let second: Vec<Vec<f64>> = [
+            [0.0, 0.0],
+            [1.0, 0.2],
+            [0.4, 1.3],
+            [2.2, 1.1],
+            [1.9, 2.4],
+            [0.1, 2.0],
+            [3.1, 0.3],
+        ]
+        .iter()
+        .map(|r| r.to_vec())
+        .collect();
+        let rows: Vec<String> = [points(), second]
+            .iter()
+            .map(|pts| {
+                let y = sd::pdist(pts, &Metric::Euclidean).expect("pdist");
+                let table =
+                    |z: Vec<[f64; 4]>| nested(&z.iter().map(|r| list(r)).collect::<Vec<_>>());
+                nested(&[
+                    table(sc::single(&y).expect("single")),
+                    table(sc::complete(&y).expect("complete")),
+                    table(sc::average(&y).expect("average")),
+                    table(sc::weighted(&y).expect("weighted")),
+                    table(sc::centroid(&y).expect("centroid")),
+                    table(sc::median(&y).expect("median")),
+                    table(sc::ward(&y).expect("ward")),
+                ])
+            })
+            .collect();
+        nested(&rows)
+    }));
+    cases.push(case("sc.n_clusternode", || {
+        let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
+        let t = sc::to_tree(&sc::average(&y).expect("average")).expect("tree");
+        let (l, r) = (
+            t.left.as_ref().expect("left"),
+            t.right.as_ref().expect("right"),
+        );
+        let b = |v: bool| if v { "True" } else { "False" }.to_string();
+        nested(&[
+            b(true),
+            b(true),
+            b(t.is_leaf()),
+            b(l.is_leaf()),
+            t.count.to_string(),
+            l.count.to_string(),
+            r.count.to_string(),
+            t.dist.py_repr(),
+            ints(&t.pre_order()),
+            ints(&l.pre_order()),
+            ints(&r.pre_order()),
+            t.id.to_string(),
+            l.id.to_string(),
+            r.id.to_string(),
+        ])
+    }));
     cases.push(case("sc.optimal_order", || {
         let y = sd::pdist(&points(), &Metric::Euclidean).expect("pdist");
         // SciPy 1.18.1 returns orderings that are not minimal for many complete, average and Ward

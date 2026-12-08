@@ -278,6 +278,7 @@ fn all_cases() -> Vec<Case> {
     }));
     wav_cases(&mut cases);
     matlab_cases(&mut cases);
+    matlab_namespace_cases(&mut cases);
     cases.push(case("io.hb_write", hb_write_case));
     cases.push(case("io.netcdf", netcdf_case));
     cases
@@ -812,6 +813,212 @@ fn matlab_cases(cases: &mut Vec<Case>) {
                 ))
                 .collect::<Vec<_>>()
                 .join(", ")
+        )
+    }));
+}
+
+const MAT_FUNC_FIXTURE: &[u8] = include_bytes!("../golden/matlab_func_fixture.mat");
+const MAT_OBJECT_FIXTURE: &[u8] = include_bytes!("../golden/matlab_object_fixture.mat");
+
+/// `[name, [dims], class]` of each variable, as the cases print `whosmat`.
+fn whos_text(bytes: &[u8]) -> String {
+    format!(
+        "[{}]",
+        io::whosmat(bytes)
+            .expect("whosmat")
+            .iter()
+            .map(|(n, shape, class)| format!(
+                "[{}, [{}], {}]",
+                quote_str(n),
+                shape
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                quote_str(class)
+            ))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn named_flat(vars: &[(String, io::matlab::MatValue)]) -> String {
+    format!(
+        "[{}]",
+        vars.iter()
+            .map(|(n, v)| format!("[{}, {}]", quote_str(n), list(&v.flatten())))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn bytes_list(bytes: &[u8]) -> String {
+    list(&bytes.iter().map(|&b| f64::from(b)).collect::<Vec<_>>())
+}
+
+fn matlab_namespace_cases(cases: &mut Vec<Case>) {
+    use io::matlab::{MatClass, MatNumeric, MatStruct, MatValue, MatlabObject};
+    let num = |class, shape: &[usize], real: &[f64], imag: Option<&[f64]>| {
+        MatValue::Numeric(MatNumeric {
+            class,
+            shape: shape.to_vec(),
+            real: real.to_vec(),
+            imag: imag.map(<[f64]>::to_vec),
+        })
+    };
+    cases.push(case("io.matlab_ns_load", || {
+        let mut parts = Vec::new();
+        for bytes in [MAT_FIXTURE, MAT_FIXTURE_Z] {
+            for names in [&["a", "st", "s"][..], &["e", "cl"], &["nothing"]] {
+                parts.push(named_flat(
+                    &io::matlab::loadmat(bytes, Some(names)).expect("loadmat"),
+                ));
+            }
+        }
+        format!("[{}]", parts.join(", "))
+    }));
+    cases.push(case("io.matlab_ns_whos", || {
+        let parts: Vec<String> = [
+            MAT_FIXTURE,
+            MAT_FIXTURE_Z,
+            MAT_FUNC_FIXTURE,
+            MAT_OBJECT_FIXTURE,
+        ]
+        .iter()
+        .map(|b| whos_text(b))
+        .collect();
+        format!("[{}]", parts.join(", "))
+    }));
+    let numc = num;
+    cases.push(case("io.matlab_ns_save", move || {
+        let vars: Vec<(&str, MatValue)> = vec![
+            (
+                "p",
+                numc(
+                    MatClass::Double,
+                    &[2, 3],
+                    &[0.0, 3.0, 1.0, 4.0, 2.0, 5.0],
+                    None,
+                ),
+            ),
+            ("q", MatValue::string("text")),
+            (
+                "z",
+                numc(MatClass::Double, &[1, 2], &[1.0, 2.0], Some(&[1.0, -1.0])),
+            ),
+            (
+                "k",
+                numc(MatClass::Int16, &[2, 2], &[1.0, 3.0, 2.0, 4.0], None),
+            ),
+            (
+                "st",
+                MatValue::Struct(MatStruct {
+                    shape: vec![1, 1],
+                    fields: vec!["a".into(), "b".into()],
+                    elements: vec![vec![
+                        numc(MatClass::Double, &[1, 1], &[1.0], None),
+                        MatValue::string("xy"),
+                    ]],
+                }),
+            ),
+        ];
+        let refs: Vec<(&str, &MatValue)> = vars.iter().map(|(n, v)| (*n, v)).collect();
+        let bytes = io::matlab::savemat(&refs, false).expect("savemat");
+        let back = io::matlab::loadmat(&bytes, None).expect("loadmat");
+        format!(
+            "[{}, {}, {}]",
+            bytes_list(&bytes[116..]),
+            named_flat(&back),
+            whos_text(&bytes)
+        )
+    }));
+    let numo = num;
+    cases.push(case("io.matlab_ns_object", move || {
+        let obj = MatValue::Object(Box::new(MatlabObject {
+            classname: "myclass".into(),
+            fields: MatStruct {
+                shape: vec![1, 1],
+                fields: vec!["x".into(), "y".into()],
+                elements: vec![vec![
+                    numo(MatClass::Double, &[1, 2], &[1.0, 2.0], None),
+                    numo(MatClass::Double, &[1, 1], &[3.0], None),
+                ]],
+            },
+        }));
+        let v = numo(MatClass::Double, &[1, 3], &[0.0, 1.0, 2.0], None);
+        let bytes = io::matlab::savemat(&[("o", &obj), ("v", &v)], false).expect("savemat");
+        let back = io::matlab::loadmat(&bytes, None).expect("loadmat");
+        let o = &back[0].1;
+        let (is_object, classname) = match o {
+            MatValue::Object(o) => ("True", o.classname.clone()),
+            _ => ("False", String::new()),
+        };
+        format!(
+            "[{}, {}, {}, {}, {}]",
+            bytes_list(&bytes[116..]),
+            is_object,
+            quote_str(&classname),
+            list(&o.flatten()),
+            whos_text(&bytes)
+        )
+    }));
+    cases.push(case("io.matlab_ns_real_object", || {
+        let back = io::matlab::loadmat(MAT_OBJECT_FIXTURE, None).expect("loadmat");
+        let o = &back[0].1;
+        let MatValue::Object(obj) = o else {
+            return "not an object".to_string();
+        };
+        let names: Vec<String> = obj.fields.fields.iter().map(|f| quote_str(f)).collect();
+        format!(
+            "[True, {}, [{}], {}, [{}]]",
+            quote_str(&obj.classname),
+            names.join(", "),
+            list(&o.flatten()),
+            o.shape()
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }));
+    cases.push(case("io.matlab_ns_function", || {
+        let back = io::matlab::loadmat(MAT_FUNC_FIXTURE, None).expect("loadmat");
+        let f = &back[0].1;
+        let is_fn = matches!(f, MatValue::Function(_));
+        let (major, _) = io::matlab::matfile_version(MAT_FUNC_FIXTURE).expect("version");
+        format!(
+            "[{}, [{}], [{}], {major}]",
+            if is_fn { "True" } else { "False" },
+            f.shape()
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", "),
+            back.iter()
+                .map(|(n, _)| quote_str(n))
+                .collect::<Vec<_>>()
+                .join(", "),
+        )
+    }));
+    cases.push(case("io.matlab_ns_mat_struct", || {
+        let back = io::matlab::loadmat(MAT_FIXTURE, Some(&["st"])).expect("loadmat");
+        let MatValue::Struct(st) = &back[0].1 else {
+            return "not a struct".to_string();
+        };
+        let x = st.get("x").map(MatValue::flatten).unwrap_or_default();
+        let y = match st.get("y") {
+            Some(MatValue::Char { text, .. }) => text.clone(),
+            _ => String::new(),
+        };
+        format!(
+            "[True, [{}], {}, {}]",
+            st.fields
+                .iter()
+                .map(|f| quote_str(f))
+                .collect::<Vec<_>>()
+                .join(", "),
+            x[0].py_repr(),
+            quote_str(&y)
         )
     }));
 }

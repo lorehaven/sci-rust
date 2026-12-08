@@ -851,10 +851,90 @@ fn inner_and_vdot_complex() {
     let b = NdArray::from_values(vec![c(0.5, 0.5), c(2.0, 1.0)]);
     let inn = c(1.0, 2.0) * c(0.5, 0.5) + c(3.0, -1.0) * c(2.0, 1.0);
     assert_eq!(v(&inner(&a, &b).unwrap()), [inn]);
-    // vdot conjugates its first argument in NumPy: record what num-rs does (the docs say it does not)
-    let got = v(&vdot(&a, &b).unwrap())[0];
+    // vdot conjugates its first argument, as NumPy does; inner and dot do not
     let conj = c(1.0, -2.0) * c(0.5, 0.5) + c(3.0, 1.0) * c(2.0, 1.0);
-    assert!(got == inn || got == conj, "{got:?}");
+    assert_eq!(v(&vdot(&a, &b).unwrap()), [conj]);
+    assert_ne!(conj, inn);
+    assert_eq!(v(&dot(&a, &b).unwrap()), [inn]);
+    // vecdot conjugates the first argument too
+    assert_eq!(v(&vecdot(&a, &b, -1).unwrap()), [conj]);
+}
+
+#[test]
+fn vdot_complex_matches_the_definition_on_random_inputs() {
+    // a small LCG: deterministic inputs without a dependency
+    let mut state = 0x2545_F491_4F6C_DD1D_u64;
+    let mut next = || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((state >> 33) as f64) / f64::from(1_u32 << 30) - 1.0
+    };
+    for n in [0_usize, 1, 2, 7, 8, 9, 17, 64, 101] {
+        let a: Vec<Complex<f64>> = (0..n).map(|_| Complex::new(next(), next())).collect();
+        let b: Vec<Complex<f64>> = (0..n).map(|_| Complex::new(next(), next())).collect();
+        let (x, y) = (
+            NdArray::from_values(a.clone()),
+            NdArray::from_values(b.clone()),
+        );
+        let want = a
+            .iter()
+            .zip(&b)
+            .fold(Complex::new(0.0, 0.0), |acc, (p, q)| acc + p.conj() * *q);
+        let got = v(&vdot(&x, &y).unwrap())[0];
+        assert!(
+            (got.re - want.re).abs() <= 1e-12 && (got.im - want.im).abs() <= 1e-12,
+            "n={n}: {got:?} vs {want:?}"
+        );
+        let got = v(&vecdot(&x, &y, -1).unwrap())[0];
+        assert!(
+            (got.re - want.re).abs() <= 1e-12 && (got.im - want.im).abs() <= 1e-12,
+            "vecdot n={n}"
+        );
+        // vdot(b, a) is the conjugate of vdot(a, b)
+        let back = v(&vdot(&y, &x).unwrap())[0];
+        assert!(
+            (back.re - want.re).abs() <= 1e-12 && (back.im + want.im).abs() <= 1e-12,
+            "swap n={n}"
+        );
+    }
+}
+
+#[test]
+fn vdot_complex_nan_inf_like_the_sum_of_conjugate_products() {
+    let c = |re, im| Complex::new(re, im);
+    let a = NdArray::from_values(vec![c(f64::NAN, 1.0), c(1.0, f64::INFINITY), c(2.0, 3.0)]);
+    let b = NdArray::from_values(vec![c(2.0, 1.0), c(1.0, -1.0), c(f64::INFINITY, 0.0)]);
+    let (av, bv) = (a.to_vec(), b.to_vec());
+    let want = (0..3).fold(c(0.0, 0.0), |acc, i| acc + av[i].conj() * bv[i]);
+    let got = v(&vdot(&a, &b).unwrap())[0];
+    let same = |x: f64, y: f64| (x.is_nan() && y.is_nan()) || x == y;
+    assert!(
+        same(got.re, want.re) && same(got.im, want.im),
+        "{got:?} vs {want:?}"
+    );
+}
+
+#[test]
+fn vdot_real_integer_and_mixed_are_unchanged() {
+    let i = NdArray::from_values(vec![1_i64, 2, 3]);
+    let j = NdArray::from_values(vec![4_i64, 5, 6]);
+    assert_eq!(v(&vdot(&i, &j).unwrap()), [32]);
+    let f = NdArray::from_values(vec![1.5_f64, 2.5]);
+    let k = NdArray::from_values(vec![2_i64, 4]);
+    assert_eq!(v(&vdot(&f, &k).unwrap()), [13.0]);
+}
+
+#[test]
+fn ndarray_resize_pads_with_zeros_and_free_resize_repeats() {
+    let a = NdArray::from_values(vec![1_i64, 2, 3]);
+    assert_eq!(a.resize(&[5]).unwrap().to_vec(), [1, 2, 3, 0, 0]);
+    assert_eq!(a.resize(&[2]).unwrap().to_vec(), [1, 2]);
+    assert_eq!(a.resize(&[2, 2]).unwrap().shape(), [2, 2]);
+    assert_eq!(a.resize(&[0]).unwrap().size(), 0);
+    let e = NdArray::<i64>::from_values(vec![]);
+    assert_eq!(e.resize(&[2]).unwrap().to_vec(), [0, 0]);
+    assert_eq!(num_rs::resize(&a, &[5]).unwrap().to_vec(), [1, 2, 3, 1, 2]);
 }
 
 // ----------------------------------------------------------------------------------------------------------------

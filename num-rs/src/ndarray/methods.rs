@@ -82,14 +82,6 @@ impl<T: Clone> NdArray<T> {
         crate::indexing::nonzero(self)
     }
 
-    /// `a.resize(new_shape)`: the data repeated into a new shape (NumPy resizes in place; this gives the new array).
-    ///
-    /// # Errors
-    /// See [`crate::resize`].
-    pub fn resize(&self, new_shape: &[usize]) -> Result<Self> {
-        crate::manipulation::resize(self, new_shape)
-    }
-
     /// `a.partition(kth, axis)`: rearranged so that the element at `kth` is where a sort would put it, the ones before it
     /// not greater and the ones after it not smaller (this one sorts the lanes, which satisfies that).
     ///
@@ -111,6 +103,21 @@ impl<T: Clone> NdArray<T> {
         T: PartialOrd,
     {
         crate::sorting::argpartition(self, kth, axis)
+    }
+}
+
+impl<T: Clone + num_core::Zero> NdArray<T> {
+    /// `a.resize(new_shape)`: the flattened data cut to the new size, or padded with zeros when the new shape is
+    /// larger (NumPy resizes in place and the `refcheck` argument concerns Python references, so neither applies
+    /// here: this gives the new array). Unlike [`crate::resize`] (`numpy.resize`), the data is not repeated.
+    ///
+    /// # Errors
+    /// `ValueError` if the shape cannot be built (never for a valid shape).
+    pub fn resize(&self, new_shape: &[usize]) -> Result<Self> {
+        let size: usize = new_shape.iter().product();
+        let mut data = self.to_vec();
+        data.resize(size, T::zero());
+        Self::from_vec(data, new_shape)
     }
 }
 

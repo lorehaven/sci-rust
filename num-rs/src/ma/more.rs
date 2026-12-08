@@ -1808,12 +1808,15 @@ impl<F: MaFloat> MaskedArray<F> {
         nonzero(self)
     }
 
-    /// `a.resize(shape)`.
+    /// `a.resize(shape)`: always an error, as in NumPy, whose masked array does not own its data; use [`resize`].
     ///
     /// # Errors
-    /// `ValueError` for a negative size.
-    pub fn resize(&self, shape: &[usize]) -> Result<Self> {
-        resize(self, shape)
+    /// Always `ValueError`: "A masked array does not own its data and therefore cannot be resized.\nUse the
+    /// numpy.ma.resize function instead."
+    pub fn resize(&self, _shape: &[usize]) -> Result<Self> {
+        Err(NumError::value(
+            "A masked array does not own its data and therefore cannot be resized.\nUse the numpy.ma.resize function instead.",
+        ))
     }
 
     /// `a.product(axis)`.
@@ -2206,9 +2209,12 @@ impl<F: MaFloat> MaskedArray<F> {
         self.data().flags()
     }
 
-    /// `a.base`: the buffer the data is a view of.
+    /// `a.base`: as in NumPy, the data array (the same shape and values as [`MaskedArray::data`], for an owned array,
+    /// a view or a slice alike; never `None`). Remaining difference: NumPy's base is a distinct array object (for a
+    /// slice or view it shows the values of that slice, not the parent's whole buffer, as here too), and `base is x`
+    /// identity is not modelled; this one shares the buffer of `data()`.
     pub fn base(&self) -> Option<NdArray<F>> {
-        self.data().base()
+        Some(self.data().view())
     }
 
     /// `a.dtype`.

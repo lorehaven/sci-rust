@@ -121,6 +121,38 @@ fn divide_only(invalid: ErrMode) -> String {
     }
 }
 
+/// A complex number as Python prints it: `(1+2j)`, `(3-0j)`, `(nan+nanj)`.
+fn cx(z: Complex<f64>) -> String {
+    let part = |v: f64| {
+        if v.is_nan() {
+            "nan".to_string()
+        } else if v.is_infinite() {
+            if v > 0.0 { "inf" } else { "-inf" }.to_string()
+        } else if v == v.trunc() && v.abs() < 1e16 {
+            format!(
+                "{}{}",
+                if v.is_sign_negative() { "-" } else { "" },
+                v.abs() as i64
+            )
+        } else {
+            v.py_repr()
+        }
+    };
+    let im = part(z.im);
+    let sign = if im.starts_with('-') { "" } else { "+" };
+    format!("({}{sign}{im}j)", part(z.re))
+}
+
+fn cv(items: &[(f64, f64)]) -> NdArray<Complex<f64>> {
+    NdArray::from_values(items.iter().map(|&(re, im)| Complex::new(re, im)).collect())
+}
+
+/// A masked array's base with its shape, as the golden cases print it.
+fn base_of(x: &ma::MaskedArray<f64>) -> String {
+    let b = x.base().unwrap();
+    format!("[{}, {}]", shape_tuple(b.shape()), rep(&b))
+}
+
 fn mx() -> ma::MaskedArray<f64> {
     ma::MaskedArray::new(
         NdArray::from_vec(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0], &[2, 3]).unwrap(),
@@ -419,6 +451,71 @@ pub fn cases() -> Vec<Case> {
             let x = arange(0_i64, 6, 1).unwrap().resize(&[2, 2]).unwrap();
             format!("({}, {})", shape_tuple(x.shape()), rep(&x))
         },
+        "gap_np_ndarray_resize_grow" => {
+            let x = arange(0_i64, 6, 1).unwrap().resize(&[2, 5]).unwrap();
+            format!("({}, {})", shape_tuple(x.shape()), rep(&x))
+        },
+        "gap_np_ndarray_resize_grow_float" => {
+            let x = f(&[1.5, 2.5, 3.5]).resize(&[2, 3]).unwrap();
+            format!("({}, {})", shape_tuple(x.shape()), rep(&x))
+        },
+        "gap_np_ndarray_resize_flatten_2d" => {
+            let x = arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap().resize(&[4]).unwrap();
+            format!("({}, {})", shape_tuple(x.shape()), rep(&x))
+        },
+        "gap_np_resize_grow" => format!(
+            "({}, {})",
+            rep(&resize(&arange(0_i64, 6, 1).unwrap(), &[2, 5]).unwrap()),
+            rep(&resize(&f(&[1.5, 2.5, 3.5]), &[2, 3]).unwrap())
+        ),
+        "gap_np_resize_shrink" => format!(
+            "({}, {})",
+            rep(&resize(&arange(0_i64, 6, 1).unwrap(), &[2, 2]).unwrap()),
+            rep(&resize(&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap(), &[4]).unwrap())
+        ),
+        "gap_np_vdot_complex" => {
+            let a = cv(&[(1.0, 2.0), (3.0, -1.0), (-2.0, 0.5)]);
+            let b = cv(&[(0.5, 0.5), (2.0, 1.0), (4.0, -3.0)]);
+            let def = a.to_vec().iter().zip(b.to_vec()).fold(Complex::new(0.0, 0.0), |acc, (x, y)| acc + x.conj() * y);
+            format!(
+                "({}, {}, {})",
+                cx(vdot(&a, &b).unwrap().to_vec()[0]), cx(vdot(&b, &a).unwrap().to_vec()[0]), cx(def)
+            )
+        },
+        "gap_np_vdot_complex_flatten" => {
+            let a = cv(&[(1.0, 1.0), (2.0, 0.0), (0.0, 3.0), (4.0, 0.0)]).reshape(&[2, 2]).unwrap();
+            let b = cv(&[(1.0, 0.0), (0.0, 1.0), (2.0, 0.0), (0.0, -1.0)]);
+            cx(vdot(&a, &b).unwrap().to_vec()[0])
+        },
+        "gap_np_vdot_complex_special" => {
+            let a = cv(&[(f64::NAN, 1.0), (1.0, f64::INFINITY)]);
+            let b = cv(&[(2.0, 1.0), (1.0, -1.0)]);
+            let def = a.to_vec().iter().zip(b.to_vec()).fold(Complex::new(0.0, 0.0), |acc, (x, y)| acc + x.conj() * y);
+            format!("['{}', '{}']", cx(vdot(&a, &b).unwrap().to_vec()[0]), cx(def))
+        },
+        "gap_np_vdot_real_int" => format!(
+            "({}, {})",
+            vdot(&ints(&[1, 2, 3]), &ints(&[4, 5, 6])).unwrap().to_vec()[0],
+            vdot(&f(&[1.5, 2.5]), &ints(&[2, 4])).unwrap().to_vec()[0].py_repr()
+        ),
+        "gap_np_vecdot_complex" => {
+            let a = cv(&[(1.0, 2.0), (3.0, -1.0), (0.0, 2.0), (1.0, 0.0)]).reshape(&[2, 2]).unwrap();
+            let b = cv(&[(0.5, 0.5), (2.0, 1.0)]);
+            let l = |x: NdArray<Complex<f64>>| list(&x.to_vec().into_iter().map(cx).collect::<Vec<_>>());
+            format!(
+                "({}, {}, {})",
+                l(vecdot(&a, &b, -1).unwrap()), l(vecdot(&b, &a, -1).unwrap()), l(vecdot(&a, &b, 0).unwrap())
+            )
+        },
+        "gap_np_inner_dot_no_conjugate" => {
+            let a = cv(&[(1.0, 2.0), (3.0, -1.0)]);
+            let b = cv(&[(0.5, 0.5), (2.0, 1.0)]);
+            let def = a.to_vec().iter().zip(b.to_vec()).fold(Complex::new(0.0, 0.0), |acc, (&x, y)| acc + x * y);
+            format!(
+                "({}, {}, {})",
+                cx(inner(&a, &b).unwrap().to_vec()[0]), cx(dot(&a, &b).unwrap().to_vec()[0]), cx(def)
+            )
+        },
         // --- numpy.ma
         "gap_ma_error_names" => format!(
             "['{}', '{}', '{}']",
@@ -442,8 +539,34 @@ pub fn cases() -> Vec<Case> {
             )
         },
         "gap_ma_base" => {
+            use num_rs::ndarray::Idx;
             let x = mx();
-            py(x.base().map_or(true, |b| b.to_vec() == x.data().to_vec())).to_string()
+            let o = masked1(&[1.0, 2.0, 3.0, 4.0], &[false, true, false, false]);
+            let sl = |m: &ma::MaskedArray<f64>, i: Idx| {
+                ma::MaskedArray::new(
+                    m.data().slice(&[i.clone()]).unwrap(),
+                    Some(m.getmaskarray().slice(&[i]).unwrap()),
+                )
+                .unwrap()
+            };
+            let s = sl(&o, Idx::range(1, 4));
+            let t = sl(&o, Idx::Range { start: None, stop: None, step: Some(2) });
+            let e = ma::MaskedArray::new(arange(0.0_f64, 6.0, 1.0).unwrap().reshape(&[2, 3]).unwrap(), None).unwrap();
+            format!(
+                "[{}, {}, {}, {}, {}, [(3,), [1, 2, 3]]]",
+                base_of(&x), base_of(&o), base_of(&s), base_of(&t), base_of(&e.t())
+            )
+        },
+        "gap_ma_resize_method_raises" => match mx().resize(&[2, 2]) {
+            Ok(_) => "'no error'".to_string(),
+            Err(e) => format!("('{}', '{}')", e.kind().name(), e.message().replace('\n', "\\n")),
+        },
+        "gap_ma_resize_function" => {
+            let x = mx();
+            list(&[
+                fm(&ma::resize(&x, &[3, 4]).unwrap()),
+                fm(&ma::resize(&x, &[2, 2]).unwrap()),
+            ])
         },
         "gap_ma_product" => {
             let x = mx();

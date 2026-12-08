@@ -250,6 +250,11 @@ pub trait Arith: Copy {
     fn mul_(self, other: Self) -> Self;
     /// `-self`.
     fn neg_(self) -> Self;
+    /// The complex conjugate; the value itself for a real type.
+    #[must_use]
+    fn conj_(self) -> Self {
+        self
+    }
 }
 
 macro_rules! arith_int {
@@ -283,6 +288,9 @@ impl<T: num_core::Float> Arith for num_core::Complex<T> {
     }
     fn neg_(self) -> Self {
         -self
+    }
+    fn conj_(self) -> Self {
+        Self::new(self.re, -self.im)
     }
 }
 

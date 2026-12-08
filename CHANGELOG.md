@@ -49,6 +49,24 @@ compare against.
   system for the core count on every call.
 - **Added** `ArrayData<T>`, a `Send` owned array (`NdArray::into_data`, `to_data`, `ArrayData::into_array`); an array that
   owns its whole buffer is handed over without a copy. `NdArray` itself stays `!Send` (views share a buffer).
+- **Changed (NumPy parity)**
+  - `NdArray::resize` behaves like `ndarray.resize`: it truncates when shrinking and pads with zeros when growing (it
+    needs `T: Zero` now); the free `resize` still repeats the data like `np.resize`.
+  - `MaskedArray::resize` returns NumPy's `ValueError`; `ma::resize` is the working form. `MaskedArray::base()` returns
+    the data array instead of `None`.
+  - `vdot` and `vecdot` conjugate their first argument (new `Arith::conj_`, identity for reals); `inner` and `dot` do not.
+  - `argsort` of 1-D arrays of 1024 or more elements puts NaN last and keeps equal values in position order (a radix
+    path); before, NaN comparisons counted as equal.
+- **Changed (bounds)** the transcendental functions (`sin` ... `cbrt`, `exp`, `arctan`) need `T: Promote + Sync + 'static`;
+  `arctan2`, the `unique*` family, `argsort` and `argpartition` need `'static`.
+- **Changed (rounding)** `sin`, `cos`, `exp` and `log` of f32 arrays are computed in f32 (within 2 f32 ulp) instead of
+  as the rounded f64 result; the f64 transcendental kernels are blockwise polynomials within about 1.5 ulp of the true
+  value (libm results can differ in the last bits), and run on several threads for large arrays; the results do not
+  depend on the thread count.
+- **Faster** (second round, factor over NumPy): `tan` 0.29 -> 0.9, `tanh` 0.26 -> 0.77, `arctan` 0.38 -> 0.7,
+  `arctan2` 0.5 -> 1.4, f32 `sin` 0.19 -> 0.6, `sort`/`argsort`/`unique` of integers through a radix path, datetime
+  `astype` to months or years 0.34 -> 4, `nonzero` 9.7 -> 0.45 ms, `kaiser`, `kron`, `vander`, `cumsum`, `array_equal`.
+  Single runs on a noisy machine; the baselines under `num-rs/perf` have not been refreshed yet.
 - **Changed** `isin` bound: `T::Out: PartialEq` became `PartialOrd + ToPrimitive` (sorted-search implementation).
 - Faster (before -> after, factor over NumPy): `isin` 0.06 -> 2.7, `identity`/`eye`/`diag` 0.07 -> 1.0, `pad edge`
   0.08 -> 1.3, `meshgrid` 0.12 -> 1.5, datetime subtraction 0.12 -> 1.1, `cbrt` 0.07 -> 0.25, `einsum i,i->` 0.05 -> 0.9,
@@ -71,5 +89,8 @@ compare against.
     without NaN or `-0.0`; the order of equal values is unchanged.
   - `eigsh` / `svds` reorthogonalise with eight partial sums, which changes rounding at the ulp level; the other
     solvers keep the sequential dot.
+- **Fixed** `stats::mode` and `tiecorrect` hung on a sample containing NaN; `fftpack::rfftfreq` returns SciPy's packed
+  frequencies; `fftpack::idct`, `idst`, `idctn` and `idstn` are unscaled without `norm` as in SciPy (`ortho` is
+  unchanged); `fft::next_fast_len(0)` is 0.
 - Trackers: `external/scipy-tracker` now reads the golden cases (`sci-rs/tests/golden/generate.py`) and reports
-  which implemented names have one (1386 of 1529).
+  which implemented names have one (1526 of 1529 now).

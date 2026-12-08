@@ -53,14 +53,16 @@ pub fn linkage(y: &[f64], method: Linkage) -> Result<Vec<[f64; 4]>> {
     }
     let mut id: Vec<usize> = (0..n).collect();
     let mut size = vec![1.0_f64; n];
-    let mut active = vec![true; n];
+    // the active clusters, in increasing order of index: the loops below visit these only
+    let mut active: Vec<usize> = (0..n).collect();
     let mut z: Vec<[f64; 4]> = Vec::with_capacity(n - 1);
     // the nearest active neighbour of every active cluster (the smallest index among ties)
-    let scan = |d: &Vec<Vec<f64>>, active: &[bool], i: usize| -> (f64, usize) {
+    let scan = |d: &Vec<Vec<f64>>, active: &[usize], i: usize| -> (f64, usize) {
+        let row = &d[i][..n];
         let mut best = (f64::INFINITY, usize::MAX);
-        for k in 0..n {
-            if k != i && active[k] && d[i][k] < best.0 {
-                best = (d[i][k], k);
+        for &k in active {
+            if k != i && row[k] < best.0 {
+                best = (row[k], k);
             }
         }
         best
@@ -69,8 +71,8 @@ pub fn linkage(y: &[f64], method: Linkage) -> Result<Vec<[f64; 4]>> {
     for step in 0..n - 1 {
         // the closest pair: the active cluster with the smallest neighbour distance (smallest index among ties)
         let mut first = usize::MAX;
-        for k in 0..n {
-            if active[k] && (first == usize::MAX || nn[k].0 < nn[first].0) {
+        for &k in &active {
+            if first == usize::MAX || nn[k].0 < nn[first].0 {
                 first = k;
             }
         }
@@ -88,8 +90,8 @@ pub fn linkage(y: &[f64], method: Linkage) -> Result<Vec<[f64; 4]>> {
         let (ni, nj) = (size[i], size[j]);
         z.push([a as f64, b as f64, dij, ni + nj]);
         // update distances to the merged cluster, stored at index j; i is retired
-        for k in 0..n {
-            if !active[k] || k == i || k == j {
+        for &k in &active {
+            if k == i || k == j {
                 continue;
             }
             let (dik, djk, nk) = (d[i][k], d[j][k], size[k]);
@@ -109,19 +111,23 @@ pub fn linkage(y: &[f64], method: Linkage) -> Result<Vec<[f64; 4]>> {
             d[j][k] = nd;
             d[k][j] = nd;
         }
-        active[i] = false;
+        if let Ok(at) = active.binary_search(&i) {
+            active.remove(at);
+        }
         size[j] = ni + nj;
         id[j] = n + step;
         // refresh the neighbour caches
         nn[j] = scan(&d, &active, j);
-        for k in 0..n {
-            if !active[k] || k == j {
+        // the distances to the merged cluster: its row, which equals its column
+        let dj = &d[j];
+        for &k in &active {
+            if k == j {
                 continue;
             }
             if nn[k].1 == i || nn[k].1 == j {
                 nn[k] = scan(&d, &active, k);
-            } else if d[k][j] < nn[k].0 || (d[k][j] == nn[k].0 && j < nn[k].1) {
-                nn[k] = (d[k][j], j);
+            } else if dj[k] < nn[k].0 || (dj[k] == nn[k].0 && j < nn[k].1) {
+                nn[k] = (dj[k], j);
             }
         }
     }

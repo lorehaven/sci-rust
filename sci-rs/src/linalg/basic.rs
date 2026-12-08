@@ -9,8 +9,8 @@ use lapack_rs::options::{Diag, Trans, Uplo};
 use num_rs::ndarray::NdArray;
 
 use super::glue::{
-    as_matrix, back, dim, dims, finite, from_fortran, from_lapack, ints, lin_alg, square,
-    to_fortran, value_error, work,
+    all_finite, as_matrix, back, dim, dims, finite, from_fortran, from_lapack, ints, lin_alg,
+    square, to_fortran, value_error, work,
 };
 use crate::Result;
 
@@ -359,6 +359,117 @@ pub fn solve(
     back(from_fortran(&fb, n, n, nrhs)?, vector)
 }
 
+/// [`solve_triangular`] for `trans = 0` and a single right-hand side (a vector or an `n` by 1 matrix), on the row-major data without
+/// the copy into column-major order. The substitution makes the subtractions of each unknown in the order `dtrsm` makes them (the
+/// columns of the solved part in turn), so the result is the same to the bit; rows are taken in blocks so that their independent
+/// chains of subtractions overlap.
+fn solve_triangular_vector(
+    a: &NdArray<f64>,
+    b: &NdArray<f64>,
+    lower: bool,
+    unit_diagonal: bool,
+) -> Result<NdArray<f64>> {
+    let n = a.shape()[0];
+    let av = a.to_vec();
+    let mut x = b.to_vec();
+    if !all_finite(&av) || !all_finite(&x) {
+        return Err(value_error("array must not contain infs or NaNs"));
+    }
+    if !unit_diagonal && let Some(i) = (0..n).find(|&i| av[i * n + i] == 0.0) {
+        return Err(lin_alg(format!(
+            "singular matrix: resolution failed at diagonal {i}"
+        )));
+    }
+    if lower {
+        forward_substitution(&av, n, &mut x, unit_diagonal);
+    } else {
+        backward_substitution(&av, n, &mut x, unit_diagonal);
+    }
+    let out = NdArray::from_vec(x, b.shape())?;
+    Ok(out)
+}
+
+/// The unknown `x_r = t / a_rr` of `dtrsm` (which divides and subtracts whatever the values, zeros included).
+#[inline(always)]
+fn finish(t: f64, d: f64, unit: bool) -> f64 {
+    if unit { t } else { t / d }
+}
+
+/// Lower triangular, `a x = x` in place: eight rows at a time, each with the subtractions of the known unknowns in order.
+fn forward_substitution(a: &[f64], n: usize, x: &mut [f64], unit: bool) {
+    const B: usize = 8;
+    let mut i0 = 0;
+    while i0 + B <= n {
+        let rows: [&[f64]; B] = std::array::from_fn(|r| &a[(i0 + r) * n..(i0 + r + 1) * n]);
+        let mut t: [f64; B] = std::array::from_fn(|r| x[i0 + r]);
+        update_block(&rows, &x[..i0], 0, &mut t);
+        for r in 0..B {
+            let mut v = t[r];
+            for k in 0..r {
+                v -= rows[r][i0 + k] * x[i0 + k];
+            }
+            x[i0 + r] = finish(v, rows[r][i0 + r], unit);
+        }
+        i0 += B;
+    }
+    for i in i0..n {
+        let row = &a[i * n..(i + 1) * n];
+        let mut v = x[i];
+        for k in 0..i {
+            v -= row[k] * x[k];
+        }
+        x[i] = finish(v, row[i], unit);
+    }
+}
+
+/// Upper triangular, `a x = x` in place, from the last row up.
+fn backward_substitution(a: &[f64], n: usize, x: &mut [f64], unit: bool) {
+    const B: usize = 8;
+    // the last `n % B` rows first, one at a time
+    let mut end = n;
+    while end > n - n % B {
+        let i = end - 1;
+        let row = &a[i * n..(i + 1) * n];
+        let mut v = x[i];
+        for k in (i + 1..n).rev() {
+            v -= row[k] * x[k];
+        }
+        x[i] = finish(v, row[i], unit);
+        end -= 1;
+    }
+    while end >= B {
+        let i0 = end - B;
+        let rows: [&[f64]; B] = std::array::from_fn(|r| &a[(i0 + r) * n..(i0 + r + 1) * n]);
+        let mut t: [f64; B] = std::array::from_fn(|r| x[i0 + r]);
+        // the unknowns of the solved part, from the last down to `end`
+        let known = &x[end..];
+        for (k, &xk) in known.iter().enumerate().rev() {
+            for r in 0..B {
+                t[r] -= rows[r][end + k] * xk;
+            }
+        }
+        for r in (0..B).rev() {
+            let mut v = t[r];
+            for k in (r + 1..B).rev() {
+                v -= rows[r][i0 + k] * x[i0 + k];
+            }
+            x[i0 + r] = finish(v, rows[r][i0 + r], unit);
+        }
+        end = i0;
+    }
+}
+
+/// `t[r] -= rows[r][from + k] * known[k]` for each `k` in turn for the eight rows at once.
+#[inline(never)]
+fn update_block(rows: &[&[f64]; 8], known: &[f64], from: usize, t: &mut [f64; 8]) {
+    let r: [&[f64]; 8] = std::array::from_fn(|i| &rows[i][from..from + known.len()]);
+    for (k, &xk) in known.iter().enumerate() {
+        for i in 0..8 {
+            t[i] -= r[i][k] * xk;
+        }
+    }
+}
+
 /// `scipy.linalg.solve_triangular(a, b, trans, lower, unit_diagonal)`: `x` with `a x = b` for a triangular `a` (`trans` 0:
 /// `a x = b`, 1: `a^T x = b`, 2: `a^H x = b`). Only the named triangle of `a` is read.
 ///
@@ -372,6 +483,9 @@ pub fn solve_triangular(
     unit_diagonal: bool,
 ) -> Result<NdArray<f64>> {
     let n = square(a)?;
+    if trans == 0 && n > 0 && b.shape().first() == Some(&n) && b.size() == n && b.ndim() <= 2 {
+        return solve_triangular_vector(a, b, lower, unit_diagonal);
+    }
     finite(a)?;
     finite(b)?;
     let (bm, vector) = as_matrix(b)?;
@@ -488,4 +602,78 @@ pub fn cho_solve(factor: &(NdArray<f64>, bool), b: &NdArray<f64>) -> Result<NdAr
     lapack_rs::potrs::dpotrs(uplo, dim(n), dim(nrhs), &fc, dim(n), &mut fb, dim(n))
         .map_err(|e| from_lapack(&e))?;
     back(from_fortran(&fb, n, n, nrhs)?, vector)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lcg(state: &mut u64) -> f64 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((*state >> 33) % 2001) as f64 / 500.0 - 2.0
+    }
+
+    /// The vector path of `solve_triangular` against the general one (the same right-hand side as the first column of a two-column
+    /// matrix, which takes the `dtrtrs` path), to the bit.
+    #[test]
+    fn triangular_vector_path_equals_dtrtrs_to_the_bit() {
+        let mut state = 7;
+        for &n in &[1usize, 2, 3, 7, 8, 9, 15, 16, 17, 33, 64, 100] {
+            for round in 0..12 {
+                let mut a: Vec<f64> = (0..n * n).map(|_| lcg(&mut state)).collect();
+                if round % 3 == 1 {
+                    for v in a.iter_mut().step_by(5) {
+                        *v = 0.0;
+                    }
+                }
+                if round % 4 == 2 {
+                    a[0] = 0.0; // a singular matrix (when not unit)
+                }
+                let mut b: Vec<f64> = (0..n).map(|_| lcg(&mut state)).collect();
+                if round % 2 == 1 {
+                    for v in b.iter_mut().step_by(3) {
+                        *v = 0.0;
+                    }
+                }
+                let b2: Vec<f64> = (0..n).flat_map(|i| [b[i], 1.0]).collect();
+                let am = NdArray::from_vec(a, &[n, n]).expect("a");
+                let bv = NdArray::from_vec(b.clone(), &[n]).expect("b");
+                let bc = NdArray::from_vec(b, &[n, 1]).expect("b");
+                let bm = NdArray::from_vec(b2, &[n, 2]).expect("b");
+                for lower in [false, true] {
+                    for unit in [false, true] {
+                        let slow = solve_triangular(&am, &bm, 0, lower, unit);
+                        for fast in [
+                            solve_triangular(&am, &bv, 0, lower, unit),
+                            solve_triangular(&am, &bc, 0, lower, unit),
+                        ] {
+                            match (&fast, &slow) {
+                                (Ok(x), Ok(y)) => {
+                                    let (x, y) = (x.to_vec(), y.to_vec());
+                                    for i in 0..n {
+                                        assert_eq!(
+                                            x[i].to_bits(),
+                                            y[2 * i].to_bits(),
+                                            "n={n} round={round} lower={lower} unit={unit} i={i}"
+                                        );
+                                    }
+                                }
+                                (Err(e), Err(f)) => assert_eq!(format!("{e}"), format!("{f}")),
+                                _ => panic!("n={n} round={round}: one failed"),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn triangular_vector_path_rejects_non_finite() {
+        let a = NdArray::from_vec(vec![1.0, 0.0, f64::NAN, 1.0], &[2, 2]).expect("a");
+        let b = NdArray::from_vec(vec![1.0, 2.0], &[2]).expect("b");
+        assert!(solve_triangular(&a, &b, 0, true, false).is_err());
+    }
 }

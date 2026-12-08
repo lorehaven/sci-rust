@@ -65,8 +65,65 @@ pub fn std(a: &[f64], ddof: usize) -> f64 {
     var(a, ddof).sqrt()
 }
 
+/// From this length on, [`sorted`] tries a radix sort.
+const RADIX_MIN: usize = 1024;
+
+/// The sorted copy by an LSD radix sort on the order-preserving integer image of the values (six passes of eleven bits), the order
+/// of [`sorted`] for a sample without NaN and without negative zero (the two zeros are equal there and keep their input order, which
+/// the integer image cannot express); `None` for a sample with either.
+fn radix_sorted(a: &[f64]) -> Option<Vec<f64>> {
+    const BITS: usize = 11;
+    const PASSES: usize = 6;
+    const BUCKETS: usize = 1 << BITS;
+    let mut keys: Vec<u64> = Vec::with_capacity(a.len());
+    let mut bad = false;
+    for &v in a {
+        let b = v.to_bits();
+        bad |= v.is_nan() | (b == 1 << 63);
+        keys.push(if b >> 63 == 1 { !b } else { b | 1 << 63 });
+    }
+    if bad {
+        return None;
+    }
+    let mut counts = vec![[0_usize; BUCKETS]; PASSES];
+    for &k in &keys {
+        for (p, c) in counts.iter_mut().enumerate() {
+            c[(k >> (p * BITS)) as usize & (BUCKETS - 1)] += 1;
+        }
+    }
+    let mut other = vec![0_u64; keys.len()];
+    for (p, c) in counts.iter_mut().enumerate() {
+        // a digit that is the same for every value leaves the order as it is
+        if c.contains(&keys.len()) {
+            continue;
+        }
+        let mut sum = 0;
+        for n in c.iter_mut() {
+            let here = *n;
+            *n = sum;
+            sum += here;
+        }
+        for &k in &keys {
+            let slot = &mut c[(k >> (p * BITS)) as usize & (BUCKETS - 1)];
+            other[*slot] = k;
+            *slot += 1;
+        }
+        std::mem::swap(&mut keys, &mut other);
+    }
+    Some(
+        keys.iter()
+            .map(|&k| f64::from_bits(if k >> 63 == 1 { k & !(1 << 63) } else { !k }))
+            .collect(),
+    )
+}
+
 /// The sorted copy (NaN last).
 fn sorted(a: &[f64]) -> Vec<f64> {
+    if a.len() >= RADIX_MIN
+        && let Some(v) = radix_sorted(a)
+    {
+        return v;
+    }
     let mut v = a.to_vec();
     v.sort_by(|x, y| {
         x.partial_cmp(y)
@@ -753,4 +810,73 @@ pub fn kstat(data: &[f64], n: u32) -> Result<f64> {
                 / (len * (len - 1.0) * (len - 2.0) * (len - 3.0))
         }
     })
+}
+
+#[cfg(test)]
+mod radix_tests {
+    use super::*;
+
+    fn stable(a: &[f64]) -> Vec<f64> {
+        let mut v = a.to_vec();
+        v.sort_by(|x, y| {
+            x.partial_cmp(y)
+                .unwrap_or_else(|| x.is_nan().cmp(&y.is_nan()))
+        });
+        v
+    }
+
+    fn same(x: &[f64], y: &[f64]) {
+        assert_eq!(x.len(), y.len());
+        for (p, q) in x.iter().zip(y) {
+            assert_eq!(p.to_bits(), q.to_bits());
+        }
+    }
+
+    #[test]
+    fn radix_sort_equals_the_stable_sort() {
+        let mut state = 12345_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            state >> 11
+        };
+        for &n in &[0_usize, 1, 2, 1023, 1024, 1025, 5000, 100_000] {
+            // spread values, with ties, both signs, subnormals, infinities and (positive) zeros
+            let a: Vec<f64> = (0..n)
+                .map(|_| match next() % 9 {
+                    0 => 0.0,
+                    1 => f64::INFINITY,
+                    2 => f64::NEG_INFINITY,
+                    3 => f64::MIN_POSITIVE / 4.0,
+                    4 => (next() % 20) as f64 - 10.0,
+                    5 => -f64::from_bits(next() % (1 << 52)),
+                    _ => (next() as f64 / (1_u64 << 40) as f64 - 4096.0) * 1e-3,
+                })
+                .collect();
+            match radix_sorted(&a) {
+                Some(r) => same(&r, &stable(&a)),
+                None => assert!(n < 1),
+            }
+            same(&sorted(&a), &stable(&a));
+            // all equal, already sorted, reversed
+            let eq = vec![3.5; n];
+            same(&sorted(&eq), &eq);
+            let mut up = a.clone();
+            up.sort_by(f64::total_cmp);
+            same(&sorted(&up), &stable(&up));
+            up.reverse();
+            same(&sorted(&up), &stable(&up));
+            // negative zero and NaN take the comparison sort, with its order of equal values
+            let mut z = a.clone();
+            if n > 3 {
+                z[1] = -0.0;
+                z[n / 2] = 0.0;
+                assert!(radix_sorted(&z).is_none());
+                same(&sorted(&z), &stable(&z));
+                z[2] = f64::NAN;
+                same(&sorted(&z), &stable(&z));
+            }
+        }
+    }
 }

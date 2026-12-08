@@ -114,6 +114,28 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
+/// The dot product with eight partial sums (so that it vectorises): not the sum in order of [`dot`], which the iterative solvers
+/// keep.
+fn dot_fast(a: &[f64], b: &[f64]) -> f64 {
+    let mut acc = [0.0_f64; 8];
+    let (ca, ra) = a.as_chunks::<8>();
+    let (cb, rb) = b.as_chunks::<8>();
+    let tail: f64 = ra.iter().zip(rb).map(|(x, y)| x * y).sum();
+    for (x, y) in ca.iter().zip(cb) {
+        for i in 0..8 {
+            acc[i] += x[i] * y[i];
+        }
+    }
+    ((acc[0] + acc[4]) + (acc[1] + acc[5])) + ((acc[2] + acc[6]) + (acc[3] + acc[7])) + tail
+}
+
+/// `w -= c * q`.
+fn axpy_minus(w: &mut [f64], c: f64, q: &[f64]) {
+    for (wi, qi) in w.iter_mut().zip(q) {
+        *wi -= c * qi;
+    }
+}
+
 fn nrm2(a: &[f64]) -> f64 {
     dot(a, a).sqrt()
 }
@@ -413,40 +435,36 @@ pub fn eigsh(a: &CsrMatrix, k: usize, which: Which, tol: f64) -> Result<EigshRes
     }
     let tol = if tol == 0.0 { f64::EPSILON } else { tol };
     let mut m = (2 * k + 1).max(20).min(n);
+    // the Lanczos process with full reorthogonalisation; when the subspace has to grow, the process goes on from where it stopped
+    // (it is the same process as one started again with more steps)
+    let mut v: Vec<Vec<f64>> = Vec::with_capacity(2 * m + 1);
+    let mut start: Vec<f64> = (0..n)
+        .map(|i| 1.0 + 0.1 * ((i * 7 + 3) % 11) as f64)
+        .collect();
+    let s = nrm2(&start);
+    start.iter_mut().for_each(|x| *x /= s);
+    v.push(start);
+    let mut alpha: Vec<f64> = Vec::new();
+    let mut beta: Vec<f64> = Vec::new();
     loop {
-        // the Lanczos process of m steps with full reorthogonalisation
-        let mut v: Vec<Vec<f64>> = Vec::with_capacity(m);
-        let mut start: Vec<f64> = (0..n)
-            .map(|i| 1.0 + 0.1 * ((i * 7 + 3) % 11) as f64)
-            .collect();
-        let s = nrm2(&start);
-        start.iter_mut().for_each(|x| *x /= s);
-        v.push(start);
-        let mut alpha = Vec::new();
-        let mut beta: Vec<f64> = Vec::new();
-        let mut steps = 0;
-        for j in 0..m {
+        for j in alpha.len()..m {
             let mut w = a.matvec(&v[j])?;
-            let aj = dot(&w, &v[j]);
+            let aj = dot_fast(&w, &v[j]);
             alpha.push(aj);
-            steps = j + 1;
             for _ in 0..2 {
-                for q in &v {
-                    let c = dot(&w, q);
-                    for (wi, qi) in w.iter_mut().zip(q) {
-                        *wi -= c * qi;
-                    }
+                for q in &v[..=j] {
+                    let c = dot_fast(&w, q);
+                    axpy_minus(&mut w, c, q);
                 }
             }
-            let b = nrm2(&w);
-            if j + 1 == m || b < 1e-14 {
-                beta.push(b);
+            let b = dot_fast(&w, &w).sqrt();
+            beta.push(b);
+            if b < 1e-14 {
                 break;
             }
-            beta.push(b);
             v.push(w.iter().map(|x| x / b).collect());
         }
-        let size = steps;
+        let size = alpha.len();
         let mut t = vec![0.0; size * size];
         for i in 0..size {
             t[i * size + i] = alpha[i];

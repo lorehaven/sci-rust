@@ -17,9 +17,17 @@ pub(super) fn from_lapack(e: &lapack_rs::error::LapackError) -> NumError {
     value_error(format!("{e}"))
 }
 
+/// Whether every value is finite (a reduction over integers, which vectorises, instead of an early exit).
+pub(super) fn all_finite(v: &[f64]) -> bool {
+    v.chunks(1024)
+        .map(|c| c.iter().map(|x| u32::from(!x.is_finite())).sum::<u32>())
+        .sum::<u32>()
+        == 0
+}
+
 /// `check_finite=True`: SciPy refuses infinities and NaNs.
 pub(super) fn finite(a: &NdArray<f64>) -> Result<()> {
-    if a.to_vec().iter().all(|v| v.is_finite()) {
+    if all_finite(&a.to_vec()) {
         Ok(())
     } else {
         Err(value_error("array must not contain infs or NaNs"))

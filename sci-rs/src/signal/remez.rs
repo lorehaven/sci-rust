@@ -14,6 +14,14 @@ fn value_error(m: impl Into<String>) -> NumError {
     NumError::new(ErrorKind::Value, m)
 }
 
+/// `acc[i] += column[i] * q`.
+#[inline(never)]
+fn accumulate(acc: &mut [f64], column: &[f64], q: f64) {
+    for (a, &c) in acc.iter_mut().zip(column) {
+        *a += c * q;
+    }
+}
+
 /// The type of filter of [`remez`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RemezType {
@@ -139,6 +147,13 @@ pub fn remez(
             row
         })
         .collect();
+    // the same, with the grid point as the fast index: `basis_t[k * m + i]`
+    let mut basis_t = vec![0.0; n * m];
+    for (i, row) in basis.iter().enumerate() {
+        for (k, &v) in row.iter().enumerate() {
+            basis_t[k * m + i] = v;
+        }
+    }
     let mut reference: Vec<usize> = (0..n)
         .map(|j| (j as f64 * (m - 1) as f64 / n as f64) as usize)
         .collect();
@@ -160,9 +175,12 @@ pub fn remez(
         )?
         .to_vec();
         q.copy_from_slice(&sol[..n]);
-        let e: Vec<f64> = (0..m)
-            .map(|i| w[i] * (d[i] - basis[i].iter().zip(&q).map(|(a, b)| a * b).sum::<f64>()))
-            .collect();
+        // the fit at every grid point: each sum runs over k in order as before, the points side by side
+        let mut fit = vec![0.0; m];
+        for (k, &qk) in q.iter().enumerate() {
+            accumulate(&mut fit, &basis_t[k * m..(k + 1) * m], qk);
+        }
+        let e: Vec<f64> = (0..m).map(|i| w[i] * (d[i] - fit[i])).collect();
         let mut sel: Vec<usize> = Vec::new();
         for i in 0..m {
             let first = i == 0 || seg[i - 1] != seg[i];

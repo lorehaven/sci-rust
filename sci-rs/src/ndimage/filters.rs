@@ -594,6 +594,19 @@ fn extreme_filter(
     NdArray::from_vec(data, shape)
 }
 
+/// The bits of `v` as an integer that orders like `f64::total_cmp`.
+#[inline]
+fn order_key(v: f64) -> u64 {
+    let b = v.to_bits();
+    if b >> 63 == 1 { !b } else { b | 1 << 63 }
+}
+
+/// The value of an [`order_key`].
+#[inline]
+fn from_order_key(k: u64) -> f64 {
+    f64::from_bits(if k >> 63 == 1 { k & !(1 << 63) } else { !k })
+}
+
 /// A rank filter over a rectangular window: the `rank`-th smallest value (negative ranks count from the largest).
 ///
 /// # Errors
@@ -634,14 +647,16 @@ pub fn rank_filter(
     }
     let tables = window_tables(&shape, &st, size, &origins, mode);
     let mut out = vec![0.0; data.len()];
-    let by = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal);
+    // the values as integers of the same order (the total order of `f64`), so the selection compares integers
+    let data: Vec<u64> = data.iter().map(|&v| order_key(v)).collect();
+    let cval = order_key(cval);
     let nd = shape.len();
     let last = nd - 1;
     let (nl, wl) = (shape[last], size[last]);
     let centre = wl / 2;
     let wst = strides(size);
     // the windows of a whole row of outputs at once, one kernel element after another: `windows[x * count + wk]`
-    let mut windows = vec![0.0; nl * count];
+    let mut windows = vec![0_u64; nl * count];
     let mut idx = vec![0_usize; last];
     for row in 0..data.len() / nl.max(1) {
         for wk in 0..count {
@@ -677,8 +692,8 @@ pub fn rank_filter(
             }
         }
         for (x, window) in windows.chunks_exact_mut(count).enumerate() {
-            let (_, v, _) = window.select_nth_unstable_by(rank as usize, by);
-            out[row * nl + x] = *v;
+            let (_, v, _) = window.select_nth_unstable(rank as usize);
+            out[row * nl + x] = from_order_key(*v);
         }
         for d in (0..last).rev() {
             idx[d] += 1;

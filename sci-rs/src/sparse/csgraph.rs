@@ -120,58 +120,82 @@ pub fn connected_components(
     if n >= u32::MAX as usize {
         return Err(value_error("the graph has too many nodes"));
     }
-    // 32-bit indices keep the arrays small; a node is on the stack when it has an index and no component yet, and `cursor[u]` is the
-    // next edge of `u` to look at
-    const NONE: u32 = u32::MAX;
-    let mut index = vec![NONE; n];
-    let mut low = vec![0_u32; n];
-    let mut comp = vec![NONE; n];
-    let mut cursor: Vec<u32> = g.indptr[..n].iter().map(|&p| p as u32).collect();
+    // 32-bit indices keep the arrays small. `index[v]` is the order in which `v` was reached; once `v` has its component it is set
+    // to DONE, which no `min` with a reached node's index can pick, so a neighbour that is done needs no test of its own. Each
+    // frame of the call stack carries the next edge and the lowlink of its node, so the edges of a node are scanned in one loop
+    // without touching the arrays between them.
+    const UNSEEN: u32 = u32::MAX;
+    const DONE: u32 = u32::MAX - 1;
+    struct Frame {
+        node: u32,
+        at: u32,
+        low: u32,
+    }
+    let indptr = &g.indptr[..=n];
+    let indices = &g.indices[..indptr[n]];
+    let mut index = vec![UNSEEN; n];
+    let mut comp = vec![0_u32; n];
     let mut stack: Vec<u32> = Vec::new();
-    let mut call: Vec<u32> = Vec::new();
+    let mut call: Vec<Frame> = Vec::new();
     let (mut next_index, mut ncomp) = (0_u32, 0_u32);
-    for root in 0..n as u32 {
-        if index[root as usize] != NONE {
+    for root in 0..n {
+        if index[root] != UNSEEN {
             continue;
         }
-        call.push(root);
-        index[root as usize] = next_index;
-        low[root as usize] = next_index;
+        index[root] = next_index;
+        stack.push(root as u32);
+        call.push(Frame {
+            node: root as u32,
+            at: indptr[root] as u32,
+            low: next_index,
+        });
         next_index += 1;
-        stack.push(root);
-        while let Some(&u) = call.last() {
-            let ui = u as usize;
-            let at = cursor[ui] as usize;
-            if at < g.indptr[ui + 1] {
-                cursor[ui] += 1;
-                let v = g.indices[at];
-                if index[v] == NONE {
-                    index[v] = next_index;
-                    low[v] = next_index;
-                    next_index += 1;
-                    stack.push(v as u32);
-                    call.push(v as u32);
-                } else if comp[v] == NONE {
-                    low[ui] = low[ui].min(index[v]);
+        while let Some(frame) = call.last_mut() {
+            let u = frame.node as usize;
+            let end = indptr[u + 1];
+            let mut at = frame.at as usize;
+            let mut low = frame.low;
+            let mut child = None;
+            while at < end {
+                let v = indices[at];
+                at += 1;
+                let iv = index[v];
+                if iv == UNSEEN {
+                    child = Some(v);
+                    break;
                 }
-            } else {
-                call.pop();
-                if low[ui] == index[ui] {
-                    while let Some(w) = stack.pop() {
-                        comp[w as usize] = ncomp;
-                        if w == u {
-                            break;
-                        }
+                low = low.min(iv);
+            }
+            if let Some(v) = child {
+                frame.at = at as u32;
+                frame.low = low;
+                index[v] = next_index;
+                stack.push(v as u32);
+                call.push(Frame {
+                    node: v as u32,
+                    at: indptr[v] as u32,
+                    low: next_index,
+                });
+                next_index += 1;
+                continue;
+            }
+            call.pop();
+            if low == index[u] {
+                while let Some(w) = stack.pop() {
+                    comp[w as usize] = ncomp;
+                    index[w as usize] = DONE;
+                    if w as usize == u {
+                        break;
                     }
-                    ncomp += 1;
                 }
-                if let Some(&parent) = call.last() {
-                    let p = parent as usize;
-                    low[p] = low[p].min(low[ui]);
-                }
+                ncomp += 1;
+            }
+            if let Some(parent) = call.last_mut() {
+                parent.low = parent.low.min(low);
             }
         }
     }
+    const NONE: u32 = u32::MAX;
     let mut renumber = vec![NONE; ncomp as usize];
     let mut label = vec![0usize; n];
     let mut count = 0_u32;

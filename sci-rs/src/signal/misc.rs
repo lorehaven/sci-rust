@@ -375,6 +375,16 @@ pub fn hilbert(x: &[f64]) -> Result<Vec<Complex<f64>>> {
     Ok(fft::ifft(&NdArray::from_values(prod), None, -1, Norm::Backward)?.to_vec())
 }
 
+/// How many entries of the sorted `w` are below `v`: what `partition_point(|&x| x < v)` gives, as a count, which for the short
+/// windows of a median filter is a branch-free pass instead of a bisection with unpredictable branches.
+#[inline]
+fn count_below(w: &[f64], v: f64) -> usize {
+    if w.len() > 64 {
+        return w.partition_point(|&x| x < v);
+    }
+    w.iter().map(|&x| usize::from(x < v)).sum()
+}
+
 /// `scipy.signal.medfilt(volume, kernel_size)`: the median filter with zero padding.
 ///
 /// # Errors
@@ -418,8 +428,8 @@ pub fn medfilt(volume: &[f64], kernel_size: usize) -> Result<Vec<f64>> {
     out.push(w[half]);
     for i in 1..n {
         let (gone, came) = (padded[i - 1], padded[i + kernel_size - 1]);
-        let from = w.partition_point(|&x| x < gone);
-        let to = w.partition_point(|&x| x < came);
+        let from = count_below(&w, gone);
+        let to = count_below(&w, came);
         if to > from {
             // the new value belongs after the old one's place: the entries in between move down
             w.copy_within(from + 1..to, from);
@@ -706,4 +716,49 @@ pub fn decimate(x: &[f64], q: usize) -> Result<Vec<f64>> {
 /// `ValueError` for an empty input.
 pub fn full_convolve(a: &[f64], v: &[f64]) -> Result<Vec<f64>> {
     convolve(a, v, Mode::Full)
+}
+
+#[cfg(test)]
+mod medfilt_tests {
+    use super::*;
+
+    /// The sliding sorted window against sorting every window on its own (zero padded), for ties, short signals and kernels longer
+    /// than the signal.
+    #[test]
+    fn medfilt_equals_sorting_each_window() {
+        let mut state = 5_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 33) % 7
+        };
+        for n in [0_usize, 1, 2, 3, 10, 50, 300] {
+            let v: Vec<f64> = (0..n).map(|_| next() as f64 - 3.0).collect();
+            for k in [1_usize, 3, 5, 11, 21, 71, 201] {
+                let got = medfilt(&v, k).expect("odd kernel");
+                let half = k / 2;
+                let want: Vec<f64> = (0..n)
+                    .map(|i| {
+                        let mut w: Vec<f64> = (0..k)
+                            .map(|q| {
+                                let j = (i + q) as isize - half as isize;
+                                if j < 0 || j >= n as isize {
+                                    0.0
+                                } else {
+                                    v[j as usize]
+                                }
+                            })
+                            .collect();
+                        w.sort_by(f64::total_cmp);
+                        w[half]
+                    })
+                    .collect();
+                assert_eq!(got.len(), want.len());
+                for (g, w) in got.iter().zip(&want) {
+                    assert_eq!(g, w, "n={n} k={k}");
+                }
+            }
+        }
+    }
 }

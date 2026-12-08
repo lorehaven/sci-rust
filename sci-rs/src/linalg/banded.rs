@@ -111,6 +111,103 @@ fn tridiagonal_gbsv(ab: &[f64], m: usize, rhs: &mut [Vec<f64>]) -> bool {
     false
 }
 
+/// `dgbsv` for a general band (`kl` lower and `ku` upper diagonals, `kl <= 32` so that `dgbtrf` takes its unblocked path, `ab` as
+/// SciPy stores it, `m > 1`) and the right-hand sides `rhs`: the operations of `dgbtf2` and `dgbtrs` (with `dtbsv`) written out on
+/// the LAPACK band storage, so the result is the one `dgbsv` gives, bit for bit. Returns whether a pivot was exactly zero.
+fn banded_gbsv(ab: &[f64], kl: usize, ku: usize, m: usize, rhs: &mut [Vec<f64>]) -> bool {
+    let kv = kl + ku;
+    let ld = 2 * kl + ku + 1;
+    // column `j` of the band is `a[j * ld..][..ld]`, the diagonal at row `kv`; the `kl` rows above the band take the fill-in
+    let mut a = vec![0.0; ld * m];
+    for r in 0..=kv {
+        for (j, &v) in ab[r * m..(r + 1) * m].iter().enumerate() {
+            a[j * ld + kl + r] = v;
+        }
+    }
+    let mut piv = vec![0usize; m];
+    let mut ju = 0usize;
+    let mut singular = false;
+    for j in 0..m {
+        let km = kl.min(m - 1 - j);
+        // `idamax`: the first of the largest magnitudes among the diagonal and the `km` entries below it
+        let col = &a[j * ld + kv..j * ld + kv + km + 1];
+        let mut jp = 0;
+        let mut best = col[0].abs();
+        for (i, v) in col.iter().enumerate().skip(1) {
+            if v.abs() > best {
+                best = v.abs();
+                jp = i;
+            }
+        }
+        piv[j] = j + jp;
+        if col[jp] == 0.0 {
+            singular = true;
+            continue;
+        }
+        ju = ju.max((j + ku + jp).min(m - 1));
+        if jp != 0 {
+            // `dswap` of the row of the pivot with the row of the diagonal over the columns j..=ju
+            for c in j..=ju {
+                let top = c * ld + kv - (c - j);
+                a.swap(top + jp, top);
+            }
+        }
+        if km > 0 {
+            let r = 1.0 / a[j * ld + kv];
+            for v in &mut a[j * ld + kv + 1..j * ld + kv + 1 + km] {
+                *v *= r;
+            }
+            // `dger`: the trailing columns lose the multiple of the pivot row
+            let (head, tail) = a.split_at_mut((j + 1) * ld);
+            let mult = &head[j * ld + kv + 1..j * ld + kv + 1 + km];
+            for c in j + 1..=ju {
+                let top = (c - j - 1) * ld + kv - (c - j);
+                let y = tail[top];
+                if y != 0.0 {
+                    let temp = -y;
+                    for (v, &x) in tail[top + 1..top + 1 + km].iter_mut().zip(mult) {
+                        *v += x * temp;
+                    }
+                }
+            }
+        }
+    }
+    if singular {
+        return true;
+    }
+    for x in rhs.iter_mut() {
+        // `dgbtrs`: the row interchanges and the multipliers, then the back substitution (`dtbsv`)
+        if kl > 0 {
+            for j in 0..m - 1 {
+                if piv[j] != j {
+                    x.swap(piv[j], j);
+                }
+                let y = x[j];
+                if y != 0.0 {
+                    let temp = -y;
+                    let lm = kl.min(m - 1 - j);
+                    let mult = &a[j * ld + kv + 1..j * ld + kv + 1 + lm];
+                    for (v, &l) in x[j + 1..j + 1 + lm].iter_mut().zip(mult) {
+                        *v += l * temp;
+                    }
+                }
+            }
+        }
+        for j in (0..m).rev() {
+            if x[j] != 0.0 {
+                x[j] /= a[j * ld + kv];
+                let t = x[j];
+                let lo = j.saturating_sub(kv);
+                let col = &a[j * ld + kv - (j - lo)..j * ld + kv];
+                for (v, &u) in x[lo..j].iter_mut().zip(col) {
+                    *v -= t * u;
+                }
+            }
+        }
+    }
+    false
+}
+
 /// `scipy.linalg.solve_banded((l, u), ab, b)`: `x` with `a x = b` for the banded `a`.
 ///
 /// # Errors
@@ -153,6 +250,22 @@ fn solve_banded_with(
             .map(|c| (0..m).map(|i| rows_major[i * nrhs + c]).collect())
             .collect();
         if tridiagonal_gbsv(&ab.to_vec(), m, &mut cols) {
+            return Err(lin_alg("singular matrix"));
+        }
+        let mut out = vec![0.0; m * nrhs];
+        for (c, col) in cols.iter().enumerate() {
+            for (i, v) in col.iter().enumerate() {
+                out[i * nrhs + c] = *v;
+            }
+        }
+        return back(NdArray::from_vec(out, &[m, nrhs])?, vector);
+    }
+    if specialised && nl <= 32 {
+        let rows_major = bm.to_vec();
+        let mut cols: Vec<Vec<f64>> = (0..nrhs)
+            .map(|c| (0..m).map(|i| rows_major[i * nrhs + c]).collect())
+            .collect();
+        if banded_gbsv(&ab.to_vec(), nl, nu, m, &mut cols) {
             return Err(lin_alg("singular matrix"));
         }
         let mut out = vec![0.0; m * nrhs];
@@ -593,6 +706,65 @@ mod tests {
                         }
                         (Err(_), Err(_)) => {}
                         (a, b) => panic!("m={m} round={round}: {:?} vs {:?}", a.is_ok(), b.is_ok()),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn general_band_path_equals_dgbsv_to_the_bit() {
+        let mut state = 99;
+        for &(kl, ku) in &[
+            (0usize, 1usize),
+            (1, 0),
+            (2, 1),
+            (1, 3),
+            (3, 3),
+            (2, 5),
+            (4, 2),
+            (5, 5),
+        ] {
+            for &m in &[2usize, 3, 4, 7, 20, 101] {
+                for nrhs in [1usize, 2] {
+                    for round in 0..25 {
+                        let rows = kl + ku + 1;
+                        let mut ab: Vec<f64> = (0..rows * m).map(|_| lcg(&mut state)).collect();
+                        if round % 3 == 0 {
+                            for j in (0..m).step_by(3) {
+                                ab[ku * m + j] = 0.0;
+                            }
+                        }
+                        if round % 5 == 0 {
+                            for v in ab.iter_mut().step_by(4) {
+                                *v = 0.0;
+                            }
+                        }
+                        if round % 11 == 0 {
+                            ab[ku * m] = 0.0;
+                        }
+                        let b: Vec<f64> = (0..m * nrhs).map(|_| lcg(&mut state)).collect();
+                        let abm = NdArray::from_vec(ab, &[rows, m]).expect("ab");
+                        let bm = NdArray::from_vec(b, &[m, nrhs]).expect("b");
+                        let fast = solve_banded_with((kl, ku), &abm, &bm, true);
+                        let slow = solve_banded_with((kl, ku), &abm, &bm, false);
+                        match (fast, slow) {
+                            (Ok(x), Ok(y)) => {
+                                for (p, q) in x.to_vec().iter().zip(y.to_vec()) {
+                                    assert_eq!(
+                                        p.to_bits(),
+                                        q.to_bits(),
+                                        "kl={kl} ku={ku} m={m} round={round}"
+                                    );
+                                }
+                            }
+                            (Err(_), Err(_)) => {}
+                            (a, b) => panic!(
+                                "kl={kl} ku={ku} m={m} round={round}: {:?} vs {:?}",
+                                a.is_ok(),
+                                b.is_ok()
+                            ),
+                        }
                     }
                 }
             }

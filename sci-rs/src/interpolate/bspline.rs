@@ -95,9 +95,22 @@ impl BSpline {
     /// the first of them and the values. Each is the spline with a single unit coefficient, evaluated as `eval` does, so the
     /// numbers are those of the full row of the collocation matrix; the other entries of the row are zero.
     pub(super) fn basis_row(&mut self, x: f64, nu: usize) -> (usize, Vec<f64>) {
+        self.basis_row_hint(x, nu, &mut 0)
+    }
+
+    /// [`Self::basis_row`] with the interval of the previous point as a starting guess (for points in increasing order).
+    pub(super) fn basis_row_hint(
+        &mut self,
+        x: f64,
+        nu: usize,
+        hint: &mut usize,
+    ) -> (usize, Vec<f64>) {
         let k = self.k;
-        let l = self.find_interval(x, true).unwrap_or(k);
+        let l = self.find_interval_hint(x, true, hint).unwrap_or(k);
         let lo = l - k;
+        if nu == 0 && !x.is_nan() {
+            return (lo, self.unit_values(x, l));
+        }
         if nu == 0 {
             let vals = (lo..=l)
                 .map(|j| {
@@ -126,6 +139,49 @@ impl BSpline {
             })
             .collect();
         (lo, vals)
+    }
+
+    /// The values at `x` (in interval `l`) of the `k + 1` basis functions that are not zero there: de Boor's recurrence of
+    /// [`Self::eval_hint`] for each unit coefficient vector, with the weights of the recurrence computed once for all of them, so
+    /// every number is the one `eval` gives for that unit spline.
+    fn unit_values(&self, x: f64, l: usize) -> Vec<f64> {
+        const MAXK: usize = 8;
+        let k = self.k;
+        if k >= MAXK {
+            return self.unit_values_with(x, l, &mut vec![0.0; k * (k + 1)], &mut vec![0.0; k + 1]);
+        }
+        self.unit_values_with(x, l, &mut [0.0; MAXK * (MAXK + 1)], &mut [0.0; MAXK + 1])
+    }
+
+    fn unit_values_with(&self, x: f64, l: usize, alpha: &mut [f64], d: &mut [f64]) -> Vec<f64> {
+        let k = self.k;
+        let t = &self.t;
+        // alpha[(r - 1) * (k + 1) + j] for r in 1..=k, j in r..=k
+        for r in 1..=k {
+            for j in r..=k {
+                let i = l - k + j;
+                let denom = t[i + k + 1 - r] - t[i];
+                alpha[(r - 1) * (k + 1) + j] = if denom == 0.0 {
+                    0.0
+                } else {
+                    (x - t[i]) / denom
+                };
+            }
+        }
+        let d = &mut d[..=k];
+        let mut out = Vec::with_capacity(k + 1);
+        for c in 0..=k {
+            d.fill(0.0);
+            d[c] = 1.0;
+            for r in 1..=k {
+                let a = &alpha[(r - 1) * (k + 1)..r * (k + 1)];
+                for j in (r..=k).rev() {
+                    d[j] = (1.0 - a[j]) * d[j - 1] + a[j] * d[j];
+                }
+            }
+            out.push(d[k]);
+        }
+        out
     }
 
     /// The `nu`-th derivative at `x`.
@@ -505,8 +561,9 @@ pub(crate) fn make_interp_splines(
     for &(order, _) in &dl {
         rows.push(unit.basis_row(x[0], order));
     }
+    let mut hint = 0;
     for xi in x {
-        rows.push(unit.basis_row(*xi, 0));
+        rows.push(unit.basis_row_hint(*xi, 0, &mut hint));
     }
     for &(order, _) in &dr {
         rows.push(unit.basis_row(x[n - 1], order));

@@ -747,27 +747,74 @@ pub fn reverse_cuthill_mckee(graph: &CsrMatrix, symmetric_mode: bool) -> Result<
     if graph.ncols != n {
         return Err(value_error("graph must be a square matrix"));
     }
-    // the adjacency of graph + graph.T (sorted, duplicates merged), or of graph itself in symmetric mode
-    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for i in 0..n {
-        for k in graph.indptr[i]..graph.indptr[i + 1] {
-            let j = graph.indices[k];
-            adj[i].push(j);
-            if !symmetric_mode {
-                adj[j].push(i);
+    // the adjacency of graph + graph.T (sorted, duplicates merged), or of graph itself in symmetric mode, as one array with the
+    // start of each row
+    let (ptr, adj): (Vec<usize>, Vec<usize>) = if symmetric_mode {
+        let ptr = graph.indptr[..=n].to_vec();
+        let mut adj = graph.indices[..ptr[n]].to_vec();
+        for w in ptr.windows(2) {
+            let row = &mut adj[w[0]..w[1]];
+            if !row.is_sorted() {
+                row.sort_unstable();
             }
         }
-    }
-    for row in &mut adj {
-        row.sort_unstable();
-        if !symmetric_mode {
-            row.dedup();
+        (ptr, adj)
+    } else {
+        let nnz = graph.indptr[n];
+        let mut start = vec![0_usize; n + 1];
+        for i in 0..n {
+            start[i + 1] += graph.indptr[i + 1] - graph.indptr[i];
         }
+        for &j in &graph.indices[..nnz] {
+            start[j + 1] += 1;
+        }
+        for i in 0..n {
+            start[i + 1] += start[i];
+        }
+        let mut fill = start.clone();
+        let mut flat = vec![0_usize; 2 * nnz];
+        for i in 0..n {
+            for &j in &graph.indices[graph.indptr[i]..graph.indptr[i + 1]] {
+                flat[fill[i]] = j;
+                fill[i] += 1;
+                flat[fill[j]] = i;
+                fill[j] += 1;
+            }
+        }
+        // sort each row and merge the duplicates, compacting in place
+        let mut ptr = vec![0_usize; n + 1];
+        let mut out = 0;
+        for i in 0..n {
+            flat[start[i]..start[i + 1]].sort_unstable();
+            let mut last = usize::MAX;
+            for k in start[i]..start[i + 1] {
+                let v = flat[k];
+                if v != last {
+                    flat[out] = v;
+                    out += 1;
+                    last = v;
+                }
+            }
+            ptr[i + 1] = out;
+        }
+        flat.truncate(out);
+        (ptr, flat)
+    };
+    let degree: Vec<usize> = ptr.windows(2).map(|w| w[1] - w[0]).collect();
+    // a stable argsort by degree (as numpy gives for short arrays), by counting
+    let max_degree = degree.iter().copied().max().unwrap_or(0);
+    let mut at = vec![0_usize; max_degree + 2];
+    for &d in &degree {
+        at[d + 1] += 1;
     }
-    let degree: Vec<usize> = adj.iter().map(Vec::len).collect();
-    // a stable argsort by degree, as numpy gives for short arrays
-    let mut inds: Vec<usize> = (0..n).collect();
-    inds.sort_by_key(|&i| degree[i]);
+    for d in 0..=max_degree {
+        at[d + 1] += at[d];
+    }
+    let mut inds = vec![0_usize; n];
+    for (i, &d) in degree.iter().enumerate() {
+        inds[at[d]] = i;
+        at[d] += 1;
+    }
     let mut visited = vec![false; n];
     let mut order = Vec::with_capacity(n);
     for zz in 0..n {
@@ -782,7 +829,7 @@ pub fn reverse_cuthill_mckee(graph: &CsrMatrix, symmetric_mode: bool) -> Result<
             for ii in level_start..level_end {
                 let i = order[ii];
                 let n_old = order.len();
-                for &j in &adj[i] {
+                for &j in &adj[ptr[i]..ptr[i + 1]] {
                     if !visited[j] {
                         visited[j] = true;
                         order.push(j);
@@ -1701,4 +1748,89 @@ pub fn expand_dims(a: &CooNd, axis: isize) -> Result<CooNd> {
         coords,
         data: a.data.clone(),
     })
+}
+
+#[cfg(test)]
+mod rcm_tests {
+    use super::*;
+
+    /// The reverse Cuthill-McKee order as it was written with a vector of neighbours per node and a comparison sort by degree.
+    fn reference(graph: &CsrMatrix, symmetric_mode: bool) -> Vec<usize> {
+        let n = graph.nrows;
+        let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for i in 0..n {
+            for k in graph.indptr[i]..graph.indptr[i + 1] {
+                let j = graph.indices[k];
+                adj[i].push(j);
+                if !symmetric_mode {
+                    adj[j].push(i);
+                }
+            }
+        }
+        for row in &mut adj {
+            row.sort_unstable();
+            if !symmetric_mode {
+                row.dedup();
+            }
+        }
+        let degree: Vec<usize> = adj.iter().map(Vec::len).collect();
+        let mut inds: Vec<usize> = (0..n).collect();
+        inds.sort_by_key(|&i| degree[i]);
+        let mut visited = vec![false; n];
+        let mut order = Vec::with_capacity(n);
+        for &seed in &inds {
+            if visited[seed] {
+                continue;
+            }
+            order.push(seed);
+            visited[seed] = true;
+            let mut head = order.len() - 1;
+            while head < order.len() {
+                let i = order[head];
+                head += 1;
+                let mut new: Vec<usize> = Vec::new();
+                for &j in &adj[i] {
+                    if !visited[j] {
+                        visited[j] = true;
+                        new.push(j);
+                    }
+                }
+                new.sort_by_key(|&j| degree[j]);
+                order.extend(new);
+            }
+        }
+        order.reverse();
+        order
+    }
+
+    #[test]
+    fn reverse_cuthill_mckee_equals_the_reference() {
+        let mut state = 31_u64;
+        let mut next = |m: u64| {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((state >> 33) % m) as usize
+        };
+        for n in [0_usize, 1, 2, 3, 10, 40, 200] {
+            for density in [0_usize, 1, 3, 6] {
+                let nnz = n * density;
+                let (mut r, mut c) = (Vec::new(), Vec::new());
+                for _ in 0..nnz {
+                    // some self-loops, some repeated entries, directed edges
+                    r.push(next(n as u64));
+                    c.push(next(n as u64));
+                }
+                let v = vec![1.0; nnz];
+                let g = CooMatrix::new((n, n), r, c, v).expect("coo").tocsr();
+                for symmetric in [false, true] {
+                    assert_eq!(
+                        reverse_cuthill_mckee(&g, symmetric).expect("rcm"),
+                        reference(&g, symmetric),
+                        "n={n} density={density} symmetric={symmetric}"
+                    );
+                }
+            }
+        }
+    }
 }

@@ -115,14 +115,14 @@ pub fn partition<T: Clone + PartialOrd + 'static>(
 ///
 /// # Errors
 /// `ValueError` if `kth` is out of bounds; `AxisError`.
-pub fn argpartition<T: Clone + PartialOrd>(
+pub fn argpartition<T: Clone + PartialOrd + 'static>(
     a: &NdArray<T>,
     kth: isize,
     axis: isize,
 ) -> Result<NdArray<usize>> {
     let n = a.shape()[crate::ndarray::normalize_axis_public(axis, a.ndim())?];
     check_kth(kth, n)?;
-    a.argsort_generic(axis)
+    a.argsort(axis)
 }
 
 /// `numpy.lexsort(keys, axis)`: the order that sorts by the last key, ties by the one before it, and so on (stable).

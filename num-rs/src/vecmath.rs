@@ -11,8 +11,7 @@
 
 use crate::fastmath::{
     EXP_TABLE, EXP_TABLE_LO, LIMIT, LN2_HI, LN2_LO, PIO2_1, PIO2_2, PIO2_3, PIO2_3T, TWO_OVER_PI,
-    cos_parts, cos_poly, exp_core_table, exp_poly, exp_reduce, exp_scale, fma, sin_poly, sin_tail,
-    two_sum,
+    cos_poly, exp_core_table, exp_poly, exp_reduce, exp_scale, fma, sin_poly, two_sum,
 };
 
 /// The kernels work on blocks of this many values, which the callers cut an array into.
@@ -135,7 +134,10 @@ pub(crate) fn cos_block(xs: &[f64], out: &mut [f64]) {
     );
 }
 
-/// `tan` of a block: the quotient of the two polynomials, `s / c` in the even quadrants and `-c / s` in the odd.
+/// `tan` of a block: the quotient of the two polynomials, `s / c` in the even quadrants and `-c / s` in the odd. The sine and
+/// the cosine are each carried as two doubles, and the quotient is taken with one division: its reciprocal `1 / den` is
+/// multiplied by the numerator, and the remainder of that is multiplied by the same reciprocal (which is accurate enough for a
+/// term that small), so that the result is correct to about a unit in the last place.
 #[inline(never)]
 pub(crate) fn tan_block(xs: &[f64], out: &mut [f64]) {
     run(
@@ -145,25 +147,65 @@ pub(crate) fn tan_block(xs: &[f64], out: &mut [f64]) {
         |x| {
             let (r, rl, n) = reduce_parts(x);
             // sin and cos of r + rl, each as the sum of two doubles
-            let (s0, c0) = (sin_poly(r), cos_poly(r));
-            let st = sin_tail(r);
+            let z = r * r;
+            let sp = fma(
+                z,
+                fma(
+                    z,
+                    fma(z, fma(z, fma(z, SIN_C[5], SIN_C[4]), SIN_C[3]), SIN_C[2]),
+                    SIN_C[1],
+                ),
+                SIN_C[0],
+            );
+            let st = r * z * sp;
+            let s0 = r + st;
+            let cp = fma(
+                z,
+                fma(
+                    z,
+                    fma(z, fma(z, fma(z, COS_C[5], COS_C[4]), COS_C[3]), COS_C[2]),
+                    COS_C[1],
+                ),
+                COS_C[0],
+            );
+            let hz = 0.5 * z;
+            let w = 1.0 - hz;
+            let q = ((1.0 - w) - hz) + z * z * cp;
+            let c0 = w + q;
             let s_hi = r + st;
             let s_lo = (st - (s_hi - r)) + rl * c0;
-            let (w, q) = cos_parts(r);
             let c_hi = w + q;
             let c_lo = (q - (c_hi - w)) - rl * s0;
             let odd = n & 1 == 1;
             let (num_hi, num_lo) = if odd { (-c_hi, -c_lo) } else { (s_hi, s_lo) };
             let (den_hi, den_lo) = if odd { (s_hi, s_lo) } else { (c_hi, c_lo) };
-            // the quotient and one correction from the remainder
-            let q0 = num_hi / den_hi;
+            let inv = 1.0 / den_hi;
+            let q0 = num_hi * inv;
             let rem = fma(-q0, den_hi, num_hi) + (num_lo - q0 * den_lo);
-            let v = q0 + rem / den_hi;
+            let v = fma(rem, inv, q0);
             if x == 0.0 { x } else { v }
         },
         f64::tan,
     );
 }
+
+/// The coefficients of `(sin r - r) / r^3` and of `(cos r - 1 + r^2 / 2 ) / r^4` as polynomials in `r^2` (fdlibm's).
+const SIN_C: [f64; 6] = [
+    -1.666_666_666_666_663_243_48e-1,
+    8.333_333_333_322_489_461_24e-3,
+    -1.984_126_982_985_794_931_34e-4,
+    2.755_731_370_707_006_767_89e-6,
+    -2.505_076_025_340_686_341_95e-8,
+    1.589_690_995_211_550_102_21e-10,
+];
+const COS_C: [f64; 6] = [
+    4.166_666_666_666_660_190_37e-2,
+    -1.388_888_888_887_410_957_49e-3,
+    2.480_158_728_947_672_941_78e-5,
+    -2.755_731_435_139_066_330_35e-7,
+    2.087_572_321_298_174_827_90e-9,
+    -1.135_964_755_778_819_482_65e-11,
+];
 
 // ---- arctan ------------------------------------------------------------------------------------------------------
 
@@ -218,12 +260,40 @@ fn atan_abs(a: f64) -> f64 {
     hi - ((t * (s1 + s2) - lo) - t)
 }
 
+/// [`atan_abs`] with the two series evaluated by fused multiply-adds (half the operations; the result may differ from the
+/// C library's by a unit in the last place, which [`atan_abs`] does not).
+#[inline(always)]
+fn atan_abs_fused(a: f64) -> f64 {
+    let (num, den, hi, lo) = if a < 0.4375 {
+        (a, 1.0, 0.0, 0.0)
+    } else if a < 0.6875 {
+        (2.0 * a - 1.0, 2.0 + a, ATAN_HI[0], ATAN_LO[0])
+    } else if a < 1.1875 {
+        (a - 1.0, a + 1.0, ATAN_HI[1], ATAN_LO[1])
+    } else if a < 2.4375 {
+        (a - 1.5, 1.0 + 1.5 * a, ATAN_HI[2], ATAN_LO[2])
+    } else {
+        (-1.0, a, ATAN_HI[3], ATAN_LO[3])
+    };
+    let t = num / den;
+    let z = t * t;
+    let w = z * z;
+    let c = &ATAN_C;
+    let s1 = z * fma(
+        w,
+        fma(w, fma(w, fma(w, fma(w, c[10], c[8]), c[6]), c[4]), c[2]),
+        c[0],
+    );
+    let s2 = w * fma(w, fma(w, fma(w, fma(w, c[9], c[7]), c[5]), c[3]), c[1]);
+    hi - ((t * (s1 + s2) - lo) - t)
+}
+
 /// `atan` of a block. There is no argument it cannot take.
 #[inline(never)]
 pub(crate) fn atan_block(xs: &[f64], out: &mut [f64]) {
     let out = &mut out[..xs.len()];
     for (o, &x) in out.iter_mut().zip(xs) {
-        *o = copysign(atan_abs(x.abs()), x);
+        *o = copysign(atan_abs_fused(x.abs()), x);
     }
 }
 
@@ -1331,7 +1401,7 @@ pub(crate) fn cbrt_block(xs: &[f64], out: &mut [f64]) {
             let a = x.abs();
             let zero = a == 0.0;
             let a = if zero { 1.0 } else { a };
-            let h = a.to_bits() >> 32;
+            let h = u64::from((a.to_bits() >> 32) as u32);
             let third = (h * 0xAAAA_AAAB) >> 33; // h / 3 for h < 2^32, as a 32 by 32 bit product
             let mut z = f64::from_bits((0x553E_F0FF - third) << 32);
             for _ in 0..2 {
@@ -1701,5 +1771,66 @@ mod tests {
                 assert!(ulps(*g, *w) <= 1.0);
             }
         }
+    }
+
+    #[test]
+    fn tan_and_atan_of_every_block_length_and_the_special_values() {
+        let specials = [
+            0.0,
+            -0.0,
+            5e-324,
+            -5e-324,
+            f64::MIN_POSITIVE,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            1.0,
+            -1.0,
+            0.4375,
+            0.6875,
+            1.1875,
+            2.4375,
+            std::f64::consts::FRAC_PI_2,
+            -std::f64::consts::PI,
+            1e5,
+            1e300,
+        ];
+        let base = samples(300, -7.0, 7.0, false);
+        for len in 0..=257 {
+            let xs: Vec<f64> = (0..len)
+                .map(|i| {
+                    if i % 11 == 3 {
+                        specials[(i / 11) % specials.len()]
+                    } else {
+                        base[i]
+                    }
+                })
+                .collect();
+            for (block, reference, bound) in [
+                (
+                    tan_block as fn(&[f64], &mut [f64]),
+                    f64::tan as fn(f64) -> f64,
+                    1.5,
+                ),
+                (atan_block, f64::atan, 1.5),
+            ] {
+                let mut out = vec![9.0; len];
+                block(&xs, &mut out);
+                for (&x, &g) in xs.iter().zip(&out) {
+                    let w = reference(x);
+                    if w == 0.0 || !w.is_finite() || x.abs() > 1e290 {
+                        assert_eq!(g.to_bits(), w.to_bits(), "{x:e}");
+                    } else {
+                        assert!(ulps(g, w) <= bound, "{x:e}: {g:e} against {w:e}");
+                    }
+                }
+            }
+        }
+        // the sign of zero and the poles
+        let mut o = [0.0; 2];
+        tan_block(&[-0.0, 0.0], &mut o);
+        assert_eq!(o[0].to_bits(), (-0.0_f64).to_bits());
+        atan_block(&[-0.0, 0.0], &mut o);
+        assert_eq!((o[0].to_bits(), o[1].to_bits()), ((-0.0_f64).to_bits(), 0));
     }
 }

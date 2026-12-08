@@ -219,6 +219,63 @@ fn convert_datetime(value: i64, from: Unit, to: Unit) -> Result<i64> {
     }
 }
 
+/// The counts of `data` (in `from`, a unit of a day or finer) as counts of months or years, for a whole array at once, or `None`
+/// if the units are not of that kind or a value is far from 1970 (more than about 2.9 million years).
+fn calendar_counts(data: &[i64], from: Unit, to: Unit) -> Option<Vec<i64>> {
+    if from.is_calendar() || from == Unit::Week || !to.is_calendar() {
+        return None;
+    }
+    let year = to == Unit::Year;
+    match from {
+        Unit::Day => calendar_kernel::<1>(data, year),
+        Unit::Hour => calendar_kernel::<24>(data, year),
+        Unit::Minute => calendar_kernel::<1_440>(data, year),
+        Unit::Second => calendar_kernel::<86_400>(data, year),
+        Unit::Milli => calendar_kernel::<86_400_000>(data, year),
+        Unit::Micro => calendar_kernel::<86_400_000_000>(data, year),
+        Unit::Nano => calendar_kernel::<86_400_000_000_000>(data, year),
+        _ => None,
+    }
+}
+
+/// How many days before 1970-01-01 the shifted calendar of [`calendar_kernel`] starts (0000-03-01).
+const CIVIL_SHIFT: i64 = 719_468;
+
+/// [`calendar_counts`] for counts of `PER` to the day. The date comes from the 32-bit algorithm of Neri and Schneider (counting
+/// from 0000-03-01, in which a year ends in February), which has no branch and no 64-bit division, so that the loop vectorises.
+/// In it the month number runs from 3 (March) to 14 (February), and the months since 1970 are `(Y - 1970) * 12 + M - 1`
+/// whichever year the January is counted to.
+fn calendar_kernel<const PER: i64>(data: &[i64], year: bool) -> Option<Vec<i64>> {
+    let shifted = |v: i64| v.div_euclid(PER).wrapping_add(CIVIL_SHIFT);
+    // every day number from 0000-03-01 to about 2.9 million years after it (4 N + 3 must fit in 32 bits)
+    let in_range = data.iter().fold(true, |ok, &v| {
+        ok & ((v == NAT) | ((shifted(v) as u64) < 1 << 30))
+    });
+    if !in_range {
+        return None;
+    }
+    Some(
+        data.iter()
+            .map(|&v| {
+                let n = if v == NAT { 0 } else { shifted(v) as u32 };
+                let n1 = 4 * n + 3;
+                let (c, rest) = (n1 / 146_097, n1 % 146_097);
+                let n2 = 4 * (rest / 4) + 3;
+                let p2 = 2_939_745_u64 * u64::from(n2);
+                let y = 100 * i64::from(c) + (p2 >> 32) as i64;
+                let ny = ((p2 & 0xFFFF_FFFF) as u32 / 2_939_745) / 4;
+                let m = i64::from((2_141 * ny + 197_913) >> 16);
+                let out = if year {
+                    y + i64::from(ny >= 306) - 1970
+                } else {
+                    (y - 1970) * 12 + m - 1
+                };
+                if v == NAT { NAT } else { out }
+            })
+            .collect(),
+    )
+}
+
 /// Converts a timedelta count between units (month and year spans cannot become days or finer, nor the other way).
 fn convert_timedelta(value: i64, from: Unit, to: Unit) -> Result<i64> {
     if value == NAT || from == to {
@@ -515,9 +572,15 @@ impl DatetimeArray {
                 unit,
             });
         }
+        if let Some(data) = calendar_counts(&self.values.c_data(), self.unit, unit) {
+            return Ok(Self {
+                values: NdArray::from_vec(data, self.values.shape())?,
+                unit,
+            });
+        }
         let data = self
             .values
-            .to_vec()
+            .c_data()
             .iter()
             .map(|&v| convert_datetime(v, self.unit, unit))
             .collect::<Result<Vec<_>>>()?;
@@ -1052,5 +1115,129 @@ impl PartialOrd for DatetimeArray {
         let unit = finer(self.unit, other.unit);
         let (a, b) = (self.astype(unit).ok()?, other.astype(unit).ok()?);
         a.values.to_vec().partial_cmp(&b.values.to_vec())
+    }
+}
+
+#[cfg(test)]
+mod calendar_tests {
+    use super::*;
+
+    const UNITS: [Unit; 7] = [
+        Unit::Day,
+        Unit::Hour,
+        Unit::Minute,
+        Unit::Second,
+        Unit::Milli,
+        Unit::Micro,
+        Unit::Nano,
+    ];
+
+    fn per_day(u: Unit) -> i64 {
+        i64::try_from(u.per_day().unwrap()).unwrap()
+    }
+
+    fn check(data: &[i64], from: Unit) {
+        for to in [Unit::Month, Unit::Year] {
+            let want: Vec<i64> = data
+                .iter()
+                .map(|&v| convert_datetime(v, from, to).unwrap())
+                .collect();
+            if let Some(got) = calendar_counts(data, from, to) {
+                assert_eq!(got, want, "{from:?} to {to:?}, {} values", data.len());
+            } else {
+                // only a value far from 1970 may be refused
+                assert!(data.iter().any(|&v| {
+                    v != NAT
+                        && !((-CIVIL_SHIFT..(1 << 30) - CIVIL_SHIFT)
+                            .contains(&v.div_euclid(per_day(from))))
+                }));
+            }
+        }
+    }
+
+    #[test]
+    fn every_day_from_the_start_of_the_calendar_matches_the_slow_conversion() {
+        let days: Vec<i64> = (-CIVIL_SHIFT - 3..800_000).collect();
+        check(&days, Unit::Day);
+        // the same days at finer units, at several times of the day
+        for &u in &UNITS[1..] {
+            let p = per_day(u);
+            let v: Vec<i64> = (-800_000_i64..800_000)
+                .step_by(7)
+                .map(|d| d.saturating_mul(p).saturating_add(p / 3))
+                .filter(|&x| x != NAT)
+                .collect();
+            check(&v, u);
+            let edge: Vec<i64> = (-800_000_i64..800_000)
+                .step_by(11)
+                .flat_map(|d| [d.saturating_mul(p), d.saturating_mul(p).saturating_sub(1)])
+                .filter(|&x| x != NAT)
+                .collect();
+            check(&edge, u);
+        }
+    }
+
+    #[test]
+    fn the_edges_of_the_range_nat_and_far_dates() {
+        let limit = (1_i64 << 30) - CIVIL_SHIFT;
+        let v = [
+            NAT,
+            0,
+            -CIVIL_SHIFT,
+            -CIVIL_SHIFT - 1,
+            limit - 1,
+            limit,
+            59,
+            60,
+            -1,
+            4_000_000_000_000,
+            -4_000_000_000_000,
+        ];
+        check(&v, Unit::Day);
+        check(&[NAT; 5], Unit::Day);
+        check(&[NAT, 0, 1_000_000_000_000_000_000], Unit::Nano);
+        // inside the range the fast path is taken
+        assert!(
+            calendar_counts(
+                &[NAT, 0, -CIVIL_SHIFT, limit - 1, 59],
+                Unit::Day,
+                Unit::Month
+            )
+            .is_some()
+        );
+        assert!(calendar_counts(&[limit], Unit::Day, Unit::Month).is_none());
+        // a unit the kernel does not take
+        assert!(calendar_counts(&[1], Unit::Week, Unit::Month).is_none());
+        assert!(calendar_counts(&[1], Unit::Month, Unit::Year).is_none());
+        assert!(calendar_counts(&[1], Unit::Day, Unit::Hour).is_none());
+    }
+
+    #[test]
+    fn lengths_up_to_a_block_and_beyond() {
+        for n in (0..=257).chain([1000, 4097]) {
+            let v: Vec<i64> = (0..n as i64)
+                .map(|i| {
+                    if i % 17 == 5 {
+                        NAT
+                    } else {
+                        (i * 7919) % 90_000 - 20_000
+                    }
+                })
+                .collect();
+            check(&v, Unit::Day);
+        }
+    }
+
+    #[test]
+    fn astype_to_months_and_the_same_unit() {
+        let a = arange_datetime("1969-12-25", "1970-03-05", 1, Unit::Day).unwrap();
+        let months = a.astype(Unit::Month).unwrap().as_i64().to_vec();
+        assert_eq!(months[0], -1);
+        assert_eq!(months.iter().filter(|&&m| m == 0).count(), 31);
+        assert_eq!(months.iter().filter(|&&m| m == -1).count(), 7);
+        let back = a.astype(Unit::Day).unwrap();
+        assert_eq!(back.as_i64().to_vec(), a.as_i64().to_vec());
+        let empty = arange_datetime("1970-01-01", "1970-01-01", 1, Unit::Day).unwrap();
+        assert_eq!(empty.astype(Unit::Year).unwrap().as_i64().size(), 0);
     }
 }

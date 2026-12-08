@@ -9,7 +9,7 @@ use num_core::Complex;
 use num_rs::fft::{self, Norm};
 use num_rs::ndarray::NdArray;
 
-use super::filter::{Mode, Sos, fftconvolve};
+use super::filter::{Mode, Sos, crop, fftconvolve};
 use super::iir::roots;
 use super::misc::firwin;
 use super::windows::Window;
@@ -601,12 +601,80 @@ pub fn minimum_phase(
     Ok(h_min[..n_out].to_vec())
 }
 
-/// `scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs (the overlap-add and the plain FFT convolution agree).
+/// `scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs: overlap-add with FFT blocks of about 16 times the length of
+/// the shorter input (cache-sized transforms instead of one the size of the result), or the plain FFT convolution when the inputs are
+/// of comparable length.
 ///
 /// # Errors
 /// As [`fftconvolve`].
 pub fn oaconvolve(in1: &[f64], in2: &[f64], mode: Mode) -> Result<Vec<f64>> {
-    fftconvolve(in1, in2, mode)
+    if in1.is_empty() || in2.is_empty() {
+        return fftconvolve(in1, in2, mode);
+    }
+    let (long, short) = if in1.len() >= in2.len() {
+        (in1, in2)
+    } else {
+        (in2, in1)
+    };
+    let ks = short.len();
+    let block = crate::fft::next_fast_len((16 * ks).max(1024), true);
+    if ks < 2 || long.len() < 4 * block {
+        return fftconvolve(in1, in2, mode);
+    }
+    let full = overlap_add(long, short, block)?;
+    Ok(crop(full, in1.len(), in2.len(), mode))
+}
+
+/// The full convolution of `long` with `short` by overlap-add in FFT blocks of `size` (`size >= short.len()`).
+fn overlap_add(long: &[f64], short: &[f64], size: usize) -> Result<Vec<f64>> {
+    let ks = short.len();
+    let step = size - ks + 1;
+    let n = long.len() + ks - 1;
+    let fs = fft::rfft(
+        &NdArray::from_values(short.to_vec()),
+        Some(size),
+        -1,
+        Norm::Backward,
+    )?
+    .to_vec();
+    let mut out = vec![0.0; n];
+    let mut start = 0;
+    while start < long.len() {
+        let end = (start + step).min(long.len());
+        let fb = fft::rfft(
+            &NdArray::from_values(long[start..end].to_vec()),
+            Some(size),
+            -1,
+            Norm::Backward,
+        )?
+        .to_vec();
+        let prod = multiply_spectra(&fb, &fs);
+        let back =
+            fft::irfft(&NdArray::from_values(prod), Some(size), -1, Norm::Backward)?.to_vec();
+        let len = (end - start + ks - 1).min(n - start);
+        add_assign(&mut out[start..start + len], &back[..len]);
+        start = end;
+    }
+    Ok(out)
+}
+
+#[inline(never)]
+fn multiply_spectra(a: &[C], b: &[C]) -> Vec<C> {
+    let n = a.len().min(b.len());
+    let (a, b) = (&a[..n], &b[..n]);
+    (0..n)
+        .map(|i| C {
+            re: a[i].re * b[i].re - a[i].im * b[i].im,
+            im: a[i].re * b[i].im + a[i].im * b[i].re,
+        })
+        .collect()
+}
+
+#[inline(never)]
+fn add_assign(acc: &mut [f64], x: &[f64]) {
+    for (a, &v) in acc.iter_mut().zip(x) {
+        *a += v;
+    }
 }
 
 /// The chirp z-transform `scipy.signal.CZT`: `X_k = sum_n x_n (a w^-k)^-n`, `k = 0..m`.
@@ -1310,3 +1378,67 @@ impl std::fmt::Display for BadCoefficients {
 }
 
 impl std::error::Error for BadCoefficients {}
+
+#[cfg(test)]
+mod oaconvolve_tests {
+    use super::*;
+
+    fn rnd(state: &mut u64) -> f64 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((*state >> 11) as f64 / (1u64 << 53) as f64) - 0.5
+    }
+
+    #[test]
+    fn overlap_add_matches_fft_convolution() {
+        let mut s = 11;
+        for (n1, n2) in [
+            (20_000, 3),
+            (50_000, 700),
+            (9_001, 2),
+            (1_000, 50_000),
+            (40_000, 1),
+        ] {
+            let a: Vec<f64> = (0..n1).map(|_| rnd(&mut s)).collect();
+            let b: Vec<f64> = (0..n2).map(|_| rnd(&mut s)).collect();
+            for mode in [Mode::Full, Mode::Same, Mode::Valid] {
+                let got = oaconvolve(&a, &b, mode).unwrap();
+                let want = fftconvolve(&a, &b, mode).unwrap();
+                assert_eq!(got.len(), want.len(), "{n1}x{n2}");
+                for (g, w) in got.iter().zip(&want) {
+                    assert!((g - w).abs() < 1e-11, "{n1}x{n2}: {g} vs {w}");
+                }
+            }
+        }
+        // against the O(n k) definition, forcing the blocked path with small blocks
+        let a: Vec<f64> = (0..777).map(|_| rnd(&mut s)).collect();
+        let b: Vec<f64> = (0..40).map(|_| rnd(&mut s)).collect();
+        let got = overlap_add(&a, &b, 128).unwrap();
+        let mut want = vec![0.0; a.len() + b.len() - 1];
+        for (i, x) in a.iter().enumerate() {
+            for (j, y) in b.iter().enumerate() {
+                want[i + j] += x * y;
+            }
+        }
+        assert_eq!(got.len(), want.len());
+        for (g, w) in got.iter().zip(&want) {
+            assert!((g - w).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn edge_cases() {
+        assert!(oaconvolve(&[], &[1.0], Mode::Full).is_err());
+        assert_eq!(oaconvolve(&[2.0], &[3.0], Mode::Full).unwrap(), vec![6.0]);
+        let a = vec![1.0; 30_000];
+        let mut b = vec![0.0; 100];
+        b[3] = f64::NAN;
+        assert!(
+            oaconvolve(&a, &b, Mode::Full)
+                .unwrap()
+                .iter()
+                .any(|v| v.is_nan())
+        );
+    }
+}

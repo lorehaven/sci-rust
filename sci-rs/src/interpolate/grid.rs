@@ -69,11 +69,6 @@ impl RegularGridInterpolator {
         })
     }
 
-    fn flat_index(&self, idx: &[usize]) -> usize {
-        let shape = self.values.shape();
-        idx.iter().zip(shape).fold(0, |acc, (i, n)| acc * n + i)
-    }
-
     /// The interpolated values at the points `xi` (each of the dimension of the grid).
     ///
     /// # Errors
@@ -82,6 +77,13 @@ impl RegularGridInterpolator {
         let d = self.grid.len();
         let data = self.values.to_vec();
         let mut out = Vec::with_capacity(xi.len());
+        // the strides of the C-ordered values, and buffers reused by every point
+        let mut strides = vec![1_usize; d];
+        for k in (0..d.saturating_sub(1)).rev() {
+            strides[k] = strides[k + 1] * self.values.shape()[k + 1];
+        }
+        let mut idx: Vec<usize> = Vec::with_capacity(d);
+        let mut dist: Vec<f64> = Vec::with_capacity(d);
         for p in xi {
             if p.len() != d {
                 return Err(value_error(format!(
@@ -110,8 +112,8 @@ impl RegularGridInterpolator {
                 out.push(f);
                 continue;
             }
-            let mut idx = Vec::with_capacity(d);
-            let mut dist = Vec::with_capacity(d);
+            idx.clear();
+            dist.clear();
             for (v, g) in p.iter().zip(&self.grid) {
                 let n = g.len();
                 let i = if n < 2 {
@@ -128,24 +130,26 @@ impl RegularGridInterpolator {
             }
             let value = match self.method {
                 GridMethod::Nearest => {
-                    let nearest: Vec<usize> = idx
+                    let at: usize = idx
                         .iter()
                         .zip(&dist)
-                        .map(|(i, y)| if *y <= 0.5 { *i } else { i + 1 })
-                        .collect();
-                    data[self.flat_index(&nearest)]
+                        .zip(&strides)
+                        .map(|((i, y), st)| (if *y <= 0.5 { *i } else { i + 1 }) * st)
+                        .sum();
+                    data[at]
                 }
                 GridMethod::Linear => {
+                    let base: usize = idx.iter().zip(&strides).map(|(i, st)| i * st).sum();
                     let mut total = 0.0;
                     for corner in 0..(1usize << d) {
                         let mut weight = 1.0;
-                        let mut at = Vec::with_capacity(d);
+                        let mut at = base;
                         for dim in 0..d {
                             let bit = (corner >> (d - 1 - dim)) & 1;
-                            at.push(idx[dim] + bit);
+                            at += bit * strides[dim];
                             weight *= if bit == 1 { dist[dim] } else { 1.0 - dist[dim] };
                         }
-                        total += weight * data[self.flat_index(&at)];
+                        total += weight * data[at];
                     }
                     total
                 }
@@ -392,5 +396,67 @@ impl RbfInterpolator {
             out.push(total);
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod grid_eval_tests {
+    use super::*;
+
+    #[test]
+    fn linear_reproduces_an_affine_function_and_nearest_picks_grid_values() {
+        let gx = vec![0.0, 1.0, 2.5, 4.0];
+        let gy = vec![-1.0, 0.0, 3.0];
+        let gz = vec![0.0, 2.0];
+        let f = |x: f64, y: f64, z: f64| 2.0 * x - 3.0 * y + 0.5 * z + 1.0;
+        let mut vals = Vec::new();
+        for &x in &gx {
+            for &y in &gy {
+                for &z in &gz {
+                    vals.push(f(x, y, z));
+                }
+            }
+        }
+        let arr = NdArray::from_vec(vals, &[4, 3, 2]).unwrap();
+        let pts = vec![
+            vec![0.3, -0.5, 1.0],
+            vec![3.9, 2.9, 0.1],
+            vec![2.5, 0.0, 2.0],
+            vec![0.0, -1.0, 0.0],
+            vec![4.0, 3.0, 2.0],
+            vec![1.7, 1.1, 0.6],
+        ];
+        let lin = RegularGridInterpolator::new(
+            vec![gx.clone(), gy.clone(), gz.clone()],
+            arr.clone(),
+            GridMethod::Linear,
+            true,
+            None,
+        )
+        .unwrap();
+        for (v, p) in lin.eval(&pts).unwrap().iter().zip(&pts) {
+            assert!((v - f(p[0], p[1], p[2])).abs() < 1e-12);
+        }
+        let near = RegularGridInterpolator::new(
+            vec![gx.clone(), gy, gz],
+            arr,
+            GridMethod::Nearest,
+            false,
+            Some(f64::NAN),
+        )
+        .unwrap();
+        let got = near
+            .eval(&[
+                vec![0.4, 0.2, 1.9],
+                vec![9.0, 0.0, 0.0],
+                vec![f64::NAN, 0.0, 0.0],
+                vec![3.0, 2.0, 0.0],
+            ])
+            .unwrap();
+        assert_eq!(got[0], f(0.0, 0.0, 2.0));
+        assert!(got[1].is_nan() && got[2].is_nan());
+        assert_eq!(got[3], f(2.5, 3.0, 0.0));
+        assert!(lin.eval(&[vec![1.0, 1.0]]).is_err());
+        assert!(lin.eval(&[vec![9.0, 1.0, 1.0]]).is_err());
     }
 }

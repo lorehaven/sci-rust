@@ -71,7 +71,10 @@ pub fn gammainccinv(a: f64, y: f64) -> f64 {
 
 /// `betaln(a, b)` for the parameters of the last call on this thread: a distribution evaluates the incomplete beta function many times
 /// with the same parameters, and the three `lgam` calls cost more than the rest of an evaluation.
-fn betaln_cached(a: f64, b: f64) -> f64 {
+pub(crate) fn betaln_cached(a: f64, b: f64) -> f64 {
+    // `betaln` is symmetric (its sums commute exactly), so key on the ordered pair: a quantile search alternates `(1/2, df/2)` and
+    // `(df/2, 1/2)` and would otherwise evict the entry on every call
+    let (a, b) = if a <= b { (a, b) } else { (b, a) };
     thread_local! {
         static LAST: std::cell::Cell<(f64, f64, f64)> = const { std::cell::Cell::new((f64::NAN, f64::NAN, 0.0)) };
     }

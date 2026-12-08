@@ -250,7 +250,7 @@ pub enum Mode {
     Valid,
 }
 
-fn crop(full: Vec<f64>, n1: usize, n2: usize, mode: Mode) -> Vec<f64> {
+pub(super) fn crop(full: Vec<f64>, n1: usize, n2: usize, mode: Mode) -> Vec<f64> {
     match mode {
         Mode::Full => full,
         Mode::Same => {
@@ -372,6 +372,40 @@ pub fn deconvolve(signal: &[f64], divisor: &[f64]) -> Result<(Vec<f64>, Vec<f64>
     Ok((quot, rem))
 }
 
+/// Horner evaluation of the polynomial `c[0] + c[1] z + ...` at every point `z = zr + i zi`, in struct-of-arrays form so that the
+/// loop over the points vectorises. Returns the real and imaginary parts.
+#[inline(never)]
+fn horner_unit_circle(c: &[f64], zr: &[f64], zi: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let n = zr.len();
+    let zi = &zi[..n];
+    let mut hr = vec![0.0; n];
+    let mut hi = vec![0.0; n];
+    for &ck in c.iter().rev() {
+        for (((hr, hi), &zr), &zi) in hr.iter_mut().zip(hi.iter_mut()).zip(zr).zip(zi) {
+            let (r, i) = (*hr, *hi);
+            *hr = r * zr - i * zi + ck;
+            *hi = r * zi + i * zr;
+        }
+    }
+    (hr, hi)
+}
+
+/// Element-wise complex quotient `(nr + i ni) / (dr + i di)`.
+#[inline(never)]
+fn divide_complex(nr: &[f64], ni: &[f64], dr: &[f64], di: &[f64]) -> Vec<Complex<f64>> {
+    let n = nr.len();
+    let (ni, dr, di) = (&ni[..n], &dr[..n], &di[..n]);
+    (0..n)
+        .map(|i| {
+            let d = dr[i] * dr[i] + di[i] * di[i];
+            Complex {
+                re: (nr[i] * dr[i] + ni[i] * di[i]) / d,
+                im: (ni[i] * dr[i] - nr[i] * di[i]) / d,
+            }
+        })
+        .collect()
+}
+
 /// `scipy.signal.freqz(b, a, worN)`: the frequency response at `worN` frequencies in `[0, pi)`. Returns `(w, h)`.
 ///
 /// # Errors
@@ -389,25 +423,74 @@ pub fn freqz(
     let w: Vec<f64> = (0..worn)
         .map(|i| lastpoint * i as f64 / worn as f64)
         .collect();
-    let h = w
-        .iter()
-        .map(|&wi| {
-            let eval = |c: &[f64]| -> Complex<f64> {
-                // polynomial in z^-1 evaluated at e^{-i w}
-                let (mut re, mut im) = (0.0, 0.0);
-                for (k, ck) in c.iter().enumerate() {
-                    re += ck * (wi * k as f64).cos();
-                    im -= ck * (wi * k as f64).sin();
-                }
-                Complex { re, im }
-            };
-            let (num, den) = (eval(b), eval(a));
-            let d = den.re * den.re + den.im * den.im;
-            Complex {
-                re: (num.re * den.re + num.im * den.im) / d,
-                im: (num.im * den.re - num.re * den.im) / d,
-            }
-        })
-        .collect();
+    let (zr, zi): (Vec<f64>, Vec<f64>) = w.iter().map(|&wi| (wi.cos(), -wi.sin())).unzip();
+    let (nr, ni) = horner_unit_circle(b, &zr, &zi);
+    let (dr, di) = horner_unit_circle(a, &zr, &zi);
+    let h = divide_complex(&nr, &ni, &dr, &di);
     Ok((w, h))
+}
+
+#[cfg(test)]
+mod freqz_tests {
+    use super::*;
+
+    /// The former per-point trigonometric evaluation.
+    fn freqz_reference(b: &[f64], a: &[f64], worn: usize, whole: bool) -> Vec<Complex<f64>> {
+        let last = if whole { 2.0 * PI } else { PI };
+        (0..worn)
+            .map(|i| {
+                let wi = last * i as f64 / worn as f64;
+                let eval = |c: &[f64]| {
+                    let (mut re, mut im) = (0.0, 0.0);
+                    for (k, ck) in c.iter().enumerate() {
+                        re += ck * (wi * k as f64).cos();
+                        im -= ck * (wi * k as f64).sin();
+                    }
+                    Complex { re, im }
+                };
+                let (n, d) = (eval(b), eval(a));
+                let m = d.re * d.re + d.im * d.im;
+                Complex {
+                    re: (n.re * d.re + n.im * d.im) / m,
+                    im: (n.im * d.re - n.re * d.im) / m,
+                }
+            })
+            .collect()
+    }
+
+    fn rnd(state: &mut u64) -> f64 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((*state >> 11) as f64 / (1u64 << 53) as f64) - 0.5
+    }
+
+    #[test]
+    fn matches_trig_reference() {
+        let mut s = 7;
+        for (nb, na, n, whole) in [
+            (1, 1, 1, false),
+            (5, 3, 64, false),
+            (8, 6, 33, true),
+            (30, 1, 100, false),
+        ] {
+            let b: Vec<f64> = (0..nb).map(|_| rnd(&mut s)).collect();
+            let mut a: Vec<f64> = (0..na).map(|_| 0.1 * rnd(&mut s)).collect();
+            a[0] = 1.0;
+            let (_, h) = freqz(&b, &a, n, whole).unwrap();
+            let r = freqz_reference(&b, &a, n, whole);
+            for (x, y) in h.iter().zip(&r) {
+                assert!((x.re - y.re).abs() < 1e-12 && (x.im - y.im).abs() < 1e-12);
+            }
+        }
+    }
+
+    #[test]
+    fn edge_cases() {
+        assert!(freqz(&[1.0], &[1.0], 0, false).is_err());
+        let (_, h) = freqz(&[], &[1.0], 4, false).unwrap();
+        assert!(h.iter().all(|v| v.re == 0.0 && v.im == 0.0));
+        let (_, h) = freqz(&[f64::NAN], &[1.0], 3, false).unwrap();
+        assert!(h.iter().all(|v| v.re.is_nan()));
+    }
 }

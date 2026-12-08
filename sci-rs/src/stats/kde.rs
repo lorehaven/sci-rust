@@ -4,6 +4,8 @@
 
 use std::f64::consts::PI;
 
+use num_rs::ndarray::NdArray;
+
 use super::dist::{Frozen, Norm};
 use super::matrixdist::{inverse, logdet};
 use crate::{ErrorKind, NumError, Result};
@@ -137,26 +139,30 @@ impl GaussianKde {
     pub fn evaluate(&self, points: &[Vec<f64>]) -> Result<Vec<f64>> {
         let m = self.check(points)?;
         let norm = ((2.0 * PI).powi(self.d as i32) * self.log_det.exp()).sqrt();
-        Ok((0..m)
-            .map(|p| {
-                (0..self.n)
-                    .map(|i| {
-                        let diff: Vec<f64> = (0..self.d)
-                            .map(|k| self.dataset[k][i] - points[k][p])
-                            .collect();
-                        let q: f64 = (0..self.d)
-                            .map(|a| {
-                                (0..self.d)
-                                    .map(|b| diff[a] * self.inv_cov[a][b] * diff[b])
-                                    .sum::<f64>()
-                            })
-                            .sum();
-                        self.weights[i] * (-0.5 * q).exp()
-                    })
-                    .sum::<f64>()
-                    / norm
-            })
-            .collect())
+        let (d, n) = (self.d, self.n);
+        let mut diffs = vec![vec![0.0; n]; d];
+        let mut q = vec![0.0; n];
+        let mut row = vec![0.0; n];
+        let mut out = Vec::with_capacity(m);
+        for p in 0..m {
+            for k in 0..d {
+                shifted_difference(&mut diffs[k], &self.dataset[k], points[k][p]);
+            }
+            q.fill(0.0);
+            for a in 0..d {
+                row.fill(0.0);
+                for b in 0..d {
+                    add_scaled_product(&mut row, &diffs[a], &diffs[b], self.inv_cov[a][b]);
+                }
+                add_assign(&mut q, &row);
+            }
+            // the exponentials of the whole row at once, through the vectorised `exp` of `num-rs`
+            half_negate(&mut q);
+            let e = num_rs::exp(&NdArray::from_values(std::mem::take(&mut q))).to_vec();
+            out.push(weighted_sum(&self.weights, &e) / norm);
+            q = e;
+        }
+        Ok(out)
     }
 
     /// The log of the density.
@@ -260,5 +266,118 @@ impl GaussianKde {
                 self.weights[i] * (-0.5 * q).exp() / norm
             })
             .sum())
+    }
+}
+
+/// `out[i] = data[i] - x`.
+#[inline(never)]
+fn shifted_difference(out: &mut [f64], data: &[f64], x: f64) {
+    for (o, &v) in out.iter_mut().zip(data) {
+        *o = v - x;
+    }
+}
+
+/// `acc[i] += u[i] * c * v[i]`, in the multiplication order of the scalar form `diff[a] * inv[a][b] * diff[b]`.
+#[inline(never)]
+fn add_scaled_product(acc: &mut [f64], u: &[f64], v: &[f64], c: f64) {
+    let n = acc.len();
+    let (u, v) = (&u[..n], &v[..n]);
+    for i in 0..n {
+        acc[i] += u[i] * c * v[i];
+    }
+}
+
+/// `acc[i] += x[i]`.
+#[inline(never)]
+fn add_assign(acc: &mut [f64], x: &[f64]) {
+    for (a, &v) in acc.iter_mut().zip(x) {
+        *a += v;
+    }
+}
+
+/// `x[i] *= -0.5`.
+#[inline(never)]
+fn half_negate(x: &mut [f64]) {
+    for v in x {
+        *v *= -0.5;
+    }
+}
+
+/// `sum_i w[i] * e[i]`, summed in order.
+#[inline(never)]
+fn weighted_sum(w: &[f64], e: &[f64]) -> f64 {
+    w.iter().zip(e).map(|(w, e)| w * e).sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rnd(state: &mut u64) -> f64 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((*state >> 11) as f64 / (1u64 << 53) as f64) - 0.5
+    }
+
+    /// The straightforward evaluation, point by point.
+    fn naive(k: &GaussianKde, points: &[Vec<f64>]) -> Vec<f64> {
+        let norm = ((2.0 * PI).powi(k.d as i32) * k.log_det.exp()).sqrt();
+        (0..points[0].len())
+            .map(|p| {
+                (0..k.n)
+                    .map(|i| {
+                        let diff: Vec<f64> =
+                            (0..k.d).map(|j| k.dataset[j][i] - points[j][p]).collect();
+                        let mut q = 0.0;
+                        for a in 0..k.d {
+                            for b in 0..k.d {
+                                q += diff[a] * k.inv_cov[a][b] * diff[b];
+                            }
+                        }
+                        k.weights[i] * (-0.5 * q).exp()
+                    })
+                    .sum::<f64>()
+                    / norm
+            })
+            .collect()
+    }
+
+    #[test]
+    fn evaluate_matches_the_pointwise_form() {
+        let mut s = 3;
+        for (d, n, m, weighted) in [
+            (1, 2, 1, false),
+            (1, 50, 17, false),
+            (2, 40, 9, true),
+            (3, 30, 5, false),
+        ] {
+            let data: Vec<Vec<f64>> = (0..d)
+                .map(|_| (0..n).map(|_| rnd(&mut s)).collect())
+                .collect();
+            let w: Vec<f64> = (0..n).map(|_| rnd(&mut s) + 0.6).collect();
+            let kde =
+                GaussianKde::new(&data, weighted.then_some(&w[..]), Bandwidth::Scott).unwrap();
+            let pts: Vec<Vec<f64>> = (0..d)
+                .map(|_| (0..m).map(|_| 2.0 * rnd(&mut s)).collect())
+                .collect();
+            let got = kde.evaluate(&pts).unwrap();
+            let want = naive(&kde, &pts);
+            for (g, w) in got.iter().zip(&want) {
+                assert!(
+                    (g - w).abs() <= 1e-14 * w.abs().max(1e-300) + 1e-300,
+                    "{g} vs {w}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn evaluate_edge_cases() {
+        let kde = GaussianKde::new(&[vec![0.0, 1.0, 2.5]], None, Bandwidth::Scott).unwrap();
+        assert!(kde.evaluate(&[vec![]]).unwrap().is_empty());
+        assert!(kde.evaluate(&[vec![f64::NAN]]).unwrap()[0].is_nan());
+        assert!(kde.evaluate(&[vec![0.0], vec![1.0]]).is_err());
+        assert_eq!(kde.evaluate(&[vec![1e9]]).unwrap()[0], 0.0);
     }
 }

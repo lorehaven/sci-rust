@@ -218,6 +218,14 @@ fn t_tail(df: f64, t: f64) -> f64 {
     0.5 * super::incomplete::betainc_xy(0.5 * df, 0.5, df / s, t * t / s)
 }
 
+/// Halley's correction of the Newton step `s` for the t density (whose log-derivative is `-(nu + 1) t / (nu + t^2)`): cubic instead of
+/// quadratic convergence for one more multiplication. Falls back to `s` when the correction is not a small one.
+fn halley(t: f64, nu: f64, s: f64) -> f64 {
+    let k = (nu + 1.0) * t / (nu + t * t);
+    let den = 1.0 - 0.5 * s * k;
+    if den > 0.5 { s / den } else { s }
+}
+
 /// The positive `t` with `P(T > t) = q` (`0 < q < 0.5`, `df >= 3`): the Cornish-Fisher expansion about the normal quantile for a start,
 /// then Newton's method on the tail itself (central quantiles) or on its logarithm against `ln t` (tails, where it is nearly linear).
 /// `None` if it does not settle.
@@ -233,7 +241,7 @@ fn stdtrit_newton(df: f64, q: f64) -> Option<f64> {
         t = z.max(1e-3);
     }
     // ln of the density's constant: -ln(sqrt(df)) - ln B(df/2, 1/2)
-    let ln_c = -0.5 * nu.ln() - super::gamma::betaln(0.5 * nu, 0.5);
+    let ln_c = -0.5 * nu.ln() - super::incomplete::betaln_cached(0.5 * nu, 0.5);
     let pdf = |t: f64| (ln_c - 0.5 * (nu + 1.0) * (t * t / nu).ln_1p()).exp();
     let ln_q = q.ln();
     // the mass between 0 and t, 0.5 - tail, from the incomplete beta function at the small argument t^2 / (df + t^2), where it is accurate
@@ -247,13 +255,13 @@ fn stdtrit_newton(df: f64, q: f64) -> Option<f64> {
             // t moves by (target - centre) / density
             let c = centre(t);
             (
-                (target - c) / pdf(t),
+                halley(t, nu, (target - c) / pdf(t)),
                 (c - target).abs() <= 4.0 * f64::EPSILON * target,
             )
         } else if q > 0.1 {
             let tail = t_tail(nu, t);
             (
-                (tail - q) / pdf(t),
+                halley(t, nu, (tail - q) / pdf(t)),
                 (tail - q).abs() <= 4.0 * f64::EPSILON * q,
             )
         } else {

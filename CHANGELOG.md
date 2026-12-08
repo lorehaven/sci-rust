@@ -1,0 +1,74 @@
+# Changelog
+
+All notable changes to `lapack-rs`, `num-rs` and `sci-rs`, newest first. The three crates are not published yet (all are
+`0.1.0`), so there are no release tags: entries are grouped under *Unreleased*, by crate, and dated by the commit that
+brought them. Performance numbers are the factors the benchmark catalogs report (the reference library's time over
+the port's time, above 1 is faster) and are single runs; the committed baselines under `<crate>/perf` are what to
+compare against.
+
+## Versioning
+
+- Until a crate is published to a registry it stays at `0.1.0` and its public API may change between commits.
+- From the first publication on, the crates follow semantic versioning with the pre-1.0 convention: a breaking
+  change to the public API raises the minor number, a compatible addition or fix raises the patch number.
+- Before every release, `cargo semver-checks check-release -p <crate>` must pass against the previous release; it needs a
+  published baseline, which is why it is not a pipeline stage yet.
+- The reference versions each crate follows are part of its contract and change only deliberately: `lapack-rs`
+  the LAPACK commit named in its README, `num-rs` NumPy 2.5.x, `sci-rs` SciPy 1.18.x (`machine.txt` in each `perf`
+  directory records what the baselines were measured against).
+
+## Unreleased
+
+### Pipeline
+
+- New `lapack-parity-quick` stage for pull requests (`scripts/ci-lapack-parity-quick.sh`): the Fortran parity tests of the
+  routines whose files the branch changed, a sample of core kernels when shared code changed, nothing when lapack-rs
+  is untouched. The full run of every routine stays the nightly `lapack-parity`.
+- `scripts/ci-numpy-bench.sh` lost the `NUMPY_BENCH_SIMD` option (see num-rs).
+
+### lapack-rs
+
+- Lint debt: the 43 blanket `allow(clippy::all, clippy::pedantic, clippy::nursery, dead_code, ...)` blocks are replaced
+  by the lints each file really triggers, the 319 `#[allow(dead_code)]` lines and 245 dead helper items are gone.
+- `csd.rs` (75k lines) and `gesvdq.rs` (28k) are directory modules (`csd/`, `gesvdq/`); the public paths
+  `lapack_rs::csd::*` and `lapack_rs::gesvdq::*` are unchanged.
+- Results are unchanged: the 902 Fortran parity tests and the 18 matgen tests pass bit for bit.
+
+### num-rs
+
+- **Removed** the nightly `simd` Cargo feature, `build.rs` and `std::simd` kernels: the workspace is stable, safe Rust, and
+  the feature measured no faster than the compiler's own vectorisation. The stable code paths are unchanged.
+- **Added** `keepdims`, `where=` and `initial=` for the reductions (`kwargs` module: `Reduce` builder with `sum_with`,
+  `prod_with`, `min_with`, `max_with`, `any_with`, `all_with`, `mean_with`, `var_with`, `std_with` and the `nan*`
+  forms; `*_keepdims` for `argmin`, `argmax`, `ptp`, `median`, `quantile`, `percentile`, `average`, `count_nonzero`
+  and the `nan*` forms), and `sum_into`, `prod_into`, `min_into`, `max_into`, `mean_into`. `dtype=` is not offered (the
+  element type is a Rust type). `where=` sums add the selected elements in order, not pairwise, so floats can differ
+  from NumPy in the last bit.
+- **Added** `set_num_threads`, `num_threads` and the `NUM_RS_THREADS` environment variable for the threaded kernels (matrix
+  products, sorting, heavy elementwise functions); results do not depend on the count. Matrix products no longer ask the
+  system for the core count on every call.
+- **Added** `ArrayData<T>`, a `Send` owned array (`NdArray::into_data`, `to_data`, `ArrayData::into_array`); an array that
+  owns its whole buffer is handed over without a copy. `NdArray` itself stays `!Send` (views share a buffer).
+- **Changed** `isin` bound: `T::Out: PartialEq` became `PartialOrd + ToPrimitive` (sorted-search implementation).
+- Faster (before -> after, factor over NumPy): `isin` 0.06 -> 2.7, `identity`/`eye`/`diag` 0.07 -> 1.0, `pad edge`
+  0.08 -> 1.3, `meshgrid` 0.12 -> 1.5, datetime subtraction 0.12 -> 1.1, `cbrt` 0.07 -> 0.25, `einsum i,i->` 0.05 -> 0.9,
+  `i,j->ij` 0.08 -> 4, `ij,j->i` 0.30 -> 0.9, `ij->j` 0.49 -> 2.6, `inner` and `vdot` of vectors 0.26 / 0.54 -> 1.6.
+  `einsum i,i->`, `inner` and `vdot` of vectors sum in eight partial sums (as `dot` does), so floats can differ from the
+  old index-order sum in the last digits.
+
+### sci-rs
+
+- Faster (before -> after): `linalg.solve_triangular` 500: 218 -> 66 us; `reverse_cuthill_mckee` 1e4: 423 -> 71 us;
+  `connected_components` 1e4: 107 -> 67 us; `eigsh` 6.0 ms and `svds` 6.6 ms (16-17 ms before); `stats.trim_mean` 1e5:
+  2.57 -> 0.56 ms; `signal.medfilt` 1e5: 1.71 -> 1.17 ms; 5x5 rank filters on 256x256: 5.0 -> 3.6 ms;
+  `splrep` / `make_interp_spline` 1000: about 195 -> 115 us; `cluster.linkage` 1000 (complete, average, ward,
+  centroid): 5.8 -> 3.5-4.1 ms.
+- **Behaviour changes**
+  - Rank, median and percentile filters order NaN and signed zeros by the IEEE total order (NaN above everything,
+    `-0.0` below `+0.0`); before, a NaN gave an arbitrary tie-break.
+  - `stats` functions that sort (`trim_mean`, medians, quantiles, ...) use a radix sort for samples of 1024 or more
+    without NaN or `-0.0`; the order of equal values is unchanged.
+  - `eigsh` / `svds` reorthogonalise with eight partial sums, which changes rounding at the ulp level; the other
+    solvers keep the sequential dot.
+- Trackers: `external/scipy-tracker` now reads the golden cases (`sci-rs/tests/golden/generate.py`) and reports
+  which implemented names have one (1386 of 1529).

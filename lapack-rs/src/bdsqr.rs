@@ -262,12 +262,7 @@ fn sign_one<R: RealScalar>(x: R) -> R {
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::similar_names
-)]
+#[allow(clippy::float_cmp)]
 fn bdsqr<T, R>(
     uplo: Uplo,
     n: i32,

@@ -151,11 +151,7 @@ lasd3_wrapper!(
 /// `C := A*B + beta*C` on the column-major blocks `A` (`m x kk` at 0-based
 /// `aoff`, leading dimension `lda`), `B` (`kk x n` at `boff`) and `C`
 /// (`m x n` at `coff`), each possibly part of a bigger matrix.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn gemm_blk<R: RealScalar>(
     kit: &Kit<R>,
     (m, n, kk): (i32, i32, i32),
@@ -196,11 +192,7 @@ fn gemm_blk<R: RealScalar>(
     Ok(())
 }
 
-#[allow(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    clippy::similar_names
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn lasd3<R: RealScalar>(
     nl: i32,
     nr: i32,

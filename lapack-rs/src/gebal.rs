@@ -142,9 +142,6 @@ gebal_wrapper!(
 );
 
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::many_single_char_names,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

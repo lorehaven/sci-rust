@@ -17,40 +17,16 @@
 //!
 //! The `*_work_size` functions return the reference's workspace-query results, laid out as for `gedmd`. For `whtsvd = 4` in the complex routines the optimal `lzwork` is based on the minimal `gejsv` workspace.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::eq_op,
+    clippy::erasing_op,
+    clippy::identity_op,
+    clippy::needless_bool_assign,
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -68,11 +44,9 @@ use crate::geqrf::{
     zgeqrf_work_size,
 };
 use crate::helpers::win::{mput_, mview, mwin, orm_query, vput_, vwin};
-use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
-use crate::lamch::MachineParam;
 use crate::laset::{claset, dlaset, slaset, zlaset};
-use crate::options::*;
+use crate::options::{Side, Trans, Uplo};
 use crate::orgqr::{
     cungqr, cungqr_work_size, dorgqr, dorgqr_work_size, sorgqr, sorgqr_work_size, zungqr,
     zungqr_work_size,
@@ -82,52 +56,17 @@ use crate::roundup_lwork::{droundup_lwork, sroundup_lwork};
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
 /// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
     num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `sgedmdq`
@@ -135,17 +74,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgedmdq_work_size(
     jobs: char,
     jobz: char,
@@ -172,29 +101,29 @@ pub fn sgedmdq_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut f_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut f_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let f = &mut f_s;
-    let mut x_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut x_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let x = &mut x_s;
-    let mut y_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut y_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let y = &mut y_s;
-    let mut reig_s: Fa<f32> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut reig_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let reig = &mut reig_s;
-    let mut imeig_s: Fa<f32> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut imeig_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let imeig = &mut imeig_s;
-    let mut z_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut z_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let z = &mut z_s;
-    let mut res_s: Fa<f32> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut res_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let res = &mut res_s;
-    let mut b_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut b_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut v_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut v_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut s_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut s_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let s = &mut s_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 2], &[2]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
     let mut lwork: i32 = 0;
     let mut liwork: i32 = 0;
@@ -225,7 +154,7 @@ pub fn sgedmdq_work_size(
     let mut wntref: bool = false;
     let mut wntex: bool = false;
     let mut wntvl: bool = false;
-    let mut rdummy_s: Fa<f32> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
+    let mut rdummy_s: Fa<f32> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
     lwork = -1;
     liwork = -1;
@@ -673,9 +602,8 @@ pub fn sgedmdq_work_size(
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -824,17 +752,7 @@ pub fn sgedmdq_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgedmdq(
     jobs: char,
     jobz: char,
@@ -902,7 +820,7 @@ pub fn sgedmdq(
     let mut wntref: bool = false;
     let mut wntex: bool = false;
     let mut wntvl: bool = false;
-    let mut rdummy_s: Fa<f32> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
+    let mut rdummy_s: Fa<f32> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
     lwork = work.len() as i32;
     liwork = iwork.len() as i32;
@@ -1350,9 +1268,8 @@ pub fn sgedmdq(
         {
             return Ok((k, info));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -1501,17 +1418,7 @@ pub fn sgedmdq(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgedmdq_work_size(
     jobs: char,
     jobz: char,
@@ -1538,29 +1445,29 @@ pub fn dgedmdq_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut f_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut f_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let f = &mut f_s;
-    let mut x_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut x_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let x = &mut x_s;
-    let mut y_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut y_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let y = &mut y_s;
-    let mut reig_s: Fa<f64> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut reig_s: Fa<f64> = FortranArray::new(&[zero; 2], &[2]);
     let reig = &mut reig_s;
-    let mut imeig_s: Fa<f64> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut imeig_s: Fa<f64> = FortranArray::new(&[zero; 2], &[2]);
     let imeig = &mut imeig_s;
-    let mut z_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut z_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let z = &mut z_s;
-    let mut res_s: Fa<f64> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut res_s: Fa<f64> = FortranArray::new(&[zero; 2], &[2]);
     let res = &mut res_s;
-    let mut b_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut b_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut v_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut v_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut s_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut s_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let s = &mut s_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 2], &[2]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 2], &[2]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
     let mut lwork: i32 = 0;
     let mut liwork: i32 = 0;
@@ -1591,7 +1498,7 @@ pub fn dgedmdq_work_size(
     let mut wntref: bool = false;
     let mut wntex: bool = false;
     let mut wntvl: bool = false;
-    let mut rdummy_s: Fa<f64> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
+    let mut rdummy_s: Fa<f64> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
     lwork = -1;
     liwork = -1;
@@ -2039,9 +1946,8 @@ pub fn dgedmdq_work_size(
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -2190,17 +2096,7 @@ pub fn dgedmdq_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgedmdq(
     jobs: char,
     jobz: char,
@@ -2268,7 +2164,7 @@ pub fn dgedmdq(
     let mut wntref: bool = false;
     let mut wntex: bool = false;
     let mut wntvl: bool = false;
-    let mut rdummy_s: Fa<f64> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
+    let mut rdummy_s: Fa<f64> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
     lwork = work.len() as i32;
     liwork = iwork.len() as i32;
@@ -2716,9 +2612,8 @@ pub fn dgedmdq(
         {
             return Ok((k, info));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -2867,17 +2762,7 @@ pub fn dgedmdq(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgedmdq_work_size(
     jobs: char,
     jobz: char,
@@ -2904,29 +2789,29 @@ pub fn cgedmdq_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut f_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut f_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let f = &mut f_s;
-    let mut x_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut x_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let x = &mut x_s;
-    let mut y_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut y_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let y = &mut y_s;
-    let mut eigs_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 2], &[2]);
+    let mut eigs_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 2], &[2]);
     let eigs = &mut eigs_s;
-    let mut z_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut z_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let z = &mut z_s;
-    let mut res_s: Fa<f32> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut res_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let res = &mut res_s;
-    let mut b_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut b_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut v_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut v_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut s_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut s_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let s = &mut s_s;
-    let mut zwork_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 2], &[2]);
+    let mut zwork_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 2], &[2]);
     let zwork = &mut zwork_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 2], &[2]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
     let mut lzwork: i32 = 0;
     let mut lwork: i32 = 0;
@@ -3418,9 +3303,8 @@ pub fn cgedmdq_work_size(
         {
             return Ok((iwork[1_i32], work[1_i32], zwork[1_i32], zwork[2_i32]));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -3569,17 +3453,7 @@ pub fn cgedmdq_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgedmdq(
     jobs: char,
     jobz: char,
@@ -4108,9 +3982,8 @@ pub fn cgedmdq(
         {
             return Ok((k, info));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -4259,17 +4132,7 @@ pub fn cgedmdq(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgedmdq_work_size(
     jobs: char,
     jobz: char,
@@ -4296,29 +4159,29 @@ pub fn zgedmdq_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut f_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut f_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let f = &mut f_s;
-    let mut x_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut x_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let x = &mut x_s;
-    let mut y_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut y_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let y = &mut y_s;
-    let mut eigs_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 2], &[2]);
+    let mut eigs_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 2], &[2]);
     let eigs = &mut eigs_s;
-    let mut z_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut z_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let z = &mut z_s;
-    let mut res_s: Fa<f64> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut res_s: Fa<f64> = FortranArray::new(&[zero; 2], &[2]);
     let res = &mut res_s;
-    let mut b_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut b_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut v_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut v_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut s_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut s_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let s = &mut s_s;
-    let mut zwork_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 2], &[2]);
+    let mut zwork_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 2], &[2]);
     let zwork = &mut zwork_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 2], &[2]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 2], &[2]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 2], &[2]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
     let mut lzwork: i32 = 0;
     let mut lwork: i32 = 0;
@@ -4812,9 +4675,8 @@ pub fn zgedmdq_work_size(
         {
             return Ok((iwork[1_i32], work[1_i32], zwork[1_i32], zwork[2_i32]));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {
@@ -4963,17 +4825,7 @@ pub fn zgedmdq_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgedmdq(
     jobs: char,
     jobz: char,
@@ -5504,9 +5356,8 @@ pub fn zgedmdq(
         {
             return Ok((k, info));
         }
-    } else {
-        info = info1;
     }
+    info = info1;
     if wntvec {
         if (m > minmn) {
             {

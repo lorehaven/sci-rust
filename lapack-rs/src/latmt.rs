@@ -220,43 +220,22 @@
 //! # Returns
 //! `Ok(info)`: `0` on success, otherwise the positive `INFO` the reference reports for a failure of one of the generators it calls.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
+    clippy::approx_constant,
     clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
+    clippy::eq_op,
+    clippy::erasing_op,
+    clippy::identity_op,
     clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::needless_bool_assign,
+    clippy::unreadable_literal,
+    unreachable_code
 )]
 
-use crate::helpers::cells::{CellView, cells_of};
+use crate::helpers::cells::cells_of;
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
@@ -265,71 +244,30 @@ use crate::blas::copy::{dcopy, scopy};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{dscal, sscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{vput_, vwin, wview};
 use crate::lagge::{clagge, dlagge, slagge, zlagge};
 use crate::laghe::{claghe, zlaghe};
 use crate::lagsy::{clagsy, dlagsy, slagsy, zlagsy};
-use crate::lamch::MachineParam;
 use crate::larnd::{clarnd, dlarnd, slarnd, zlarnd};
-use crate::larot::{clarot, dlarot, slarot, zlarot};
 use crate::lartg::{clartg, dlartg, slartg, zlartg};
 use crate::laset::{claset, dlaset, slaset, zlaset};
 use crate::latm7::{dlatm7, slatm7};
-use crate::options::*;
 
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -339,17 +277,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatmt(
     m: i32,
     n: i32,
@@ -489,7 +417,7 @@ pub fn slatmt(
     }
     givens = false;
     if (isym == 1) {
-        if (fr((llb + uub)) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
             givens = true;
         }
     } else {
@@ -543,7 +471,7 @@ pub fn slatmt(
         }
     }
     if ((iseed[4_i32] % 2) != 1) {
-        iseed[4_i32] = (iseed[4_i32] + 1);
+        iseed[4_i32] += 1;
     }
     {
         slatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
@@ -633,10 +561,7 @@ pub fn slatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 icol = imax(1, (jr - jkl));
@@ -784,10 +709,7 @@ pub fn slatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 irow = imax(1, (jc - jku));
@@ -937,10 +859,7 @@ pub fn slatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 irow = imax(1, ((jc - jku) + 1));
@@ -1080,10 +999,7 @@ pub fn slatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 icol = imax(1, ((jr - jkl) + 1));
@@ -1239,10 +1155,7 @@ pub fn slatmt(
                                 il = imin((jc + 1), (k + 2));
                                 extra = zero;
                                 temp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 {
@@ -1446,10 +1359,7 @@ pub fn slatmt(
                                 il = imin(((n + 1) - jc), (k + 2));
                                 extra = zero;
                                 temp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = -((angle).sin());
                                 {
@@ -1707,10 +1617,10 @@ pub fn slatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -1732,10 +1642,10 @@ pub fn slatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -1851,17 +1761,7 @@ pub fn slatmt(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatmt(
     m: i32,
     n: i32,
@@ -2001,7 +1901,7 @@ pub fn dlatmt(
     }
     givens = false;
     if (isym == 1) {
-        if (fr((llb + uub)) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
             givens = true;
         }
     } else {
@@ -2055,7 +1955,7 @@ pub fn dlatmt(
         }
     }
     if ((iseed[4_i32] % 2) != 1) {
-        iseed[4_i32] = (iseed[4_i32] + 1);
+        iseed[4_i32] += 1;
     }
     {
         dlatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
@@ -2145,10 +2045,7 @@ pub fn dlatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 icol = imax(1, (jr - jkl));
@@ -2296,10 +2193,7 @@ pub fn dlatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 irow = imax(1, (jc - jku));
@@ -2449,10 +2343,7 @@ pub fn dlatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 irow = imax(1, ((jc - jku) + 1));
@@ -2592,10 +2483,7 @@ pub fn dlatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 icol = imax(1, ((jr - jkl) + 1));
@@ -2751,10 +2639,7 @@ pub fn dlatmt(
                                 il = imin((jc + 1), (k + 2));
                                 extra = zero;
                                 temp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 {
@@ -2958,10 +2843,7 @@ pub fn dlatmt(
                                 il = imin(((n + 1) - jc), (k + 2));
                                 extra = zero;
                                 temp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
                                 c = (angle).cos();
                                 s = -((angle).sin());
                                 {
@@ -3219,10 +3101,10 @@ pub fn dlatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -3244,10 +3126,10 @@ pub fn dlatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -3363,17 +3245,7 @@ pub fn dlatmt(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatmt(
     m: i32,
     n: i32,
@@ -3522,7 +3394,7 @@ pub fn clatmt(
     }
     givens = false;
     if (isym == 1) {
-        if (fr((llb + uub)) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
             givens = true;
         }
     } else {
@@ -3576,7 +3448,7 @@ pub fn clatmt(
         }
     }
     if ((iseed[4_i32] % 2) != 1) {
-        iseed[4_i32] = (iseed[4_i32] + 1);
+        iseed[4_i32] += 1;
     }
     {
         slatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
@@ -3674,18 +3546,9 @@ pub fn clatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
                                 icol = imax(1, (jr - jkl));
                                 if (jr < m) {
                                     il = ((imin(n, (jr + jku)) + 1) - icol);
@@ -3734,12 +3597,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                         }
                                         irow = imax(1, (jch - jku));
                                         il = ((ir + 2) - irow);
@@ -3774,12 +3634,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                             icol = imax(1, ((jch - jku) - jkl));
                                             il = ((ic + 2) - icol);
                                             extra = czero;
@@ -3834,18 +3691,9 @@ pub fn clatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
                                 irow = imax(1, (jc - jku));
                                 if (jc < n) {
                                     il = ((imin(m, (jc + jkl)) + 1) - irow);
@@ -3894,12 +3742,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                         }
                                         icol = imax(1, (jch - jkl));
                                         il = ((ic + 2) - icol);
@@ -3934,12 +3779,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                             irow = imax(1, ((jch - jkl) - jku));
                                             il = ((ir + 2) - irow);
                                             extra = czero;
@@ -3996,18 +3838,9 @@ pub fn clatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
                                 irow = imax(1, ((jc - jku) + 1));
                                 if (jc > 0) {
                                     il = ((imin(m, ((jc + jkl) + 1)) + 1) - irow);
@@ -4053,12 +3886,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                         }
                                         ic = imax(1, ic);
                                         icol = imin((n - 1), (jch + jku));
@@ -4098,12 +3928,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                             il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
                                             extra = czero;
                                             {
@@ -4157,18 +3984,9 @@ pub fn clatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
                                 icol = imax(1, ((jr - jkl) + 1));
                                 if (jr > 0) {
                                     il = ((imin(n, ((jr + jku) + 1)) + 1) - icol);
@@ -4214,12 +4032,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                         }
                                         ir = imax(1, ir);
                                         irow = imin((m - 1), (jch + jkl));
@@ -4259,12 +4074,9 @@ pub fn clatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = clarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                             il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
                                             extra = czero;
                                             {
@@ -4338,18 +4150,9 @@ pub fn clatmt(
                                 il = imin((jc + 1), (k + 2));
                                 extra = czero;
                                 ctemp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -4423,12 +4226,9 @@ pub fn clatmt(
                                                 &mut dummy,
                                             );
                                         }
-                                        dummy = {
-                                            let r_ = clarnd(5, iseed);
-                                            r_
-                                        };
+                                        dummy = clarnd(5, iseed);
                                         c = (T::from_real(realc) * dummy).conjugate();
-                                        s = (neg((s * dummy))).conjugate();
+                                        s = (neg(s * dummy)).conjugate();
                                         ctemp =
                                             a[(((jch - (iskew * (jch + 1))) + ioffg), (jch + 1))];
                                         if csym {
@@ -4593,18 +4393,9 @@ pub fn clatmt(
                                 il = imin(((n + 1) - jc), (k + 2));
                                 extra = czero;
                                 ctemp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = slarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = clarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -4676,12 +4467,9 @@ pub fn clatmt(
                                                 &mut dummy,
                                             );
                                         }
-                                        dummy = {
-                                            let r_ = clarnd(5, iseed);
-                                            r_
-                                        };
+                                        dummy = clarnd(5, iseed);
                                         c = (T::from_real(realc) * dummy);
-                                        s = (s * dummy);
+                                        s *= dummy;
                                         ctemp = a[(((1 + ((1 - iskew) * jch)) + ioffg), jch)];
                                         if csym {
                                             ct = c;
@@ -4920,10 +4708,10 @@ pub fn clatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -4945,10 +4733,10 @@ pub fn clatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -5064,17 +4852,7 @@ pub fn clatmt(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatmt(
     m: i32,
     n: i32,
@@ -5223,7 +5001,7 @@ pub fn zlatmt(
     }
     givens = false;
     if (isym == 1) {
-        if (fr((llb + uub)) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
             givens = true;
         }
     } else {
@@ -5277,7 +5055,7 @@ pub fn zlatmt(
         }
     }
     if ((iseed[4_i32] % 2) != 1) {
-        iseed[4_i32] = (iseed[4_i32] + 1);
+        iseed[4_i32] += 1;
     }
     {
         dlatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
@@ -5375,18 +5153,9 @@ pub fn zlatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
                                 icol = imax(1, (jr - jkl));
                                 if (jr < m) {
                                     il = ((imin(n, (jr + jku)) + 1) - icol);
@@ -5435,12 +5204,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = T::from_real({
-                                                let r_ = dlarnd(5, iseed);
-                                                r_
-                                            });
+                                            dummy = T::from_real(dlarnd(5, iseed));
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                         }
                                         irow = imax(1, (jch - jku));
                                         il = ((ir + 2) - irow);
@@ -5475,12 +5241,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                             icol = imax(1, ((jch - jku) - jkl));
                                             il = ((ic + 2) - icol);
                                             extra = czero;
@@ -5535,18 +5298,9 @@ pub fn zlatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
                                 irow = imax(1, (jc - jku));
                                 if (jc < n) {
                                     il = ((imin(m, (jc + jkl)) + 1) - irow);
@@ -5595,12 +5349,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                         }
                                         icol = imax(1, (jch - jkl));
                                         il = ((ic + 2) - icol);
@@ -5635,12 +5386,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
-                                            s = (neg((s * dummy))).conjugate();
+                                            s = (neg(s * dummy)).conjugate();
                                             irow = imax(1, ((jch - jkl) - jku));
                                             il = ((ir + 2) - irow);
                                             extra = czero;
@@ -5697,18 +5445,9 @@ pub fn zlatmt(
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
                                 irow = imax(1, ((jc - jku) + 1));
                                 if (jc > 0) {
                                     il = ((imin(m, ((jc + jkl) + 1)) + 1) - irow);
@@ -5754,12 +5493,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                         }
                                         ic = imax(1, ic);
                                         icol = imin((n - 1), (jch + jku));
@@ -5799,12 +5535,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                             il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
                                             extra = czero;
                                             {
@@ -5858,18 +5591,9 @@ pub fn zlatmt(
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
                                 icol = imax(1, ((jr - jkl) + 1));
                                 if (jr > 0) {
                                     il = ((imin(n, ((jr + jku) + 1)) + 1) - icol);
@@ -5915,12 +5639,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                         }
                                         ir = imax(1, ir);
                                         irow = imin((m - 1), (jch + jkl));
@@ -5960,12 +5681,9 @@ pub fn zlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            dummy = {
-                                                let r_ = zlarnd(5, iseed);
-                                                r_
-                                            };
+                                            dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy);
-                                            s = (s * dummy);
+                                            s *= dummy;
                                             il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
                                             extra = czero;
                                             {
@@ -6039,18 +5757,9 @@ pub fn zlatmt(
                                 il = imin((jc + 1), (k + 2));
                                 extra = czero;
                                 ztemp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -6124,12 +5833,9 @@ pub fn zlatmt(
                                                 &mut dummy,
                                             );
                                         }
-                                        dummy = {
-                                            let r_ = zlarnd(5, iseed);
-                                            r_
-                                        };
+                                        dummy = zlarnd(5, iseed);
                                         c = (T::from_real(realc) * dummy).conjugate();
-                                        s = (neg((s * dummy))).conjugate();
+                                        s = (neg(s * dummy)).conjugate();
                                         ztemp =
                                             a[(((jch - (iskew * (jch + 1))) + ioffg), (jch + 1))];
                                         if csym {
@@ -6294,18 +6000,9 @@ pub fn zlatmt(
                                 il = imin(((n + 1) - jc), (k + 2));
                                 extra = czero;
                                 ztemp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * {
-                                    let r_ = dlarnd(1, iseed);
-                                    r_
-                                });
-                                c = (T::from_real((angle).cos()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
-                                s = (T::from_real((angle).sin()) * {
-                                    let r_ = zlarnd(5, iseed);
-                                    r_
-                                });
+                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
+                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -6377,12 +6074,9 @@ pub fn zlatmt(
                                                 &mut dummy,
                                             );
                                         }
-                                        dummy = {
-                                            let r_ = zlarnd(5, iseed);
-                                            r_
-                                        };
+                                        dummy = zlarnd(5, iseed);
                                         c = (T::from_real(realc) * dummy);
-                                        s = (s * dummy);
+                                        s *= dummy;
                                         ztemp = a[(((1 + ((1 - iskew) * jch)) + ioffg), jch)];
                                         if csym {
                                             ct = c;
@@ -6621,10 +6315,10 @@ pub fn zlatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 
@@ -6646,10 +6340,10 @@ pub fn zlatmt(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            irow = (irow + 1);
+                            irow += 1;
                             if (irow > lda) {
                                 irow = 1;
-                                icol = (icol + 1);
+                                icol += 1;
                             }
                             a[(irow, icol)] = a[(i, j)];
 

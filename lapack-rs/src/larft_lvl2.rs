@@ -342,12 +342,7 @@ pub(crate) fn check_larft_flags(direct: Direct, storev: Storev) -> Result<()> {
 /// BLAS entry points against plain dense copies. Real types take the `GEMV`
 /// path wherever the reference does and complex types its `GEMM` one;
 /// `complex` selects between them.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
     direct: Direct,
     storev: Storev,

@@ -15,39 +15,18 @@
 //! # Returns
 //! `lals0`, `lalsa`: `Ok(())`; `lalsd`: `Ok((rank, info))` with a positive `info` when the SVD did not converge.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
+    clippy::erasing_op,
     clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
+    clippy::identity_op,
+    clippy::items_after_statements,
     clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -58,19 +37,14 @@ use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};
 use crate::blas::gemm::{dgemm, sgemm};
 use crate::blas::gemv::gemv_s;
 use crate::blas::gemv::{dgemv, sgemv};
-use crate::blas::ger::ger_s;
 use crate::blas::iamax::{idamax, isamax};
 use crate::blas::nrm2::{dnrm2, snrm2};
-use crate::blas::rot::{csrot, drot, rot_cells, srot, zdrot};
+use crate::blas::rot::{csrot, rot_cells, zdrot};
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
-use crate::blas::symv::symv;
-use crate::blas::syr2::syr2;
 use crate::error::{LapackError, Result};
 use crate::helpers::win::{
-    mput_, mview, mwin, mwview, orm_query, rview, split_ranges, split_windows, sput_, swin, vput_,
-    vwin, wview,
+    mview, mwin, mwview, rview, split_ranges, split_windows, vput_, vwin, wview,
 };
-use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamc3::{dlamc3, slamc3};
 use crate::lamch::MachineParam;
@@ -83,46 +57,21 @@ use crate::lasdq::{dlasdq, slasdq};
 use crate::lasdt::{dlasdt, slasdt};
 use crate::laset::{claset, dlaset, slaset, zlaset};
 use crate::lasrt::{dlasrt, slasrt};
-use crate::options::*;
+use crate::options::{MatrixType, Norm, SortOrder, Trans, Uplo};
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
 }
 
 /// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
     num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `slals0`
@@ -130,17 +79,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slals0(
     icompq: i32,
     nl: i32,
@@ -196,13 +135,13 @@ pub fn slals0(
     let mut temp: f32 = zero;
     info = 0;
     n = ((nl + nr) + 1);
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (nl < 1) {
         info = -(2);
     } else if (nr < 1) {
         info = -(3);
-    } else if ((sqre < 0) || (sqre > 1)) {
+    } else if !(0..=1).contains(&sqre) {
         info = -(4);
     } else if (nrhs < 1) {
         info = -(5);
@@ -326,10 +265,7 @@ pub fn slals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = slamc3(poles[(i, 2_i32)], dsigj);
-                                        r_
-                                    } - diflj))
+                                    / ({ slamc3(poles[(i, 2_i32)], dsigj) } - diflj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -343,10 +279,7 @@ pub fn slals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = slamc3(poles[(i, 2_i32)], dsigjp);
-                                        r_
-                                    } + difrj))
+                                    / ({ slamc3(poles[(i, 2_i32)], dsigjp) } + difrj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -356,8 +289,7 @@ pub fn slals0(
                     temp = {
                         let ow2_ = 0;
 
-                        let r_ = snrm2(k, &rview(work.get_data(), ow2_), 1);
-                        r_
+                        snrm2(k, &rview(work.get_data(), ow2_), 1)
                     };
                     {
                         let ow2_ = (j - 1 + (1 - 1) * (b.ld() as i32));
@@ -489,10 +421,8 @@ pub fn slals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((z[j]
-                                    / ({
-                                        let r_ = slamc3(dsigj, -(poles[((i + 1), 2_i32)]));
-                                        r_
-                                    } - difr[(i, 1_i32)]))
+                                    / ({ slamc3(dsigj, -(poles[((i + 1), 2_i32)])) }
+                                        - difr[(i, 1_i32)]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -507,10 +437,7 @@ pub fn slals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((z[j]
-                                    / ({
-                                        let r_ = slamc3(dsigj, -(poles[(i, 2_i32)]));
-                                        r_
-                                    } - difl[i]))
+                                    / ({ slamc3(dsigj, -(poles[(i, 2_i32)])) } - difl[i]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -690,17 +617,7 @@ pub fn slals0(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlals0(
     icompq: i32,
     nl: i32,
@@ -756,13 +673,13 @@ pub fn dlals0(
     let mut temp: f64 = zero;
     info = 0;
     n = ((nl + nr) + 1);
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (nl < 1) {
         info = -(2);
     } else if (nr < 1) {
         info = -(3);
-    } else if ((sqre < 0) || (sqre > 1)) {
+    } else if !(0..=1).contains(&sqre) {
         info = -(4);
     } else if (nrhs < 1) {
         info = -(5);
@@ -886,10 +803,7 @@ pub fn dlals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = dlamc3(poles[(i, 2_i32)], dsigj);
-                                        r_
-                                    } - diflj))
+                                    / ({ dlamc3(poles[(i, 2_i32)], dsigj) } - diflj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -903,10 +817,7 @@ pub fn dlals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = dlamc3(poles[(i, 2_i32)], dsigjp);
-                                        r_
-                                    } + difrj))
+                                    / ({ dlamc3(poles[(i, 2_i32)], dsigjp) } + difrj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -916,8 +827,7 @@ pub fn dlals0(
                     temp = {
                         let ow2_ = 0;
 
-                        let r_ = dnrm2(k, &rview(work.get_data(), ow2_), 1);
-                        r_
+                        dnrm2(k, &rview(work.get_data(), ow2_), 1)
                     };
                     {
                         let ow2_ = (j - 1 + (1 - 1) * (b.ld() as i32));
@@ -1049,10 +959,8 @@ pub fn dlals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((z[j]
-                                    / ({
-                                        let r_ = dlamc3(dsigj, -(poles[((i + 1), 2_i32)]));
-                                        r_
-                                    } - difr[(i, 1_i32)]))
+                                    / ({ dlamc3(dsigj, -(poles[((i + 1), 2_i32)])) }
+                                        - difr[(i, 1_i32)]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -1067,10 +975,7 @@ pub fn dlals0(
                                 work[i] = zero;
                             } else {
                                 work[i] = (((z[j]
-                                    / ({
-                                        let r_ = dlamc3(dsigj, -(poles[(i, 2_i32)]));
-                                        r_
-                                    } - difl[i]))
+                                    / ({ dlamc3(dsigj, -(poles[(i, 2_i32)])) } - difl[i]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -1250,17 +1155,7 @@ pub fn dlals0(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clals0(
     icompq: i32,
     nl: i32,
@@ -1318,13 +1213,13 @@ pub fn clals0(
     let mut temp: f32 = zero;
     info = 0;
     n = ((nl + nr) + 1);
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (nl < 1) {
         info = -(2);
     } else if (nr < 1) {
         info = -(3);
-    } else if ((sqre < 0) || (sqre > 1)) {
+    } else if !(0..=1).contains(&sqre) {
         info = -(4);
     } else if (nrhs < 1) {
         info = -(5);
@@ -1355,18 +1250,18 @@ pub fn clals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w2_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w2_ = vwin(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w4_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w4_ = vwin(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w4_o = w4_.clone();
                     csrot(
@@ -1381,14 +1276,14 @@ pub fn clals0(
                     vput_(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w4_,
                         &w4_o,
                     );
@@ -1473,10 +1368,7 @@ pub fn clals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = slamc3(poles[(i, 2_i32)], dsigj);
-                                        r_
-                                    } - diflj))
+                                    / ({ slamc3(poles[(i, 2_i32)], dsigj) } - diflj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -1490,10 +1382,7 @@ pub fn clals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = slamc3(poles[(i, 2_i32)], dsigjp);
-                                        r_
-                                    } + difrj))
+                                    / ({ slamc3(poles[(i, 2_i32)], dsigjp) } + difrj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -1503,8 +1392,7 @@ pub fn clals0(
                     temp = {
                         let ow2_ = 0;
 
-                        let r_ = snrm2(k, &rview(rwork.get_data(), ow2_), 1);
-                        r_
+                        snrm2(k, &rview(rwork.get_data(), ow2_), 1)
                     };
                     i = (k + (nrhs * 2));
                     {
@@ -1515,7 +1403,7 @@ pub fn clals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (bx[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -1531,14 +1419,14 @@ pub fn clals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -1563,7 +1451,7 @@ pub fn clals0(
                         vput_(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -1577,7 +1465,7 @@ pub fn clals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (bx[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -1593,14 +1481,14 @@ pub fn clals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -1625,7 +1513,7 @@ pub fn clals0(
                         vput_(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -1751,10 +1639,8 @@ pub fn clals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((z[j]
-                                    / ({
-                                        let r_ = slamc3(dsigj, -(poles[((i + 1), 2_i32)]));
-                                        r_
-                                    } - difr[(i, 1_i32)]))
+                                    / ({ slamc3(dsigj, -(poles[((i + 1), 2_i32)])) }
+                                        - difr[(i, 1_i32)]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -1769,10 +1655,7 @@ pub fn clals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((z[j]
-                                    / ({
-                                        let r_ = slamc3(dsigj, -(poles[(i, 2_i32)]));
-                                        r_
-                                    } - difl[i]))
+                                    / ({ slamc3(dsigj, -(poles[(i, 2_i32)])) } - difl[i]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -1788,7 +1671,7 @@ pub fn clals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -1804,14 +1687,14 @@ pub fn clals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -1836,7 +1719,7 @@ pub fn clals0(
                         vput_(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -1850,7 +1733,7 @@ pub fn clals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -1866,14 +1749,14 @@ pub fn clals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -1898,7 +1781,7 @@ pub fn clals0(
                         vput_(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -1929,32 +1812,32 @@ pub fn clals0(
                 );
             }
             {
-                let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
+                let w2_n = (1 + (((nrhs) - 1) * i32::abs(ldbx))).max(1);
                 let mut w2_ = vwin(
                     bx,
                     (1 - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                 );
                 let w2_o = w2_.clone();
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
+                let w4_n = (1 + (((nrhs) - 1) * i32::abs(ldbx))).max(1);
                 let mut w4_ = vwin(
                     bx,
                     (m - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                 );
                 let w4_o = w4_.clone();
                 csrot(nrhs, &mut w2_, ldbx, &mut w4_, ldbx, c, s);
                 vput_(
                     bx,
                     (1 - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     bx,
                     (m - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                     &w4_,
                     &w4_o,
                 );
@@ -2055,18 +1938,18 @@ pub fn clals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w2_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w2_ = vwin(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w4_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w4_ = vwin(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w4_o = w4_.clone();
                     csrot(
@@ -2081,14 +1964,14 @@ pub fn clals0(
                     vput_(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w4_,
                         &w4_o,
                     );
@@ -2109,17 +1992,7 @@ pub fn clals0(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlals0(
     icompq: i32,
     nl: i32,
@@ -2177,13 +2050,13 @@ pub fn zlals0(
     let mut temp: f64 = zero;
     info = 0;
     n = ((nl + nr) + 1);
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (nl < 1) {
         info = -(2);
     } else if (nr < 1) {
         info = -(3);
-    } else if ((sqre < 0) || (sqre > 1)) {
+    } else if !(0..=1).contains(&sqre) {
         info = -(4);
     } else if (nrhs < 1) {
         info = -(5);
@@ -2214,18 +2087,18 @@ pub fn zlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w2_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w2_ = vwin(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w4_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w4_ = vwin(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w4_o = w4_.clone();
                     zdrot(
@@ -2240,14 +2113,14 @@ pub fn zlals0(
                     vput_(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w4_,
                         &w4_o,
                     );
@@ -2332,10 +2205,7 @@ pub fn zlals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = dlamc3(poles[(i, 2_i32)], dsigj);
-                                        r_
-                                    } - diflj))
+                                    / ({ dlamc3(poles[(i, 2_i32)], dsigj) } - diflj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -2349,10 +2219,7 @@ pub fn zlals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((poles[(i, 2_i32)] * z[i])
-                                    / ({
-                                        let r_ = dlamc3(poles[(i, 2_i32)], dsigjp);
-                                        r_
-                                    } + difrj))
+                                    / ({ dlamc3(poles[(i, 2_i32)], dsigjp) } + difrj))
                                     / (poles[(i, 2_i32)] + dj));
                             }
                             i += st_;
@@ -2362,8 +2229,7 @@ pub fn zlals0(
                     temp = {
                         let ow2_ = 0;
 
-                        let r_ = dnrm2(k, &rview(rwork.get_data(), ow2_), 1);
-                        r_
+                        dnrm2(k, &rview(rwork.get_data(), ow2_), 1)
                     };
                     i = (k + (nrhs * 2));
                     {
@@ -2374,7 +2240,7 @@ pub fn zlals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (bx[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -2390,14 +2256,14 @@ pub fn zlals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -2422,7 +2288,7 @@ pub fn zlals0(
                         vput_(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -2436,7 +2302,7 @@ pub fn zlals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (bx[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -2452,14 +2318,14 @@ pub fn zlals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -2484,7 +2350,7 @@ pub fn zlals0(
                         vput_(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -2610,10 +2476,8 @@ pub fn zlals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((z[j]
-                                    / ({
-                                        let r_ = dlamc3(dsigj, -(poles[((i + 1), 2_i32)]));
-                                        r_
-                                    } - difr[(i, 1_i32)]))
+                                    / ({ dlamc3(dsigj, -(poles[((i + 1), 2_i32)])) }
+                                        - difr[(i, 1_i32)]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -2628,10 +2492,7 @@ pub fn zlals0(
                                 rwork[i] = zero;
                             } else {
                                 rwork[i] = (((z[j]
-                                    / ({
-                                        let r_ = dlamc3(dsigj, -(poles[(i, 2_i32)]));
-                                        r_
-                                    } - difl[i]))
+                                    / ({ dlamc3(dsigj, -(poles[(i, 2_i32)])) } - difl[i]))
                                     / (dsigj + poles[(i, 1_i32)]))
                                     / difr[(i, 2_i32)]);
                             }
@@ -2647,7 +2508,7 @@ pub fn zlals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -2663,14 +2524,14 @@ pub fn zlals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -2695,7 +2556,7 @@ pub fn zlals0(
                         vput_(
                             rwork,
                             ((1 + k) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -2709,7 +2570,7 @@ pub fn zlals0(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    i = (i + 1);
+                                    i += 1;
                                     rwork[i] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -2725,14 +2586,14 @@ pub fn zlals0(
                             (1 - 1),
                             i32::min(
                                 rwork.len() as i32 - (1 - 1),
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
+                                i32::max(1, 1 + ((k) - 1) * i32::abs(1)),
                             ),
                         );
-                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs((1)))).max(1);
+                        let w6_n = (1 + ((imax((k), (nrhs)) - 1) * i32::abs(1))).max(1);
                         let mut w6_ = vwin(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                         );
                         let w6_o = w6_.clone();
                         {
@@ -2757,7 +2618,7 @@ pub fn zlals0(
                         vput_(
                             rwork,
                             (((1 + k) + nrhs) - 1),
-                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((1)))),
+                            i32::min(w6_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(1))),
                             &w6_,
                             &w6_o,
                         );
@@ -2788,32 +2649,32 @@ pub fn zlals0(
                 );
             }
             {
-                let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
+                let w2_n = (1 + (((nrhs) - 1) * i32::abs(ldbx))).max(1);
                 let mut w2_ = vwin(
                     bx,
                     (1 - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                 );
                 let w2_o = w2_.clone();
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
+                let w4_n = (1 + (((nrhs) - 1) * i32::abs(ldbx))).max(1);
                 let mut w4_ = vwin(
                     bx,
                     (m - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                 );
                 let w4_o = w4_.clone();
                 zdrot(nrhs, &mut w2_, ldbx, &mut w4_, ldbx, c, s);
                 vput_(
                     bx,
                     (1 - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     bx,
                     (m - 1 + (1 - 1) * (bx.ld() as i32)),
-                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldbx)))),
+                    i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldbx))),
                     &w4_,
                     &w4_o,
                 );
@@ -2914,18 +2775,18 @@ pub fn zlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w2_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w2_ = vwin(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
+                    let w4_n = (1 + (((nrhs) - 1) * i32::abs(ldb))).max(1);
                     let mut w4_ = vwin(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                     );
                     let w4_o = w4_.clone();
                     zdrot(
@@ -2940,14 +2801,14 @@ pub fn zlals0(
                     vput_(
                         b,
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
+                        i32::min(w4_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs(ldb))),
                         &w4_,
                         &w4_o,
                     );
@@ -2968,17 +2829,7 @@ pub fn zlals0(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slalsa(
     icompq: i32,
     smlsiz: i32,
@@ -3053,7 +2904,7 @@ pub fn slalsa(
     let mut nrp1: i32 = 0;
     let mut sqre: i32 = 0;
     info = 0;
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (smlsiz < 3) {
         info = -(2);
@@ -3303,7 +3154,7 @@ pub fn slalsa(
                             nr = iwork[(ndimr + im1)];
                             nlf = (ic - nl);
                             nrf = (ic + 1);
-                            j = (j - 1);
+                            j -= 1;
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldbx).max(1),
@@ -3446,7 +3297,7 @@ pub fn slalsa(
                         } else {
                             sqre = 1;
                         }
-                        j = (j + 1);
+                        j += 1;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldb).max(1),
@@ -3718,17 +3569,7 @@ pub fn slalsa(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlalsa(
     icompq: i32,
     smlsiz: i32,
@@ -3803,7 +3644,7 @@ pub fn dlalsa(
     let mut nrp1: i32 = 0;
     let mut sqre: i32 = 0;
     info = 0;
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (smlsiz < 3) {
         info = -(2);
@@ -4053,7 +3894,7 @@ pub fn dlalsa(
                             nr = iwork[(ndimr + im1)];
                             nlf = (ic - nl);
                             nrf = (ic + 1);
-                            j = (j - 1);
+                            j -= 1;
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldbx).max(1),
@@ -4196,7 +4037,7 @@ pub fn dlalsa(
                         } else {
                             sqre = 1;
                         }
-                        j = (j + 1);
+                        j += 1;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldb).max(1),
@@ -4468,17 +4309,7 @@ pub fn dlalsa(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clalsa(
     icompq: i32,
     smlsiz: i32,
@@ -4557,7 +4388,7 @@ pub fn clalsa(
     let mut nrp1: i32 = 0;
     let mut sqre: i32 = 0;
     info = 0;
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (smlsiz < 3) {
         info = -(2);
@@ -4641,7 +4472,7 @@ pub fn clalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nl) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -4686,7 +4517,7 @@ pub fn clalsa(
                                 )) as usize,
                             );
                             let (o2_, l2_, c2_) = (
-                                (1 - 1).max(0) as usize,
+                                0_usize,
                                 (w6_ld) as usize,
                                 (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                             );
@@ -4718,7 +4549,7 @@ pub fn clalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nl) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -4797,8 +4628,8 @@ pub fn clalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nl) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    jreal = (jreal + 1);
-                                    jimag = (jimag + 1);
+                                    jreal += 1;
+                                    jimag += 1;
                                     bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                     jrow += st_;
                                 }
@@ -4815,7 +4646,7 @@ pub fn clalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nr) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -4860,7 +4691,7 @@ pub fn clalsa(
                                 )) as usize,
                             );
                             let (o2_, l2_, c2_) = (
-                                (1 - 1).max(0) as usize,
+                                0_usize,
                                 (w6_ld) as usize,
                                 (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                             );
@@ -4892,7 +4723,7 @@ pub fn clalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nr) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -4971,8 +4802,8 @@ pub fn clalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nr) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    jreal = (jreal + 1);
-                                    jimag = (jimag + 1);
+                                    jreal += 1;
+                                    jimag += 1;
                                     bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                     jrow += st_;
                                 }
@@ -5027,7 +4858,7 @@ pub fn clalsa(
                             nr = iwork[(ndimr + im1)];
                             nlf = (ic - nl);
                             nrf = (ic + 1);
-                            j = (j - 1);
+                            j -= 1;
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldbx).max(1),
@@ -5170,7 +5001,7 @@ pub fn clalsa(
                         } else {
                             sqre = 1;
                         }
-                        j = (j + 1);
+                        j += 1;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldb).max(1),
@@ -5306,7 +5137,7 @@ pub fn clalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nlp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).real_part();
                                 jrow += st_;
                             }
@@ -5350,7 +5181,7 @@ pub fn clalsa(
                             )) as usize,
                         );
                         let (o2_, l2_, c2_) = (
-                            (1 - 1).max(0) as usize,
+                            0_usize,
                             (w6_ld) as usize,
                             (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                         );
@@ -5382,7 +5213,7 @@ pub fn clalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nlp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).imag_part();
                                 jrow += st_;
                             }
@@ -5460,8 +5291,8 @@ pub fn clalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nlp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
-                                jimag = (jimag + 1);
+                                jreal += 1;
+                                jimag += 1;
                                 bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                 jrow += st_;
                             }
@@ -5478,7 +5309,7 @@ pub fn clalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nrp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).real_part();
                                 jrow += st_;
                             }
@@ -5522,7 +5353,7 @@ pub fn clalsa(
                             )) as usize,
                         );
                         let (o2_, l2_, c2_) = (
-                            (1 - 1).max(0) as usize,
+                            0_usize,
                             (w6_ld) as usize,
                             (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                         );
@@ -5554,7 +5385,7 @@ pub fn clalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nrp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).imag_part();
                                 jrow += st_;
                             }
@@ -5632,8 +5463,8 @@ pub fn clalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nrp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
-                                jimag = (jimag + 1);
+                                jreal += 1;
+                                jimag += 1;
                                 bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                 jrow += st_;
                             }
@@ -5658,17 +5489,7 @@ pub fn clalsa(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlalsa(
     icompq: i32,
     smlsiz: i32,
@@ -5747,7 +5568,7 @@ pub fn zlalsa(
     let mut nrp1: i32 = 0;
     let mut sqre: i32 = 0;
     info = 0;
-    if ((icompq < 0) || (icompq > 1)) {
+    if !(0..=1).contains(&icompq) {
         info = -(1);
     } else if (smlsiz < 3) {
         info = -(2);
@@ -5831,7 +5652,7 @@ pub fn zlalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nl) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -5876,7 +5697,7 @@ pub fn zlalsa(
                                 )) as usize,
                             );
                             let (o2_, l2_, c2_) = (
-                                (1 - 1).max(0) as usize,
+                                0_usize,
                                 (w6_ld) as usize,
                                 (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                             );
@@ -5908,7 +5729,7 @@ pub fn zlalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nl) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -5987,8 +5808,8 @@ pub fn zlalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nl) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    jreal = (jreal + 1);
-                                    jimag = (jimag + 1);
+                                    jreal += 1;
+                                    jimag += 1;
                                     bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                     jrow += st_;
                                 }
@@ -6005,7 +5826,7 @@ pub fn zlalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nr) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -6050,7 +5871,7 @@ pub fn zlalsa(
                                 )) as usize,
                             );
                             let (o2_, l2_, c2_) = (
-                                (1 - 1).max(0) as usize,
+                                0_usize,
                                 (w6_ld) as usize,
                                 (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                             );
@@ -6082,7 +5903,7 @@ pub fn zlalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nr) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -6161,8 +5982,8 @@ pub fn zlalsa(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nr) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    jreal = (jreal + 1);
-                                    jimag = (jimag + 1);
+                                    jreal += 1;
+                                    jimag += 1;
                                     bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                     jrow += st_;
                                 }
@@ -6217,7 +6038,7 @@ pub fn zlalsa(
                             nr = iwork[(ndimr + im1)];
                             nlf = (ic - nl);
                             nrf = (ic + 1);
-                            j = (j - 1);
+                            j -= 1;
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldbx).max(1),
@@ -6360,7 +6181,7 @@ pub fn zlalsa(
                         } else {
                             sqre = 1;
                         }
-                        j = (j + 1);
+                        j += 1;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldb).max(1),
@@ -6496,7 +6317,7 @@ pub fn zlalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nlp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).real_part();
                                 jrow += st_;
                             }
@@ -6540,7 +6361,7 @@ pub fn zlalsa(
                             )) as usize,
                         );
                         let (o2_, l2_, c2_) = (
-                            (1 - 1).max(0) as usize,
+                            0_usize,
                             (w6_ld) as usize,
                             (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                         );
@@ -6572,7 +6393,7 @@ pub fn zlalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nlp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).imag_part();
                                 jrow += st_;
                             }
@@ -6650,8 +6471,8 @@ pub fn zlalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nlf, ((nlf + nlp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
-                                jimag = (jimag + 1);
+                                jreal += 1;
+                                jimag += 1;
                                 bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                 jrow += st_;
                             }
@@ -6668,7 +6489,7 @@ pub fn zlalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nrp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).real_part();
                                 jrow += st_;
                             }
@@ -6712,7 +6533,7 @@ pub fn zlalsa(
                             )) as usize,
                         );
                         let (o2_, l2_, c2_) = (
-                            (1 - 1).max(0) as usize,
+                            0_usize,
                             (w6_ld) as usize,
                             (i32::min(w6_c, i32::max(1, (nrhs)))) as usize,
                         );
@@ -6744,7 +6565,7 @@ pub fn zlalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nrp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                j = (j + 1);
+                                j += 1;
                                 rwork[j] = (b[(jrow, jcol)]).imag_part();
                                 jrow += st_;
                             }
@@ -6822,8 +6643,8 @@ pub fn zlalsa(
                             let (lo_, hi_, st_): (i32, i32, i32) = (nrf, ((nrf + nrp1) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
-                                jimag = (jimag + 1);
+                                jreal += 1;
+                                jimag += 1;
                                 bx[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                 jrow += st_;
                             }
@@ -6848,17 +6669,7 @@ pub fn zlalsa(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slalsd(
     uplo: Uplo,
     smlsiz: i32,
@@ -6969,7 +6780,7 @@ pub fn slalsd(
                 }
                 d[i] = r_;
                 e[i] = (sn * d[(i + 1)]);
-                d[(i + 1)] = (cs * d[(i + 1)]);
+                d[(i + 1)] *= cs;
                 if (nrhs == 1) {
                     {
                         let (xo_, yo_) = (
@@ -7026,10 +6837,7 @@ pub fn slalsd(
         }
     }
     nm1 = (n - 1);
-    orgnrm = {
-        let r_ = slanst(Norm::Max, n, d, e);
-        r_
-    };
+    orgnrm = slanst(Norm::Max, n, d, e);
     if (orgnrm == zero) {
         {
             slaset(None, n, nrhs, zero, zero, b, ldb);
@@ -7046,7 +6854,7 @@ pub fn slalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -7072,7 +6880,7 @@ pub fn slalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -7099,7 +6907,7 @@ pub fn slalsd(
             );
 
             {
-                let a0_ = (0).max(0) as usize;
+                let a0_ = 0_usize;
                 slaset(
                     None,
                     n,
@@ -7131,8 +6939,8 @@ pub fn slalsd(
             let mut w6_ = vwin(work, (nwork - 1), i32::min(w6_n, i32::max(1, 4 * (n))));
             let w6_o = w6_.clone();
             let r_ = {
-                let a0_ = (0).max(0) as usize;
-                let a1_ = (0).max(0) as usize;
+                let a0_ = 0_usize;
+                let a1_ = 0_usize;
                 let mut du_ = [Default::default(); 1];
                 slasdq(
                     Uplo::Upper,
@@ -7171,12 +6979,7 @@ pub fn slalsd(
                 return Ok((rank, info));
             }
         }
-        tol = (rcnd
-            * (d[{
-                let r_ = isamax(n, d, 1);
-                r_
-            }])
-            .abs());
+        tol = (rcnd * (d[isamax(n, d, 1)]).abs());
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
@@ -7243,7 +7046,7 @@ pub fn slalsd(
                         }
                         info = 0;
                     }
-                    rank = (rank + 1);
+                    rank += 1;
                 }
                 i += st_;
             }
@@ -7310,7 +7113,7 @@ pub fn slalsd(
 
             {
                 let (o0_, l0_, c0_) = (
-                    (0).max(0) as usize,
+                    0_usize,
                     (w2_ld) as usize,
                     (i32::min(w2_c, i32::max(1, (1)))) as usize,
                 );
@@ -7340,7 +7143,7 @@ pub fn slalsd(
             return Ok((rank, info));
         }
     }
-    nlvl = (toi(((fr(n) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1);
+    nlvl = (toi((fr(n) / fr(smlsiz + 1)).ln() / (lit(2.0)).ln()) + 1);
     smlszp = (smlsiz + 1);
     u = 1;
     vt = (1 + (smlsiz * n));
@@ -7379,7 +7182,7 @@ pub fn slalsd(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (((e[i]).abs() < eps) || (i == nm1)) {
-                nsub = (nsub + 1);
+                nsub += 1;
                 iwork[nsub] = st;
                 if (i < nm1) {
                     nsize = ((i - st) + 1);
@@ -7390,7 +7193,7 @@ pub fn slalsd(
                 } else {
                     nsize = ((i - st) + 1);
                     iwork[((sizei + nsub) - 1)] = nsize;
-                    nsub = (nsub + 1);
+                    nsub += 1;
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
@@ -7924,12 +7727,7 @@ pub fn slalsd(
             i += st_;
         }
     }
-    tol = (rcnd
-        * (d[{
-            let r_ = isamax(n, d, 1);
-            r_
-        }])
-        .abs());
+    tol = (rcnd * (d[isamax(n, d, 1)]).abs());
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         i = lo_;
@@ -7962,7 +7760,7 @@ pub fn slalsd(
                     }
                 }
             } else {
-                rank = (rank + 1);
+                rank += 1;
                 {
                     let (w2_ld, w2_c) = (
                         (n).max(1),
@@ -8234,7 +8032,7 @@ pub fn slalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -8272,17 +8070,7 @@ pub fn slalsd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlalsd(
     uplo: Uplo,
     smlsiz: i32,
@@ -8393,7 +8181,7 @@ pub fn dlalsd(
                 }
                 d[i] = r_;
                 e[i] = (sn * d[(i + 1)]);
-                d[(i + 1)] = (cs * d[(i + 1)]);
+                d[(i + 1)] *= cs;
                 if (nrhs == 1) {
                     {
                         let (xo_, yo_) = (
@@ -8450,10 +8238,7 @@ pub fn dlalsd(
         }
     }
     nm1 = (n - 1);
-    orgnrm = {
-        let r_ = dlanst(Norm::Max, n, d, e);
-        r_
-    };
+    orgnrm = dlanst(Norm::Max, n, d, e);
     if (orgnrm == zero) {
         {
             dlaset(None, n, nrhs, zero, zero, b, ldb);
@@ -8470,7 +8255,7 @@ pub fn dlalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -8496,7 +8281,7 @@ pub fn dlalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -8523,7 +8308,7 @@ pub fn dlalsd(
             );
 
             {
-                let a0_ = (0).max(0) as usize;
+                let a0_ = 0_usize;
                 dlaset(
                     None,
                     n,
@@ -8555,8 +8340,8 @@ pub fn dlalsd(
             let mut w6_ = vwin(work, (nwork - 1), i32::min(w6_n, i32::max(1, 4 * (n))));
             let w6_o = w6_.clone();
             let r_ = {
-                let a0_ = (0).max(0) as usize;
-                let a1_ = (0).max(0) as usize;
+                let a0_ = 0_usize;
+                let a1_ = 0_usize;
                 let mut du_ = [Default::default(); 1];
                 dlasdq(
                     Uplo::Upper,
@@ -8595,12 +8380,7 @@ pub fn dlalsd(
                 return Ok((rank, info));
             }
         }
-        tol = (rcnd
-            * (d[{
-                let r_ = idamax(n, d, 1);
-                r_
-            }])
-            .abs());
+        tol = (rcnd * (d[idamax(n, d, 1)]).abs());
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
@@ -8667,7 +8447,7 @@ pub fn dlalsd(
                         }
                         info = 0;
                     }
-                    rank = (rank + 1);
+                    rank += 1;
                 }
                 i += st_;
             }
@@ -8734,7 +8514,7 @@ pub fn dlalsd(
 
             {
                 let (o0_, l0_, c0_) = (
-                    (0).max(0) as usize,
+                    0_usize,
                     (w2_ld) as usize,
                     (i32::min(w2_c, i32::max(1, (1)))) as usize,
                 );
@@ -8764,7 +8544,7 @@ pub fn dlalsd(
             return Ok((rank, info));
         }
     }
-    nlvl = (toi(((fr(n) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1);
+    nlvl = (toi((fr(n) / fr(smlsiz + 1)).ln() / (lit(2.0)).ln()) + 1);
     smlszp = (smlsiz + 1);
     u = 1;
     vt = (1 + (smlsiz * n));
@@ -8803,7 +8583,7 @@ pub fn dlalsd(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (((e[i]).abs() < eps) || (i == nm1)) {
-                nsub = (nsub + 1);
+                nsub += 1;
                 iwork[nsub] = st;
                 if (i < nm1) {
                     nsize = ((i - st) + 1);
@@ -8814,7 +8594,7 @@ pub fn dlalsd(
                 } else {
                     nsize = ((i - st) + 1);
                     iwork[((sizei + nsub) - 1)] = nsize;
-                    nsub = (nsub + 1);
+                    nsub += 1;
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
@@ -9348,12 +9128,7 @@ pub fn dlalsd(
             i += st_;
         }
     }
-    tol = (rcnd
-        * (d[{
-            let r_ = idamax(n, d, 1);
-            r_
-        }])
-        .abs());
+    tol = (rcnd * (d[idamax(n, d, 1)]).abs());
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         i = lo_;
@@ -9386,7 +9161,7 @@ pub fn dlalsd(
                     }
                 }
             } else {
-                rank = (rank + 1);
+                rank += 1;
                 {
                     let (w2_ld, w2_c) = (
                         (n).max(1),
@@ -9658,7 +9433,7 @@ pub fn dlalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -9696,17 +9471,7 @@ pub fn dlalsd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clalsd(
     uplo: Uplo,
     smlsiz: i32,
@@ -9828,35 +9593,35 @@ pub fn clalsd(
                 }
                 d[i] = r_;
                 e[i] = (sn * d[(i + 1)]);
-                d[(i + 1)] = (cs * d[(i + 1)]);
+                d[(i + 1)] *= cs;
                 if (nrhs == 1) {
                     {
-                        let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                        let w2_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                         let mut w2_ = vwin(
                             b,
                             (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                         );
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                        let w4_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                         let mut w4_ = vwin(
                             b,
                             ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                         );
                         let w4_o = w4_.clone();
                         csrot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
                         vput_(
                             b,
                             (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                             &w2_,
                             &w2_o,
                         );
                         vput_(
                             b,
                             ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                             &w4_,
                             &w4_o,
                         );
@@ -9880,32 +9645,32 @@ pub fn clalsd(
                             cs = rwork[((j * 2) - 1)];
                             sn = rwork[(j * 2)];
                             {
-                                let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                                let w2_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                                 let mut w2_ = vwin(
                                     b,
                                     (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                 );
                                 let w2_o = w2_.clone();
-                                let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                                let w4_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                                 let mut w4_ = vwin(
                                     b,
                                     ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                 );
                                 let w4_o = w4_.clone();
                                 csrot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
                                 vput_(
                                     b,
                                     (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                     &w2_,
                                     &w2_o,
                                 );
                                 vput_(
                                     b,
                                     ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -9919,10 +9684,7 @@ pub fn clalsd(
         }
     }
     nm1 = (n - 1);
-    orgnrm = {
-        let r_ = slanst(Norm::Max, n, d, e);
-        r_
-    };
+    orgnrm = slanst(Norm::Max, n, d, e);
     if (orgnrm == zero) {
         {
             claset(None, n, nrhs, czero, czero, b, ldb);
@@ -9939,7 +9701,7 @@ pub fn clalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -9965,7 +9727,7 @@ pub fn clalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -10050,8 +9812,8 @@ pub fn clalsd(
             );
 
             let (w6_ld, w6_c) = (
-                (1).max(1),
-                (((rwork.len() as i32 - (irwwrk - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((rwork.len() as i32 - (irwwrk - 1)).max(1) + 1 - 1) / 1).max(1),
             );
 
             let w8_n = (4 * (n)).max(1);
@@ -10115,7 +9877,7 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).real_part();
                         jrow += st_;
                     }
@@ -10177,7 +9939,7 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).imag_part();
                         jrow += st_;
                     }
@@ -10240,8 +10002,8 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        jreal = (jreal + 1);
-                        jimag = (jimag + 1);
+                        jreal += 1;
+                        jimag += 1;
                         b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                         jrow += st_;
                     }
@@ -10249,12 +10011,7 @@ pub fn clalsd(
                 jcol += st_;
             }
         }
-        tol = (rcnd
-            * (d[{
-                let r_ = isamax(n, d, 1);
-                r_
-            }])
-            .abs());
+        tol = (rcnd * (d[isamax(n, d, 1)]).abs());
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
@@ -10321,7 +10078,7 @@ pub fn clalsd(
                         }
                         info = 0;
                     }
-                    rank = (rank + 1);
+                    rank += 1;
                 }
                 i += st_;
             }
@@ -10335,7 +10092,7 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).real_part();
                         jrow += st_;
                     }
@@ -10397,7 +10154,7 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).imag_part();
                         jrow += st_;
                     }
@@ -10460,8 +10217,8 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        jreal = (jreal + 1);
-                        jimag = (jimag + 1);
+                        jreal += 1;
+                        jimag += 1;
                         b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                         jrow += st_;
                     }
@@ -10477,7 +10234,7 @@ pub fn clalsd(
 
             {
                 let (o0_, l0_, c0_) = (
-                    (0).max(0) as usize,
+                    0_usize,
                     (w2_ld) as usize,
                     (i32::min(w2_c, i32::max(1, (1)))) as usize,
                 );
@@ -10507,7 +10264,7 @@ pub fn clalsd(
             return Ok((rank, info));
         }
     }
-    nlvl = (toi(((fr(n) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1);
+    nlvl = (toi((fr(n) / fr(smlsiz + 1)).ln() / (lit(2.0)).ln()) + 1);
     smlszp = (smlsiz + 1);
     u = 1;
     vt = (1 + (smlsiz * n));
@@ -10549,7 +10306,7 @@ pub fn clalsd(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (((e[i]).abs() < eps) || (i == nm1)) {
-                nsub = (nsub + 1);
+                nsub += 1;
                 iwork[nsub] = st;
                 if (i < nm1) {
                     nsize = ((i - st) + 1);
@@ -10560,7 +10317,7 @@ pub fn clalsd(
                 } else {
                     nsize = ((i - st) + 1);
                     iwork[((sizei + nsub) - 1)] = nsize;
-                    nsub = (nsub + 1);
+                    nsub += 1;
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
@@ -10665,10 +10422,8 @@ pub fn clalsd(
                         );
 
                         let (w10_ld, w10_c) = (
-                            (1).max(1),
-                            (((rwork.len() as i32 - (nrwork - 1)).max(1) + (1).max(1) - 1)
-                                / (1).max(1))
-                            .max(1),
+                            1,
+                            (((rwork.len() as i32 - (nrwork - 1)).max(1) + 1 - 1) / 1).max(1),
                         );
 
                         let w12_n = (4 * (nsize)).max(1);
@@ -10744,7 +10499,7 @@ pub fn clalsd(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -10808,7 +10563,7 @@ pub fn clalsd(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -10873,8 +10628,8 @@ pub fn clalsd(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    jreal = (jreal + 1);
-                                    jimag = (jimag + 1);
+                                    jreal += 1;
+                                    jimag += 1;
                                     b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                     jrow += st_;
                                 }
@@ -11269,12 +11024,7 @@ pub fn clalsd(
             i += st_;
         }
     }
-    tol = (rcnd
-        * (d[{
-            let r_ = isamax(n, d, 1);
-            r_
-        }])
-        .abs());
+    tol = (rcnd * (d[isamax(n, d, 1)]).abs());
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         i = lo_;
@@ -11307,7 +11057,7 @@ pub fn clalsd(
                     }
                 }
             } else {
-                rank = (rank + 1);
+                rank += 1;
                 {
                     let (w2_ld, w2_c) = (
                         (n).max(1),
@@ -11370,12 +11120,12 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
                     jcol = lo_;
                     while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
-                        j = (j + n);
+                        j += n;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, nsize, 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
+                                jreal += 1;
                                 rwork[jreal] = (work[(j + jrow)]).real_part();
                                 jrow += st_;
                             }
@@ -11436,12 +11186,12 @@ pub fn clalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
                     jcol = lo_;
                     while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
-                        j = (j + n);
+                        j += n;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, nsize, 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jimag = (jimag + 1);
+                                jimag += 1;
                                 rwork[jimag] = (work[(j + jrow)]).imag_part();
                                 jrow += st_;
                             }
@@ -11506,8 +11256,8 @@ pub fn clalsd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
-                                jimag = (jimag + 1);
+                                jreal += 1;
+                                jimag += 1;
                                 b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                 jrow += st_;
                             }
@@ -11672,7 +11422,7 @@ pub fn clalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -11710,17 +11460,7 @@ pub fn clalsd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlalsd(
     uplo: Uplo,
     smlsiz: i32,
@@ -11842,35 +11582,35 @@ pub fn zlalsd(
                 }
                 d[i] = r_;
                 e[i] = (sn * d[(i + 1)]);
-                d[(i + 1)] = (cs * d[(i + 1)]);
+                d[(i + 1)] *= cs;
                 if (nrhs == 1) {
                     {
-                        let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                        let w2_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                         let mut w2_ = vwin(
                             b,
                             (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                         );
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                        let w4_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                         let mut w4_ = vwin(
                             b,
                             ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                         );
                         let w4_o = w4_.clone();
                         zdrot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
                         vput_(
                             b,
                             (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                             &w2_,
                             &w2_o,
                         );
                         vput_(
                             b,
                             ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                             &w4_,
                             &w4_o,
                         );
@@ -11894,32 +11634,32 @@ pub fn zlalsd(
                             cs = rwork[((j * 2) - 1)];
                             sn = rwork[(j * 2)];
                             {
-                                let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                                let w2_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                                 let mut w2_ = vwin(
                                     b,
                                     (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                 );
                                 let w2_o = w2_.clone();
-                                let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
+                                let w4_n = (1 + (((1) - 1) * i32::abs(1))).max(1);
                                 let mut w4_ = vwin(
                                     b,
                                     ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                 );
                                 let w4_o = w4_.clone();
                                 zdrot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
                                 vput_(
                                     b,
                                     (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                     &w2_,
                                     &w2_o,
                                 );
                                 vput_(
                                     b,
                                     ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs(1))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -11933,10 +11673,7 @@ pub fn zlalsd(
         }
     }
     nm1 = (n - 1);
-    orgnrm = {
-        let r_ = dlanst(Norm::Max, n, d, e);
-        r_
-    };
+    orgnrm = dlanst(Norm::Max, n, d, e);
     if (orgnrm == zero) {
         {
             zlaset(None, n, nrhs, czero, czero, b, ldb);
@@ -11953,7 +11690,7 @@ pub fn zlalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -11979,7 +11716,7 @@ pub fn zlalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );
@@ -12064,8 +11801,8 @@ pub fn zlalsd(
             );
 
             let (w6_ld, w6_c) = (
-                (1).max(1),
-                (((rwork.len() as i32 - (irwwrk - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((rwork.len() as i32 - (irwwrk - 1)).max(1) + 1 - 1) / 1).max(1),
             );
 
             let w8_n = (4 * (n)).max(1);
@@ -12129,7 +11866,7 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).real_part();
                         jrow += st_;
                     }
@@ -12191,7 +11928,7 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).imag_part();
                         jrow += st_;
                     }
@@ -12254,8 +11991,8 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        jreal = (jreal + 1);
-                        jimag = (jimag + 1);
+                        jreal += 1;
+                        jimag += 1;
                         b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                         jrow += st_;
                     }
@@ -12263,12 +12000,7 @@ pub fn zlalsd(
                 jcol += st_;
             }
         }
-        tol = (rcnd
-            * (d[{
-                let r_ = idamax(n, d, 1);
-                r_
-            }])
-            .abs());
+        tol = (rcnd * (d[idamax(n, d, 1)]).abs());
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
@@ -12335,7 +12067,7 @@ pub fn zlalsd(
                         }
                         info = 0;
                     }
-                    rank = (rank + 1);
+                    rank += 1;
                 }
                 i += st_;
             }
@@ -12349,7 +12081,7 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).real_part();
                         jrow += st_;
                     }
@@ -12411,7 +12143,7 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        j = (j + 1);
+                        j += 1;
                         rwork[j] = (b[(jrow, jcol)]).imag_part();
                         jrow += st_;
                     }
@@ -12474,8 +12206,8 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jrow = lo_;
                     while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                        jreal = (jreal + 1);
-                        jimag = (jimag + 1);
+                        jreal += 1;
+                        jimag += 1;
                         b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                         jrow += st_;
                     }
@@ -12491,7 +12223,7 @@ pub fn zlalsd(
 
             {
                 let (o0_, l0_, c0_) = (
-                    (0).max(0) as usize,
+                    0_usize,
                     (w2_ld) as usize,
                     (i32::min(w2_c, i32::max(1, (1)))) as usize,
                 );
@@ -12521,7 +12253,7 @@ pub fn zlalsd(
             return Ok((rank, info));
         }
     }
-    nlvl = (toi(((fr(n) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1);
+    nlvl = (toi((fr(n) / fr(smlsiz + 1)).ln() / (lit(2.0)).ln()) + 1);
     smlszp = (smlsiz + 1);
     u = 1;
     vt = (1 + (smlsiz * n));
@@ -12563,7 +12295,7 @@ pub fn zlalsd(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (((e[i]).abs() < eps) || (i == nm1)) {
-                nsub = (nsub + 1);
+                nsub += 1;
                 iwork[nsub] = st;
                 if (i < nm1) {
                     nsize = ((i - st) + 1);
@@ -12574,7 +12306,7 @@ pub fn zlalsd(
                 } else {
                     nsize = ((i - st) + 1);
                     iwork[((sizei + nsub) - 1)] = nsize;
-                    nsub = (nsub + 1);
+                    nsub += 1;
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
@@ -12679,10 +12411,8 @@ pub fn zlalsd(
                         );
 
                         let (w10_ld, w10_c) = (
-                            (1).max(1),
-                            (((rwork.len() as i32 - (nrwork - 1)).max(1) + (1).max(1) - 1)
-                                / (1).max(1))
-                            .max(1),
+                            1,
+                            (((rwork.len() as i32 - (nrwork - 1)).max(1) + 1 - 1) / 1).max(1),
                         );
 
                         let w12_n = (4 * (nsize)).max(1);
@@ -12758,7 +12488,7 @@ pub fn zlalsd(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).real_part();
                                     jrow += st_;
                                 }
@@ -12822,7 +12552,7 @@ pub fn zlalsd(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    j = (j + 1);
+                                    j += 1;
                                     rwork[j] = (b[(jrow, jcol)]).imag_part();
                                     jrow += st_;
                                 }
@@ -12887,8 +12617,8 @@ pub fn zlalsd(
                                 let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                                 jrow = lo_;
                                 while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                    jreal = (jreal + 1);
-                                    jimag = (jimag + 1);
+                                    jreal += 1;
+                                    jimag += 1;
                                     b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                     jrow += st_;
                                 }
@@ -13283,12 +13013,7 @@ pub fn zlalsd(
             i += st_;
         }
     }
-    tol = (rcnd
-        * (d[{
-            let r_ = idamax(n, d, 1);
-            r_
-        }])
-        .abs());
+    tol = (rcnd * (d[idamax(n, d, 1)]).abs());
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         i = lo_;
@@ -13321,7 +13046,7 @@ pub fn zlalsd(
                     }
                 }
             } else {
-                rank = (rank + 1);
+                rank += 1;
                 {
                     let (w2_ld, w2_c) = (
                         (n).max(1),
@@ -13384,12 +13109,12 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
                     jcol = lo_;
                     while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
-                        j = (j + n);
+                        j += n;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, nsize, 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
+                                jreal += 1;
                                 rwork[jreal] = (work[(j + jrow)]).real_part();
                                 jrow += st_;
                             }
@@ -13450,12 +13175,12 @@ pub fn zlalsd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
                     jcol = lo_;
                     while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
-                        j = (j + n);
+                        j += n;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, nsize, 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jimag = (jimag + 1);
+                                jimag += 1;
                                 rwork[jimag] = (work[(j + jrow)]).imag_part();
                                 jrow += st_;
                             }
@@ -13520,8 +13245,8 @@ pub fn zlalsd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (st, ((st + nsize) - 1), 1);
                             jrow = lo_;
                             while (st_ > 0 && jrow <= hi_) || (st_ < 0 && jrow >= hi_) {
-                                jreal = (jreal + 1);
-                                jimag = (jimag + 1);
+                                jreal += 1;
+                                jimag += 1;
                                 b[(jrow, jcol)] = T::new(rwork[jreal], rwork[jimag]);
                                 jrow += st_;
                             }
@@ -13686,7 +13411,7 @@ pub fn zlalsd(
 
         {
             let (o0_, l0_, c0_) = (
-                (0).max(0) as usize,
+                0_usize,
                 (w2_ld) as usize,
                 (i32::min(w2_c, i32::max(1, (1)))) as usize,
             );

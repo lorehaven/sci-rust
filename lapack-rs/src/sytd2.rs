@@ -110,7 +110,6 @@ pub(crate) fn dotc_loop<T: Scalar + Number>(x: &[T], y: &[T]) -> T {
 }
 
 #[allow(
-    clippy::too_many_arguments,
     clippy::if_not_else,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,

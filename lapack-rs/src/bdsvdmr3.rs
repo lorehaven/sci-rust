@@ -19,44 +19,24 @@
 //! # Returns
 //! `Ok((ns, info))`: the number of singular values found and the status.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
     clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::double_comparisons,
+    clippy::eq_op,
+    clippy::erasing_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
+    clippy::items_after_statements,
     clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
-use num_core::complex::Complex;
 use num_core::{One, Zero};
 
 use crate::bdsdc::{dbdsdc, sbdsdc};
@@ -68,17 +48,14 @@ use crate::blas::nrm2::{dnrm2, snrm2};
 use crate::blas::scal::{dscal, sscal};
 use crate::blas::swap::{dswap, sswap};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{
-    mput_, mwin, orm_query, rview, split_windows, sput_, swin, vput_, vwin, wview,
-};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{mput_, mwin, rview, split_windows, sput_, swin, vput_, vwin, wview};
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
 use crate::lanst::{dlanst, slanst};
 use crate::larnv::{dlarnv, slarnv};
 use crate::laset::{dlaset, slaset};
 use crate::lasq1::{dlasq1, slasq1};
-use crate::options::*;
+use crate::options::{Compz, EigJob, EigRange, Norm, Uplo};
 use crate::roundup_lwork::sroundup_lwork;
 use crate::stein::{dstein, sstein};
 
@@ -87,7 +64,7 @@ type Fa<T> = FortranArray<T>;
 /// `*LARNV` with the 4-element seed held in a `FortranArray`, as the reference
 /// threads it between routines.
 fn larnv_seed<T: Number>(
-    f: impl Fn(i32, &mut [i32; 4], i32, &mut Fa<T>) -> (),
+    f: impl Fn(i32, &mut [i32; 4], i32, &mut Fa<T>),
     idist: i32,
     iseed: &mut Fa<i32>,
     n: i32,
@@ -101,51 +78,25 @@ fn larnv_seed<T: Number>(
 }
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
 /// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
 fn fmin<X: PartialOrd>(a: X, b: X) -> X {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `sbdtgk`
@@ -153,17 +104,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sbdtgk(
     uplo: Uplo,
     n: i32,
@@ -216,10 +157,10 @@ pub fn sbdtgk(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             rad = zero;
             if (i > 1) {
-                rad = (rad + (etgk[(i - 1)]).abs());
+                rad += (etgk[(i - 1)]).abs();
             }
             if (i < m) {
-                rad = (rad + (etgk[i]).abs());
+                rad += (etgk[i]).abs();
             }
             gersch[((2 * i) - 1)] = -(rad);
             gersch[(2 * i)] = rad;
@@ -239,17 +180,7 @@ pub fn sbdtgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dbdtgk(
     uplo: Uplo,
     n: i32,
@@ -302,10 +233,10 @@ pub fn dbdtgk(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             rad = zero;
             if (i > 1) {
-                rad = (rad + (etgk[(i - 1)]).abs());
+                rad += (etgk[(i - 1)]).abs();
             }
             if (i < m) {
-                rad = (rad + (etgk[i]).abs());
+                rad += (etgk[i]).abs();
             }
             gersch[((2 * i) - 1)] = -(rad);
             gersch[(2 * i)] = rad;
@@ -325,17 +256,7 @@ pub fn dbdtgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slar1v_tgk(
     rep: char,
     n: i32,
@@ -381,17 +302,7 @@ pub fn slar1v_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slar1v_tgk_v(
     rep: char,
     n: i32,
@@ -524,7 +435,7 @@ pub fn slar1v_tgk_v(
             j = (b1 + 1);
             'l60: loop {
                 if ((work[(inds + j)] > zero) || (work[(inds + j)] < one)) {
-                    j = (j + 1);
+                    j += 1;
                     continue 'l60;
                 }
                 break 'l60;
@@ -589,7 +500,7 @@ pub fn slar1v_tgk_v(
             j = (bn - 3);
             'l90: loop {
                 if ((work[(indp + j)] > zero) || (work[(indp + j)] < one)) {
-                    j = (j - 1);
+                    j -= 1;
                     continue 'l90;
                 }
                 break 'l90;
@@ -644,7 +555,7 @@ pub fn slar1v_tgk_v(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 z[i] = -(work[i] * z[(i + 1)]);
-                ztz = (ztz + (z[i] * z[i]));
+                ztz += (z[i] * z[i]);
 
                 i += st_;
             }
@@ -654,7 +565,7 @@ pub fn slar1v_tgk_v(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 z[i] = -(work[((indumn + i) - 1)] * z[(i - 1)]);
-                ztz = (ztz + (z[i] * z[i]));
+                ztz += (z[i] * z[i]);
 
                 i += st_;
             }
@@ -673,7 +584,7 @@ pub fn slar1v_tgk_v(
                 } else {
                     z[i] = -(work[i] * z[(i + 1)]);
                 }
-                ztz = (ztz + (z[i] * z[i]));
+                ztz += (z[i] * z[i]);
 
                 i += st_;
             }
@@ -692,7 +603,7 @@ pub fn slar1v_tgk_v(
                 } else {
                     z[(i + 1)] = -(work[(indumn + i)] * z[i]);
                 }
-                ztz = (ztz + (z[(i + 1)] * z[(i + 1)]));
+                ztz += (z[(i + 1)] * z[(i + 1)]);
 
                 i += st_;
             }
@@ -716,17 +627,7 @@ pub fn slar1v_tgk_v(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlar1v_tgk(
     rep: char,
     n: i32,
@@ -772,17 +673,7 @@ pub fn dlar1v_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlar1v_tgk_v(
     rep: char,
     n: i32,
@@ -915,7 +806,7 @@ pub fn dlar1v_tgk_v(
             j = (b1 + 1);
             'l60: loop {
                 if ((work[(inds + j)] > zero) || (work[(inds + j)] < one)) {
-                    j = (j + 1);
+                    j += 1;
                     continue 'l60;
                 }
                 break 'l60;
@@ -980,7 +871,7 @@ pub fn dlar1v_tgk_v(
             j = (bn - 3);
             'l90: loop {
                 if ((work[(indp + j)] > zero) || (work[(indp + j)] < one)) {
-                    j = (j - 1);
+                    j -= 1;
                     continue 'l90;
                 }
                 break 'l90;
@@ -1035,7 +926,7 @@ pub fn dlar1v_tgk_v(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 z[i] = -(work[i] * z[(i + 1)]);
-                ztz = (ztz + (z[i] * z[i]));
+                ztz += (z[i] * z[i]);
 
                 i += st_;
             }
@@ -1045,7 +936,7 @@ pub fn dlar1v_tgk_v(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 z[i] = -(work[((indumn + i) - 1)] * z[(i - 1)]);
-                ztz = (ztz + (z[i] * z[i]));
+                ztz += (z[i] * z[i]);
 
                 i += st_;
             }
@@ -1064,7 +955,7 @@ pub fn dlar1v_tgk_v(
                 } else {
                     z[i] = -(work[i] * z[(i + 1)]);
                 }
-                ztz = (ztz + (z[i] * z[i]));
+                ztz += (z[i] * z[i]);
 
                 i += st_;
             }
@@ -1083,7 +974,7 @@ pub fn dlar1v_tgk_v(
                 } else {
                     z[(i + 1)] = -(work[(indumn + i)] * z[i]);
                 }
-                ztz = (ztz + (z[(i + 1)] * z[(i + 1)]));
+                ztz += (z[(i + 1)] * z[(i + 1)]);
 
                 i += st_;
             }
@@ -1107,17 +998,7 @@ pub fn dlar1v_tgk_v(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slar1v2_tgk(
     rep: char,
     n: i32,
@@ -1457,11 +1338,11 @@ pub fn slar1v2_tgk(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 if (i < rone) {
                     z1[i] = -(work1[i] * z1[(i + 1)]);
-                    ztz1 = (ztz1 + (z1[i] * z1[i]));
+                    ztz1 += (z1[i] * z1[i]);
                 }
                 if (i < rtwo) {
                     z2[i] = -(work2[i] * z2[(i + 1)]);
-                    ztz2 = (ztz2 + (z2[i] * z2[i]));
+                    ztz2 += (z2[i] * z2[i]);
                 }
 
                 i += st_;
@@ -1473,11 +1354,11 @@ pub fn slar1v2_tgk(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 if (i > rone) {
                     z1[i] = -(work1[((indumn + i) - 1)] * z1[(i - 1)]);
-                    ztz1 = (ztz1 + (z1[i] * z1[i]));
+                    ztz1 += (z1[i] * z1[i]);
                 }
                 if (i > rtwo) {
                     z2[i] = -(work2[((indumn + i) - 1)] * z2[(i - 1)]);
-                    ztz2 = (ztz2 + (z2[i] * z2[i]));
+                    ztz2 += (z2[i] * z2[i]);
                 }
 
                 i += st_;
@@ -1568,17 +1449,7 @@ pub fn slar1v2_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlar1v2_tgk(
     rep: char,
     n: i32,
@@ -1918,11 +1789,11 @@ pub fn dlar1v2_tgk(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 if (i < rone) {
                     z1[i] = -(work1[i] * z1[(i + 1)]);
-                    ztz1 = (ztz1 + (z1[i] * z1[i]));
+                    ztz1 += (z1[i] * z1[i]);
                 }
                 if (i < rtwo) {
                     z2[i] = -(work2[i] * z2[(i + 1)]);
-                    ztz2 = (ztz2 + (z2[i] * z2[i]));
+                    ztz2 += (z2[i] * z2[i]);
                 }
 
                 i += st_;
@@ -1934,11 +1805,11 @@ pub fn dlar1v2_tgk(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 if (i > rone) {
                     z1[i] = -(work1[((indumn + i) - 1)] * z1[(i - 1)]);
-                    ztz1 = (ztz1 + (z1[i] * z1[i]));
+                    ztz1 += (z1[i] * z1[i]);
                 }
                 if (i > rtwo) {
                     z2[i] = -(work2[((indumn + i) - 1)] * z2[(i - 1)]);
-                    ztz2 = (ztz2 + (z2[i] * z2[i]));
+                    ztz2 += (z2[i] * z2[i]);
                 }
 
                 i += st_;
@@ -2029,17 +1900,7 @@ pub fn dlar1v2_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slarrbtgk_sturm_slow(
     n: i32,
     d: &Fa<f32>,
@@ -2066,7 +1927,7 @@ pub fn slarrbtgk_sturm_slow(
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             dplus = (d[j] + s);
             if (dplus < zero) {
-                cnt = (cnt + 1);
+                cnt += 1;
             }
             tmp = (lld[j] / dplus);
             if (tmp == zero) {
@@ -2080,7 +1941,7 @@ pub fn slarrbtgk_sturm_slow(
     }
     dplus = (d[n] + s);
     if (dplus < zero) {
-        cnt = (cnt + 1);
+        cnt += 1;
     }
     {
         *cnt_out = cnt;
@@ -2096,17 +1957,7 @@ pub fn slarrbtgk_sturm_slow(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlarrbtgk_sturm_slow(
     n: i32,
     d: &Fa<f64>,
@@ -2133,7 +1984,7 @@ pub fn dlarrbtgk_sturm_slow(
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             dplus = (d[j] + s);
             if (dplus < zero) {
-                cnt = (cnt + 1);
+                cnt += 1;
             }
             tmp = (lld[j] / dplus);
             if (tmp == zero) {
@@ -2147,7 +1998,7 @@ pub fn dlarrbtgk_sturm_slow(
     }
     dplus = (d[n] + s);
     if (dplus < zero) {
-        cnt = (cnt + 1);
+        cnt += 1;
     }
     {
         *cnt_out = cnt;
@@ -2163,17 +2014,7 @@ pub fn dlarrbtgk_sturm_slow(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slarrbtgk_sturm4(
     n: i32,
     d: &Fa<f32>,
@@ -2211,7 +2052,7 @@ pub fn slarrbtgk_sturm4(
                 dp1 = (d[j] + s1);
                 s1 = (((s1 * lld[j]) / dp1) - x[1_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
 
                 j += st_;
@@ -2219,7 +2060,7 @@ pub fn slarrbtgk_sturm4(
         }
         dp1 = (d[n] + s1);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         cnt[1_i32] = c1;
     } else if (nb == 2) {
@@ -2234,10 +2075,10 @@ pub fn slarrbtgk_sturm4(
                 s1 = (((s1 * lld[j]) / dp1) - x[1_i32]);
                 s2 = (((s2 * lld[j]) / dp2) - x[2_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
                 if (dp2 < zero) {
-                    c2 = (c2 + 1);
+                    c2 += 1;
                 }
 
                 j += st_;
@@ -2246,10 +2087,10 @@ pub fn slarrbtgk_sturm4(
         dp1 = (d[n] + s1);
         dp2 = (d[n] + s2);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         if (dp2 < zero) {
-            c2 = (c2 + 1);
+            c2 += 1;
         }
         cnt[1_i32] = c1;
         cnt[2_i32] = c2;
@@ -2269,13 +2110,13 @@ pub fn slarrbtgk_sturm4(
                 s2 = (((s2 * lld[j]) / dp2) - x[2_i32]);
                 s3 = (((s3 * lld[j]) / dp3) - x[3_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
                 if (dp2 < zero) {
-                    c2 = (c2 + 1);
+                    c2 += 1;
                 }
                 if (dp3 < zero) {
-                    c3 = (c3 + 1);
+                    c3 += 1;
                 }
 
                 j += st_;
@@ -2285,13 +2126,13 @@ pub fn slarrbtgk_sturm4(
         dp2 = (d[n] + s2);
         dp3 = (d[n] + s3);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         if (dp2 < zero) {
-            c2 = (c2 + 1);
+            c2 += 1;
         }
         if (dp3 < zero) {
-            c3 = (c3 + 1);
+            c3 += 1;
         }
         cnt[1_i32] = c1;
         cnt[2_i32] = c2;
@@ -2316,16 +2157,16 @@ pub fn slarrbtgk_sturm4(
                 s3 = (((s3 * lld[j]) / dp3) - x[3_i32]);
                 s4 = (((s4 * lld[j]) / dp4) - x[4_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
                 if (dp2 < zero) {
-                    c2 = (c2 + 1);
+                    c2 += 1;
                 }
                 if (dp3 < zero) {
-                    c3 = (c3 + 1);
+                    c3 += 1;
                 }
                 if (dp4 < zero) {
-                    c4 = (c4 + 1);
+                    c4 += 1;
                 }
 
                 j += st_;
@@ -2336,16 +2177,16 @@ pub fn slarrbtgk_sturm4(
         dp3 = (d[n] + s3);
         dp4 = (d[n] + s4);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         if (dp2 < zero) {
-            c2 = (c2 + 1);
+            c2 += 1;
         }
         if (dp3 < zero) {
-            c3 = (c3 + 1);
+            c3 += 1;
         }
         if (dp4 < zero) {
-            c4 = (c4 + 1);
+            c4 += 1;
         }
         cnt[1_i32] = c1;
         cnt[2_i32] = c2;
@@ -2359,31 +2200,25 @@ pub fn slarrbtgk_sturm4(
             cnt[1_i32] = t1_;
         }
     }
-    if (nb >= 2) {
-        if !((s2 > zero) || (s2 < one)) {
-            {
-                let mut t1_ = cnt[2_i32];
-                slarrbtgk_sturm_slow(n, d, lld, x[2_i32], &mut t1_)?;
-                cnt[2_i32] = t1_;
-            }
+    if (nb >= 2) && !((s2 > zero) || (s2 < one)) {
+        {
+            let mut t1_ = cnt[2_i32];
+            slarrbtgk_sturm_slow(n, d, lld, x[2_i32], &mut t1_)?;
+            cnt[2_i32] = t1_;
         }
     }
-    if (nb >= 3) {
-        if !((s3 > zero) || (s3 < one)) {
-            {
-                let mut t1_ = cnt[3_i32];
-                slarrbtgk_sturm_slow(n, d, lld, x[3_i32], &mut t1_)?;
-                cnt[3_i32] = t1_;
-            }
+    if (nb >= 3) && !((s3 > zero) || (s3 < one)) {
+        {
+            let mut t1_ = cnt[3_i32];
+            slarrbtgk_sturm_slow(n, d, lld, x[3_i32], &mut t1_)?;
+            cnt[3_i32] = t1_;
         }
     }
-    if (nb >= 4) {
-        if !((s4 > zero) || (s4 < one)) {
-            {
-                let mut t1_ = cnt[4_i32];
-                slarrbtgk_sturm_slow(n, d, lld, x[4_i32], &mut t1_)?;
-                cnt[4_i32] = t1_;
-            }
+    if (nb >= 4) && !((s4 > zero) || (s4 < one)) {
+        {
+            let mut t1_ = cnt[4_i32];
+            slarrbtgk_sturm_slow(n, d, lld, x[4_i32], &mut t1_)?;
+            cnt[4_i32] = t1_;
         }
     }
     {
@@ -2398,17 +2233,7 @@ pub fn slarrbtgk_sturm4(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlarrbtgk_sturm4(
     n: i32,
     d: &Fa<f64>,
@@ -2446,7 +2271,7 @@ pub fn dlarrbtgk_sturm4(
                 dp1 = (d[j] + s1);
                 s1 = (((s1 * lld[j]) / dp1) - x[1_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
 
                 j += st_;
@@ -2454,7 +2279,7 @@ pub fn dlarrbtgk_sturm4(
         }
         dp1 = (d[n] + s1);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         cnt[1_i32] = c1;
     } else if (nb == 2) {
@@ -2469,10 +2294,10 @@ pub fn dlarrbtgk_sturm4(
                 s1 = (((s1 * lld[j]) / dp1) - x[1_i32]);
                 s2 = (((s2 * lld[j]) / dp2) - x[2_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
                 if (dp2 < zero) {
-                    c2 = (c2 + 1);
+                    c2 += 1;
                 }
 
                 j += st_;
@@ -2481,10 +2306,10 @@ pub fn dlarrbtgk_sturm4(
         dp1 = (d[n] + s1);
         dp2 = (d[n] + s2);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         if (dp2 < zero) {
-            c2 = (c2 + 1);
+            c2 += 1;
         }
         cnt[1_i32] = c1;
         cnt[2_i32] = c2;
@@ -2504,13 +2329,13 @@ pub fn dlarrbtgk_sturm4(
                 s2 = (((s2 * lld[j]) / dp2) - x[2_i32]);
                 s3 = (((s3 * lld[j]) / dp3) - x[3_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
                 if (dp2 < zero) {
-                    c2 = (c2 + 1);
+                    c2 += 1;
                 }
                 if (dp3 < zero) {
-                    c3 = (c3 + 1);
+                    c3 += 1;
                 }
 
                 j += st_;
@@ -2520,13 +2345,13 @@ pub fn dlarrbtgk_sturm4(
         dp2 = (d[n] + s2);
         dp3 = (d[n] + s3);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         if (dp2 < zero) {
-            c2 = (c2 + 1);
+            c2 += 1;
         }
         if (dp3 < zero) {
-            c3 = (c3 + 1);
+            c3 += 1;
         }
         cnt[1_i32] = c1;
         cnt[2_i32] = c2;
@@ -2551,16 +2376,16 @@ pub fn dlarrbtgk_sturm4(
                 s3 = (((s3 * lld[j]) / dp3) - x[3_i32]);
                 s4 = (((s4 * lld[j]) / dp4) - x[4_i32]);
                 if (dp1 < zero) {
-                    c1 = (c1 + 1);
+                    c1 += 1;
                 }
                 if (dp2 < zero) {
-                    c2 = (c2 + 1);
+                    c2 += 1;
                 }
                 if (dp3 < zero) {
-                    c3 = (c3 + 1);
+                    c3 += 1;
                 }
                 if (dp4 < zero) {
-                    c4 = (c4 + 1);
+                    c4 += 1;
                 }
 
                 j += st_;
@@ -2571,16 +2396,16 @@ pub fn dlarrbtgk_sturm4(
         dp3 = (d[n] + s3);
         dp4 = (d[n] + s4);
         if (dp1 < zero) {
-            c1 = (c1 + 1);
+            c1 += 1;
         }
         if (dp2 < zero) {
-            c2 = (c2 + 1);
+            c2 += 1;
         }
         if (dp3 < zero) {
-            c3 = (c3 + 1);
+            c3 += 1;
         }
         if (dp4 < zero) {
-            c4 = (c4 + 1);
+            c4 += 1;
         }
         cnt[1_i32] = c1;
         cnt[2_i32] = c2;
@@ -2594,31 +2419,25 @@ pub fn dlarrbtgk_sturm4(
             cnt[1_i32] = t1_;
         }
     }
-    if (nb >= 2) {
-        if !((s2 > zero) || (s2 < one)) {
-            {
-                let mut t1_ = cnt[2_i32];
-                dlarrbtgk_sturm_slow(n, d, lld, x[2_i32], &mut t1_)?;
-                cnt[2_i32] = t1_;
-            }
+    if (nb >= 2) && !((s2 > zero) || (s2 < one)) {
+        {
+            let mut t1_ = cnt[2_i32];
+            dlarrbtgk_sturm_slow(n, d, lld, x[2_i32], &mut t1_)?;
+            cnt[2_i32] = t1_;
         }
     }
-    if (nb >= 3) {
-        if !((s3 > zero) || (s3 < one)) {
-            {
-                let mut t1_ = cnt[3_i32];
-                dlarrbtgk_sturm_slow(n, d, lld, x[3_i32], &mut t1_)?;
-                cnt[3_i32] = t1_;
-            }
+    if (nb >= 3) && !((s3 > zero) || (s3 < one)) {
+        {
+            let mut t1_ = cnt[3_i32];
+            dlarrbtgk_sturm_slow(n, d, lld, x[3_i32], &mut t1_)?;
+            cnt[3_i32] = t1_;
         }
     }
-    if (nb >= 4) {
-        if !((s4 > zero) || (s4 < one)) {
-            {
-                let mut t1_ = cnt[4_i32];
-                dlarrbtgk_sturm_slow(n, d, lld, x[4_i32], &mut t1_)?;
-                cnt[4_i32] = t1_;
-            }
+    if (nb >= 4) && !((s4 > zero) || (s4 < one)) {
+        {
+            let mut t1_ = cnt[4_i32];
+            dlarrbtgk_sturm_slow(n, d, lld, x[4_i32], &mut t1_)?;
+            cnt[4_i32] = t1_;
         }
     }
     {
@@ -2633,17 +2452,7 @@ pub fn dlarrbtgk_sturm4(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slarrb_tgk(
     n: i32,
     d: &Fa<f32>,
@@ -2700,15 +2509,15 @@ pub fn slarrb_tgk(
     let mut s: f32 = zero;
     let mut tmp: f32 = zero;
     let mut width: f32 = zero;
-    let mut bcnt_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bcnt_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bcnt = &mut bcnt_s;
-    let mut bi_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bi_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bi = &mut bi_s;
-    let mut bnext_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bnext_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bnext = &mut bnext_s;
-    let mut bnrght_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bnrght_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bnrght = &mut bnrght_s;
-    let mut bmid_s: Fa<f32> = FortranArray::new(&vec![zero; (4) as usize], &[(4) as usize]);
+    let mut bmid_s: Fa<f32> = FortranArray::new(&[zero; 4_usize], &[4_usize]);
     let bmid = &mut bmid_s;
     info = 0;
     eps = slamch(MachineParam::Precision);
@@ -2768,7 +2577,7 @@ pub fn slarrb_tgk(
                                 dplus = (d[j] + s);
                                 s = (((s * lld[j]) / dplus) - left);
                                 if (dplus < zero) {
-                                    cnt = (cnt + 1);
+                                    cnt += 1;
                                 }
 
                                 j += st_;
@@ -2776,7 +2585,7 @@ pub fn slarrb_tgk(
                         }
                         dplus = (d[n] + s);
                         if (dplus < zero) {
-                            cnt = (cnt + 1);
+                            cnt += 1;
                         }
                         if !((s > zero) || (s < one)) {
                             cnt = 0;
@@ -2787,7 +2596,7 @@ pub fn slarrb_tgk(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     dplus = (d[j] + s);
                                     if (dplus < zero) {
-                                        cnt = (cnt + 1);
+                                        cnt += 1;
                                     }
                                     tmp = (lld[j] / dplus);
                                     if (tmp == zero) {
@@ -2801,7 +2610,7 @@ pub fn slarrb_tgk(
                             }
                             dplus = (d[n] + s);
                             if (dplus < zero) {
-                                cnt = (cnt + 1);
+                                cnt += 1;
                             }
                         }
                         if (cnt > (i - 1)) {
@@ -2812,7 +2621,7 @@ pub fn slarrb_tgk(
                                     return Ok(info);
                                 }
                             }
-                            nexp = (nexp + 1);
+                            nexp += 1;
                             if (nexp > 256) {
                                 info = 2;
                                 {
@@ -2820,7 +2629,7 @@ pub fn slarrb_tgk(
                                 }
                             }
                             left = tmp;
-                            fac = (lit(2.0) * fac);
+                            fac *= lit(2.0);
                             continue 'l40;
                         }
                     }
@@ -2841,7 +2650,7 @@ pub fn slarrb_tgk(
                             dplus = (d[j] + s);
                             s = (((s * lld[j]) / dplus) - right);
                             if (dplus < zero) {
-                                cnt = (cnt + 1);
+                                cnt += 1;
                             }
 
                             j += st_;
@@ -2849,7 +2658,7 @@ pub fn slarrb_tgk(
                     }
                     dplus = (d[n] + s);
                     if (dplus < zero) {
-                        cnt = (cnt + 1);
+                        cnt += 1;
                     }
                     if !((s > zero) || (s < one)) {
                         cnt = 0;
@@ -2860,7 +2669,7 @@ pub fn slarrb_tgk(
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 dplus = (d[j] + s);
                                 if (dplus < zero) {
-                                    cnt = (cnt + 1);
+                                    cnt += 1;
                                 }
                                 tmp = (lld[j] / dplus);
                                 if (tmp == zero) {
@@ -2874,7 +2683,7 @@ pub fn slarrb_tgk(
                         }
                         dplus = (d[n] + s);
                         if (dplus < zero) {
-                            cnt = (cnt + 1);
+                            cnt += 1;
                         }
                     }
                     if (cnt < i) {
@@ -2885,7 +2694,7 @@ pub fn slarrb_tgk(
                                 return Ok(info);
                             }
                         }
-                        nexp = (nexp + 1);
+                        nexp += 1;
                         if (nexp > 256) {
                             info = 2;
                             {
@@ -2893,13 +2702,13 @@ pub fn slarrb_tgk(
                             }
                         }
                         right = tmp;
-                        fac = (lit(2.0) * fac);
+                        fac *= lit(2.0);
                         continue 'l60;
                     }
                     break 'l60;
                 }
                 cnt = imin(cnt, i2);
-                nint = (nint + 1);
+                nint += 1;
                 k = (2 * nleft);
                 work[(k - 1)] = left;
                 work[k] = right;
@@ -2912,9 +2721,9 @@ pub fn slarrb_tgk(
                 prev = nleft;
             } else {
                 right = work[(2 * i)];
-                iwork[(k - 1)] = (iwork[(k - 1)] + 1);
+                iwork[(k - 1)] += 1;
                 prev = i;
-                i = (i + 1);
+                i += 1;
             }
             continue 'l30;
         }
@@ -2925,7 +2734,7 @@ pub fn slarrb_tgk(
     }
     iter = 0;
     'l80: loop {
-        iter = (iter + 1);
+        iter += 1;
         if (iter > 256) {
             info = 3;
             {
@@ -2991,14 +2800,14 @@ pub fn slarrb_tgk(
                     }
                     'l100: {
                         if (width < fmax((rtol1 * gap), (rtol2 * tmp))) {
-                            nint = (nint - 1);
+                            nint -= 1;
                             iwork[(k - 1)] = 0;
                             kk = k;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), nright, 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    kk = (kk + 2);
+                                    kk += 2;
                                     iwork[(kk - 1)] = 0;
                                     work[(kk - 1)] = left;
                                     work[kk] = right;
@@ -3023,7 +2832,7 @@ pub fn slarrb_tgk(
                             work[k] = mid;
                         } else {
                             iwork[k] = cnt;
-                            cnt = (cnt + 1);
+                            cnt += 1;
                             iwork[(k - 1)] = cnt;
                             kk = (2 * cnt);
                             iwork[(kk - 1)] = next;
@@ -3036,7 +2845,7 @@ pub fn slarrb_tgk(
                                 work[(kk - 2)] = mid;
                             }
                             if ((cnt > ifirst) && (cnt <= ilast)) {
-                                nint = (nint + 1);
+                                nint += 1;
                             } else if (cnt <= ifirst) {
                                 i1 = cnt;
                             }
@@ -3048,7 +2857,7 @@ pub fn slarrb_tgk(
                 }
             }
             i = bafter;
-            p = (p + nb);
+            p += nb;
             if (p <= olnint) {
                 continue 'l85;
             }
@@ -3088,17 +2897,7 @@ pub fn slarrb_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlarrb_tgk(
     n: i32,
     d: &Fa<f64>,
@@ -3155,15 +2954,15 @@ pub fn dlarrb_tgk(
     let mut s: f64 = zero;
     let mut tmp: f64 = zero;
     let mut width: f64 = zero;
-    let mut bcnt_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bcnt_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bcnt = &mut bcnt_s;
-    let mut bi_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bi_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bi = &mut bi_s;
-    let mut bnext_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bnext_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bnext = &mut bnext_s;
-    let mut bnrght_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut bnrght_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let bnrght = &mut bnrght_s;
-    let mut bmid_s: Fa<f64> = FortranArray::new(&vec![zero; (4) as usize], &[(4) as usize]);
+    let mut bmid_s: Fa<f64> = FortranArray::new(&[zero; 4_usize], &[4_usize]);
     let bmid = &mut bmid_s;
     info = 0;
     eps = dlamch(MachineParam::Precision);
@@ -3223,7 +3022,7 @@ pub fn dlarrb_tgk(
                                 dplus = (d[j] + s);
                                 s = (((s * lld[j]) / dplus) - left);
                                 if (dplus < zero) {
-                                    cnt = (cnt + 1);
+                                    cnt += 1;
                                 }
 
                                 j += st_;
@@ -3231,7 +3030,7 @@ pub fn dlarrb_tgk(
                         }
                         dplus = (d[n] + s);
                         if (dplus < zero) {
-                            cnt = (cnt + 1);
+                            cnt += 1;
                         }
                         if !((s > zero) || (s < one)) {
                             cnt = 0;
@@ -3242,7 +3041,7 @@ pub fn dlarrb_tgk(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     dplus = (d[j] + s);
                                     if (dplus < zero) {
-                                        cnt = (cnt + 1);
+                                        cnt += 1;
                                     }
                                     tmp = (lld[j] / dplus);
                                     if (tmp == zero) {
@@ -3256,7 +3055,7 @@ pub fn dlarrb_tgk(
                             }
                             dplus = (d[n] + s);
                             if (dplus < zero) {
-                                cnt = (cnt + 1);
+                                cnt += 1;
                             }
                         }
                         if (cnt > (i - 1)) {
@@ -3267,7 +3066,7 @@ pub fn dlarrb_tgk(
                                     return Ok(info);
                                 }
                             }
-                            nexp = (nexp + 1);
+                            nexp += 1;
                             if (nexp > 256) {
                                 info = 2;
                                 {
@@ -3275,7 +3074,7 @@ pub fn dlarrb_tgk(
                                 }
                             }
                             left = tmp;
-                            fac = (lit(2.0) * fac);
+                            fac *= lit(2.0);
                             continue 'l40;
                         }
                     }
@@ -3296,7 +3095,7 @@ pub fn dlarrb_tgk(
                             dplus = (d[j] + s);
                             s = (((s * lld[j]) / dplus) - right);
                             if (dplus < zero) {
-                                cnt = (cnt + 1);
+                                cnt += 1;
                             }
 
                             j += st_;
@@ -3304,7 +3103,7 @@ pub fn dlarrb_tgk(
                     }
                     dplus = (d[n] + s);
                     if (dplus < zero) {
-                        cnt = (cnt + 1);
+                        cnt += 1;
                     }
                     if !((s > zero) || (s < one)) {
                         cnt = 0;
@@ -3315,7 +3114,7 @@ pub fn dlarrb_tgk(
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 dplus = (d[j] + s);
                                 if (dplus < zero) {
-                                    cnt = (cnt + 1);
+                                    cnt += 1;
                                 }
                                 tmp = (lld[j] / dplus);
                                 if (tmp == zero) {
@@ -3329,7 +3128,7 @@ pub fn dlarrb_tgk(
                         }
                         dplus = (d[n] + s);
                         if (dplus < zero) {
-                            cnt = (cnt + 1);
+                            cnt += 1;
                         }
                     }
                     if (cnt < i) {
@@ -3340,7 +3139,7 @@ pub fn dlarrb_tgk(
                                 return Ok(info);
                             }
                         }
-                        nexp = (nexp + 1);
+                        nexp += 1;
                         if (nexp > 256) {
                             info = 2;
                             {
@@ -3348,13 +3147,13 @@ pub fn dlarrb_tgk(
                             }
                         }
                         right = tmp;
-                        fac = (lit(2.0) * fac);
+                        fac *= lit(2.0);
                         continue 'l60;
                     }
                     break 'l60;
                 }
                 cnt = imin(cnt, i2);
-                nint = (nint + 1);
+                nint += 1;
                 k = (2 * nleft);
                 work[(k - 1)] = left;
                 work[k] = right;
@@ -3367,9 +3166,9 @@ pub fn dlarrb_tgk(
                 prev = nleft;
             } else {
                 right = work[(2 * i)];
-                iwork[(k - 1)] = (iwork[(k - 1)] + 1);
+                iwork[(k - 1)] += 1;
                 prev = i;
-                i = (i + 1);
+                i += 1;
             }
             continue 'l30;
         }
@@ -3380,7 +3179,7 @@ pub fn dlarrb_tgk(
     }
     iter = 0;
     'l80: loop {
-        iter = (iter + 1);
+        iter += 1;
         if (iter > 256) {
             info = 3;
             {
@@ -3446,14 +3245,14 @@ pub fn dlarrb_tgk(
                     }
                     'l100: {
                         if (width < fmax((rtol1 * gap), (rtol2 * tmp))) {
-                            nint = (nint - 1);
+                            nint -= 1;
                             iwork[(k - 1)] = 0;
                             kk = k;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), nright, 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    kk = (kk + 2);
+                                    kk += 2;
                                     iwork[(kk - 1)] = 0;
                                     work[(kk - 1)] = left;
                                     work[kk] = right;
@@ -3478,7 +3277,7 @@ pub fn dlarrb_tgk(
                             work[k] = mid;
                         } else {
                             iwork[k] = cnt;
-                            cnt = (cnt + 1);
+                            cnt += 1;
                             iwork[(k - 1)] = cnt;
                             kk = (2 * cnt);
                             iwork[(kk - 1)] = next;
@@ -3491,7 +3290,7 @@ pub fn dlarrb_tgk(
                                 work[(kk - 2)] = mid;
                             }
                             if ((cnt > ifirst) && (cnt <= ilast)) {
-                                nint = (nint + 1);
+                                nint += 1;
                             } else if (cnt <= ifirst) {
                                 i1 = cnt;
                             }
@@ -3503,7 +3302,7 @@ pub fn dlarrb_tgk(
                 }
             }
             i = bafter;
-            p = (p + nb);
+            p += nb;
             if (p <= olnint) {
                 continue 'l85;
             }
@@ -3543,17 +3342,7 @@ pub fn dlarrb_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slarrf_tgk(
     rep: char,
     n: i32,
@@ -3635,7 +3424,7 @@ pub fn slarrf_tgk(
             }
         }
         if ((dmax1 * zero) != zero) {
-            ntry = (ntry + 1);
+            ntry += 1;
             if (ntry > 10) {
                 info = 1;
                 {
@@ -3644,7 +3433,7 @@ pub fn slarrf_tgk(
                 }
             }
             sigma = (sigma - (((sigma).abs() + one) * delta));
-            delta = (lit(2.0) * delta);
+            delta *= lit(2.0);
             continue 'l10;
         }
         break 'l10;
@@ -3686,12 +3475,12 @@ pub fn slarrf_tgk(
         }
         'l50: {
             if ((dmax2 * zero) != zero) {
-                ntry = (ntry + 1);
+                ntry += 1;
                 if (ntry > 10) {
                     break 'l50;
                 }
                 tmp = (tmp + (((tmp).abs() + one) * delta));
-                delta = (lit(2.0) * delta);
+                delta *= lit(2.0);
                 continue 'l30;
             }
             if (dmax2 < dmax1) {
@@ -3726,25 +3515,25 @@ pub fn slarrf_tgk(
     if degen {
         pert = (lit(4.0) * eps);
         {
-            larnv_seed(slarnv, 2, &mut iseed, n, work);
+            larnv_seed(slarnv, 2, iseed, n, work);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                dplus[i] = (dplus[i] * (one + (work[i] * pert)));
+                dplus[i] *= (one + (work[i] * pert));
 
                 i += st_;
             }
         }
         {
-            larnv_seed(slarnv, 2, &mut iseed, (n - 1), work);
+            larnv_seed(slarnv, 2, iseed, (n - 1), work);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                lplus[i] = (lplus[i] * (one + (work[i] * pert)));
+                lplus[i] *= (one + (work[i] * pert));
 
                 i += st_;
             }
@@ -3764,17 +3553,7 @@ pub fn slarrf_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlarrf_tgk(
     rep: char,
     n: i32,
@@ -3856,7 +3635,7 @@ pub fn dlarrf_tgk(
             }
         }
         if ((dmax1 * zero) != zero) {
-            ntry = (ntry + 1);
+            ntry += 1;
             if (ntry > 10) {
                 info = 1;
                 {
@@ -3865,7 +3644,7 @@ pub fn dlarrf_tgk(
                 }
             }
             sigma = (sigma - (((sigma).abs() + one) * delta));
-            delta = (lit(2.0) * delta);
+            delta *= lit(2.0);
             continue 'l10;
         }
         break 'l10;
@@ -3907,12 +3686,12 @@ pub fn dlarrf_tgk(
         }
         'l50: {
             if ((dmax2 * zero) != zero) {
-                ntry = (ntry + 1);
+                ntry += 1;
                 if (ntry > 10) {
                     break 'l50;
                 }
                 tmp = (tmp + (((tmp).abs() + one) * delta));
-                delta = (lit(2.0) * delta);
+                delta *= lit(2.0);
                 continue 'l30;
             }
             if (dmax2 < dmax1) {
@@ -3947,25 +3726,25 @@ pub fn dlarrf_tgk(
     if degen {
         pert = (lit(4.0) * eps);
         {
-            larnv_seed(dlarnv, 2, &mut iseed, n, work);
+            larnv_seed(dlarnv, 2, iseed, n, work);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                dplus[i] = (dplus[i] * (one + (work[i] * pert)));
+                dplus[i] *= (one + (work[i] * pert));
 
                 i += st_;
             }
         }
         {
-            larnv_seed(dlarnv, 2, &mut iseed, (n - 1), work);
+            larnv_seed(dlarnv, 2, iseed, (n - 1), work);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                lplus[i] = (lplus[i] * (one + (work[i] * pert)));
+                lplus[i] *= (one + (work[i] * pert));
 
                 i += st_;
             }
@@ -3985,17 +3764,7 @@ pub fn dlarrf_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slarrv_tgk(
     n: i32,
     mut d: &mut Fa<f32>,
@@ -4093,9 +3862,9 @@ pub fn slarrv_tgk(
     let mut tmp2: f32 = zero;
     let mut ztz: f32 = zero;
     let mut ztz2: f32 = zero;
-    let mut temp_s: Fa<i32> = FortranArray::new(&vec![0; (1) as usize], &[(1) as usize]);
+    let mut temp_s: Fa<i32> = FortranArray::new(&[0; 1_usize], &[1_usize]);
     let temp = &mut temp_s;
-    let mut iseed_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut iseed_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let iseed = &mut iseed_s;
     iseed[1_i32] = 1;
     iseed[2_i32] = 13;
@@ -4133,11 +3902,9 @@ pub fn slarrv_tgk(
             iend = isplit[jblk];
             wend = (wbegin - 1);
             'l171: loop {
-                if (wend < m) {
-                    if (iblock[(wend + 1)] == jblk) {
-                        wend = (wend + 1);
-                        continue 'l171;
-                    }
+                if (wend < m) && (iblock[(wend + 1)] == jblk) {
+                    wend += 1;
+                    continue 'l171;
                 }
                 break 'l171;
             }
@@ -4283,7 +4050,7 @@ pub fn slarrv_tgk(
                                         tmp = (d[k] * l[k]);
                                         work[(indld + j)] = tmp;
                                         work[(indlld + j)] = (tmp * l[k]);
-                                        k = (k + 1);
+                                        k += 1;
 
                                         j += st_;
                                     }
@@ -4500,16 +4267,15 @@ pub fn slarrv_tgk(
                                                         while (st_ > 0 && k <= hi_)
                                                             || (st_ < 0 && k >= hi_)
                                                         {
-                                                            work[k] = (work[k] - sigma);
+                                                            work[k] -= sigma;
                                                             work[(indgap + k)] =
                                                                 fmax(work[(indgap + k)], tmp);
-                                                            work[(inderr + k)] =
-                                                                (work[(inderr + k)] + tmp);
+                                                            work[(inderr + k)] += tmp;
 
                                                             k += st_;
                                                         }
                                                     }
-                                                    nclus = (nclus + 1);
+                                                    nclus += 1;
                                                     k = (newcls + (2 * nclus));
                                                     iwork[(k - 1)] = newfrs;
                                                     iwork[k] = newlst;
@@ -4525,231 +4291,208 @@ pub fn slarrv_tgk(
                                                         {
                                                             return Ok(info);
                                                         }
-                                                    } else {
-                                                        work[indwrk] = d[ibegin];
-                                                        {
-                                                            let (lo_, hi_, st_): (i32, i32, i32) =
-                                                                (1, (in_ - 1), 1);
-                                                            k = lo_;
-                                                            while (st_ > 0 && k <= hi_)
-                                                                || (st_ < 0 && k >= hi_)
-                                                            {
-                                                                work[(indwrk + k)] = (d
-                                                                    [(ibegin + k)]
-                                                                    + work[(indlld + k)]);
-
-                                                                k += st_;
-                                                            }
-                                                        }
-                                                        {
-                                                            let (lo_, hi_, st_): (i32, i32, i32) =
-                                                                (1, newsiz, 1);
-                                                            k = lo_;
-                                                            while (st_ > 0 && k <= hi_)
-                                                                || (st_ < 0 && k >= hi_)
-                                                            {
-                                                                iwork[((iindwk + k) - 1)] = 1;
-
-                                                                k += st_;
-                                                            }
-                                                        }
-                                                        {
-                                                            let (lo_, hi_, st_): (i32, i32, i32) =
-                                                                (newfrs, newlst, 1);
-                                                            k = lo_;
-                                                            while (st_ > 0 && k <= hi_)
-                                                                || (st_ < 0 && k >= hi_)
-                                                            {
-                                                                isuppz[((2 * (oldien + k)) - 1)] =
-                                                                    1;
-                                                                isuppz[(2 * (oldien + k))] = in_;
-
-                                                                k += st_;
-                                                            }
-                                                        }
-                                                        temp[1_i32] = in_;
-                                                        {
-                                                            let w2_ = vwin(
-                                                                work,
-                                                                (indwrk - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - (indwrk - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let w4_ = vwin(
-                                                                work,
-                                                                ((indld + 1) - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - ((indld + 1) - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_) - 1),
-                                                                ),
-                                                            );
-                                                            let w6_ = vwin(
-                                                                work,
-                                                                (newfrs - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - (newfrs - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let w8_ = vwin(
-                                                                iwork,
-                                                                (iindwk - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        iwork.len() as i32
-                                                                            - (iindwk - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let w10_ = vwin(
-                                                                temp,
-                                                                (1 - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        temp.len() as i32 - (1 - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let (w12_ld, w12_c) = (
-                                                                (ldz).max(1),
-                                                                (((i32::min(
-                                                                    z.len() as i32
-                                                                        - (ibegin - 1
-                                                                            + (newftt - 1)
-                                                                                * (z.get_shape()[0]
-                                                                                    as i32)),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1)
-                                                                    + (ldz).max(1)
-                                                                    - 1)
-                                                                    / (ldz).max(1))
-                                                                .max(1),
-                                                            );
-                                                            let mut w12_ = mwin(
-                                                                z,
-                                                                (ibegin - 1
-                                                                    + (newftt - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                                w12_ld,
-                                                                i32::min(
-                                                                    w12_c,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                            );
-                                                            let w12_o = w12_.clone();
-                                                            let w14_n = (i32::min(
-                                                                work.len() as i32
-                                                                    - ((indwrk + in_) - 1),
-                                                                cap_,
-                                                            ))
-                                                            .max(1);
-                                                            let mut w14_ = vwin(
-                                                                work,
-                                                                ((indwrk + in_) - 1),
-                                                                i32::min(
-                                                                    w14_n,
-                                                                    i32::max(1, 5 * (in_)),
-                                                                ),
-                                                            );
-                                                            let w14_o = w14_.clone();
-                                                            let w16_n = (i32::min(
-                                                                iwork.len() as i32
-                                                                    - ((iindwk + in_) - 1),
-                                                                cap_,
-                                                            ))
-                                                            .max(1);
-                                                            let mut w16_ = vwin(
-                                                                iwork,
-                                                                ((iindwk + in_) - 1),
-                                                                i32::min(w16_n, i32::max(1, (in_))),
-                                                            );
-                                                            let w16_o = w16_.clone();
-                                                            let w18_n = (newsiz).max(1);
-                                                            let mut w18_ = vwin(
-                                                                iwork,
-                                                                ((iindwk + (2 * in_)) - 1),
-                                                                i32::min(
-                                                                    w18_n,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                            );
-                                                            let w18_o = w18_.clone();
-                                                            let r_ = sstein(
-                                                                in_, &w2_, &w4_, newsiz, &w6_,
-                                                                &w8_, &w10_, &mut w12_, ldz,
-                                                                &mut w14_, &mut w16_, &mut w18_,
-                                                            )?;
-                                                            iinfo = r_;
-                                                            mput_(
-                                                                z,
-                                                                (ibegin - 1
-                                                                    + (newftt - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                                w12_ld,
-                                                                i32::min(
-                                                                    w12_c,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                                &w12_,
-                                                                &w12_o,
-                                                            );
-                                                            vput_(
-                                                                work,
-                                                                ((indwrk + in_) - 1),
-                                                                i32::min(
-                                                                    w14_n,
-                                                                    i32::max(1, 5 * (in_)),
-                                                                ),
-                                                                &w14_,
-                                                                &w14_o,
-                                                            );
-                                                            vput_(
-                                                                iwork,
-                                                                ((iindwk + in_) - 1),
-                                                                i32::min(w16_n, i32::max(1, (in_))),
-                                                                &w16_,
-                                                                &w16_o,
-                                                            );
-                                                            vput_(
-                                                                iwork,
-                                                                ((iindwk + (2 * in_)) - 1),
-                                                                i32::min(
-                                                                    w18_n,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                                &w18_,
-                                                                &w18_o,
-                                                            );
-                                                        }
-                                                        if (iinfo != 0) {
-                                                            info = 2;
-                                                            {
-                                                                return Ok(info);
-                                                            }
-                                                        }
-                                                        ndone = (ndone + newsiz);
                                                     }
+                                                    work[indwrk] = d[ibegin];
+                                                    {
+                                                        let (lo_, hi_, st_): (i32, i32, i32) =
+                                                            (1, (in_ - 1), 1);
+                                                        k = lo_;
+                                                        while (st_ > 0 && k <= hi_)
+                                                            || (st_ < 0 && k >= hi_)
+                                                        {
+                                                            work[(indwrk + k)] = (d[(ibegin + k)]
+                                                                + work[(indlld + k)]);
+
+                                                            k += st_;
+                                                        }
+                                                    }
+                                                    {
+                                                        let (lo_, hi_, st_): (i32, i32, i32) =
+                                                            (1, newsiz, 1);
+                                                        k = lo_;
+                                                        while (st_ > 0 && k <= hi_)
+                                                            || (st_ < 0 && k >= hi_)
+                                                        {
+                                                            iwork[((iindwk + k) - 1)] = 1;
+
+                                                            k += st_;
+                                                        }
+                                                    }
+                                                    {
+                                                        let (lo_, hi_, st_): (i32, i32, i32) =
+                                                            (newfrs, newlst, 1);
+                                                        k = lo_;
+                                                        while (st_ > 0 && k <= hi_)
+                                                            || (st_ < 0 && k >= hi_)
+                                                        {
+                                                            isuppz[((2 * (oldien + k)) - 1)] = 1;
+                                                            isuppz[(2 * (oldien + k))] = in_;
+
+                                                            k += st_;
+                                                        }
+                                                    }
+                                                    temp[1_i32] = in_;
+                                                    {
+                                                        let w2_ = vwin(
+                                                            work,
+                                                            (indwrk - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    work.len() as i32
+                                                                        - (indwrk - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let w4_ = vwin(
+                                                            work,
+                                                            ((indld + 1) - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    work.len() as i32
+                                                                        - ((indld + 1) - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_) - 1),
+                                                            ),
+                                                        );
+                                                        let w6_ = vwin(
+                                                            work,
+                                                            (newfrs - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    work.len() as i32
+                                                                        - (newfrs - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let w8_ = vwin(
+                                                            iwork,
+                                                            (iindwk - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    iwork.len() as i32
+                                                                        - (iindwk - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let w10_ = vwin(
+                                                            temp,
+                                                            (1 - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    temp.len() as i32 - (1 - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let (w12_ld, w12_c) = (
+                                                            (ldz).max(1),
+                                                            (((i32::min(
+                                                                z.len() as i32
+                                                                    - (ibegin - 1
+                                                                        + (newftt - 1)
+                                                                            * (z.get_shape()[0]
+                                                                                as i32)),
+                                                                cap_,
+                                                            ))
+                                                            .max(1)
+                                                                + (ldz).max(1)
+                                                                - 1)
+                                                                / (ldz).max(1))
+                                                            .max(1),
+                                                        );
+                                                        let mut w12_ = mwin(
+                                                            z,
+                                                            (ibegin - 1
+                                                                + (newftt - 1)
+                                                                    * (z.get_shape()[0] as i32)),
+                                                            w12_ld,
+                                                            i32::min(w12_c, i32::max(1, (newsiz))),
+                                                        );
+                                                        let w12_o = w12_.clone();
+                                                        let w14_n = (i32::min(
+                                                            work.len() as i32
+                                                                - ((indwrk + in_) - 1),
+                                                            cap_,
+                                                        ))
+                                                        .max(1);
+                                                        let mut w14_ = vwin(
+                                                            work,
+                                                            ((indwrk + in_) - 1),
+                                                            i32::min(w14_n, i32::max(1, 5 * (in_))),
+                                                        );
+                                                        let w14_o = w14_.clone();
+                                                        let w16_n = (i32::min(
+                                                            iwork.len() as i32
+                                                                - ((iindwk + in_) - 1),
+                                                            cap_,
+                                                        ))
+                                                        .max(1);
+                                                        let mut w16_ = vwin(
+                                                            iwork,
+                                                            ((iindwk + in_) - 1),
+                                                            i32::min(w16_n, i32::max(1, (in_))),
+                                                        );
+                                                        let w16_o = w16_.clone();
+                                                        let w18_n = (newsiz).max(1);
+                                                        let mut w18_ = vwin(
+                                                            iwork,
+                                                            ((iindwk + (2 * in_)) - 1),
+                                                            i32::min(w18_n, i32::max(1, (newsiz))),
+                                                        );
+                                                        let w18_o = w18_.clone();
+                                                        let r_ = sstein(
+                                                            in_, &w2_, &w4_, newsiz, &w6_, &w8_,
+                                                            &w10_, &mut w12_, ldz, &mut w14_,
+                                                            &mut w16_, &mut w18_,
+                                                        )?;
+                                                        iinfo = r_;
+                                                        mput_(
+                                                            z,
+                                                            (ibegin - 1
+                                                                + (newftt - 1)
+                                                                    * (z.get_shape()[0] as i32)),
+                                                            w12_ld,
+                                                            i32::min(w12_c, i32::max(1, (newsiz))),
+                                                            &w12_,
+                                                            &w12_o,
+                                                        );
+                                                        vput_(
+                                                            work,
+                                                            ((indwrk + in_) - 1),
+                                                            i32::min(w14_n, i32::max(1, 5 * (in_))),
+                                                            &w14_,
+                                                            &w14_o,
+                                                        );
+                                                        vput_(
+                                                            iwork,
+                                                            ((iindwk + in_) - 1),
+                                                            i32::min(w16_n, i32::max(1, (in_))),
+                                                            &w16_,
+                                                            &w16_o,
+                                                        );
+                                                        vput_(
+                                                            iwork,
+                                                            ((iindwk + (2 * in_)) - 1),
+                                                            i32::min(w18_n, i32::max(1, (newsiz))),
+                                                            &w18_,
+                                                            &w18_o,
+                                                        );
+                                                    }
+                                                    if (iinfo != 0) {
+                                                        info = 2;
+                                                        {
+                                                            return Ok(info);
+                                                        }
+                                                    }
+                                                    ndone += newsiz;
                                                 }
                                             } else if (newsiz > 1) {
                                                 ktot = newftt;
@@ -4830,7 +4573,7 @@ pub fn slarrv_tgk(
                                                                     work[(indgap + k)],
                                                                 );
                                                             }
-                                                            iter = (iter + 1);
+                                                            iter += 1;
                                                             if ((resid > (tol * gap))
                                                                 && ((rqcorr).abs()
                                                                     > ((lit(4.0) * eps)
@@ -4845,7 +4588,7 @@ pub fn slarrv_tgk(
                                                         }
                                                         iwork[ktot] = 1;
                                                         if (newsiz == 1) {
-                                                            ndone = (ndone + 1);
+                                                            ndone += 1;
                                                         }
                                                         zfrom = isuppz[((2 * ktot) - 1)];
                                                         zto = isuppz[(2 * ktot)];
@@ -4861,7 +4604,7 @@ pub fn slarrv_tgk(
                                                                 1,
                                                             );
                                                         }
-                                                        ktot = (ktot + 1);
+                                                        ktot += 1;
 
                                                         k += st_;
                                                     }
@@ -4897,7 +4640,7 @@ pub fn slarrv_tgk(
                                                                                 * (z.get_shape()[0]
                                                                                     as i32));
 
-                                                                        let r_ = sdot(
+                                                                        sdot(
                                                                             in_,
                                                                             &rview(
                                                                                 z.get_data(),
@@ -4909,8 +4652,7 @@ pub fn slarrv_tgk(
                                                                                 ow4_,
                                                                             ),
                                                                             1,
-                                                                        );
-                                                                        r_
+                                                                        )
                                                                     });
                                                                     {
                                                                         let ow2_ = (ibegin - 1
@@ -4946,12 +4688,11 @@ pub fn slarrv_tgk(
                                                                         * (z.get_shape()[0]
                                                                             as i32));
 
-                                                                let r_ = snrm2(
+                                                                snrm2(
                                                                     in_,
                                                                     &rview(z.get_data(), ow2_),
                                                                     1,
-                                                                );
-                                                                r_
+                                                                )
                                                             });
                                                             {
                                                                 let ow2_ = (ibegin - 1
@@ -4989,7 +4730,7 @@ pub fn slarrv_tgk(
                                                             p += st_;
                                                         }
                                                     }
-                                                    ndone = (ndone + newsiz);
+                                                    ndone += newsiz;
                                                 }
                                             } else {
                                                 iwork[newftt] = -(1);
@@ -5005,7 +4746,7 @@ pub fn slarrv_tgk(
                                     if (k <= oldlst) {
                                         ktot = ((wbegin + k) - 1);
                                         if (iwork[ktot] != -(1)) {
-                                            k = (k + 1);
+                                            k += 1;
                                             continue 'l141;
                                         }
                                         k2 = (k + 1);
@@ -5015,10 +4756,8 @@ pub fn slarrv_tgk(
                                             ktot2 = 0;
                                         }
                                         ktot2ok = false;
-                                        if (ktot2 > 0) {
-                                            if (iwork[ktot2] == -(1)) {
-                                                ktot2ok = true;
-                                            }
+                                        if (ktot2 > 0) && (iwork[ktot2] == -(1)) {
+                                            ktot2ok = true;
                                         }
                                         if ktot2ok {
                                             iter = 0;
@@ -5141,7 +4880,7 @@ pub fn slarrv_tgk(
                                                             work[(indgap + k)],
                                                         );
                                                     }
-                                                    iter = (iter + 1);
+                                                    iter += 1;
                                                     done1 = true;
                                                     if ((resid > (tol * gap))
                                                         && ((rqcorr).abs()
@@ -5168,7 +4907,7 @@ pub fn slarrv_tgk(
                                                             work[(indgap + k2)],
                                                         );
                                                     }
-                                                    iter2 = (iter2 + 1);
+                                                    iter2 += 1;
                                                     done2 = true;
                                                     if ((resid2 > (tol * gap2))
                                                         && ((rqcorr2).abs()
@@ -5186,7 +4925,7 @@ pub fn slarrv_tgk(
                                                 break 'l142;
                                             }
                                             iwork[ktot] = 1;
-                                            ndone = (ndone + 1);
+                                            ndone += 1;
                                             zfrom = isuppz[((2 * ktot) - 1)];
                                             zto = isuppz[(2 * ktot)];
                                             {
@@ -5201,7 +4940,7 @@ pub fn slarrv_tgk(
                                                 );
                                             }
                                             iwork[ktot2] = 1;
-                                            ndone = (ndone + 1);
+                                            ndone += 1;
                                             zfrom = isuppz[((2 * ktot2) - 1)];
                                             zto = isuppz[(2 * ktot2)];
                                             {
@@ -5215,7 +4954,7 @@ pub fn slarrv_tgk(
                                                     1,
                                                 );
                                             }
-                                            k = (k + 2);
+                                            k += 2;
                                         } else {
                                             iter = 0;
                                             'l143: loop {
@@ -5279,7 +5018,7 @@ pub fn slarrv_tgk(
                                                         work[(indgap + k)],
                                                     );
                                                 }
-                                                iter = (iter + 1);
+                                                iter += 1;
                                                 if ((resid > (tol * gap))
                                                     && ((rqcorr).abs()
                                                         > ((lit(4.0) * eps) * (lambda).abs())))
@@ -5292,7 +5031,7 @@ pub fn slarrv_tgk(
                                                 break 'l143;
                                             }
                                             iwork[ktot] = 1;
-                                            ndone = (ndone + 1);
+                                            ndone += 1;
                                             zfrom = isuppz[((2 * ktot) - 1)];
                                             zto = isuppz[(2 * ktot)];
                                             {
@@ -5306,7 +5045,7 @@ pub fn slarrv_tgk(
                                                     1,
                                                 );
                                             }
-                                            k = (k + 1);
+                                            k += 1;
                                         }
                                         continue 'l141;
                                     }
@@ -5316,7 +5055,7 @@ pub fn slarrv_tgk(
                                 i += st_;
                             }
                         }
-                        ndepth = (ndepth + 1);
+                        ndepth += 1;
                         continue 'l40;
                     }
                     break 'l40;
@@ -5326,9 +5065,9 @@ pub fn slarrv_tgk(
                     let (lo_, hi_, st_): (i32, i32, i32) = (wbegin, wend, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        isuppz[(j - 1)] = (isuppz[(j - 1)] + oldien);
-                        isuppz[j] = (isuppz[j] + oldien);
-                        j = (j + 2);
+                        isuppz[(j - 1)] += oldien;
+                        isuppz[j] += oldien;
+                        j += 2;
 
                         i += st_;
                     }
@@ -5352,17 +5091,7 @@ pub fn slarrv_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlarrv_tgk(
     n: i32,
     mut d: &mut Fa<f64>,
@@ -5460,9 +5189,9 @@ pub fn dlarrv_tgk(
     let mut tmp2: f64 = zero;
     let mut ztz: f64 = zero;
     let mut ztz2: f64 = zero;
-    let mut temp_s: Fa<i32> = FortranArray::new(&vec![0; (1) as usize], &[(1) as usize]);
+    let mut temp_s: Fa<i32> = FortranArray::new(&[0; 1_usize], &[1_usize]);
     let temp = &mut temp_s;
-    let mut iseed_s: Fa<i32> = FortranArray::new(&vec![0; (4) as usize], &[(4) as usize]);
+    let mut iseed_s: Fa<i32> = FortranArray::new(&[0; 4_usize], &[4_usize]);
     let iseed = &mut iseed_s;
     iseed[1_i32] = 1;
     iseed[2_i32] = 13;
@@ -5500,11 +5229,9 @@ pub fn dlarrv_tgk(
             iend = isplit[jblk];
             wend = (wbegin - 1);
             'l171: loop {
-                if (wend < m) {
-                    if (iblock[(wend + 1)] == jblk) {
-                        wend = (wend + 1);
-                        continue 'l171;
-                    }
+                if (wend < m) && (iblock[(wend + 1)] == jblk) {
+                    wend += 1;
+                    continue 'l171;
                 }
                 break 'l171;
             }
@@ -5650,7 +5377,7 @@ pub fn dlarrv_tgk(
                                         tmp = (d[k] * l[k]);
                                         work[(indld + j)] = tmp;
                                         work[(indlld + j)] = (tmp * l[k]);
-                                        k = (k + 1);
+                                        k += 1;
 
                                         j += st_;
                                     }
@@ -5867,16 +5594,15 @@ pub fn dlarrv_tgk(
                                                         while (st_ > 0 && k <= hi_)
                                                             || (st_ < 0 && k >= hi_)
                                                         {
-                                                            work[k] = (work[k] - sigma);
+                                                            work[k] -= sigma;
                                                             work[(indgap + k)] =
                                                                 fmax(work[(indgap + k)], tmp);
-                                                            work[(inderr + k)] =
-                                                                (work[(inderr + k)] + tmp);
+                                                            work[(inderr + k)] += tmp;
 
                                                             k += st_;
                                                         }
                                                     }
-                                                    nclus = (nclus + 1);
+                                                    nclus += 1;
                                                     k = (newcls + (2 * nclus));
                                                     iwork[(k - 1)] = newfrs;
                                                     iwork[k] = newlst;
@@ -5892,231 +5618,208 @@ pub fn dlarrv_tgk(
                                                         {
                                                             return Ok(info);
                                                         }
-                                                    } else {
-                                                        work[indwrk] = d[ibegin];
-                                                        {
-                                                            let (lo_, hi_, st_): (i32, i32, i32) =
-                                                                (1, (in_ - 1), 1);
-                                                            k = lo_;
-                                                            while (st_ > 0 && k <= hi_)
-                                                                || (st_ < 0 && k >= hi_)
-                                                            {
-                                                                work[(indwrk + k)] = (d
-                                                                    [(ibegin + k)]
-                                                                    + work[(indlld + k)]);
-
-                                                                k += st_;
-                                                            }
-                                                        }
-                                                        {
-                                                            let (lo_, hi_, st_): (i32, i32, i32) =
-                                                                (1, newsiz, 1);
-                                                            k = lo_;
-                                                            while (st_ > 0 && k <= hi_)
-                                                                || (st_ < 0 && k >= hi_)
-                                                            {
-                                                                iwork[((iindwk + k) - 1)] = 1;
-
-                                                                k += st_;
-                                                            }
-                                                        }
-                                                        {
-                                                            let (lo_, hi_, st_): (i32, i32, i32) =
-                                                                (newfrs, newlst, 1);
-                                                            k = lo_;
-                                                            while (st_ > 0 && k <= hi_)
-                                                                || (st_ < 0 && k >= hi_)
-                                                            {
-                                                                isuppz[((2 * (oldien + k)) - 1)] =
-                                                                    1;
-                                                                isuppz[(2 * (oldien + k))] = in_;
-
-                                                                k += st_;
-                                                            }
-                                                        }
-                                                        temp[1_i32] = in_;
-                                                        {
-                                                            let w2_ = vwin(
-                                                                work,
-                                                                (indwrk - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - (indwrk - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let w4_ = vwin(
-                                                                work,
-                                                                ((indld + 1) - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - ((indld + 1) - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_) - 1),
-                                                                ),
-                                                            );
-                                                            let w6_ = vwin(
-                                                                work,
-                                                                (newfrs - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - (newfrs - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let w8_ = vwin(
-                                                                iwork,
-                                                                (iindwk - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        iwork.len() as i32
-                                                                            - (iindwk - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let w10_ = vwin(
-                                                                temp,
-                                                                (1 - 1),
-                                                                i32::min(
-                                                                    i32::min(
-                                                                        temp.len() as i32 - (1 - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                    i32::max(1, (in_)),
-                                                                ),
-                                                            );
-                                                            let (w12_ld, w12_c) = (
-                                                                (ldz).max(1),
-                                                                (((i32::min(
-                                                                    z.len() as i32
-                                                                        - (ibegin - 1
-                                                                            + (newftt - 1)
-                                                                                * (z.get_shape()[0]
-                                                                                    as i32)),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1)
-                                                                    + (ldz).max(1)
-                                                                    - 1)
-                                                                    / (ldz).max(1))
-                                                                .max(1),
-                                                            );
-                                                            let mut w12_ = mwin(
-                                                                z,
-                                                                (ibegin - 1
-                                                                    + (newftt - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                                w12_ld,
-                                                                i32::min(
-                                                                    w12_c,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                            );
-                                                            let w12_o = w12_.clone();
-                                                            let w14_n = (i32::min(
-                                                                work.len() as i32
-                                                                    - ((indwrk + in_) - 1),
-                                                                cap_,
-                                                            ))
-                                                            .max(1);
-                                                            let mut w14_ = vwin(
-                                                                work,
-                                                                ((indwrk + in_) - 1),
-                                                                i32::min(
-                                                                    w14_n,
-                                                                    i32::max(1, 5 * (in_)),
-                                                                ),
-                                                            );
-                                                            let w14_o = w14_.clone();
-                                                            let w16_n = (i32::min(
-                                                                iwork.len() as i32
-                                                                    - ((iindwk + in_) - 1),
-                                                                cap_,
-                                                            ))
-                                                            .max(1);
-                                                            let mut w16_ = vwin(
-                                                                iwork,
-                                                                ((iindwk + in_) - 1),
-                                                                i32::min(w16_n, i32::max(1, (in_))),
-                                                            );
-                                                            let w16_o = w16_.clone();
-                                                            let w18_n = (newsiz).max(1);
-                                                            let mut w18_ = vwin(
-                                                                iwork,
-                                                                ((iindwk + (2 * in_)) - 1),
-                                                                i32::min(
-                                                                    w18_n,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                            );
-                                                            let w18_o = w18_.clone();
-                                                            let r_ = dstein(
-                                                                in_, &w2_, &w4_, newsiz, &w6_,
-                                                                &w8_, &w10_, &mut w12_, ldz,
-                                                                &mut w14_, &mut w16_, &mut w18_,
-                                                            )?;
-                                                            iinfo = r_;
-                                                            mput_(
-                                                                z,
-                                                                (ibegin - 1
-                                                                    + (newftt - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                                w12_ld,
-                                                                i32::min(
-                                                                    w12_c,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                                &w12_,
-                                                                &w12_o,
-                                                            );
-                                                            vput_(
-                                                                work,
-                                                                ((indwrk + in_) - 1),
-                                                                i32::min(
-                                                                    w14_n,
-                                                                    i32::max(1, 5 * (in_)),
-                                                                ),
-                                                                &w14_,
-                                                                &w14_o,
-                                                            );
-                                                            vput_(
-                                                                iwork,
-                                                                ((iindwk + in_) - 1),
-                                                                i32::min(w16_n, i32::max(1, (in_))),
-                                                                &w16_,
-                                                                &w16_o,
-                                                            );
-                                                            vput_(
-                                                                iwork,
-                                                                ((iindwk + (2 * in_)) - 1),
-                                                                i32::min(
-                                                                    w18_n,
-                                                                    i32::max(1, (newsiz)),
-                                                                ),
-                                                                &w18_,
-                                                                &w18_o,
-                                                            );
-                                                        }
-                                                        if (iinfo != 0) {
-                                                            info = 2;
-                                                            {
-                                                                return Ok(info);
-                                                            }
-                                                        }
-                                                        ndone = (ndone + newsiz);
                                                     }
+                                                    work[indwrk] = d[ibegin];
+                                                    {
+                                                        let (lo_, hi_, st_): (i32, i32, i32) =
+                                                            (1, (in_ - 1), 1);
+                                                        k = lo_;
+                                                        while (st_ > 0 && k <= hi_)
+                                                            || (st_ < 0 && k >= hi_)
+                                                        {
+                                                            work[(indwrk + k)] = (d[(ibegin + k)]
+                                                                + work[(indlld + k)]);
+
+                                                            k += st_;
+                                                        }
+                                                    }
+                                                    {
+                                                        let (lo_, hi_, st_): (i32, i32, i32) =
+                                                            (1, newsiz, 1);
+                                                        k = lo_;
+                                                        while (st_ > 0 && k <= hi_)
+                                                            || (st_ < 0 && k >= hi_)
+                                                        {
+                                                            iwork[((iindwk + k) - 1)] = 1;
+
+                                                            k += st_;
+                                                        }
+                                                    }
+                                                    {
+                                                        let (lo_, hi_, st_): (i32, i32, i32) =
+                                                            (newfrs, newlst, 1);
+                                                        k = lo_;
+                                                        while (st_ > 0 && k <= hi_)
+                                                            || (st_ < 0 && k >= hi_)
+                                                        {
+                                                            isuppz[((2 * (oldien + k)) - 1)] = 1;
+                                                            isuppz[(2 * (oldien + k))] = in_;
+
+                                                            k += st_;
+                                                        }
+                                                    }
+                                                    temp[1_i32] = in_;
+                                                    {
+                                                        let w2_ = vwin(
+                                                            work,
+                                                            (indwrk - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    work.len() as i32
+                                                                        - (indwrk - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let w4_ = vwin(
+                                                            work,
+                                                            ((indld + 1) - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    work.len() as i32
+                                                                        - ((indld + 1) - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_) - 1),
+                                                            ),
+                                                        );
+                                                        let w6_ = vwin(
+                                                            work,
+                                                            (newfrs - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    work.len() as i32
+                                                                        - (newfrs - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let w8_ = vwin(
+                                                            iwork,
+                                                            (iindwk - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    iwork.len() as i32
+                                                                        - (iindwk - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let w10_ = vwin(
+                                                            temp,
+                                                            (1 - 1),
+                                                            i32::min(
+                                                                i32::min(
+                                                                    temp.len() as i32 - (1 - 1),
+                                                                    cap_,
+                                                                ),
+                                                                i32::max(1, (in_)),
+                                                            ),
+                                                        );
+                                                        let (w12_ld, w12_c) = (
+                                                            (ldz).max(1),
+                                                            (((i32::min(
+                                                                z.len() as i32
+                                                                    - (ibegin - 1
+                                                                        + (newftt - 1)
+                                                                            * (z.get_shape()[0]
+                                                                                as i32)),
+                                                                cap_,
+                                                            ))
+                                                            .max(1)
+                                                                + (ldz).max(1)
+                                                                - 1)
+                                                                / (ldz).max(1))
+                                                            .max(1),
+                                                        );
+                                                        let mut w12_ = mwin(
+                                                            z,
+                                                            (ibegin - 1
+                                                                + (newftt - 1)
+                                                                    * (z.get_shape()[0] as i32)),
+                                                            w12_ld,
+                                                            i32::min(w12_c, i32::max(1, (newsiz))),
+                                                        );
+                                                        let w12_o = w12_.clone();
+                                                        let w14_n = (i32::min(
+                                                            work.len() as i32
+                                                                - ((indwrk + in_) - 1),
+                                                            cap_,
+                                                        ))
+                                                        .max(1);
+                                                        let mut w14_ = vwin(
+                                                            work,
+                                                            ((indwrk + in_) - 1),
+                                                            i32::min(w14_n, i32::max(1, 5 * (in_))),
+                                                        );
+                                                        let w14_o = w14_.clone();
+                                                        let w16_n = (i32::min(
+                                                            iwork.len() as i32
+                                                                - ((iindwk + in_) - 1),
+                                                            cap_,
+                                                        ))
+                                                        .max(1);
+                                                        let mut w16_ = vwin(
+                                                            iwork,
+                                                            ((iindwk + in_) - 1),
+                                                            i32::min(w16_n, i32::max(1, (in_))),
+                                                        );
+                                                        let w16_o = w16_.clone();
+                                                        let w18_n = (newsiz).max(1);
+                                                        let mut w18_ = vwin(
+                                                            iwork,
+                                                            ((iindwk + (2 * in_)) - 1),
+                                                            i32::min(w18_n, i32::max(1, (newsiz))),
+                                                        );
+                                                        let w18_o = w18_.clone();
+                                                        let r_ = dstein(
+                                                            in_, &w2_, &w4_, newsiz, &w6_, &w8_,
+                                                            &w10_, &mut w12_, ldz, &mut w14_,
+                                                            &mut w16_, &mut w18_,
+                                                        )?;
+                                                        iinfo = r_;
+                                                        mput_(
+                                                            z,
+                                                            (ibegin - 1
+                                                                + (newftt - 1)
+                                                                    * (z.get_shape()[0] as i32)),
+                                                            w12_ld,
+                                                            i32::min(w12_c, i32::max(1, (newsiz))),
+                                                            &w12_,
+                                                            &w12_o,
+                                                        );
+                                                        vput_(
+                                                            work,
+                                                            ((indwrk + in_) - 1),
+                                                            i32::min(w14_n, i32::max(1, 5 * (in_))),
+                                                            &w14_,
+                                                            &w14_o,
+                                                        );
+                                                        vput_(
+                                                            iwork,
+                                                            ((iindwk + in_) - 1),
+                                                            i32::min(w16_n, i32::max(1, (in_))),
+                                                            &w16_,
+                                                            &w16_o,
+                                                        );
+                                                        vput_(
+                                                            iwork,
+                                                            ((iindwk + (2 * in_)) - 1),
+                                                            i32::min(w18_n, i32::max(1, (newsiz))),
+                                                            &w18_,
+                                                            &w18_o,
+                                                        );
+                                                    }
+                                                    if (iinfo != 0) {
+                                                        info = 2;
+                                                        {
+                                                            return Ok(info);
+                                                        }
+                                                    }
+                                                    ndone += newsiz;
                                                 }
                                             } else if (newsiz > 1) {
                                                 ktot = newftt;
@@ -6197,7 +5900,7 @@ pub fn dlarrv_tgk(
                                                                     work[(indgap + k)],
                                                                 );
                                                             }
-                                                            iter = (iter + 1);
+                                                            iter += 1;
                                                             if ((resid > (tol * gap))
                                                                 && ((rqcorr).abs()
                                                                     > ((lit(4.0) * eps)
@@ -6212,7 +5915,7 @@ pub fn dlarrv_tgk(
                                                         }
                                                         iwork[ktot] = 1;
                                                         if (newsiz == 1) {
-                                                            ndone = (ndone + 1);
+                                                            ndone += 1;
                                                         }
                                                         zfrom = isuppz[((2 * ktot) - 1)];
                                                         zto = isuppz[(2 * ktot)];
@@ -6228,7 +5931,7 @@ pub fn dlarrv_tgk(
                                                                 1,
                                                             );
                                                         }
-                                                        ktot = (ktot + 1);
+                                                        ktot += 1;
 
                                                         k += st_;
                                                     }
@@ -6264,7 +5967,7 @@ pub fn dlarrv_tgk(
                                                                                 * (z.get_shape()[0]
                                                                                     as i32));
 
-                                                                        let r_ = ddot(
+                                                                        ddot(
                                                                             in_,
                                                                             &rview(
                                                                                 z.get_data(),
@@ -6276,8 +5979,7 @@ pub fn dlarrv_tgk(
                                                                                 ow4_,
                                                                             ),
                                                                             1,
-                                                                        );
-                                                                        r_
+                                                                        )
                                                                     });
                                                                     {
                                                                         let ow2_ = (ibegin - 1
@@ -6313,12 +6015,11 @@ pub fn dlarrv_tgk(
                                                                         * (z.get_shape()[0]
                                                                             as i32));
 
-                                                                let r_ = dnrm2(
+                                                                dnrm2(
                                                                     in_,
                                                                     &rview(z.get_data(), ow2_),
                                                                     1,
-                                                                );
-                                                                r_
+                                                                )
                                                             });
                                                             {
                                                                 let ow2_ = (ibegin - 1
@@ -6356,7 +6057,7 @@ pub fn dlarrv_tgk(
                                                             p += st_;
                                                         }
                                                     }
-                                                    ndone = (ndone + newsiz);
+                                                    ndone += newsiz;
                                                 }
                                             } else {
                                                 iwork[newftt] = -(1);
@@ -6372,7 +6073,7 @@ pub fn dlarrv_tgk(
                                     if (k <= oldlst) {
                                         ktot = ((wbegin + k) - 1);
                                         if (iwork[ktot] != -(1)) {
-                                            k = (k + 1);
+                                            k += 1;
                                             continue 'l141;
                                         }
                                         k2 = (k + 1);
@@ -6382,10 +6083,8 @@ pub fn dlarrv_tgk(
                                             ktot2 = 0;
                                         }
                                         ktot2ok = false;
-                                        if (ktot2 > 0) {
-                                            if (iwork[ktot2] == -(1)) {
-                                                ktot2ok = true;
-                                            }
+                                        if (ktot2 > 0) && (iwork[ktot2] == -(1)) {
+                                            ktot2ok = true;
                                         }
                                         if ktot2ok {
                                             iter = 0;
@@ -6508,7 +6207,7 @@ pub fn dlarrv_tgk(
                                                             work[(indgap + k)],
                                                         );
                                                     }
-                                                    iter = (iter + 1);
+                                                    iter += 1;
                                                     done1 = true;
                                                     if ((resid > (tol * gap))
                                                         && ((rqcorr).abs()
@@ -6535,7 +6234,7 @@ pub fn dlarrv_tgk(
                                                             work[(indgap + k2)],
                                                         );
                                                     }
-                                                    iter2 = (iter2 + 1);
+                                                    iter2 += 1;
                                                     done2 = true;
                                                     if ((resid2 > (tol * gap2))
                                                         && ((rqcorr2).abs()
@@ -6553,7 +6252,7 @@ pub fn dlarrv_tgk(
                                                 break 'l142;
                                             }
                                             iwork[ktot] = 1;
-                                            ndone = (ndone + 1);
+                                            ndone += 1;
                                             zfrom = isuppz[((2 * ktot) - 1)];
                                             zto = isuppz[(2 * ktot)];
                                             {
@@ -6568,7 +6267,7 @@ pub fn dlarrv_tgk(
                                                 );
                                             }
                                             iwork[ktot2] = 1;
-                                            ndone = (ndone + 1);
+                                            ndone += 1;
                                             zfrom = isuppz[((2 * ktot2) - 1)];
                                             zto = isuppz[(2 * ktot2)];
                                             {
@@ -6582,7 +6281,7 @@ pub fn dlarrv_tgk(
                                                     1,
                                                 );
                                             }
-                                            k = (k + 2);
+                                            k += 2;
                                         } else {
                                             iter = 0;
                                             'l143: loop {
@@ -6646,7 +6345,7 @@ pub fn dlarrv_tgk(
                                                         work[(indgap + k)],
                                                     );
                                                 }
-                                                iter = (iter + 1);
+                                                iter += 1;
                                                 if ((resid > (tol * gap))
                                                     && ((rqcorr).abs()
                                                         > ((lit(4.0) * eps) * (lambda).abs())))
@@ -6659,7 +6358,7 @@ pub fn dlarrv_tgk(
                                                 break 'l143;
                                             }
                                             iwork[ktot] = 1;
-                                            ndone = (ndone + 1);
+                                            ndone += 1;
                                             zfrom = isuppz[((2 * ktot) - 1)];
                                             zto = isuppz[(2 * ktot)];
                                             {
@@ -6673,7 +6372,7 @@ pub fn dlarrv_tgk(
                                                     1,
                                                 );
                                             }
-                                            k = (k + 1);
+                                            k += 1;
                                         }
                                         continue 'l141;
                                     }
@@ -6683,7 +6382,7 @@ pub fn dlarrv_tgk(
                                 i += st_;
                             }
                         }
-                        ndepth = (ndepth + 1);
+                        ndepth += 1;
                         continue 'l40;
                     }
                     break 'l40;
@@ -6693,9 +6392,9 @@ pub fn dlarrv_tgk(
                     let (lo_, hi_, st_): (i32, i32, i32) = (wbegin, wend, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        isuppz[(j - 1)] = (isuppz[(j - 1)] + oldien);
-                        isuppz[j] = (isuppz[j] + oldien);
-                        j = (j + 2);
+                        isuppz[(j - 1)] += oldien;
+                        isuppz[j] += oldien;
+                        j += 2;
 
                         i += st_;
                     }
@@ -6719,17 +6418,7 @@ pub fn dlarrv_tgk(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sbsort(
     n: i32,
     mut s: &mut Fa<f32>,
@@ -6779,11 +6468,11 @@ pub fn sbsort(
                         sswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((ldvt)))).max(1);
+                        let w2_n = (1 + (((n) - 1) * i32::abs(ldvt))).max(1);
                         let mut w2_ =
                             swin(vt, (i - 1 + (1 - 1) * (vt.get_shape()[0] as i32)), n, ldvt);
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((ldvt)))).max(1);
+                        let w4_n = (1 + (((n) - 1) * i32::abs(ldvt))).max(1);
                         let mut w4_ =
                             swin(vt, (k - 1 + (1 - 1) * (vt.get_shape()[0] as i32)), n, ldvt);
                         let w4_o = w4_.clone();
@@ -6823,17 +6512,7 @@ pub fn sbsort(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dbsort(
     n: i32,
     mut s: &mut Fa<f64>,
@@ -6883,11 +6562,11 @@ pub fn dbsort(
                         dswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((ldvt)))).max(1);
+                        let w2_n = (1 + (((n) - 1) * i32::abs(ldvt))).max(1);
                         let mut w2_ =
                             swin(vt, (i - 1 + (1 - 1) * (vt.get_shape()[0] as i32)), n, ldvt);
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((ldvt)))).max(1);
+                        let w4_n = (1 + (((n) - 1) * i32::abs(ldvt))).max(1);
                         let mut w4_ =
                             swin(vt, (k - 1 + (1 - 1) * (vt.get_shape()[0] as i32)), n, ldvt);
                         let w4_o = w4_.clone();
@@ -6927,17 +6606,7 @@ pub fn dbsort(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sbdsvdmr3_work_work_size(
     jobz: EigJob,
     uplo: Uplo,
@@ -6951,19 +6620,19 @@ pub fn sbdsvdmr3_work_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut d_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut d_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let d = &mut d_s;
-    let mut e_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut e_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let e = &mut e_s;
-    let mut s_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut u_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut vt_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut vt_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let vt = &mut vt_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
@@ -7037,10 +6706,7 @@ pub fn sbdsvdmr3_work_work_size(
         info = -(15);
     }
     if (info == 0) {
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
     }
     if (info != 0) {
@@ -7134,10 +6800,7 @@ pub fn sbdsvdmr3_work_work_size(
     indixw = (indbl + (2 * n));
     indisup = (indixw + (2 * n));
     indiwk = (indisup + (2 * n));
-    bnrm = {
-        let r_ = slanst(Norm::Max, n, d, e);
-        r_
-    };
+    bnrm = slanst(Norm::Max, n, d, e);
     scl = one;
     if ((bnrm > zero) && (bnrm < (sfmin).sqrt())) {
         scl = ((sfmin).sqrt() / bnrm);
@@ -7151,7 +6814,7 @@ pub fn sbdsvdmr3_work_work_size(
         {
             sscal((n - 1), scl, e, 1);
         }
-        bnrm = (bnrm * scl);
+        bnrm *= scl;
     }
     {
         let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
@@ -7176,14 +6839,14 @@ pub fn sbdsvdmr3_work_work_size(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((work[((inde2 + i) - 1)]).abs() <= thresh) {
                 work[((inde2 + i) - 1)] = zero;
-                nsplit = (nsplit + 1);
+                nsplit += 1;
                 iwork[((indisp + nsplit) - 1)] = i;
             }
 
             i += st_;
         }
     }
-    nsplit = (nsplit + 1);
+    nsplit += 1;
     iwork[((indisp + nsplit) - 1)] = (2 * n);
     idbl = indwk;
     iebl = ((indwk + n) + 1);
@@ -7314,7 +6977,7 @@ pub fn sbdsvdmr3_work_work_size(
                     i += st_;
                 }
             }
-            mpos = (mpos + npos);
+            mpos += npos;
             tbeg = (tend + 1);
 
             jblk += st_;
@@ -7340,10 +7003,7 @@ pub fn sbdsvdmr3_work_work_size(
             }
         }
         m = n;
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
         {
             return Ok((work[1_i32], iwork[1_i32]));
@@ -7379,7 +7039,7 @@ pub fn sbdsvdmr3_work_work_size(
                             / work[(((inde2 + tbeg) - 2) + (2 * l))])
                             * zg);
                         work[(((indwk + tbeg) - 1) + (2 * l))] = ze;
-                        znrm = (znrm + (ze * ze));
+                        znrm += (ze * ze);
                         zg = ze;
 
                         l += st_;
@@ -7388,7 +7048,7 @@ pub fn sbdsvdmr3_work_work_size(
                 znrm = (znrm).sqrt();
                 if ((tbeg % 2) == 1) {
                     if upper {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -7399,7 +7059,7 @@ pub fn sbdsvdmr3_work_work_size(
                             }
                         }
                     } else {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -7412,7 +7072,7 @@ pub fn sbdsvdmr3_work_work_size(
                     }
                 } else {
                     if upper {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -7423,7 +7083,7 @@ pub fn sbdsvdmr3_work_work_size(
                             }
                         }
                     } else {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -7442,7 +7102,7 @@ pub fn sbdsvdmr3_work_work_size(
         }
     }
     if (mpos > 0) {
-        tol = fmax((fr((2 * n)) * eps), zero);
+        tol = fmax((fr(2 * n) * eps), zero);
         {
             let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
             let mut w2_ = vwin(work, (indtgk - 1), w2_n);
@@ -7547,10 +7207,7 @@ pub fn sbdsvdmr3_work_work_size(
             sscal(n, (one / scl), s, 1);
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     iwork[1_i32] = liwmin;
     {
         return Ok((work[1_i32], iwork[1_i32]));
@@ -7564,17 +7221,7 @@ pub fn sbdsvdmr3_work_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sbdsvdmr3_work(
     jobz: EigJob,
     uplo: Uplo,
@@ -7668,10 +7315,7 @@ pub fn sbdsvdmr3_work(
         info = -(15);
     }
     if (info == 0) {
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
     }
     if (info != 0) {
@@ -7765,10 +7409,7 @@ pub fn sbdsvdmr3_work(
     indixw = (indbl + (2 * n));
     indisup = (indixw + (2 * n));
     indiwk = (indisup + (2 * n));
-    bnrm = {
-        let r_ = slanst(Norm::Max, n, d, e);
-        r_
-    };
+    bnrm = slanst(Norm::Max, n, d, e);
     scl = one;
     if ((bnrm > zero) && (bnrm < (sfmin).sqrt())) {
         scl = ((sfmin).sqrt() / bnrm);
@@ -7782,7 +7423,7 @@ pub fn sbdsvdmr3_work(
         {
             sscal((n - 1), scl, e, 1);
         }
-        bnrm = (bnrm * scl);
+        bnrm *= scl;
     }
     {
         let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
@@ -7807,14 +7448,14 @@ pub fn sbdsvdmr3_work(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((work[((inde2 + i) - 1)]).abs() <= thresh) {
                 work[((inde2 + i) - 1)] = zero;
-                nsplit = (nsplit + 1);
+                nsplit += 1;
                 iwork[((indisp + nsplit) - 1)] = i;
             }
 
             i += st_;
         }
     }
-    nsplit = (nsplit + 1);
+    nsplit += 1;
     iwork[((indisp + nsplit) - 1)] = (2 * n);
     idbl = indwk;
     iebl = ((indwk + n) + 1);
@@ -7945,7 +7586,7 @@ pub fn sbdsvdmr3_work(
                     i += st_;
                 }
             }
-            mpos = (mpos + npos);
+            mpos += npos;
             tbeg = (tend + 1);
 
             jblk += st_;
@@ -7971,10 +7612,7 @@ pub fn sbdsvdmr3_work(
             }
         }
         m = n;
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
         {
             return Ok((m, info));
@@ -8010,7 +7648,7 @@ pub fn sbdsvdmr3_work(
                             / work[(((inde2 + tbeg) - 2) + (2 * l))])
                             * zg);
                         work[(((indwk + tbeg) - 1) + (2 * l))] = ze;
-                        znrm = (znrm + (ze * ze));
+                        znrm += (ze * ze);
                         zg = ze;
 
                         l += st_;
@@ -8019,7 +7657,7 @@ pub fn sbdsvdmr3_work(
                 znrm = (znrm).sqrt();
                 if ((tbeg % 2) == 1) {
                     if upper {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8030,7 +7668,7 @@ pub fn sbdsvdmr3_work(
                             }
                         }
                     } else {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8043,7 +7681,7 @@ pub fn sbdsvdmr3_work(
                     }
                 } else {
                     if upper {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8054,7 +7692,7 @@ pub fn sbdsvdmr3_work(
                             }
                         }
                     } else {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8073,7 +7711,7 @@ pub fn sbdsvdmr3_work(
         }
     }
     if (mpos > 0) {
-        tol = fmax((fr((2 * n)) * eps), zero);
+        tol = fmax((fr(2 * n) * eps), zero);
         {
             let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
             let mut w2_ = vwin(work, (indtgk - 1), w2_n);
@@ -8197,10 +7835,7 @@ pub fn sbdsvdmr3_work(
             sscal(n, (one / scl), s, 1);
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     iwork[1_i32] = liwmin;
     {
         return Ok((m, info));
@@ -8214,17 +7849,7 @@ pub fn sbdsvdmr3_work(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dbdsvdmr3_work_work_size(
     jobz: EigJob,
     uplo: Uplo,
@@ -8238,19 +7863,19 @@ pub fn dbdsvdmr3_work_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut d_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut d_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let d = &mut d_s;
-    let mut e_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut e_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let e = &mut e_s;
-    let mut s_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut u_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut vt_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut vt_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let vt = &mut vt_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
@@ -8418,10 +8043,7 @@ pub fn dbdsvdmr3_work_work_size(
     indixw = (indbl + (2 * n));
     indisup = (indixw + (2 * n));
     indiwk = (indisup + (2 * n));
-    bnrm = {
-        let r_ = dlanst(Norm::Max, n, d, e);
-        r_
-    };
+    bnrm = dlanst(Norm::Max, n, d, e);
     scl = one;
     if ((bnrm > zero) && (bnrm < (sfmin).sqrt())) {
         scl = ((sfmin).sqrt() / bnrm);
@@ -8435,7 +8057,7 @@ pub fn dbdsvdmr3_work_work_size(
         {
             dscal((n - 1), scl, e, 1);
         }
-        bnrm = (bnrm * scl);
+        bnrm *= scl;
     }
     {
         let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
@@ -8460,14 +8082,14 @@ pub fn dbdsvdmr3_work_work_size(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((work[((inde2 + i) - 1)]).abs() <= thresh) {
                 work[((inde2 + i) - 1)] = zero;
-                nsplit = (nsplit + 1);
+                nsplit += 1;
                 iwork[((indisp + nsplit) - 1)] = i;
             }
 
             i += st_;
         }
     }
-    nsplit = (nsplit + 1);
+    nsplit += 1;
     iwork[((indisp + nsplit) - 1)] = (2 * n);
     idbl = indwk;
     iebl = ((indwk + n) + 1);
@@ -8598,7 +8220,7 @@ pub fn dbdsvdmr3_work_work_size(
                     i += st_;
                 }
             }
-            mpos = (mpos + npos);
+            mpos += npos;
             tbeg = (tend + 1);
 
             jblk += st_;
@@ -8660,7 +8282,7 @@ pub fn dbdsvdmr3_work_work_size(
                             / work[(((inde2 + tbeg) - 2) + (2 * l))])
                             * zg);
                         work[(((indwk + tbeg) - 1) + (2 * l))] = ze;
-                        znrm = (znrm + (ze * ze));
+                        znrm += (ze * ze);
                         zg = ze;
 
                         l += st_;
@@ -8669,7 +8291,7 @@ pub fn dbdsvdmr3_work_work_size(
                 znrm = (znrm).sqrt();
                 if ((tbeg % 2) == 1) {
                     if upper {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8680,7 +8302,7 @@ pub fn dbdsvdmr3_work_work_size(
                             }
                         }
                     } else {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8693,7 +8315,7 @@ pub fn dbdsvdmr3_work_work_size(
                     }
                 } else {
                     if upper {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8704,7 +8326,7 @@ pub fn dbdsvdmr3_work_work_size(
                             }
                         }
                     } else {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -8723,7 +8345,7 @@ pub fn dbdsvdmr3_work_work_size(
         }
     }
     if (mpos > 0) {
-        tol = fmax((fr((2 * n)) * eps), zero);
+        tol = fmax((fr(2 * n) * eps), zero);
         {
             let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
             let mut w2_ = vwin(work, (indtgk - 1), w2_n);
@@ -8842,17 +8464,7 @@ pub fn dbdsvdmr3_work_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dbdsvdmr3_work(
     jobz: EigJob,
     uplo: Uplo,
@@ -9040,10 +8652,7 @@ pub fn dbdsvdmr3_work(
     indixw = (indbl + (2 * n));
     indisup = (indixw + (2 * n));
     indiwk = (indisup + (2 * n));
-    bnrm = {
-        let r_ = dlanst(Norm::Max, n, d, e);
-        r_
-    };
+    bnrm = dlanst(Norm::Max, n, d, e);
     scl = one;
     if ((bnrm > zero) && (bnrm < (sfmin).sqrt())) {
         scl = ((sfmin).sqrt() / bnrm);
@@ -9057,7 +8666,7 @@ pub fn dbdsvdmr3_work(
         {
             dscal((n - 1), scl, e, 1);
         }
-        bnrm = (bnrm * scl);
+        bnrm *= scl;
     }
     {
         let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
@@ -9082,14 +8691,14 @@ pub fn dbdsvdmr3_work(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((work[((inde2 + i) - 1)]).abs() <= thresh) {
                 work[((inde2 + i) - 1)] = zero;
-                nsplit = (nsplit + 1);
+                nsplit += 1;
                 iwork[((indisp + nsplit) - 1)] = i;
             }
 
             i += st_;
         }
     }
-    nsplit = (nsplit + 1);
+    nsplit += 1;
     iwork[((indisp + nsplit) - 1)] = (2 * n);
     idbl = indwk;
     iebl = ((indwk + n) + 1);
@@ -9220,7 +8829,7 @@ pub fn dbdsvdmr3_work(
                     i += st_;
                 }
             }
-            mpos = (mpos + npos);
+            mpos += npos;
             tbeg = (tend + 1);
 
             jblk += st_;
@@ -9282,7 +8891,7 @@ pub fn dbdsvdmr3_work(
                             / work[(((inde2 + tbeg) - 2) + (2 * l))])
                             * zg);
                         work[(((indwk + tbeg) - 1) + (2 * l))] = ze;
-                        znrm = (znrm + (ze * ze));
+                        znrm += (ze * ze);
                         zg = ze;
 
                         l += st_;
@@ -9291,7 +8900,7 @@ pub fn dbdsvdmr3_work(
                 znrm = (znrm).sqrt();
                 if ((tbeg % 2) == 1) {
                     if upper {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -9302,7 +8911,7 @@ pub fn dbdsvdmr3_work(
                             }
                         }
                     } else {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -9315,7 +8924,7 @@ pub fn dbdsvdmr3_work(
                     }
                 } else {
                     if upper {
-                        kzu = (kzu + 1);
+                        kzu += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -9326,7 +8935,7 @@ pub fn dbdsvdmr3_work(
                             }
                         }
                     } else {
-                        kzv = (kzv + 1);
+                        kzv += 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                             i = lo_;
@@ -9345,7 +8954,7 @@ pub fn dbdsvdmr3_work(
         }
     }
     if (mpos > 0) {
-        tol = fmax((fr((2 * n)) * eps), zero);
+        tol = fmax((fr(2 * n) * eps), zero);
         {
             let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
             let mut w2_ = vwin(work, (indtgk - 1), w2_n);
@@ -9483,17 +9092,7 @@ pub fn dbdsvdmr3_work(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sbdsvdmr3_work_size(
     uplo: Uplo,
     jobz: EigJob,
@@ -9511,17 +9110,17 @@ pub fn sbdsvdmr3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut d_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut d_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let d = &mut d_s;
-    let mut e_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut e_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let e = &mut e_s;
-    let mut s_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut z_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut z_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let z = &mut z_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
@@ -9587,10 +9186,8 @@ pub fn sbdsvdmr3_work_size(
             }
         }
     }
-    if (info == 0) {
-        if ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
-            info = -(14);
-        }
+    if (info == 0) && ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
+        info = -(14);
     }
     if (n == 0) {
         lwmin = 1;
@@ -9616,10 +9213,7 @@ pub fn sbdsvdmr3_work_size(
         }
     }
     if lquery {
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
         {
             return Ok((work[1_i32], iwork[1_i32]));
@@ -10038,10 +9632,10 @@ pub fn sbdsvdmr3_work_size(
                         sswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w2_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w2_ = swin(work, (((ivtfull + i) - 1) - 1), n, n);
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w4_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w4_ = swin(work, (((ivtfull + n) - i) - 1), n, n);
                         let w4_o = w4_.clone();
                         sswap(n, &mut w2_, i32::signum(n), &mut w4_, i32::signum(n));
@@ -10130,17 +9724,7 @@ pub fn sbdsvdmr3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sbdsvdmr3(
     uplo: Uplo,
     jobz: EigJob,
@@ -10228,10 +9812,8 @@ pub fn sbdsvdmr3(
             }
         }
     }
-    if (info == 0) {
-        if ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
-            info = -(14);
-        }
+    if (info == 0) && ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
+        info = -(14);
     }
     if (n == 0) {
         lwmin = 1;
@@ -10257,10 +9839,7 @@ pub fn sbdsvdmr3(
         }
     }
     if lquery {
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
         {
             return Ok((ns, info));
@@ -10683,10 +10262,10 @@ pub fn sbdsvdmr3(
                         sswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w2_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w2_ = swin(work, (((ivtfull + i) - 1) - 1), n, n);
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w4_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w4_ = swin(work, (((ivtfull + n) - i) - 1), n, n);
                         let w4_o = w4_.clone();
                         sswap(n, &mut w2_, i32::signum(n), &mut w4_, i32::signum(n));
@@ -10775,17 +10354,7 @@ pub fn sbdsvdmr3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dbdsvdmr3_work_size(
     uplo: Uplo,
     jobz: EigJob,
@@ -10803,17 +10372,17 @@ pub fn dbdsvdmr3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut d_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut d_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let d = &mut d_s;
-    let mut e_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut e_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let e = &mut e_s;
-    let mut s_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut z_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut z_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let z = &mut z_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
@@ -10879,10 +10448,8 @@ pub fn dbdsvdmr3_work_size(
             }
         }
     }
-    if (info == 0) {
-        if ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
-            info = -(14);
-        }
+    if (info == 0) && ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
+        info = -(14);
     }
     if (n == 0) {
         lwmin = 1;
@@ -11327,10 +10894,10 @@ pub fn dbdsvdmr3_work_size(
                         dswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w2_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w2_ = swin(work, (((ivtfull + i) - 1) - 1), n, n);
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w4_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w4_ = swin(work, (((ivtfull + n) - i) - 1), n, n);
                         let w4_o = w4_.clone();
                         dswap(n, &mut w2_, i32::signum(n), &mut w4_, i32::signum(n));
@@ -11419,17 +10986,7 @@ pub fn dbdsvdmr3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dbdsvdmr3(
     uplo: Uplo,
     jobz: EigJob,
@@ -11517,10 +11074,8 @@ pub fn dbdsvdmr3(
             }
         }
     }
-    if (info == 0) {
-        if ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
-            info = -(14);
-        }
+    if (info == 0) && ((ldz < 1) || (wantz && (ldz < (2 * n)))) {
+        info = -(14);
     }
     if (n == 0) {
         lwmin = 1;
@@ -11969,10 +11524,10 @@ pub fn dbdsvdmr3(
                         dswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w2_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w2_ = swin(work, (((ivtfull + i) - 1) - 1), n, n);
                         let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
+                        let w4_n = (1 + (((n) - 1) * i32::abs(n))).max(1);
                         let mut w4_ = swin(work, (((ivtfull + n) - i) - 1), n, n);
                         let w4_o = w4_.clone();
                         dswap(n, &mut w2_, i32::signum(n), &mut w4_, i32::signum(n));

@@ -99,12 +99,7 @@ sygst_wrapper!(
     "ZHEGST"
 );
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::many_single_char_names
-)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 pub(crate) fn sygst<T: Scalar + Number + core::ops::Neg<Output = T>>(
     itype: i32,
     uplo: Uplo,

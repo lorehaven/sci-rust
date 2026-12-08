@@ -297,8 +297,6 @@ fn with_slice_mut2d<T: Number>(
 /// (like [`crate::larft`]) since the panel loop repeatedly needs mutable
 /// sub-block access to disjoint column ranges of the same backing `A`.
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap

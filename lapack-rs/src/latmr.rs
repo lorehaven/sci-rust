@@ -305,40 +305,16 @@
 //! # Returns
 //! `Ok(info)`: `0` on success, otherwise the positive `INFO` the reference reports for a failure of one of the generators it calls.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
     clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -348,9 +324,7 @@ use num_core::{One, Zero};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
-use crate::lamch::MachineParam;
+use crate::helpers::win::{vput_, vwin, wview};
 use crate::langb::{clangb, dlangb, slangb, zlangb};
 use crate::lange::{clange, dlange, slange, zlange};
 use crate::lansb::{clansb, dlansb, slansb, zlansb};
@@ -359,62 +333,21 @@ use crate::lansy::{clansy, dlansy, slansy, zlansy};
 use crate::latm1::{clatm1, dlatm1, slatm1, zlatm1};
 use crate::latm2::{clatm2, dlatm2, slatm2, zlatm2};
 use crate::latm3::{clatm3, dlatm3, slatm3, zlatm3};
-use crate::options::*;
+use crate::options::{Norm, Uplo};
 
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `slatmr`
@@ -422,17 +355,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatmr(
     m: i32,
     n: i32,
@@ -494,7 +417,7 @@ pub fn slatmr(
     let mut alpha: f32 = zero;
     let mut onorm: f32 = zero;
     let mut temp: f32 = zero;
-    let mut tempa_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut tempa_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
     if ((m == 0) || (n == 0)) {
@@ -621,20 +544,20 @@ pub fn slatmr(
         info = -(3);
     } else if (isym == -(1)) {
         info = -(5);
-    } else if ((mode < -(6)) || (mode > 6)) {
+    } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(8);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1))) {
         info = -(10);
     } else if (((igrade == -(1)) || ((igrade == 4) && (m != n)))
-        || (((igrade >= 1) && (igrade <= 4)) && (isym == 0)))
+        || ((1..=4).contains(&igrade) && (isym == 0)))
     {
         info = -(11);
     } else if ((igrade == 4) && dzero) {
         info = -(12);
     } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
-        && ((model < -(6)) || (model > 6)))
+        && !(-(6)..=6).contains(&model))
     {
         info = -(13);
     } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
@@ -642,7 +565,7 @@ pub fn slatmr(
         && (condl < one))
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && ((moder < -(6)) || (moder > 6))) {
+    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
         info = -(16);
     } else if ((((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
@@ -730,7 +653,7 @@ pub fn slatmr(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                d[i] = (alpha * d[i]);
+                d[i] *= alpha;
 
                 i += st_;
             }
@@ -810,11 +733,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = slatm3(
+                                    slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = temp;
                                 a[(jsub, isub)] = temp;
@@ -836,11 +758,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = slatm3(
+                                    slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = temp;
 
@@ -862,11 +783,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = slatm3(
+                                slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -892,11 +812,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = slatm3(
+                                slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -922,11 +841,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = slatm3(
+                                slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -952,11 +870,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = slatm3(
+                                slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -993,11 +910,10 @@ pub fn slatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 temp = {
-                                    let r_ = slatm3(
+                                    slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -1021,11 +937,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = slatm3(
+                                slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -1049,11 +964,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = slatm3(
+                                    slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -1082,11 +996,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = slatm3(
+                                    slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[((((isub - jsub) + kuu) + 1), jsub)] = temp;
 
@@ -1111,11 +1024,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(j, i)] = a[(i, j)];
 
@@ -1136,11 +1048,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -1161,11 +1072,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let r_ = slatm2(
+                                slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             if (i != j) {
                                 a[(j, i)] = zero;
@@ -1188,11 +1098,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(j, i)] = {
-                                let r_ = slatm2(
+                                slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             if (i != j) {
                                 a[(i, j)] = zero;
@@ -1216,17 +1125,16 @@ pub fn slatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            isub = (isub + 1);
+                            isub += 1;
                             if (isub > lda) {
                                 isub = 1;
-                                jsub = (jsub + 1);
+                                jsub += 1;
                             }
                             a[(isub, jsub)] = {
-                                let r_ = slatm2(
+                                slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -1258,11 +1166,10 @@ pub fn slatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -1283,17 +1190,16 @@ pub fn slatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                isub = (isub + 1);
+                                isub += 1;
                                 if (isub > lda) {
                                     isub = 1;
-                                    jsub = (jsub + 1);
+                                    jsub += 1;
                                 }
                                 a[(isub, jsub)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -1317,11 +1223,10 @@ pub fn slatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 a[(((j - i) + 1), i)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                             }
 
@@ -1342,11 +1247,10 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let r_ = slatm2(
+                                slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -1367,11 +1271,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 if (i < 1) {
                                     a[((((j - i) + 1) + kuu), (i + n))] = zero;
@@ -1397,11 +1300,10 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = slatm2(
+                                    slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -1418,15 +1320,14 @@ pub fn slatmr(
         onorm = {
             let ow2_ = 0;
 
-            let r_ = slange(
+            slange(
                 Norm::Max,
                 m,
                 n,
                 a,
                 lda,
                 &mut wview(tempa.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
     } else if (ipack == 1) {
         onorm = {
@@ -1626,17 +1527,7 @@ pub fn slatmr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatmr(
     m: i32,
     n: i32,
@@ -1698,7 +1589,7 @@ pub fn dlatmr(
     let mut alpha: f64 = zero;
     let mut onorm: f64 = zero;
     let mut temp: f64 = zero;
-    let mut tempa_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut tempa_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
     if ((m == 0) || (n == 0)) {
@@ -1825,20 +1716,20 @@ pub fn dlatmr(
         info = -(3);
     } else if (isym == -(1)) {
         info = -(5);
-    } else if ((mode < -(6)) || (mode > 6)) {
+    } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(8);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1))) {
         info = -(10);
     } else if (((igrade == -(1)) || ((igrade == 4) && (m != n)))
-        || (((igrade >= 1) && (igrade <= 4)) && (isym == 0)))
+        || ((1..=4).contains(&igrade) && (isym == 0)))
     {
         info = -(11);
     } else if ((igrade == 4) && dzero) {
         info = -(12);
     } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
-        && ((model < -(6)) || (model > 6)))
+        && !(-(6)..=6).contains(&model))
     {
         info = -(13);
     } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
@@ -1846,7 +1737,7 @@ pub fn dlatmr(
         && (condl < one))
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && ((moder < -(6)) || (moder > 6))) {
+    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
         info = -(16);
     } else if ((((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
@@ -1934,7 +1825,7 @@ pub fn dlatmr(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                d[i] = (alpha * d[i]);
+                d[i] *= alpha;
 
                 i += st_;
             }
@@ -2014,11 +1905,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = dlatm3(
+                                    dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = temp;
                                 a[(jsub, isub)] = temp;
@@ -2040,11 +1930,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = dlatm3(
+                                    dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = temp;
 
@@ -2066,11 +1955,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = dlatm3(
+                                dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -2096,11 +1984,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = dlatm3(
+                                dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -2126,11 +2013,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = dlatm3(
+                                dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -2156,11 +2042,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = dlatm3(
+                                dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -2197,11 +2082,10 @@ pub fn dlatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 temp = {
-                                    let r_ = dlatm3(
+                                    dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -2225,11 +2109,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let r_ = dlatm3(
+                                dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -2253,11 +2136,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = dlatm3(
+                                    dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -2286,11 +2168,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let r_ = dlatm3(
+                                    dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[((((isub - jsub) + kuu) + 1), jsub)] = temp;
 
@@ -2315,11 +2196,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(j, i)] = a[(i, j)];
 
@@ -2340,11 +2220,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -2365,11 +2244,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let r_ = dlatm2(
+                                dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             if (i != j) {
                                 a[(j, i)] = zero;
@@ -2392,11 +2270,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(j, i)] = {
-                                let r_ = dlatm2(
+                                dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             if (i != j) {
                                 a[(i, j)] = zero;
@@ -2420,17 +2297,16 @@ pub fn dlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            isub = (isub + 1);
+                            isub += 1;
                             if (isub > lda) {
                                 isub = 1;
-                                jsub = (jsub + 1);
+                                jsub += 1;
                             }
                             a[(isub, jsub)] = {
-                                let r_ = dlatm2(
+                                dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -2462,11 +2338,10 @@ pub fn dlatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -2487,17 +2362,16 @@ pub fn dlatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                isub = (isub + 1);
+                                isub += 1;
                                 if (isub > lda) {
                                     isub = 1;
-                                    jsub = (jsub + 1);
+                                    jsub += 1;
                                 }
                                 a[(isub, jsub)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -2521,11 +2395,10 @@ pub fn dlatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 a[(((j - i) + 1), i)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                             }
 
@@ -2546,11 +2419,10 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let r_ = dlatm2(
+                                dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -2571,11 +2443,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 if (i < 1) {
                                     a[((((j - i) + 1) + kuu), (i + n))] = zero;
@@ -2601,11 +2472,10 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = dlatm2(
+                                    dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -2622,15 +2492,14 @@ pub fn dlatmr(
         onorm = {
             let ow2_ = 0;
 
-            let r_ = dlange(
+            dlange(
                 Norm::Max,
                 m,
                 n,
                 a,
                 lda,
                 &mut wview(tempa.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
     } else if (ipack == 1) {
         onorm = {
@@ -2830,17 +2699,7 @@ pub fn dlatmr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatmr(
     m: i32,
     n: i32,
@@ -2903,7 +2762,7 @@ pub fn clatmr(
     let mut temp: f32 = zero;
     let mut calpha: Complex<f32> = czero;
     let mut ctemp: Complex<f32> = czero;
-    let mut tempa_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut tempa_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
     if ((m == 0) || (n == 0)) {
@@ -3034,7 +2893,7 @@ pub fn clatmr(
         info = -(3);
     } else if (isym == -(1)) {
         info = -(5);
-    } else if ((mode < -(6)) || (mode > 6)) {
+    } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(8);
@@ -3053,7 +2912,7 @@ pub fn clatmr(
         info = -(12);
     } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         || (igrade == 6))
-        && ((model < -(6)) || (model > 6)))
+        && !(-(6)..=6).contains(&model))
     {
         info = -(13);
     } else if (((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
@@ -3062,7 +2921,7 @@ pub fn clatmr(
         && (condl < one))
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && ((moder < -(6)) || (moder > 6))) {
+    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
         info = -(16);
     } else if ((((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
@@ -3241,11 +3100,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = clatm3(
+                                    clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = ctemp;
                                 a[(jsub, isub)] = (ctemp).conjugate();
@@ -3267,11 +3125,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = clatm3(
+                                    clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = ctemp;
 
@@ -3292,11 +3149,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = clatm3(
+                                    clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = ctemp;
                                 a[(jsub, isub)] = ctemp;
@@ -3319,11 +3175,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = clatm3(
+                                clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -3353,11 +3208,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = clatm3(
+                                clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -3387,11 +3241,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = clatm3(
+                                clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -3421,11 +3274,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = clatm3(
+                                clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -3466,11 +3318,10 @@ pub fn clatmr(
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
                                 ctemp = {
-                                    let r_ = clatm3(
+                                    clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -3498,11 +3349,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = clatm3(
+                                clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -3530,11 +3380,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = clatm3(
+                                    clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -3572,11 +3421,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = clatm3(
+                                    clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[((((isub - jsub) + kuu) + 1), jsub)] = ctemp;
 
@@ -3601,11 +3449,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(j, i)] = (a[(i, j)]).conjugate();
 
@@ -3626,11 +3473,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -3650,11 +3496,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(j, i)] = a[(i, j)];
 
@@ -3676,11 +3521,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let r_ = clatm2(
+                                clatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             if (i != j) {
                                 a[(j, i)] = czero;
@@ -3704,20 +3548,18 @@ pub fn clatmr(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             if (isym == 0) {
                                 a[(j, i)] = ({
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 })
                                 .conjugate();
                             } else {
                                 a[(j, i)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                             }
                             if (i != j) {
@@ -3742,17 +3584,16 @@ pub fn clatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            isub = (isub + 1);
+                            isub += 1;
                             if (isub > lda) {
                                 isub = 1;
-                                jsub = (jsub + 1);
+                                jsub += 1;
                             }
                             a[(isub, jsub)] = {
-                                let r_ = clatm2(
+                                clatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -3784,11 +3625,10 @@ pub fn clatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 if (isym == 0) {
                                     a[(isub, jsub)] = (a[(isub, jsub)]).conjugate();
@@ -3812,17 +3652,16 @@ pub fn clatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                isub = (isub + 1);
+                                isub += 1;
                                 if (isub > lda) {
                                     isub = 1;
-                                    jsub = (jsub + 1);
+                                    jsub += 1;
                                 }
                                 a[(isub, jsub)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -3847,20 +3686,18 @@ pub fn clatmr(
                             } else {
                                 if (isym == 0) {
                                     a[(((j - i) + 1), i)] = ({
-                                        let r_ = clatm2(
+                                        clatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                             ipvtng, &*iwork, sparse,
-                                        )?;
-                                        r_
+                                        )?
                                     })
                                     .conjugate();
                                 } else {
                                     a[(((j - i) + 1), i)] = {
-                                        let r_ = clatm2(
+                                        clatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                             ipvtng, &*iwork, sparse,
-                                        )?;
-                                        r_
+                                        )?
                                     };
                                 }
                             }
@@ -3882,11 +3719,10 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let r_ = clatm2(
+                                clatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -3907,11 +3743,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 if (i < 1) {
                                     a[((((j - i) + 1) + kuu), (i + n))] = czero;
@@ -3943,11 +3778,10 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = clatm2(
+                                    clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -3964,15 +3798,14 @@ pub fn clatmr(
         onorm = {
             let ow2_ = 0;
 
-            let r_ = clange(
+            clange(
                 Norm::Max,
                 m,
                 n,
                 a,
                 lda,
                 &mut wview(tempa.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
     } else if (ipack == 1) {
         onorm = {
@@ -4172,17 +4005,7 @@ pub fn clatmr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatmr(
     m: i32,
     n: i32,
@@ -4245,7 +4068,7 @@ pub fn zlatmr(
     let mut temp: f64 = zero;
     let mut calpha: Complex<f64> = czero;
     let mut ctemp: Complex<f64> = czero;
-    let mut tempa_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut tempa_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
     if ((m == 0) || (n == 0)) {
@@ -4376,7 +4199,7 @@ pub fn zlatmr(
         info = -(3);
     } else if (isym == -(1)) {
         info = -(5);
-    } else if ((mode < -(6)) || (mode > 6)) {
+    } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(8);
@@ -4395,7 +4218,7 @@ pub fn zlatmr(
         info = -(12);
     } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         || (igrade == 6))
-        && ((model < -(6)) || (model > 6)))
+        && !(-(6)..=6).contains(&model))
     {
         info = -(13);
     } else if (((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
@@ -4404,7 +4227,7 @@ pub fn zlatmr(
         && (condl < one))
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && ((moder < -(6)) || (moder > 6))) {
+    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
         info = -(16);
     } else if ((((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
@@ -4583,11 +4406,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = zlatm3(
+                                    zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = ctemp;
                                 a[(jsub, isub)] = (ctemp).conjugate();
@@ -4609,11 +4431,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = zlatm3(
+                                    zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = ctemp;
 
@@ -4634,11 +4455,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = zlatm3(
+                                    zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(isub, jsub)] = ctemp;
                                 a[(jsub, isub)] = ctemp;
@@ -4661,11 +4481,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = zlatm3(
+                                zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -4695,11 +4514,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = zlatm3(
+                                zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -4729,11 +4547,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = zlatm3(
+                                zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -4763,11 +4580,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = zlatm3(
+                                zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -4808,11 +4624,10 @@ pub fn zlatmr(
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
                                 ctemp = {
-                                    let r_ = zlatm3(
+                                    zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -4840,11 +4655,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let r_ = zlatm3(
+                                zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                     igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
@@ -4872,11 +4686,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = zlatm3(
+                                    zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
@@ -4914,11 +4727,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let r_ = zlatm3(
+                                    zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
                                         igrade, dl, dr, ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[((((isub - jsub) + kuu) + 1), jsub)] = ctemp;
 
@@ -4943,11 +4755,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(j, i)] = (a[(i, j)]).conjugate();
 
@@ -4968,11 +4779,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -4992,11 +4802,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 a[(j, i)] = a[(i, j)];
 
@@ -5018,11 +4827,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let r_ = zlatm2(
+                                zlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
                             if (i != j) {
                                 a[(j, i)] = czero;
@@ -5046,20 +4854,18 @@ pub fn zlatmr(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             if (isym == 0) {
                                 a[(j, i)] = ({
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 })
                                 .conjugate();
                             } else {
                                 a[(j, i)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                             }
                             if (i != j) {
@@ -5084,17 +4890,16 @@ pub fn zlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            isub = (isub + 1);
+                            isub += 1;
                             if (isub > lda) {
                                 isub = 1;
-                                jsub = (jsub + 1);
+                                jsub += 1;
                             }
                             a[(isub, jsub)] = {
-                                let r_ = zlatm2(
+                                zlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -5126,11 +4931,10 @@ pub fn zlatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 if (isym == 0) {
                                     a[(isub, jsub)] = (a[(isub, jsub)]).conjugate();
@@ -5154,17 +4958,16 @@ pub fn zlatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j, m, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                isub = (isub + 1);
+                                isub += 1;
                                 if (isub > lda) {
                                     isub = 1;
-                                    jsub = (jsub + 1);
+                                    jsub += 1;
                                 }
                                 a[(isub, jsub)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -5189,20 +4992,18 @@ pub fn zlatmr(
                             } else {
                                 if (isym == 0) {
                                     a[(((j - i) + 1), i)] = ({
-                                        let r_ = zlatm2(
+                                        zlatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                             ipvtng, &*iwork, sparse,
-                                        )?;
-                                        r_
+                                        )?
                                     })
                                     .conjugate();
                                 } else {
                                     a[(((j - i) + 1), i)] = {
-                                        let r_ = zlatm2(
+                                        zlatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                             ipvtng, &*iwork, sparse,
-                                        )?;
-                                        r_
+                                        )?
                                     };
                                 }
                             }
@@ -5224,11 +5025,10 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let r_ = zlatm2(
+                                zlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
                                     &*iwork, sparse,
-                                )?;
-                                r_
+                                )?
                             };
 
                             i += st_;
@@ -5249,11 +5049,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
                                 if (i < 1) {
                                     a[((((j - i) + 1) + kuu), (i + n))] = czero;
@@ -5285,11 +5084,10 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let r_ = zlatm2(
+                                    zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
-                                    )?;
-                                    r_
+                                    )?
                                 };
 
                                 i += st_;
@@ -5306,15 +5104,14 @@ pub fn zlatmr(
         onorm = {
             let ow2_ = 0;
 
-            let r_ = zlange(
+            zlange(
                 Norm::Max,
                 m,
                 n,
                 a,
                 lda,
                 &mut wview(tempa.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
     } else if (ipack == 1) {
         onorm = {

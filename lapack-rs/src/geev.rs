@@ -293,9 +293,6 @@ fn geev_r_ws<R: RealScalar>(jobvl: EigJob, jobvr: EigJob, n: i32, f: &RFns<R>) -
 }
 
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::many_single_char_names,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation
@@ -809,9 +806,6 @@ fn geev_c_ws<T: Scalar<Real = R> + Number, R: RealScalar>(
 }
 
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::many_single_char_names,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

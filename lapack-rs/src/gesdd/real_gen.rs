@@ -4,20 +4,13 @@
 //! real data. Every `CALL` of the reference is a call on one of the
 //! run-time wrappers in `runtime.rs` (or, for the building blocks shared
 //! with `gesvd`, in `crate::gesvd::runtime`).
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
     unused_assignments,
     unused_mut,
     unused_variables,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    clippy::style,
-    clippy::complexity,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::similar_names,
-    clippy::many_single_char_names,
-    clippy::collapsible_else_if
+    clippy::branches_sharing_code,
+    clippy::suspicious_operation_groupings
 )]
 
 use super::runtime::DdCtx;

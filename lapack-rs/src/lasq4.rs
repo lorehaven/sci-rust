@@ -96,12 +96,7 @@ pub fn dlasq4(
     );
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity
-)]
+#[allow(clippy::float_cmp)]
 fn lasq4<T: Number + num_core::traits::Float>(
     i0: i32,
     n0: i32,

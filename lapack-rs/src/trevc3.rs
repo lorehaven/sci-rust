@@ -278,10 +278,6 @@ fn maxwrk(name: &str, side: EigSide, howmny: Howmny, n: i32) -> i32 {
 
 #[allow(
     unused_assignments,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::many_single_char_names,
-    clippy::cognitive_complexity,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation
@@ -1634,10 +1630,6 @@ ctrevc3_api!(
 
 #[allow(
     unused_assignments,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::many_single_char_names,
-    clippy::cognitive_complexity,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

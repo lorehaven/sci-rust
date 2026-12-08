@@ -134,11 +134,7 @@ lasdq_wrapper!(
     dbdsqr_m
 );
 
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::too_many_arguments,
-    clippy::too_many_lines
-)]
+#[allow(clippy::cast_possible_truncation)]
 fn lasdq<R: RealScalar>(
     uplo: Uplo,
     sqre: i32,

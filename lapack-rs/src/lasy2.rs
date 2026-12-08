@@ -179,12 +179,7 @@ fn solve2x2<T: Number + num_core::traits::Float>(
     (x2, scale, info)
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    clippy::many_single_char_names
-)]
+#[allow(clippy::float_cmp)]
 fn lasy2<T: Number + num_core::traits::Float>(
     ltranl: bool,
     ltranr: bool,

@@ -193,12 +193,7 @@ const IPIVOT: [[usize; 4]; 4] = [[1, 2, 3, 4], [2, 1, 4, 3], [3, 4, 1, 2], [4, 3
 const RSWAP: [bool; 4] = [false, true, false, true];
 const ZSWAP: [bool; 4] = [false, false, true, true];
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    clippy::many_single_char_names
-)]
+#[allow(clippy::float_cmp)]
 fn laln2<T: Number + num_core::traits::Float>(
     ltrans: bool,
     na: i32,

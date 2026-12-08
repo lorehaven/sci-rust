@@ -122,13 +122,7 @@ lasd7_wrapper!(
     dlamrg
 );
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::many_single_char_names,
-    clippy::cast_sign_loss
-)]
+#[allow(clippy::cast_sign_loss)]
 fn lasd7<R: RealScalar>(
     icompq: i32,
     nl: i32,

@@ -174,8 +174,6 @@ fn vwin<T: Number>(x: &[T], start: usize, len: usize) -> FortranArray<T> {
 
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap
 )]

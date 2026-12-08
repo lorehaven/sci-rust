@@ -95,108 +95,28 @@
 //! An illegal argument is reported as `Err(LapackError::invalid_argument(i, ..))`, where `i` is the
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
+    clippy::identity_op,
     clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::lsame::lsame;
-use crate::error::{LapackError, Result};
+use crate::error::Result;
 use crate::gesvd::{cgesvd, dgesvd, sgesvd, zgesvd};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{mput_, mwin, vput_, vwin};
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lakf2::{clakf2, dlakf2, slakf2, zlakf2};
-use crate::lamch::MachineParam;
-use crate::options::*;
+use crate::options::SvdJob;
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imax(a: i32, b: i32) -> i32 {
-    if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -206,17 +126,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatm6(
     type_: i32,
     n: i32,
@@ -243,12 +153,10 @@ pub fn slatm6(
     let mut i: i32 = 0;
     let mut info: i32 = 0;
     let mut j: i32 = 0;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; (100) as usize], &[(100) as usize]);
+    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 100_usize], &[100_usize]);
     let work = &mut work_s;
-    let mut z_s: Fa<f32> = FortranArray::new(
-        &vec![zero; ((12) * (12)) as usize],
-        &[(12) as usize, (12) as usize],
-    );
+    let mut z_s: Fa<f32> =
+        FortranArray::new(&vec![zero; ((12) * (12)) as usize], &[12_usize, 12_usize]);
     let z = &mut z_s;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -368,18 +276,18 @@ pub fn slatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (9 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (10 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40).max(1);
+            let w6_n = (40);
             let mut w6_ = vwin(work, (11 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = sgesvd(
@@ -433,18 +341,18 @@ pub fn slatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (9 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (10 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40).max(1);
+            let w6_n = (40);
             let mut w6_ = vwin(work, (11 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = sgesvd(
@@ -507,18 +415,18 @@ pub fn slatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (13 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (14 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60).max(1);
+            let w6_n = (60);
             let mut w6_ = vwin(work, (15 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = sgesvd(
@@ -572,18 +480,18 @@ pub fn slatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (13 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (14 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60).max(1);
+            let w6_n = (60);
             let mut w6_ = vwin(work, (15 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = sgesvd(
@@ -619,17 +527,7 @@ pub fn slatm6(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatm6(
     type_: i32,
     n: i32,
@@ -656,12 +554,10 @@ pub fn dlatm6(
     let mut i: i32 = 0;
     let mut info: i32 = 0;
     let mut j: i32 = 0;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; (100) as usize], &[(100) as usize]);
+    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 100_usize], &[100_usize]);
     let work = &mut work_s;
-    let mut z_s: Fa<f64> = FortranArray::new(
-        &vec![zero; ((12) * (12)) as usize],
-        &[(12) as usize, (12) as usize],
-    );
+    let mut z_s: Fa<f64> =
+        FortranArray::new(&vec![zero; ((12) * (12)) as usize], &[12_usize, 12_usize]);
     let z = &mut z_s;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -781,18 +677,18 @@ pub fn dlatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (9 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (10 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40).max(1);
+            let w6_n = (40);
             let mut w6_ = vwin(work, (11 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = dgesvd(
@@ -846,18 +742,18 @@ pub fn dlatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (9 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (10 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40).max(1);
+            let w6_n = (40);
             let mut w6_ = vwin(work, (11 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = dgesvd(
@@ -920,18 +816,18 @@ pub fn dlatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (13 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (14 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60).max(1);
+            let w6_n = (60);
             let mut w6_ = vwin(work, (15 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = dgesvd(
@@ -985,18 +881,18 @@ pub fn dlatm6(
         }
         {
             let (w2_ld, w2_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (13 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
-                (1).max(1),
-                (((work.len() as i32 - (14 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                1,
+                (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
             let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60).max(1);
+            let w6_n = (60);
             let mut w6_ = vwin(work, (15 - 1), w6_n);
             let w6_o = w6_.clone();
             let r_ = dgesvd(
@@ -1032,17 +928,7 @@ pub fn dlatm6(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatm6(
     type_: i32,
     n: i32,
@@ -1069,15 +955,12 @@ pub fn clatm6(
     let mut i: i32 = 0;
     let mut info: i32 = 0;
     let mut j: i32 = 0;
-    let mut rwork_s: Fa<f32> = FortranArray::new(&vec![zero; (50) as usize], &[(50) as usize]);
+    let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 50_usize], &[50_usize]);
     let rwork = &mut rwork_s;
-    let mut work_s: Fa<Complex<f32>> =
-        FortranArray::new(&vec![czero; (26) as usize], &[(26) as usize]);
+    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 26_usize], &[26_usize]);
     let work = &mut work_s;
-    let mut z_s: Fa<Complex<f32>> = FortranArray::new(
-        &vec![czero; ((8) * (8)) as usize],
-        &[(8) as usize, (8) as usize],
-    );
+    let mut z_s: Fa<Complex<f32>> =
+        FortranArray::new(&vec![czero; ((8) * (8)) as usize], &[8_usize, 8_usize]);
     let z = &mut z_s;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -1134,10 +1017,10 @@ pub fn clatm6(
     b[(1_i32, 5_i32)] = (neg(wx) + wy);
     b[(2_i32, 5_i32)] = (wx + wy);
     a[(1_i32, 3_i32)] = ((wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]));
-    a[(2_i32, 3_i32)] = (neg((wx * a[(2_i32, 2_i32)])) + (wy * a[(3_i32, 3_i32)]));
+    a[(2_i32, 3_i32)] = (neg(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]));
     a[(1_i32, 4_i32)] = ((wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]));
     a[(2_i32, 4_i32)] = ((wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]));
-    a[(1_i32, 5_i32)] = (neg((wx * a[(1_i32, 1_i32)])) + (wy * a[(5_i32, 5_i32)]));
+    a[(1_i32, 5_i32)] = (neg(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]));
     a[(2_i32, 5_i32)] = ((wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]));
     s[1_i32] = (one
         / ((one + ((lit(3.0) * wy.modulus()) * wy.modulus()))
@@ -1187,19 +1070,16 @@ pub fn clatm6(
         clakf2(1, 4, a, lda, &w2_, b, &w4_, z, 8)?;
     }
     {
-        let (w2_ld, w2_c) = (
-            (1).max(1),
-            (((work.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
-        );
+        let (w2_ld, w2_c) = (1, (((work.len() as i32 - 0).max(1) + 1 - 1) / 1).max(1));
         let mut w2_ = mwin(work, 0, w2_ld, w2_c);
         let w2_o = w2_.clone();
         let (w4_ld, w4_c) = (
-            (1).max(1),
-            (((work.len() as i32 - (2 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+            1,
+            (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
         let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24).max(1);
+        let w6_n = (24);
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
@@ -1265,19 +1145,16 @@ pub fn clatm6(
         clakf2(4, 1, a, lda, &w2_, b, &w4_, z, 8)?;
     }
     {
-        let (w2_ld, w2_c) = (
-            (1).max(1),
-            (((work.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
-        );
+        let (w2_ld, w2_c) = (1, (((work.len() as i32 - 0).max(1) + 1 - 1) / 1).max(1));
         let mut w2_ = mwin(work, 0, w2_ld, w2_c);
         let w2_o = w2_.clone();
         let (w4_ld, w4_c) = (
-            (1).max(1),
-            (((work.len() as i32 - (2 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+            1,
+            (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
         let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24).max(1);
+        let w6_n = (24);
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
@@ -1327,17 +1204,7 @@ pub fn clatm6(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatm6(
     type_: i32,
     n: i32,
@@ -1364,15 +1231,12 @@ pub fn zlatm6(
     let mut i: i32 = 0;
     let mut info: i32 = 0;
     let mut j: i32 = 0;
-    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; (50) as usize], &[(50) as usize]);
+    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; 50_usize], &[50_usize]);
     let rwork = &mut rwork_s;
-    let mut work_s: Fa<Complex<f64>> =
-        FortranArray::new(&vec![czero; (26) as usize], &[(26) as usize]);
+    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 26_usize], &[26_usize]);
     let work = &mut work_s;
-    let mut z_s: Fa<Complex<f64>> = FortranArray::new(
-        &vec![czero; ((8) * (8)) as usize],
-        &[(8) as usize, (8) as usize],
-    );
+    let mut z_s: Fa<Complex<f64>> =
+        FortranArray::new(&vec![czero; ((8) * (8)) as usize], &[8_usize, 8_usize]);
     let z = &mut z_s;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -1429,10 +1293,10 @@ pub fn zlatm6(
     b[(1_i32, 5_i32)] = (neg(wx) + wy);
     b[(2_i32, 5_i32)] = (wx + wy);
     a[(1_i32, 3_i32)] = ((wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]));
-    a[(2_i32, 3_i32)] = (neg((wx * a[(2_i32, 2_i32)])) + (wy * a[(3_i32, 3_i32)]));
+    a[(2_i32, 3_i32)] = (neg(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]));
     a[(1_i32, 4_i32)] = ((wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]));
     a[(2_i32, 4_i32)] = ((wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]));
-    a[(1_i32, 5_i32)] = (neg((wx * a[(1_i32, 1_i32)])) + (wy * a[(5_i32, 5_i32)]));
+    a[(1_i32, 5_i32)] = (neg(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]));
     a[(2_i32, 5_i32)] = ((wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]));
     s[1_i32] = (one
         / ((one + ((lit(3.0) * wy.modulus()) * wy.modulus()))
@@ -1482,19 +1346,16 @@ pub fn zlatm6(
         zlakf2(1, 4, a, lda, &w2_, b, &w4_, z, 8)?;
     }
     {
-        let (w2_ld, w2_c) = (
-            (1).max(1),
-            (((work.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
-        );
+        let (w2_ld, w2_c) = (1, (((work.len() as i32 - 0).max(1) + 1 - 1) / 1).max(1));
         let mut w2_ = mwin(work, 0, w2_ld, w2_c);
         let w2_o = w2_.clone();
         let (w4_ld, w4_c) = (
-            (1).max(1),
-            (((work.len() as i32 - (2 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+            1,
+            (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
         let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24).max(1);
+        let w6_n = (24);
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
@@ -1560,19 +1421,16 @@ pub fn zlatm6(
         zlakf2(4, 1, a, lda, &w2_, b, &w4_, z, 8)?;
     }
     {
-        let (w2_ld, w2_c) = (
-            (1).max(1),
-            (((work.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
-        );
+        let (w2_ld, w2_c) = (1, (((work.len() as i32 - 0).max(1) + 1 - 1) / 1).max(1));
         let mut w2_ = mwin(work, 0, w2_ld, w2_c);
         let w2_o = w2_.clone();
         let (w4_ld, w4_c) = (
-            (1).max(1),
-            (((work.len() as i32 - (2 - 1)).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+            1,
+            (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
         let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24).max(1);
+        let w6_n = (24);
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);

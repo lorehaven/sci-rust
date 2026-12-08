@@ -188,7 +188,6 @@ where
     info
 }
 
-#[allow(dead_code)]
 fn _unused(_: &FortranArray<f64>) {
     let _ = vector::<f64>;
 }

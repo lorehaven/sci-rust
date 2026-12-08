@@ -123,12 +123,7 @@ type Lag2Fn<T> =
 type LartgFn<T> = fn(T, T, &mut T, &mut T, &mut T);
 type Lasv2Fn<T> = fn(T, T, T, &mut T, &mut T, &mut T, &mut T, &mut T, &mut T);
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    clippy::many_single_char_names
-)]
+#[allow(clippy::float_cmp)]
 fn lagv2<T: Number + num_core::traits::Float>(
     a: &mut FortranArray<T>,
     _lda: i32,

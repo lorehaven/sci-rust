@@ -184,9 +184,6 @@ pub(crate) fn scal<T: Number>(data: &mut [T], off: usize, len: usize, alpha: T) 
 /// element. `store_beta` selects the real reference's behaviour of leaving
 /// the reflector's `beta` in the last diagonal slot.
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::many_single_char_names,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

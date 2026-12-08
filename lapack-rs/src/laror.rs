@@ -76,112 +76,41 @@
 //! An illegal argument is reported as `Err(LapackError::invalid_argument(i, ..))`, where `i` is the
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
+    clippy::erasing_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::gemv::{cgemv, dgemv, gemv_s, sgemv, zgemv};
-use crate::blas::ger::{cgerc, dger, ger_s, sger, zgerc};
+use crate::blas::gemv::gemv_s;
+use crate::blas::ger::ger_s;
 use crate::blas::lsame::lsame;
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{rview, wview};
 use crate::lacgv::{clacgv, zlacgv};
-use crate::lamch::MachineParam;
 use crate::larnd::{clarnd, dlarnd, slarnd, zlarnd};
 use crate::laset::{claset, dlaset, slaset, zlaset};
-use crate::options::*;
+use crate::options::Trans;
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imax(a: i32, b: i32) -> i32 {
-    if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
 }
 
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -267,17 +196,7 @@ fn laror_reflect<T: Scalar + Number>(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaror(
     side: char,
     init: char,
@@ -362,10 +281,7 @@ pub fn slaror(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    x[j] = {
-                        let r_ = slarnd(3, iseed);
-                        r_
-                    };
+                    x[j] = slarnd(3, iseed);
 
                     j += st_;
                 }
@@ -373,8 +289,7 @@ pub fn slaror(
             xnorm = {
                 let ow2_ = (kbeg - 1);
 
-                let r_ = snrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
-                r_
+                snrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xnorms = fsign(xnorm, x[kbeg]);
             x[(kbeg + nxfrm)] = fsign(one, -(x[kbeg]));
@@ -385,10 +300,9 @@ pub fn slaror(
                 {
                     return Ok(());
                 }
-            } else {
-                factor = (one / factor);
             }
-            x[kbeg] = (x[kbeg] + xnorms);
+            factor = (one / factor);
+            x[kbeg] += xnorms;
             if ((itype == 1) || (itype == 3)) {
                 laror_reflect(
                     false,
@@ -423,10 +337,7 @@ pub fn slaror(
             ixfrm += st_;
         }
     }
-    x[(2 * nxfrm)] = fsign(one, {
-        let r_ = slarnd(3, iseed);
-        r_
-    });
+    x[(2 * nxfrm)] = fsign(one, slarnd(3, iseed));
     if ((itype == 1) || (itype == 3)) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
@@ -474,17 +385,7 @@ pub fn slaror(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaror(
     side: char,
     init: char,
@@ -569,10 +470,7 @@ pub fn dlaror(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    x[j] = {
-                        let r_ = dlarnd(3, iseed);
-                        r_
-                    };
+                    x[j] = dlarnd(3, iseed);
 
                     j += st_;
                 }
@@ -580,8 +478,7 @@ pub fn dlaror(
             xnorm = {
                 let ow2_ = (kbeg - 1);
 
-                let r_ = dnrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
-                r_
+                dnrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xnorms = fsign(xnorm, x[kbeg]);
             x[(kbeg + nxfrm)] = fsign(one, -(x[kbeg]));
@@ -592,10 +489,9 @@ pub fn dlaror(
                 {
                     return Ok(());
                 }
-            } else {
-                factor = (one / factor);
             }
-            x[kbeg] = (x[kbeg] + xnorms);
+            factor = (one / factor);
+            x[kbeg] += xnorms;
             if ((itype == 1) || (itype == 3)) {
                 laror_reflect(
                     false,
@@ -630,10 +526,7 @@ pub fn dlaror(
             ixfrm += st_;
         }
     }
-    x[(2 * nxfrm)] = fsign(one, {
-        let r_ = dlarnd(3, iseed);
-        r_
-    });
+    x[(2 * nxfrm)] = fsign(one, dlarnd(3, iseed));
     if ((itype == 1) || (itype == 3)) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
@@ -681,17 +574,7 @@ pub fn dlaror(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn claror(
     side: char,
     init: char,
@@ -780,10 +663,7 @@ pub fn claror(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    x[j] = {
-                        let r_ = clarnd(3, iseed);
-                        r_
-                    };
+                    x[j] = clarnd(3, iseed);
 
                     j += st_;
                 }
@@ -791,8 +671,7 @@ pub fn claror(
             xnorm = {
                 let ow2_ = (kbeg - 1);
 
-                let r_ = scnrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
-                r_
+                scnrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xabs = x[kbeg].modulus();
             if (T::from_real(xabs) != czero) {
@@ -809,10 +688,9 @@ pub fn claror(
                 {
                     return Ok(());
                 }
-            } else {
-                factor = (one / factor);
             }
-            x[kbeg] = (x[kbeg] + xnorms);
+            factor = (one / factor);
+            x[kbeg] += xnorms;
             if (((itype == 1) || (itype == 3)) || (itype == 4)) {
                 laror_reflect(
                     true,
@@ -828,7 +706,7 @@ pub fn claror(
                     x.get_data_mut(),
                 )?;
             }
-            if ((itype >= 2) && (itype <= 4)) {
+            if (2..=4).contains(&itype) {
                 if (itype == 4) {
                     {
                         let ow2_ = (kbeg - 1);
@@ -854,10 +732,7 @@ pub fn claror(
             ixfrm += st_;
         }
     }
-    x[1_i32] = {
-        let r_ = clarnd(3, iseed);
-        r_
-    };
+    x[1_i32] = clarnd(3, iseed);
     xabs = x[1_i32].modulus();
     if (xabs != zero) {
         csign = x[1_i32].fortran_div(T::from_real(xabs));
@@ -932,17 +807,7 @@ pub fn claror(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlaror(
     side: char,
     init: char,
@@ -1031,10 +896,7 @@ pub fn zlaror(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    x[j] = {
-                        let r_ = zlarnd(3, iseed);
-                        r_
-                    };
+                    x[j] = zlarnd(3, iseed);
 
                     j += st_;
                 }
@@ -1042,8 +904,7 @@ pub fn zlaror(
             xnorm = {
                 let ow2_ = (kbeg - 1);
 
-                let r_ = dznrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
-                r_
+                dznrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xabs = x[kbeg].modulus();
             if (T::from_real(xabs) != czero) {
@@ -1060,10 +921,9 @@ pub fn zlaror(
                 {
                     return Ok(());
                 }
-            } else {
-                factor = (one / factor);
             }
-            x[kbeg] = (x[kbeg] + xnorms);
+            factor = (one / factor);
+            x[kbeg] += xnorms;
             if (((itype == 1) || (itype == 3)) || (itype == 4)) {
                 laror_reflect(
                     true,
@@ -1079,7 +939,7 @@ pub fn zlaror(
                     x.get_data_mut(),
                 )?;
             }
-            if ((itype >= 2) && (itype <= 4)) {
+            if (2..=4).contains(&itype) {
                 if (itype == 4) {
                     {
                         let ow2_ = (kbeg - 1);
@@ -1105,10 +965,7 @@ pub fn zlaror(
             ixfrm += st_;
         }
     }
-    x[1_i32] = {
-        let r_ = zlarnd(3, iseed);
-        r_
-    };
+    x[1_i32] = zlarnd(3, iseed);
     xabs = x[1_i32].modulus();
     if (xabs != zero) {
         csign = x[1_i32].fortran_div(T::from_real(xabs));

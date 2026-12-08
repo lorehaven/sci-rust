@@ -98,11 +98,7 @@ opgtr_wrapper!(
     zung2r
 );
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn opgtr<T: Scalar + Number>(
     uplo: Uplo,
     n: i32,

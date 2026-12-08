@@ -15,111 +15,47 @@
 //! # Returns
 //! `Ok(info)`: positive when `A` is rank deficient.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::default_trait_access,
+    clippy::eq_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
 use crate::gelqt::{cgelqt, dgelqt, sgelqt, zgelqt};
 use crate::gemlqt::{cgemlqt, dgemlqt, sgemlqt, zgemlqt};
 use crate::gemqrt::{cgemqrt, dgemqrt, sgemqrt, zgemqrt};
 use crate::geqrt::{cgeqrt, dgeqrt, sgeqrt, zgeqrt};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin, wview};
+use crate::helpers::win::{mput_, mwin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
 use crate::lange::{clange, dlange, slange, zlange};
 use crate::lascl::{clascl, dlascl, slascl, zlascl};
 use crate::laset::{claset, dlaset, slaset, zlaset};
-use crate::options::*;
+use crate::options::{Diag, MatrixType, Norm, Side, Trans, Uplo};
 use crate::roundup_lwork::sroundup_lwork;
 use crate::trtrs::{ctrtrs, dtrtrs, strtrs, ztrtrs};
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `sgelst`
@@ -127,17 +63,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgelst(
     trans: Trans,
     m: i32,
@@ -174,7 +100,7 @@ pub fn sgelst(
     let mut bignum: f32 = zero;
     let mut bnrm: f32 = zero;
     let mut smlnum: f32 = zero;
-    let mut rwork_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
     lwork = work.len() as i32;
     info = 0;
@@ -203,10 +129,7 @@ pub fn sgelst(
         nb = ilaenv(1, "SGELST", " ", m, n, -(1), -(1));
         mnnrhs = imax(mn, nrhs);
         lwopt = imax(1, ((mn + mnnrhs) * nb));
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwopt);
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
@@ -222,10 +145,7 @@ pub fn sgelst(
         {
             slaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
         }
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwopt);
         {
             return Ok(info);
         }
@@ -243,15 +163,14 @@ pub fn sgelst(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -270,10 +189,7 @@ pub fn sgelst(
         {
             slaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
         }
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwopt);
         {
             return Ok(info);
         }
@@ -285,15 +201,14 @@ pub fn sgelst(
     bnrm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::Max,
             brow,
             nrhs,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ibscl = 0;
     if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -360,7 +275,7 @@ pub fn sgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sgemqrt(
@@ -447,7 +362,7 @@ pub fn sgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sgemqrt(
@@ -699,10 +614,7 @@ pub fn sgelst(
             }
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwopt);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwopt);
     {
         return Ok(info);
     }
@@ -715,17 +627,7 @@ pub fn sgelst(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgelst(
     trans: Trans,
     m: i32,
@@ -762,7 +664,7 @@ pub fn dgelst(
     let mut bignum: f64 = zero;
     let mut bnrm: f64 = zero;
     let mut smlnum: f64 = zero;
-    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
     lwork = work.len() as i32;
     info = 0;
@@ -825,15 +727,14 @@ pub fn dgelst(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -864,15 +765,14 @@ pub fn dgelst(
     bnrm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::Max,
             brow,
             nrhs,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ibscl = 0;
     if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -939,7 +839,7 @@ pub fn dgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dgemqrt(
@@ -1026,7 +926,7 @@ pub fn dgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dgemqrt(
@@ -1291,17 +1191,7 @@ pub fn dgelst(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgelst(
     trans: Trans,
     m: i32,
@@ -1338,7 +1228,7 @@ pub fn cgelst(
     let mut bignum: f32 = zero;
     let mut bnrm: f32 = zero;
     let mut smlnum: f32 = zero;
-    let mut rwork_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
     lwork = work.len() as i32;
     info = 0;
@@ -1367,10 +1257,7 @@ pub fn cgelst(
         nb = ilaenv(1, "CGELST", " ", m, n, -(1), -(1));
         mnnrhs = imax(mn, nrhs);
         lwopt = imax(1, ((mn + mnnrhs) * nb));
-        work[1_i32] = T::from_real({
-            let r_ = sroundup_lwork(lwopt);
-            r_
-        });
+        work[1_i32] = T::from_real(sroundup_lwork(lwopt));
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
@@ -1386,10 +1273,7 @@ pub fn cgelst(
         {
             claset(None, imax(m, n), nrhs, czero, czero, b, ldb);
         }
-        work[1_i32] = T::from_real({
-            let r_ = sroundup_lwork(lwopt);
-            r_
-        });
+        work[1_i32] = T::from_real(sroundup_lwork(lwopt));
         {
             return Ok(info);
         }
@@ -1407,15 +1291,14 @@ pub fn cgelst(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -1434,10 +1317,7 @@ pub fn cgelst(
         {
             claset(None, imax(m, n), nrhs, czero, czero, b, ldb);
         }
-        work[1_i32] = T::from_real({
-            let r_ = sroundup_lwork(lwopt);
-            r_
-        });
+        work[1_i32] = T::from_real(sroundup_lwork(lwopt));
         {
             return Ok(info);
         }
@@ -1449,15 +1329,14 @@ pub fn cgelst(
     bnrm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::Max,
             brow,
             nrhs,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ibscl = 0;
     if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -1524,7 +1403,7 @@ pub fn cgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cgemqrt(
@@ -1611,7 +1490,7 @@ pub fn cgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cgemqrt(
@@ -1863,10 +1742,7 @@ pub fn cgelst(
             }
         }
     }
-    work[1_i32] = T::from_real({
-        let r_ = sroundup_lwork(lwopt);
-        r_
-    });
+    work[1_i32] = T::from_real(sroundup_lwork(lwopt));
     {
         return Ok(info);
     }
@@ -1879,17 +1755,7 @@ pub fn cgelst(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgelst(
     trans: Trans,
     m: i32,
@@ -1926,7 +1792,7 @@ pub fn zgelst(
     let mut bignum: f64 = zero;
     let mut bnrm: f64 = zero;
     let mut smlnum: f64 = zero;
-    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
     lwork = work.len() as i32;
     info = 0;
@@ -1989,15 +1855,14 @@ pub fn zgelst(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -2028,15 +1893,14 @@ pub fn zgelst(
     bnrm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::Max,
             brow,
             nrhs,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ibscl = 0;
     if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -2103,7 +1967,7 @@ pub fn zgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zgemqrt(
@@ -2190,7 +2054,7 @@ pub fn zgelst(
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
-                    .min((nb * m.max(n).max(nrhs) + 64));
+                    .min(nb * m.max(n).max(nrhs) + 64);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zgemqrt(

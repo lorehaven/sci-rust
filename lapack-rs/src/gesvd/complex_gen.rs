@@ -4,20 +4,12 @@
 //! complex data. Every `CALL` of the reference is a call on one of the
 //! run-time wrappers in `runtime.rs`; see that module for how the reference's
 //! sub-array addressing is mapped onto them.
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
     unused_assignments,
     unused_mut,
     unused_variables,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    clippy::style,
-    clippy::complexity,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::similar_names,
-    clippy::many_single_char_names,
-    clippy::collapsible_else_if
+    clippy::suspicious_operation_groupings
 )]
 
 use super::runtime::{H, SvdCtx, at, imax, imin, off};

@@ -130,12 +130,7 @@ steqr_wrapper!(
     dlasrt
 );
 
-#[allow(
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    clippy::cognitive_complexity,
-    clippy::too_many_arguments
-)]
+#[allow(clippy::float_cmp)]
 fn steqr<T: Scalar<Real = R> + Number, R: RealScalar>(
     compz: Compz,
     n: i32,

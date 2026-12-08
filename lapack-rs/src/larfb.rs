@@ -309,13 +309,7 @@ fn with_slice_mut2d<T: Number>(
 ///
 /// The `usize -> i32` casts below are lossless: every length here is bounded
 /// by `mu`/`nu`/`ku`, which are `m`/`n`/`k`'s `unsigned_abs()`.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cognitive_complexity
-)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
     side: Side,
     trans: Trans,

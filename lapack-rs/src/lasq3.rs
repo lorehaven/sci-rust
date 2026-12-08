@@ -179,12 +179,7 @@ type Lasq5Fn<T> = fn(
 type Lasq6Fn<T> =
     fn(i32, i32, &mut FortranArray<T>, i32, &mut T, &mut T, &mut T, &mut T, &mut T, &mut T);
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity
-)]
+#[allow(clippy::float_cmp)]
 fn lasq3<T: Number + num_core::traits::Float>(
     i0: i32,
     n0_out: &mut i32,

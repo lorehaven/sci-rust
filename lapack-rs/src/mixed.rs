@@ -15,39 +15,14 @@
 //! # Returns
 //! `Ok((iter, info))`: the refinement iteration count (negative on fallback) and the factorization `info`.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::eq_op,
+    clippy::identity_op,
+    clippy::nonminimal_bool,
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -61,8 +36,7 @@ use crate::blas::symm::{dsymm, zhemm};
 use crate::error::{LapackError, Result};
 use crate::getrf::{cgetrf, dgetrf, sgetrf, zgetrf};
 use crate::getrs::{cgetrs, dgetrs, sgetrs, zgetrs};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{mput_, mwin, rview, vput_, vwin, wview};
 use crate::lacpy::{dlacpy, zlacpy};
 use crate::lag2s::{clag2z, dlag2s, dlat2s, slag2d, zlag2c, zlat2c};
 use crate::lamch::MachineParam;
@@ -70,48 +44,14 @@ use crate::lamch::dlamch;
 use crate::lange::{dlange, zlange};
 use crate::lanhe::zlanhe;
 use crate::lansy::dlansy;
-use crate::options::*;
+use crate::options::{Norm, Side, Trans, Uplo};
 use crate::potrf::{cpotrf, dpotrf, spotrf, zpotrf};
 use crate::potrs::{cpotrs, dpotrs, spotrs, zpotrs};
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Double Precision implementation of `dsgesv`
@@ -119,17 +59,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsgesv(
     n: i32,
     nrhs: i32,
@@ -192,15 +122,14 @@ pub fn dsgesv(
         anrm = {
             let ow2_ = 0;
 
-            let r_ = dlange(
+            dlange(
                 Norm::Inf,
                 n,
                 n,
                 a,
                 lda,
                 &mut wview(work.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
         eps = dlamch(MachineParam::Eps);
         cte = (((anrm * eps) * (fr(n)).sqrt()) * one);
@@ -353,8 +282,7 @@ pub fn dsgesv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                            let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
-                            r_
+                            idamax(n, &rview(x.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -363,8 +291,7 @@ pub fn dsgesv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                            let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
-                            r_
+                            idamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -510,8 +437,7 @@ pub fn dsgesv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                                    let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
-                                    r_
+                                    idamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -520,8 +446,7 @@ pub fn dsgesv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                                    let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
-                                    r_
+                                    idamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -572,17 +497,7 @@ pub fn dsgesv(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsposv(
     uplo: Uplo,
     n: i32,
@@ -802,8 +717,7 @@ pub fn dsposv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                            let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
-                            r_
+                            idamax(n, &rview(x.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -812,8 +726,7 @@ pub fn dsposv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                            let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
-                            r_
+                            idamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -958,8 +871,7 @@ pub fn dsposv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                                    let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
-                                    r_
+                                    idamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -968,8 +880,7 @@ pub fn dsposv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                                    let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
-                                    r_
+                                    idamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -1020,17 +931,7 @@ pub fn dsposv(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zcgesv(
     n: i32,
     nrhs: i32,
@@ -1096,15 +997,14 @@ pub fn zcgesv(
         anrm = {
             let ow2_ = 0;
 
-            let r_ = zlange(
+            zlange(
                 Norm::Inf,
                 n,
                 n,
                 a,
                 lda,
                 &mut wview(rwork.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
         eps = dlamch(MachineParam::Eps);
         cte = (((anrm * eps) * (fr(n)).sqrt()) * one);
@@ -1257,8 +1157,7 @@ pub fn zcgesv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                            let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
-                            r_
+                            izamax(n, &rview(x.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -1267,8 +1166,7 @@ pub fn zcgesv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                            let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
-                            r_
+                            izamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -1414,8 +1312,7 @@ pub fn zcgesv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                                    let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
-                                    r_
+                                    izamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -1424,8 +1321,7 @@ pub fn zcgesv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                                    let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
-                                    r_
+                                    izamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -1476,17 +1372,7 @@ pub fn zcgesv(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zcposv(
     uplo: Uplo,
     n: i32,
@@ -1709,8 +1595,7 @@ pub fn zcposv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                            let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
-                            r_
+                            izamax(n, &rview(x.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -1719,8 +1604,7 @@ pub fn zcposv(
                         {
                             let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                            let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
-                            r_
+                            izamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
@@ -1865,8 +1749,7 @@ pub fn zcposv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
 
-                                    let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
-                                    r_
+                                    izamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
@@ -1875,8 +1758,7 @@ pub fn zcposv(
                                 {
                                     let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
 
-                                    let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
-                                    r_
+                                    izamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])

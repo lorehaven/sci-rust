@@ -233,7 +233,6 @@ pub(crate) struct SweepParams<R> {
 }
 
 /// What the sweeps ended with.
-#[allow(dead_code)]
 pub(crate) struct SweepOutcome<R> {
     pub converged: bool,
     /// The value of the sweep index when the loop ended.

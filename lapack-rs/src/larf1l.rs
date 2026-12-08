@@ -206,8 +206,6 @@ pub fn zlarf1l(
 /// which of the reference's two disagreeing spellings of the `side = Right`
 /// trivial-branch column this precision uses (see the module note).
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss
@@ -244,8 +242,6 @@ fn larf1l<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
 
 /// Slice-level core: `v(1)`, `C(1,1)` are `v[vo]`, `c[co]`; `work` starts at 0.
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss

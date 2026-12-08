@@ -69,130 +69,28 @@
 //! An illegal argument is reported as `Err(LapackError::invalid_argument(i, ..))`, where `i` is the
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
-#![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
-)]
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
+#![allow(clippy::suboptimal_flops, unreachable_code)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
-use crate::ilaenv::ilaenv;
-use crate::lamch::MachineParam;
 use crate::laran::{dlaran, slaran};
 use crate::larnd::{clarnd, zlarnd};
 use crate::larnv::{clarnv, dlarnv, slarnv, zlarnv};
-use crate::options::*;
 
 use crate::helpers::seed::larnv_seed;
 
 type Fa<T> = FortranArray<T>;
-
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imax(a: i32, b: i32) -> i32 {
-    if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
-}
 
 /// Real Single Precision implementation of `slatm1`
 ///
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatm1(
     mode: i32,
     cond: f32,
@@ -218,14 +116,14 @@ pub fn slatm1(
             return Ok(());
         }
     }
-    if ((mode < -(6)) || (mode > 6)) {
+    if !(-(6)..=6).contains(&mode) {
         info = -(1);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)))
     {
         info = -(2);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(3);
-    } else if (((mode == 6) || (mode == -(6))) && ((idist < 1) || (idist > 3))) {
+    } else if (((mode == 6) || (mode == -(6))) && !(1..=3).contains(&idist)) {
         info = -(4);
     } else if (n < 0) {
         info = -(7);
@@ -292,12 +190,12 @@ pub fn slatm1(
 
                         d[1_i32] = one;
                         if (n > 1) {
-                            alpha = (cond).powf((-(one / fr((n - 1)))));
+                            alpha = (cond).powf(-(one / fr(n - 1)));
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                                 i = lo_;
                                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                    d[i] = (alpha).powi((i - 1));
+                                    d[i] = (alpha).powi(i - 1);
 
                                     i += st_;
                                 }
@@ -309,12 +207,12 @@ pub fn slatm1(
                     d[1_i32] = one;
                     if (n > 1) {
                         temp = (one / cond);
-                        alpha = ((one - temp) / fr((n - 1)));
+                        alpha = ((one - temp) / fr(n - 1));
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                d[i] = ((fr((n - i)) * alpha) + temp);
+                                d[i] = ((fr(n - i) * alpha) + temp);
 
                                 i += st_;
                             }
@@ -328,11 +226,7 @@ pub fn slatm1(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        d[i] = (alpha * {
-                            let r_ = slaran(iseed);
-                            r_
-                        })
-                        .exp();
+                        d[i] = (alpha * { slaran(iseed) }).exp();
 
                         i += st_;
                     }
@@ -350,10 +244,7 @@ pub fn slatm1(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    temp = {
-                        let r_ = slaran(iseed);
-                        r_
-                    };
+                    temp = slaran(iseed);
                     if (temp > lit(0.5)) {
                         d[i] = -(d[i]);
                     }
@@ -388,17 +279,7 @@ pub fn slatm1(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatm1(
     mode: i32,
     cond: f64,
@@ -424,14 +305,14 @@ pub fn dlatm1(
             return Ok(());
         }
     }
-    if ((mode < -(6)) || (mode > 6)) {
+    if !(-(6)..=6).contains(&mode) {
         info = -(1);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)))
     {
         info = -(2);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(3);
-    } else if (((mode == 6) || (mode == -(6))) && ((idist < 1) || (idist > 3))) {
+    } else if (((mode == 6) || (mode == -(6))) && !(1..=3).contains(&idist)) {
         info = -(4);
     } else if (n < 0) {
         info = -(7);
@@ -498,12 +379,12 @@ pub fn dlatm1(
 
                         d[1_i32] = one;
                         if (n > 1) {
-                            alpha = (cond).powf((-(one / fr((n - 1)))));
+                            alpha = (cond).powf(-(one / fr(n - 1)));
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                                 i = lo_;
                                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                    d[i] = (alpha).powi((i - 1));
+                                    d[i] = (alpha).powi(i - 1);
 
                                     i += st_;
                                 }
@@ -515,12 +396,12 @@ pub fn dlatm1(
                     d[1_i32] = one;
                     if (n > 1) {
                         temp = (one / cond);
-                        alpha = ((one - temp) / fr((n - 1)));
+                        alpha = ((one - temp) / fr(n - 1));
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                d[i] = ((fr((n - i)) * alpha) + temp);
+                                d[i] = ((fr(n - i) * alpha) + temp);
 
                                 i += st_;
                             }
@@ -534,11 +415,7 @@ pub fn dlatm1(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        d[i] = (alpha * {
-                            let r_ = dlaran(iseed);
-                            r_
-                        })
-                        .exp();
+                        d[i] = (alpha * { dlaran(iseed) }).exp();
 
                         i += st_;
                     }
@@ -556,10 +433,7 @@ pub fn dlatm1(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    temp = {
-                        let r_ = dlaran(iseed);
-                        r_
-                    };
+                    temp = dlaran(iseed);
                     if (temp > lit(0.5)) {
                         d[i] = -(d[i]);
                     }
@@ -594,17 +468,7 @@ pub fn dlatm1(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatm1(
     mode: i32,
     cond: f32,
@@ -631,14 +495,14 @@ pub fn clatm1(
             return Ok(());
         }
     }
-    if ((mode < -(6)) || (mode > 6)) {
+    if !(-(6)..=6).contains(&mode) {
         info = -(1);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)))
     {
         info = -(2);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(3);
-    } else if (((mode == 6) || (mode == -(6))) && ((idist < 1) || (idist > 4))) {
+    } else if (((mode == 6) || (mode == -(6))) && !(1..=4).contains(&idist)) {
         info = -(4);
     } else if (n < 0) {
         info = -(7);
@@ -681,7 +545,7 @@ pub fn clatm1(
                                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                     i = lo_;
                                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                        d[i] = T::from_real((one / cond));
+                                        d[i] = T::from_real(one / cond);
 
                                         i += st_;
                                     }
@@ -699,18 +563,18 @@ pub fn clatm1(
                                     i += st_;
                                 }
                             }
-                            d[n] = T::from_real((one / cond));
+                            d[n] = T::from_real(one / cond);
                             break 'l120;
                         }
 
                         d[1_i32] = T::from_real(one);
                         if (n > 1) {
-                            alpha = (cond).powf((-(one / fr((n - 1)))));
+                            alpha = (cond).powf(-(one / fr(n - 1)));
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                                 i = lo_;
                                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                    d[i] = T::from_real((alpha).powi((i - 1)));
+                                    d[i] = T::from_real((alpha).powi(i - 1));
 
                                     i += st_;
                                 }
@@ -722,12 +586,12 @@ pub fn clatm1(
                     d[1_i32] = T::from_real(one);
                     if (n > 1) {
                         temp = (one / cond);
-                        alpha = ((one - temp) / fr((n - 1)));
+                        alpha = ((one - temp) / fr(n - 1));
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                d[i] = T::from_real(((fr((n - i)) * alpha) + temp));
+                                d[i] = T::from_real((fr(n - i) * alpha) + temp);
 
                                 i += st_;
                             }
@@ -741,13 +605,7 @@ pub fn clatm1(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        d[i] = T::from_real(
-                            (alpha * {
-                                let r_ = slaran(iseed);
-                                r_
-                            })
-                            .exp(),
-                        );
+                        d[i] = T::from_real((alpha * { slaran(iseed) }).exp());
 
                         i += st_;
                     }
@@ -765,11 +623,8 @@ pub fn clatm1(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    ctemp = {
-                        let r_ = clarnd(3, iseed);
-                        r_
-                    };
-                    d[i] = (d[i] * (ctemp.fortran_div(T::from_real(ctemp.modulus()))));
+                    ctemp = clarnd(3, iseed);
+                    d[i] *= (ctemp.fortran_div(T::from_real(ctemp.modulus())));
 
                     i += st_;
                 }
@@ -801,17 +656,7 @@ pub fn clatm1(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatm1(
     mode: i32,
     cond: f64,
@@ -838,14 +683,14 @@ pub fn zlatm1(
             return Ok(());
         }
     }
-    if ((mode < -(6)) || (mode > 6)) {
+    if !(-(6)..=6).contains(&mode) {
         info = -(1);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)))
     {
         info = -(2);
     } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
         info = -(3);
-    } else if (((mode == 6) || (mode == -(6))) && ((idist < 1) || (idist > 4))) {
+    } else if (((mode == 6) || (mode == -(6))) && !(1..=4).contains(&idist)) {
         info = -(4);
     } else if (n < 0) {
         info = -(7);
@@ -888,7 +733,7 @@ pub fn zlatm1(
                                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                     i = lo_;
                                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                        d[i] = T::from_real((one / cond));
+                                        d[i] = T::from_real(one / cond);
 
                                         i += st_;
                                     }
@@ -906,18 +751,18 @@ pub fn zlatm1(
                                     i += st_;
                                 }
                             }
-                            d[n] = T::from_real((one / cond));
+                            d[n] = T::from_real(one / cond);
                             break 'l120;
                         }
 
                         d[1_i32] = T::from_real(one);
                         if (n > 1) {
-                            alpha = (cond).powf((-(one / fr((n - 1)))));
+                            alpha = (cond).powf(-(one / fr(n - 1)));
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                                 i = lo_;
                                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                    d[i] = T::from_real((alpha).powi((i - 1)));
+                                    d[i] = T::from_real((alpha).powi(i - 1));
 
                                     i += st_;
                                 }
@@ -929,12 +774,12 @@ pub fn zlatm1(
                     d[1_i32] = T::from_real(one);
                     if (n > 1) {
                         temp = (one / cond);
-                        alpha = ((one - temp) / fr((n - 1)));
+                        alpha = ((one - temp) / fr(n - 1));
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                d[i] = T::from_real(((fr((n - i)) * alpha) + temp));
+                                d[i] = T::from_real((fr(n - i) * alpha) + temp);
 
                                 i += st_;
                             }
@@ -948,13 +793,7 @@ pub fn zlatm1(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        d[i] = T::from_real(
-                            (alpha * {
-                                let r_ = dlaran(iseed);
-                                r_
-                            })
-                            .exp(),
-                        );
+                        d[i] = T::from_real((alpha * { dlaran(iseed) }).exp());
 
                         i += st_;
                     }
@@ -972,11 +811,8 @@ pub fn zlatm1(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    ctemp = {
-                        let r_ = zlarnd(3, iseed);
-                        r_
-                    };
-                    d[i] = (d[i] * (ctemp.fortran_div(T::from_real(ctemp.modulus()))));
+                    ctemp = zlarnd(3, iseed);
+                    d[i] *= (ctemp.fortran_div(T::from_real(ctemp.modulus())));
 
                     i += st_;
                 }

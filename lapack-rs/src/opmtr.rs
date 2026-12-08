@@ -115,12 +115,7 @@ opmtr_wrapper!(
     zlarf1l
 );
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    clippy::too_many_lines
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn opmtr<T: Scalar + Number>(
     side: Side,
     uplo: Uplo,

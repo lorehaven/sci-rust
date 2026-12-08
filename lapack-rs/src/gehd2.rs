@@ -109,7 +109,6 @@ pub(crate) fn check_ilo_ihi(n: i32, ilo: i32, ihi: i32) -> Result<()> {
 }
 
 #[allow(
-    clippy::too_many_arguments,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

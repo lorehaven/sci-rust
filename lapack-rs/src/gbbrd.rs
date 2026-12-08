@@ -12,93 +12,40 @@
 //! # Errors
 //! The dimension arguments.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
+    clippy::erasing_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
-use crate::helpers::cells::{CellView, cells_of};
+use crate::helpers::cells::cells_of;
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::rot::{crot, drot, srot, zrot};
 use crate::blas::scal::{cscal, zscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
-use crate::lamch::MachineParam;
-use crate::largv::{clargv, clartv, dlargv, dlartv, slargv, slartv, zlargv, zlartv};
+use crate::helpers::win::wview;
 use crate::lartg::{clartg, dlartg, slartg, zlartg};
 use crate::laset::{claset, dlaset, slaset, zlaset};
-use crate::options::*;
+use crate::options::BidiagVect;
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -108,17 +55,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -249,8 +186,8 @@ pub fn sgbbrd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
-                        j1 = (j1 + kb);
-                        j2 = (j2 + kb);
+                        j1 += kb;
+                        j2 += kb;
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
@@ -329,7 +266,7 @@ pub fn sgbbrd(
                                     {
                                         let w2_n = (1
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
+                                                * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
                                             let w2_o = (((ku + ml) - 2) - 1
@@ -350,8 +287,8 @@ pub fn sgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantq {
                             {
@@ -359,7 +296,7 @@ pub fn sgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
                                                 (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
@@ -387,7 +324,7 @@ pub fn sgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
                                                 ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -410,15 +347,15 @@ pub fn sgbbrd(
                             }
                         }
                         if ((j2 + kun) > n) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[(j + kun)] = (work[j] * ab[(1_i32, (j + kun))]);
-                                ab[(1_i32, (j + kun))] = (work[(mn + j)] * ab[(1_i32, (j + kun))]);
+                                ab[(1_i32, (j + kun))] *= work[(mn + j)];
                                 j += st_;
                             }
                         }
@@ -497,7 +434,7 @@ pub fn sgbbrd(
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
                                     let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
+                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
                                         let w2_o = (((ku - mu) + 4) - 1
@@ -517,8 +454,8 @@ pub fn sgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantpt {
                             {
@@ -526,7 +463,7 @@ pub fn sgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
                                             let w2_o = (((j + kun) - 1) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -549,23 +486,22 @@ pub fn sgbbrd(
                             }
                         }
                         if ((j2 + kb) > m) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[(j + kb)] = (work[(j + kun)] * ab[(klu1, (j + kun))]);
-                                ab[(klu1, (j + kun))] =
-                                    (work[((mn + j) + kun)] * ab[(klu1, (j + kun))]);
+                                ab[(klu1, (j + kun))] *= work[((mn + j) + kun)];
                                 j += st_;
                             }
                         }
                         if (ml > ml0) {
-                            ml = (ml - 1);
+                            ml -= 1;
                         } else {
-                            mu = (mu - 1);
+                            mu -= 1;
                         }
                         kk += st_;
                     }
@@ -585,11 +521,11 @@ pub fn sgbbrd(
                 d[i] = ra;
                 if (i < n) {
                     e[i] = (rs * ab[(1_i32, (i + 1))]);
-                    ab[(1_i32, (i + 1))] = (rc * ab[(1_i32, (i + 1))]);
+                    ab[(1_i32, (i + 1))] *= rc;
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
@@ -601,7 +537,7 @@ pub fn sgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -634,7 +570,7 @@ pub fn sgbbrd(
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -702,17 +638,7 @@ pub fn sgbbrd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -843,8 +769,8 @@ pub fn dgbbrd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
-                        j1 = (j1 + kb);
-                        j2 = (j2 + kb);
+                        j1 += kb;
+                        j2 += kb;
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
@@ -923,7 +849,7 @@ pub fn dgbbrd(
                                     {
                                         let w2_n = (1
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
+                                                * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
                                             let w2_o = (((ku + ml) - 2) - 1
@@ -944,8 +870,8 @@ pub fn dgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantq {
                             {
@@ -953,7 +879,7 @@ pub fn dgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
                                                 (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
@@ -981,7 +907,7 @@ pub fn dgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
                                                 ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -1004,15 +930,15 @@ pub fn dgbbrd(
                             }
                         }
                         if ((j2 + kun) > n) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[(j + kun)] = (work[j] * ab[(1_i32, (j + kun))]);
-                                ab[(1_i32, (j + kun))] = (work[(mn + j)] * ab[(1_i32, (j + kun))]);
+                                ab[(1_i32, (j + kun))] *= work[(mn + j)];
                                 j += st_;
                             }
                         }
@@ -1091,7 +1017,7 @@ pub fn dgbbrd(
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
                                     let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
+                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
                                         let w2_o = (((ku - mu) + 4) - 1
@@ -1111,8 +1037,8 @@ pub fn dgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantpt {
                             {
@@ -1120,7 +1046,7 @@ pub fn dgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
                                             let w2_o = (((j + kun) - 1) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -1143,23 +1069,22 @@ pub fn dgbbrd(
                             }
                         }
                         if ((j2 + kb) > m) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[(j + kb)] = (work[(j + kun)] * ab[(klu1, (j + kun))]);
-                                ab[(klu1, (j + kun))] =
-                                    (work[((mn + j) + kun)] * ab[(klu1, (j + kun))]);
+                                ab[(klu1, (j + kun))] *= work[((mn + j) + kun)];
                                 j += st_;
                             }
                         }
                         if (ml > ml0) {
-                            ml = (ml - 1);
+                            ml -= 1;
                         } else {
-                            mu = (mu - 1);
+                            mu -= 1;
                         }
                         kk += st_;
                     }
@@ -1179,11 +1104,11 @@ pub fn dgbbrd(
                 d[i] = ra;
                 if (i < n) {
                     e[i] = (rs * ab[(1_i32, (i + 1))]);
-                    ab[(1_i32, (i + 1))] = (rc * ab[(1_i32, (i + 1))]);
+                    ab[(1_i32, (i + 1))] *= rc;
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
@@ -1195,7 +1120,7 @@ pub fn dgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -1228,7 +1153,7 @@ pub fn dgbbrd(
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -1296,17 +1221,7 @@ pub fn dgbbrd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -1438,8 +1353,8 @@ pub fn cgbbrd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
-                        j1 = (j1 + kb);
-                        j2 = (j2 + kb);
+                        j1 += kb;
+                        j2 += kb;
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
@@ -1520,7 +1435,7 @@ pub fn cgbbrd(
                                     {
                                         let w2_n = (1
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
+                                                * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
                                             let w2_o = (((ku + ml) - 2) - 1
@@ -1541,8 +1456,8 @@ pub fn cgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantq {
                             {
@@ -1550,7 +1465,7 @@ pub fn cgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
                                                 (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
@@ -1578,7 +1493,7 @@ pub fn cgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
                                                 ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -1601,8 +1516,8 @@ pub fn cgbbrd(
                             }
                         }
                         if ((j2 + kun) > n) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
@@ -1691,7 +1606,7 @@ pub fn cgbbrd(
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
                                     let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
+                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
                                         let w2_o = (((ku - mu) + 4) - 1
@@ -1711,8 +1626,8 @@ pub fn cgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantpt {
                             {
@@ -1720,7 +1635,7 @@ pub fn cgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
                                             let w2_o = (((j + kun) - 1) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -1743,8 +1658,8 @@ pub fn cgbbrd(
                             }
                         }
                         if ((j2 + kb) > m) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
@@ -1757,9 +1672,9 @@ pub fn cgbbrd(
                             }
                         }
                         if (ml > ml0) {
-                            ml = (ml - 1);
+                            ml -= 1;
                         } else {
-                            mu = (mu - 1);
+                            mu -= 1;
                         }
                         kk += st_;
                     }
@@ -1783,7 +1698,7 @@ pub fn cgbbrd(
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
@@ -1802,7 +1717,7 @@ pub fn cgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -1827,12 +1742,12 @@ pub fn cgbbrd(
                     }
                     ab[((ku + 1), i)] = ra;
                     if (i > 1) {
-                        rb = neg(((rs).conjugate() * ab[(ku, i)]));
+                        rb = neg((rs).conjugate() * ab[(ku, i)]);
                         ab[(ku, i)] = (T::from_real(rc) * ab[(ku, i)]);
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -1927,17 +1842,7 @@ pub fn cgbbrd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -2069,8 +1974,8 @@ pub fn zgbbrd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
-                        j1 = (j1 + kb);
-                        j2 = (j2 + kb);
+                        j1 += kb;
+                        j2 += kb;
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
@@ -2151,7 +2056,7 @@ pub fn zgbbrd(
                                     {
                                         let w2_n = (1
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
+                                                * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
                                             let w2_o = (((ku + ml) - 2) - 1
@@ -2172,8 +2077,8 @@ pub fn zgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantq {
                             {
@@ -2181,7 +2086,7 @@ pub fn zgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
                                                 (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
@@ -2209,7 +2114,7 @@ pub fn zgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
                                                 ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -2232,8 +2137,8 @@ pub fn zgbbrd(
                             }
                         }
                         if ((j2 + kun) > n) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
@@ -2322,7 +2227,7 @@ pub fn zgbbrd(
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
                                     let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
+                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
                                         let w2_o = (((ku - mu) + 4) - 1
@@ -2342,8 +2247,8 @@ pub fn zgbbrd(
                                     }
                                 }
                             }
-                            nr = (nr + 1);
-                            j1 = (j1 - kb1);
+                            nr += 1;
+                            j1 -= kb1;
                         }
                         if wantpt {
                             {
@@ -2351,7 +2256,7 @@ pub fn zgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
                                             let w2_o = (((j + kun) - 1) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
@@ -2374,8 +2279,8 @@ pub fn zgbbrd(
                             }
                         }
                         if ((j2 + kb) > m) {
-                            nr = (nr - 1);
-                            j2 = (j2 - kb1);
+                            nr -= 1;
+                            j2 -= kb1;
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
@@ -2388,9 +2293,9 @@ pub fn zgbbrd(
                             }
                         }
                         if (ml > ml0) {
-                            ml = (ml - 1);
+                            ml -= 1;
                         } else {
-                            mu = (mu - 1);
+                            mu -= 1;
                         }
                         kk += st_;
                     }
@@ -2414,7 +2319,7 @@ pub fn zgbbrd(
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
+                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
@@ -2433,7 +2338,7 @@ pub fn zgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
+                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
@@ -2458,12 +2363,12 @@ pub fn zgbbrd(
                     }
                     ab[((ku + 1), i)] = ra;
                     if (i > 1) {
-                        rb = neg(((rs).conjugate() * ab[(ku, i)]));
+                        rb = neg((rs).conjugate() * ab[(ku, i)]);
                         ab[(ku, i)] = (T::from_real(rc) * ab[(ku, i)]);
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
+                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));

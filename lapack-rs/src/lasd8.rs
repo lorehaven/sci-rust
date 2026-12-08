@@ -125,12 +125,7 @@ lasd8_wrapper!(
     dlasd4
 );
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn lasd8<R: RealScalar>(
     icompq: i32,
     k: i32,

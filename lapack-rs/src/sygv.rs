@@ -188,11 +188,7 @@ fn sygv_work_size(uplo: Uplo, n: i32, complex: bool, trdname: &str) -> i32 {
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 fn sygv<T, R>(
     itype: i32,
     jobz: EigJob,

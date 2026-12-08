@@ -95,106 +95,23 @@
 //! An illegal argument is reported as `Err(LapackError::invalid_argument(i, ..))`, where `i` is the
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
-#![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
-)]
+#![allow(redundant_semicolons, non_snake_case)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::lsame::lsame;
-use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
-use crate::ilaenv::ilaenv;
-use crate::lamch::MachineParam;
-use crate::options::*;
+use crate::error::Result;
+use crate::options::Trans;
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imax(a: i32, b: i32) -> i32 {
-    if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
 /// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
 fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
     Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
 }
 
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -204,17 +121,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatm5(
     prtype: i32,
     m: i32,
@@ -311,7 +218,7 @@ pub fn slatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = ((lit(0.5) - (fr((i / j))).sin()) * lit(20.0));
+                        r_[(i, j)] = ((lit(0.5) - (fr(i / j)).sin()) * lit(20.0));
                         l[(i, j)] = r_[(i, j)];
 
                         j += st_;
@@ -332,7 +239,7 @@ pub fn slatm5(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         if (i <= j) {
                             a[(i, j)] = ((lit(0.5) - (fr(i)).sin()) * lit(2.0));
-                            d[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(2.0));
+                            d[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(2.0));
                         } else {
                             a[(i, j)] = zero;
                             d[(i, j)] = zero;
@@ -354,7 +261,7 @@ pub fn slatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         if (i <= j) {
-                            b[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(2.0));
+                            b[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(2.0));
                             e[(i, j)] = ((lit(0.5) - (fr(j)).sin()) * lit(2.0));
                         } else {
                             b[(i, j)] = zero;
@@ -376,8 +283,8 @@ pub fn slatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(20.0));
-                        l[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(20.0));
+                        r_[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(20.0));
+                        l[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(20.0));
 
                         j += st_;
                     }
@@ -423,8 +330,8 @@ pub fn slatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        a[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(20.0));
-                        d[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(2.0));
+                        a[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(20.0));
+                        d[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(2.0));
 
                         j += st_;
                     }
@@ -441,8 +348,8 @@ pub fn slatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        b[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(20.0));
-                        e[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(2.0));
+                        b[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(20.0));
+                        e[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(2.0));
 
                         j += st_;
                     }
@@ -459,8 +366,8 @@ pub fn slatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = ((lit(0.5) - (fr((j / i))).sin()) * lit(20.0));
-                        l[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(2.0));
+                        r_[(i, j)] = ((lit(0.5) - (fr(j / i)).sin()) * lit(20.0));
+                        l[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(2.0));
 
                         j += st_;
                     }
@@ -480,8 +387,8 @@ pub fn slatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = (((lit(0.5) - (fr((i * j))).sin()) * alpha) / lit(20.0));
-                        l[(i, j)] = (((lit(0.5) - (fr((i + j))).sin()) * alpha) / lit(20.0));
+                        r_[(i, j)] = (((lit(0.5) - (fr(i * j)).sin()) * alpha) / lit(20.0));
+                        l[(i, j)] = (((lit(0.5) - (fr(i + j)).sin()) * alpha) / lit(20.0));
 
                         j += st_;
                     }
@@ -652,17 +559,7 @@ pub fn slatm5(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatm5(
     prtype: i32,
     m: i32,
@@ -759,7 +656,7 @@ pub fn dlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = ((lit(0.5) - (fr((i / j))).sin()) * lit(20.0));
+                        r_[(i, j)] = ((lit(0.5) - (fr(i / j)).sin()) * lit(20.0));
                         l[(i, j)] = r_[(i, j)];
 
                         j += st_;
@@ -780,7 +677,7 @@ pub fn dlatm5(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         if (i <= j) {
                             a[(i, j)] = ((lit(0.5) - (fr(i)).sin()) * lit(2.0));
-                            d[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(2.0));
+                            d[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(2.0));
                         } else {
                             a[(i, j)] = zero;
                             d[(i, j)] = zero;
@@ -802,7 +699,7 @@ pub fn dlatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         if (i <= j) {
-                            b[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(2.0));
+                            b[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(2.0));
                             e[(i, j)] = ((lit(0.5) - (fr(j)).sin()) * lit(2.0));
                         } else {
                             b[(i, j)] = zero;
@@ -824,8 +721,8 @@ pub fn dlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(20.0));
-                        l[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(20.0));
+                        r_[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(20.0));
+                        l[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(20.0));
 
                         j += st_;
                     }
@@ -871,8 +768,8 @@ pub fn dlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        a[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(20.0));
-                        d[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(2.0));
+                        a[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(20.0));
+                        d[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(2.0));
 
                         j += st_;
                     }
@@ -889,8 +786,8 @@ pub fn dlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        b[(i, j)] = ((lit(0.5) - (fr((i + j))).sin()) * lit(20.0));
-                        e[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(2.0));
+                        b[(i, j)] = ((lit(0.5) - (fr(i + j)).sin()) * lit(20.0));
+                        e[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(2.0));
 
                         j += st_;
                     }
@@ -907,8 +804,8 @@ pub fn dlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = ((lit(0.5) - (fr((j / i))).sin()) * lit(20.0));
-                        l[(i, j)] = ((lit(0.5) - (fr((i * j))).sin()) * lit(2.0));
+                        r_[(i, j)] = ((lit(0.5) - (fr(j / i)).sin()) * lit(20.0));
+                        l[(i, j)] = ((lit(0.5) - (fr(i * j)).sin()) * lit(2.0));
 
                         j += st_;
                     }
@@ -928,8 +825,8 @@ pub fn dlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        r_[(i, j)] = (((lit(0.5) - (fr((i * j))).sin()) * alpha) / lit(20.0));
-                        l[(i, j)] = (((lit(0.5) - (fr((i + j))).sin()) * alpha) / lit(20.0));
+                        r_[(i, j)] = (((lit(0.5) - (fr(i * j)).sin()) * alpha) / lit(20.0));
+                        l[(i, j)] = (((lit(0.5) - (fr(i + j)).sin()) * alpha) / lit(20.0));
 
                         j += st_;
                     }
@@ -1100,17 +997,7 @@ pub fn dlatm5(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatm5(
     prtype: i32,
     m: i32,
@@ -1208,7 +1095,7 @@ pub fn clatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i / j)), zero)))
+                            - csin_(T::new(fr(i / j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
                         l[(i, j)] = r_[(i, j)];
 
@@ -1232,7 +1119,7 @@ pub fn clatm5(
                             a[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
                             d[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                                - csin_(T::new(fr((i * j)), zero)))
+                                - csin_(T::new(fr(i * j), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
                         } else {
                             a[(i, j)] = czero;
@@ -1256,7 +1143,7 @@ pub fn clatm5(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         if (i <= j) {
                             b[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                                - csin_(T::new(fr((i + j)), zero)))
+                                - csin_(T::new(fr(i + j), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
                             e[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(j), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
@@ -1281,10 +1168,9 @@ pub fn clatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                            - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
 
                         j += st_;
@@ -1331,11 +1217,9 @@ pub fn clatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        a[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                        a[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        d[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        d[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::new(lit(2.0), lit(0.0)));
 
                         j += st_;
@@ -1353,11 +1237,9 @@ pub fn clatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        b[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        b[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        e[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                        e[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(2.0), lit(0.0)));
 
                         j += st_;
@@ -1376,10 +1258,9 @@ pub fn clatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((j / i)), zero)))
+                            - csin_(T::new(fr(j / i), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(2.0), lit(0.0)));
 
                         j += st_;
@@ -1404,11 +1285,10 @@ pub fn clatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                            - csin_(T::new(fr(i * j), zero)))
                             * T::from_real(alpha))
                         .fortran_div(T::new(lit(20.0), lit(0.0)));
-                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::from_real(alpha))
                         .fortran_div(T::new(lit(20.0), lit(0.0)));
 
@@ -1458,7 +1338,7 @@ pub fn clatm5(
                     if (((i % 2) != 0) && (i < m)) {
                         a[(i, (i + 1))] = (imeps * T::from_real(fr(2)));
                     } else if (i > 1) {
-                        a[(i, (i - 1))] = neg((imeps * T::from_real(fr(2))));
+                        a[(i, (i - 1))] = neg(imeps * T::from_real(fr(2)));
                     }
                 }
 
@@ -1496,7 +1376,7 @@ pub fn clatm5(
                     if (((i % 2) != 0) && (i < n)) {
                         b[(i, (i + 1))] = (imeps * T::from_real(fr(2)));
                     } else if (i > 1) {
-                        b[(i, (i - 1))] = neg((imeps * T::from_real(fr(2))));
+                        b[(i, (i - 1))] = neg(imeps * T::from_real(fr(2)));
                     }
                 }
 
@@ -1581,17 +1461,7 @@ pub fn clatm5(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatm5(
     prtype: i32,
     m: i32,
@@ -1689,7 +1559,7 @@ pub fn zlatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i / j)), zero)))
+                            - csin_(T::new(fr(i / j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
                         l[(i, j)] = r_[(i, j)];
 
@@ -1713,7 +1583,7 @@ pub fn zlatm5(
                             a[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
                             d[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                                - csin_(T::new(fr((i * j)), zero)))
+                                - csin_(T::new(fr(i * j), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
                         } else {
                             a[(i, j)] = czero;
@@ -1737,7 +1607,7 @@ pub fn zlatm5(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         if (i <= j) {
                             b[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                                - csin_(T::new(fr((i + j)), zero)))
+                                - csin_(T::new(fr(i + j), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
                             e[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(j), zero)))
                                 * T::new(lit(2.0), lit(0.0)));
@@ -1762,10 +1632,9 @@ pub fn zlatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                            - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
 
                         j += st_;
@@ -1812,11 +1681,9 @@ pub fn zlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        a[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                        a[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        d[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        d[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::new(lit(2.0), lit(0.0)));
 
                         j += st_;
@@ -1834,11 +1701,9 @@ pub fn zlatm5(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        b[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        b[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        e[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                        e[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(2.0), lit(0.0)));
 
                         j += st_;
@@ -1857,10 +1722,9 @@ pub fn zlatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((j / i)), zero)))
+                            - csin_(T::new(fr(j / i), zero)))
                             * T::new(lit(20.0), lit(0.0)));
-                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i * j), zero)))
                             * T::new(lit(2.0), lit(0.0)));
 
                         j += st_;
@@ -1885,11 +1749,10 @@ pub fn zlatm5(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         r_[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i * j)), zero)))
+                            - csin_(T::new(fr(i * j), zero)))
                             * T::from_real(alpha))
                         .fortran_div(T::new(lit(20.0), lit(0.0)));
-                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0))
-                            - csin_(T::new(fr((i + j)), zero)))
+                        l[(i, j)] = ((T::new(lit(0.5), lit(0.0)) - csin_(T::new(fr(i + j), zero)))
                             * T::from_real(alpha))
                         .fortran_div(T::new(lit(20.0), lit(0.0)));
 
@@ -1939,7 +1802,7 @@ pub fn zlatm5(
                     if (((i % 2) != 0) && (i < m)) {
                         a[(i, (i + 1))] = (imeps * T::from_real(fr(2)));
                     } else if (i > 1) {
-                        a[(i, (i - 1))] = neg((imeps * T::from_real(fr(2))));
+                        a[(i, (i - 1))] = neg(imeps * T::from_real(fr(2)));
                     }
                 }
 
@@ -1977,7 +1840,7 @@ pub fn zlatm5(
                     if (((i % 2) != 0) && (i < n)) {
                         b[(i, (i + 1))] = (imeps * T::from_real(fr(2)));
                     } else if (i > 1) {
-                        b[(i, (i - 1))] = neg((imeps * T::from_real(fr(2))));
+                        b[(i, (i - 1))] = neg(imeps * T::from_real(fr(2)));
                     }
                 }
 

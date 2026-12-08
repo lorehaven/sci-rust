@@ -284,11 +284,7 @@ fn crossover(buf: &[u8; 16], sname: bool) -> i32 {
 ///
 /// This does not itself validate; see the module docs.
 #[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation
-)]
+#[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 pub fn ilaenv(ispec: i32, name: &str, opts: &str, n1: i32, n2: i32, n3: i32, n4: i32) -> i32 {
     match ispec {
         1..=3 => {

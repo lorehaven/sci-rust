@@ -106,11 +106,7 @@ pub(crate) fn range_copy<R: RealScalar>(
     FortranArray::new(&v, &[l])
 }
 
-#[allow(
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    clippy::cognitive_complexity
-)]
+#[allow(clippy::float_cmp)]
 fn sterf<R: RealScalar>(
     n: i32,
     d: &mut FortranArray<R>,

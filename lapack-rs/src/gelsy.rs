@@ -15,40 +15,16 @@
 //! # Returns
 //! `Ok(rank)`, the effective rank of `A`.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::default_trait_access,
+    clippy::eq_op,
     clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::identity_op,
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -56,11 +32,10 @@ use num_core::complex::Complex;
 use num_core::{One, Zero};
 
 use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};
-use crate::blas::lsame::lsame;
 use crate::blas::trsm::{ctrsm, dtrsm, strsm, ztrsm};
 use crate::error::{LapackError, Result};
 use crate::geqp3::{cgeqp3, dgeqp3, sgeqp3, zgeqp3};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
+use crate::helpers::win::{rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::laic1::{claic1, zlaic1};
 use crate::lamch::MachineParam;
@@ -69,7 +44,7 @@ use crate::lange::{clange, dlange, slange, zlange};
 use crate::lascl::{clascl, dlascl, slascl, zlascl};
 use crate::laset::{claset, dlaset, slaset, zlaset};
 use crate::lasmall::{dlaic1, slaic1};
-use crate::options::*;
+use crate::options::{Diag, MatrixType, Norm, Side, Trans, Uplo};
 use crate::ormqr::{cunmqr, dormqr, sormqr, zunmqr};
 use crate::ormrz::{cunmrz, dormrz, sormrz, zunmrz};
 use crate::roundup_lwork::sroundup_lwork;
@@ -78,51 +53,16 @@ use crate::tzrzf::{ctzrzf, dtzrzf, stzrzf, ztzrzf};
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `sgelsy`
@@ -130,17 +70,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgelsy(
     m: i32,
     n: i32,
@@ -223,10 +153,7 @@ pub fn sgelsy(
                 ((2 * mn) + (nb * nrhs)),
             );
         }
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwkopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwkopt);
         if ((lwork < lwkmin) && !(lquery)) {
             info = -(12);
         }
@@ -252,15 +179,14 @@ pub fn sgelsy(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     'l70: {
@@ -286,15 +212,14 @@ pub fn sgelsy(
         bnrm = {
             let ow2_ = 0;
 
-            let r_ = slange(
+            slange(
                 Norm::Max,
                 m,
                 nrhs,
                 b,
                 ldb,
                 &mut wview(work.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
         ibscl = 0;
         if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -318,7 +243,7 @@ pub fn sgelsy(
                 i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
             );
             let w2_o = w2_.clone();
-            let w4_n = ((lwork - mn).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - mn).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             sgeqp3(m, n, a, lda, jpvt, &mut w2_, &mut w4_)?;
@@ -342,9 +267,8 @@ pub fn sgelsy(
                 slaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
             }
             break 'l70;
-        } else {
-            rank = 1;
         }
+        rank = 1;
         'l10: loop {
             if (rank < mn) {
                 i = (rank + 1);
@@ -391,8 +315,8 @@ pub fn sgelsy(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, rank, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[((ismin + i) - 1)] = (s1 * work[((ismin + i) - 1)]);
-                            work[((ismax + i) - 1)] = (s2 * work[((ismax + i) - 1)]);
+                            work[((ismin + i) - 1)] *= s1;
+                            work[((ismax + i) - 1)] *= s2;
 
                             i += st_;
                         }
@@ -401,7 +325,7 @@ pub fn sgelsy(
                     work[(ismax + rank)] = c2;
                     smin = sminpr;
                     smax = smaxpr;
-                    rank = (rank + 1);
+                    rank += 1;
                     continue 'l10;
                 }
             }
@@ -412,7 +336,7 @@ pub fn sgelsy(
                 let w2_n = (rank).max(1);
                 let mut w2_ = vwin(work, ((mn + 1) - 1), i32::min(w2_n, i32::max(1, (rank))));
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 stzrzf(rank, n, a, lda, &mut w2_, &mut w4_)?;
@@ -432,7 +356,7 @@ pub fn sgelsy(
                 (1 - 1),
                 i32::min(work.len() as i32 - (1 - 1), i32::max(1, (mn))),
             );
-            let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             sormqr(
@@ -450,7 +374,7 @@ pub fn sgelsy(
             )?;
             info = 0;
         }
-        wsize = fmax(wsize, (fr((2 * mn)) + work[((2 * mn) + 1)]));
+        wsize = fmax(wsize, (fr(2 * mn) + work[((2 * mn) + 1)]));
         {
             strsm(
                 Side::Left,
@@ -490,7 +414,7 @@ pub fn sgelsy(
                     ((mn + 1) - 1),
                     i32::min(work.len() as i32 - ((mn + 1) - 1), i32::max(1, (rank))),
                 );
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sormrz(
@@ -601,10 +525,7 @@ pub fn sgelsy(
         }
     }
 
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwkopt);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwkopt);
     {
         return Ok(rank);
     }
@@ -617,17 +538,7 @@ pub fn sgelsy(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgelsy(
     m: i32,
     n: i32,
@@ -736,15 +647,14 @@ pub fn dgelsy(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     'l70: {
@@ -770,15 +680,14 @@ pub fn dgelsy(
         bnrm = {
             let ow2_ = 0;
 
-            let r_ = dlange(
+            dlange(
                 Norm::Max,
                 m,
                 nrhs,
                 b,
                 ldb,
                 &mut wview(work.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
         ibscl = 0;
         if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -802,7 +711,7 @@ pub fn dgelsy(
                 i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
             );
             let w2_o = w2_.clone();
-            let w4_n = ((lwork - mn).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - mn).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             dgeqp3(m, n, a, lda, jpvt, &mut w2_, &mut w4_)?;
@@ -826,9 +735,8 @@ pub fn dgelsy(
                 dlaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
             }
             break 'l70;
-        } else {
-            rank = 1;
         }
+        rank = 1;
         'l10: loop {
             if (rank < mn) {
                 i = (rank + 1);
@@ -875,8 +783,8 @@ pub fn dgelsy(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, rank, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[((ismin + i) - 1)] = (s1 * work[((ismin + i) - 1)]);
-                            work[((ismax + i) - 1)] = (s2 * work[((ismax + i) - 1)]);
+                            work[((ismin + i) - 1)] *= s1;
+                            work[((ismax + i) - 1)] *= s2;
 
                             i += st_;
                         }
@@ -885,7 +793,7 @@ pub fn dgelsy(
                     work[(ismax + rank)] = c2;
                     smin = sminpr;
                     smax = smaxpr;
-                    rank = (rank + 1);
+                    rank += 1;
                     continue 'l10;
                 }
             }
@@ -896,7 +804,7 @@ pub fn dgelsy(
                 let w2_n = (rank).max(1);
                 let mut w2_ = vwin(work, ((mn + 1) - 1), i32::min(w2_n, i32::max(1, (rank))));
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dtzrzf(rank, n, a, lda, &mut w2_, &mut w4_)?;
@@ -916,7 +824,7 @@ pub fn dgelsy(
                 (1 - 1),
                 i32::min(work.len() as i32 - (1 - 1), i32::max(1, (mn))),
             );
-            let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             dormqr(
@@ -934,7 +842,7 @@ pub fn dgelsy(
             )?;
             info = 0;
         }
-        wsize = fmax(wsize, (fr((2 * mn)) + work[((2 * mn) + 1)]));
+        wsize = fmax(wsize, (fr(2 * mn) + work[((2 * mn) + 1)]));
         {
             dtrsm(
                 Side::Left,
@@ -974,7 +882,7 @@ pub fn dgelsy(
                     ((mn + 1) - 1),
                     i32::min(work.len() as i32 - ((mn + 1) - 1), i32::max(1, (rank))),
                 );
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dormrz(
@@ -1098,17 +1006,7 @@ pub fn dgelsy(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgelsy(
     m: i32,
     n: i32,
@@ -1208,15 +1106,14 @@ pub fn cgelsy(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     'l70: {
@@ -1242,15 +1139,14 @@ pub fn cgelsy(
         bnrm = {
             let ow2_ = 0;
 
-            let r_ = clange(
+            clange(
                 Norm::Max,
                 m,
                 nrhs,
                 b,
                 ldb,
                 &mut wview(rwork.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
         ibscl = 0;
         if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -1274,7 +1170,7 @@ pub fn cgelsy(
                 i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
             );
             let w2_o = w2_.clone();
-            let w4_n = ((lwork - mn).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - mn).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             let w6_n = (rwork.len() as i32 - 0).max(1);
@@ -1302,9 +1198,8 @@ pub fn cgelsy(
                 claset(None, imax(m, n), nrhs, czero, czero, b, ldb);
             }
             break 'l70;
-        } else {
-            rank = 1;
         }
+        rank = 1;
         'l10: loop {
             if (rank < mn) {
                 i = (rank + 1);
@@ -1361,7 +1256,7 @@ pub fn cgelsy(
                     work[(ismax + rank)] = c2;
                     smin = sminpr;
                     smax = smaxpr;
-                    rank = (rank + 1);
+                    rank += 1;
                     continue 'l10;
                 }
             }
@@ -1372,7 +1267,7 @@ pub fn cgelsy(
                 let w2_n = (rank).max(1);
                 let mut w2_ = vwin(work, ((mn + 1) - 1), i32::min(w2_n, i32::max(1, (rank))));
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 ctzrzf(rank, n, a, lda, &mut w2_, &mut w4_)?;
@@ -1392,7 +1287,7 @@ pub fn cgelsy(
                 (1 - 1),
                 i32::min(work.len() as i32 - (1 - 1), i32::max(1, (mn))),
             );
-            let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             cunmqr(
@@ -1410,7 +1305,7 @@ pub fn cgelsy(
             )?;
             info = 0;
         }
-        wsize = fmax(wsize, (fr((2 * mn)) + (work[((2 * mn) + 1)]).real_part()));
+        wsize = fmax(wsize, (fr(2 * mn) + (work[((2 * mn) + 1)]).real_part()));
         {
             ctrsm(
                 Side::Left,
@@ -1450,7 +1345,7 @@ pub fn cgelsy(
                     ((mn + 1) - 1),
                     i32::min(work.len() as i32 - ((mn + 1) - 1), i32::max(1, (rank))),
                 );
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cunmrz(
@@ -1574,17 +1469,7 @@ pub fn cgelsy(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgelsy(
     m: i32,
     n: i32,
@@ -1684,15 +1569,14 @@ pub fn zgelsy(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iascl = 0;
     'l70: {
@@ -1718,15 +1602,14 @@ pub fn zgelsy(
         bnrm = {
             let ow2_ = 0;
 
-            let r_ = zlange(
+            zlange(
                 Norm::Max,
                 m,
                 nrhs,
                 b,
                 ldb,
                 &mut wview(rwork.get_data_mut(), ow2_),
-            );
-            r_
+            )
         };
         ibscl = 0;
         if ((bnrm > zero) && (bnrm < smlnum)) {
@@ -1750,7 +1633,7 @@ pub fn zgelsy(
                 i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
             );
             let w2_o = w2_.clone();
-            let w4_n = ((lwork - mn).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - mn).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             let w6_n = (rwork.len() as i32 - 0).max(1);
@@ -1778,9 +1661,8 @@ pub fn zgelsy(
                 zlaset(None, imax(m, n), nrhs, czero, czero, b, ldb);
             }
             break 'l70;
-        } else {
-            rank = 1;
         }
+        rank = 1;
         'l10: loop {
             if (rank < mn) {
                 i = (rank + 1);
@@ -1837,7 +1719,7 @@ pub fn zgelsy(
                     work[(ismax + rank)] = c2;
                     smin = sminpr;
                     smax = smaxpr;
-                    rank = (rank + 1);
+                    rank += 1;
                     continue 'l10;
                 }
             }
@@ -1848,7 +1730,7 @@ pub fn zgelsy(
                 let w2_n = (rank).max(1);
                 let mut w2_ = vwin(work, ((mn + 1) - 1), i32::min(w2_n, i32::max(1, (rank))));
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 ztzrzf(rank, n, a, lda, &mut w2_, &mut w4_)?;
@@ -1868,7 +1750,7 @@ pub fn zgelsy(
                 (1 - 1),
                 i32::min(work.len() as i32 - (1 - 1), i32::max(1, (mn))),
             );
-            let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+            let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
             let mut w4_ =
                 FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
             zunmqr(
@@ -1886,7 +1768,7 @@ pub fn zgelsy(
             )?;
             info = 0;
         }
-        wsize = fmax(wsize, (fr((2 * mn)) + (work[((2 * mn) + 1)]).real_part()));
+        wsize = fmax(wsize, (fr(2 * mn) + (work[((2 * mn) + 1)]).real_part()));
         {
             ztrsm(
                 Side::Left,
@@ -1926,7 +1808,7 @@ pub fn zgelsy(
                     ((mn + 1) - 1),
                     i32::min(work.len() as i32 - ((mn + 1) - 1), i32::max(1, (rank))),
                 );
-                let w4_n = ((lwork - (2 * mn)).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let w4_n = ((lwork - (2 * mn)).max(1)).min(70 * (m + n + nrhs + 1) + 4160);
                 let mut w4_ =
                     FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zunmrz(

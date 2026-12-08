@@ -195,12 +195,7 @@ fn laset_identity<R: RealScalar>(a: &mut FortranArray<R>, n: i32) {
     }
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn bdsdc<R: RealScalar>(
     uplo: Uplo,
     compq: Compz,

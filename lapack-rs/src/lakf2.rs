@@ -45,106 +45,18 @@
 //! An illegal argument is reported as `Err(LapackError::invalid_argument(i, ..))`, where `i` is the
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
-#![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
-)]
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
+#![allow(unreachable_code)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::lsame::lsame;
-use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
-use crate::ilaenv::ilaenv;
-use crate::lamch::MachineParam;
+use crate::error::Result;
 use crate::laset::{claset, dlaset, slaset, zlaset};
-use crate::options::*;
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imax(a: i32, b: i32) -> i32 {
-    if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -154,17 +66,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slakf2(
     m: i32,
     n: i32,
@@ -233,7 +135,7 @@ pub fn slakf2(
                     i += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -266,12 +168,12 @@ pub fn slakf2(
                             i += st_;
                         }
                     }
-                    jk = (jk + m);
+                    jk += m;
 
                     j += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -288,17 +190,7 @@ pub fn slakf2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlakf2(
     m: i32,
     n: i32,
@@ -367,7 +259,7 @@ pub fn dlakf2(
                     i += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -400,12 +292,12 @@ pub fn dlakf2(
                             i += st_;
                         }
                     }
-                    jk = (jk + m);
+                    jk += m;
 
                     j += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -422,17 +314,7 @@ pub fn dlakf2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clakf2(
     m: i32,
     n: i32,
@@ -501,7 +383,7 @@ pub fn clakf2(
                     i += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -534,12 +416,12 @@ pub fn clakf2(
                             i += st_;
                         }
                     }
-                    jk = (jk + m);
+                    jk += m;
 
                     j += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -556,17 +438,7 @@ pub fn clakf2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlakf2(
     m: i32,
     n: i32,
@@ -635,7 +507,7 @@ pub fn zlakf2(
                     i += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }
@@ -668,12 +540,12 @@ pub fn zlakf2(
                             i += st_;
                         }
                     }
-                    jk = (jk + m);
+                    jk += m;
 
                     j += st_;
                 }
             }
-            ik = (ik + m);
+            ik += m;
 
             l += st_;
         }

@@ -174,7 +174,6 @@ pub fn zunm2r(
 
 /// Generic kernel, shared by all four precisions.
 #[allow(
-    clippy::too_many_arguments,
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap

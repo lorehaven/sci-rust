@@ -15,40 +15,20 @@
 //! # Returns
 //! `trsyl3`: `Ok((scale, info))`; `latrs3`: `Ok(())`.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
     clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
+    clippy::erasing_op,
     clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::identity_op,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::nonminimal_bool,
+    clippy::overly_complex_bool_expr,
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -56,10 +36,9 @@ use num_core::complex::Complex;
 use num_core::{One, Zero};
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::lsame::lsame;
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mview, mwin, mwview, orm_query, vput_, vwin, wview};
+use crate::helpers::win::{mput_, mview, mwin, mwview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
@@ -67,41 +46,31 @@ use crate::lange::{clange, dlange, slange, zlange};
 use crate::larmm::{dlarmm, slarmm};
 use crate::lascl::{clascl, dlascl, slascl, zlascl};
 use crate::latrs::{clatrs, dlatrs, slatrs, zlatrs};
-use crate::options::*;
+use crate::options::{Diag, MatrixType, Norm, Trans, Uplo};
 use crate::roundup_lwork::sroundup_lwork;
 use crate::trsyl::{ctrsyl, dtrsyl, strsyl, ztrsyl};
 
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
 /// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
 fn fmin<X: PartialOrd>(a: X, b: X) -> X {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
 /// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
 fn fexponent<R: RealScalar>(x: R) -> i32 {
     if x == R::zero() || !x.is_finite() {
         return 0;
@@ -110,13 +79,6 @@ fn fexponent<R: RealScalar>(x: R) -> i32 {
     i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -126,17 +88,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn strsyl3(
     trana: Trans,
     tranb: Trans,
@@ -213,7 +165,7 @@ pub fn strsyl3(
     iwork[1_i32] = ((nba + nbb) + 2);
     if lquery {
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     }
     if ((!(notrna) && !(trana == Trans::Transpose)) && !(trana == Trans::ConjugateTranspose)) {
         info = -(1);
@@ -290,7 +242,7 @@ pub fn strsyl3(
                         }
                         if ((a[(l, (l + 1))] != zero) && (a[((l + 1), l)] != zero)) {
                             if ((l + 1) == iwork[(k + 1)]) {
-                                iwork[(k + 1)] = (iwork[(k + 1)] + 1);
+                                iwork[(k + 1)] += 1;
                                 break 'cy3;
                             }
                             skip = true;
@@ -305,7 +257,7 @@ pub fn strsyl3(
     iwork[(nba + 1)] = (m + 1);
     if (iwork[nba] >= iwork[(nba + 1)]) {
         iwork[nba] = iwork[(nba + 1)];
-        nba = (nba - 1);
+        nba -= 1;
     }
     pc = (nba + 1);
     skip = false;
@@ -338,7 +290,7 @@ pub fn strsyl3(
                         }
                         if ((b[(l, (l + 1))] != zero) && (b[((l + 1), l)] != zero)) {
                             if ((l + 1) == iwork[((pc + k) + 1)]) {
-                                iwork[((pc + k) + 1)] = (iwork[((pc + k) + 1)] + 1);
+                                iwork[((pc + k) + 1)] += 1;
                                 break 'cy6;
                             }
                             skip = true;
@@ -353,7 +305,7 @@ pub fn strsyl3(
     iwork[((pc + nbb) + 1)] = (n + 1);
     if (iwork[(pc + nbb)] >= iwork[((pc + nbb) + 1)]) {
         iwork[(pc + nbb)] = iwork[((pc + nbb) + 1)];
-        nbb = (nbb - 1);
+        nbb -= 1;
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -390,7 +342,7 @@ pub fn strsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -410,8 +362,7 @@ pub fn strsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
@@ -419,7 +370,7 @@ pub fn strsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -439,8 +390,7 @@ pub fn strsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -468,7 +418,7 @@ pub fn strsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -488,8 +438,7 @@ pub fn strsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
@@ -497,7 +446,7 @@ pub fn strsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -517,8 +466,7 @@ pub fn strsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -618,7 +566,7 @@ pub fn strsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -640,13 +588,13 @@ pub fn strsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -666,8 +614,7 @@ pub fn strsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k - 1), 1, -(1));
@@ -680,7 +627,7 @@ pub fn strsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -701,19 +648,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -735,11 +678,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -748,7 +691,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -771,7 +714,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -860,7 +803,7 @@ pub fn strsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -881,19 +824,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -915,11 +854,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -928,7 +867,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -951,7 +890,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -1125,7 +1064,7 @@ pub fn strsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -1147,13 +1086,13 @@ pub fn strsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -1173,8 +1112,7 @@ pub fn strsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -1187,7 +1125,7 @@ pub fn strsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -1208,19 +1146,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -1242,11 +1176,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -1255,7 +1189,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -1278,7 +1212,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -1367,7 +1301,7 @@ pub fn strsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -1388,19 +1322,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -1422,11 +1352,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -1435,7 +1365,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -1458,7 +1388,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -1632,7 +1562,7 @@ pub fn strsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -1654,13 +1584,13 @@ pub fn strsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -1680,8 +1610,7 @@ pub fn strsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -1694,7 +1623,7 @@ pub fn strsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -1715,19 +1644,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -1749,11 +1674,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -1762,7 +1687,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -1785,7 +1710,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -1874,7 +1799,7 @@ pub fn strsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -1895,19 +1820,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -1929,11 +1850,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -1942,7 +1863,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -1965,7 +1886,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -2139,7 +2060,7 @@ pub fn strsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -2161,13 +2082,13 @@ pub fn strsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -2187,8 +2108,7 @@ pub fn strsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (k - 1), 1);
@@ -2201,7 +2121,7 @@ pub fn strsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -2222,19 +2142,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -2256,11 +2172,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -2269,7 +2185,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -2292,7 +2208,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -2381,7 +2297,7 @@ pub fn strsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = slange(
+                                    slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -2402,19 +2318,15 @@ pub fn strsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -2436,11 +2348,11 @@ pub fn strsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -2449,7 +2361,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -2472,7 +2384,7 @@ pub fn strsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -2576,7 +2488,7 @@ pub fn strsyl3(
     if (scale == zero) {
         iwork[1_i32] = ((nba + nbb) + 2);
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
         {
             return Ok((scale, info));
         }
@@ -2616,8 +2528,8 @@ pub fn strsyl3(
     }
     if ((buf != one) && (buf > zero)) {
         scaloc = fmin((scale / smlnum), (one / buf));
-        buf = (buf * scaloc);
-        scale = (scale / scaloc);
+        buf *= scaloc;
+        scale /= scaloc;
     }
     if ((buf != one) && (buf > zero)) {
         scal = c[(1_i32, 1_i32)];
@@ -2637,16 +2549,16 @@ pub fn strsyl3(
             }
         }
         scaloc = fmin((bignum / scal), (one / buf));
-        buf = (buf * scaloc);
+        buf *= scaloc;
         {
             slascl(MatrixType::General, -(1), -(1), one, scaloc, m, n, c, ldc)?;
             iwork[1_i32] = 0;
         }
     }
-    scale = (scale * buf);
+    scale *= buf;
     iwork[1_i32] = ((nba + nbb) + 2);
     swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-    swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+    swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     {
         return Ok((scale, info));
     }
@@ -2659,17 +2571,7 @@ pub fn strsyl3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dtrsyl3(
     trana: Trans,
     tranb: Trans,
@@ -2746,7 +2648,7 @@ pub fn dtrsyl3(
     iwork[1_i32] = ((nba + nbb) + 2);
     if lquery {
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     }
     if ((!(notrna) && !(trana == Trans::Transpose)) && !(trana == Trans::ConjugateTranspose)) {
         info = -(1);
@@ -2823,7 +2725,7 @@ pub fn dtrsyl3(
                         }
                         if ((a[(l, (l + 1))] != zero) && (a[((l + 1), l)] != zero)) {
                             if ((l + 1) == iwork[(k + 1)]) {
-                                iwork[(k + 1)] = (iwork[(k + 1)] + 1);
+                                iwork[(k + 1)] += 1;
                                 break 'cy3;
                             }
                             skip = true;
@@ -2838,7 +2740,7 @@ pub fn dtrsyl3(
     iwork[(nba + 1)] = (m + 1);
     if (iwork[nba] >= iwork[(nba + 1)]) {
         iwork[nba] = iwork[(nba + 1)];
-        nba = (nba - 1);
+        nba -= 1;
     }
     pc = (nba + 1);
     skip = false;
@@ -2871,7 +2773,7 @@ pub fn dtrsyl3(
                         }
                         if ((b[(l, (l + 1))] != zero) && (b[((l + 1), l)] != zero)) {
                             if ((l + 1) == iwork[((pc + k) + 1)]) {
-                                iwork[((pc + k) + 1)] = (iwork[((pc + k) + 1)] + 1);
+                                iwork[((pc + k) + 1)] += 1;
                                 break 'cy6;
                             }
                             skip = true;
@@ -2886,7 +2788,7 @@ pub fn dtrsyl3(
     iwork[((pc + nbb) + 1)] = (n + 1);
     if (iwork[(pc + nbb)] >= iwork[((pc + nbb) + 1)]) {
         iwork[(pc + nbb)] = iwork[((pc + nbb) + 1)];
-        nbb = (nbb - 1);
+        nbb -= 1;
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -2923,7 +2825,7 @@ pub fn dtrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -2943,8 +2845,7 @@ pub fn dtrsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
@@ -2952,7 +2853,7 @@ pub fn dtrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -2972,8 +2873,7 @@ pub fn dtrsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -3001,7 +2901,7 @@ pub fn dtrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -3021,8 +2921,7 @@ pub fn dtrsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
@@ -3030,7 +2929,7 @@ pub fn dtrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -3050,8 +2949,7 @@ pub fn dtrsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -3151,7 +3049,7 @@ pub fn dtrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -3173,13 +3071,13 @@ pub fn dtrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -3199,8 +3097,7 @@ pub fn dtrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k - 1), 1, -(1));
@@ -3213,7 +3110,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -3234,19 +3131,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -3268,11 +3161,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -3281,7 +3174,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -3304,7 +3197,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -3393,7 +3286,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -3414,19 +3307,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -3448,11 +3337,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -3461,7 +3350,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -3484,7 +3373,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -3658,7 +3547,7 @@ pub fn dtrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -3680,13 +3569,13 @@ pub fn dtrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -3706,8 +3595,7 @@ pub fn dtrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -3720,7 +3608,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -3741,19 +3629,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -3775,11 +3659,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -3788,7 +3672,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -3811,7 +3695,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -3900,7 +3784,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -3921,19 +3805,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -3955,11 +3835,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -3968,7 +3848,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -3991,7 +3871,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -4161,12 +4041,12 @@ pub fn dtrsyl3(
                             );
                         }
                         info = imax(info, iinfo);
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         if ((scaloc * swork[(k, l)]) == zero) {
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -4193,7 +4073,7 @@ pub fn dtrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -4213,8 +4093,7 @@ pub fn dtrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -4227,7 +4106,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -4248,19 +4127,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -4282,11 +4157,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -4295,7 +4170,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -4318,7 +4193,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -4407,7 +4282,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -4428,19 +4303,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -4462,11 +4333,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -4475,7 +4346,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -4498,7 +4369,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -4672,7 +4543,7 @@ pub fn dtrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -4694,13 +4565,13 @@ pub fn dtrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -4720,8 +4591,7 @@ pub fn dtrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (k - 1), 1);
@@ -4734,7 +4604,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -4755,19 +4625,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -4789,11 +4655,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -4802,7 +4668,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -4825,7 +4691,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -4914,7 +4780,7 @@ pub fn dtrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = dlange(
+                                    dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -4935,19 +4801,15 @@ pub fn dtrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -4969,11 +4831,11 @@ pub fn dtrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -4982,7 +4844,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -5005,7 +4867,7 @@ pub fn dtrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -5109,7 +4971,7 @@ pub fn dtrsyl3(
     if (scale == zero) {
         iwork[1_i32] = ((nba + nbb) + 2);
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
         {
             return Ok((scale, info));
         }
@@ -5149,8 +5011,8 @@ pub fn dtrsyl3(
     }
     if ((buf != one) && (buf > zero)) {
         scaloc = fmin((scale / smlnum), (one / buf));
-        buf = (buf * scaloc);
-        scale = (scale / scaloc);
+        buf *= scaloc;
+        scale /= scaloc;
     }
     if ((buf != one) && (buf > zero)) {
         scal = c[(1_i32, 1_i32)];
@@ -5170,16 +5032,16 @@ pub fn dtrsyl3(
             }
         }
         scaloc = fmin((bignum / scal), (one / buf));
-        buf = (buf * scaloc);
+        buf *= scaloc;
         {
             dlascl(MatrixType::General, -(1), -(1), one, scaloc, m, n, c, ldc)?;
             iwork[1_i32] = 0;
         }
     }
-    scale = (scale * buf);
+    scale *= buf;
     iwork[1_i32] = ((nba + nbb) + 2);
     swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-    swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+    swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     {
         return Ok((scale, info));
     }
@@ -5192,17 +5054,7 @@ pub fn dtrsyl3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ctrsyl3(
     trana: Trans,
     tranb: Trans,
@@ -5274,7 +5126,7 @@ pub fn ctrsyl3(
     lquery = (ldswork == -(1));
     if lquery {
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     }
     if (!(notrna) && !(trana == Trans::ConjugateTranspose)) {
         info = -(1);
@@ -5355,7 +5207,7 @@ pub fn ctrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -5375,8 +5227,7 @@ pub fn ctrsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
@@ -5384,7 +5235,7 @@ pub fn ctrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -5404,8 +5255,7 @@ pub fn ctrsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -5433,7 +5283,7 @@ pub fn ctrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -5453,8 +5303,7 @@ pub fn ctrsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
@@ -5462,7 +5311,7 @@ pub fn ctrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -5482,8 +5331,7 @@ pub fn ctrsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -5584,7 +5432,7 @@ pub fn ctrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -5606,13 +5454,13 @@ pub fn ctrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -5632,8 +5480,7 @@ pub fn ctrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k - 1), 1, -(1));
@@ -5646,7 +5493,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -5667,19 +5514,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -5701,11 +5544,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -5714,7 +5557,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -5737,7 +5580,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -5826,7 +5669,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -5847,19 +5690,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -5881,11 +5720,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -5894,7 +5733,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -5917,7 +5756,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -6091,7 +5930,7 @@ pub fn ctrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -6113,13 +5952,13 @@ pub fn ctrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -6139,8 +5978,7 @@ pub fn ctrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -6153,7 +5991,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -6174,19 +6012,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -6208,11 +6042,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -6221,7 +6055,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -6244,7 +6078,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -6333,7 +6167,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -6354,19 +6188,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -6388,11 +6218,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -6401,7 +6231,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -6424,7 +6254,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -6598,7 +6428,7 @@ pub fn ctrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -6620,13 +6450,13 @@ pub fn ctrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -6646,8 +6476,7 @@ pub fn ctrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -6660,7 +6489,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -6681,19 +6510,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -6715,11 +6540,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -6728,7 +6553,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -6751,7 +6576,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -6840,7 +6665,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -6861,19 +6686,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -6895,11 +6716,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -6908,7 +6729,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -6931,7 +6752,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -7105,7 +6926,7 @@ pub fn ctrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -7127,13 +6948,13 @@ pub fn ctrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -7153,8 +6974,7 @@ pub fn ctrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (k - 1), 1);
@@ -7167,7 +6987,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -7188,19 +7008,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = slarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -7222,11 +7038,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -7235,7 +7051,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -7258,7 +7074,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -7347,7 +7163,7 @@ pub fn ctrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = clange(
+                                    clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -7368,19 +7184,15 @@ pub fn ctrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = slarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = slarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -7402,11 +7214,11 @@ pub fn ctrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -7415,7 +7227,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -7438,7 +7250,7 @@ pub fn ctrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -7541,7 +7353,7 @@ pub fn ctrsyl3(
     }
     if (scale == zero) {
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
         {
             return Ok((scale, info));
         }
@@ -7581,8 +7393,8 @@ pub fn ctrsyl3(
     }
     if ((buf != one) && (buf > zero)) {
         scaloc = fmin((scale / smlnum), (one / buf));
-        buf = (buf * scaloc);
-        scale = (scale / scaloc);
+        buf *= scaloc;
+        scale /= scaloc;
     }
     if ((buf != one) && (buf > zero)) {
         scal = fmax(
@@ -7608,15 +7420,15 @@ pub fn ctrsyl3(
             }
         }
         scaloc = fmin((bignum / scal), (one / buf));
-        buf = (buf * scaloc);
+        buf *= scaloc;
         {
             clascl(MatrixType::General, -(1), -(1), one, scaloc, m, n, c, ldc)?;
             iinfo = 0;
         }
     }
-    scale = (scale * buf);
+    scale *= buf;
     swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-    swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+    swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     {
         return Ok((scale, info));
     }
@@ -7629,17 +7441,7 @@ pub fn ctrsyl3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ztrsyl3(
     trana: Trans,
     tranb: Trans,
@@ -7711,7 +7513,7 @@ pub fn ztrsyl3(
     lquery = (ldswork == -(1));
     if lquery {
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     }
     if (!(notrna) && !(trana == Trans::ConjugateTranspose)) {
         info = -(1);
@@ -7792,7 +7594,7 @@ pub fn ztrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -7812,8 +7614,7 @@ pub fn ztrsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
@@ -7821,7 +7622,7 @@ pub fn ztrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -7841,8 +7642,7 @@ pub fn ztrsyl3(
                                 ),
                                 lda,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -7870,7 +7670,7 @@ pub fn ztrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -7890,8 +7690,7 @@ pub fn ztrsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
@@ -7899,7 +7698,7 @@ pub fn ztrsyl3(
                             let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::One,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -7919,8 +7718,7 @@ pub fn ztrsyl3(
                                 ),
                                 ldb,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                     }
                     l += st_;
@@ -8021,7 +7819,7 @@ pub fn ztrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -8043,13 +7841,13 @@ pub fn ztrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -8069,8 +7867,7 @@ pub fn ztrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k - 1), 1, -(1));
@@ -8083,7 +7880,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -8104,19 +7901,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -8138,11 +7931,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -8151,7 +7944,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -8174,7 +7967,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -8263,7 +8056,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -8284,19 +8077,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -8318,11 +8107,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -8331,7 +8120,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -8354,7 +8143,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -8528,7 +8317,7 @@ pub fn ztrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -8550,13 +8339,13 @@ pub fn ztrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -8576,8 +8365,7 @@ pub fn ztrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -8590,7 +8378,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -8611,19 +8399,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -8645,11 +8429,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -8658,7 +8442,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -8681,7 +8465,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -8770,7 +8554,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -8791,19 +8575,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -8825,11 +8605,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -8838,7 +8618,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -8861,7 +8641,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -9035,7 +8815,7 @@ pub fn ztrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -9057,13 +8837,13 @@ pub fn ztrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -9083,8 +8863,7 @@ pub fn ztrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((k + 1), nba, 1);
@@ -9097,7 +8876,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -9118,19 +8897,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -9152,11 +8927,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -9165,7 +8940,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -9188,7 +8963,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -9277,7 +9052,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -9298,19 +9073,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -9332,11 +9103,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -9345,7 +9116,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -9368,7 +9139,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -9542,7 +9313,7 @@ pub fn ztrsyl3(
                             if (scaloc == zero) {
                                 buf = zero;
                             } else {
-                                buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                buf *= (lit(2.0)).powi(fexponent(scaloc));
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
@@ -9564,13 +9335,13 @@ pub fn ztrsyl3(
                                 }
                             }
                         }
-                        swork[(k, l)] = (scaloc * swork[(k, l)]);
+                        swork[(k, l)] *= scaloc;
                         xnrm = {
                             let w2_ld = (ldc).max(1);
                             let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (k2 - k1),
                                 (l2 - l1),
@@ -9590,8 +9361,7 @@ pub fn ztrsyl3(
                                 ),
                                 ldc,
                                 &mut wview(wnrm.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (k - 1), 1);
@@ -9604,7 +9374,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
@@ -9625,19 +9395,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(i, l)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(i, l)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(i, l)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 anrm = swork[(i, (awrk + k))];
-                                scaloc = {
-                                    let r_ = dlarmm(anrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(anrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -9659,11 +9425,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -9672,7 +9438,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -9695,7 +9461,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
 
@@ -9784,7 +9550,7 @@ pub fn ztrsyl3(
                                     let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
                                     let ow4_ = 0;
 
-                                    let r_ = zlange(
+                                    zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
@@ -9805,19 +9571,15 @@ pub fn ztrsyl3(
                                         ),
                                         ldc,
                                         &mut wview(wnrm.get_data_mut(), ow4_),
-                                    );
-                                    r_
+                                    )
                                 };
                                 scamin = fmin(swork[(k, j)], swork[(k, l)]);
-                                cnrm = (cnrm * (scamin / swork[(k, j)]));
-                                xnrm = (xnrm * (scamin / swork[(k, l)]));
+                                cnrm *= (scamin / swork[(k, j)]);
+                                xnrm *= (scamin / swork[(k, l)]);
                                 bnrm = swork[(l, (bwrk + j))];
-                                scaloc = {
-                                    let r_ = dlarmm(bnrm, xnrm, cnrm);
-                                    r_
-                                };
+                                scaloc = dlarmm(bnrm, xnrm, cnrm);
                                 if ((scaloc * scamin) == zero) {
-                                    buf = (buf * (lit(2.0)).powi(fexponent(scaloc)));
+                                    buf *= (lit(2.0)).powi(fexponent(scaloc));
                                     {
                                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nbb, 1);
                                         jj = lo_;
@@ -9839,11 +9601,11 @@ pub fn ztrsyl3(
                                             jj += st_;
                                         }
                                     }
-                                    scamin = (scamin / (lit(2.0)).powi(fexponent(scaloc)));
+                                    scamin /= (lit(2.0)).powi(fexponent(scaloc));
                                     scaloc = (scaloc / (lit(2.0)).powi(fexponent(scaloc)));
                                 }
-                                cnrm = (cnrm * scaloc);
-                                xnrm = (xnrm * scaloc);
+                                cnrm *= scaloc;
+                                xnrm *= scaloc;
                                 scal = ((scamin / swork[(k, l)]) * scaloc);
                                 if (scal != one) {
                                     {
@@ -9852,7 +9614,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -9875,7 +9637,7 @@ pub fn ztrsyl3(
                                         while (st_ > 0 && jj <= hi_) || (st_ < 0 && jj >= hi_) {
                                             {
                                                 let w2_n =
-                                                    (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
+                                                    (1 + (((k2 - k1) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ =
                                                     (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
 
@@ -9978,7 +9740,7 @@ pub fn ztrsyl3(
     }
     if (scale == zero) {
         swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-        swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+        swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
         {
             return Ok((scale, info));
         }
@@ -10018,8 +9780,8 @@ pub fn ztrsyl3(
     }
     if ((buf != one) && (buf > zero)) {
         scaloc = fmin((scale / smlnum), (one / buf));
-        buf = (buf * scaloc);
-        scale = (scale / scaloc);
+        buf *= scaloc;
+        scale /= scaloc;
     }
     if ((buf != one) && (buf > zero)) {
         scal = fmax(
@@ -10045,15 +9807,15 @@ pub fn ztrsyl3(
             }
         }
         scaloc = fmin((bignum / scal), (one / buf));
-        buf = (buf * scaloc);
+        buf *= scaloc;
         {
             zlascl(MatrixType::General, -(1), -(1), one, scaloc, m, n, c, ldc)?;
             iinfo = 0;
         }
     }
-    scale = (scale * buf);
+    scale *= buf;
     swork[(1_i32, 1_i32)] = fr(imax(nba, nbb));
-    swork[(2_i32, 1_i32)] = fr(((2 * nbb) + nba));
+    swork[(2_i32, 1_i32)] = fr((2 * nbb) + nba);
     {
         return Ok((scale, info));
     }
@@ -10066,17 +9828,7 @@ pub fn ztrsyl3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatrs3(
     uplo: Uplo,
     trans: Trans,
@@ -10139,9 +9891,9 @@ pub fn slatrs3(
     let mut scamin: f32 = zero;
     let mut smlnum: f32 = zero;
     let mut tmax: f32 = zero;
-    let mut w_s: Fa<f32> = FortranArray::new(&vec![zero; (64) as usize], &[(64) as usize]);
+    let mut w_s: Fa<f32> = FortranArray::new(&vec![zero; 64_usize], &[64_usize]);
     let w = &mut w_s;
-    let mut xnrm_s: Fa<f32> = FortranArray::new(&vec![zero; (32) as usize], &[(32) as usize]);
+    let mut xnrm_s: Fa<f32> = FortranArray::new(&[zero; 32_usize], &[32_usize]);
     let xnrm = &mut xnrm_s;
     lwork = work.len() as i32;
     info = 0;
@@ -10162,10 +9914,7 @@ pub fn slatrs3(
     } else {
         lwmin = (lscale + lanrm);
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     if (!(upper) && !(uplo == Uplo::Lower)) {
         info = -(1);
     } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
@@ -10287,7 +10036,7 @@ pub fn slatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::Inf,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -10307,8 +10056,7 @@ pub fn slatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + i) + ((j - 1) * nba))] = anrm;
                     } else {
@@ -10317,7 +10065,7 @@ pub fn slatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = slange(
+                            slange(
                                 Norm::One,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -10337,8 +10085,7 @@ pub fn slatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + j) + ((i - 1) * nba))] = anrm;
                     }
@@ -10529,7 +10276,7 @@ pub fn slatrs3(
                                 let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                 let ow4_ = 0;
 
-                                let r_ = slange(
+                                slange(
                                     Norm::Inf,
                                     (j2 - j1),
                                     1,
@@ -10550,8 +10297,7 @@ pub fn slatrs3(
                                     ),
                                     ldx,
                                     &mut wview(w.get_data_mut(), ow4_),
-                                );
-                                r_
+                                )
                             };
                             if (scaloc == zero) {
                                 scale[rhs] = zero;
@@ -10582,11 +10328,11 @@ pub fn slatrs3(
                                 scaloc = one;
                             } else if ((scaloc * work[(j + (kk * lds))]) == zero) {
                                 scal = (work[(j + (kk * lds))] / smlnum);
-                                scaloc = (scaloc * scal);
+                                scaloc *= scal;
                                 work[(j + (kk * lds))] = smlnum;
                                 rscal = (one / scaloc);
                                 if ((xnrm[kk] * rscal) <= bignum) {
-                                    xnrm[kk] = (xnrm[kk] * rscal);
+                                    xnrm[kk] *= rscal;
                                     {
                                         let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -10619,7 +10365,7 @@ pub fn slatrs3(
                                     scaloc = one;
                                 }
                             }
-                            scaloc = (scaloc * work[(j + (kk * lds))]);
+                            scaloc *= work[(j + (kk * lds))];
                             work[(j + (kk * lds))] = scaloc;
                             kk += st_;
                         }
@@ -10662,7 +10408,7 @@ pub fn slatrs3(
                                         let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                         let ow4_ = 0;
 
-                                        let r_ = slange(
+                                        slange(
                                             Norm::Inf,
                                             (i2 - i1),
                                             1,
@@ -10684,21 +10430,16 @@ pub fn slatrs3(
                                             ),
                                             ldx,
                                             &mut wview(w.get_data_mut(), ow4_),
-                                        );
-                                        r_
+                                        )
                                     };
-                                    bnrm = (bnrm * (scamin / work[(i + (kk * lds))]));
-                                    xnrm[kk] = (xnrm[kk] * (scamin / work[(j + (kk * lds))]));
+                                    bnrm *= (scamin / work[(i + (kk * lds))]);
+                                    xnrm[kk] *= (scamin / work[(j + (kk * lds))]);
                                     anrm = work[((awrk + i) + ((j - 1) * nba))];
-                                    scaloc = {
-                                        let r_ = slarmm(anrm, xnrm[kk], bnrm);
-                                        r_
-                                    };
+                                    scaloc = slarmm(anrm, xnrm[kk], bnrm);
                                     scal = ((scamin / work[(i + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -10714,8 +10455,7 @@ pub fn slatrs3(
                                     scal = ((scamin / work[(j + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((j2 - j1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -10910,10 +10650,7 @@ pub fn slatrs3(
     {
         return Ok(());
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
 
     Ok(())
 }
@@ -10923,17 +10660,7 @@ pub fn slatrs3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatrs3(
     uplo: Uplo,
     trans: Trans,
@@ -10996,9 +10723,9 @@ pub fn dlatrs3(
     let mut scamin: f64 = zero;
     let mut smlnum: f64 = zero;
     let mut tmax: f64 = zero;
-    let mut w_s: Fa<f64> = FortranArray::new(&vec![zero; (64) as usize], &[(64) as usize]);
+    let mut w_s: Fa<f64> = FortranArray::new(&vec![zero; 64_usize], &[64_usize]);
     let w = &mut w_s;
-    let mut xnrm_s: Fa<f64> = FortranArray::new(&vec![zero; (32) as usize], &[(32) as usize]);
+    let mut xnrm_s: Fa<f64> = FortranArray::new(&vec![zero; 32_usize], &[32_usize]);
     let xnrm = &mut xnrm_s;
     lwork = work.len() as i32;
     info = 0;
@@ -11141,7 +10868,7 @@ pub fn dlatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::Inf,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -11161,8 +10888,7 @@ pub fn dlatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + i) + ((j - 1) * nba))] = anrm;
                     } else {
@@ -11171,7 +10897,7 @@ pub fn dlatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = dlange(
+                            dlange(
                                 Norm::One,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -11191,8 +10917,7 @@ pub fn dlatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + j) + ((i - 1) * nba))] = anrm;
                     }
@@ -11383,7 +11108,7 @@ pub fn dlatrs3(
                                 let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                 let ow4_ = 0;
 
-                                let r_ = dlange(
+                                dlange(
                                     Norm::Inf,
                                     (j2 - j1),
                                     1,
@@ -11404,8 +11129,7 @@ pub fn dlatrs3(
                                     ),
                                     ldx,
                                     &mut wview(w.get_data_mut(), ow4_),
-                                );
-                                r_
+                                )
                             };
                             if (scaloc == zero) {
                                 scale[rhs] = zero;
@@ -11436,11 +11160,11 @@ pub fn dlatrs3(
                                 scaloc = one;
                             } else if ((scaloc * work[(j + (kk * lds))]) == zero) {
                                 scal = (work[(j + (kk * lds))] / smlnum);
-                                scaloc = (scaloc * scal);
+                                scaloc *= scal;
                                 work[(j + (kk * lds))] = smlnum;
                                 rscal = (one / scaloc);
                                 if ((xnrm[kk] * rscal) <= bignum) {
-                                    xnrm[kk] = (xnrm[kk] * rscal);
+                                    xnrm[kk] *= rscal;
                                     {
                                         let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -11473,7 +11197,7 @@ pub fn dlatrs3(
                                     scaloc = one;
                                 }
                             }
-                            scaloc = (scaloc * work[(j + (kk * lds))]);
+                            scaloc *= work[(j + (kk * lds))];
                             work[(j + (kk * lds))] = scaloc;
                             kk += st_;
                         }
@@ -11516,7 +11240,7 @@ pub fn dlatrs3(
                                         let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                         let ow4_ = 0;
 
-                                        let r_ = dlange(
+                                        dlange(
                                             Norm::Inf,
                                             (i2 - i1),
                                             1,
@@ -11538,21 +11262,16 @@ pub fn dlatrs3(
                                             ),
                                             ldx,
                                             &mut wview(w.get_data_mut(), ow4_),
-                                        );
-                                        r_
+                                        )
                                     };
-                                    bnrm = (bnrm * (scamin / work[(i + (kk * lds))]));
-                                    xnrm[kk] = (xnrm[kk] * (scamin / work[(j + (kk * lds))]));
+                                    bnrm *= (scamin / work[(i + (kk * lds))]);
+                                    xnrm[kk] *= (scamin / work[(j + (kk * lds))]);
                                     anrm = work[((awrk + i) + ((j - 1) * nba))];
-                                    scaloc = {
-                                        let r_ = dlarmm(anrm, xnrm[kk], bnrm);
-                                        r_
-                                    };
+                                    scaloc = dlarmm(anrm, xnrm[kk], bnrm);
                                     scal = ((scamin / work[(i + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -11568,8 +11287,7 @@ pub fn dlatrs3(
                                     scal = ((scamin / work[(j + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((j2 - j1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -11774,17 +11492,7 @@ pub fn dlatrs3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatrs3(
     uplo: Uplo,
     trans: Trans,
@@ -11847,9 +11555,9 @@ pub fn clatrs3(
     let mut scamin: f32 = zero;
     let mut smlnum: f32 = zero;
     let mut tmax: f32 = zero;
-    let mut w_s: Fa<f32> = FortranArray::new(&vec![zero; (64) as usize], &[(64) as usize]);
+    let mut w_s: Fa<f32> = FortranArray::new(&vec![zero; 64_usize], &[64_usize]);
     let w = &mut w_s;
-    let mut xnrm_s: Fa<f32> = FortranArray::new(&vec![zero; (32) as usize], &[(32) as usize]);
+    let mut xnrm_s: Fa<f32> = FortranArray::new(&[zero; 32_usize], &[32_usize]);
     let xnrm = &mut xnrm_s;
     lwork = work.len() as i32;
     info = 0;
@@ -11870,10 +11578,7 @@ pub fn clatrs3(
     } else {
         lwmin = (lscale + lanrm);
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     if (!(upper) && !(uplo == Uplo::Lower)) {
         info = -(1);
     } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
@@ -11995,7 +11700,7 @@ pub fn clatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::Inf,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -12015,8 +11720,7 @@ pub fn clatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + i) + ((j - 1) * nba))] = anrm;
                     } else {
@@ -12025,7 +11729,7 @@ pub fn clatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = clange(
+                            clange(
                                 Norm::One,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -12045,8 +11749,7 @@ pub fn clatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + j) + ((i - 1) * nba))] = anrm;
                     }
@@ -12237,7 +11940,7 @@ pub fn clatrs3(
                                 let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                 let ow4_ = 0;
 
-                                let r_ = clange(
+                                clange(
                                     Norm::Inf,
                                     (j2 - j1),
                                     1,
@@ -12258,8 +11961,7 @@ pub fn clatrs3(
                                     ),
                                     ldx,
                                     &mut wview(w.get_data_mut(), ow4_),
-                                );
-                                r_
+                                )
                             };
                             if (scaloc == zero) {
                                 scale[rhs] = zero;
@@ -12290,11 +11992,11 @@ pub fn clatrs3(
                                 scaloc = one;
                             } else if ((scaloc * work[(j + (kk * lds))]) == zero) {
                                 scal = (work[(j + (kk * lds))] / smlnum);
-                                scaloc = (scaloc * scal);
+                                scaloc *= scal;
                                 work[(j + (kk * lds))] = smlnum;
                                 rscal = (one / scaloc);
                                 if ((xnrm[kk] * rscal) <= bignum) {
-                                    xnrm[kk] = (xnrm[kk] * rscal);
+                                    xnrm[kk] *= rscal;
                                     {
                                         let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -12327,7 +12029,7 @@ pub fn clatrs3(
                                     scaloc = one;
                                 }
                             }
-                            scaloc = (scaloc * work[(j + (kk * lds))]);
+                            scaloc *= work[(j + (kk * lds))];
                             work[(j + (kk * lds))] = scaloc;
                             kk += st_;
                         }
@@ -12370,7 +12072,7 @@ pub fn clatrs3(
                                         let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                         let ow4_ = 0;
 
-                                        let r_ = clange(
+                                        clange(
                                             Norm::Inf,
                                             (i2 - i1),
                                             1,
@@ -12392,21 +12094,16 @@ pub fn clatrs3(
                                             ),
                                             ldx,
                                             &mut wview(w.get_data_mut(), ow4_),
-                                        );
-                                        r_
+                                        )
                                     };
-                                    bnrm = (bnrm * (scamin / work[(i + (kk * lds))]));
-                                    xnrm[kk] = (xnrm[kk] * (scamin / work[(j + (kk * lds))]));
+                                    bnrm *= (scamin / work[(i + (kk * lds))]);
+                                    xnrm[kk] *= (scamin / work[(j + (kk * lds))]);
                                     anrm = work[((awrk + i) + ((j - 1) * nba))];
-                                    scaloc = {
-                                        let r_ = slarmm(anrm, xnrm[kk], bnrm);
-                                        r_
-                                    };
+                                    scaloc = slarmm(anrm, xnrm[kk], bnrm);
                                     scal = ((scamin / work[(i + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -12422,8 +12119,7 @@ pub fn clatrs3(
                                     scal = ((scamin / work[(j + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((j2 - j1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -12674,10 +12370,7 @@ pub fn clatrs3(
             k += st_;
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     {
         return Ok(());
     }
@@ -12690,17 +12383,7 @@ pub fn clatrs3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatrs3(
     uplo: Uplo,
     trans: Trans,
@@ -12763,9 +12446,9 @@ pub fn zlatrs3(
     let mut scamin: f64 = zero;
     let mut smlnum: f64 = zero;
     let mut tmax: f64 = zero;
-    let mut w_s: Fa<f64> = FortranArray::new(&vec![zero; (64) as usize], &[(64) as usize]);
+    let mut w_s: Fa<f64> = FortranArray::new(&vec![zero; 64_usize], &[64_usize]);
     let w = &mut w_s;
-    let mut xnrm_s: Fa<f64> = FortranArray::new(&vec![zero; (32) as usize], &[(32) as usize]);
+    let mut xnrm_s: Fa<f64> = FortranArray::new(&vec![zero; 32_usize], &[32_usize]);
     let xnrm = &mut xnrm_s;
     lwork = work.len() as i32;
     info = 0;
@@ -12908,7 +12591,7 @@ pub fn zlatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::Inf,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -12928,8 +12611,7 @@ pub fn zlatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + i) + ((j - 1) * nba))] = anrm;
                     } else {
@@ -12938,7 +12620,7 @@ pub fn zlatrs3(
                             let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
                             let ow4_ = 0;
 
-                            let r_ = zlange(
+                            zlange(
                                 Norm::One,
                                 (i2 - i1),
                                 (j2 - j1),
@@ -12958,8 +12640,7 @@ pub fn zlatrs3(
                                 ),
                                 lda,
                                 &mut wview(w.get_data_mut(), ow4_),
-                            );
-                            r_
+                            )
                         };
                         work[((awrk + j) + ((i - 1) * nba))] = anrm;
                     }
@@ -13150,7 +12831,7 @@ pub fn zlatrs3(
                                 let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                 let ow4_ = 0;
 
-                                let r_ = zlange(
+                                zlange(
                                     Norm::Inf,
                                     (j2 - j1),
                                     1,
@@ -13171,8 +12852,7 @@ pub fn zlatrs3(
                                     ),
                                     ldx,
                                     &mut wview(w.get_data_mut(), ow4_),
-                                );
-                                r_
+                                )
                             };
                             if (scaloc == zero) {
                                 scale[rhs] = zero;
@@ -13203,11 +12883,11 @@ pub fn zlatrs3(
                                 scaloc = one;
                             } else if ((scaloc * work[(j + (kk * lds))]) == zero) {
                                 scal = (work[(j + (kk * lds))] / smlnum);
-                                scaloc = (scaloc * scal);
+                                scaloc *= scal;
                                 work[(j + (kk * lds))] = smlnum;
                                 rscal = (one / scaloc);
                                 if ((xnrm[kk] * rscal) <= bignum) {
-                                    xnrm[kk] = (xnrm[kk] * rscal);
+                                    xnrm[kk] *= rscal;
                                     {
                                         let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -13240,7 +12920,7 @@ pub fn zlatrs3(
                                     scaloc = one;
                                 }
                             }
-                            scaloc = (scaloc * work[(j + (kk * lds))]);
+                            scaloc *= work[(j + (kk * lds))];
                             work[(j + (kk * lds))] = scaloc;
                             kk += st_;
                         }
@@ -13283,7 +12963,7 @@ pub fn zlatrs3(
                                         let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
                                         let ow4_ = 0;
 
-                                        let r_ = zlange(
+                                        zlange(
                                             Norm::Inf,
                                             (i2 - i1),
                                             1,
@@ -13305,21 +12985,16 @@ pub fn zlatrs3(
                                             ),
                                             ldx,
                                             &mut wview(w.get_data_mut(), ow4_),
-                                        );
-                                        r_
+                                        )
                                     };
-                                    bnrm = (bnrm * (scamin / work[(i + (kk * lds))]));
-                                    xnrm[kk] = (xnrm[kk] * (scamin / work[(j + (kk * lds))]));
+                                    bnrm *= (scamin / work[(i + (kk * lds))]);
+                                    xnrm[kk] *= (scamin / work[(j + (kk * lds))]);
                                     anrm = work[((awrk + i) + ((j - 1) * nba))];
-                                    scaloc = {
-                                        let r_ = dlarmm(anrm, xnrm[kk], bnrm);
-                                        r_
-                                    };
+                                    scaloc = dlarmm(anrm, xnrm[kk], bnrm);
                                     scal = ((scamin / work[(i + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((i2 - i1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 
@@ -13335,8 +13010,7 @@ pub fn zlatrs3(
                                     scal = ((scamin / work[(j + (kk * lds))]) * scaloc);
                                     if (scal != one) {
                                         {
-                                            let w2_n =
-                                                (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
+                                            let w2_n = (1 + (((j2 - j1) - 1) * i32::abs(1))).max(1);
                                             let ow2_ =
                                                 (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
 

@@ -104,15 +104,7 @@ pub fn dlasd4(
     )
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::many_single_char_names,
-    clippy::similar_names,
-    clippy::suboptimal_flops
-)]
+#[allow(clippy::float_cmp, clippy::suboptimal_flops)]
 fn lasd4<R: RealScalar>(
     n: i32,
     i: i32,

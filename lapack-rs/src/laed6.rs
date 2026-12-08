@@ -115,8 +115,7 @@ pub fn dlaed6(
 #[allow(
     clippy::float_cmp,
     clippy::suboptimal_flops,
-    clippy::cast_possible_truncation,
-    clippy::too_many_arguments
+    clippy::cast_possible_truncation
 )]
 fn laed6<T: num_core::traits::Float>(
     kniter: i32,

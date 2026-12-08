@@ -18,40 +18,19 @@
 //! # Returns
 //! `Ok((ns, info))`: the number of singular values found, and the status (`> 0` if the bidiagonal solver failed).
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
     clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::default_trait_access,
+    clippy::eq_op,
+    clippy::erasing_op,
+    clippy::identity_op,
+    clippy::items_after_statements,
+    clippy::unnecessary_min_or_max,
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -60,12 +39,11 @@ use num_core::{One, Zero};
 
 use crate::bdsvdmr3::{dbdsvdmr3, sbdsvdmr3};
 use crate::blas::copy::{dcopy, scopy};
-use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
 use crate::gebrd::{cgebrd, dgebrd, sgebrd, zgebrd};
 use crate::gelqf::{cgelqf, dgelqf, sgelqf, zgelqf};
 use crate::geqrf::{cgeqrf, dgeqrf, sgeqrf, zgeqrf};
-use crate::helpers::win::{mput_, mwin, mwview, orm_query, rview, sput_, swin, vput_, vwin, wview};
+use crate::helpers::win::{mput_, mwin, mwview, rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
@@ -73,7 +51,7 @@ use crate::lamch::{dlamch, slamch};
 use crate::lange::{clange, dlange, slange, zlange};
 use crate::lascl::{clascl, dlascl, slascl, zlascl};
 use crate::laset::{claset, dlaset, slaset, zlaset};
-use crate::options::*;
+use crate::options::{EigJob, EigRange, MatrixType, Norm, Side, Trans, Uplo, Vect};
 use crate::ormbr::{cunmbr, dormbr, sormbr, zunmbr};
 use crate::ormlq::{cunmlq, dormlq, sormlq, zunmlq};
 use crate::ormqr::{cunmqr, dormqr, sormqr, zunmqr};
@@ -81,52 +59,12 @@ use crate::roundup_lwork::sroundup_lwork;
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `sgesvdmr3`
@@ -134,17 +72,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgesvdmr3_work_size(
     jobu: EigJob,
     jobvt: EigJob,
@@ -165,17 +93,17 @@ pub fn sgesvdmr3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut a_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut s_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut u_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut vt_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut vt_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let vt = &mut vt_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
@@ -212,7 +140,7 @@ pub fn sgesvdmr3_work_size(
     let mut bignum: f32 = zero;
     let mut eps: f32 = zero;
     let mut smlnum: f32 = zero;
-    let mut dum_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = -1;
     ns = 0;
@@ -377,10 +305,7 @@ pub fn sgesvdmr3_work_size(
         }
         minwrk = ((minwrk + ((5 * minmn) * minmn)) + (23 * minmn));
         maxwrk = imax(maxwrk, minwrk);
-        work[1_i32] = {
-            let r_ = sroundup_lwork(maxwrk);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(maxwrk);
         if ((lwork < minwrk) && !(lquery)) {
             info = -(19);
         }
@@ -419,15 +344,14 @@ pub fn sgesvdmr3_work_size(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -671,7 +595,7 @@ pub fn sgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -777,7 +701,7 @@ pub fn sgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -954,7 +878,7 @@ pub fn sgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -1028,7 +952,7 @@ pub fn sgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -1284,7 +1208,7 @@ pub fn sgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -1336,7 +1260,7 @@ pub fn sgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -1568,7 +1492,7 @@ pub fn sgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -1613,7 +1537,7 @@ pub fn sgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -1682,7 +1606,7 @@ pub fn sgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -1709,7 +1633,7 @@ pub fn sgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -1729,10 +1653,7 @@ pub fn sgesvdmr3_work_size(
             }
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(maxwrk);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(maxwrk);
     {
         return Ok(work[1_i32]);
     }
@@ -1745,17 +1666,7 @@ pub fn sgesvdmr3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgesvdmr3(
     jobu: EigJob,
     jobvt: EigJob,
@@ -1821,7 +1732,7 @@ pub fn sgesvdmr3(
     let mut bignum: f32 = zero;
     let mut eps: f32 = zero;
     let mut smlnum: f32 = zero;
-    let mut dum_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = work.len() as i32;
     ns = 0;
@@ -1986,10 +1897,7 @@ pub fn sgesvdmr3(
         }
         minwrk = ((minwrk + ((5 * minmn) * minmn)) + (23 * minmn));
         maxwrk = imax(maxwrk, minwrk);
-        work[1_i32] = {
-            let r_ = sroundup_lwork(maxwrk);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(maxwrk);
         if ((lwork < minwrk) && !(lquery)) {
             info = -(19);
         }
@@ -2028,15 +1936,14 @@ pub fn sgesvdmr3(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -2279,7 +2186,7 @@ pub fn sgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -2391,7 +2298,7 @@ pub fn sgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -2573,7 +2480,7 @@ pub fn sgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -2652,7 +2559,7 @@ pub fn sgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -2911,7 +2818,7 @@ pub fn sgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -2968,7 +2875,7 @@ pub fn sgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -3205,7 +3112,7 @@ pub fn sgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -3255,7 +3162,7 @@ pub fn sgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -3329,7 +3236,7 @@ pub fn sgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -3356,7 +3263,7 @@ pub fn sgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -3376,10 +3283,7 @@ pub fn sgesvdmr3(
             }
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(maxwrk);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(maxwrk);
     {
         return Ok((ns, info));
     }
@@ -3392,17 +3296,7 @@ pub fn sgesvdmr3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgesvdmr3_work_size(
     jobu: EigJob,
     jobvt: EigJob,
@@ -3423,17 +3317,17 @@ pub fn dgesvdmr3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut a_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut s_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut u_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut vt_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut vt_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let vt = &mut vt_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
@@ -3470,7 +3364,7 @@ pub fn dgesvdmr3_work_size(
     let mut bignum: f64 = zero;
     let mut eps: f64 = zero;
     let mut smlnum: f64 = zero;
-    let mut dum_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = -1;
     ns = 0;
@@ -3674,15 +3568,14 @@ pub fn dgesvdmr3_work_size(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -3926,7 +3819,7 @@ pub fn dgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -4032,7 +3925,7 @@ pub fn dgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -4209,7 +4102,7 @@ pub fn dgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -4283,7 +4176,7 @@ pub fn dgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -4539,7 +4432,7 @@ pub fn dgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -4591,7 +4484,7 @@ pub fn dgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -4823,7 +4716,7 @@ pub fn dgesvdmr3_work_size(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -4868,7 +4761,7 @@ pub fn dgesvdmr3_work_size(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -4937,7 +4830,7 @@ pub fn dgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -4964,7 +4857,7 @@ pub fn dgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -4997,17 +4890,7 @@ pub fn dgesvdmr3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgesvdmr3(
     jobu: EigJob,
     jobvt: EigJob,
@@ -5073,7 +4956,7 @@ pub fn dgesvdmr3(
     let mut bignum: f64 = zero;
     let mut eps: f64 = zero;
     let mut smlnum: f64 = zero;
-    let mut dum_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = work.len() as i32;
     ns = 0;
@@ -5277,15 +5160,14 @@ pub fn dgesvdmr3(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -5528,7 +5410,7 @@ pub fn dgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -5640,7 +5522,7 @@ pub fn dgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -5822,7 +5704,7 @@ pub fn dgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -5901,7 +5783,7 @@ pub fn dgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (n * 2));
+                        j += (n * 2);
                         i += st_;
                     }
                 }
@@ -6160,7 +6042,7 @@ pub fn dgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -6217,7 +6099,7 @@ pub fn dgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -6454,7 +6336,7 @@ pub fn dgesvdmr3(
                                 1,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -6504,7 +6386,7 @@ pub fn dgesvdmr3(
                                 ldvt,
                             );
                         }
-                        j = (j + (m * 2));
+                        j += (m * 2);
                         i += st_;
                     }
                 }
@@ -6578,7 +6460,7 @@ pub fn dgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -6605,7 +6487,7 @@ pub fn dgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -6638,17 +6520,7 @@ pub fn dgesvdmr3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgesvdmr3_work_size(
     jobu: EigJob,
     jobvt: EigJob,
@@ -6669,19 +6541,19 @@ pub fn cgesvdmr3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut a_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut s_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut u_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut u_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut vt_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut vt_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let vt = &mut vt_s;
-    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut rwork_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let rwork = &mut rwork_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
@@ -6720,7 +6592,7 @@ pub fn cgesvdmr3_work_size(
     let mut bignum: f32 = zero;
     let mut eps: f32 = zero;
     let mut smlnum: f32 = zero;
-    let mut dum_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = -1;
     ns = 0;
@@ -6854,10 +6726,7 @@ pub fn cgesvdmr3_work_size(
             }
         }
         maxwrk = imax(maxwrk, minwrk);
-        work[1_i32] = T::from_real({
-            let r_ = sroundup_lwork(maxwrk);
-            r_
-        });
+        work[1_i32] = T::from_real(sroundup_lwork(maxwrk));
         if ((lwork < minwrk) && !(lquery)) {
             info = -(19);
         }
@@ -6896,15 +6765,14 @@ pub fn cgesvdmr3_work_size(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -7141,11 +7009,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -7244,11 +7112,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -7418,11 +7286,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -7489,11 +7357,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -7742,11 +7610,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -7791,11 +7659,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -8020,11 +7888,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -8062,11 +7930,11 @@ pub fn cgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -8135,7 +8003,7 @@ pub fn cgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -8162,7 +8030,7 @@ pub fn cgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -8182,10 +8050,7 @@ pub fn cgesvdmr3_work_size(
             }
         }
     }
-    work[1_i32] = T::from_real({
-        let r_ = sroundup_lwork(maxwrk);
-        r_
-    });
+    work[1_i32] = T::from_real(sroundup_lwork(maxwrk));
     {
         return Ok(work[1_i32].real_part());
     }
@@ -8198,17 +8063,7 @@ pub fn cgesvdmr3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgesvdmr3(
     jobu: EigJob,
     jobvt: EigJob,
@@ -8277,7 +8132,7 @@ pub fn cgesvdmr3(
     let mut bignum: f32 = zero;
     let mut eps: f32 = zero;
     let mut smlnum: f32 = zero;
-    let mut dum_s: Fa<f32> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = work.len() as i32;
     ns = 0;
@@ -8411,10 +8266,7 @@ pub fn cgesvdmr3(
             }
         }
         maxwrk = imax(maxwrk, minwrk);
-        work[1_i32] = T::from_real({
-            let r_ = sroundup_lwork(maxwrk);
-            r_
-        });
+        work[1_i32] = T::from_real(sroundup_lwork(maxwrk));
         if ((lwork < minwrk) && !(lquery)) {
             info = -(19);
         }
@@ -8453,15 +8305,14 @@ pub fn cgesvdmr3(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -8696,11 +8547,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -8805,11 +8656,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -8983,11 +8834,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -9059,11 +8910,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -9315,11 +9166,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -9369,11 +9220,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -9603,11 +9454,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -9650,11 +9501,11 @@ pub fn cgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -9728,7 +9579,7 @@ pub fn cgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -9755,7 +9606,7 @@ pub fn cgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -9775,10 +9626,7 @@ pub fn cgesvdmr3(
             }
         }
     }
-    work[1_i32] = T::from_real({
-        let r_ = sroundup_lwork(maxwrk);
-        r_
-    });
+    work[1_i32] = T::from_real(sroundup_lwork(maxwrk));
     {
         return Ok((ns, info));
     }
@@ -9791,17 +9639,7 @@ pub fn cgesvdmr3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgesvdmr3_work_size(
     jobu: EigJob,
     jobvt: EigJob,
@@ -9822,19 +9660,19 @@ pub fn zgesvdmr3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut a_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut s_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut s_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let s = &mut s_s;
-    let mut u_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut u_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut vt_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut vt_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let vt = &mut vt_s;
-    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let rwork = &mut rwork_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
@@ -9873,7 +9711,7 @@ pub fn zgesvdmr3_work_size(
     let mut bignum: f64 = zero;
     let mut eps: f64 = zero;
     let mut smlnum: f64 = zero;
-    let mut dum_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = -1;
     ns = 0;
@@ -10046,15 +9884,14 @@ pub fn zgesvdmr3_work_size(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -10291,11 +10128,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -10394,11 +10231,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -10568,11 +10405,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -10639,11 +10476,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -10892,11 +10729,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -10941,11 +10778,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -11170,11 +11007,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -11212,11 +11049,11 @@ pub fn zgesvdmr3_work_size(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -11285,7 +11122,7 @@ pub fn zgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -11312,7 +11149,7 @@ pub fn zgesvdmr3_work_size(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -11345,17 +11182,7 @@ pub fn zgesvdmr3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgesvdmr3(
     jobu: EigJob,
     jobvt: EigJob,
@@ -11424,7 +11251,7 @@ pub fn zgesvdmr3(
     let mut bignum: f64 = zero;
     let mut eps: f64 = zero;
     let mut smlnum: f64 = zero;
-    let mut dum_s: Fa<f64> = FortranArray::new(&vec![zero; (1) as usize], &[(1) as usize]);
+    let mut dum_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let dum = &mut dum_s;
     lwork = work.len() as i32;
     ns = 0;
@@ -11597,15 +11424,14 @@ pub fn zgesvdmr3(
     anrm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::Max,
             m,
             n,
             a,
             lda,
             &mut wview(dum.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     iscl = 0;
     if ((anrm > zero) && (anrm < smlnum)) {
@@ -11840,11 +11666,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -11949,11 +11775,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -12127,11 +11953,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -12203,11 +12029,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + n);
+                        k += n;
                         i += st_;
                     }
                 }
@@ -12459,11 +12285,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -12513,11 +12339,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -12747,11 +12573,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 u[(j, i)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -12794,11 +12620,11 @@ pub fn zgesvdmr3(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 vt[(i, j)] = T::new(rwork[k], zero);
-                                k = (k + 1);
+                                k += 1;
                                 j += st_;
                             }
                         }
-                        k = (k + m);
+                        k += m;
                         i += st_;
                     }
                 }
@@ -12872,7 +12698,7 @@ pub fn zgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );
@@ -12899,7 +12725,7 @@ pub fn zgesvdmr3(
 
                 {
                     let (o0_, l0_, c0_) = (
-                        ((0).max(0) as usize).min(s.get_data().len()),
+                        0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
                         (i32::min(w2_c, i32::max(1, (1)))) as usize,
                     );

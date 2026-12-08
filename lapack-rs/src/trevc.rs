@@ -15,40 +15,20 @@
 //! # Returns
 //! `trevc`: `Ok(m)`, the number of columns used; `hsein`: `Ok((m, info))` with a positive `info` counting vectors that failed to converge.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
     non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
+    clippy::blocks_in_conditions,
     clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::nonminimal_bool,
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -63,10 +43,7 @@ use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{
-    mput_, mview, mwin, mwview, orm_query, rview, split_windows, vput_, vwin, wview,
-};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{mview, mwin, rview, split_windows, vput_, vwin, wview};
 use crate::isnan::{disnan, sisnan};
 use crate::laein::{claein, dlaein, slaein, zlaein};
 use crate::laln2::{dlaln2, slaln2};
@@ -74,54 +51,19 @@ use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
 use crate::lanhs::{clanhs, dlanhs, slanhs, zlanhs};
 use crate::latrs::{clatrs, zlatrs};
-use crate::options::*;
+use crate::options::{Diag, EigSide, Howmny, Norm, Trans, Uplo};
 
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
@@ -131,17 +73,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn strevc(
     side: EigSide,
     howmny: Howmny,
@@ -199,10 +131,8 @@ pub fn strevc(
     let mut wi: f32 = zero;
     let mut wr: f32 = zero;
     let mut xnorm: f32 = zero;
-    let mut x_s: Fa<f32> = FortranArray::new(
-        &vec![zero; ((2) * (2)) as usize],
-        &[(2) as usize, (2) as usize],
-    );
+    let mut x_s: Fa<f32> =
+        FortranArray::new(&vec![zero; ((2) * (2)) as usize], &[2_usize, 2_usize]);
     let x = &mut x_s;
     bothv = (side == EigSide::Both);
     rightv = ((side == EigSide::Right) || bothv);
@@ -238,18 +168,18 @@ pub fn strevc(
                         if (j < n) {
                             if (t_[((j + 1), j)] == zero) {
                                 if select[((j) - 1) as usize] {
-                                    m = (m + 1);
+                                    m += 1;
                                 }
                             } else {
                                 pair = true;
                                 if (select[((j) - 1) as usize] || select[((j + 1) - 1) as usize]) {
                                     select[((j) - 1) as usize] = true;
-                                    m = (m + 2);
+                                    m += 2;
                                 }
                             }
                         } else {
                             if select[((n) - 1) as usize] {
-                                m = (m + 1);
+                                m += 1;
                             }
                         }
                     }
@@ -290,7 +220,7 @@ pub fn strevc(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (j - 1), 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    work[j] = (work[j] + (t_[(i, j)]).abs());
+                    work[j] += (t_[(i, j)]).abs();
 
                     i += st_;
                 }
@@ -362,11 +292,9 @@ pub fn strevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j - 1);
-                                    if (j > 1) {
-                                        if (t_[(j, (j - 1))] != zero) {
-                                            j1 = (j - 1);
-                                            jnxt = (j - 2);
-                                        }
+                                    if (j > 1) && (t_[(j, (j - 1))] != zero) {
+                                        j1 = (j - 1);
+                                        jnxt = (j - 2);
                                     }
                                     if (j1 == j2) {
                                         {
@@ -416,16 +344,13 @@ pub fn strevc(
                                                 &mut ierr,
                                             );
                                         }
-                                        if (xnorm > one) {
-                                            if (work[j] > (bignum / xnorm)) {
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] / xnorm);
-                                                scale = (scale / xnorm);
-                                            }
+                                        if (xnorm > one) && (work[j] > (bignum / xnorm)) {
+                                            x[(1_i32, 1_i32)] /= xnorm;
+                                            scale /= xnorm;
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 sscal(
@@ -503,15 +428,14 @@ pub fn strevc(
                                         if (xnorm > one) {
                                             beta = fmax(work[(j - 1)], work[j]);
                                             if (beta > (bignum / xnorm)) {
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] / xnorm);
-                                                x[(2_i32, 1_i32)] = (x[(2_i32, 1_i32)] / xnorm);
-                                                scale = (scale / xnorm);
+                                                x[(1_i32, 1_i32)] /= xnorm;
+                                                x[(2_i32, 1_i32)] /= xnorm;
+                                                scale /= xnorm;
                                             }
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 sscal(
@@ -574,8 +498,7 @@ pub fn strevc(
                             ii = {
                                 let ow2_ = (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32));
 
-                                let r_ = isamax(ki, &rview(vr.get_data(), ow2_), 1);
-                                r_
+                                isamax(ki, &rview(vr.get_data(), ow2_), 1)
                             };
                             remax = (one / (vr[(ii, is)]).abs());
                             {
@@ -600,15 +523,15 @@ pub fn strevc(
                                         ((1 + n) - 1),
                                         i32::min(
                                             work.len() as i32 - ((1 + n) - 1),
-                                            i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + ((ki - 1) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w4_n =
-                                        (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (ki - 1)) - 1) * i32::abs(1))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     );
                                     let w4_o = w4_.clone();
                                     sgemv(
@@ -627,7 +550,7 @@ pub fn strevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -636,8 +559,7 @@ pub fn strevc(
                             ii = {
                                 let ow2_ = (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32));
 
-                                let r_ = isamax(n, &rview(vr.get_data(), ow2_), 1);
-                                r_
+                                isamax(n, &rview(vr.get_data(), ow2_), 1)
                             };
                             remax = (one / (vr[(ii, ki)]).abs());
                             {
@@ -678,11 +600,9 @@ pub fn strevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j - 1);
-                                    if (j > 1) {
-                                        if (t_[(j, (j - 1))] != zero) {
-                                            j1 = (j - 1);
-                                            jnxt = (j - 2);
-                                        }
+                                    if (j > 1) && (t_[(j, (j - 1))] != zero) {
+                                        j1 = (j - 1);
+                                        jnxt = (j - 2);
                                     }
                                     if (j1 == j2) {
                                         {
@@ -732,17 +652,14 @@ pub fn strevc(
                                                 &mut ierr,
                                             );
                                         }
-                                        if (xnorm > one) {
-                                            if (work[j] > (bignum / xnorm)) {
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] / xnorm);
-                                                x[(1_i32, 2_i32)] = (x[(1_i32, 2_i32)] / xnorm);
-                                                scale = (scale / xnorm);
-                                            }
+                                        if (xnorm > one) && (work[j] > (bignum / xnorm)) {
+                                            x[(1_i32, 1_i32)] /= xnorm;
+                                            x[(1_i32, 2_i32)] /= xnorm;
+                                            scale /= xnorm;
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 sscal(
@@ -753,8 +670,7 @@ pub fn strevc(
                                                 );
                                             }
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n2) - 1);
 
                                                 sscal(
@@ -848,17 +764,16 @@ pub fn strevc(
                                             beta = fmax(work[(j - 1)], work[j]);
                                             if (beta > (bignum / xnorm)) {
                                                 rec = (one / xnorm);
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] * rec);
-                                                x[(1_i32, 2_i32)] = (x[(1_i32, 2_i32)] * rec);
-                                                x[(2_i32, 1_i32)] = (x[(2_i32, 1_i32)] * rec);
-                                                x[(2_i32, 2_i32)] = (x[(2_i32, 2_i32)] * rec);
-                                                scale = (scale * rec);
+                                                x[(1_i32, 1_i32)] *= rec;
+                                                x[(1_i32, 2_i32)] *= rec;
+                                                x[(2_i32, 1_i32)] *= rec;
+                                                x[(2_i32, 2_i32)] *= rec;
+                                                scale *= rec;
                                             }
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 sscal(
@@ -869,8 +784,7 @@ pub fn strevc(
                                                 );
                                             }
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n2) - 1);
 
                                                 sscal(
@@ -1014,15 +928,15 @@ pub fn strevc(
                                         ((1 + n) - 1),
                                         i32::min(
                                             work.len() as i32 - ((1 + n) - 1),
-                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w4_n =
-                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs(1))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     );
                                     let w4_o = w4_.clone();
                                     sgemv(
@@ -1041,7 +955,7 @@ pub fn strevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -1052,15 +966,15 @@ pub fn strevc(
                                         ((1 + n2) - 1),
                                         i32::min(
                                             work.len() as i32 - ((1 + n2) - 1),
-                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w4_n =
-                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs(1))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     );
                                     let w4_o = w4_.clone();
                                     sgemv(
@@ -1079,7 +993,7 @@ pub fn strevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -1133,9 +1047,9 @@ pub fn strevc(
                             }
                         }
                     }
-                    is = (is - 1);
+                    is -= 1;
                     if (ip != 0) {
-                        is = (is - 1);
+                        is -= 1;
                     }
                 }
 
@@ -1171,10 +1085,8 @@ pub fn strevc(
                         ip = 1;
                     }
 
-                    if somev {
-                        if !(select[((ki) - 1) as usize]) {
-                            break 'l250;
-                        }
+                    if somev && !(select[((ki) - 1) as usize]) {
+                        break 'l250;
                     }
                     wr = t_[(ki, ki)];
                     wi = zero;
@@ -1208,11 +1120,9 @@ pub fn strevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j + 1);
-                                    if (j < n) {
-                                        if (t_[((j + 1), j)] != zero) {
-                                            j2 = (j + 1);
-                                            jnxt = (j + 2);
-                                        }
+                                    if (j < n) && (t_[((j + 1), j)] != zero) {
+                                        j2 = (j + 1);
+                                        jnxt = (j + 2);
                                     }
                                     if (j1 == j2) {
                                         if (work[j] > vcrit) {
@@ -1230,20 +1140,19 @@ pub fn strevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 1) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 1) + n) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 1),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -1323,34 +1232,32 @@ pub fn strevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 1) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 1) + n) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 1),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[((j + 1) + n)] = (work[((j + 1) + n)] - {
+                                            )
+                                        };
+                                        work[((j + 1) + n)] -= {
                                             let ow2_ = ((ki + 1) - 1
                                                 + ((j + 1) - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 1) + n) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 1),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -1442,8 +1349,7 @@ pub fn strevc(
                             ii = (({
                                 let ow2_ = (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32));
 
-                                let r_ = isamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1);
-                                r_
+                                isamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1)
                             } + ki)
                                 - 1);
                             remax = (one / (vl[(ii, is)]).abs());
@@ -1471,7 +1377,7 @@ pub fn strevc(
                                 {
                                     let w2_ld = (ldvl).max(1);
                                     let w6_n =
-                                        (1 + ((imax((n), (n - ki)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (n - ki)) - 1) * i32::abs(1))).max(1);
                                     let ow2_ =
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32));
                                     let lw2_ = w2_ld;
@@ -1508,8 +1414,7 @@ pub fn strevc(
                             ii = {
                                 let ow2_ = (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32));
 
-                                let r_ = isamax(n, &rview(vl.get_data(), ow2_), 1);
-                                r_
+                                isamax(n, &rview(vl.get_data(), ow2_), 1)
                             };
                             remax = (one / (vl[(ii, ki)]).abs());
                             {
@@ -1552,11 +1457,9 @@ pub fn strevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j + 1);
-                                    if (j < n) {
-                                        if (t_[((j + 1), j)] != zero) {
-                                            j2 = (j + 1);
-                                            jnxt = (j + 2);
-                                        }
+                                    if (j < n) && (t_[((j + 1), j)] != zero) {
+                                        j2 = (j + 1);
+                                        jnxt = (j + 2);
                                     }
                                     if (j1 == j2) {
                                         if (work[j] > vcrit) {
@@ -1584,34 +1487,32 @@ pub fn strevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[(j + n2)] = (work[(j + n2)] - {
+                                            )
+                                        };
+                                        work[(j + n2)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n2) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -1715,62 +1616,58 @@ pub fn strevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[(j + n2)] = (work[(j + n2)] - {
+                                            )
+                                        };
+                                        work[(j + n2)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n2) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[((j + 1) + n)] = (work[((j + 1) + n)] - {
+                                            )
+                                        };
+                                        work[((j + 1) + n)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + ((j + 1) - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[((j + 1) + n2)] = (work[((j + 1) + n2)] - {
+                                            )
+                                        };
+                                        work[((j + 1) + n2)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + ((j + 1) - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n2) - 1);
 
-                                            let r_ = sdot(
+                                            sdot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -2053,9 +1950,9 @@ pub fn strevc(
                             }
                         }
                     }
-                    is = (is + 1);
+                    is += 1;
                     if (ip != 0) {
-                        is = (is + 1);
+                        is += 1;
                     }
                 }
 
@@ -2082,17 +1979,7 @@ pub fn strevc(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dtrevc(
     side: EigSide,
     howmny: Howmny,
@@ -2150,10 +2037,8 @@ pub fn dtrevc(
     let mut wi: f64 = zero;
     let mut wr: f64 = zero;
     let mut xnorm: f64 = zero;
-    let mut x_s: Fa<f64> = FortranArray::new(
-        &vec![zero; ((2) * (2)) as usize],
-        &[(2) as usize, (2) as usize],
-    );
+    let mut x_s: Fa<f64> =
+        FortranArray::new(&vec![zero; ((2) * (2)) as usize], &[2_usize, 2_usize]);
     let x = &mut x_s;
     bothv = (side == EigSide::Both);
     rightv = ((side == EigSide::Right) || bothv);
@@ -2189,18 +2074,18 @@ pub fn dtrevc(
                         if (j < n) {
                             if (t_[((j + 1), j)] == zero) {
                                 if select[((j) - 1) as usize] {
-                                    m = (m + 1);
+                                    m += 1;
                                 }
                             } else {
                                 pair = true;
                                 if (select[((j) - 1) as usize] || select[((j + 1) - 1) as usize]) {
                                     select[((j) - 1) as usize] = true;
-                                    m = (m + 2);
+                                    m += 2;
                                 }
                             }
                         } else {
                             if select[((n) - 1) as usize] {
-                                m = (m + 1);
+                                m += 1;
                             }
                         }
                     }
@@ -2241,7 +2126,7 @@ pub fn dtrevc(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (j - 1), 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    work[j] = (work[j] + (t_[(i, j)]).abs());
+                    work[j] += (t_[(i, j)]).abs();
 
                     i += st_;
                 }
@@ -2313,11 +2198,9 @@ pub fn dtrevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j - 1);
-                                    if (j > 1) {
-                                        if (t_[(j, (j - 1))] != zero) {
-                                            j1 = (j - 1);
-                                            jnxt = (j - 2);
-                                        }
+                                    if (j > 1) && (t_[(j, (j - 1))] != zero) {
+                                        j1 = (j - 1);
+                                        jnxt = (j - 2);
                                     }
                                     if (j1 == j2) {
                                         {
@@ -2367,16 +2250,13 @@ pub fn dtrevc(
                                                 &mut ierr,
                                             );
                                         }
-                                        if (xnorm > one) {
-                                            if (work[j] > (bignum / xnorm)) {
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] / xnorm);
-                                                scale = (scale / xnorm);
-                                            }
+                                        if (xnorm > one) && (work[j] > (bignum / xnorm)) {
+                                            x[(1_i32, 1_i32)] /= xnorm;
+                                            scale /= xnorm;
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 dscal(
@@ -2454,15 +2334,14 @@ pub fn dtrevc(
                                         if (xnorm > one) {
                                             beta = fmax(work[(j - 1)], work[j]);
                                             if (beta > (bignum / xnorm)) {
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] / xnorm);
-                                                x[(2_i32, 1_i32)] = (x[(2_i32, 1_i32)] / xnorm);
-                                                scale = (scale / xnorm);
+                                                x[(1_i32, 1_i32)] /= xnorm;
+                                                x[(2_i32, 1_i32)] /= xnorm;
+                                                scale /= xnorm;
                                             }
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 dscal(
@@ -2525,8 +2404,7 @@ pub fn dtrevc(
                             ii = {
                                 let ow2_ = (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32));
 
-                                let r_ = idamax(ki, &rview(vr.get_data(), ow2_), 1);
-                                r_
+                                idamax(ki, &rview(vr.get_data(), ow2_), 1)
                             };
                             remax = (one / (vr[(ii, is)]).abs());
                             {
@@ -2551,15 +2429,15 @@ pub fn dtrevc(
                                         ((1 + n) - 1),
                                         i32::min(
                                             work.len() as i32 - ((1 + n) - 1),
-                                            i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + ((ki - 1) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w4_n =
-                                        (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (ki - 1)) - 1) * i32::abs(1))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     );
                                     let w4_o = w4_.clone();
                                     dgemv(
@@ -2578,7 +2456,7 @@ pub fn dtrevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -2587,8 +2465,7 @@ pub fn dtrevc(
                             ii = {
                                 let ow2_ = (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32));
 
-                                let r_ = idamax(n, &rview(vr.get_data(), ow2_), 1);
-                                r_
+                                idamax(n, &rview(vr.get_data(), ow2_), 1)
                             };
                             remax = (one / (vr[(ii, ki)]).abs());
                             {
@@ -2629,11 +2506,9 @@ pub fn dtrevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j - 1);
-                                    if (j > 1) {
-                                        if (t_[(j, (j - 1))] != zero) {
-                                            j1 = (j - 1);
-                                            jnxt = (j - 2);
-                                        }
+                                    if (j > 1) && (t_[(j, (j - 1))] != zero) {
+                                        j1 = (j - 1);
+                                        jnxt = (j - 2);
                                     }
                                     if (j1 == j2) {
                                         {
@@ -2683,17 +2558,14 @@ pub fn dtrevc(
                                                 &mut ierr,
                                             );
                                         }
-                                        if (xnorm > one) {
-                                            if (work[j] > (bignum / xnorm)) {
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] / xnorm);
-                                                x[(1_i32, 2_i32)] = (x[(1_i32, 2_i32)] / xnorm);
-                                                scale = (scale / xnorm);
-                                            }
+                                        if (xnorm > one) && (work[j] > (bignum / xnorm)) {
+                                            x[(1_i32, 1_i32)] /= xnorm;
+                                            x[(1_i32, 2_i32)] /= xnorm;
+                                            scale /= xnorm;
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 dscal(
@@ -2704,8 +2576,7 @@ pub fn dtrevc(
                                                 );
                                             }
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n2) - 1);
 
                                                 dscal(
@@ -2799,17 +2670,16 @@ pub fn dtrevc(
                                             beta = fmax(work[(j - 1)], work[j]);
                                             if (beta > (bignum / xnorm)) {
                                                 rec = (one / xnorm);
-                                                x[(1_i32, 1_i32)] = (x[(1_i32, 1_i32)] * rec);
-                                                x[(1_i32, 2_i32)] = (x[(1_i32, 2_i32)] * rec);
-                                                x[(2_i32, 1_i32)] = (x[(2_i32, 1_i32)] * rec);
-                                                x[(2_i32, 2_i32)] = (x[(2_i32, 2_i32)] * rec);
-                                                scale = (scale * rec);
+                                                x[(1_i32, 1_i32)] *= rec;
+                                                x[(1_i32, 2_i32)] *= rec;
+                                                x[(2_i32, 1_i32)] *= rec;
+                                                x[(2_i32, 2_i32)] *= rec;
+                                                scale *= rec;
                                             }
                                         }
                                         if (scale != one) {
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n) - 1);
 
                                                 dscal(
@@ -2820,8 +2690,7 @@ pub fn dtrevc(
                                                 );
                                             }
                                             {
-                                                let w2_n =
-                                                    (1 + (((ki) - 1) * i32::abs((1)))).max(1);
+                                                let w2_n = (1 + (((ki) - 1) * i32::abs(1))).max(1);
                                                 let ow2_ = ((1 + n2) - 1);
 
                                                 dscal(
@@ -2965,15 +2834,15 @@ pub fn dtrevc(
                                         ((1 + n) - 1),
                                         i32::min(
                                             work.len() as i32 - ((1 + n) - 1),
-                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w4_n =
-                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs(1))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     );
                                     let w4_o = w4_.clone();
                                     dgemv(
@@ -2992,7 +2861,7 @@ pub fn dtrevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -3003,15 +2872,15 @@ pub fn dtrevc(
                                         ((1 + n2) - 1),
                                         i32::min(
                                             work.len() as i32 - ((1 + n2) - 1),
-                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w4_n =
-                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (ki - 2)) - 1) * i32::abs(1))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     );
                                     let w4_o = w4_.clone();
                                     dgemv(
@@ -3030,7 +2899,7 @@ pub fn dtrevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -3084,9 +2953,9 @@ pub fn dtrevc(
                             }
                         }
                     }
-                    is = (is - 1);
+                    is -= 1;
                     if (ip != 0) {
-                        is = (is - 1);
+                        is -= 1;
                     }
                 }
 
@@ -3122,10 +2991,8 @@ pub fn dtrevc(
                         ip = 1;
                     }
 
-                    if somev {
-                        if !(select[((ki) - 1) as usize]) {
-                            break 'l250;
-                        }
+                    if somev && !(select[((ki) - 1) as usize]) {
+                        break 'l250;
                     }
                     wr = t_[(ki, ki)];
                     wi = zero;
@@ -3159,11 +3026,9 @@ pub fn dtrevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j + 1);
-                                    if (j < n) {
-                                        if (t_[((j + 1), j)] != zero) {
-                                            j2 = (j + 1);
-                                            jnxt = (j + 2);
-                                        }
+                                    if (j < n) && (t_[((j + 1), j)] != zero) {
+                                        j2 = (j + 1);
+                                        jnxt = (j + 2);
                                     }
                                     if (j1 == j2) {
                                         if (work[j] > vcrit) {
@@ -3181,20 +3046,19 @@ pub fn dtrevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 1) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 1) + n) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 1),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -3274,34 +3138,32 @@ pub fn dtrevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 1) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 1) + n) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 1),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[((j + 1) + n)] = (work[((j + 1) + n)] - {
+                                            )
+                                        };
+                                        work[((j + 1) + n)] -= {
                                             let ow2_ = ((ki + 1) - 1
                                                 + ((j + 1) - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 1) + n) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 1),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -3393,8 +3255,7 @@ pub fn dtrevc(
                             ii = (({
                                 let ow2_ = (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32));
 
-                                let r_ = idamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1);
-                                r_
+                                idamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1)
                             } + ki)
                                 - 1);
                             remax = (one / (vl[(ii, is)]).abs());
@@ -3422,7 +3283,7 @@ pub fn dtrevc(
                                 {
                                     let w2_ld = (ldvl).max(1);
                                     let w6_n =
-                                        (1 + ((imax((n), (n - ki)) - 1) * i32::abs((1)))).max(1);
+                                        (1 + ((imax((n), (n - ki)) - 1) * i32::abs(1))).max(1);
                                     let ow2_ =
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32));
                                     let lw2_ = w2_ld;
@@ -3459,8 +3320,7 @@ pub fn dtrevc(
                             ii = {
                                 let ow2_ = (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32));
 
-                                let r_ = idamax(n, &rview(vl.get_data(), ow2_), 1);
-                                r_
+                                idamax(n, &rview(vl.get_data(), ow2_), 1)
                             };
                             remax = (one / (vl[(ii, ki)]).abs());
                             {
@@ -3503,11 +3363,9 @@ pub fn dtrevc(
                                     j1 = j;
                                     j2 = j;
                                     jnxt = (j + 1);
-                                    if (j < n) {
-                                        if (t_[((j + 1), j)] != zero) {
-                                            j2 = (j + 1);
-                                            jnxt = (j + 2);
-                                        }
+                                    if (j < n) && (t_[((j + 1), j)] != zero) {
+                                        j2 = (j + 1);
+                                        jnxt = (j + 2);
                                     }
                                     if (j1 == j2) {
                                         if (work[j] > vcrit) {
@@ -3535,34 +3393,32 @@ pub fn dtrevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[(j + n2)] = (work[(j + n2)] - {
+                                            )
+                                        };
+                                        work[(j + n2)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n2) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -3666,62 +3522,58 @@ pub fn dtrevc(
                                             vmax = one;
                                             vcrit = bignum;
                                         }
-                                        work[(j + n)] = (work[(j + n)] - {
+                                        work[(j + n)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[(j + n2)] = (work[(j + n2)] - {
+                                            )
+                                        };
+                                        work[(j + n2)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + (j - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n2) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[((j + 1) + n)] = (work[((j + 1) + n)] - {
+                                            )
+                                        };
+                                        work[((j + 1) + n)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + ((j + 1) - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
-                                        work[((j + 1) + n2)] = (work[((j + 1) + n2)] - {
+                                            )
+                                        };
+                                        work[((j + 1) + n2)] -= {
                                             let ow2_ = ((ki + 2) - 1
                                                 + ((j + 1) - 1) * (t_.get_shape()[0] as i32));
                                             let ow4_ = (((ki + 2) + n2) - 1);
 
-                                            let r_ = ddot(
+                                            ddot(
                                                 ((j - ki) - 2),
                                                 &rview(t_.get_data(), ow2_),
                                                 1,
                                                 &rview(work.get_data(), ow4_),
                                                 1,
-                                            );
-                                            r_
-                                        });
+                                            )
+                                        };
                                         {
                                             let w2_ld = (ldt).max(1);
                                             let w4_ld = (n).max(1);
@@ -4004,9 +3856,9 @@ pub fn dtrevc(
                             }
                         }
                     }
-                    is = (is + 1);
+                    is += 1;
                     if (ip != 0) {
-                        is = (is + 1);
+                        is += 1;
                     }
                 }
 
@@ -4033,17 +3885,7 @@ pub fn dtrevc(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ctrevc(
     side: EigSide,
     howmny: Howmny,
@@ -4101,7 +3943,7 @@ pub fn ctrevc(
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 if select[((j) - 1) as usize] {
-                    m = (m + 1);
+                    m += 1;
                 }
 
                 j += st_;
@@ -4158,8 +4000,7 @@ pub fn ctrevc(
             rwork[j] = {
                 let ow2_ = (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32));
 
-                let r_ = scasum((j - 1), &rview(t_.get_data(), ow2_), 1);
-                r_
+                scasum((j - 1), &rview(t_.get_data(), ow2_), 1)
             };
 
             j += st_;
@@ -4172,10 +4013,8 @@ pub fn ctrevc(
             ki = lo_;
             while (st_ > 0 && ki <= hi_) || (st_ < 0 && ki >= hi_) {
                 'l80: {
-                    if somev {
-                        if !(select[((ki) - 1) as usize]) {
-                            break 'l80;
-                        }
+                    if somev && !(select[((ki) - 1) as usize]) {
+                        break 'l80;
                     }
                     smin = fmax((ulp * ((t_[(ki, ki)]).abs1())), smlnum);
                     work[1_i32] = cone;
@@ -4245,8 +4084,7 @@ pub fn ctrevc(
                         ii = {
                             let ow2_ = (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32));
 
-                            let r_ = icamax(ki, &rview(vr.get_data(), ow2_), 1);
-                            r_
+                            icamax(ki, &rview(vr.get_data(), ow2_), 1)
                         };
                         remax = (one / (vr[(ii, is)]).abs1());
                         {
@@ -4271,14 +4109,14 @@ pub fn ctrevc(
                                     (1 - 1),
                                     i32::min(
                                         work.len() as i32 - (1 - 1),
-                                        i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((ki - 1) - 1) * i32::abs(1)),
                                     ),
                                 );
-                                let w4_n = (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
+                                let w4_n = (1 + ((imax((n), (ki - 1)) - 1) * i32::abs(1))).max(1);
                                 let mut w4_ = vwin(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                 );
                                 let w4_o = w4_.clone();
                                 cgemv(
@@ -4297,7 +4135,7 @@ pub fn ctrevc(
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -4306,8 +4144,7 @@ pub fn ctrevc(
                         ii = {
                             let ow2_ = (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32));
 
-                            let r_ = icamax(n, &rview(vr.get_data(), ow2_), 1);
-                            r_
+                            icamax(n, &rview(vr.get_data(), ow2_), 1)
                         };
                         remax = (one / (vr[(ii, ki)]).abs1());
                         {
@@ -4325,7 +4162,7 @@ pub fn ctrevc(
                             k += st_;
                         }
                     }
-                    is = (is - 1);
+                    is -= 1;
                 }
 
                 ki += st_;
@@ -4339,10 +4176,8 @@ pub fn ctrevc(
             ki = lo_;
             while (st_ > 0 && ki <= hi_) || (st_ < 0 && ki >= hi_) {
                 'l130: {
-                    if somev {
-                        if !(select[((ki) - 1) as usize]) {
-                            break 'l130;
-                        }
+                    if somev && !(select[((ki) - 1) as usize]) {
+                        break 'l130;
                     }
                     smin = fmax((ulp * ((t_[(ki, ki)]).abs1())), smlnum);
                     work[n] = cone;
@@ -4428,8 +4263,7 @@ pub fn ctrevc(
                         ii = (({
                             let ow2_ = (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32));
 
-                            let r_ = icamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1);
-                            r_
+                            icamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1)
                         } + ki)
                             - 1);
                         remax = (one / (vl[(ii, is)]).abs1());
@@ -4489,8 +4323,7 @@ pub fn ctrevc(
                         ii = {
                             let ow2_ = (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32));
 
-                            let r_ = icamax(n, &rview(vl.get_data(), ow2_), 1);
-                            r_
+                            icamax(n, &rview(vl.get_data(), ow2_), 1)
                         };
                         remax = (one / (vl[(ii, ki)]).abs1());
                         {
@@ -4508,7 +4341,7 @@ pub fn ctrevc(
                             k += st_;
                         }
                     }
-                    is = (is + 1);
+                    is += 1;
                 }
 
                 ki += st_;
@@ -4527,17 +4360,7 @@ pub fn ctrevc(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ztrevc(
     side: EigSide,
     howmny: Howmny,
@@ -4595,7 +4418,7 @@ pub fn ztrevc(
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 if select[((j) - 1) as usize] {
-                    m = (m + 1);
+                    m += 1;
                 }
 
                 j += st_;
@@ -4652,8 +4475,7 @@ pub fn ztrevc(
             rwork[j] = {
                 let ow2_ = (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32));
 
-                let r_ = dzasum((j - 1), &rview(t_.get_data(), ow2_), 1);
-                r_
+                dzasum((j - 1), &rview(t_.get_data(), ow2_), 1)
             };
 
             j += st_;
@@ -4666,10 +4488,8 @@ pub fn ztrevc(
             ki = lo_;
             while (st_ > 0 && ki <= hi_) || (st_ < 0 && ki >= hi_) {
                 'l80: {
-                    if somev {
-                        if !(select[((ki) - 1) as usize]) {
-                            break 'l80;
-                        }
+                    if somev && !(select[((ki) - 1) as usize]) {
+                        break 'l80;
                     }
                     smin = fmax((ulp * ((t_[(ki, ki)]).abs1())), smlnum);
                     work[1_i32] = cone;
@@ -4739,8 +4559,7 @@ pub fn ztrevc(
                         ii = {
                             let ow2_ = (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32));
 
-                            let r_ = izamax(ki, &rview(vr.get_data(), ow2_), 1);
-                            r_
+                            izamax(ki, &rview(vr.get_data(), ow2_), 1)
                         };
                         remax = (one / (vr[(ii, is)]).abs1());
                         {
@@ -4765,14 +4584,14 @@ pub fn ztrevc(
                                     (1 - 1),
                                     i32::min(
                                         work.len() as i32 - (1 - 1),
-                                        i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((ki - 1) - 1) * i32::abs(1)),
                                     ),
                                 );
-                                let w4_n = (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
+                                let w4_n = (1 + ((imax((n), (ki - 1)) - 1) * i32::abs(1))).max(1);
                                 let mut w4_ = vwin(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                 );
                                 let w4_o = w4_.clone();
                                 zgemv(
@@ -4791,7 +4610,7 @@ pub fn ztrevc(
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -4800,8 +4619,7 @@ pub fn ztrevc(
                         ii = {
                             let ow2_ = (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32));
 
-                            let r_ = izamax(n, &rview(vr.get_data(), ow2_), 1);
-                            r_
+                            izamax(n, &rview(vr.get_data(), ow2_), 1)
                         };
                         remax = (one / (vr[(ii, ki)]).abs1());
                         {
@@ -4819,7 +4637,7 @@ pub fn ztrevc(
                             k += st_;
                         }
                     }
-                    is = (is - 1);
+                    is -= 1;
                 }
 
                 ki += st_;
@@ -4833,10 +4651,8 @@ pub fn ztrevc(
             ki = lo_;
             while (st_ > 0 && ki <= hi_) || (st_ < 0 && ki >= hi_) {
                 'l130: {
-                    if somev {
-                        if !(select[((ki) - 1) as usize]) {
-                            break 'l130;
-                        }
+                    if somev && !(select[((ki) - 1) as usize]) {
+                        break 'l130;
                     }
                     smin = fmax((ulp * ((t_[(ki, ki)]).abs1())), smlnum);
                     work[n] = cone;
@@ -4922,8 +4738,7 @@ pub fn ztrevc(
                         ii = (({
                             let ow2_ = (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32));
 
-                            let r_ = izamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1);
-                            r_
+                            izamax(((n - ki) + 1), &rview(vl.get_data(), ow2_), 1)
                         } + ki)
                             - 1);
                         remax = (one / (vl[(ii, is)]).abs1());
@@ -4983,8 +4798,7 @@ pub fn ztrevc(
                         ii = {
                             let ow2_ = (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32));
 
-                            let r_ = izamax(n, &rview(vl.get_data(), ow2_), 1);
-                            r_
+                            izamax(n, &rview(vl.get_data(), ow2_), 1)
                         };
                         remax = (one / (vl[(ii, ki)]).abs1());
                         {
@@ -5002,7 +4816,7 @@ pub fn ztrevc(
                             k += st_;
                         }
                     }
-                    is = (is + 1);
+                    is += 1;
                 }
 
                 ki += st_;
@@ -5021,17 +4835,7 @@ pub fn ztrevc(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn shsein(
     side: EigSide,
     eigsrc: bool,
@@ -5099,13 +4903,13 @@ pub fn shsein(
             } else {
                 if (wi[k] == zero) {
                     if select[((k) - 1) as usize] {
-                        m = (m + 1);
+                        m += 1;
                     }
                 } else {
                     pair = true;
                     if (select[((k) - 1) as usize] || select[((k + 1) - 1) as usize]) {
                         select[((k) - 1) as usize] = true;
-                        m = (m + 2);
+                        m += 2;
                     }
                 }
             }
@@ -5219,10 +5023,7 @@ pub fn shsein(
                         vput_(work, 0, w4_n, &w4_, &w4_o);
                         r_
                     };
-                    if {
-                        let r_ = sisnan(hnorm);
-                        r_
-                    } {
+                    if sisnan(hnorm) {
                         info = -(6);
                         {
                             return Ok((m, info));
@@ -5243,7 +5044,7 @@ pub fn shsein(
                             if (select[((i) - 1) as usize]
                                 && (((wr[i] - wkr).abs() + (wi[i] - wki).abs()) < eps3))
                             {
-                                wkr = (wkr + eps3);
+                                wkr += eps3;
                                 continue 'l60;
                             }
 
@@ -5299,9 +5100,9 @@ pub fn shsein(
                     }
                     if (iinfo > 0) {
                         if pair {
-                            info = (info + 2);
+                            info += 2;
                         } else {
-                            info = (info + 1);
+                            info += 1;
                         }
                         ifaill[ksr] = k;
                         ifaill[ksi] = k;
@@ -5370,9 +5171,9 @@ pub fn shsein(
                     }
                     if (iinfo > 0) {
                         if pair {
-                            info = (info + 2);
+                            info += 2;
                         } else {
-                            info = (info + 1);
+                            info += 1;
                         }
                         ifailr[ksr] = k;
                         ifailr[ksi] = k;
@@ -5402,9 +5203,9 @@ pub fn shsein(
                     }
                 }
                 if pair {
-                    ksr = (ksr + 2);
+                    ksr += 2;
                 } else {
-                    ksr = (ksr + 1);
+                    ksr += 1;
                 }
             }
 
@@ -5423,17 +5224,7 @@ pub fn shsein(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dhsein(
     side: EigSide,
     eigsrc: bool,
@@ -5501,13 +5292,13 @@ pub fn dhsein(
             } else {
                 if (wi[k] == zero) {
                     if select[((k) - 1) as usize] {
-                        m = (m + 1);
+                        m += 1;
                     }
                 } else {
                     pair = true;
                     if (select[((k) - 1) as usize] || select[((k + 1) - 1) as usize]) {
                         select[((k) - 1) as usize] = true;
-                        m = (m + 2);
+                        m += 2;
                     }
                 }
             }
@@ -5621,10 +5412,7 @@ pub fn dhsein(
                         vput_(work, 0, w4_n, &w4_, &w4_o);
                         r_
                     };
-                    if {
-                        let r_ = disnan(hnorm);
-                        r_
-                    } {
+                    if disnan(hnorm) {
                         info = -(6);
                         {
                             return Ok((m, info));
@@ -5645,7 +5433,7 @@ pub fn dhsein(
                             if (select[((i) - 1) as usize]
                                 && (((wr[i] - wkr).abs() + (wi[i] - wki).abs()) < eps3))
                             {
-                                wkr = (wkr + eps3);
+                                wkr += eps3;
                                 continue 'l60;
                             }
 
@@ -5701,9 +5489,9 @@ pub fn dhsein(
                     }
                     if (iinfo > 0) {
                         if pair {
-                            info = (info + 2);
+                            info += 2;
                         } else {
-                            info = (info + 1);
+                            info += 1;
                         }
                         ifaill[ksr] = k;
                         ifaill[ksi] = k;
@@ -5772,9 +5560,9 @@ pub fn dhsein(
                     }
                     if (iinfo > 0) {
                         if pair {
-                            info = (info + 2);
+                            info += 2;
                         } else {
-                            info = (info + 1);
+                            info += 1;
                         }
                         ifailr[ksr] = k;
                         ifailr[ksi] = k;
@@ -5804,9 +5592,9 @@ pub fn dhsein(
                     }
                 }
                 if pair {
-                    ksr = (ksr + 2);
+                    ksr += 2;
                 } else {
-                    ksr = (ksr + 1);
+                    ksr += 1;
                 }
             }
 
@@ -5825,17 +5613,7 @@ pub fn dhsein(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn chsein(
     side: EigSide,
     eigsrc: bool,
@@ -5895,7 +5673,7 @@ pub fn chsein(
         k = lo_;
         while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
             if select[((k) - 1) as usize] {
-                m = (m + 1);
+                m += 1;
             }
 
             k += st_;
@@ -6006,10 +5784,7 @@ pub fn chsein(
                         vput_(rwork, 0, w4_n, &w4_, &w4_o);
                         r_
                     };
-                    if {
-                        let r_ = sisnan(hnorm);
-                        r_
-                    } {
+                    if sisnan(hnorm) {
                         info = -(6);
                         {
                             return Ok((m, info));
@@ -6027,7 +5802,7 @@ pub fn chsein(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             if (select[((i) - 1) as usize] && ((w[i] - wk).abs1() < eps3)) {
-                                wk = (wk + T::from_real(eps3));
+                                wk += T::from_real(eps3);
                                 continue 'l60;
                             }
 
@@ -6069,7 +5844,7 @@ pub fn chsein(
                         vput_(rwork, rw__off, rwork.len() as i32 - rw__off, &rw_, &rw__o);
                     }
                     if (iinfo > 0) {
-                        info = (info + 1);
+                        info += 1;
                         ifaill[ks] = k;
                     } else {
                         ifaill[ks] = 0;
@@ -6116,7 +5891,7 @@ pub fn chsein(
                         vput_(rwork, rw__off, rwork.len() as i32 - rw__off, &rw_, &rw__o);
                     }
                     if (iinfo > 0) {
-                        info = (info + 1);
+                        info += 1;
                         ifailr[ks] = k;
                     } else {
                         ifailr[ks] = 0;
@@ -6131,7 +5906,7 @@ pub fn chsein(
                         }
                     }
                 }
-                ks = (ks + 1);
+                ks += 1;
             }
 
             k += st_;
@@ -6149,17 +5924,7 @@ pub fn chsein(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zhsein(
     side: EigSide,
     eigsrc: bool,
@@ -6219,7 +5984,7 @@ pub fn zhsein(
         k = lo_;
         while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
             if select[((k) - 1) as usize] {
-                m = (m + 1);
+                m += 1;
             }
 
             k += st_;
@@ -6330,10 +6095,7 @@ pub fn zhsein(
                         vput_(rwork, 0, w4_n, &w4_, &w4_o);
                         r_
                     };
-                    if {
-                        let r_ = disnan(hnorm);
-                        r_
-                    } {
+                    if disnan(hnorm) {
                         info = -(6);
                         {
                             return Ok((m, info));
@@ -6351,7 +6113,7 @@ pub fn zhsein(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             if (select[((i) - 1) as usize] && ((w[i] - wk).abs1() < eps3)) {
-                                wk = (wk + T::from_real(eps3));
+                                wk += T::from_real(eps3);
                                 continue 'l60;
                             }
 
@@ -6393,7 +6155,7 @@ pub fn zhsein(
                         vput_(rwork, rw__off, rwork.len() as i32 - rw__off, &rw_, &rw__o);
                     }
                     if (iinfo > 0) {
-                        info = (info + 1);
+                        info += 1;
                         ifaill[ks] = k;
                     } else {
                         ifaill[ks] = 0;
@@ -6440,7 +6202,7 @@ pub fn zhsein(
                         vput_(rwork, rw__off, rwork.len() as i32 - rw__off, &rw_, &rw__o);
                     }
                     if (iinfo > 0) {
-                        info = (info + 1);
+                        info += 1;
                         ifailr[ks] = k;
                     } else {
                         ifailr[ks] = 0;
@@ -6455,7 +6217,7 @@ pub fn zhsein(
                         }
                     }
                 }
-                ks = (ks + 1);
+                ks += 1;
             }
 
             k += st_;

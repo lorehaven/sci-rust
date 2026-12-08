@@ -143,11 +143,7 @@ fn conj_all<T: Scalar + Number>(v: &mut FortranArray<T>) {
 /// Conjugation of a real value is the identity, so the real and complex
 /// reference routines (which differ only in their `ZLACGV` calls) share this
 /// body; `herm` selects the Hermitian rank-2 update.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
     itype: i32,
     upper: bool,

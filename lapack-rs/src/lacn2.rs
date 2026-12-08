@@ -128,11 +128,7 @@ type Copy<T> = fn(i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
 
 /// Generic kernel shared by `slacn2`/`dlacn2`. See the module-level note for
 /// why this is not shared with the complex forms.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::cast_precision_loss,
-    clippy::neg_cmp_op_on_partial_ord
-)]
+#[allow(clippy::cast_precision_loss, clippy::neg_cmp_op_on_partial_ord)]
 fn lacn2_real<T: RealScalar + Number>(
     n: i32,
     v: &mut FortranArray<T>,

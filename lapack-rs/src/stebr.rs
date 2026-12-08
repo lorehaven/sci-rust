@@ -18,50 +18,22 @@
 //! # Returns
 //! `Ok(info)`: `0` on success, `> 0` if the algorithm failed to converge (the reference `INFO`).
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
+    clippy::identity_op,
     clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
-use num_core::complex::Complex;
 use num_core::{One, Zero};
 
 use crate::blas::copy::{dcopy, scopy};
-use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, rview, vput_, vwin};
 use crate::ilaenv::ilaenv;
 use crate::laed4::{dlaed4, slaed4};
 use crate::laed8_br::{dlaed8_br, slaed8_br};
@@ -71,59 +43,23 @@ use crate::lamrg::{dlamrg, slamrg};
 use crate::lanst::{dlanst, slanst};
 use crate::lascl::{dlascl, slascl};
 use crate::lasrt::{dlasrt, slasrt};
-use crate::options::*;
+use crate::options::{Compz, MatrixType, Norm, SortOrder};
 use crate::roundup_lwork::sroundup_lwork;
 use crate::steqr::{dsteqr, ssteqr};
 use crate::sterf::{dsterf, ssterf};
 
 type Fa<T> = FortranArray<T>;
 
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
-}
-
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `ssteqr_boundary_br`
@@ -131,17 +67,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ssteqr_boundary_br(
     n: i32,
     mut d: &mut Fa<f32>,
@@ -202,17 +128,7 @@ pub fn ssteqr_boundary_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsteqr_boundary_br(
     n: i32,
     mut d: &mut Fa<f64>,
@@ -273,17 +189,7 @@ pub fn dsteqr_boundary_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaed4_br(
     n: i32,
     i: i32,
@@ -378,17 +284,7 @@ pub fn slaed4_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaed4_br(
     n: i32,
     i: i32,
@@ -483,17 +379,7 @@ pub fn dlaed4_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaed9_br(
     k: i32,
     nbr: i32,
@@ -592,8 +478,8 @@ pub fn slaed9_br(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                acc1 = (acc1 + (qin[(1_i32, i)] * delta[i]));
-                                acc2 = (acc2 + (qin[(2_i32, i)] * delta[i]));
+                                acc1 += (qin[(1_i32, i)] * delta[i]);
+                                acc2 += (qin[(2_i32, i)] * delta[i]);
 
                                 i += st_;
                             }
@@ -610,7 +496,7 @@ pub fn slaed9_br(
                                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                     i = lo_;
                                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                        rowsum = (rowsum + (qin[(r_, i)] * delta[i]));
+                                        rowsum += (qin[(r_, i)] * delta[i]);
 
                                         i += st_;
                                     }
@@ -661,12 +547,12 @@ pub fn slaed9_br(
                 if (info != 0) {
                     break 'l170;
                 }
-                wprod[j] = (wprod[j] * delta[j]);
+                wprod[j] *= delta[j];
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, (j - 1), 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        wprod[i] = (wprod[i] * (delta[i] / (dlambda[i] - dlambda[j])));
+                        wprod[i] *= (delta[i] / (dlambda[i] - dlambda[j]));
 
                         i += st_;
                     }
@@ -675,7 +561,7 @@ pub fn slaed9_br(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((j + 1), k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        wprod[i] = (wprod[i] * (delta[i] / (dlambda[i] - dlambda[j])));
+                        wprod[i] *= (delta[i] / (dlambda[i] - dlambda[j]));
 
                         i += st_;
                     }
@@ -719,41 +605,41 @@ pub fn slaed9_br(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             dlt = (w[i] / ((dlambda[i] - dlambda[iorg]) - tau[j]));
-                            temp = (temp + (dlt * dlt));
-                            acc1 = (acc1 + (qin[(1_i32, i)] * dlt));
-                            acc2 = (acc2 + (qin[(2_i32, i)] * dlt));
+                            temp += (dlt * dlt);
+                            acc1 += (qin[(1_i32, i)] * dlt);
+                            acc2 += (qin[(2_i32, i)] * dlt);
 
                             i += st_;
                         }
                     }
                     dlt = (w[n1] / near[(1_i32, j)]);
-                    temp = (temp + (dlt * dlt));
-                    acc1 = (acc1 + (qin[(1_i32, n1)] * dlt));
-                    acc2 = (acc2 + (qin[(2_i32, n1)] * dlt));
+                    temp += (dlt * dlt);
+                    acc1 += (qin[(1_i32, n1)] * dlt);
+                    acc2 += (qin[(2_i32, n1)] * dlt);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((n1 + 1), (n2 - 1), 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             dlt = (w[i] / ((dlambda[i] - dlambda[iorg]) - tau[j]));
-                            temp = (temp + (dlt * dlt));
-                            acc1 = (acc1 + (qin[(1_i32, i)] * dlt));
-                            acc2 = (acc2 + (qin[(2_i32, i)] * dlt));
+                            temp += (dlt * dlt);
+                            acc1 += (qin[(1_i32, i)] * dlt);
+                            acc2 += (qin[(2_i32, i)] * dlt);
 
                             i += st_;
                         }
                     }
                     dlt = (w[n2] / near[(2_i32, j)]);
-                    temp = (temp + (dlt * dlt));
-                    acc1 = (acc1 + (qin[(1_i32, n2)] * dlt));
-                    acc2 = (acc2 + (qin[(2_i32, n2)] * dlt));
+                    temp += (dlt * dlt);
+                    acc1 += (qin[(1_i32, n2)] * dlt);
+                    acc2 += (qin[(2_i32, n2)] * dlt);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((n2 + 1), k, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             dlt = (w[i] / ((dlambda[i] - dlambda[iorg]) - tau[j]));
-                            temp = (temp + (dlt * dlt));
-                            acc1 = (acc1 + (qin[(1_i32, i)] * dlt));
-                            acc2 = (acc2 + (qin[(2_i32, i)] * dlt));
+                            temp += (dlt * dlt);
+                            acc1 += (qin[(1_i32, i)] * dlt);
+                            acc2 += (qin[(2_i32, i)] * dlt);
 
                             i += st_;
                         }
@@ -809,12 +695,12 @@ pub fn slaed9_br(
                             }
                         }
                         dlt = (w[i] / dlt);
-                        temp = (temp + (dlt * dlt));
+                        temp += (dlt * dlt);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, nbr, 1);
                             r_ = lo_;
                             while (st_ > 0 && r_ <= hi_) || (st_ < 0 && r_ >= hi_) {
-                                qout[(r_, j)] = (qout[(r_, j)] + (qin[(r_, i)] * dlt));
+                                qout[(r_, j)] += (qin[(r_, i)] * dlt);
 
                                 r_ += st_;
                             }
@@ -828,7 +714,7 @@ pub fn slaed9_br(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nbr, 1);
                     r_ = lo_;
                     while (st_ > 0 && r_ <= hi_) || (st_ < 0 && r_ >= hi_) {
-                        qout[(r_, j)] = (qout[(r_, j)] / temp);
+                        qout[(r_, j)] /= temp;
 
                         r_ += st_;
                     }
@@ -851,17 +737,7 @@ pub fn slaed9_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaed9_br(
     k: i32,
     nbr: i32,
@@ -960,8 +836,8 @@ pub fn dlaed9_br(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                acc1 = (acc1 + (qin[(1_i32, i)] * delta[i]));
-                                acc2 = (acc2 + (qin[(2_i32, i)] * delta[i]));
+                                acc1 += (qin[(1_i32, i)] * delta[i]);
+                                acc2 += (qin[(2_i32, i)] * delta[i]);
 
                                 i += st_;
                             }
@@ -978,7 +854,7 @@ pub fn dlaed9_br(
                                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                                     i = lo_;
                                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                        rowsum = (rowsum + (qin[(r_, i)] * delta[i]));
+                                        rowsum += (qin[(r_, i)] * delta[i]);
 
                                         i += st_;
                                     }
@@ -1029,12 +905,12 @@ pub fn dlaed9_br(
                 if (info != 0) {
                     break 'l170;
                 }
-                wprod[j] = (wprod[j] * delta[j]);
+                wprod[j] *= delta[j];
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, (j - 1), 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        wprod[i] = (wprod[i] * (delta[i] / (dlambda[i] - dlambda[j])));
+                        wprod[i] *= (delta[i] / (dlambda[i] - dlambda[j]));
 
                         i += st_;
                     }
@@ -1043,7 +919,7 @@ pub fn dlaed9_br(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((j + 1), k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        wprod[i] = (wprod[i] * (delta[i] / (dlambda[i] - dlambda[j])));
+                        wprod[i] *= (delta[i] / (dlambda[i] - dlambda[j]));
 
                         i += st_;
                     }
@@ -1087,41 +963,41 @@ pub fn dlaed9_br(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             dlt = (w[i] / ((dlambda[i] - dlambda[iorg]) - tau[j]));
-                            temp = (temp + (dlt * dlt));
-                            acc1 = (acc1 + (qin[(1_i32, i)] * dlt));
-                            acc2 = (acc2 + (qin[(2_i32, i)] * dlt));
+                            temp += (dlt * dlt);
+                            acc1 += (qin[(1_i32, i)] * dlt);
+                            acc2 += (qin[(2_i32, i)] * dlt);
 
                             i += st_;
                         }
                     }
                     dlt = (w[n1] / near[(1_i32, j)]);
-                    temp = (temp + (dlt * dlt));
-                    acc1 = (acc1 + (qin[(1_i32, n1)] * dlt));
-                    acc2 = (acc2 + (qin[(2_i32, n1)] * dlt));
+                    temp += (dlt * dlt);
+                    acc1 += (qin[(1_i32, n1)] * dlt);
+                    acc2 += (qin[(2_i32, n1)] * dlt);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((n1 + 1), (n2 - 1), 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             dlt = (w[i] / ((dlambda[i] - dlambda[iorg]) - tau[j]));
-                            temp = (temp + (dlt * dlt));
-                            acc1 = (acc1 + (qin[(1_i32, i)] * dlt));
-                            acc2 = (acc2 + (qin[(2_i32, i)] * dlt));
+                            temp += (dlt * dlt);
+                            acc1 += (qin[(1_i32, i)] * dlt);
+                            acc2 += (qin[(2_i32, i)] * dlt);
 
                             i += st_;
                         }
                     }
                     dlt = (w[n2] / near[(2_i32, j)]);
-                    temp = (temp + (dlt * dlt));
-                    acc1 = (acc1 + (qin[(1_i32, n2)] * dlt));
-                    acc2 = (acc2 + (qin[(2_i32, n2)] * dlt));
+                    temp += (dlt * dlt);
+                    acc1 += (qin[(1_i32, n2)] * dlt);
+                    acc2 += (qin[(2_i32, n2)] * dlt);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((n2 + 1), k, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             dlt = (w[i] / ((dlambda[i] - dlambda[iorg]) - tau[j]));
-                            temp = (temp + (dlt * dlt));
-                            acc1 = (acc1 + (qin[(1_i32, i)] * dlt));
-                            acc2 = (acc2 + (qin[(2_i32, i)] * dlt));
+                            temp += (dlt * dlt);
+                            acc1 += (qin[(1_i32, i)] * dlt);
+                            acc2 += (qin[(2_i32, i)] * dlt);
 
                             i += st_;
                         }
@@ -1177,12 +1053,12 @@ pub fn dlaed9_br(
                             }
                         }
                         dlt = (w[i] / dlt);
-                        temp = (temp + (dlt * dlt));
+                        temp += (dlt * dlt);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, nbr, 1);
                             r_ = lo_;
                             while (st_ > 0 && r_ <= hi_) || (st_ < 0 && r_ >= hi_) {
-                                qout[(r_, j)] = (qout[(r_, j)] + (qin[(r_, i)] * dlt));
+                                qout[(r_, j)] += (qin[(r_, i)] * dlt);
 
                                 r_ += st_;
                             }
@@ -1196,7 +1072,7 @@ pub fn dlaed9_br(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nbr, 1);
                     r_ = lo_;
                     while (st_ > 0 && r_ <= hi_) || (st_ < 0 && r_ >= hi_) {
-                        qout[(r_, j)] = (qout[(r_, j)] / temp);
+                        qout[(r_, j)] /= temp;
 
                         r_ += st_;
                     }
@@ -1219,17 +1095,7 @@ pub fn dlaed9_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaed7_br(
     wantq: bool,
     n: i32,
@@ -1359,8 +1225,8 @@ pub fn slaed7_br(
     }
     {
         let (w2_ld, w2_c) = (
-            (2).max(1),
-            (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((work.len() as i32 - (iq - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w2_ = mwin(work, (iq - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
         let w2_o = w2_.clone();
@@ -1371,8 +1237,8 @@ pub fn slaed7_br(
         let mut w6_ = vwin(work, (idlmda - 1), i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let (w8_ld, w8_c) = (
-            (2).max(1),
-            (((work.len() as i32 - (iq2 - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((work.len() as i32 - (iq2 - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w8_ = mwin(work, (iq2 - 1), w8_ld, i32::min(w8_c, i32::max(1, (n))));
         let w8_o = w8_.clone();
@@ -1383,8 +1249,8 @@ pub fn slaed7_br(
         let mut w12_ = vwin(iwork, (iperm - 1), i32::min(w12_n, i32::max(1, (n))));
         let w12_o = w12_.clone();
         let (w14_ld, w14_c) = (
-            (2).max(1),
-            (((iwork.len() as i32 - (igivcl - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((iwork.len() as i32 - (igivcl - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w14_ = mwin(
             iwork,
@@ -1394,8 +1260,8 @@ pub fn slaed7_br(
         );
         let w14_o = w14_.clone();
         let (w16_ld, w16_c) = (
-            (2).max(1),
-            (((work.len() as i32 - (igivnm - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((work.len() as i32 - (igivnm - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w16_ = mwin(
             work,
@@ -1515,7 +1381,7 @@ pub fn slaed7_br(
         kdefl = k;
         if (k != 0) {
             {
-                let w2_ld = (2).max(1);
+                let w2_ld = (2);
                 let w2_ = mwin(
                     work,
                     (iq2 - 1),
@@ -1526,8 +1392,8 @@ pub fn slaed7_br(
                     ),
                 );
                 let (w4_ld, w4_c) = (
-                    (2).max(1),
-                    (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+                    (2),
+                    (((work.len() as i32 - (iq - 1)).max(1) + (2) - 1) / (2)).max(1),
                 );
                 let mut w4_ = mwin(work, (iq - 1), w4_ld, i32::min(w4_c, i32::max(1, (k))));
                 let w4_o = w4_.clone();
@@ -1552,9 +1418,8 @@ pub fn slaed7_br(
                 let mut w16_ = vwin(work, (itau - 1), i32::min(w16_n, i32::max(1, (k))));
                 let w16_o = w16_.clone();
                 let (w18_ld, w18_c) = (
-                    (2).max(1),
-                    (((work.len() as i32 - (inear - 1)).max(1) + (2).max(1) - 1) / (2).max(1))
-                        .max(1),
+                    (2),
+                    (((work.len() as i32 - (inear - 1)).max(1) + (2) - 1) / (2)).max(1),
                 );
                 let mut w18_ = mwin(work, (inear - 1), w18_ld, i32::min(w18_c, i32::max(1, (k))));
                 let w18_o = w18_.clone();
@@ -1664,17 +1529,7 @@ pub fn slaed7_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaed7_br(
     wantq: bool,
     n: i32,
@@ -1804,8 +1659,8 @@ pub fn dlaed7_br(
     }
     {
         let (w2_ld, w2_c) = (
-            (2).max(1),
-            (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((work.len() as i32 - (iq - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w2_ = mwin(work, (iq - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
         let w2_o = w2_.clone();
@@ -1816,8 +1671,8 @@ pub fn dlaed7_br(
         let mut w6_ = vwin(work, (idlmda - 1), i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let (w8_ld, w8_c) = (
-            (2).max(1),
-            (((work.len() as i32 - (iq2 - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((work.len() as i32 - (iq2 - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w8_ = mwin(work, (iq2 - 1), w8_ld, i32::min(w8_c, i32::max(1, (n))));
         let w8_o = w8_.clone();
@@ -1828,8 +1683,8 @@ pub fn dlaed7_br(
         let mut w12_ = vwin(iwork, (iperm - 1), i32::min(w12_n, i32::max(1, (n))));
         let w12_o = w12_.clone();
         let (w14_ld, w14_c) = (
-            (2).max(1),
-            (((iwork.len() as i32 - (igivcl - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((iwork.len() as i32 - (igivcl - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w14_ = mwin(
             iwork,
@@ -1839,8 +1694,8 @@ pub fn dlaed7_br(
         );
         let w14_o = w14_.clone();
         let (w16_ld, w16_c) = (
-            (2).max(1),
-            (((work.len() as i32 - (igivnm - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+            (2),
+            (((work.len() as i32 - (igivnm - 1)).max(1) + (2) - 1) / (2)).max(1),
         );
         let mut w16_ = mwin(
             work,
@@ -1960,7 +1815,7 @@ pub fn dlaed7_br(
         kdefl = k;
         if (k != 0) {
             {
-                let w2_ld = (2).max(1);
+                let w2_ld = (2);
                 let w2_ = mwin(
                     work,
                     (iq2 - 1),
@@ -1971,8 +1826,8 @@ pub fn dlaed7_br(
                     ),
                 );
                 let (w4_ld, w4_c) = (
-                    (2).max(1),
-                    (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
+                    (2),
+                    (((work.len() as i32 - (iq - 1)).max(1) + (2) - 1) / (2)).max(1),
                 );
                 let mut w4_ = mwin(work, (iq - 1), w4_ld, i32::min(w4_c, i32::max(1, (k))));
                 let w4_o = w4_.clone();
@@ -1997,9 +1852,8 @@ pub fn dlaed7_br(
                 let mut w16_ = vwin(work, (itau - 1), i32::min(w16_n, i32::max(1, (k))));
                 let w16_o = w16_.clone();
                 let (w18_ld, w18_c) = (
-                    (2).max(1),
-                    (((work.len() as i32 - (inear - 1)).max(1) + (2).max(1) - 1) / (2).max(1))
-                        .max(1),
+                    (2),
+                    (((work.len() as i32 - (inear - 1)).max(1) + (2) - 1) / (2)).max(1),
                 );
                 let mut w18_ = mwin(work, (inear - 1), w18_ld, i32::min(w18_c, i32::max(1, (k))));
                 let w18_o = w18_.clone();
@@ -2109,17 +1963,7 @@ pub fn dlaed7_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaed0_merge_pair(
     merge: i32,
     nmerge: i32,
@@ -2264,17 +2108,7 @@ pub fn slaed0_merge_pair(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaed0_merge_pair(
     merge: i32,
     nmerge: i32,
@@ -2419,17 +2253,7 @@ pub fn dlaed0_merge_pair(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaed0_br(
     n: i32,
     mut d: &mut Fa<f32>,
@@ -2498,7 +2322,7 @@ pub fn slaed0_br(
                     j += st_;
                 }
             }
-            subpbs = (2 * subpbs);
+            subpbs *= 2;
             continue 'l10;
         }
         break 'l10;
@@ -2507,7 +2331,7 @@ pub fn slaed0_br(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, subpbs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            iwork[j] = (iwork[j] + iwork[(j - 1)]);
+            iwork[j] += iwork[(j - 1)];
 
             j += st_;
         }
@@ -2519,8 +2343,8 @@ pub fn slaed0_br(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             submat = (iwork[i] + 1);
             smm1 = (submat - 1);
-            d[smm1] = (d[smm1] - (e[smm1]).abs());
-            d[submat] = (d[submat] - (e[smm1]).abs());
+            d[smm1] -= (e[smm1]).abs();
+            d[submat] -= (e[smm1]).abs();
 
             i += st_;
         }
@@ -2637,7 +2461,7 @@ pub fn slaed0_br(
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             iwork[((indxq + j) - 1)] = k;
-                            k = (k + 1);
+                            k += 1;
 
                             j += st_;
                         }
@@ -2730,7 +2554,7 @@ pub fn slaed0_br(
                             merge += st_;
                         }
                     }
-                    subpbs = (subpbs / 2);
+                    subpbs /= 2;
                     continue 'l80;
                 }
                 break 'l80;
@@ -2768,17 +2592,7 @@ pub fn slaed0_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaed0_br(
     n: i32,
     mut d: &mut Fa<f64>,
@@ -2847,7 +2661,7 @@ pub fn dlaed0_br(
                     j += st_;
                 }
             }
-            subpbs = (2 * subpbs);
+            subpbs *= 2;
             continue 'l10;
         }
         break 'l10;
@@ -2856,7 +2670,7 @@ pub fn dlaed0_br(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, subpbs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            iwork[j] = (iwork[j] + iwork[(j - 1)]);
+            iwork[j] += iwork[(j - 1)];
 
             j += st_;
         }
@@ -2868,8 +2682,8 @@ pub fn dlaed0_br(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             submat = (iwork[i] + 1);
             smm1 = (submat - 1);
-            d[smm1] = (d[smm1] - (e[smm1]).abs());
-            d[submat] = (d[submat] - (e[smm1]).abs());
+            d[smm1] -= (e[smm1]).abs();
+            d[submat] -= (e[smm1]).abs();
 
             i += st_;
         }
@@ -2986,7 +2800,7 @@ pub fn dlaed0_br(
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             iwork[((indxq + j) - 1)] = k;
-                            k = (k + 1);
+                            k += 1;
 
                             j += st_;
                         }
@@ -3079,7 +2893,7 @@ pub fn dlaed0_br(
                             merge += st_;
                         }
                     }
-                    subpbs = (subpbs / 2);
+                    subpbs /= 2;
                     continue 'l80;
                 }
                 break 'l80;
@@ -3117,17 +2931,7 @@ pub fn dlaed0_br(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
     type R = f32;
     type T = f32;
@@ -3135,13 +2939,13 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut d_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut d_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let d = &mut d_s;
-    let mut e_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut e_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let e = &mut e_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
@@ -3175,10 +2979,7 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
             );
             liwmin = imax(1, (7 * n));
         }
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
         if ((lwork < lwmin) && !(lquery)) {
             info = -(5);
@@ -3214,10 +3015,7 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
             }
             break 'l50;
         }
-        orgnrm = {
-            let r_ = slanst(Norm::Max, n, d, e);
-            r_
-        };
+        orgnrm = slanst(Norm::Max, n, d, e);
         if (orgnrm <= zero) {
             break 'l50;
         }
@@ -3231,7 +3029,7 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                         tiny =
                             ((eps * ((d[finish]).abs()).sqrt()) * ((d[(finish + 1)]).abs()).sqrt());
                         if ((e[finish]).abs() > tiny) {
-                            finish = (finish + 1);
+                            finish += 1;
                             continue 'l20;
                         }
                     }
@@ -3254,8 +3052,8 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                             (start - 1),
                             i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
                         );
-                        let r_ = slanst(Norm::Max, m, &w2_, &w4_);
-                        r_
+
+                        slanst(Norm::Max, m, &w2_, &w4_)
                     };
                     {
                         let (w2_ld, w2_c) = (
@@ -3454,10 +3252,7 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
         }
     }
 
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     iwork[1_i32] = liwmin;
     {
         return Ok((work[1_i32], iwork[1_i32]));
@@ -3471,17 +3266,7 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sstebr(
     n: i32,
     mut d: &mut Fa<f32>,
@@ -3527,10 +3312,7 @@ pub fn sstebr(
             );
             liwmin = imax(1, (7 * n));
         }
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwmin);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwmin);
         iwork[1_i32] = liwmin;
         if ((lwork < lwmin) && !(lquery)) {
             info = -(5);
@@ -3566,10 +3348,7 @@ pub fn sstebr(
             }
             break 'l50;
         }
-        orgnrm = {
-            let r_ = slanst(Norm::Max, n, d, e);
-            r_
-        };
+        orgnrm = slanst(Norm::Max, n, d, e);
         if (orgnrm <= zero) {
             break 'l50;
         }
@@ -3583,7 +3362,7 @@ pub fn sstebr(
                         tiny =
                             ((eps * ((d[finish]).abs()).sqrt()) * ((d[(finish + 1)]).abs()).sqrt());
                         if ((e[finish]).abs() > tiny) {
-                            finish = (finish + 1);
+                            finish += 1;
                             continue 'l20;
                         }
                     }
@@ -3606,8 +3385,8 @@ pub fn sstebr(
                             (start - 1),
                             i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
                         );
-                        let r_ = slanst(Norm::Max, m, &w2_, &w4_);
-                        r_
+
+                        slanst(Norm::Max, m, &w2_, &w4_)
                     };
                     {
                         let (w2_ld, w2_c) = (
@@ -3806,10 +3585,7 @@ pub fn sstebr(
         }
     }
 
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwmin);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwmin);
     iwork[1_i32] = liwmin;
     {
         return Ok(info);
@@ -3823,17 +3599,7 @@ pub fn sstebr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
     type R = f64;
     type T = f64;
@@ -3841,13 +3607,13 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut d_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut d_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let d = &mut d_s;
-    let mut e_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut e_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let e = &mut e_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
@@ -3917,10 +3683,7 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
             }
             break 'l50;
         }
-        orgnrm = {
-            let r_ = dlanst(Norm::Max, n, d, e);
-            r_
-        };
+        orgnrm = dlanst(Norm::Max, n, d, e);
         if (orgnrm <= zero) {
             break 'l50;
         }
@@ -3934,7 +3697,7 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                         tiny =
                             ((eps * ((d[finish]).abs()).sqrt()) * ((d[(finish + 1)]).abs()).sqrt());
                         if ((e[finish]).abs() > tiny) {
-                            finish = (finish + 1);
+                            finish += 1;
                             continue 'l20;
                         }
                     }
@@ -3957,8 +3720,8 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                             (start - 1),
                             i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
                         );
-                        let r_ = dlanst(Norm::Max, m, &w2_, &w4_);
-                        r_
+
+                        dlanst(Norm::Max, m, &w2_, &w4_)
                     };
                     {
                         let (w2_ld, w2_c) = (
@@ -4171,17 +3934,7 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dstebr(
     n: i32,
     mut d: &mut Fa<f64>,
@@ -4263,10 +4016,7 @@ pub fn dstebr(
             }
             break 'l50;
         }
-        orgnrm = {
-            let r_ = dlanst(Norm::Max, n, d, e);
-            r_
-        };
+        orgnrm = dlanst(Norm::Max, n, d, e);
         if (orgnrm <= zero) {
             break 'l50;
         }
@@ -4280,7 +4030,7 @@ pub fn dstebr(
                         tiny =
                             ((eps * ((d[finish]).abs()).sqrt()) * ((d[(finish + 1)]).abs()).sqrt());
                         if ((e[finish]).abs() > tiny) {
-                            finish = (finish + 1);
+                            finish += 1;
                             continue 'l20;
                         }
                     }
@@ -4303,8 +4053,8 @@ pub fn dstebr(
                             (start - 1),
                             i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
                         );
-                        let r_ = dlanst(Norm::Max, m, &w2_, &w4_);
-                        r_
+
+                        dlanst(Norm::Max, m, &w2_, &w4_)
                     };
                     {
                         let (w2_ld, w2_c) = (

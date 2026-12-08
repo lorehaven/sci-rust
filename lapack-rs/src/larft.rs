@@ -265,8 +265,6 @@ fn with_slice_mut2d<T: Number>(
 /// crate's `Index` machinery only ever adds value once a leaf BLAS call
 /// actually needs a `&FortranArray`.
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss

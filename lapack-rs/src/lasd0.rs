@@ -167,8 +167,6 @@ fn put_vwin<T: Number>(x: &mut [T], start: usize, w: &FortranArray<T>) {
 
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap
 )]

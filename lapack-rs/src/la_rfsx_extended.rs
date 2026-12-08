@@ -15,40 +15,16 @@
 //! # Returns
 //! `Ok(info)`: `0` on success.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
+    clippy::eq_op,
     clippy::float_cmp,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -59,13 +35,11 @@ use crate::blas::axpy::{caxpy, daxpy, saxpy, zaxpy};
 use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};
 use crate::blas::gbmv::{cgbmv, dgbmv, sgbmv, zgbmv};
 use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
-use crate::blas::lsame::lsame;
 use crate::blas::symv::{chemv, csymv, dsymv, ssymv, zhemv, zsymv};
 use crate::error::{LapackError, Result};
 use crate::gbtrs::{cgbtrs, dgbtrs, sgbtrs, zgbtrs};
 use crate::getrs::{cgetrs, dgetrs, sgetrs, zgetrs};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{mput_, mwin, rview, vput_, vwin, wview};
 use crate::ilauplo::ilauplo;
 use crate::la_amv::{
     cla_gbamv, cla_geamv, cla_heamv, cla_syamv, dla_gbamv, dla_geamv, dla_syamv, sla_gbamv,
@@ -75,58 +49,24 @@ use crate::la_lin_berr::{cla_lin_berr, dla_lin_berr, sla_lin_berr, zla_lin_berr}
 use crate::la_wwaddw::{cla_wwaddw, dla_wwaddw, sla_wwaddw, zla_wwaddw};
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
-use crate::options::*;
+use crate::options::{Trans, Uplo};
 use crate::potrs::{cpotrs, dpotrs, spotrs, zpotrs};
 use crate::sytrs::{chetrs, csytrs, dsytrs, ssytrs, zhetrs, zsytrs};
 use crate::xblas::{blas_trans_, blas_uplo_};
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
 /// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
 fn fmin<X: PartialOrd>(a: X, b: X) -> X {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `sla_gerfsx_extended`
@@ -134,17 +74,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gerfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -282,13 +212,13 @@ pub fn sla_gerfsx_extended(
                                     n,
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -299,14 +229,14 @@ pub fn sla_gerfsx_extended(
                                     n,
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -430,7 +360,7 @@ pub fn sla_gerfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -565,7 +495,7 @@ pub fn sla_gerfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -592,17 +522,7 @@ pub fn sla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gerfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -740,13 +660,13 @@ pub fn dla_gerfsx_extended(
                                     n,
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -757,14 +677,14 @@ pub fn dla_gerfsx_extended(
                                     n,
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -888,7 +808,7 @@ pub fn dla_gerfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -1023,7 +943,7 @@ pub fn dla_gerfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -1050,17 +970,7 @@ pub fn dla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gerfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -1200,13 +1110,13 @@ pub fn cla_gerfsx_extended(
                                     n,
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -1217,14 +1127,14 @@ pub fn cla_gerfsx_extended(
                                     n,
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -1348,7 +1258,7 @@ pub fn cla_gerfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -1490,7 +1400,7 @@ pub fn cla_gerfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -1517,17 +1427,7 @@ pub fn cla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gerfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -1667,13 +1567,13 @@ pub fn zla_gerfsx_extended(
                                     n,
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -1684,14 +1584,14 @@ pub fn zla_gerfsx_extended(
                                     n,
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -1815,7 +1715,7 @@ pub fn zla_gerfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -1957,7 +1857,7 @@ pub fn zla_gerfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -1984,17 +1884,7 @@ pub fn zla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gbrfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -2129,13 +2019,13 @@ pub fn sla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     -(one),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -2148,14 +2038,14 @@ pub fn sla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     -(one),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -2279,7 +2169,7 @@ pub fn sla_gbrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -2407,7 +2297,7 @@ pub fn sla_gbrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -2434,17 +2324,7 @@ pub fn sla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gbrfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -2579,13 +2459,13 @@ pub fn dla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     -(one),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -2598,14 +2478,14 @@ pub fn dla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     -(one),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -2729,7 +2609,7 @@ pub fn dla_gbrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -2857,7 +2737,7 @@ pub fn dla_gbrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -2884,17 +2764,7 @@ pub fn dla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gbrfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -3045,13 +2915,13 @@ pub fn cla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     T::new(-(one), zero),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -3064,14 +2934,14 @@ pub fn cla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     T::new(-(one), zero),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -3195,7 +3065,7 @@ pub fn cla_gbrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -3344,7 +3214,7 @@ pub fn cla_gbrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -3371,17 +3241,7 @@ pub fn cla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gbrfsx_extended(
     prec_type: i32,
     trans_type: i32,
@@ -3532,13 +3392,13 @@ pub fn zla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     T::new(-(one), zero),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -3551,14 +3411,14 @@ pub fn zla_gbrfsx_extended(
                                     kl,
                                     ku,
                                     T::new(-(one), zero),
-                                    &ab.get_data()[(0) as usize..],
+                                    &ab.get_data()[0_usize..],
                                     ldab,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -3682,7 +3542,7 @@ pub fn zla_gbrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -3831,7 +3691,7 @@ pub fn zla_gbrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -3858,17 +3718,7 @@ pub fn zla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_porfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -3942,15 +3792,9 @@ pub fn sla_porfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -3998,7 +3842,7 @@ pub fn sla_porfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 ssymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -4009,13 +3853,13 @@ pub fn sla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -4025,14 +3869,14 @@ pub fn sla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -4146,7 +3990,7 @@ pub fn sla_porfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -4211,7 +4055,7 @@ pub fn sla_porfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 ssymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -4274,7 +4118,7 @@ pub fn sla_porfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -4301,17 +4145,7 @@ pub fn sla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_porfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -4385,15 +4219,9 @@ pub fn dla_porfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -4441,7 +4269,7 @@ pub fn dla_porfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 dsymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -4452,13 +4280,13 @@ pub fn dla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -4468,14 +4296,14 @@ pub fn dla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -4589,7 +4417,7 @@ pub fn dla_porfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -4654,7 +4482,7 @@ pub fn dla_porfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 dsymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -4717,7 +4545,7 @@ pub fn dla_porfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -4744,17 +4572,7 @@ pub fn dla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_porfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -4830,15 +4648,9 @@ pub fn cla_porfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -4886,7 +4698,7 @@ pub fn cla_porfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 chemv(
@@ -4908,13 +4720,13 @@ pub fn cla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -4924,14 +4736,14 @@ pub fn cla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -5045,7 +4857,7 @@ pub fn cla_porfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -5117,7 +4929,7 @@ pub fn cla_porfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 chemv(
@@ -5191,7 +5003,7 @@ pub fn cla_porfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -5218,17 +5030,7 @@ pub fn cla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_porfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -5304,15 +5106,9 @@ pub fn zla_porfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -5360,7 +5156,7 @@ pub fn zla_porfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 zhemv(
@@ -5382,13 +5178,13 @@ pub fn zla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -5398,14 +5194,14 @@ pub fn zla_porfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -5519,7 +5315,7 @@ pub fn zla_porfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -5591,7 +5387,7 @@ pub fn zla_porfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 zhemv(
@@ -5665,7 +5461,7 @@ pub fn zla_porfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -5692,17 +5488,7 @@ pub fn zla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_syrfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -5796,15 +5582,9 @@ pub fn sla_syrfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -5852,7 +5632,7 @@ pub fn sla_syrfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 ssymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -5863,13 +5643,13 @@ pub fn sla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -5879,14 +5659,14 @@ pub fn sla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -6000,7 +5780,7 @@ pub fn sla_syrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -6065,7 +5845,7 @@ pub fn sla_syrfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 ssymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -6128,7 +5908,7 @@ pub fn sla_syrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -6155,17 +5935,7 @@ pub fn sla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_syrfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -6259,15 +6029,9 @@ pub fn dla_syrfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -6315,7 +6079,7 @@ pub fn dla_syrfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 dsymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -6326,13 +6090,13 @@ pub fn dla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -6342,14 +6106,14 @@ pub fn dla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     -(one),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     one,
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -6463,7 +6227,7 @@ pub fn dla_syrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -6528,7 +6292,7 @@ pub fn dla_syrfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 dsymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
@@ -6591,7 +6355,7 @@ pub fn dla_syrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -6618,17 +6382,7 @@ pub fn dla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_syrfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -6724,15 +6478,9 @@ pub fn cla_syrfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -6780,7 +6528,7 @@ pub fn cla_syrfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 csymv(
@@ -6802,13 +6550,13 @@ pub fn cla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -6818,14 +6566,14 @@ pub fn cla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -6939,7 +6687,7 @@ pub fn cla_syrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -7011,7 +6759,7 @@ pub fn cla_syrfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 csymv(
@@ -7085,7 +6833,7 @@ pub fn cla_syrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -7112,17 +6860,7 @@ pub fn cla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_syrfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -7218,15 +6956,9 @@ pub fn zla_syrfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -7274,7 +7006,7 @@ pub fn zla_syrfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 zsymv(
@@ -7296,13 +7028,13 @@ pub fn zla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -7312,14 +7044,14 @@ pub fn zla_syrfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -7433,7 +7165,7 @@ pub fn zla_syrfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -7505,7 +7237,7 @@ pub fn zla_syrfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 zsymv(
@@ -7579,7 +7311,7 @@ pub fn zla_syrfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -7606,17 +7338,7 @@ pub fn zla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_herfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -7712,15 +7434,9 @@ pub fn cla_herfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -7768,7 +7484,7 @@ pub fn cla_herfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 chemv(
@@ -7790,13 +7506,13 @@ pub fn cla_herfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -7806,14 +7522,14 @@ pub fn cla_herfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -7927,7 +7643,7 @@ pub fn cla_herfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -7999,7 +7715,7 @@ pub fn cla_herfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 chemv(
@@ -8073,7 +7789,7 @@ pub fn cla_herfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
@@ -8100,17 +7816,7 @@ pub fn cla_herfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_herfsx_extended(
     prec_type: i32,
     uplo: Uplo,
@@ -8206,15 +7912,9 @@ pub fn zla_herfsx_extended(
     hugeval = (hugeval * hugeval);
     incr_thresh = (fr(n) * eps);
     if (uplo == Uplo::Lower) {
-        uplo2 = {
-            let r_ = ilauplo('L');
-            r_
-        };
+        uplo2 = ilauplo('L');
     } else {
-        uplo2 = {
-            let r_ = ilauplo('U');
-            r_
-        };
+        uplo2 = ilauplo('U');
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
@@ -8262,7 +7962,7 @@ pub fn zla_herfsx_extended(
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                                     ),
                                 );
                                 zhemv(
@@ -8284,13 +7984,13 @@ pub fn zla_herfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -8300,14 +8000,14 @@ pub fn zla_herfsx_extended(
                                     blas_uplo_(uplo2),
                                     n,
                                     T::new(-(one), zero),
-                                    &a.get_data()[(0) as usize..],
+                                    &a.get_data()[0_usize..],
                                     lda,
                                     &y.get_data()
                                         [(1 - 1 + (j - 1) * (y.get_shape()[0] as i32)) as usize..],
-                                    &y_tail.get_data()[(0) as usize..],
+                                    &y_tail.get_data()[0_usize..],
                                     1,
                                     T::new(one, zero),
-                                    &mut res.get_data_mut()[(0) as usize..],
+                                    &mut res.get_data_mut()[0_usize..],
                                     1,
                                 )?;
                             }
@@ -8421,7 +8121,7 @@ pub fn zla_herfsx_extended(
                         }
                         if incr_prec {
                             incr_prec = false;
-                            y_prec_state = (y_prec_state + 1);
+                            y_prec_state += 1;
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                                 i = lo_;
@@ -8493,7 +8193,7 @@ pub fn zla_herfsx_extended(
                     (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
                     ),
                 );
                 zhemv(
@@ -8567,7 +8267,7 @@ pub fn zla_herfsx_extended(
                         i32::max(1, (1)),
                     ),
                 );
-                let w6_n = (1).max(1);
+                let w6_n = 1;
                 let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);

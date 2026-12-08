@@ -195,12 +195,7 @@ fn win<T: Number>(x: &[T], start: usize, len: usize) -> FortranArray<T> {
     FortranArray::new(&x[start..start + len], &[len])
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap
-)]
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 fn lasd6<R: RealScalar>(
     icompq: i32,
     nl: i32,

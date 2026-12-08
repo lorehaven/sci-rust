@@ -250,8 +250,6 @@ syev_wrapper!(
 );
 
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

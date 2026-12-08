@@ -214,8 +214,6 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
 
 /// Slice-level core: `v(1)`, `C(1,1)` are `v[vo]`, `c[co]`; `work` starts at 0.
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss

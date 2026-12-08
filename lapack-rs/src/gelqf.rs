@@ -231,8 +231,6 @@ fn with_slice_mut2d<T: Number>(
 /// needs mutable sub-block access to disjoint row/column ranges of the same
 /// backing `A`.
 #[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap

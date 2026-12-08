@@ -21,32 +21,8 @@
 //! # Returns
 //! `Ok(cond)`; zero when the estimate is not available.
 
-#![allow(
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
-)]
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
+#![allow(clippy::cast_sign_loss, clippy::float_cmp, unreachable_code)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
@@ -96,17 +72,7 @@ fn fput<X: Number>(x: &mut Fa<X>, start: i32, len: i32, v: &Fa<X>) {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gercond(
     trans: Trans,
     n: i32,
@@ -170,7 +136,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -179,7 +145,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -188,7 +154,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -208,7 +174,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -217,7 +183,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -226,7 +192,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -261,7 +227,7 @@ pub fn sla_gercond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -281,7 +247,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -290,7 +256,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -301,7 +267,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -310,7 +276,7 @@ pub fn sla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -330,7 +296,7 @@ pub fn sla_gercond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -354,17 +320,7 @@ pub fn sla_gercond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gbrcond(
     trans: Trans,
     n: i32,
@@ -439,7 +395,7 @@ pub fn sla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)] * c[j]).abs());
+                            tmp += (ab[(((kd + i) - j), j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -449,7 +405,7 @@ pub fn sla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)]).abs());
+                            tmp += (ab[(((kd + i) - j), j)]).abs();
                             j += st_;
                         }
                     }
@@ -459,7 +415,7 @@ pub fn sla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)] / c[j]).abs());
+                            tmp += (ab[(((kd + i) - j), j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -480,7 +436,7 @@ pub fn sla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)] * c[j]).abs());
+                            tmp += (ab[(((ke - i) + j), i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -490,7 +446,7 @@ pub fn sla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)]).abs());
+                            tmp += (ab[(((ke - i) + j), i)]).abs();
                             j += st_;
                         }
                     }
@@ -500,7 +456,7 @@ pub fn sla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)] / c[j]).abs());
+                            tmp += (ab[(((ke - i) + j), i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -535,7 +491,7 @@ pub fn sla_gbrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -555,7 +511,7 @@ pub fn sla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -564,7 +520,7 @@ pub fn sla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -575,7 +531,7 @@ pub fn sla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -584,7 +540,7 @@ pub fn sla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -604,7 +560,7 @@ pub fn sla_gbrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -628,17 +584,7 @@ pub fn sla_gbrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_porcond(
     uplo: Uplo,
     n: i32,
@@ -698,7 +644,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -706,7 +652,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -715,7 +661,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -723,7 +669,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -732,7 +678,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -740,7 +686,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -760,7 +706,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -768,7 +714,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -777,7 +723,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -785,7 +731,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -794,7 +740,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -802,7 +748,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -837,7 +783,7 @@ pub fn sla_porcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -857,7 +803,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -866,7 +812,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -877,7 +823,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -886,7 +832,7 @@ pub fn sla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -906,7 +852,7 @@ pub fn sla_porcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -930,17 +876,7 @@ pub fn sla_porcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_syrcond(
     uplo: Uplo,
     n: i32,
@@ -1006,7 +942,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1014,7 +950,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1023,7 +959,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -1031,7 +967,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -1040,7 +976,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1048,7 +984,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1068,7 +1004,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1076,7 +1012,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1085,7 +1021,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -1093,7 +1029,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -1102,7 +1038,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1110,7 +1046,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1146,7 +1082,7 @@ pub fn sla_syrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -1166,7 +1102,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -1175,7 +1111,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -1186,7 +1122,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -1195,7 +1131,7 @@ pub fn sla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -1215,7 +1151,7 @@ pub fn sla_syrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -1239,17 +1175,7 @@ pub fn sla_syrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gercond(
     trans: Trans,
     n: i32,
@@ -1313,7 +1239,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1322,7 +1248,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -1331,7 +1257,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1351,7 +1277,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1360,7 +1286,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -1369,7 +1295,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1404,7 +1330,7 @@ pub fn dla_gercond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -1424,7 +1350,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -1433,7 +1359,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -1444,7 +1370,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -1453,7 +1379,7 @@ pub fn dla_gercond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -1473,7 +1399,7 @@ pub fn dla_gercond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -1497,17 +1423,7 @@ pub fn dla_gercond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gbrcond(
     trans: Trans,
     n: i32,
@@ -1582,7 +1498,7 @@ pub fn dla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)] * c[j]).abs());
+                            tmp += (ab[(((kd + i) - j), j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1592,7 +1508,7 @@ pub fn dla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)]).abs());
+                            tmp += (ab[(((kd + i) - j), j)]).abs();
                             j += st_;
                         }
                     }
@@ -1602,7 +1518,7 @@ pub fn dla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)] / c[j]).abs());
+                            tmp += (ab[(((kd + i) - j), j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1623,7 +1539,7 @@ pub fn dla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)] * c[j]).abs());
+                            tmp += (ab[(((ke - i) + j), i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1633,7 +1549,7 @@ pub fn dla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)]).abs());
+                            tmp += (ab[(((ke - i) + j), i)]).abs();
                             j += st_;
                         }
                     }
@@ -1643,7 +1559,7 @@ pub fn dla_gbrcond(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)] / c[j]).abs());
+                            tmp += (ab[(((ke - i) + j), i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1678,7 +1594,7 @@ pub fn dla_gbrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -1698,7 +1614,7 @@ pub fn dla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -1707,7 +1623,7 @@ pub fn dla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -1718,7 +1634,7 @@ pub fn dla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -1727,7 +1643,7 @@ pub fn dla_gbrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -1747,7 +1663,7 @@ pub fn dla_gbrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -1771,17 +1687,7 @@ pub fn dla_gbrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_porcond(
     uplo: Uplo,
     n: i32,
@@ -1841,7 +1747,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1849,7 +1755,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1858,7 +1764,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -1866,7 +1772,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -1875,7 +1781,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1883,7 +1789,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1903,7 +1809,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1911,7 +1817,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1920,7 +1826,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -1928,7 +1834,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -1937,7 +1843,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1945,7 +1851,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -1980,7 +1886,7 @@ pub fn dla_porcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -2000,7 +1906,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -2009,7 +1915,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -2020,7 +1926,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -2029,7 +1935,7 @@ pub fn dla_porcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -2049,7 +1955,7 @@ pub fn dla_porcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -2073,17 +1979,7 @@ pub fn dla_porcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_syrcond(
     uplo: Uplo,
     n: i32,
@@ -2149,7 +2045,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2157,7 +2053,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2166,7 +2062,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -2174,7 +2070,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -2183,7 +2079,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2191,7 +2087,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2211,7 +2107,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] * c[j]).abs());
+                            tmp += (a[(i, j)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2219,7 +2115,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] * c[j]).abs());
+                            tmp += (a[(j, i)] * c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2228,7 +2124,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs());
+                            tmp += (a[(i, j)]).abs();
                             j += st_;
                         }
                     }
@@ -2236,7 +2132,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs());
+                            tmp += (a[(j, i)]).abs();
                             j += st_;
                         }
                     }
@@ -2245,7 +2141,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)] / c[j]).abs());
+                            tmp += (a[(i, j)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2253,7 +2149,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)] / c[j]).abs());
+                            tmp += (a[(j, i)] / c[j]).abs();
                             j += st_;
                         }
                     }
@@ -2289,7 +2185,7 @@ pub fn dla_syrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -2309,7 +2205,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -2318,7 +2214,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -2329,7 +2225,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] / c[i]);
+                            work[i] /= c[i];
                             i += st_;
                         }
                     }
@@ -2338,7 +2234,7 @@ pub fn dla_syrcond(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * c[i]);
+                            work[i] *= c[i];
                             i += st_;
                         }
                     }
@@ -2358,7 +2254,7 @@ pub fn dla_syrcond(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * work[((2 * n) + i)]);
+                        work[i] *= work[((2 * n) + i)];
                         i += st_;
                     }
                 }
@@ -2382,17 +2278,7 @@ pub fn dla_syrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gercond_c(
     trans: Trans,
     n: i32,
@@ -2454,7 +2340,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -2463,7 +2349,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -2484,7 +2370,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -2493,7 +2379,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -2531,7 +2417,7 @@ pub fn cla_gercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -2551,7 +2437,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -2562,7 +2448,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -2582,7 +2468,7 @@ pub fn cla_gercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -2606,17 +2492,7 @@ pub fn cla_gercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gercond_x(
     trans: Trans,
     n: i32,
@@ -2676,7 +2552,7 @@ pub fn cla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -2695,7 +2571,7 @@ pub fn cla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -2732,7 +2608,7 @@ pub fn cla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -2779,7 +2655,7 @@ pub fn cla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -2803,17 +2679,7 @@ pub fn cla_gercond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gbrcond_c(
     trans: Trans,
     n: i32,
@@ -2886,7 +2752,7 @@ pub fn cla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((ab[(((kd + i) - j), j)]).abs1() / c[j]));
+                            tmp += ((ab[(((kd + i) - j), j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -2896,7 +2762,7 @@ pub fn cla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)]).abs1());
+                            tmp += (ab[(((kd + i) - j), j)]).abs1();
                             j += st_;
                         }
                     }
@@ -2918,7 +2784,7 @@ pub fn cla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((ab[(((ke - i) + j), i)]).abs1() / c[j]));
+                            tmp += ((ab[(((ke - i) + j), i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -2928,7 +2794,7 @@ pub fn cla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)]).abs1());
+                            tmp += (ab[(((ke - i) + j), i)]).abs1();
                             j += st_;
                         }
                     }
@@ -2966,7 +2832,7 @@ pub fn cla_gbrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -2997,7 +2863,7 @@ pub fn cla_gbrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -3008,7 +2874,7 @@ pub fn cla_gbrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -3039,7 +2905,7 @@ pub fn cla_gbrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3063,17 +2929,7 @@ pub fn cla_gbrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gbrcond_x(
     trans: Trans,
     n: i32,
@@ -3144,7 +3000,7 @@ pub fn cla_gbrcond_x(
                         (imax((i - kl), 1), imin((i + ku), n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (ab[(((kd + i) - j), j)] * x[j]).abs1());
+                        tmp += (ab[(((kd + i) - j), j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -3164,7 +3020,7 @@ pub fn cla_gbrcond_x(
                         (imax((i - kl), 1), imin((i + ku), n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (ab[(((ke - i) + j), i)] * x[j]).abs1());
+                        tmp += (ab[(((ke - i) + j), i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -3201,7 +3057,7 @@ pub fn cla_gbrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3270,7 +3126,7 @@ pub fn cla_gbrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3294,17 +3150,7 @@ pub fn cla_gbrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_porcond_c(
     uplo: Uplo,
     n: i32,
@@ -3370,7 +3216,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3378,7 +3224,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3387,7 +3233,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -3395,7 +3241,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -3416,7 +3262,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3424,7 +3270,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3433,7 +3279,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -3441,7 +3287,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -3479,7 +3325,7 @@ pub fn cla_porcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3499,7 +3345,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -3510,7 +3356,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -3530,7 +3376,7 @@ pub fn cla_porcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3554,17 +3400,7 @@ pub fn cla_porcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_porcond_x(
     uplo: Uplo,
     n: i32,
@@ -3628,7 +3464,7 @@ pub fn cla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -3636,7 +3472,7 @@ pub fn cla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -3655,7 +3491,7 @@ pub fn cla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -3663,7 +3499,7 @@ pub fn cla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -3700,7 +3536,7 @@ pub fn cla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3747,7 +3583,7 @@ pub fn cla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3771,17 +3607,7 @@ pub fn cla_porcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_syrcond_c(
     uplo: Uplo,
     n: i32,
@@ -3848,7 +3674,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3856,7 +3682,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3865,7 +3691,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -3873,7 +3699,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -3894,7 +3720,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3902,7 +3728,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -3911,7 +3737,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -3919,7 +3745,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -3957,7 +3783,7 @@ pub fn cla_syrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -3977,7 +3803,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -3988,7 +3814,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -4008,7 +3834,7 @@ pub fn cla_syrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4032,17 +3858,7 @@ pub fn cla_syrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_syrcond_x(
     uplo: Uplo,
     n: i32,
@@ -4107,7 +3923,7 @@ pub fn cla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4115,7 +3931,7 @@ pub fn cla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4134,7 +3950,7 @@ pub fn cla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4142,7 +3958,7 @@ pub fn cla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4179,7 +3995,7 @@ pub fn cla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4226,7 +4042,7 @@ pub fn cla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4250,17 +4066,7 @@ pub fn cla_syrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_hercond_c(
     uplo: Uplo,
     n: i32,
@@ -4327,7 +4133,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -4335,7 +4141,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -4344,7 +4150,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -4352,7 +4158,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -4373,7 +4179,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -4381,7 +4187,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -4390,7 +4196,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -4398,7 +4204,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -4436,7 +4242,7 @@ pub fn cla_hercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4456,7 +4262,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -4467,7 +4273,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -4487,7 +4293,7 @@ pub fn cla_hercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4511,17 +4317,7 @@ pub fn cla_hercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_hercond_x(
     uplo: Uplo,
     n: i32,
@@ -4586,7 +4382,7 @@ pub fn cla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4594,7 +4390,7 @@ pub fn cla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4613,7 +4409,7 @@ pub fn cla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4621,7 +4417,7 @@ pub fn cla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -4658,7 +4454,7 @@ pub fn cla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4705,7 +4501,7 @@ pub fn cla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4729,17 +4525,7 @@ pub fn cla_hercond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gercond_c(
     trans: Trans,
     n: i32,
@@ -4801,7 +4587,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -4810,7 +4596,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -4831,7 +4617,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -4840,7 +4626,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -4878,7 +4664,7 @@ pub fn zla_gercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4898,7 +4684,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -4909,7 +4695,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -4929,7 +4715,7 @@ pub fn zla_gercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -4953,17 +4739,7 @@ pub fn zla_gercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gercond_x(
     trans: Trans,
     n: i32,
@@ -5023,7 +4799,7 @@ pub fn zla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -5042,7 +4818,7 @@ pub fn zla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -5079,7 +4855,7 @@ pub fn zla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5126,7 +4902,7 @@ pub fn zla_gercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5150,17 +4926,7 @@ pub fn zla_gercond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gbrcond_c(
     trans: Trans,
     n: i32,
@@ -5233,7 +4999,7 @@ pub fn zla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((ab[(((kd + i) - j), j)]).abs1() / c[j]));
+                            tmp += ((ab[(((kd + i) - j), j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -5243,7 +5009,7 @@ pub fn zla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((kd + i) - j), j)]).abs1());
+                            tmp += (ab[(((kd + i) - j), j)]).abs1();
                             j += st_;
                         }
                     }
@@ -5265,7 +5031,7 @@ pub fn zla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((ab[(((ke - i) + j), i)]).abs1() / c[j]));
+                            tmp += ((ab[(((ke - i) + j), i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -5275,7 +5041,7 @@ pub fn zla_gbrcond_c(
                             (imax((i - kl), 1), imin((i + ku), n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (ab[(((ke - i) + j), i)]).abs1());
+                            tmp += (ab[(((ke - i) + j), i)]).abs1();
                             j += st_;
                         }
                     }
@@ -5313,7 +5079,7 @@ pub fn zla_gbrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5344,7 +5110,7 @@ pub fn zla_gbrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -5355,7 +5121,7 @@ pub fn zla_gbrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -5386,7 +5152,7 @@ pub fn zla_gbrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5410,17 +5176,7 @@ pub fn zla_gbrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gbrcond_x(
     trans: Trans,
     n: i32,
@@ -5491,7 +5247,7 @@ pub fn zla_gbrcond_x(
                         (imax((i - kl), 1), imin((i + ku), n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (ab[(((kd + i) - j), j)] * x[j]).abs1());
+                        tmp += (ab[(((kd + i) - j), j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -5511,7 +5267,7 @@ pub fn zla_gbrcond_x(
                         (imax((i - kl), 1), imin((i + ku), n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (ab[(((ke - i) + j), i)] * x[j]).abs1());
+                        tmp += (ab[(((ke - i) + j), i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -5548,7 +5304,7 @@ pub fn zla_gbrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5617,7 +5373,7 @@ pub fn zla_gbrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5641,17 +5397,7 @@ pub fn zla_gbrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_porcond_c(
     uplo: Uplo,
     n: i32,
@@ -5717,7 +5463,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -5725,7 +5471,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -5734,7 +5480,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -5742,7 +5488,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -5763,7 +5509,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -5771,7 +5517,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -5780,7 +5526,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -5788,7 +5534,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -5826,7 +5572,7 @@ pub fn zla_porcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5846,7 +5592,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -5857,7 +5603,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -5877,7 +5623,7 @@ pub fn zla_porcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -5901,17 +5647,7 @@ pub fn zla_porcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_porcond_x(
     uplo: Uplo,
     n: i32,
@@ -5975,7 +5711,7 @@ pub fn zla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -5983,7 +5719,7 @@ pub fn zla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6002,7 +5738,7 @@ pub fn zla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6010,7 +5746,7 @@ pub fn zla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6047,7 +5783,7 @@ pub fn zla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6094,7 +5830,7 @@ pub fn zla_porcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6118,17 +5854,7 @@ pub fn zla_porcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_syrcond_c(
     uplo: Uplo,
     n: i32,
@@ -6195,7 +5921,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6203,7 +5929,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6212,7 +5938,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -6220,7 +5946,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -6241,7 +5967,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6249,7 +5975,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6258,7 +5984,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -6266,7 +5992,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -6304,7 +6030,7 @@ pub fn zla_syrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6324,7 +6050,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -6335,7 +6061,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -6355,7 +6081,7 @@ pub fn zla_syrcond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6379,17 +6105,7 @@ pub fn zla_syrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_syrcond_x(
     uplo: Uplo,
     n: i32,
@@ -6454,7 +6170,7 @@ pub fn zla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6462,7 +6178,7 @@ pub fn zla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6481,7 +6197,7 @@ pub fn zla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6489,7 +6205,7 @@ pub fn zla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6526,7 +6242,7 @@ pub fn zla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6573,7 +6289,7 @@ pub fn zla_syrcond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6597,17 +6313,7 @@ pub fn zla_syrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_hercond_c(
     uplo: Uplo,
     n: i32,
@@ -6674,7 +6380,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6682,7 +6388,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6691,7 +6397,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -6699,7 +6405,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -6720,7 +6426,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(i, j)]).abs1() / c[j]));
+                            tmp += ((a[(i, j)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6728,7 +6434,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + ((a[(j, i)]).abs1() / c[j]));
+                            tmp += ((a[(j, i)]).abs1() / c[j]);
                             j += st_;
                         }
                     }
@@ -6737,7 +6443,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(i, j)]).abs1());
+                            tmp += (a[(i, j)]).abs1();
                             j += st_;
                         }
                     }
@@ -6745,7 +6451,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp = (tmp + (a[(j, i)]).abs1());
+                            tmp += (a[(j, i)]).abs1();
                             j += st_;
                         }
                     }
@@ -6783,7 +6489,7 @@ pub fn zla_hercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6803,7 +6509,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -6814,7 +6520,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            work[i] = (work[i] * T::from_real(c[i]));
+                            work[i] *= T::from_real(c[i]);
                             i += st_;
                         }
                     }
@@ -6834,7 +6540,7 @@ pub fn zla_hercond_c(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -6858,17 +6564,7 @@ pub fn zla_hercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_hercond_x(
     uplo: Uplo,
     n: i32,
@@ -6933,7 +6629,7 @@ pub fn zla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6941,7 +6637,7 @@ pub fn zla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6960,7 +6656,7 @@ pub fn zla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(i, j)] * x[j]).abs1());
+                        tmp += (a[(i, j)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -6968,7 +6664,7 @@ pub fn zla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        tmp = (tmp + (a[(j, i)] * x[j]).abs1());
+                        tmp += (a[(j, i)] * x[j]).abs1();
                         j += st_;
                     }
                 }
@@ -7005,7 +6701,7 @@ pub fn zla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }
@@ -7052,7 +6748,7 @@ pub fn zla_hercond_x(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] = (work[i] * T::from_real(rwork[i]));
+                        work[i] *= T::from_real(rwork[i]);
                         i += st_;
                     }
                 }

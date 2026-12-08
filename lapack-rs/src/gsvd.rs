@@ -15,40 +15,16 @@
 //! # Returns
 //! `tgsja`: `Ok((ncycle, info))`; `ggsvp3`: `Ok((k, l))`; `ggsvd3`: `Ok((k, l, info))`.
 
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
+    clippy::eq_op,
+    clippy::erasing_op,
+    clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    unreachable_code
 )]
 
 use fortran_array::prelude::*;
@@ -56,7 +32,7 @@ use num_core::complex::Complex;
 use num_core::{One, Zero};
 
 use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};
-use crate::blas::rot::{crot, drot, rot_cells, srot, zrot};
+use crate::blas::rot::rot_cells;
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
 use crate::geqp3::{
@@ -65,8 +41,7 @@ use crate::geqp3::{
 };
 use crate::geqr2::{cgeqr2, dgeqr2, sgeqr2, zgeqr2};
 use crate::gerq2::{cgerq2, dgerq2, sgerq2, zgerq2};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
-use crate::ilaenv::ilaenv;
+use crate::helpers::win::{mput_, mwin, rview, vput_, vwin, wview};
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
@@ -75,7 +50,7 @@ use crate::lapmt::{clapmt, dlapmt, slapmt, zlapmt};
 use crate::lartg::{dlartg, slartg};
 use crate::laset::{claset, dlaset, slaset, zlaset};
 use crate::lasmall::{clags2, clapll, dlags2, dlapll, slags2, slapll, zlags2, zlapll};
-use crate::options::*;
+use crate::options::{GsvdVec, Norm, Side, Trans, Uplo};
 use crate::org2r::{cung2r, dorg2r, sorg2r, zung2r};
 use crate::orm2r::{cunm2r, dorm2r, sorm2r, zunm2r};
 use crate::ormrq::{cunmr2, dormr2, sormr2, zunmr2};
@@ -84,51 +59,26 @@ use crate::roundup_lwork::{droundup_lwork, sroundup_lwork};
 type Fa<T> = FortranArray<T>;
 
 /// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
 fn fmax<X: PartialOrd>(a: X, b: X) -> X {
     if b > a { b } else { a }
 }
 
 /// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
 fn fmin<X: PartialOrd>(a: X, b: X) -> X {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imax(a: i32, b: i32) -> i32 {
     if b > a { b } else { a }
 }
 
-#[allow(dead_code)]
 const fn imin(a: i32, b: i32) -> i32 {
     if b < a { b } else { a }
 }
 
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num_core::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
 /// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
     num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
 }
 
 /// Real Single Precision implementation of `stgsja`
@@ -136,17 +86,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn stgsja(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -484,7 +424,7 @@ pub fn stgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w2_o = w2_.clone();
@@ -494,7 +434,7 @@ pub fn stgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                         &w2_,
                                         &w2_o,
@@ -655,17 +595,7 @@ pub fn stgsja(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dtgsja(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -1003,7 +933,7 @@ pub fn dtgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w2_o = w2_.clone();
@@ -1013,7 +943,7 @@ pub fn dtgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                         &w2_,
                                         &w2_o,
@@ -1174,17 +1104,7 @@ pub fn dtgsja(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ctgsja(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -1534,7 +1454,7 @@ pub fn ctgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w2_o = w2_.clone();
@@ -1544,7 +1464,7 @@ pub fn ctgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                         &w2_,
                                         &w2_o,
@@ -1705,17 +1625,7 @@ pub fn ctgsja(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ztgsja(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -2065,7 +1975,7 @@ pub fn ztgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                     );
                                     let w2_o = w2_.clone();
@@ -2075,7 +1985,7 @@ pub fn ztgsja(
                                         ((l + 1) - 1),
                                         i32::min(
                                             w2_n,
-                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs((1))),
+                                            i32::max(1, 1 + (((l - i) + 1) - 1) * i32::abs(1)),
                                         ),
                                         &w2_,
                                         &w2_o,
@@ -2236,17 +2146,7 @@ pub fn ztgsja(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sggsvp3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -2268,21 +2168,21 @@ pub fn sggsvp3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut a_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut b_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut u_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut v_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut q_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
-    let mut tau_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut tau_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let tau = &mut tau_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -2351,10 +2251,7 @@ pub fn sggsvp3_work_size(
         }
         lwkopt = imax(lwkopt, toi(work[1_i32]));
         lwkopt = imax(1, lwkopt);
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwkopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwkopt);
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
@@ -2393,7 +2290,7 @@ pub fn sggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((b[(i, i)]).abs() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -2607,7 +2504,7 @@ pub fn sggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((a[(i, i)]).abs() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -2931,10 +2828,7 @@ pub fn sggsvp3_work_size(
             }
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwkopt);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwkopt);
     {
         return Ok(toi(work[1_i32].real_part()));
     }
@@ -2947,17 +2841,7 @@ pub fn sggsvp3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sggsvp3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -3054,10 +2938,7 @@ pub fn sggsvp3(
         }
         lwkopt = imax(lwkopt, toi(work[1_i32]));
         lwkopt = imax(1, lwkopt);
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwkopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwkopt);
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
@@ -3096,7 +2977,7 @@ pub fn sggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((b[(i, i)]).abs() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -3310,7 +3191,7 @@ pub fn sggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((a[(i, i)]).abs() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -3634,10 +3515,7 @@ pub fn sggsvp3(
             }
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwkopt);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwkopt);
     {
         return Ok((k, l));
     }
@@ -3650,17 +3528,7 @@ pub fn sggsvp3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dggsvp3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -3682,21 +3550,21 @@ pub fn dggsvp3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut a_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut b_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut u_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut v_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut q_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
-    let mut tau_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut tau_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let tau = &mut tau_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -3804,7 +3672,7 @@ pub fn dggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((b[(i, i)]).abs() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -4018,7 +3886,7 @@ pub fn dggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((a[(i, i)]).abs() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -4355,17 +4223,7 @@ pub fn dggsvp3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dggsvp3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -4501,7 +4359,7 @@ pub fn dggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((b[(i, i)]).abs() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -4715,7 +4573,7 @@ pub fn dggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if ((a[(i, i)]).abs() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -5052,17 +4910,7 @@ pub fn dggsvp3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cggsvp3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -5084,23 +4932,23 @@ pub fn cggsvp3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut a_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut b_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut u_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut u_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut v_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut q_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
-    let mut rwork_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let rwork = &mut rwork_s;
-    let mut tau_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut tau_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let tau = &mut tau_s;
-    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -5212,7 +5060,7 @@ pub fn cggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (b[(i, i)].modulus() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -5436,7 +5284,7 @@ pub fn cggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (a[(i, i)].modulus() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -5773,17 +5621,7 @@ pub fn cggsvp3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cggsvp3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -5924,7 +5762,7 @@ pub fn cggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (b[(i, i)].modulus() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -6148,7 +5986,7 @@ pub fn cggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (a[(i, i)].modulus() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -6485,17 +6323,7 @@ pub fn cggsvp3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zggsvp3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -6517,23 +6345,23 @@ pub fn zggsvp3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut a_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut b_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut u_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut u_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut v_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut q_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
-    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let rwork = &mut rwork_s;
-    let mut tau_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut tau_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let tau = &mut tau_s;
-    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -6645,7 +6473,7 @@ pub fn zggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (b[(i, i)].modulus() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -6869,7 +6697,7 @@ pub fn zggsvp3_work_size(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (a[(i, i)].modulus() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -7206,17 +7034,7 @@ pub fn zggsvp3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zggsvp3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -7357,7 +7175,7 @@ pub fn zggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (b[(i, i)].modulus() > tolb) {
-                l = (l + 1);
+                l += 1;
             }
 
             i += st_;
@@ -7581,7 +7399,7 @@ pub fn zggsvp3(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             if (a[(i, i)].modulus() > tola) {
-                k = (k + 1);
+                k += 1;
             }
 
             i += st_;
@@ -7918,17 +7736,7 @@ pub fn zggsvp3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sggsvd3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -7948,23 +7756,23 @@ pub fn sggsvd3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut a_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut b_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut alpha_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut alpha_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let alpha = &mut alpha_s;
-    let mut beta_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut beta_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let beta = &mut beta_s;
-    let mut u_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut v_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut q_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -8031,10 +7839,7 @@ pub fn sggsvd3_work_size(
         lwkopt = (n + toi(work[1_i32]));
         lwkopt = imax((2 * n), lwkopt);
         lwkopt = imax(1, lwkopt);
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwkopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwkopt);
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
@@ -8050,28 +7855,26 @@ pub fn sggsvd3_work_size(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = slamch(MachineParam::Precision);
     unfl = slamch(MachineParam::SafeMin);
@@ -8139,10 +7942,7 @@ pub fn sggsvd3_work_size(
             i += st_;
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwkopt);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwkopt);
     {
         return Ok(toi(work[1_i32].real_part()));
     }
@@ -8155,17 +7955,7 @@ pub fn sggsvd3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sggsvd3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -8259,10 +8049,7 @@ pub fn sggsvd3(
         lwkopt = (n + toi(work[1_i32]));
         lwkopt = imax((2 * n), lwkopt);
         lwkopt = imax(1, lwkopt);
-        work[1_i32] = {
-            let r_ = sroundup_lwork(lwkopt);
-            r_
-        };
+        work[1_i32] = sroundup_lwork(lwkopt);
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
@@ -8278,28 +8065,26 @@ pub fn sggsvd3(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = slange(
+        slange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = slamch(MachineParam::Precision);
     unfl = slamch(MachineParam::SafeMin);
@@ -8367,10 +8152,7 @@ pub fn sggsvd3(
             i += st_;
         }
     }
-    work[1_i32] = {
-        let r_ = sroundup_lwork(lwkopt);
-        r_
-    };
+    work[1_i32] = sroundup_lwork(lwkopt);
     {
         return Ok((k, l, info));
     }
@@ -8383,17 +8165,7 @@ pub fn sggsvd3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dggsvd3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -8413,23 +8185,23 @@ pub fn dggsvd3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut a_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut b_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut alpha_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut alpha_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let alpha = &mut alpha_s;
-    let mut beta_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut beta_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let beta = &mut beta_s;
-    let mut u_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut u_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut v_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
+    let mut q_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -8512,28 +8284,26 @@ pub fn dggsvd3_work_size(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = dlamch(MachineParam::Precision);
     unfl = dlamch(MachineParam::SafeMin);
@@ -8614,17 +8384,7 @@ pub fn dggsvd3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dggsvd3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -8734,28 +8494,26 @@ pub fn dggsvd3(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = dlange(
+        dlange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(work.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = dlamch(MachineParam::Precision);
     unfl = dlamch(MachineParam::SafeMin);
@@ -8836,17 +8594,7 @@ pub fn dggsvd3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cggsvd3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -8866,25 +8614,25 @@ pub fn cggsvd3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut a_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut b_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut alpha_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut alpha_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let alpha = &mut alpha_s;
-    let mut beta_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut beta_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let beta = &mut beta_s;
-    let mut u_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut u_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut v_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut q_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut work_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut rwork_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let rwork = &mut rwork_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -8967,28 +8715,26 @@ pub fn cggsvd3_work_size(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = slamch(MachineParam::Precision);
     unfl = slamch(MachineParam::SafeMin);
@@ -9073,17 +8819,7 @@ pub fn cggsvd3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cggsvd3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -9194,28 +8930,26 @@ pub fn cggsvd3(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = clange(
+        clange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = slamch(MachineParam::Precision);
     unfl = slamch(MachineParam::SafeMin);
@@ -9300,17 +9034,7 @@ pub fn cggsvd3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zggsvd3_work_size(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -9330,25 +9054,25 @@ pub fn zggsvd3_work_size(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut a_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut a_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let a = &mut a_s;
-    let mut b_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut b_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let b = &mut b_s;
-    let mut alpha_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut alpha_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let alpha = &mut alpha_s;
-    let mut beta_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut beta_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let beta = &mut beta_s;
-    let mut u_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut u_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let u = &mut u_s;
-    let mut v_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut v_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let v = &mut v_s;
-    let mut q_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
+    let mut q_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let q = &mut q_s;
-    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
+    let mut work_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
+    let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let rwork = &mut rwork_s;
-    let mut iwork_s: Fa<i32> = FortranArray::new(&vec![0; 1], &[1]);
+    let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 1], &[1]);
     let iwork = &mut iwork_s;
     let mut info: i32 = 0;
     let mut k: i32 = 0;
@@ -9431,28 +9155,26 @@ pub fn zggsvd3_work_size(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = dlamch(MachineParam::Precision);
     unfl = dlamch(MachineParam::SafeMin);
@@ -9537,17 +9259,7 @@ pub fn zggsvd3_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
+#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zggsvd3(
     jobu: GsvdVec,
     jobv: GsvdVec,
@@ -9658,28 +9370,26 @@ pub fn zggsvd3(
     anorm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::One,
             m,
             n,
             a,
             lda,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     bnorm = {
         let ow2_ = 0;
 
-        let r_ = zlange(
+        zlange(
             Norm::One,
             p,
             n,
             b,
             ldb,
             &mut wview(rwork.get_data_mut(), ow2_),
-        );
-        r_
+        )
     };
     ulp = dlamch(MachineParam::Precision);
     unfl = dlamch(MachineParam::SafeMin);

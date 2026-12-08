@@ -78,11 +78,7 @@ pub fn dlag2(
 }
 
 /// Returns `(scale1, scale2, wr1, wr2, wi)`.
-#[allow(
-    clippy::float_cmp,
-    clippy::many_single_char_names,
-    clippy::too_many_lines
-)]
+#[allow(clippy::float_cmp)]
 pub(crate) fn lag2<T: Number + num_core::traits::Float>(
     a: &FortranArray<T>,
     _lda: i32,

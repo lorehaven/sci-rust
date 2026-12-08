@@ -28,18 +28,7 @@ All six are version 0.1.0, edition 2024, MIT. The only external dependencies are
 
 ## Features
 
-There is one Cargo feature in the workspace.
-
-| Crate | Feature | Default | Effect |
-|---|---|---|---|
-| `num-rs` | `simd` | off | builds kernels written with `std::simd` (portable SIMD) |
-
-`std::simd` is nightly-only. The feature is therefore compiled out unless a nightly compiler is present: `num-rs/build.rs` probes the compiler and sets the cfg `portable_simd_available` only on nightly, and the crate enables `#![feature(portable_simd)]` under that cfg. On stable, `--features simd` is accepted and does nothing, so `cargo build --all-features` and `anvil lint --all-targets` work on every toolchain. The SIMD kernels are safe Rust: the crate is `#![forbid(unsafe_code)]`.
-
-```sh
-cargo +nightly build -p num-rs --features simd    # explicit vectors
-cargo build -p num-rs                              # stable: the compiler's own vectorisation
-```
+The workspace has no Cargo features. There is no explicit SIMD either: `std::simd` and the `std::arch` intrinsics are nightly-only or need `unsafe`, and the crates are stable, safe Rust (`#![forbid(unsafe_code)]`). Speed comes from loops shaped for the compiler's own vectoriser (see x86-64-v3 below) and from algorithms.
 
 ## x86-64-v3
 

@@ -14,12 +14,12 @@ Both big crates are ports, so the test that matters is agreement with the origin
 - **Parity suite** (`scripts/ci-lapack-reference.sh`, `ci-lapack-parity.sh`): the reference Fortran LAPACK is built from sources under `external/` (ignored by git) and each routine is run on the same input from Rust and from Fortran. The outputs must be **identical to the last bit**, not close.
 - **Bench catalog** (`ci-lapack-bench.sh`): before timing, the catalog checks that both sides agree; routines whose results differ are not timed. See [lapack-rs against Fortran](../performance/lapack-rs.md).
 
-Bit-exactness is why the code keeps the reference's order of operations, why no FMA contraction is introduced (Rust never does it by itself) and why SIMD hand-tuning has not been applied: see [Rationale](../performance/rationale.md).
+Bit-exactness is why the code keeps the reference's order of operations, why no FMA contraction is introduced (Rust never does it by itself) and why there is no hand-written SIMD: see [Rationale](../performance/rationale.md).
 
 ## num-rs against NumPy
 
 - **Golden file.** `num-rs/tests/golden/generate.py` runs each case's statements with real NumPy and writes `tests/golden/ndarray_cases.tsv`: per case the result as Python prints it (arrays through `tolist()`, scalars through `item()`) or the name of the exception raised. The same case, by name, is written in Rust in `tests/test_suite/*_parity.rs`, and the test fails if the two disagree. Further case sets live in `tests/golden/cases/*.py`.
-- **Unit and doc tests** for each module, and `tests/test_suite/fastpaths.rs`, which asserts that every optimised path (SIMD, radix sort, Stockham FFT, packed strings) returns what the plain path returns.
+- **Unit and doc tests** for each module, and `tests/test_suite/fastpaths.rs`, which asserts that every optimised path (radix sort, Stockham FFT, packed strings) returns what the plain path returns.
 - **The tracker.** `external/numpy-tracker` lists every public NumPy name and which ones are applicable to a Rust port; the project's goal is 100% of the applicable ones, each with a parity test.
 
 ## python-array against Python

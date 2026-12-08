@@ -105,6 +105,50 @@ pub(crate) fn through_f64<F: Float>(x: F, f: impl Fn(f64) -> f64) -> F {
     F::from(f(x.to_f64().unwrap_or(f64::NAN))).unwrap_or_else(F::nan)
 }
 
+/// `cbrt x`: a bit-trick first guess for the inverse cube root refined by four Newton steps and a correction, in branch-free code that the compiler
+/// vectorises (the C library's `cbrt` is a scalar call). Subnormal and huge arguments are scaled by a power of eight into the
+/// range the steps cover; zero, infinities and NaN come back as they are.
+#[inline]
+pub(crate) fn cbrt(x: f64) -> f64 {
+    const UP: f64 = 18_014_398_509_481_984.0; // 2^54, whose cube root is 2^18
+    let a = x.abs();
+    let small = a < f64::MIN_POSITIVE;
+    let big = a > 1e300;
+    let scaled = if small {
+        a * UP
+    } else if big {
+        a * (1.0 / 2.0_f64.powi(300))
+    } else {
+        a
+    };
+    let undo = if small {
+        1.0 / 262_144.0 // 2^-18
+    } else if big {
+        2.0_f64.powi(100)
+    } else {
+        1.0
+    };
+    let a = if x == 0.0 || !x.is_finite() {
+        1.0
+    } else {
+        scaled
+    };
+    // z = a^(-1/3) by Newton steps that need no division, then y = a z^2 and one correction from the residual
+    let mut z = f64::from_bits(0x553E_F0FF_289D_D796 - a.to_bits() / 3);
+    for _ in 0..4 {
+        let u = a * z * z * z;
+        z *= (4.0 - u) * (1.0 / 3.0);
+    }
+    let mut y = a * z * z;
+    y += (a - y * y * y) * (z * z * (1.0 / 3.0));
+    let y = y * undo;
+    if x == 0.0 || !x.is_finite() {
+        x
+    } else {
+        f64::from_bits(y.to_bits() | (x.to_bits() & (1 << 63)))
+    }
+}
+
 // ---- pow ---------------------------------------------------------------------------------------------------------------
 
 pub(crate) const LN2_HI: f64 = 6.931_471_803_691_238_164_90e-1; // 42 bits, so that e * LN2_HI is exact for |e| < 2^11
@@ -135,17 +179,11 @@ fn two_sum(a: f64, b: f64) -> (f64, f64) {
     (s, (a - (s - bb)) + (b - bb))
 }
 
-/// [`pow_in_domain`] for the vector kernel's tail.
-#[cfg(portable_simd_available)]
-pub(crate) fn pow_scalar(x: f64, y: f64) -> f64 {
-    pow_in_domain(x, y)
-}
-
 /// `x^y` for a normal, positive, finite `x` and finite `y`, when the result is far from overflow and underflow
 /// (`|y ln x| < 700`); the second value is that check. The logarithm is carried as a sum of two doubles, so that the product
 /// with `y` keeps its accuracy, and the exponential is taken of the rounded product and corrected by the rest.
 #[inline(always)]
-#[cfg_attr(not(portable_simd_available), allow(dead_code))] // the stable loops run its two halves apart
+#[allow(dead_code)] // the stable loops run its two halves apart
 fn pow_in_domain(x: f64, y: f64) -> f64 {
     let (hi, lo) = ln_parts(x);
     pow_finish(y, hi, lo)
@@ -325,13 +363,6 @@ fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
 /// Appends `e^x` for every `x` of `xs` to `out`: [`exp_into`] without an array to fill first, so that each result is written
 /// once, straight into the new memory. A block with an argument the series cannot take is left to the C library.
 pub(crate) fn exp_extend(xs: &[f64], out: &mut Vec<f64>) {
-    #[cfg(portable_simd_available)]
-    {
-        let at = out.len();
-        out.extend_from_slice(xs);
-        crate::vector::exp_slice(&mut out[at..]);
-    }
-    #[cfg(not(portable_simd_available))]
     {
         const BLOCK: usize = 256;
         for xb in xs.chunks(BLOCK) {
@@ -359,7 +390,7 @@ pub(crate) fn exp_extend(xs: &[f64], out: &mut Vec<f64>) {
 /// `xs[i]^ys[i]` (`ys` of one element is used for all), or `None` if some pair is outside what the fast path covers (a
 /// non-positive, subnormal, infinite or NaN base, a non-finite exponent, a result near overflow or underflow): then the C
 /// library's `pow` has to do it.
-#[cfg_attr(not(portable_simd_available), allow(dead_code))] // the stable build streams (`pow_streamed`); the tests use this
+#[allow(dead_code)] // the stable build streams (`pow_streamed`); the tests use this
 pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
     if ys.len() != 1 && ys.len() != xs.len() {
         return None;
@@ -371,9 +402,6 @@ pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
         return None;
     }
     let mut out = vec![0.0; xs.len()];
-    #[cfg(portable_simd_available)]
-    crate::vector::pow_into(xs, ys, &mut out);
-    #[cfg(not(portable_simd_available))]
     {
         // the logarithm and the exponential in two plain loops over a block, each of which the compiler vectorises
         const BLOCK: usize = 256;
@@ -438,9 +466,6 @@ pub(crate) fn pow_chunk(
         if !ok {
             return false;
         }
-        #[cfg(portable_simd_available)]
-        crate::vector::pow_into(&xb[..len], &yb[..len], ob);
-        #[cfg(not(portable_simd_available))]
         {
             let mut hi = [0.0_f64; BLOCK];
             let mut lo = [0.0_f64; BLOCK];
@@ -467,6 +492,46 @@ mod tests {
             return 0.0;
         }
         (a - b).abs() / b.abs().max(f64::MIN_POSITIVE) / f64::EPSILON
+    }
+
+    #[test]
+    fn cbrt_matches_the_library() {
+        let mut worst = 0.0_f64;
+        let mut x = 1e-300_f64;
+        while x < 1e300 {
+            for v in [x, -x, x * 1.37, x * 2.9999] {
+                worst = worst.max(ulps(cbrt(v), v.cbrt()));
+            }
+            x *= 1.0123;
+        }
+        for v in [
+            0.0,
+            -0.0,
+            8.0,
+            -27.0,
+            1.0,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+        ] {
+            assert!(
+                ulps(cbrt(v), v.cbrt()) == 0.0
+                    && cbrt(v).is_sign_negative() == v.cbrt().is_sign_negative()
+            );
+        }
+        for v in [
+            5e-324,
+            -5e-324,
+            1e-310,
+            1e305,
+            -1.7e308,
+            f64::MAX,
+            f64::MIN_POSITIVE,
+        ] {
+            let (g, w) = (cbrt(v), v.cbrt());
+            assert!(((g - w) / w).abs() <= 2.0 * f64::EPSILON, "{v}: {g} {w}");
+        }
+        assert!(worst <= 1.0, "worst {worst} ulps");
     }
 
     #[test]

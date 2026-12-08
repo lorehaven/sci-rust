@@ -540,7 +540,7 @@ pub fn append<T: Clone>(
     axis: Option<isize>,
 ) -> Result<NdArray<T>> {
     match axis {
-        None => concatenate(&[&a.flatten(), &values.flatten()], 0),
+        None => concatenate(&[&a.ravel(), &values.ravel()], 0),
         Some(axis) => concatenate(&[a, values], axis),
     }
 }
@@ -693,12 +693,13 @@ pub fn resize<T: Clone>(a: &NdArray<T>, new_shape: &[usize]) -> Result<NdArray<T
             "cannot resize an empty array to a non-empty shape",
         ));
     }
-    NdArray::from_vec(
-        (0..size)
-            .map(|i| values[i % values.len()].clone())
-            .collect(),
-        new_shape,
-    )
+    // the values repeated whole, the last copy cut short
+    let mut data = Vec::with_capacity(size);
+    while data.len() < size {
+        let take = (size - data.len()).min(values.len());
+        data.extend_from_slice(&values[..take]);
+    }
+    NdArray::from_vec(data, new_shape)
 }
 
 /// `numpy.dsplit(a, sections)`: split along the third axis.
@@ -904,51 +905,107 @@ pub fn pad<T: Clone>(
     }
     let values = array.to_vec();
     let strides = crate::ndarray::c_strides_of(array.shape());
-    let mut out_of_range = false;
-    let result = NdArray::from_fn(&shape, |ix| {
-        let mut at = 0;
-        for (d, &i) in ix.iter().enumerate() {
-            let n = array.shape()[d];
-            let j = isize::try_from(i).unwrap_or(0) - isize::try_from(widths[d].0).unwrap_or(0);
-            let ni = isize::try_from(n).unwrap_or(0);
-            let mapped = if (0..ni).contains(&j) {
-                j
-            } else {
-                match mode {
-                    PadMode::Constant(_) => {
-                        out_of_range = true;
-                        0
-                    }
-                    PadMode::Edge => j.clamp(0, ni - 1),
-                    PadMode::Wrap => j.rem_euclid(ni),
-                    PadMode::Symmetric => {
-                        let m = j.rem_euclid(2 * ni);
-                        if m < ni { m } else { 2 * ni - 1 - m }
-                    }
-                    PadMode::Reflect => {
-                        if ni == 1 {
-                            0
-                        } else {
-                            let period = 2 * (ni - 1);
-                            let m = j.rem_euclid(period);
-                            if m < ni { m } else { period - m }
+    // per axis, the source offset of every output position (`None`: the constant)
+    let maps: Vec<Vec<Option<usize>>> = (0..nd)
+        .map(|d| {
+            let ni = isize::try_from(array.shape()[d]).unwrap_or(0);
+            let stride = usize::try_from(strides[d]).unwrap_or(0);
+            (0..shape[d])
+                .map(|i| {
+                    let j =
+                        isize::try_from(i).unwrap_or(0) - isize::try_from(widths[d].0).unwrap_or(0);
+                    let mapped = if (0..ni).contains(&j) {
+                        j
+                    } else {
+                        match mode {
+                            PadMode::Constant(_) => return None,
+                            PadMode::Edge => j.clamp(0, ni - 1),
+                            PadMode::Wrap => j.rem_euclid(ni),
+                            PadMode::Symmetric => {
+                                let m = j.rem_euclid(2 * ni);
+                                if m < ni { m } else { 2 * ni - 1 - m }
+                            }
+                            PadMode::Reflect => {
+                                if ni == 1 {
+                                    0
+                                } else {
+                                    let period = 2 * (ni - 1);
+                                    let m = j.rem_euclid(period);
+                                    if m < ni { m } else { period - m }
+                                }
+                            }
                         }
+                    };
+                    Some(usize::try_from(mapped).unwrap_or(0) * stride)
+                })
+                .collect()
+        })
+        .collect();
+    let constant = match mode {
+        PadMode::Constant(c) => Some(c),
+        _ => None,
+    };
+    /// Appends the block of the output below `base` (the source offset so far) along axes `axis..`; along the last axis the
+    /// unpadded middle (the last stride is one) is copied as a slice.
+    fn fill<T: Clone>(
+        axis: usize,
+        base: Option<usize>,
+        maps: &[Vec<Option<usize>>],
+        values: &[T],
+        constant: Option<&T>,
+        edge: (usize, usize),
+        out: &mut Vec<T>,
+    ) {
+        if axis + 1 == maps.len() {
+            let (before, after) = edge;
+            let len = maps[axis].len();
+            let (Some(base), middle) = (base, len - before - after) else {
+                if let Some(c) = constant {
+                    out.resize(out.len() + len, c.clone());
+                }
+                return;
+            };
+            let put = |out: &mut Vec<T>, part: &[Option<usize>]| {
+                for &m in part {
+                    match (m.map(|m| base + m), constant) {
+                        (Some(at), _) => out.push(values[at].clone()),
+                        (None, Some(c)) => out.push(c.clone()),
+                        (None, None) => {}
                     }
                 }
             };
-            at += usize::try_from(mapped).unwrap_or(0) * usize::try_from(strides[d]).unwrap_or(0);
+            put(out, &maps[axis][..before]);
+            out.extend_from_slice(&values[base..base + middle]);
+            put(out, &maps[axis][before + middle..]);
+            return;
         }
-        (at, std::mem::take(&mut out_of_range))
-    });
-    // `from_fn` built (position, is-border) pairs: resolve them into elements
-    let pairs = result.to_vec();
-    let data = pairs
-        .into_iter()
-        .map(|(at, border)| match (border, mode) {
-            (true, PadMode::Constant(c)) => c.clone(),
-            _ => values[at].clone(),
-        })
-        .collect();
+        for &m in &maps[axis] {
+            fill(
+                axis + 1,
+                base.zip(m).map(|(b, m)| b + m),
+                maps,
+                values,
+                constant,
+                edge,
+                out,
+            );
+        }
+    }
+    let size: usize = shape.iter().product();
+    let mut data = Vec::with_capacity(size);
+    if nd == 0 {
+        data.extend_from_slice(&values);
+    } else {
+        fill(
+            0,
+            Some(0),
+            &maps,
+            &values,
+            constant,
+            widths[nd - 1],
+            &mut data,
+        );
+    }
     NdArray::from_vec(data, &shape)
 }
 

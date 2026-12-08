@@ -5,6 +5,7 @@ mod exceptions_parity;
 mod fastpaths;
 mod fft_batched;
 mod iterators_parity;
+mod kwargs_parity;
 mod lib_parity;
 mod ma_parity;
 mod matrix_parity;

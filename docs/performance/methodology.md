@@ -15,7 +15,7 @@ nav_order: 1
 - **Groups** (`elementwise`, `reductions`, `sorting`, `linalg`, `fft`, `strings`, `ma`, ...) are those of the catalog; sizes are chosen to show both overhead-bound (1000 elements) and bandwidth-bound (1,000,000) behaviour.
 - **Cases timed on one side only** are listed in `not-compared.txt`; the job fails if more than `PERF_MAX_NOT_COMPARED` (default 0) are missing.
 - **Results**: `num-rs/perf/results.csv` (one row per case), `machine.txt` (CPU, threads, compiler, Python, NumPy versions), `report.md` and `report.html`. The job also writes `perf-diff.md`, this run against the committed baseline; `PERF_FAIL_BELOW` makes a drop in the geometric mean a failure.
-- **Options**: `NUMPY_BENCH_SIMD=1` builds with the nightly compiler and the `simd` feature; `CATALOG_FILTER` restricts a trial run.
+- **Options**: `CATALOG_FILTER` restricts a trial run.
 
 `num-rs/benches/arrays.rs` is a smaller, Rust-only benchmark of array operations for quick checks while working.
 

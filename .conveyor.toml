@@ -20,6 +20,7 @@
 # build      yes         yes                 -
 # test       yes         yes                 -
 # coverage   by name     by name             yes       lcov.info, coverage.txt
+# lapack-parity-quick  by name  yes        -         target/ci/lapack-parity-quick.log
 # lapack-parity   by name  by name           yes       target/ci/lapack-parity.log, lapack-parity-summary.txt
 # lapack-bench    by name  by name           yes       target/perf/lapack/ (timings, report, comparison, machine)
 # python-parity   by name  by name           yes       target/ci/python-parity.log
@@ -140,6 +141,22 @@ timeout   = 7200
 env       = { RUST_BACKTRACE = "1" }
 steps     = [{ run = "sh scripts/ci-lapack-parity.sh" }]
 artifacts = ["target/ci/lapack-parity.log", "target/ci/lapack-parity-summary.txt"]
+
+# ---------------------------------------------------------------- lapack-parity-quick (pull requests)
+# The Fortran parity of the routines a pull request changed (scripts/ci-lapack-parity-quick.sh: the files changed under
+# lapack-rs/src name the tests to run; a change to shared code runs a sample of the kernels; a change that touches nothing in
+# lapack-rs runs nothing). The full run of every routine stays the nightly `lapack-parity`.
+[[stage]]
+name = "lapack-parity-quick"
+when = "event == 'pull_request'"
+
+[[stage.job]]
+name      = "parity-quick"
+image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
+timeout   = 3600
+env       = { RUST_BACKTRACE = "1" }
+steps     = [{ run = "sh scripts/ci-lapack-parity-quick.sh" }]
+artifacts = ["target/ci/lapack-parity-quick.log"]
 
 # ---------------------------------------------------------------- python-parity (nightly)
 # array/python against CPython: the golden file is regenerated with the image's python3 and must equal the committed one

@@ -517,7 +517,7 @@ def perf_index(summary):
              "- [Rationale](rationale.md): the design decisions behind the numbers.\n\n"
              "## Caveats\n\n- One machine per page (given on it), one run per commit. A shared CI runner moves timings by a few percent from night to night, which is why "
              "the CI jobs report differences against the committed baseline rather than failing on them by default.\n"
-             "- The workspace is built for x86-64-v3 (no `simd` feature); the `simd` feature was timed separately and is not part of any committed baseline.\n"
+             "- The workspace is built for x86-64-v3 (AVX2 and FMA hardware, stable Rust, no explicit vector code); every number is that build.\n"
              "- The catalogs differ in breadth (see the case counts); a geometric mean over few cases is a weaker statement than one over many.\n")
     write("performance/index.md", body)
 

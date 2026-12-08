@@ -19,7 +19,6 @@
 //! assert_eq!(a.sum(None).unwrap().to_vec(), [9.0 + 9.0 + 9.0 + 3.0 + 4.0 + 5.0]);
 //! ```
 
-#![cfg_attr(portable_simd_available, feature(portable_simd))]
 #![forbid(unsafe_code)]
 #![deny(missing_docs, missing_debug_implementations)]
 #![deny(clippy::all)]
@@ -43,6 +42,7 @@ mod index_tricks;
 mod indexing;
 mod io;
 mod iterators;
+mod kwargs;
 #[path = "numpy_lib.rs"]
 pub mod lib;
 pub mod linalg;
@@ -56,6 +56,7 @@ mod nanfuncs;
 pub mod ndarray;
 mod npyio;
 mod parallel;
+pub use parallel::{num_threads, set_num_threads};
 mod poly;
 pub mod polynomial;
 pub mod printing;
@@ -104,6 +105,8 @@ pub use indexing::*;
 pub use io::*;
 #[doc(inline)]
 pub use iterators::*;
+
+pub use kwargs::*;
 #[doc(inline)]
 pub use logic::*;
 #[doc(inline)]
@@ -115,6 +118,7 @@ pub use matrix::*;
 #[doc(inline)]
 pub use nanfuncs::*;
 #[doc(inline)]
+pub use ndarray::ArrayData;
 pub use ndarray::broadcast_shapes;
 #[doc(inline)]
 pub use npyio::*;
@@ -154,13 +158,14 @@ pub mod prelude {
     pub use crate::indexing::*;
     pub use crate::io::*;
     pub use crate::iterators::*;
+    pub use crate::kwargs::*;
     pub use crate::logic::*;
     pub use crate::manipulation::*;
     pub use crate::math::*;
     pub use crate::matrix::*;
     pub use crate::nanfuncs::*;
     pub use crate::ndarray::broadcast_shapes;
-    pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
+    pub use crate::ndarray::{ArrayData, Flags, Idx, NdArray, Nested};
     pub use crate::npyio::*;
     pub use crate::poly::*;
     pub use crate::printing::*;

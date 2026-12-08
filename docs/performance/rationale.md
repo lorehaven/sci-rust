@@ -12,11 +12,9 @@ Why the code is the way it is, and why the numbers are what they are. The constr
 
 The default Rust target is baseline x86-64: 128-bit SSE2 vectors and no `lzcnt`/`tzcnt`/`bextr`. Setting `target-cpu=x86-64-v3` in `.cargo/config.toml` lets the auto-vectoriser use 256-bit AVX2 on every `f64`/`f32`/integer loop in the workspace, at no cost in source and with no unsafe code. Rust does not contract `a*b+c` into an FMA by itself, so **floating-point results do not change**; that is what makes it safe for both crates, including the bit-exact one. The price is that the binary does not run on a CPU older than about 2015. This setting is why most elementwise, reduction and broadcast cases are at or above NumPy's speed without any hand-written vector code.
 
-## The `simd` feature
+## Vectorisation without SIMD code
 
-Explicit `std::simd` kernels (nightly only) exist for loops the auto-vectoriser leaves alone, mostly those with a data-dependent pattern. They are behind a feature, and compiled out on stable by `build.rs`, because the committed baseline must be reproducible on the stable compiler CI uses. They change only speed, never results; `tests/test_suite/fastpaths.rs` asserts that.
-
-**Status.** Measured on the same machine, the feature builds and passes every test, but it is no faster than the stable build any more: the plain loops of the stable kernels (`min`/`max`, the table `exp`, `power` in two loops, the batched `searchsorted`) compile to the same 256-bit code, and the older explicit kernels for `exp`, `pow` and `min`/`max` measured the same or slightly slower (`min`/`max` 0.85 against 1.0, `take` and `power` of two arrays within noise). It is kept for kernels that the auto-vectoriser cannot produce, such as a vectorised sort, and is not part of the committed baseline.
+There is no explicit SIMD: `std::simd` is nightly-only and the intrinsics need `unsafe`, and the crates are stable, safe Rust. The loops that matter are shaped for the auto-vectoriser instead: separate non-inlined functions with direct slice parameters (so the compiler knows the slices do not alias), re-slicing to a known length to drop bounds checks, struct-of-arrays layouts, and several independent accumulators. An earlier nightly `simd` feature measured the same or slower than these loops and was removed. The remaining gap to NumPy is where its kernels pick AVX2 or AVX-512 at run time (`exp`, `sin`, sorting): stable safe Rust cannot close that one.
 
 ## Where num-rs wins, and why
 

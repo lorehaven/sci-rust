@@ -104,9 +104,7 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         // a matrix times a vector: one contiguous dot product per row
         let work = n * k;
         if work >= THREAD_THRESHOLD && n > 1 {
-            let threads = std::thread::available_parallelism()
-                .map_or(1, std::num::NonZero::get)
-                .min(n);
+            let threads = crate::parallel::num_threads().min(n);
             let rows_per = n.div_ceil(threads);
             std::thread::scope(|scope| {
                 for (t, chunk) in c.chunks_mut(rows_per).enumerate() {
@@ -126,9 +124,7 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         return c;
     }
     let threads = if n * k * m >= THREAD_THRESHOLD {
-        std::thread::available_parallelism()
-            .map_or(1, std::num::NonZero::get)
-            .min(n)
+        crate::parallel::num_threads().min(n)
     } else {
         1
     };

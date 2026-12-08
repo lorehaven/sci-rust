@@ -18,7 +18,7 @@ The layout is NumPy's: `numpy.zeros` is `num_rs::zeros`, `numpy.ndarray` is `num
 | | |
 |---|---|
 | Version | 0.1.0, edition 2024, MIT |
-| Features | `simd` (off): explicit `std::simd` kernels, nightly only, a no-op on stable |
+| Features | none |
 | Dependencies | `fortran-array`, `lapack-rs`, `num-core` (dev: `python-array`) |
 | Unsafe | forbidden |
 | Build | the workspace builds for x86-64-v3 ([details](../../guides/workspace-and-features.md)) |

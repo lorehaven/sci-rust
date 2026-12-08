@@ -14,7 +14,6 @@
 #   PERF_FAIL_BELOW         a fraction, e.g. 0.90: fail the run if the geometric mean of NumPy-over-num-rs is under that
 #                           fraction of the baseline's. Unset (the nightly default): report only - a shared runner's
 #                           timings move by a few percent from night to night.
-#   NUMPY_BENCH_SIMD        1: build with the nightly compiler and the `simd` feature (explicit std::simd kernels)
 #   CATALOG_FILTER          only the cases whose name or group contains one of these (a/b/c), for a trial run
 #
 # NumPy is installed by scripts/ci-numpy-install.sh if the image has none. About ten minutes with the build.
@@ -41,11 +40,7 @@ cat "$out/machine.txt"
 filter=""
 [ -n "${CATALOG_FILTER:-}" ] && filter="--filter ${CATALOG_FILTER}"
 # shellcheck disable=SC2086
-if [ "${NUMPY_BENCH_SIMD:-0}" = "1" ]; then
-  cargo +nightly bench -p num-rs --features simd --bench catalog --target-dir target/nightly -- $filter --out "$out/catalog_rust.tsv"
-else
-  cargo bench -p num-rs --bench catalog -- $filter --out "$out/catalog_rust.tsv"
-fi
+cargo bench -p num-rs --bench catalog -- $filter --out "$out/catalog_rust.tsv"
 # shellcheck disable=SC2086
 python3 num-rs/benches/catalog.py $filter --out "$out/catalog_numpy.tsv"
 

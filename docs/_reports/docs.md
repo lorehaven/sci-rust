@@ -16,7 +16,6 @@ Findings made while writing the book. `_reports/` is excluded from the site (`_c
 ## Open questions
 
 - `lapack-rs/perf` was measured before the x86-64-v3 build setting. Re-run `ci-lapack-bench.sh` to refresh it; the page `performance/lapack-rs.md` then updates by regenerating.
-- The `simd` feature has no committed baseline: the numbers in the book are the stable build. A nightly run of `NUMPY_BENCH_SIMD=1 scripts/ci-numpy-bench.sh` would give one.
 - Whether to publish the book: `anvil docs build` produces the site; no CI job builds it yet.
 
 ## Generated, not hand-written

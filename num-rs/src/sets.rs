@@ -151,8 +151,53 @@ pub fn isin<T: ResultType<U>, U: Copy>(
     invert: bool,
 ) -> Result<NdArray<bool>>
 where
-    T::Out: PartialEq,
+    T::Out: PartialOrd + num_core::ToPrimitive,
 {
-    let tests: Vec<T::Out> = test_elements.to_vec().into_iter().map(T::right).collect();
-    Ok(element.map(|&x| tests.contains(&T::left(x)) != invert))
+    let mut tests: Vec<T::Out> = test_elements
+        .to_vec()
+        .into_iter()
+        .map(T::right)
+        .filter(|t| t.partial_cmp(t).is_some()) // a NaN is equal to nothing
+        .collect();
+    tests.sort_by(order);
+    tests.dedup_by(|a, b| a == b);
+    let src = element.c_data();
+    let mut out = vec![false; src.len()];
+    // whole numbers over a small range: a table of flags, one load per element
+    let keys: Option<Vec<i64>> = tests.iter().map(|&t| whole(t)).collect();
+    let table = keys.as_deref().and_then(|k| {
+        let (lo, hi) = (*k.first()?, *k.last()?);
+        let span = usize::try_from(hi - lo).ok()?;
+        (span <= (1 << 22).max(src.len() / 4)).then(|| {
+            let mut flags = vec![false; span + 1];
+            for &key in k {
+                flags[usize::try_from(key - lo).unwrap_or(0)] = true;
+            }
+            (lo, flags)
+        })
+    });
+    if let Some((lo, flags)) = &table {
+        for (o, &x) in out.iter_mut().zip(src.iter()) {
+            *o = whole(T::left(x))
+                .and_then(|k| usize::try_from(k - lo).ok())
+                .is_some_and(|k| flags.get(k).copied().unwrap_or(false));
+        }
+    } else {
+        for (o, &x) in out.iter_mut().zip(src.iter()) {
+            let x = T::left(x);
+            *o = x.partial_cmp(&x).is_some() && tests.binary_search_by(|t| order(t, &x)).is_ok();
+        }
+    }
+    if invert {
+        for o in &mut out {
+            *o = !*o;
+        }
+    }
+    NdArray::from_vec(out, element.shape())
+}
+
+/// The value as an integer, if it is a whole number small enough to be exact in `f64`.
+fn whole<T: num_core::ToPrimitive>(x: T) -> Option<i64> {
+    let f = x.to_f64()?;
+    (f.fract() == 0.0 && f.abs() < 9_007_199_254_740_992.0).then_some(f as i64)
 }

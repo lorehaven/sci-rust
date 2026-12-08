@@ -15,10 +15,6 @@ readme.workspace = true
 name = "num_rs"
 path = "src/lib.rs"
 
-[features]
-# Kernels with explicit vectors (std::simd); built only by a nightly compiler (build.rs), a no-op on stable.
-simd = []
-
 [dependencies]
 fortran-array = { path = "../array/fortran" }
 lapack-rs = { path = "../lapack-rs" }

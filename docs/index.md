@@ -19,7 +19,7 @@ Scientific computing in pure, safe Rust: a port of reference LAPACK, a port of N
 
 ## Where to start
 
-- What the workspace is, its features, SIMD and the x86-64-v3 build: [Workspace and features](guides/workspace-and-features.md).
+- What the workspace is, its features, vectorisation and the x86-64-v3 build: [Workspace and features](guides/workspace-and-features.md).
 - How the arrays are built: [Arrays](guides/arrays.md).
 - How each NumPy and LAPACK name maps to Rust: [Conventions](guides/conventions.md).
 - How the ports are held to the originals: [Parity and testing](guides/parity-and-testing.md).

@@ -6,6 +6,7 @@ use std::rc::Rc;
 use crate::dtype::{DType, HasDType};
 use crate::error::{NumError, Result};
 
+mod data;
 mod display;
 mod index;
 mod methods;
@@ -14,6 +15,7 @@ mod ops;
 mod reduce;
 mod shape;
 
+pub use data::ArrayData;
 pub use index::Idx;
 
 /// Nested lists as `ndarray.tolist()` builds them.
@@ -588,6 +590,36 @@ impl<T: Clone> NdArray<T> {
         pair!(u8, f64);
         pair!(f64, f64);
         pair!(f32, f32);
+        // float to integer: a plain `as` loop (which truncates, as the checked cast does) once one pass has seen that every
+        // value is in range and not NaN; otherwise the checked cast reports the value that does not fit
+        macro_rules! checked {
+            ($from:ty, $to:ty, $lo:expr, $hi:expr) => {
+                if std::any::TypeId::of::<T>() == std::any::TypeId::of::<$from>()
+                    && std::any::TypeId::of::<U>() == std::any::TypeId::of::<$to>()
+                {
+                    let typed = (self as &dyn Any).downcast_ref::<NdArray<$from>>()?;
+                    let src = typed.c_data();
+                    let mut ok = true;
+                    for &x in src.iter() {
+                        ok &= x > $lo && x < $hi;
+                    }
+                    if !ok {
+                        return None;
+                    }
+                    let out: Vec<$to> = src.iter().map(|&x| x as $to).collect();
+                    let out: Box<dyn Any> = Box::new(out);
+                    return out.downcast::<Vec<U>>().ok().map(|b| *b);
+                }
+            };
+        }
+        checked!(
+            f64,
+            i64,
+            -9.223_372_036_854_775e18,
+            9.223_372_036_854_775e18
+        );
+        checked!(f64, i32, -2_147_483_648.0, 2_147_483_648.0);
+        checked!(f32, i32, -2_147_483_000.0, 2_147_483_000.0);
         None
     }
 

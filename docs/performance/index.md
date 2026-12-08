@@ -23,5 +23,5 @@ Three services, one question each: is the Rust version as fast as the library it
 ## Caveats
 
 - One machine per page (given on it), one run per commit. A shared CI runner moves timings by a few percent from night to night, which is why the CI jobs report differences against the committed baseline rather than failing on them by default.
-- The workspace is built for x86-64-v3 (no `simd` feature); the `simd` feature was timed separately and is not part of any committed baseline.
+- The workspace is built for x86-64-v3 (AVX2 and FMA hardware, stable Rust, no explicit vector code); every number is that build.
 - The catalogs differ in breadth (see the case counts); a geometric mean over few cases is a weaker statement than one over many.

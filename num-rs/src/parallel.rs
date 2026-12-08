@@ -3,19 +3,62 @@
 //! The output is cut into disjoint parts with `chunks_mut`-style splitting, one per thread, so no two threads touch the same
 //! element and no `unsafe` is needed. A thread costs about ten microseconds to start, so a part must hold enough work to be
 //! worth that: the callers say how many elements make a part.
+//!
+//! How many threads there are is [`num_threads`], which [`set_num_threads`] and the environment variable `NUM_RS_THREADS`
+//! set.
 
-/// The most threads one call uses (the cores, not the hyper-threads, of a large machine).
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// The most threads one call uses when nothing says otherwise (the cores, not the hyper-threads, of a large machine).
 const MAX_THREADS: usize = 16;
 
-/// The threads a call may use: the cores, capped. Asking the system costs several microseconds (it reads the control groups),
-/// which is more than the whole of a small call, so it is asked once.
-pub(crate) fn cores() -> usize {
-    static CORES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *CORES.get_or_init(|| {
-        std::thread::available_parallelism()
-            .map_or(1, usize::from)
-            .min(MAX_THREADS)
+/// What [`set_num_threads`] set; zero while nothing has.
+static SETTING: AtomicUsize = AtomicUsize::new(0);
+
+/// The threads the system offers, and `NUM_RS_THREADS` if it names a count. Asking the system costs several microseconds
+/// (it reads the control groups), which is more than the whole of a small call, so both are asked once.
+fn defaults() -> (usize, Option<usize>) {
+    static DEFAULTS: OnceLock<(usize, Option<usize>)> = OnceLock::new();
+    *DEFAULTS.get_or_init(|| {
+        let system = std::thread::available_parallelism().map_or(1, usize::from);
+        let env = std::env::var("NUM_RS_THREADS")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|&n| n > 0);
+        (system, env)
     })
+}
+
+/// The number of threads the threaded kernels (matrix products, sorting, the heavy elementwise functions) may use:
+/// [`set_num_threads`] if it was called, else the environment variable `NUM_RS_THREADS` if it holds a positive number,
+/// else every thread the system offers. One means no thread is spawned. Results do not depend on it: the work is split
+/// so that each output element is computed in the same order whatever the count.
+#[must_use]
+pub fn num_threads() -> usize {
+    let set = SETTING.load(Ordering::Relaxed);
+    if set != 0 {
+        return set;
+    }
+    let (system, env) = defaults();
+    env.unwrap_or(system)
+}
+
+/// Sets the number of threads the threaded kernels may use, for the whole process (`0` is read as one). It takes effect
+/// at the next call. Overrides `NUM_RS_THREADS`.
+pub fn set_num_threads(n: usize) {
+    SETTING.store(n.max(1), Ordering::Relaxed);
+}
+
+/// The threads an elementwise or sorting call may use: [`num_threads`] when it was set (by the function or the
+/// environment), else the system's, capped at 16 (the cores, not the hyper-threads, of a large machine).
+pub(crate) fn cores() -> usize {
+    let (system, env) = defaults();
+    if SETTING.load(Ordering::Relaxed) != 0 || env.is_some() {
+        num_threads()
+    } else {
+        system.min(MAX_THREADS)
+    }
 }
 
 /// Runs `f(start, part)` on parts of `out`, where `part` is `out[start..start + part.len()]`; on the calling thread alone if
@@ -46,4 +89,36 @@ pub(crate) fn fill_parallel(
         // the last part is the calling thread's own
         f(start, rest);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ndarray::NdArray;
+
+    #[test]
+    fn the_thread_count_does_not_change_results() {
+        let n = 300;
+        let a: Vec<f64> = (0..n * n)
+            .map(|i| f64::from((i * 7919 % 1013) as u32) / 97.0)
+            .collect();
+        let b: Vec<f64> = (0..n * n)
+            .map(|i| f64::from((i * 104_729 % 997) as u32) / 89.0)
+            .collect();
+        let (a, b) = (
+            NdArray::from_vec(a, &[n, n]).unwrap(),
+            NdArray::from_vec(b, &[n, n]).unwrap(),
+        );
+        let saved = SETTING.load(Ordering::Relaxed);
+        set_num_threads(1);
+        assert_eq!(num_threads(), 1);
+        let one = crate::products::matmul(&a, &b).unwrap().to_vec();
+        set_num_threads(7);
+        assert_eq!(num_threads(), 7);
+        let seven = crate::products::matmul(&a, &b).unwrap().to_vec();
+        set_num_threads(0); // read as one
+        assert_eq!(num_threads(), 1);
+        SETTING.store(saved, Ordering::Relaxed);
+        assert_eq!(one, seven);
+    }
 }

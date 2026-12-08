@@ -54,7 +54,7 @@ float_unary! {
     arcsinh => asinh; arccosh => acosh; arctanh => atanh;
     exp2 => exp2; expm1 => exp_m1;
     log => ln; log2 => log2; log10 => log10; log1p => ln_1p;
-    sqrt => sqrt; cbrt => cbrt; fabs => abs;
+    sqrt => sqrt; fabs => abs;
     degrees => to_degrees; radians => to_radians;
 }
 
@@ -69,6 +69,13 @@ pub fn sin<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
 #[must_use]
 pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
     x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cos))
+}
+
+/// `numpy.cbrt(x)`: elementwise; integers become floats (see [`Promote`]). Computed to about one ulp in straight-line code,
+/// which the compiler vectorises.
+#[must_use]
+pub fn cbrt<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+    x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cbrt))
 }
 
 /// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). The values are computed in `f64` by

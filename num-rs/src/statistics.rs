@@ -106,6 +106,64 @@ pub fn std<T: Promote>(
     Ok(var(a, axis, ddof)?.map(|&v| v.sqrt()))
 }
 
+/// `numpy.mean(a, axis, keepdims=, where=)`; `initial` is not an argument of `mean` (`TypeError`). With `where_` the selected
+/// elements are added one after the other and divided by how many there are (NaN for none).
+///
+/// # Errors
+/// `AxisError`; `TypeError` if `initial` is set; `ValueError` if `where_` does not broadcast.
+pub fn mean_with<T: Promote>(
+    a: &NdArray<T>,
+    o: &crate::Reduce<'_, T>,
+) -> Result<NdArray<T::Float>> {
+    crate::kwargs::reject_initial(o, "mean")?;
+    let r = if o.where_.is_none() {
+        mean(a, o.axis)?
+    } else {
+        let (shape, rows) = crate::kwargs::masked_lanes(&a.promote_all(), o.axis, o.where_)?;
+        NdArray::from_vec(rows.iter().map(|r| lane_mean(r, false)).collect(), &shape)?
+    };
+    crate::kwargs::with_keepdims(r, a.shape(), o.axis, o.keepdims, &[])
+}
+
+/// `numpy.var(a, axis, ddof, keepdims=, where=)`.
+///
+/// # Errors
+/// `AxisError`; `TypeError` if `initial` is set; `ValueError` if `where_` does not broadcast.
+pub fn var_with<T: Promote>(
+    a: &NdArray<T>,
+    o: &crate::Reduce<'_, T>,
+    ddof: usize,
+) -> Result<NdArray<T::Float>> {
+    crate::kwargs::reject_initial(o, "var")?;
+    let r = if o.where_.is_none() {
+        var(a, o.axis, ddof)?
+    } else {
+        let (shape, rows) = crate::kwargs::masked_lanes(&a.promote_all(), o.axis, o.where_)?;
+        let data = rows
+            .iter()
+            .map(|r| {
+                let m = lane_mean(r, false);
+                let squares: Vec<T::Float> = r.iter().map(|&v| (v - m) * (v - m)).collect();
+                lane_sum(&squares, false) / count_as(r.len().saturating_sub(ddof))
+            })
+            .collect();
+        NdArray::from_vec(data, &shape)?
+    };
+    crate::kwargs::with_keepdims(r, a.shape(), o.axis, o.keepdims, &[])
+}
+
+/// `numpy.std(a, axis, ddof, keepdims=, where=)`.
+///
+/// # Errors
+/// As [`var_with`].
+pub fn std_with<T: Promote>(
+    a: &NdArray<T>,
+    o: &crate::Reduce<'_, T>,
+    ddof: usize,
+) -> Result<NdArray<T::Float>> {
+    Ok(var_with(a, o, ddof)?.map(|&v| v.sqrt()))
+}
+
 /// `numpy.ptp(a, axis)`: the range, maximum minus minimum.
 ///
 /// # Errors

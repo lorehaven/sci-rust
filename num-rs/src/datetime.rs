@@ -508,6 +508,13 @@ impl DatetimeArray {
     /// # Errors
     /// `OverflowError` if a value does not fit.
     pub fn astype(&self, unit: Unit) -> Result<Self> {
+        if unit == self.unit {
+            // the same unit: a copy
+            return Ok(Self {
+                values: NdArray::from_vec(self.values.to_vec(), self.values.shape())?,
+                unit,
+            });
+        }
         let data = self
             .values
             .to_vec()
@@ -602,13 +609,7 @@ impl DatetimeArray {
     fn shifted(&self, d: &TimedeltaArray, sign: i64) -> Result<Self> {
         let unit = finer(self.unit, d.unit);
         let a = self.astype(unit)?;
-        let dv = d
-            .values
-            .to_vec()
-            .iter()
-            .map(|&v| convert_timedelta(v, d.unit, unit))
-            .collect::<Result<Vec<_>>>()?;
-        let dv = NdArray::from_vec(dv, d.values.shape())?;
+        let dv = d.astype(unit)?.values;
         let values = a.values.zip_with(&dv, |&x, &y| {
             if x == NAT || y == NAT {
                 NAT
@@ -638,6 +639,13 @@ impl TimedeltaArray {
     /// # Errors
     /// `TypeError` between month or year units and day or finer ones.
     pub fn astype(&self, unit: Unit) -> Result<Self> {
+        if unit == self.unit {
+            // the same unit: a copy
+            return Ok(Self {
+                values: NdArray::from_vec(self.values.to_vec(), self.values.shape())?,
+                unit,
+            });
+        }
         let data = self
             .values
             .to_vec()

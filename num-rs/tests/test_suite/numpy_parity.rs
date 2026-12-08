@@ -2824,6 +2824,7 @@ fn all_cases() -> Vec<Case> {
     all.extend(super::npz2_parity::cases());
     all.extend(super::scalars_parity::cases());
     all.extend(super::nanfuncs_parity::cases());
+    all.extend(super::kwargs_parity::cases());
     all.extend(approx_unary());
     all.extend(fft_per_length());
     all.extend(approx_quantiles());

@@ -93,13 +93,14 @@ pub fn empty_like<T: Zero + Clone>(a: &NdArray<T>) -> NdArray<T> {
 #[must_use]
 pub fn eye<T: Zero + One + Clone>(n: usize, m: Option<usize>, k: isize) -> NdArray<T> {
     let m = m.unwrap_or(n);
-    NdArray::from_fn(&[n, m], |ix| {
-        let (i, j) = (
-            isize::try_from(ix[0]).unwrap_or(0),
-            isize::try_from(ix[1]).unwrap_or(0),
-        );
-        if j - i == k { T::one() } else { T::zero() }
-    })
+    // zeros, then the ones written along the diagonal
+    let mut data = vec![T::zero(); n * m];
+    for i in 0..n {
+        if let Some(j) = i.checked_add_signed(k).filter(|&j| j < m) {
+            data[i * m + j] = T::one();
+        }
+    }
+    NdArray::from_vec(data, &[n, m]).unwrap_or_else(|_| unreachable!("n * m elements"))
 }
 
 /// `numpy.identity(n)`.
@@ -171,17 +172,13 @@ pub fn diag<T: Zero + Clone>(v: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
         1 => {
             let n = v.shape()[0] + usize::try_from(k.abs()).unwrap_or(0);
             let values = v.to_vec();
-            Ok(NdArray::from_fn(&[n, n], |ix| {
-                let (i, j) = (
-                    isize::try_from(ix[0]).unwrap_or(0),
-                    isize::try_from(ix[1]).unwrap_or(0),
-                );
-                if j - i == k {
-                    values[usize::try_from(if k >= 0 { i } else { j }).unwrap_or(0)].clone()
-                } else {
-                    T::zero()
-                }
-            }))
+            let mut data = vec![T::zero(); n * n];
+            let off = k.unsigned_abs();
+            for (t, x) in values.iter().enumerate() {
+                let (i, j) = if k >= 0 { (t, t + off) } else { (t + off, t) };
+                data[i * n + j] = x.clone();
+            }
+            NdArray::from_vec(data, &[n, n])
         }
         2 => v.diagonal(k),
         _ => Err(NumError::value("Input must be 1- or 2-d.")),
@@ -243,9 +240,18 @@ fn triangle<T: Zero + Clone>(a: &NdArray<T>, keep: impl Fn(isize) -> bool) -> Re
 pub fn meshgrid<T: Clone>(x: &NdArray<T>, y: &NdArray<T>) -> (NdArray<T>, NdArray<T>) {
     let (xs, ys) = (x.to_vec(), y.to_vec());
     let shape = [ys.len(), xs.len()];
+    // rows copied whole (the first is the second one repeated), not an index per element
+    let mut gx = Vec::with_capacity(xs.len() * ys.len());
+    for _ in 0..ys.len() {
+        gx.extend_from_slice(&xs);
+    }
+    let mut gy = Vec::with_capacity(gx.capacity());
+    for y in &ys {
+        gy.resize(gy.len() + xs.len(), y.clone());
+    }
     (
-        NdArray::from_fn(&shape, |ix| xs[ix[1]].clone()),
-        NdArray::from_fn(&shape, |ix| ys[ix[0]].clone()),
+        NdArray::from_vec(gx, &shape).unwrap_or_else(|_| unreachable!("one element per cell")),
+        NdArray::from_vec(gy, &shape).unwrap_or_else(|_| unreachable!("one element per cell")),
     )
 }
 

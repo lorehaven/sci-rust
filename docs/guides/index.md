@@ -10,7 +10,7 @@ Cross-cutting pages: how the workspace is put together, how the arrays work, how
 
 | Guide | About |
 |---|---|
-| [Workspace and features](workspace-and-features.md) | crates, features, SIMD, the x86-64-v3 build, build, test, lint and CI |
+| [Workspace and features](workspace-and-features.md) | crates, features, vectorisation, the x86-64-v3 build, build, test, lint and CI |
 | [Arrays](arrays.md) | `NdArray`, `FortranArray`, `PythonArray`, `StringArray`, `MaskedArray` |
 | [Conventions](conventions.md) | NumPy and LAPACK names in Rust, dtypes, errors |
 | [Parity and testing](parity-and-testing.md) | golden files, Fortran reference, the NumPy tracker |

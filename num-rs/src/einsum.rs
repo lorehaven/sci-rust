@@ -325,6 +325,14 @@ fn contract_direct<T: Copy + Arith + Number>(
     output: &[char],
     operands: &[&NdArray<T>],
 ) -> Option<Result<NdArray<T>>> {
+    // a term that does not name every axis of its operand is an error for the general path to report
+    if inputs
+        .iter()
+        .zip(operands)
+        .any(|(t, a)| t.len() != a.ndim())
+    {
+        return None;
+    }
     match (inputs, operands) {
         ([t], [a]) if t.len() == 2 && t[0] != t[1] && output == [t[1]] => {
             let (rows, cols) = (a.shape()[0], a.shape()[1]);

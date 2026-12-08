@@ -21,6 +21,25 @@
 //! let b = doubled.into_array().unwrap();
 //! assert_eq!(b.to_vec(), [0.0, 2.0, 4.0, 6.0, 8.0, 10.0]);
 //! ```
+//!
+//! # Settings are per thread
+//!
+//! Three pieces of global state are thread-local here, where NumPy's are process-wide: the floating-point error settings
+//! (`errstate`, `seterr`), the print options (`set_printoptions`, `printoptions`) and the global random generator
+//! (`random::seed`, `random::standard_normal`, ...). A worker thread starts with the defaults (divide, overflow and
+//! invalid operations warn, NumPy's print options, a generator seeded from the operating system) and does not see what the
+//! thread that spawned it set: set them inside the worker if it needs them, and seed the generator there. The thread
+//! count of the threaded kernels ([`set_num_threads`](crate::set_num_threads), or the environment variable
+//! `NUM_RS_THREADS`) is the exception: it is one setting for the whole process.
+//!
+//! ```
+//! use num_rs::prelude::*;
+//!
+//! let _quiet = errstate(Some(ErrMode::Ignore), None, None, None, None); // this thread only
+//! let seen_by_worker = std::thread::spawn(|| geterr().divide).join().unwrap();
+//! assert_eq!(seen_by_worker, ErrMode::Warn); // the default, not Ignore
+//! assert_eq!(geterr().divide, ErrMode::Ignore);
+//! ```
 
 use std::cell::RefCell;
 use std::rc::Rc;

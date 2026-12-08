@@ -441,35 +441,11 @@ pub(crate) fn tanh_block(xs: &[f64], out: &mut [f64]) {
         |x| {
             let a = x.abs();
             let a = if a < 22.0 { a } else { 22.0 };
-            let y = -2.0 * a;
-            let (r, n) = exp_reduce(y);
-            let p = exp_poly(r);
-            let j = (n & 31) as usize;
-            let scale = exp_scale(n, j);
-            let table = EXP_TABLE[j];
-            let (big, small) = (scale * table, scale * fma(table, p, EXP_TABLE_LO[j]));
-            // t = u - 1 as two doubles, by the table (u - 1 = (big - 1) + small) or by the series near zero
-            let (t1, e1) = two_sum(big, -1.0);
-            let (t_table, e_table) = two_sum(t1, e1 + small);
-            let mut q = EXPM1_C[10];
-            for i in (0..10).rev() {
-                q = fma(y, q, EXPM1_C[i]);
-            }
-            let c = y * y * q;
-            let t_series = y + c;
-            let e_series = c - (t_series - y);
-            let by_series = y.abs() < 0.125;
-            let (t, t_lo) = if by_series {
-                (t_series, e_series)
-            } else {
-                (t_table, e_table)
-            };
-            // -t / (t + 2), with t + 2 = den + den_lo
-            let (den, den_lo) = two_sum(t, 2.0);
-            let den_lo = den_lo + t_lo;
-            let q0 = -t / den;
-            let rem = fma(-q0, den, -t) + (-t_lo - q0 * den_lo);
-            copysign(q0 + rem / den, x)
+            // h = (e^2a - 1) / 2, tanh = h / (1 + h), with the rounding of the sum put back
+            let h = 0.5 * expm1_fast(2.0 * a);
+            let (den, err) = two_sum(1.0, h);
+            let q = h / den;
+            copysign(fma(-q, err / den, q), x)
         },
         f64::tanh,
     );
@@ -1449,6 +1425,47 @@ mod tests {
         worst
     }
 
+    /// The error in ulps of a kernel against the mpmath values that `tools/ulp_ref.py` wrote to the file named by
+    /// `NUM_RS_ULP_REF` (and of the kernel named by `NUM_RS_ULP_FUNC`); run with `--ignored --nocapture`.
+    #[test]
+    #[ignore = "needs a reference file from tools/ulp_ref.py"]
+    fn sweep_against_mpmath() {
+        let path = std::env::var("NUM_RS_ULP_REF").expect("NUM_RS_ULP_REF");
+        let func = std::env::var("NUM_RS_ULP_FUNC").expect("NUM_RS_ULP_FUNC");
+        let block: fn(&[f64], &mut [f64]) = match func.as_str() {
+            "tanh" => tanh_block,
+            "sinh" => sinh_block,
+            "log" => log_block,
+            "log1p" => log1p_block,
+            other => panic!("unknown kernel {other}"),
+        };
+        let text = std::fs::read_to_string(path).expect("reference file");
+        let word = |w: &str| f64::from_bits(u64::from_str_radix(w, 16).expect("hex"));
+        let mut rows = Vec::new();
+        for line in text.lines() {
+            let mut it = line.split_whitespace().map(word);
+            rows.push((it.next().unwrap(), it.next().unwrap(), it.next().unwrap()));
+        }
+        let xs: Vec<f64> = rows.iter().map(|r| r.0).collect();
+        let mut out = vec![0.0; xs.len()];
+        for (xb, ob) in xs.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
+            block(xb, ob);
+        }
+        let (mut worst, mut at) = (0.0_f64, 0.0);
+        for (&(x, hi, lo), &g) in rows.iter().zip(&out) {
+            let ulp = f64::from_bits(hi.abs().to_bits() & (0x7ff << 52)).max(f64::MIN_POSITIVE)
+                * f64::EPSILON;
+            let e = ((g - hi) - lo).abs() / ulp;
+            if e > worst {
+                (worst, at) = (e, x);
+            }
+        }
+        println!(
+            "{func}: max error {worst:.4} ulp at x = {at:e} over {} points",
+            rows.len()
+        );
+    }
+
     /// `n` values spread over `[lo, hi]` (on a logarithmic scale when `log`) by a small generator, so that every call sees the
     /// same ones.
     fn samples(n: usize, lo: f64, hi: f64, log: bool) -> Vec<f64> {
@@ -1665,6 +1682,61 @@ mod tests {
         assert_eq!(one[0], 1024.0);
         tanh_block(&[30.0, -30.0, 1e-300, f64::INFINITY], &mut o[..4]);
         assert_eq!(o[..4], [1.0, -1.0, 1e-300, 1.0]);
+    }
+
+    #[test]
+    fn tanh_edges_sizes_and_bound() {
+        let edge = [
+            0.0,
+            -0.0,
+            5e-324,
+            -5e-324,
+            1e-310,
+            2.2e-308,
+            1e-17,
+            0.125,
+            -0.125,
+            0.5493,
+            1.0,
+            21.99,
+            22.0,
+            22.1,
+            710.0,
+            -1e300,
+            f64::MAX,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+        ];
+        let mut out = vec![0.0; edge.len()];
+        tanh_block(&edge, &mut out);
+        for (&x, &g) in edge.iter().zip(&out) {
+            let r = x.tanh();
+            if r.is_nan() {
+                assert!(g.is_nan(), "tanh({x:e})");
+            } else {
+                assert_eq!(g.to_bits() >> 63, r.to_bits() >> 63, "sign of tanh({x:e})");
+                assert!(ulps(g, r) <= 2.0, "tanh({x:e}) = {g:e}, not {r:e}");
+            }
+        }
+        // every block size, 0 to 257, over a mix of magnitudes
+        let pool = samples(257, 1e-8, 30.0, true);
+        for len in 0..=257 {
+            let xs: Vec<f64> = pool[..len]
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| if i % 2 == 0 { v } else { -v })
+                .collect();
+            let mut o = vec![9.0; len];
+            tanh_block(&xs, &mut o);
+            for (&x, &g) in xs.iter().zip(&o) {
+                assert!(ulps(g, x.tanh()) <= 2.0, "len {len}: tanh({x:e})");
+            }
+        }
+        let wide = samples(300_000, 1e-300, 25.0, true);
+        assert!(worst(tanh_block, f64::tanh, &wide) <= 2.0);
+        let plain = samples(300_000, 0.0, 22.0, false);
+        assert!(worst(tanh_block, f64::tanh, &plain) <= 2.0);
     }
 
     #[test]

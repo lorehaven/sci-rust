@@ -155,4 +155,45 @@ mod split_tests {
             }
         }
     }
+
+    #[test]
+    fn results_do_not_depend_on_the_thread_count_and_nested_calls_run() {
+        use crate::ndarray::NdArray;
+        let n = 200_003;
+        let xs: Vec<f64> = (0..n).map(|i| (i % 4093) as f64 * 0.003 - 6.0).collect();
+        let a = NdArray::from_vec(xs, &[n]).unwrap();
+        let saved = SETTING.load(Ordering::Relaxed);
+        set_num_threads(1);
+        let reference: Vec<Vec<f64>> = vec![
+            crate::math::tan(&a).to_vec(),
+            crate::math::tanh(&a).to_vec(),
+            crate::math::arctan(&a).to_vec(),
+            crate::math::exp(&a).to_vec(),
+        ];
+        for threads in [2, 3, 7, 16] {
+            set_num_threads(threads);
+            let got = [
+                crate::math::tan(&a).to_vec(),
+                crate::math::tanh(&a).to_vec(),
+                crate::math::arctan(&a).to_vec(),
+                crate::math::exp(&a).to_vec(),
+            ];
+            for (g, r) in got.iter().zip(&reference) {
+                assert!(
+                    g.iter().zip(r).all(|(x, y)| x.to_bits() == y.to_bits()),
+                    "{threads} threads"
+                );
+            }
+            // a kernel called from inside the parts of another call
+            let mut out = vec![0.0_f64; n];
+            fill_parallel(&mut out, 1000, |start, part| {
+                let inner =
+                    NdArray::from_vec(vec![start as f64 * 1e-6; 70_000], &[70_000]).unwrap();
+                let t = crate::math::tanh(&inner).to_vec();
+                part.fill(t[0]);
+            });
+            assert!(out.iter().all(|v| !v.is_nan()));
+        }
+        SETTING.store(saved, Ordering::Relaxed);
+    }
 }

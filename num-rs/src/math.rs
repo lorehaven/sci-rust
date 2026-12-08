@@ -62,6 +62,10 @@ type Kernel32 = fn(&[f32], &mut [f32]);
 /// microseconds of work.
 pub(crate) const PER_THREAD: usize = 65_536;
 
+/// For the kernels (exp, exp2) that are so cheap (half a nanosecond an element) that writing the fresh output costs as much as
+/// computing it, so that threads only add start-up and page-fault contention: measured slower with every thread count.
+const NEVER: usize = usize::MAX / 2;
+
 /// `part[i] = kernel(src[i])`, `BLOCK` at a time: the elements become `f64` in a block, the kernel fills a block of results
 /// (straight-line code that the compiler vectorises, see [`crate::vecmath`]) and these are converted to the result type.
 fn fill_part<T: Promote, F: Float>(src: &[T], part: &mut [F], kernel: fn(&[f64], &mut [f64])) {
@@ -157,13 +161,13 @@ macro_rules! block_unary {
 block_unary! {
     sin => sin_block, Some(crate::vecmath32::sin_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
     cos => cos_block, Some(crate::vecmath32::cos_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
-    tan => tan_block, None, 16_384, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    exp => exp_block, Some(crate::vecmath32::exp_block32), 65_536, "Computed to about 1.5 ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
-    arctan => atan_block, None, 32_768, "Computed to about one ulp (the C library's own method, with fused multiply-adds) in straight-line code, which the compiler vectorises.";
+    tan => tan_block, None, 24_576, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    exp => exp_block, Some(crate::vecmath32::exp_block32), NEVER, "Computed to about 1.5 ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
+    arctan => atan_block, None, 65_536, "Computed to about one ulp (the C library's own method, with fused multiply-adds) in straight-line code, which the compiler vectorises.";
     sinh => sinh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
     cosh => cosh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    tanh => tanh_block, None, 16_384, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    exp2 => exp2_block, None, 65_536, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    tanh => tanh_block, None, 24_576, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    exp2 => exp2_block, None, NEVER, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
     expm1 => expm1_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
     log => log_block, Some(crate::vecmath32::log_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
     log2 => log2_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";

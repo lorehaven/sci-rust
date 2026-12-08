@@ -43,6 +43,10 @@ const BLOCK_ROWS: usize = 128;
 /// Products with fewer multiply-adds than this run on one thread.
 const THREAD_THRESHOLD: usize = 1 << 22;
 
+/// Multiply-adds a thread must get to be worth its start (about a millisecond): measured, 8 threads beat 32 on a 256 square
+/// product, and the thread count is capped as the elementwise kernels' is.
+const WORK_PER_THREAD: usize = 1 << 21;
+
 /// `c[rows] += a[rows] * b` for the rows `first..first + c.len() / m` of an `n` by `k` times `k` by `m` product. Every
 /// `c[i][j]` adds `a[i][l] * b[l][j]` for `l` in order, from zero: the result does not depend on the blocking or threads.
 fn gemm_rows<T: Number>(a: &[T], b: &[T], c: &mut [T], first: usize, k: usize, m: usize) {
@@ -104,7 +108,10 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         // a matrix times a vector: one contiguous dot product per row
         let work = n * k;
         if work >= THREAD_THRESHOLD && n > 1 {
-            let threads = crate::parallel::num_threads().min(n);
+            let threads = crate::parallel::cores()
+                .min(n)
+                .min(work / WORK_PER_THREAD)
+                .max(1);
             let rows_per = n.div_ceil(threads);
             std::thread::scope(|scope| {
                 for (t, chunk) in c.chunks_mut(rows_per).enumerate() {
@@ -124,7 +131,10 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         return c;
     }
     let threads = if n * k * m >= THREAD_THRESHOLD {
-        crate::parallel::num_threads().min(n)
+        crate::parallel::cores()
+            .min(n)
+            .min(n * k * m / WORK_PER_THREAD)
+            .max(1)
     } else {
         1
     };

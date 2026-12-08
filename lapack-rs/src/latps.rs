@@ -677,11 +677,7 @@ mod real {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        clippy::float_cmp,
-        clippy::cognitive_complexity
-    )]
+    #[allow(clippy::too_many_lines, clippy::float_cmp)]
     pub(super) fn latrs<R: Ops>(
         uplo: Uplo,
         trans: Trans,

@@ -46,8 +46,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    unreachable_code
+    clippy::float_cmp
 )]
 
 use fortran_array::prelude::*;
@@ -84,43 +83,38 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn claghe(
     n: i32,
     k: i32,
     d: &Fa<f32>,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<Complex<f32>>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
+    let (zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut wn: f32 = zero;
-    let mut alpha: Complex<f32> = czero;
-    let mut tau: Complex<f32> = czero;
-    let mut wa: Complex<f32> = czero;
-    let mut wb: Complex<f32> = czero;
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut wn: f32;
+    let mut alpha: Complex<f32>;
+    let mut tau: Complex<f32>;
+    let mut wa: Complex<f32>;
+    let mut wb: Complex<f32>;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if ((k < 0) || (k > (n - 1))) {
+    } else if (k < 0) || (k > (n - 1)) {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(5);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -153,28 +147,27 @@ pub fn claghe(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                larnv_seed(clarnv, 3, iseed, ((n - i) + 1), work);
+                larnv_seed(clarnv, 3, iseed, (n - i) + 1, work);
             }
             wn = {
                 let ow2_ = 0;
 
-                scnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                scnrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
             };
-            if (T::from_real(wn) == czero) {
-                wa = czero;
+            if T::from_real(wn) == czero {
                 tau = czero;
             } else {
-                if (work[1_i32].modulus() == zero) {
+                if work[1_i32].modulus() == zero {
                     wa = T::new(wn, zero);
                 } else {
-                    wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
+                    wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
                 }
-                wb = (work[1_i32] + wa);
+                wb = work[1_i32] + wa;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
                     cscal(
-                        (n - i),
+                        n - i,
                         cone.fortran_div(wb),
                         &mut wview(work.get_data_mut(), ow2_),
                         1,
@@ -189,7 +182,7 @@ pub fn claghe(
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs(1))).max(1);
                 let mut w4_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                 );
                 let w4_o = w4_.clone();
@@ -198,7 +191,7 @@ pub fn claghe(
                     symv(
                         true,
                         Uplo::Lower,
-                        ((n - i) + 1),
+                        (n - i) + 1,
                         tau,
                         &MatRef::new(
                             &a.get_data()[ao_..],
@@ -216,7 +209,7 @@ pub fn claghe(
                 }
                 vput_(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     &w4_,
                     &w4_o,
@@ -225,27 +218,27 @@ pub fn claghe(
             alpha = neg((T::new(lit(0.5), lit(0.0)) * tau) * {
                 let w2_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         work.len() as i32 - ((n + 1) - 1),
                         i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
 
-                cdotc(((n - i) + 1), &w2_, 1, work, 1)
+                cdotc((n - i) + 1, &w2_, 1, work, 1)
             });
             {
                 let w2_n = (1 + ((((n - i) + 1) - 1) * i32::abs(1))).max(1);
                 let mut w2_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                 );
                 let w2_o = w2_.clone();
-                caxpy(((n - i) + 1), alpha, work, 1, &mut w2_, 1);
+                caxpy((n - i) + 1, alpha, work, 1, &mut w2_, 1);
                 vput_(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     &w2_,
                     &w2_o,
@@ -254,13 +247,13 @@ pub fn claghe(
             {
                 let w2_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         work.len() as i32 - ((n + 1) - 1),
                         i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (w4_ld, _w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                         + (lda).max(1)
@@ -274,7 +267,7 @@ pub fn claghe(
                     syr2(
                         true,
                         Uplo::Lower,
-                        ((n - i) + 1),
+                        (n - i) + 1,
                         neg(cone),
                         work,
                         1,
@@ -299,25 +292,25 @@ pub fn claghe(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             wn = {
-                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                scnrm2((((n - k) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                scnrm2(((n - k) - i) + 1, &rview(a.get_data(), ow2_), 1)
             };
-            if (T::from_real(wn) == czero) {
+            if T::from_real(wn) == czero {
                 wa = czero;
                 tau = czero;
             } else {
-                if (a[((k + i), i)].modulus() == zero) {
+                if a[((k + i), i)].modulus() == zero {
                     wa = T::new(wn, zero);
                 } else {
-                    wa = (T::from_real(wn / a[((k + i), i)].modulus()) * a[((k + i), i)]);
+                    wa = T::from_real(wn / a[((k + i), i)].modulus()) * a[((k + i), i)];
                 }
-                wb = (a[((k + i), i)] + wa);
+                wb = a[((k + i), i)] + wa;
                 {
-                    let ow2_ = (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                     cscal(
-                        ((n - k) - i),
+                        (n - k) - i,
                         cone.fortran_div(wb),
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
@@ -327,11 +320,11 @@ pub fn claghe(
                 tau = T::from_real((wb.fortran_div(wa)).real_part());
             }
             {
-                let w2_ld = (lda).max(1);
+                let _w2_ld = (lda).max(1);
 
                 let w4_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
@@ -342,8 +335,8 @@ pub fn claghe(
                         ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                     gemv_s(
                         Trans::ConjugateTranspose,
-                        (((n - k) - i) + 1),
-                        (k - 1),
+                        ((n - k) - i) + 1,
+                        k - 1,
                         cone,
                         a.get_data(),
                         ao_,
@@ -361,13 +354,13 @@ pub fn claghe(
             {
                 let w2_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32
                         - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -383,8 +376,8 @@ pub fn claghe(
                         ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                     ger_s(
                         true,
-                        (((n - k) - i) + 1),
-                        (k - 1),
+                        ((n - k) - i) + 1,
+                        k - 1,
                         neg(tau),
                         w2_.get_data(),
                         0,
@@ -403,7 +396,7 @@ pub fn claghe(
 
                 let w4_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
@@ -415,7 +408,7 @@ pub fn claghe(
                     symv(
                         true,
                         Uplo::Lower,
-                        (((n - k) - i) + 1),
+                        ((n - k) - i) + 1,
                         tau,
                         &MatRef::new(
                             &a.get_data()[ao_..],
@@ -433,15 +426,15 @@ pub fn claghe(
                 }
             }
             alpha = neg((T::new(lit(0.5), lit(0.0)) * tau) * {
-                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                cdotc((((n - k) - i) + 1), work, 1, &rview(a.get_data(), ow2_), 1)
+                cdotc(((n - k) - i) + 1, work, 1, &rview(a.get_data(), ow2_), 1)
             });
             {
-                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                 caxpy(
-                    (((n - k) - i) + 1),
+                    ((n - k) - i) + 1,
                     alpha,
                     &rview(a.get_data(), ow2_),
                     1,
@@ -452,13 +445,13 @@ pub fn claghe(
             {
                 let w2_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (w4_ld, _w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32
                         - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
@@ -475,7 +468,7 @@ pub fn claghe(
                     syr2(
                         true,
                         Uplo::Lower,
-                        (((n - k) - i) + 1),
+                        ((n - k) - i) + 1,
                         neg(cone),
                         &w2_,
                         1,
@@ -522,10 +515,6 @@ pub fn claghe(
             j += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -534,43 +523,38 @@ pub fn claghe(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlaghe(
     n: i32,
     k: i32,
     d: &Fa<f64>,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<Complex<f64>>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
+    let (zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut wn: f64 = zero;
-    let mut alpha: Complex<f64> = czero;
-    let mut tau: Complex<f64> = czero;
-    let mut wa: Complex<f64> = czero;
-    let mut wb: Complex<f64> = czero;
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut wn: f64;
+    let mut alpha: Complex<f64>;
+    let mut tau: Complex<f64>;
+    let mut wa: Complex<f64>;
+    let mut wb: Complex<f64>;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if ((k < 0) || (k > (n - 1))) {
+    } else if (k < 0) || (k > (n - 1)) {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(5);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -603,28 +587,27 @@ pub fn zlaghe(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                larnv_seed(zlarnv, 3, iseed, ((n - i) + 1), work);
+                larnv_seed(zlarnv, 3, iseed, (n - i) + 1, work);
             }
             wn = {
                 let ow2_ = 0;
 
-                dznrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                dznrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
             };
-            if (T::from_real(wn) == czero) {
-                wa = czero;
+            if T::from_real(wn) == czero {
                 tau = czero;
             } else {
-                if (work[1_i32].modulus() == zero) {
+                if work[1_i32].modulus() == zero {
                     wa = T::new(wn, zero);
                 } else {
-                    wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
+                    wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
                 }
-                wb = (work[1_i32] + wa);
+                wb = work[1_i32] + wa;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
                     zscal(
-                        (n - i),
+                        n - i,
                         cone.fortran_div(wb),
                         &mut wview(work.get_data_mut(), ow2_),
                         1,
@@ -639,7 +622,7 @@ pub fn zlaghe(
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs(1))).max(1);
                 let mut w4_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                 );
                 let w4_o = w4_.clone();
@@ -648,7 +631,7 @@ pub fn zlaghe(
                     symv(
                         true,
                         Uplo::Lower,
-                        ((n - i) + 1),
+                        (n - i) + 1,
                         tau,
                         &MatRef::new(
                             &a.get_data()[ao_..],
@@ -666,7 +649,7 @@ pub fn zlaghe(
                 }
                 vput_(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     &w4_,
                     &w4_o,
@@ -675,27 +658,27 @@ pub fn zlaghe(
             alpha = neg((T::new(lit(0.5), lit(0.0)) * tau) * {
                 let w2_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         work.len() as i32 - ((n + 1) - 1),
                         i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
 
-                zdotc(((n - i) + 1), &w2_, 1, work, 1)
+                zdotc((n - i) + 1, &w2_, 1, work, 1)
             });
             {
                 let w2_n = (1 + ((((n - i) + 1) - 1) * i32::abs(1))).max(1);
                 let mut w2_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                 );
                 let w2_o = w2_.clone();
-                zaxpy(((n - i) + 1), alpha, work, 1, &mut w2_, 1);
+                zaxpy((n - i) + 1, alpha, work, 1, &mut w2_, 1);
                 vput_(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     &w2_,
                     &w2_o,
@@ -704,13 +687,13 @@ pub fn zlaghe(
             {
                 let w2_ = vwin(
                     work,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         work.len() as i32 - ((n + 1) - 1),
                         i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (w4_ld, _w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                         + (lda).max(1)
@@ -724,7 +707,7 @@ pub fn zlaghe(
                     syr2(
                         true,
                         Uplo::Lower,
-                        ((n - i) + 1),
+                        (n - i) + 1,
                         neg(cone),
                         work,
                         1,
@@ -749,25 +732,25 @@ pub fn zlaghe(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             wn = {
-                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                dznrm2((((n - k) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                dznrm2(((n - k) - i) + 1, &rview(a.get_data(), ow2_), 1)
             };
-            if (T::from_real(wn) == czero) {
+            if T::from_real(wn) == czero {
                 wa = czero;
                 tau = czero;
             } else {
-                if (a[((k + i), i)].modulus() == zero) {
+                if a[((k + i), i)].modulus() == zero {
                     wa = T::new(wn, zero);
                 } else {
-                    wa = (T::from_real(wn / a[((k + i), i)].modulus()) * a[((k + i), i)]);
+                    wa = T::from_real(wn / a[((k + i), i)].modulus()) * a[((k + i), i)];
                 }
-                wb = (a[((k + i), i)] + wa);
+                wb = a[((k + i), i)] + wa;
                 {
-                    let ow2_ = (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                     zscal(
-                        ((n - k) - i),
+                        (n - k) - i,
                         cone.fortran_div(wb),
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
@@ -777,11 +760,11 @@ pub fn zlaghe(
                 tau = T::from_real((wb.fortran_div(wa)).real_part());
             }
             {
-                let w2_ld = (lda).max(1);
+                let _w2_ld = (lda).max(1);
 
                 let w4_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
@@ -792,8 +775,8 @@ pub fn zlaghe(
                         ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                     gemv_s(
                         Trans::ConjugateTranspose,
-                        (((n - k) - i) + 1),
-                        (k - 1),
+                        ((n - k) - i) + 1,
+                        k - 1,
                         cone,
                         a.get_data(),
                         ao_,
@@ -811,13 +794,13 @@ pub fn zlaghe(
             {
                 let w2_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32
                         - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -833,8 +816,8 @@ pub fn zlaghe(
                         ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                     ger_s(
                         true,
-                        (((n - k) - i) + 1),
-                        (k - 1),
+                        ((n - k) - i) + 1,
+                        k - 1,
                         neg(tau),
                         w2_.get_data(),
                         0,
@@ -853,7 +836,7 @@ pub fn zlaghe(
 
                 let w4_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
@@ -865,7 +848,7 @@ pub fn zlaghe(
                     symv(
                         true,
                         Uplo::Lower,
-                        (((n - k) - i) + 1),
+                        ((n - k) - i) + 1,
                         tau,
                         &MatRef::new(
                             &a.get_data()[ao_..],
@@ -883,15 +866,15 @@ pub fn zlaghe(
                 }
             }
             alpha = neg((T::new(lit(0.5), lit(0.0)) * tau) * {
-                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                zdotc((((n - k) - i) + 1), work, 1, &rview(a.get_data(), ow2_), 1)
+                zdotc(((n - k) - i) + 1, work, 1, &rview(a.get_data(), ow2_), 1)
             });
             {
-                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                 zaxpy(
-                    (((n - k) - i) + 1),
+                    ((n - k) - i) + 1,
                     alpha,
                     &rview(a.get_data(), ow2_),
                     1,
@@ -902,13 +885,13 @@ pub fn zlaghe(
             {
                 let w2_ = vwin(
                     a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    (k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                     i32::min(
                         a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (w4_ld, _w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32
                         - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
@@ -925,7 +908,7 @@ pub fn zlaghe(
                     syr2(
                         true,
                         Uplo::Lower,
-                        (((n - k) - i) + 1),
+                        ((n - k) - i) + 1,
                         neg(cone),
                         &w2_,
                         1,
@@ -972,9 +955,5 @@ pub fn zlaghe(
             j += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

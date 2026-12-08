@@ -32,7 +32,6 @@
     clippy::cast_possible_wrap,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::float_cmp,
     clippy::if_not_else,
     clippy::if_same_then_else,
@@ -199,14 +198,7 @@ macro_rules! rfp_driver {
     };
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn pftrf_real<T: Scalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -214,27 +206,31 @@ fn pftrf_real<T: Scalar + Number>(
     n: i32,
     a: &mut [T],
 ) -> Result<i32> {
-    let (zero, one) = (T::zero(), T::one());
-    let (mut k, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
-    let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
-    if ((n % 2) == 0) {
-        k = (n / 2);
+    let (_zero, one) = (T::zero(), T::one());
+    let mut k = 0i32;
+    let n1;
+    let n2;
+    let nisodd;
+    let mut info;
+    let _uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+    if (n % 2) == 0 {
+        k = n / 2;
         nisodd = false;
     } else {
         nisodd = true;
     }
     if lower {
-        n2 = (n / 2);
-        n1 = (n - n2);
+        n2 = n / 2;
+        n1 = n - n2;
     } else {
-        n1 = (n / 2);
-        n2 = (n - n1);
+        n1 = n / 2;
+        n2 = n - n1;
     }
     if nisodd {
         if normaltransr {
             if lower {
                 info = potrf_w(kit, a, Uplo::Lower, n1, 0, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -273,12 +269,12 @@ fn pftrf_real<T: Scalar + Number>(
                     wput(a, n, n, n2, n2, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Upper, n2, n, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
             } else {
                 info = potrf_w(kit, a, Uplo::Lower, n1, n2, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -317,19 +313,19 @@ fn pftrf_real<T: Scalar + Number>(
                     wput(a, n1, n, n2, n2, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Upper, n2, n1, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
             }
         } else {
             if lower {
                 info = potrf_w(kit, a, Uplo::Upper, n1, 0, n1);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 0, n1, n1, n1);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trsm(
                         Side::Left,
                         Uplo::Upper,
@@ -343,10 +339,10 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
                 {
-                    let aw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let aw_ = win(a, n1 * n1, n1, n1, n2);
                     let mut cw_ = win(a, 1, n1, n2, n2);
                     syrk(
                         false,
@@ -363,16 +359,16 @@ fn pftrf_real<T: Scalar + Number>(
                     wput(a, 1, n1, n2, n2, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Lower, n2, 1, n1);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
             } else {
-                info = potrf_w(kit, a, Uplo::Upper, n1, (n2 * n2), n2);
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Upper, n1, n2 * n2, n2);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                    let aw_ = win(a, n2 * n2, n2, n1, n1);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trsm(
                         Side::Right,
@@ -391,7 +387,7 @@ fn pftrf_real<T: Scalar + Number>(
                 }
                 {
                     let aw_ = win(a, 0, n2, n2, n1);
-                    let mut cw_ = win(a, (n1 * n2), n2, n2, n2);
+                    let mut cw_ = win(a, n1 * n2, n2, n2, n2);
                     syrk(
                         true,
                         false,
@@ -404,24 +400,24 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut cw_,
                         ldw(n2),
                     )?;
-                    wput(a, (n1 * n2), n2, n2, n2, &cw_);
+                    wput(a, n1 * n2, n2, n2, n2, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Lower, n2, (n1 * n2), n2);
-                if (info > 0) {
-                    info = (info + n1);
+                info = potrf_w(kit, a, Uplo::Lower, n2, n1 * n2, n2);
+                if info > 0 {
+                    info = info + n1;
                 }
             }
         }
     } else {
         if normaltransr {
             if lower {
-                info = potrf_w(kit, a, Uplo::Lower, k, 1, (n + 1));
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Lower, k, 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, 1, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 1, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trsm(
                         Side::Right,
                         Uplo::Lower,
@@ -435,11 +431,11 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut cw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut cw_ = win(a, 0, n + 1, k, k);
                     syrk(
                         true,
                         true,
@@ -452,20 +448,20 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &cw_);
+                    wput(a, 0, n + 1, k, k, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Upper, k, 0, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = potrf_w(kit, a, Uplo::Upper, k, 0, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
             } else {
-                info = potrf_w(kit, a, Uplo::Lower, k, (k + 1), (n + 1));
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Lower, k, k + 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trsm(
                         Side::Left,
                         Uplo::Lower,
@@ -479,11 +475,11 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut cw_ = win(a, k, (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut cw_ = win(a, k, n + 1, k, k);
                     syrk(
                         false,
                         true,
@@ -496,22 +492,22 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, k, (n + 1), k, k, &cw_);
+                    wput(a, k, n + 1, k, k, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Upper, k, k, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = potrf_w(kit, a, Uplo::Upper, k, k, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
             }
         } else {
             if lower {
-                info = potrf_w(kit, a, Uplo::Upper, k, (k), k);
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Upper, k, k, k);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, k, n1, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trsm(
                         Side::Left,
                         Uplo::Upper,
@@ -525,10 +521,10 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut cw_ = win(a, 0, k, k, k);
                     syrk(
                         false,
@@ -545,16 +541,16 @@ fn pftrf_real<T: Scalar + Number>(
                     wput(a, 0, k, k, k, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Lower, k, 0, k);
-                if (info > 0) {
-                    info = (info + k);
+                if info > 0 {
+                    info = info + k;
                 }
             } else {
-                info = potrf_w(kit, a, Uplo::Upper, k, (k * (k + 1)), k);
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Upper, k, k * (k + 1), k);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trsm(
                         Side::Right,
@@ -573,7 +569,7 @@ fn pftrf_real<T: Scalar + Number>(
                 }
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut cw_ = win(a, (k * k), k, k, k);
+                    let mut cw_ = win(a, k * k, k, k, k);
                     syrk(
                         true,
                         false,
@@ -586,11 +582,11 @@ fn pftrf_real<T: Scalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * k), k, k, k, &cw_);
+                    wput(a, k * k, k, k, k, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Lower, k, (k * k), k);
-                if (info > 0) {
-                    info = (info + k);
+                info = potrf_w(kit, a, Uplo::Lower, k, k * k, k);
+                if info > 0 {
+                    info = info + k;
                 }
             }
         }
@@ -598,14 +594,7 @@ fn pftrf_real<T: Scalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn tftri_real<T: Scalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -614,27 +603,31 @@ fn tftri_real<T: Scalar + Number>(
     n: i32,
     a: &mut [T],
 ) -> Result<i32> {
-    let (zero, one) = (T::zero(), T::one());
-    let (mut k, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
-    let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
-    if ((n % 2) == 0) {
-        k = (n / 2);
+    let (_zero, one) = (T::zero(), T::one());
+    let mut k = 0i32;
+    let n1;
+    let n2;
+    let nisodd;
+    let mut info;
+    let _uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+    if (n % 2) == 0 {
+        k = n / 2;
         nisodd = false;
     } else {
         nisodd = true;
     }
     if lower {
-        n2 = (n / 2);
-        n1 = (n - n2);
+        n2 = n / 2;
+        n1 = n - n2;
     } else {
-        n1 = (n / 2);
-        n2 = (n - n1);
+        n1 = n / 2;
+        n2 = n - n1;
     }
     if nisodd {
         if normaltransr {
             if lower {
                 info = trtri_w(kit, a, Uplo::Lower, diag, n1, 0, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -656,10 +649,10 @@ fn tftri_real<T: Scalar + Number>(
                     wput(a, n1, n, n2, n1, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Upper, diag, n2, n, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -682,7 +675,7 @@ fn tftri_real<T: Scalar + Number>(
                 }
             } else {
                 info = trtri_w(kit, a, Uplo::Lower, diag, n1, n2, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -704,10 +697,10 @@ fn tftri_real<T: Scalar + Number>(
                     wput(a, 0, n, n1, n2, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Upper, diag, n2, n1, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -732,12 +725,12 @@ fn tftri_real<T: Scalar + Number>(
         } else {
             if lower {
                 info = trtri_w(kit, a, Uplo::Upper, diag, n1, 0, n1);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 0, n1, n1, n1);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -751,18 +744,18 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Lower, diag, n2, 1, n1);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 1, n1, n2, n2);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -776,15 +769,15 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
             } else {
-                info = trtri_w(kit, a, Uplo::Upper, diag, n1, (n2 * n2), n2);
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Upper, diag, n1, n2 * n2, n2);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                    let aw_ = win(a, n2 * n2, n2, n1, n1);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trmm(
                         Side::Right,
@@ -801,15 +794,15 @@ fn tftri_real<T: Scalar + Number>(
                     )?;
                     wput(a, 0, n2, n2, n1, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Lower, diag, n2, (n1 * n2), n2);
-                if (info > 0) {
-                    info = (info + n1);
+                info = trtri_w(kit, a, Uplo::Lower, diag, n2, n1 * n2, n2);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (n1 * n2), n2, n2, n2);
+                    let aw_ = win(a, n1 * n2, n2, n2, n2);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trmm(
                         Side::Left,
@@ -831,13 +824,13 @@ fn tftri_real<T: Scalar + Number>(
     } else {
         if normaltransr {
             if lower {
-                info = trtri_w(kit, a, Uplo::Lower, diag, k, 1, (n + 1));
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Lower, diag, k, 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, 1, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 1, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -851,18 +844,18 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Upper, diag, k, 0, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = trtri_w(kit, a, Uplo::Upper, diag, k, 0, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -876,16 +869,16 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
             } else {
-                info = trtri_w(kit, a, Uplo::Lower, diag, k, (k + 1), (n + 1));
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Lower, diag, k, k + 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Lower,
@@ -899,18 +892,18 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Upper, diag, k, k, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = trtri_w(kit, a, Uplo::Upper, diag, k, k, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, k, (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Upper,
@@ -924,18 +917,18 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
             }
         } else {
             if lower {
                 info = trtri_w(kit, a, Uplo::Upper, diag, k, k, k);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, k, k, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -949,18 +942,18 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Lower, diag, k, 0, k);
-                if (info > 0) {
-                    info = (info + k);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -974,15 +967,15 @@ fn tftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
             } else {
-                info = trtri_w(kit, a, Uplo::Upper, diag, k, (k * (k + 1)), k);
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Upper, diag, k, k * (k + 1), k);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trmm(
                         Side::Right,
@@ -999,15 +992,15 @@ fn tftri_real<T: Scalar + Number>(
                     )?;
                     wput(a, 0, k, k, k, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Lower, diag, k, (k * k), k);
-                if (info > 0) {
-                    info = (info + k);
+                info = trtri_w(kit, a, Uplo::Lower, diag, k, k * k, k);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k * k), k, k, k);
+                    let aw_ = win(a, k * k, k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trmm(
                         Side::Left,
@@ -1030,14 +1023,7 @@ fn tftri_real<T: Scalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn pftri_real<T: Scalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -1045,31 +1031,34 @@ fn pftri_real<T: Scalar + Number>(
     n: i32,
     a: &mut [T],
 ) -> Result<i32> {
-    let (zero, one) = (T::zero(), T::one());
-    let (mut k, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
+    let (_zero, one) = (T::zero(), T::one());
+    let mut k = 0i32;
+    let n1;
+    let n2;
+    let nisodd;
+    let mut info;
     let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
     info = tftri_real(kit, normaltransr, uplo == Uplo::Lower, Diag::NonUnit, n, a)?;
-    if (info > 0) {
+    if info > 0 {
         return Ok(info);
     }
-    if ((n % 2) == 0) {
-        k = (n / 2);
+    if (n % 2) == 0 {
+        k = n / 2;
         nisodd = false;
     } else {
         nisodd = true;
     }
     if lower {
-        n2 = (n / 2);
-        n1 = (n - n2);
+        n2 = n / 2;
+        n1 = n - n2;
     } else {
-        n1 = (n / 2);
-        n2 = (n - n1);
+        n1 = n / 2;
+        n2 = n - n1;
     }
     if nisodd {
         if normaltransr {
             if lower {
                 lauum_w(kit, a, Uplo::Lower, n1, 0, n);
-                info = 0;
                 {
                     let aw_ = win(a, n1, n, n2, n1);
                     let mut cw_ = win(a, 0, n, n1, n1);
@@ -1109,7 +1098,6 @@ fn pftri_real<T: Scalar + Number>(
                 info = 0;
             } else {
                 lauum_w(kit, a, Uplo::Lower, n1, n2, n);
-                info = 0;
                 {
                     let aw_ = win(a, 0, n, n1, n2);
                     let mut cw_ = win(a, n2, n, n1, n1);
@@ -1151,9 +1139,8 @@ fn pftri_real<T: Scalar + Number>(
         } else {
             if lower {
                 lauum_w(kit, a, Uplo::Upper, n1, 0, n1);
-                info = 0;
                 {
-                    let aw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let aw_ = win(a, n1 * n1, n1, n1, n2);
                     let mut cw_ = win(a, 0, n1, n1, n1);
                     syrk(
                         true,
@@ -1171,7 +1158,7 @@ fn pftri_real<T: Scalar + Number>(
                 }
                 {
                     let aw_ = win(a, 1, n1, n2, n2);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -1185,16 +1172,15 @@ fn pftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
                 lauum_w(kit, a, Uplo::Lower, n2, 1, n1);
                 info = 0;
             } else {
-                lauum_w(kit, a, Uplo::Upper, n1, (n2 * n2), n2);
-                info = 0;
+                lauum_w(kit, a, Uplo::Upper, n1, n2 * n2, n2);
                 {
                     let aw_ = win(a, 0, n2, n2, n1);
-                    let mut cw_ = win(a, (n2 * n2), n2, n1, n1);
+                    let mut cw_ = win(a, n2 * n2, n2, n1, n1);
                     syrk(
                         false,
                         true,
@@ -1207,10 +1193,10 @@ fn pftri_real<T: Scalar + Number>(
                         &mut cw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n2 * n2), n2, n1, n1, &cw_);
+                    wput(a, n2 * n2, n2, n1, n1, &cw_);
                 }
                 {
-                    let aw_ = win(a, (n1 * n2), n2, n2, n2);
+                    let aw_ = win(a, n1 * n2, n2, n2, n2);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trmm(
                         Side::Left,
@@ -1227,24 +1213,23 @@ fn pftri_real<T: Scalar + Number>(
                     )?;
                     wput(a, 0, n2, n2, n1, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Lower, n2, (n1 * n2), n2);
+                lauum_w(kit, a, Uplo::Lower, n2, n1 * n2, n2);
                 info = 0;
             }
         }
     } else {
         if normaltransr {
             if lower {
-                lauum_w(kit, a, Uplo::Lower, k, 1, (n + 1));
-                info = 0;
+                lauum_w(kit, a, Uplo::Lower, k, 1, n + 1);
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut cw_ = win(a, 1, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut cw_ = win(a, 1, n + 1, k, k);
                     syrk(false, false, k, k, one, &aw_, ldw(k), one, &mut cw_, ldw(k))?;
-                    wput(a, 1, (n + 1), k, k, &cw_);
+                    wput(a, 1, n + 1, k, k, &cw_);
                 }
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -1258,22 +1243,21 @@ fn pftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Upper, k, 0, (n + 1));
+                lauum_w(kit, a, Uplo::Upper, k, 0, n + 1);
                 info = 0;
             } else {
-                lauum_w(kit, a, Uplo::Lower, k, (k + 1), (n + 1));
-                info = 0;
+                lauum_w(kit, a, Uplo::Lower, k, k + 1, n + 1);
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut cw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut cw_ = win(a, k + 1, n + 1, k, k);
                     syrk(true, false, k, k, one, &aw_, ldw(k), one, &mut cw_, ldw(k))?;
-                    wput(a, (k + 1), (n + 1), k, k, &cw_);
+                    wput(a, k + 1, n + 1, k, k, &cw_);
                 }
                 {
-                    let aw_ = win(a, k, (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Upper,
@@ -1287,24 +1271,23 @@ fn pftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Upper, k, k, (n + 1));
+                lauum_w(kit, a, Uplo::Upper, k, k, n + 1);
                 info = 0;
             }
         } else {
             if lower {
                 lauum_w(kit, a, Uplo::Upper, k, k, k);
-                info = 0;
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut cw_ = win(a, k, k, k, k);
                     syrk(true, true, k, k, one, &aw_, ldw(k), one, &mut cw_, ldw(k))?;
                     wput(a, k, k, k, k, &cw_);
                 }
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -1318,21 +1301,20 @@ fn pftri_real<T: Scalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
                 lauum_w(kit, a, Uplo::Lower, k, 0, k);
                 info = 0;
             } else {
-                lauum_w(kit, a, Uplo::Upper, k, (k * (k + 1)), k);
-                info = 0;
+                lauum_w(kit, a, Uplo::Upper, k, k * (k + 1), k);
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut cw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut cw_ = win(a, k * (k + 1), k, k, k);
                     syrk(false, true, k, k, one, &aw_, ldw(k), one, &mut cw_, ldw(k))?;
-                    wput(a, (k * (k + 1)), k, k, k, &cw_);
+                    wput(a, k * (k + 1), k, k, k, &cw_);
                 }
                 {
-                    let aw_ = win(a, (k * k), k, k, k);
+                    let aw_ = win(a, k * k, k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trmm(
                         Side::Left,
@@ -1349,7 +1331,7 @@ fn pftri_real<T: Scalar + Number>(
                     )?;
                     wput(a, 0, k, k, k, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Lower, k, (k * k), k);
+                lauum_w(kit, a, Uplo::Lower, k, k * k, k);
                 info = 0;
             }
         }
@@ -1357,14 +1339,7 @@ fn pftri_real<T: Scalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn pftrs_real<T: Scalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -1375,8 +1350,8 @@ fn pftrs_real<T: Scalar + Number>(
     b: &mut [T],
     ldb: i32,
 ) -> Result<i32> {
-    let (zero, one) = (T::zero(), T::one());
-    let mut info = (0i32);
+    let (_zero, one) = (T::zero(), T::one());
+    let info = 0i32;
     let lower = uplo == Uplo::Lower;
     if lower {
         tfsm_real(
@@ -1440,16 +1415,9 @@ fn pftrs_real<T: Scalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn tfsm_real<T: Scalar + Number>(
-    kit: &Kit<T>,
+    _kit: &Kit<T>,
     normaltransr: bool,
     lside: bool,
     lower: bool,
@@ -1462,28 +1430,28 @@ fn tfsm_real<T: Scalar + Number>(
     b: &mut [T],
     ldb: i32,
 ) -> Result<i32> {
-    let (zero, one) = (T::zero(), T::one());
-    let (mut m1, mut m2, mut n1, mut n2, mut k, mut i, mut j, mut misodd, mut nisodd, mut info) =
-        (0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, false, false, 0i32);
+    let (_zero, one) = (T::zero(), T::one());
+    let (mut m1, mut m2, mut n1, mut n2, mut k, info) = (0i32, 0i32, 0i32, 0i32, 0i32, 0i32);
+    let (misodd, nisodd);
     if lside {
-        if ((m % 2) == 0) {
+        if (m % 2) == 0 {
             misodd = false;
-            k = (m / 2);
+            k = m / 2;
         } else {
             misodd = true;
             if lower {
-                m2 = (m / 2);
-                m1 = (m - m2);
+                m2 = m / 2;
+                m1 = m - m2;
             } else {
-                m1 = (m / 2);
-                m2 = (m - m1);
+                m1 = m / 2;
+                m2 = m - m1;
             }
         }
         if misodd {
             if normaltransr {
                 if lower {
                     if notrans {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -1562,7 +1530,7 @@ fn tfsm_real<T: Scalar + Number>(
                             }
                         }
                     } else {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -1763,7 +1731,7 @@ fn tfsm_real<T: Scalar + Number>(
             } else {
                 if lower {
                     if notrans {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m1, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -1802,7 +1770,7 @@ fn tfsm_real<T: Scalar + Number>(
                                 wput(b, 0, ldb, m1, n, &bw_);
                             }
                             {
-                                let aw_ = win(a, (m1 * m1), m1, m1, m2);
+                                let aw_ = win(a, m1 * m1, m1, m1, m2);
                                 let bw_ = win(b, 0, ldb, m1, n);
                                 let mut cw_ = win(b, m1, ldb, m2, n);
                                 gemm(
@@ -1842,7 +1810,7 @@ fn tfsm_real<T: Scalar + Number>(
                             }
                         }
                     } else {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m1, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -1881,7 +1849,7 @@ fn tfsm_real<T: Scalar + Number>(
                                 wput(b, m1, ldb, m2, n, &bw_);
                             }
                             {
-                                let aw_ = win(a, (m1 * m1), m1, m1, m2);
+                                let aw_ = win(a, m1 * m1, m1, m1, m2);
                                 let bw_ = win(b, m1, ldb, m2, n);
                                 let mut cw_ = win(b, 0, ldb, m1, n);
                                 gemm(
@@ -1924,7 +1892,7 @@ fn tfsm_real<T: Scalar + Number>(
                 } else {
                     if !(notrans) {
                         {
-                            let aw_ = win(a, (m2 * m2), m2, m1, m1);
+                            let aw_ = win(a, m2 * m2, m2, m1, m1);
                             let mut bw_ = win(b, 0, ldb, m1, n);
                             trsm(
                                 Side::Left,
@@ -1963,7 +1931,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, m1, ldb, m2, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (m1 * m2), m2, m2, m2);
+                            let aw_ = win(a, m1 * m2, m2, m2, m2);
                             let mut bw_ = win(b, m1, ldb, m2, n);
                             trsm(
                                 Side::Left,
@@ -1982,7 +1950,7 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, (m1 * m2), m2, m2, m2);
+                            let aw_ = win(a, m1 * m2, m2, m2, m2);
                             let mut bw_ = win(b, m1, ldb, m2, n);
                             trsm(
                                 Side::Left,
@@ -2021,7 +1989,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, m1, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (m2 * m2), m2, m1, m1);
+                            let aw_ = win(a, m2 * m2, m2, m1, m1);
                             let mut bw_ = win(b, 0, ldb, m1, n);
                             trsm(
                                 Side::Left,
@@ -2046,7 +2014,7 @@ fn tfsm_real<T: Scalar + Number>(
                 if lower {
                     if notrans {
                         {
-                            let aw_ = win(a, 1, (m + 1), k, k);
+                            let aw_ = win(a, 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2064,7 +2032,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let bw_ = win(b, 0, ldb, k, n);
                             let mut cw_ = win(b, k, ldb, k, n);
                             gemm(
@@ -2085,7 +2053,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, k, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2104,7 +2072,7 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2122,7 +2090,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, k, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let bw_ = win(b, k, ldb, k, n);
                             let mut cw_ = win(b, 0, ldb, k, n);
                             gemm(
@@ -2143,7 +2111,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, 1, (m + 1), k, k);
+                            let aw_ = win(a, 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2164,7 +2132,7 @@ fn tfsm_real<T: Scalar + Number>(
                 } else {
                     if !(notrans) {
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2182,7 +2150,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let bw_ = win(b, 0, ldb, k, n);
                             let mut cw_ = win(b, k, ldb, k, n);
                             gemm(
@@ -2203,7 +2171,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, k, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, k, (m + 1), k, k);
+                            let aw_ = win(a, k, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2222,7 +2190,7 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, k, (m + 1), k, k);
+                            let aw_ = win(a, k, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2240,7 +2208,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, k, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let bw_ = win(b, k, ldb, k, n);
                             let mut cw_ = win(b, 0, ldb, k, n);
                             gemm(
@@ -2261,7 +2229,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2302,7 +2270,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let bw_ = win(b, 0, ldb, k, n);
                             let mut cw_ = win(b, k, ldb, k, n);
                             gemm(
@@ -2360,7 +2328,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, k, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let bw_ = win(b, k, ldb, k, n);
                             let mut cw_ = win(b, 0, ldb, k, n);
                             gemm(
@@ -2402,7 +2370,7 @@ fn tfsm_real<T: Scalar + Number>(
                 } else {
                     if !(notrans) {
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2441,7 +2409,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, k, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
+                            let aw_ = win(a, k * k, k, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2460,7 +2428,7 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
+                            let aw_ = win(a, k * k, k, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2499,7 +2467,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -2521,17 +2489,17 @@ fn tfsm_real<T: Scalar + Number>(
             }
         }
     } else {
-        if ((n % 2) == 0) {
+        if (n % 2) == 0 {
             nisodd = false;
-            k = (n / 2);
+            k = n / 2;
         } else {
             nisodd = true;
             if lower {
-                n2 = (n / 2);
-                n1 = (n - n2);
+                n2 = n / 2;
+                n1 = n - n2;
             } else {
-                n1 = (n / 2);
-                n2 = (n - n1);
+                n1 = n / 2;
+                n2 = n - n1;
             }
         }
         if nisodd {
@@ -2540,7 +2508,7 @@ fn tfsm_real<T: Scalar + Number>(
                     if notrans {
                         {
                             let aw_ = win(a, n, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -2554,10 +2522,10 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
                             let bw_ = win(a, n1, n, n2, n1);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
@@ -2617,7 +2585,7 @@ fn tfsm_real<T: Scalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
                             let bw_ = win(a, n1, n, n2, n1);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::Transpose,
@@ -2633,11 +2601,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
                             let aw_ = win(a, n, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -2651,7 +2619,7 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     }
                 } else {
@@ -2677,7 +2645,7 @@ fn tfsm_real<T: Scalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
                             let bw_ = win(a, 0, n, n1, n2);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -2693,11 +2661,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
                             let aw_ = win(a, n1, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -2711,12 +2679,12 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     } else {
                         {
                             let aw_ = win(a, n1, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -2730,10 +2698,10 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
                             let bw_ = win(a, 0, n, n1, n2);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
@@ -2778,7 +2746,7 @@ fn tfsm_real<T: Scalar + Number>(
                     if notrans {
                         {
                             let aw_ = win(a, 1, n1, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -2792,11 +2760,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
-                            let bw_ = win(a, (n1 * n1), n1, n1, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
+                            let bw_ = win(a, n1 * n1, n1, n1, n2);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
                                 Trans::NoTranspose,
@@ -2854,8 +2822,8 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
-                            let bw_ = win(a, (n1 * n1), n1, n1, n2);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let bw_ = win(a, n1 * n1, n1, n1, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -2871,11 +2839,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
                             let aw_ = win(a, 1, n1, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -2889,13 +2857,13 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     }
                 } else {
                     if notrans {
                         {
-                            let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                            let aw_ = win(a, n2 * n2, n2, n1, n1);
                             let mut bw_ = win(b, 0, ldb, m, n1);
                             trsm(
                                 Side::Right,
@@ -2915,7 +2883,7 @@ fn tfsm_real<T: Scalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
                             let bw_ = win(a, 0, n2, n2, n1);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::Transpose,
@@ -2931,11 +2899,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
-                            let aw_ = win(a, (n1 * n2), n2, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(a, n1 * n2, n2, n2, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -2949,12 +2917,12 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     } else {
                         {
-                            let aw_ = win(a, (n1 * n2), n2, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(a, n1 * n2, n2, n2, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -2968,10 +2936,10 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
                             let bw_ = win(a, 0, n2, n2, n1);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
@@ -2992,7 +2960,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, m, n1, &cw_);
                         }
                         {
-                            let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                            let aw_ = win(a, n2 * n2, n2, n1, n1);
                             let mut bw_ = win(b, 0, ldb, m, n1);
                             trsm(
                                 Side::Right,
@@ -3017,8 +2985,8 @@ fn tfsm_real<T: Scalar + Number>(
                 if lower {
                     if notrans {
                         {
-                            let aw_ = win(a, 0, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, 0, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -3032,11 +3000,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
-                            let bw_ = win(a, (k + 1), (n + 1), k, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
+                            let bw_ = win(a, k + 1, n + 1, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
@@ -3056,7 +3024,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, 1, (n + 1), k, k);
+                            let aw_ = win(a, 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -3075,7 +3043,7 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, 1, (n + 1), k, k);
+                            let aw_ = win(a, 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -3094,8 +3062,8 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, k);
-                            let bw_ = win(a, (k + 1), (n + 1), k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let bw_ = win(a, k + 1, n + 1, k, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::Transpose,
@@ -3111,11 +3079,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, 0, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, 0, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -3129,13 +3097,13 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     }
                 } else {
                     if notrans {
                         {
-                            let aw_ = win(a, (k + 1), (n + 1), k, k);
+                            let aw_ = win(a, k + 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -3154,8 +3122,8 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, k);
-                            let bw_ = win(a, 0, (n + 1), k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let bw_ = win(a, 0, n + 1, k, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -3171,11 +3139,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, k, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -3189,12 +3157,12 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     } else {
                         {
-                            let aw_ = win(a, k, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -3208,11 +3176,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
-                            let bw_ = win(a, 0, (n + 1), k, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
+                            let bw_ = win(a, 0, n + 1, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
@@ -3232,7 +3200,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (n + 1), k, k);
+                            let aw_ = win(a, k + 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -3256,7 +3224,7 @@ fn tfsm_real<T: Scalar + Number>(
                     if notrans {
                         {
                             let aw_ = win(a, 0, k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -3270,11 +3238,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
-                            let bw_ = win(a, ((k + 1) * k), k, k, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
+                            let bw_ = win(a, (k + 1) * k, k, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
@@ -3332,8 +3300,8 @@ fn tfsm_real<T: Scalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, k);
-                            let bw_ = win(a, ((k + 1) * k), k, k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let bw_ = win(a, (k + 1) * k, k, k, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -3349,11 +3317,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
                             let aw_ = win(a, 0, k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -3367,13 +3335,13 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     }
                 } else {
                     if notrans {
                         {
-                            let aw_ = win(a, ((k + 1) * k), k, k, k);
+                            let aw_ = win(a, (k + 1) * k, k, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -3393,7 +3361,7 @@ fn tfsm_real<T: Scalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, k);
                             let bw_ = win(a, 0, k, k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::Transpose,
@@ -3409,11 +3377,11 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k * k, k, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -3427,12 +3395,12 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     } else {
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k * k, k, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -3446,10 +3414,10 @@ fn tfsm_real<T: Scalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
                             let bw_ = win(a, 0, k, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
@@ -3470,7 +3438,7 @@ fn tfsm_real<T: Scalar + Number>(
                             wput(b, 0, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, ((k + 1) * k), k, k, k);
+                            let aw_ = win(a, (k + 1) * k, k, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -3495,14 +3463,7 @@ fn tfsm_real<T: Scalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn sfrk_real<T: Scalar + Number>(
     normaltransr: bool,
     lower: bool,
@@ -3515,19 +3476,23 @@ fn sfrk_real<T: Scalar + Number>(
     beta: T,
     c: &mut [T],
 ) -> Result<i32> {
-    let (zero, one) = (T::zero(), T::one());
-    let (mut nk, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
-    if ((n % 2) == 0) {
+    let (_zero, _one) = (T::zero(), T::one());
+    let mut nk = 0i32;
+    let mut n1 = 0i32;
+    let mut n2 = 0i32;
+    let nisodd;
+    let info = 0i32;
+    if (n % 2) == 0 {
         nisodd = false;
-        nk = (n / 2);
+        nk = n / 2;
     } else {
         nisodd = true;
         if lower {
-            n2 = (n / 2);
-            n1 = (n - n2);
+            n2 = n / 2;
+            n1 = n - n2;
         } else {
-            n1 = (n / 2);
-            n2 = (n - n1);
+            n1 = n / 2;
+            n2 = n - n1;
         }
     }
     if nisodd {
@@ -3552,8 +3517,8 @@ fn sfrk_real<T: Scalar + Number>(
                         wput(c, 0, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, ((n + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, (n + 1) - 1, n, n2, n2);
                         syrk(
                             true,
                             true,
@@ -3566,12 +3531,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
                         let bw_ = win(a, 0, lda, n1, k);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n1);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n1);
                         gemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
@@ -3587,7 +3552,7 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n1, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n1, &cw_);
                     }
                 } else {
                     {
@@ -3608,8 +3573,8 @@ fn sfrk_real<T: Scalar + Number>(
                         wput(c, 0, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, ((n + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, (n + 1) - 1, n, n2, n2);
                         syrk(
                             false,
                             true,
@@ -3622,12 +3587,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
                         let bw_ = win(a, 0, lda, k, n1);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n1);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n1);
                         gemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -3643,14 +3608,14 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n1, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n1, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let mut cw_ = win(c, ((n2 + 1) - 1), n, n1, n1);
+                        let mut cw_ = win(c, (n2 + 1) - 1, n, n1, n1);
                         syrk(
                             true,
                             false,
@@ -3663,11 +3628,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, ((n2 + 1) - 1), n, n1, n1, &cw_);
+                        wput(c, (n2 + 1) - 1, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (n2 - 1), lda, n2, k);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, n2 - 1, lda, n2, k);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n2);
                         syrk(
                             true,
                             true,
@@ -3680,11 +3645,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let bw_ = win(a, (n2 - 1), lda, n2, k);
+                        let bw_ = win(a, n2 - 1, lda, n2, k);
                         let mut cw_ = win(c, 0, n, n1, n2);
                         gemm(
                             Trans::NoTranspose,
@@ -3706,7 +3671,7 @@ fn sfrk_real<T: Scalar + Number>(
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let mut cw_ = win(c, ((n2 + 1) - 1), n, n1, n1);
+                        let mut cw_ = win(c, (n2 + 1) - 1, n, n1, n1);
                         syrk(
                             false,
                             false,
@@ -3719,11 +3684,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, ((n2 + 1) - 1), n, n1, n1, &cw_);
+                        wput(c, (n2 + 1) - 1, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n2 - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, (n2 - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n2);
                         syrk(
                             false,
                             true,
@@ -3736,11 +3701,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let bw_ = win(a, ((n2 - 1) * lda), lda, k, n2);
+                        let bw_ = win(a, (n2 - 1) * lda, lda, k, n2);
                         let mut cw_ = win(c, 0, n, n1, n2);
                         gemm(
                             Trans::Transpose,
@@ -3782,8 +3747,8 @@ fn sfrk_real<T: Scalar + Number>(
                         wput(c, 0, n1, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, (2 - 1), n1, n2, n2);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, 2 - 1, n1, n2, n2);
                         syrk(
                             true,
                             false,
@@ -3796,12 +3761,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (2 - 1), n1, n2, n2, &cw_);
+                        wput(c, 2 - 1, n1, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let bw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, (((n1 * n1) + 1) - 1), n1, n1, n2);
+                        let bw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, ((n1 * n1) + 1) - 1, n1, n1, n2);
                         gemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
@@ -3817,7 +3782,7 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n1 * n1) + 1) - 1), n1, n1, n2, &cw_);
+                        wput(c, ((n1 * n1) + 1) - 1, n1, n1, n2, &cw_);
                     }
                 } else {
                     {
@@ -3838,8 +3803,8 @@ fn sfrk_real<T: Scalar + Number>(
                         wput(c, 0, n1, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, (2 - 1), n1, n2, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, 2 - 1, n1, n2, n2);
                         syrk(
                             false,
                             false,
@@ -3852,12 +3817,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (2 - 1), n1, n2, n2, &cw_);
+                        wput(c, 2 - 1, n1, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let bw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, (((n1 * n1) + 1) - 1), n1, n1, n2);
+                        let bw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, ((n1 * n1) + 1) - 1, n1, n1, n2);
                         gemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -3873,14 +3838,14 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n1 * n1) + 1) - 1), n1, n1, n2, &cw_);
+                        wput(c, ((n1 * n1) + 1) - 1, n1, n1, n2, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let mut cw_ = win(c, (((n2 * n2) + 1) - 1), n2, n1, n1);
+                        let mut cw_ = win(c, ((n2 * n2) + 1) - 1, n2, n1, n1);
                         syrk(
                             true,
                             true,
@@ -3893,11 +3858,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n2 * n2) + 1) - 1), n2, n1, n1, &cw_);
+                        wput(c, ((n2 * n2) + 1) - 1, n2, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, (((n1 * n2) + 1) - 1), n2, n2, n2);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, ((n1 * n2) + 1) - 1, n2, n2, n2);
                         syrk(
                             true,
                             false,
@@ -3910,10 +3875,10 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (((n1 * n2) + 1) - 1), n2, n2, n2, &cw_);
+                        wput(c, ((n1 * n2) + 1) - 1, n2, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
                         let bw_ = win(a, 0, lda, n1, k);
                         let mut cw_ = win(c, 0, n2, n2, n1);
                         gemm(
@@ -3936,7 +3901,7 @@ fn sfrk_real<T: Scalar + Number>(
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let mut cw_ = win(c, (((n2 * n2) + 1) - 1), n2, n1, n1);
+                        let mut cw_ = win(c, ((n2 * n2) + 1) - 1, n2, n1, n1);
                         syrk(
                             false,
                             true,
@@ -3949,11 +3914,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n2 * n2) + 1) - 1), n2, n1, n1, &cw_);
+                        wput(c, ((n2 * n2) + 1) - 1, n2, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, (((n1 * n2) + 1) - 1), n2, n2, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, ((n1 * n2) + 1) - 1, n2, n2, n2);
                         syrk(
                             false,
                             false,
@@ -3966,10 +3931,10 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (((n1 * n2) + 1) - 1), n2, n2, n2, &cw_);
+                        wput(c, ((n1 * n2) + 1) - 1, n2, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
                         let bw_ = win(a, 0, lda, k, n1);
                         let mut cw_ = win(c, 0, n2, n2, n1);
                         gemm(
@@ -3998,7 +3963,7 @@ fn sfrk_real<T: Scalar + Number>(
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, (2 - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, 2 - 1, n + 1, nk, nk);
                         syrk(
                             true,
                             false,
@@ -4011,11 +3976,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (2 - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, 2 - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         syrk(
                             true,
                             true,
@@ -4028,12 +3993,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
                         let bw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         gemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
@@ -4049,12 +4014,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, (2 - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, 2 - 1, n + 1, nk, nk);
                         syrk(
                             false,
                             false,
@@ -4067,11 +4032,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (2 - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, 2 - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         syrk(
                             false,
                             true,
@@ -4084,12 +4049,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
                         let bw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         gemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -4105,14 +4070,14 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         syrk(
                             true,
                             false,
@@ -4125,11 +4090,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 1) - 1), (n + 1), nk, nk);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, (nk + 1) - 1, n + 1, nk, nk);
                         syrk(
                             true,
                             true,
@@ -4142,12 +4107,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let bw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let bw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         gemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
@@ -4163,12 +4128,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         syrk(
                             false,
                             false,
@@ -4181,11 +4146,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 1) - 1), (n + 1), nk, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, (nk + 1) - 1, n + 1, nk, nk);
                         syrk(
                             false,
                             true,
@@ -4198,12 +4163,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let bw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let bw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         gemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -4219,7 +4184,7 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                 }
             }
@@ -4228,7 +4193,7 @@ fn sfrk_real<T: Scalar + Number>(
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, (nk + 1) - 1, nk, nk, nk);
                         syrk(
                             true,
                             true,
@@ -4241,10 +4206,10 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         syrk(
                             true,
@@ -4262,8 +4227,8 @@ fn sfrk_real<T: Scalar + Number>(
                     }
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let bw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk);
+                        let bw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk);
                         gemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
@@ -4279,12 +4244,12 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, (nk + 1) - 1, nk, nk, nk);
                         syrk(
                             false,
                             true,
@@ -4297,10 +4262,10 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         syrk(
                             false,
@@ -4318,8 +4283,8 @@ fn sfrk_real<T: Scalar + Number>(
                     }
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let bw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk);
+                        let bw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk);
                         gemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -4335,14 +4300,14 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk);
                         syrk(
                             true,
                             true,
@@ -4355,11 +4320,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, (((nk * nk) + 1) - 1), nk, nk, nk);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, ((nk * nk) + 1) - 1, nk, nk, nk);
                         syrk(
                             true,
                             false,
@@ -4372,10 +4337,10 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
                         let bw_ = win(a, 0, lda, nk, k);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         gemm(
@@ -4398,7 +4363,7 @@ fn sfrk_real<T: Scalar + Number>(
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk);
                         syrk(
                             false,
                             true,
@@ -4411,11 +4376,11 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, (((nk * nk) + 1) - 1), nk, nk, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, ((nk * nk) + 1) - 1, nk, nk, nk);
                         syrk(
                             false,
                             false,
@@ -4428,10 +4393,10 @@ fn sfrk_real<T: Scalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
                         let bw_ = win(a, 0, lda, k, nk);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         gemm(
@@ -4458,14 +4423,7 @@ fn sfrk_real<T: Scalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -4473,28 +4431,32 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     n: i32,
     a: &mut [T],
 ) -> Result<i32> {
-    let (zero_r, one_r) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let (mut k, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
-    let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
-    if ((n % 2) == 0) {
-        k = (n / 2);
+    let (_zero_r, one_r) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut k = 0i32;
+    let n1;
+    let n2;
+    let nisodd;
+    let mut info;
+    let _uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+    if (n % 2) == 0 {
+        k = n / 2;
         nisodd = false;
     } else {
         nisodd = true;
     }
     if lower {
-        n2 = (n / 2);
-        n1 = (n - n2);
+        n2 = n / 2;
+        n1 = n - n2;
     } else {
-        n1 = (n / 2);
-        n2 = (n - n1);
+        n1 = n / 2;
+        n2 = n - n1;
     }
     if nisodd {
         if normaltransr {
             if lower {
                 info = potrf_w(kit, a, Uplo::Lower, n1, 0, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -4533,12 +4495,12 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     wput(a, n, n, n2, n2, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Upper, n2, n, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
             } else {
                 info = potrf_w(kit, a, Uplo::Lower, n1, n2, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -4577,19 +4539,19 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     wput(a, n1, n, n2, n2, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Upper, n2, n1, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
             }
         } else {
             if lower {
                 info = potrf_w(kit, a, Uplo::Upper, n1, 0, n1);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 0, n1, n1, n1);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trsm(
                         Side::Left,
                         Uplo::Upper,
@@ -4603,10 +4565,10 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
                 {
-                    let aw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let aw_ = win(a, n1 * n1, n1, n1, n2);
                     let mut cw_ = win(a, 1, n1, n2, n2);
                     herk(
                         false,
@@ -4623,16 +4585,16 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     wput(a, 1, n1, n2, n2, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Lower, n2, 1, n1);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
             } else {
-                info = potrf_w(kit, a, Uplo::Upper, n1, (n2 * n2), n2);
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Upper, n1, n2 * n2, n2);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                    let aw_ = win(a, n2 * n2, n2, n1, n1);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trsm(
                         Side::Right,
@@ -4651,7 +4613,7 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
                 {
                     let aw_ = win(a, 0, n2, n2, n1);
-                    let mut cw_ = win(a, (n1 * n2), n2, n2, n2);
+                    let mut cw_ = win(a, n1 * n2, n2, n2, n2);
                     herk(
                         true,
                         false,
@@ -4664,24 +4626,24 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(n2),
                     )?;
-                    wput(a, (n1 * n2), n2, n2, n2, &cw_);
+                    wput(a, n1 * n2, n2, n2, n2, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Lower, n2, (n1 * n2), n2);
-                if (info > 0) {
-                    info = (info + n1);
+                info = potrf_w(kit, a, Uplo::Lower, n2, n1 * n2, n2);
+                if info > 0 {
+                    info = info + n1;
                 }
             }
         }
     } else {
         if normaltransr {
             if lower {
-                info = potrf_w(kit, a, Uplo::Lower, k, 1, (n + 1));
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Lower, k, 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, 1, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 1, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trsm(
                         Side::Right,
                         Uplo::Lower,
@@ -4695,11 +4657,11 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut cw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut cw_ = win(a, 0, n + 1, k, k);
                     herk(
                         true,
                         true,
@@ -4712,20 +4674,20 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &cw_);
+                    wput(a, 0, n + 1, k, k, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Upper, k, 0, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = potrf_w(kit, a, Uplo::Upper, k, 0, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
             } else {
-                info = potrf_w(kit, a, Uplo::Lower, k, (k + 1), (n + 1));
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Lower, k, k + 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trsm(
                         Side::Left,
                         Uplo::Lower,
@@ -4739,11 +4701,11 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut cw_ = win(a, k, (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut cw_ = win(a, k, n + 1, k, k);
                     herk(
                         false,
                         true,
@@ -4756,22 +4718,22 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, k, (n + 1), k, k, &cw_);
+                    wput(a, k, n + 1, k, k, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Upper, k, k, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = potrf_w(kit, a, Uplo::Upper, k, k, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
             }
         } else {
             if lower {
-                info = potrf_w(kit, a, Uplo::Upper, k, (k), k);
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Upper, k, k, k);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, k, n1, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trsm(
                         Side::Left,
                         Uplo::Upper,
@@ -4785,10 +4747,10 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut cw_ = win(a, 0, k, k, k);
                     herk(
                         false,
@@ -4805,16 +4767,16 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     wput(a, 0, k, k, k, &cw_);
                 }
                 info = potrf_w(kit, a, Uplo::Lower, k, 0, k);
-                if (info > 0) {
-                    info = (info + k);
+                if info > 0 {
+                    info = info + k;
                 }
             } else {
-                info = potrf_w(kit, a, Uplo::Upper, k, (k * (k + 1)), k);
-                if (info > 0) {
+                info = potrf_w(kit, a, Uplo::Upper, k, k * (k + 1), k);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trsm(
                         Side::Right,
@@ -4833,7 +4795,7 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut cw_ = win(a, (k * k), k, k, k);
+                    let mut cw_ = win(a, k * k, k, k, k);
                     herk(
                         true,
                         false,
@@ -4846,11 +4808,11 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * k), k, k, k, &cw_);
+                    wput(a, k * k, k, k, k, &cw_);
                 }
-                info = potrf_w(kit, a, Uplo::Lower, k, (k * k), k);
-                if (info > 0) {
-                    info = (info + k);
+                info = potrf_w(kit, a, Uplo::Lower, k, k * k, k);
+                if info > 0 {
+                    info = info + k;
                 }
             }
         }
@@ -4858,14 +4820,7 @@ fn pftrf_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -4874,28 +4829,32 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     n: i32,
     a: &mut [T],
 ) -> Result<i32> {
-    let (zero_r, one_r) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let (mut k, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
-    let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
-    if ((n % 2) == 0) {
-        k = (n / 2);
+    let (_zero_r, _one_r) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut k = 0i32;
+    let n1;
+    let n2;
+    let nisodd;
+    let mut info;
+    let _uplo = if lower { Uplo::Lower } else { Uplo::Upper };
+    if (n % 2) == 0 {
+        k = n / 2;
         nisodd = false;
     } else {
         nisodd = true;
     }
     if lower {
-        n2 = (n / 2);
-        n1 = (n - n2);
+        n2 = n / 2;
+        n1 = n - n2;
     } else {
-        n1 = (n / 2);
-        n2 = (n - n1);
+        n1 = n / 2;
+        n2 = n - n1;
     }
     if nisodd {
         if normaltransr {
             if lower {
                 info = trtri_w(kit, a, Uplo::Lower, diag, n1, 0, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -4917,10 +4876,10 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     wput(a, n1, n, n2, n1, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Upper, diag, n2, n, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -4943,7 +4902,7 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
             } else {
                 info = trtri_w(kit, a, Uplo::Lower, diag, n1, n2, n);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -4965,10 +4924,10 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     wput(a, 0, n, n1, n2, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Upper, diag, n2, n1, n);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
@@ -4993,12 +4952,12 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
         } else {
             if lower {
                 info = trtri_w(kit, a, Uplo::Upper, diag, n1, 0, n1);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 0, n1, n1, n1);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -5012,18 +4971,18 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Lower, diag, n2, 1, n1);
-                if (info > 0) {
-                    info = (info + n1);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 1, n1, n2, n2);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -5037,15 +4996,15 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
             } else {
-                info = trtri_w(kit, a, Uplo::Upper, diag, n1, (n2 * n2), n2);
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Upper, diag, n1, n2 * n2, n2);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                    let aw_ = win(a, n2 * n2, n2, n1, n1);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trmm(
                         Side::Right,
@@ -5062,15 +5021,15 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     )?;
                     wput(a, 0, n2, n2, n1, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Lower, diag, n2, (n1 * n2), n2);
-                if (info > 0) {
-                    info = (info + n1);
+                info = trtri_w(kit, a, Uplo::Lower, diag, n2, n1 * n2, n2);
+                if info > 0 {
+                    info = info + n1;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (n1 * n2), n2, n2, n2);
+                    let aw_ = win(a, n1 * n2, n2, n2, n2);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trmm(
                         Side::Left,
@@ -5092,13 +5051,13 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     } else {
         if normaltransr {
             if lower {
-                info = trtri_w(kit, a, Uplo::Lower, diag, k, 1, (n + 1));
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Lower, diag, k, 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, 1, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 1, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -5112,18 +5071,18 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Upper, diag, k, 0, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = trtri_w(kit, a, Uplo::Upper, diag, k, 0, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -5137,16 +5096,16 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
             } else {
-                info = trtri_w(kit, a, Uplo::Lower, diag, k, (k + 1), (n + 1));
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Lower, diag, k, k + 1, n + 1);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Lower,
@@ -5160,18 +5119,18 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Upper, diag, k, k, (n + 1));
-                if (info > 0) {
-                    info = (info + k);
+                info = trtri_w(kit, a, Uplo::Upper, diag, k, k, n + 1);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, k, (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Upper,
@@ -5185,18 +5144,18 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
             }
         } else {
             if lower {
                 info = trtri_w(kit, a, Uplo::Upper, diag, k, k, k);
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, k, k, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -5210,18 +5169,18 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
                 info = trtri_w(kit, a, Uplo::Lower, diag, k, 0, k);
-                if (info > 0) {
-                    info = (info + k);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -5235,15 +5194,15 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
             } else {
-                info = trtri_w(kit, a, Uplo::Upper, diag, k, (k * (k + 1)), k);
-                if (info > 0) {
+                info = trtri_w(kit, a, Uplo::Upper, diag, k, k * (k + 1), k);
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trmm(
                         Side::Right,
@@ -5260,15 +5219,15 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     )?;
                     wput(a, 0, k, k, k, &bw_);
                 }
-                info = trtri_w(kit, a, Uplo::Lower, diag, k, (k * k), k);
-                if (info > 0) {
-                    info = (info + k);
+                info = trtri_w(kit, a, Uplo::Lower, diag, k, k * k, k);
+                if info > 0 {
+                    info = info + k;
                 }
-                if (info > 0) {
+                if info > 0 {
                     return Ok(info);
                 }
                 {
-                    let aw_ = win(a, (k * k), k, k, k);
+                    let aw_ = win(a, k * k, k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trmm(
                         Side::Left,
@@ -5291,14 +5250,7 @@ fn tftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -5306,32 +5258,35 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     n: i32,
     a: &mut [T],
 ) -> Result<i32> {
-    let (zero_r, one_r) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let (mut k, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
+    let (_zero_r, one_r) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut k = 0i32;
+    let n1;
+    let n2;
+    let nisodd;
+    let mut info;
     let uplo = if lower { Uplo::Lower } else { Uplo::Upper };
     info = tftri_cplx::<T, R>(kit, normaltransr, uplo == Uplo::Lower, Diag::NonUnit, n, a)?;
-    if (info > 0) {
+    if info > 0 {
         return Ok(info);
     }
-    if ((n % 2) == 0) {
-        k = (n / 2);
+    if (n % 2) == 0 {
+        k = n / 2;
         nisodd = false;
     } else {
         nisodd = true;
     }
     if lower {
-        n2 = (n / 2);
-        n1 = (n - n2);
+        n2 = n / 2;
+        n1 = n - n2;
     } else {
-        n1 = (n / 2);
-        n2 = (n - n1);
+        n1 = n / 2;
+        n2 = n - n1;
     }
     if nisodd {
         if normaltransr {
             if lower {
                 lauum_w(kit, a, Uplo::Lower, n1, 0, n);
-                info = 0;
                 {
                     let aw_ = win(a, n1, n, n2, n1);
                     let mut cw_ = win(a, 0, n, n1, n1);
@@ -5371,7 +5326,6 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 info = 0;
             } else {
                 lauum_w(kit, a, Uplo::Lower, n1, n2, n);
-                info = 0;
                 {
                     let aw_ = win(a, 0, n, n1, n2);
                     let mut cw_ = win(a, n2, n, n1, n1);
@@ -5413,9 +5367,8 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
         } else {
             if lower {
                 lauum_w(kit, a, Uplo::Upper, n1, 0, n1);
-                info = 0;
                 {
-                    let aw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let aw_ = win(a, n1 * n1, n1, n1, n2);
                     let mut cw_ = win(a, 0, n1, n1, n1);
                     herk(
                         true,
@@ -5433,7 +5386,7 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
                 {
                     let aw_ = win(a, 1, n1, n2, n2);
-                    let mut bw_ = win(a, (n1 * n1), n1, n1, n2);
+                    let mut bw_ = win(a, n1 * n1, n1, n1, n2);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -5447,16 +5400,15 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n1 * n1), n1, n1, n2, &bw_);
+                    wput(a, n1 * n1, n1, n1, n2, &bw_);
                 }
                 lauum_w(kit, a, Uplo::Lower, n2, 1, n1);
                 info = 0;
             } else {
-                lauum_w(kit, a, Uplo::Upper, n1, (n2 * n2), n2);
-                info = 0;
+                lauum_w(kit, a, Uplo::Upper, n1, n2 * n2, n2);
                 {
                     let aw_ = win(a, 0, n2, n2, n1);
-                    let mut cw_ = win(a, (n2 * n2), n2, n1, n1);
+                    let mut cw_ = win(a, n2 * n2, n2, n1, n1);
                     herk(
                         false,
                         true,
@@ -5469,10 +5421,10 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(n1),
                     )?;
-                    wput(a, (n2 * n2), n2, n1, n1, &cw_);
+                    wput(a, n2 * n2, n2, n1, n1, &cw_);
                 }
                 {
-                    let aw_ = win(a, (n1 * n2), n2, n2, n2);
+                    let aw_ = win(a, n1 * n2, n2, n2, n2);
                     let mut bw_ = win(a, 0, n2, n2, n1);
                     trmm(
                         Side::Left,
@@ -5489,18 +5441,17 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     )?;
                     wput(a, 0, n2, n2, n1, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Lower, n2, (n1 * n2), n2);
+                lauum_w(kit, a, Uplo::Lower, n2, n1 * n2, n2);
                 info = 0;
             }
         }
     } else {
         if normaltransr {
             if lower {
-                lauum_w(kit, a, Uplo::Lower, k, 1, (n + 1));
-                info = 0;
+                lauum_w(kit, a, Uplo::Lower, k, 1, n + 1);
                 {
-                    let aw_ = win(a, (k + 1), (n + 1), k, k);
-                    let mut cw_ = win(a, 1, (n + 1), k, k);
+                    let aw_ = win(a, k + 1, n + 1, k, k);
+                    let mut cw_ = win(a, 1, n + 1, k, k);
                     herk(
                         false,
                         false,
@@ -5513,11 +5464,11 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, 1, (n + 1), k, k, &cw_);
+                    wput(a, 1, n + 1, k, k, &cw_);
                 }
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut bw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut bw_ = win(a, k + 1, n + 1, k, k);
                     trmm(
                         Side::Left,
                         Uplo::Upper,
@@ -5531,16 +5482,15 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &bw_);
+                    wput(a, k + 1, n + 1, k, k, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Upper, k, 0, (n + 1));
+                lauum_w(kit, a, Uplo::Upper, k, 0, n + 1);
                 info = 0;
             } else {
-                lauum_w(kit, a, Uplo::Lower, k, (k + 1), (n + 1));
-                info = 0;
+                lauum_w(kit, a, Uplo::Lower, k, k + 1, n + 1);
                 {
-                    let aw_ = win(a, 0, (n + 1), k, k);
-                    let mut cw_ = win(a, (k + 1), (n + 1), k, k);
+                    let aw_ = win(a, 0, n + 1, k, k);
+                    let mut cw_ = win(a, k + 1, n + 1, k, k);
                     herk(
                         true,
                         false,
@@ -5553,11 +5503,11 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, (k + 1), (n + 1), k, k, &cw_);
+                    wput(a, k + 1, n + 1, k, k, &cw_);
                 }
                 {
-                    let aw_ = win(a, k, (n + 1), k, k);
-                    let mut bw_ = win(a, 0, (n + 1), k, k);
+                    let aw_ = win(a, k, n + 1, k, k);
+                    let mut bw_ = win(a, 0, n + 1, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Upper,
@@ -5571,17 +5521,16 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, 0, (n + 1), k, k, &bw_);
+                    wput(a, 0, n + 1, k, k, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Upper, k, k, (n + 1));
+                lauum_w(kit, a, Uplo::Upper, k, k, n + 1);
                 info = 0;
             }
         } else {
             if lower {
                 lauum_w(kit, a, Uplo::Upper, k, k, k);
-                info = 0;
                 {
-                    let aw_ = win(a, (k * (k + 1)), k, k, k);
+                    let aw_ = win(a, k * (k + 1), k, k, k);
                     let mut cw_ = win(a, k, k, k, k);
                     herk(
                         true,
@@ -5599,7 +5548,7 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut bw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut bw_ = win(a, k * (k + 1), k, k, k);
                     trmm(
                         Side::Right,
                         Uplo::Lower,
@@ -5613,16 +5562,15 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut bw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &bw_);
+                    wput(a, k * (k + 1), k, k, k, &bw_);
                 }
                 lauum_w(kit, a, Uplo::Lower, k, 0, k);
                 info = 0;
             } else {
-                lauum_w(kit, a, Uplo::Upper, k, (k * (k + 1)), k);
-                info = 0;
+                lauum_w(kit, a, Uplo::Upper, k, k * (k + 1), k);
                 {
                     let aw_ = win(a, 0, k, k, k);
-                    let mut cw_ = win(a, (k * (k + 1)), k, k, k);
+                    let mut cw_ = win(a, k * (k + 1), k, k, k);
                     herk(
                         false,
                         true,
@@ -5635,10 +5583,10 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         &mut cw_,
                         ldw(k),
                     )?;
-                    wput(a, (k * (k + 1)), k, k, k, &cw_);
+                    wput(a, k * (k + 1), k, k, k, &cw_);
                 }
                 {
-                    let aw_ = win(a, (k * k), k, k, k);
+                    let aw_ = win(a, k * k, k, k, k);
                     let mut bw_ = win(a, 0, k, k, k);
                     trmm(
                         Side::Left,
@@ -5655,7 +5603,7 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     )?;
                     wput(a, 0, k, k, k, &bw_);
                 }
-                lauum_w(kit, a, Uplo::Lower, k, (k * k), k);
+                lauum_w(kit, a, Uplo::Lower, k, k * k, k);
                 info = 0;
             }
         }
@@ -5663,14 +5611,7 @@ fn pftri_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn pftrs_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     kit: &Kit<T>,
     normaltransr: bool,
@@ -5681,9 +5622,9 @@ fn pftrs_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     b: &mut [T],
     ldb: i32,
 ) -> Result<i32> {
-    let (zero_r, one_r) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let mut info = (0i32);
+    let (_zero_r, _one_r) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let info = 0i32;
     let lower = uplo == Uplo::Lower;
     if lower {
         tfsm_cplx::<T, R>(
@@ -5747,16 +5688,9 @@ fn pftrs_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
-    kit: &Kit<T>,
+    _kit: &Kit<T>,
     normaltransr: bool,
     lside: bool,
     lower: bool,
@@ -5769,29 +5703,29 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     b: &mut [T],
     ldb: i32,
 ) -> Result<i32> {
-    let (zero_r, one_r) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let (mut m1, mut m2, mut n1, mut n2, mut k, mut i, mut j, mut misodd, mut nisodd, mut info) =
-        (0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, false, false, 0i32);
+    let (_zero_r, _one_r) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let (mut m1, mut m2, mut n1, mut n2, mut k, info) = (0i32, 0i32, 0i32, 0i32, 0i32, 0i32);
+    let (misodd, nisodd);
     if lside {
-        if ((m % 2) == 0) {
+        if (m % 2) == 0 {
             misodd = false;
-            k = (m / 2);
+            k = m / 2;
         } else {
             misodd = true;
             if lower {
-                m2 = (m / 2);
-                m1 = (m - m2);
+                m2 = m / 2;
+                m1 = m - m2;
             } else {
-                m1 = (m / 2);
-                m2 = (m - m1);
+                m1 = m / 2;
+                m2 = m - m1;
             }
         }
         if misodd {
             if normaltransr {
                 if lower {
                     if notrans {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -5870,7 +5804,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             }
                         }
                     } else {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -6071,7 +6005,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
             } else {
                 if lower {
                     if notrans {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m1, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -6110,7 +6044,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 wput(b, 0, ldb, m1, n, &bw_);
                             }
                             {
-                                let aw_ = win(a, (m1 * m1), m1, m1, m2);
+                                let aw_ = win(a, m1 * m1, m1, m1, m2);
                                 let bw_ = win(b, 0, ldb, m1, n);
                                 let mut cw_ = win(b, m1, ldb, m2, n);
                                 gemm(
@@ -6150,7 +6084,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             }
                         }
                     } else {
-                        if (m == 1) {
+                        if m == 1 {
                             {
                                 let aw_ = win(a, 0, m1, m1, m1);
                                 let mut bw_ = win(b, 0, ldb, m1, n);
@@ -6189,7 +6123,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 wput(b, m1, ldb, m2, n, &bw_);
                             }
                             {
-                                let aw_ = win(a, (m1 * m1), m1, m1, m2);
+                                let aw_ = win(a, m1 * m1, m1, m1, m2);
                                 let bw_ = win(b, m1, ldb, m2, n);
                                 let mut cw_ = win(b, 0, ldb, m1, n);
                                 gemm(
@@ -6232,7 +6166,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 } else {
                     if !(notrans) {
                         {
-                            let aw_ = win(a, (m2 * m2), m2, m1, m1);
+                            let aw_ = win(a, m2 * m2, m2, m1, m1);
                             let mut bw_ = win(b, 0, ldb, m1, n);
                             trsm(
                                 Side::Left,
@@ -6271,7 +6205,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, m1, ldb, m2, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (m1 * m2), m2, m2, m2);
+                            let aw_ = win(a, m1 * m2, m2, m2, m2);
                             let mut bw_ = win(b, m1, ldb, m2, n);
                             trsm(
                                 Side::Left,
@@ -6290,7 +6224,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, (m1 * m2), m2, m2, m2);
+                            let aw_ = win(a, m1 * m2, m2, m2, m2);
                             let mut bw_ = win(b, m1, ldb, m2, n);
                             trsm(
                                 Side::Left,
@@ -6329,7 +6263,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, m1, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (m2 * m2), m2, m1, m1);
+                            let aw_ = win(a, m2 * m2, m2, m1, m1);
                             let mut bw_ = win(b, 0, ldb, m1, n);
                             trsm(
                                 Side::Left,
@@ -6354,7 +6288,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 if lower {
                     if notrans {
                         {
-                            let aw_ = win(a, 1, (m + 1), k, k);
+                            let aw_ = win(a, 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6372,7 +6306,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let bw_ = win(b, 0, ldb, k, n);
                             let mut cw_ = win(b, k, ldb, k, n);
                             gemm(
@@ -6393,7 +6327,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, k, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6412,7 +6346,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6430,7 +6364,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, k, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let bw_ = win(b, k, ldb, k, n);
                             let mut cw_ = win(b, 0, ldb, k, n);
                             gemm(
@@ -6451,7 +6385,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, 1, (m + 1), k, k);
+                            let aw_ = win(a, 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6472,7 +6406,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 } else {
                     if !(notrans) {
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6490,7 +6424,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let bw_ = win(b, 0, ldb, k, n);
                             let mut cw_ = win(b, k, ldb, k, n);
                             gemm(
@@ -6511,7 +6445,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, k, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, k, (m + 1), k, k);
+                            let aw_ = win(a, k, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6530,7 +6464,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, k, (m + 1), k, k);
+                            let aw_ = win(a, k, m + 1, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6548,7 +6482,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, k, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, 0, (m + 1), k, k);
+                            let aw_ = win(a, 0, m + 1, k, k);
                             let bw_ = win(b, k, ldb, k, n);
                             let mut cw_ = win(b, 0, ldb, k, n);
                             gemm(
@@ -6569,7 +6503,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (m + 1), k, k);
+                            let aw_ = win(a, k + 1, m + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6610,7 +6544,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let bw_ = win(b, 0, ldb, k, n);
                             let mut cw_ = win(b, k, ldb, k, n);
                             gemm(
@@ -6668,7 +6602,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, k, ldb, k, n, &bw_);
                         }
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let bw_ = win(b, k, ldb, k, n);
                             let mut cw_ = win(b, 0, ldb, k, n);
                             gemm(
@@ -6710,7 +6644,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 } else {
                     if !(notrans) {
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6749,7 +6683,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, k, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
+                            let aw_ = win(a, k * k, k, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6768,7 +6702,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
+                            let aw_ = win(a, k * k, k, k, k);
                             let mut bw_ = win(b, k, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6807,7 +6741,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, k, n, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k * (k + 1)), k, k, k);
+                            let aw_ = win(a, k * (k + 1), k, k, k);
                             let mut bw_ = win(b, 0, ldb, k, n);
                             trsm(
                                 Side::Left,
@@ -6829,17 +6763,17 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
             }
         }
     } else {
-        if ((n % 2) == 0) {
+        if (n % 2) == 0 {
             nisodd = false;
-            k = (n / 2);
+            k = n / 2;
         } else {
             nisodd = true;
             if lower {
-                n2 = (n / 2);
-                n1 = (n - n2);
+                n2 = n / 2;
+                n1 = n - n2;
             } else {
-                n1 = (n / 2);
-                n2 = (n - n1);
+                n1 = n / 2;
+                n2 = n - n1;
             }
         }
         if nisodd {
@@ -6848,7 +6782,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     if notrans {
                         {
                             let aw_ = win(a, n, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -6862,10 +6796,10 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
                             let bw_ = win(a, n1, n, n2, n1);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
@@ -6925,7 +6859,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
                             let bw_ = win(a, n1, n, n2, n1);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::ConjugateTranspose,
@@ -6941,11 +6875,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
                             let aw_ = win(a, n, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -6959,7 +6893,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     }
                 } else {
@@ -6985,7 +6919,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
                             let bw_ = win(a, 0, n, n1, n2);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -7001,11 +6935,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
                             let aw_ = win(a, n1, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -7019,12 +6953,12 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     } else {
                         {
                             let aw_ = win(a, n1, n, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -7038,10 +6972,10 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
                             let bw_ = win(a, 0, n, n1, n2);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
@@ -7086,7 +7020,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     if notrans {
                         {
                             let aw_ = win(a, 1, n1, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7100,11 +7034,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
-                            let bw_ = win(a, (n1 * n1), n1, n1, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
+                            let bw_ = win(a, n1 * n1, n1, n1, n2);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
                                 Trans::NoTranspose,
@@ -7162,8 +7096,8 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
-                            let bw_ = win(a, (n1 * n1), n1, n1, n2);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let bw_ = win(a, n1 * n1, n1, n1, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -7179,11 +7113,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
                             let aw_ = win(a, 1, n1, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7197,13 +7131,13 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     }
                 } else {
                     if notrans {
                         {
-                            let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                            let aw_ = win(a, n2 * n2, n2, n1, n1);
                             let mut bw_ = win(b, 0, ldb, m, n1);
                             trsm(
                                 Side::Right,
@@ -7223,7 +7157,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, n1);
                             let bw_ = win(a, 0, n2, n2, n1);
-                            let mut cw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let mut cw_ = win(b, n1 * ldb, ldb, m, n2);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::ConjugateTranspose,
@@ -7239,11 +7173,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &cw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &cw_);
                         }
                         {
-                            let aw_ = win(a, (n1 * n2), n2, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(a, n1 * n2, n2, n2, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7257,12 +7191,12 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                     } else {
                         {
-                            let aw_ = win(a, (n1 * n2), n2, n2, n2);
-                            let mut bw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(a, n1 * n2, n2, n2, n2);
+                            let mut bw_ = win(b, n1 * ldb, ldb, m, n2);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7276,10 +7210,10 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (n1 * ldb), ldb, m, n2, &bw_);
+                            wput(b, n1 * ldb, ldb, m, n2, &bw_);
                         }
                         {
-                            let aw_ = win(b, (n1 * ldb), ldb, m, n2);
+                            let aw_ = win(b, n1 * ldb, ldb, m, n2);
                             let bw_ = win(a, 0, n2, n2, n1);
                             let mut cw_ = win(b, 0, ldb, m, n1);
                             gemm(
@@ -7300,7 +7234,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, m, n1, &cw_);
                         }
                         {
-                            let aw_ = win(a, (n2 * n2), n2, n1, n1);
+                            let aw_ = win(a, n2 * n2, n2, n1, n1);
                             let mut bw_ = win(b, 0, ldb, m, n1);
                             trsm(
                                 Side::Right,
@@ -7325,8 +7259,8 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 if lower {
                     if notrans {
                         {
-                            let aw_ = win(a, 0, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, 0, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -7340,11 +7274,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
-                            let bw_ = win(a, (k + 1), (n + 1), k, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
+                            let bw_ = win(a, k + 1, n + 1, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
@@ -7364,7 +7298,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, 1, (n + 1), k, k);
+                            let aw_ = win(a, 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -7383,7 +7317,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     } else {
                         {
-                            let aw_ = win(a, 1, (n + 1), k, k);
+                            let aw_ = win(a, 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -7402,8 +7336,8 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, k);
-                            let bw_ = win(a, (k + 1), (n + 1), k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let bw_ = win(a, k + 1, n + 1, k, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::ConjugateTranspose,
@@ -7419,11 +7353,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, 0, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, 0, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -7437,13 +7371,13 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     }
                 } else {
                     if notrans {
                         {
-                            let aw_ = win(a, (k + 1), (n + 1), k, k);
+                            let aw_ = win(a, k + 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -7462,8 +7396,8 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, k);
-                            let bw_ = win(a, 0, (n + 1), k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let bw_ = win(a, 0, n + 1, k, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -7479,11 +7413,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, k, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -7497,12 +7431,12 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     } else {
                         {
-                            let aw_ = win(a, k, (n + 1), k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k, n + 1, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Upper,
@@ -7516,11 +7450,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
-                            let bw_ = win(a, 0, (n + 1), k, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
+                            let bw_ = win(a, 0, n + 1, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
@@ -7540,7 +7474,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k + 1), (n + 1), k, k);
+                            let aw_ = win(a, k + 1, n + 1, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -7564,7 +7498,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     if notrans {
                         {
                             let aw_ = win(a, 0, k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7578,11 +7512,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
-                            let bw_ = win(a, ((k + 1) * k), k, k, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
+                            let bw_ = win(a, (k + 1) * k, k, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
@@ -7640,8 +7574,8 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                         {
                             let aw_ = win(b, 0, ldb, m, k);
-                            let bw_ = win(a, ((k + 1) * k), k, k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let bw_ = win(a, (k + 1) * k, k, k, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::NoTranspose,
@@ -7657,11 +7591,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
                             let aw_ = win(a, 0, k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7675,13 +7609,13 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     }
                 } else {
                     if notrans {
                         {
-                            let aw_ = win(a, ((k + 1) * k), k, k, k);
+                            let aw_ = win(a, (k + 1) * k, k, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -7701,7 +7635,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let aw_ = win(b, 0, ldb, m, k);
                             let bw_ = win(a, 0, k, k, k);
-                            let mut cw_ = win(b, (k * ldb), ldb, m, k);
+                            let mut cw_ = win(b, k * ldb, ldb, m, k);
                             gemm(
                                 Trans::NoTranspose,
                                 Trans::ConjugateTranspose,
@@ -7717,11 +7651,11 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut cw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &cw_);
+                            wput(b, k * ldb, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k * k, k, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7735,12 +7669,12 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                     } else {
                         {
-                            let aw_ = win(a, (k * k), k, k, k);
-                            let mut bw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(a, k * k, k, k, k);
+                            let mut bw_ = win(b, k * ldb, ldb, m, k);
                             trsm(
                                 Side::Right,
                                 Uplo::Lower,
@@ -7754,10 +7688,10 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 &mut bw_,
                                 ldw(m),
                             )?;
-                            wput(b, (k * ldb), ldb, m, k, &bw_);
+                            wput(b, k * ldb, ldb, m, k, &bw_);
                         }
                         {
-                            let aw_ = win(b, (k * ldb), ldb, m, k);
+                            let aw_ = win(b, k * ldb, ldb, m, k);
                             let bw_ = win(a, 0, k, k, k);
                             let mut cw_ = win(b, 0, ldb, m, k);
                             gemm(
@@ -7778,7 +7712,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             wput(b, 0, ldb, m, k, &cw_);
                         }
                         {
-                            let aw_ = win(a, ((k + 1) * k), k, k, k);
+                            let aw_ = win(a, (k + 1) * k, k, k, k);
                             let mut bw_ = win(b, 0, ldb, m, k);
                             trsm(
                                 Side::Right,
@@ -7803,14 +7737,7 @@ fn tfsm_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     Ok(info)
 }
 
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    clippy::fn_params_excessive_bools,
-    clippy::assign_op_pattern
-)]
+#[allow(clippy::fn_params_excessive_bools, clippy::assign_op_pattern)]
 fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     normaltransr: bool,
     lower: bool,
@@ -7823,21 +7750,25 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     beta: R,
     c: &mut [T],
 ) -> Result<i32> {
-    let (zero_r, one_r) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let (mut nk, mut n1, mut n2, mut nisodd, mut info) = (0i32, 0i32, 0i32, false, 0i32);
+    let (_zero_r, _one_r) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut nk = 0i32;
+    let mut n1 = 0i32;
+    let mut n2 = 0i32;
+    let nisodd;
+    let info = 0i32;
     let (calpha, cbeta) = (T::from_real(alpha), T::from_real(beta));
-    if ((n % 2) == 0) {
+    if (n % 2) == 0 {
         nisodd = false;
-        nk = (n / 2);
+        nk = n / 2;
     } else {
         nisodd = true;
         if lower {
-            n2 = (n / 2);
-            n1 = (n - n2);
+            n2 = n / 2;
+            n1 = n - n2;
         } else {
-            n1 = (n / 2);
-            n2 = (n - n1);
+            n1 = n / 2;
+            n2 = n - n1;
         }
     }
     if nisodd {
@@ -7862,8 +7793,8 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         wput(c, 0, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, ((n + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, (n + 1) - 1, n, n2, n2);
                         herk(
                             true,
                             true,
@@ -7876,12 +7807,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
                         let bw_ = win(a, 0, lda, n1, k);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n1);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n1);
                         gemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
@@ -7897,7 +7828,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n1, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n1, &cw_);
                     }
                 } else {
                     {
@@ -7918,8 +7849,8 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         wput(c, 0, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, ((n + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, (n + 1) - 1, n, n2, n2);
                         herk(
                             false,
                             true,
@@ -7932,12 +7863,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
                         let bw_ = win(a, 0, lda, k, n1);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n1);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n1);
                         gemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
@@ -7953,14 +7884,14 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n1, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n1, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let mut cw_ = win(c, ((n2 + 1) - 1), n, n1, n1);
+                        let mut cw_ = win(c, (n2 + 1) - 1, n, n1, n1);
                         herk(
                             true,
                             false,
@@ -7973,11 +7904,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, ((n2 + 1) - 1), n, n1, n1, &cw_);
+                        wput(c, (n2 + 1) - 1, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (n2 - 1), lda, n2, k);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, n2 - 1, lda, n2, k);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n2);
                         herk(
                             true,
                             true,
@@ -7990,11 +7921,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let bw_ = win(a, (n2 - 1), lda, n2, k);
+                        let bw_ = win(a, n2 - 1, lda, n2, k);
                         let mut cw_ = win(c, 0, n, n1, n2);
                         gemm(
                             Trans::NoTranspose,
@@ -8016,7 +7947,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let mut cw_ = win(c, ((n2 + 1) - 1), n, n1, n1);
+                        let mut cw_ = win(c, (n2 + 1) - 1, n, n1, n1);
                         herk(
                             false,
                             false,
@@ -8029,11 +7960,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, ((n2 + 1) - 1), n, n1, n1, &cw_);
+                        wput(c, (n2 + 1) - 1, n, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n2 - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, ((n1 + 1) - 1), n, n2, n2);
+                        let aw_ = win(a, (n2 - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, (n1 + 1) - 1, n, n2, n2);
                         herk(
                             false,
                             true,
@@ -8046,11 +7977,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, ((n1 + 1) - 1), n, n2, n2, &cw_);
+                        wput(c, (n1 + 1) - 1, n, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let bw_ = win(a, ((n2 - 1) * lda), lda, k, n2);
+                        let bw_ = win(a, (n2 - 1) * lda, lda, k, n2);
                         let mut cw_ = win(c, 0, n, n1, n2);
                         gemm(
                             Trans::ConjugateTranspose,
@@ -8092,8 +8023,8 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         wput(c, 0, n1, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, (2 - 1), n1, n2, n2);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, 2 - 1, n1, n2, n2);
                         herk(
                             true,
                             false,
@@ -8106,12 +8037,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (2 - 1), n1, n2, n2, &cw_);
+                        wput(c, 2 - 1, n1, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let bw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, (((n1 * n1) + 1) - 1), n1, n1, n2);
+                        let bw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, ((n1 * n1) + 1) - 1, n1, n1, n2);
                         gemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
@@ -8127,7 +8058,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n1 * n1) + 1) - 1), n1, n1, n2, &cw_);
+                        wput(c, ((n1 * n1) + 1) - 1, n1, n1, n2, &cw_);
                     }
                 } else {
                     {
@@ -8148,8 +8079,8 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         wput(c, 0, n1, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, (2 - 1), n1, n2, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, 2 - 1, n1, n2, n2);
                         herk(
                             false,
                             false,
@@ -8162,12 +8093,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (2 - 1), n1, n2, n2, &cw_);
+                        wput(c, 2 - 1, n1, n2, n2, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let bw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, (((n1 * n1) + 1) - 1), n1, n1, n2);
+                        let bw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, ((n1 * n1) + 1) - 1, n1, n1, n2);
                         gemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
@@ -8183,14 +8114,14 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n1 * n1) + 1) - 1), n1, n1, n2, &cw_);
+                        wput(c, ((n1 * n1) + 1) - 1, n1, n1, n2, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, n1, k);
-                        let mut cw_ = win(c, (((n2 * n2) + 1) - 1), n2, n1, n1);
+                        let mut cw_ = win(c, ((n2 * n2) + 1) - 1, n2, n1, n1);
                         herk(
                             true,
                             true,
@@ -8203,11 +8134,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n2 * n2) + 1) - 1), n2, n1, n1, &cw_);
+                        wput(c, ((n2 * n2) + 1) - 1, n2, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
-                        let mut cw_ = win(c, (((n1 * n2) + 1) - 1), n2, n2, n2);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
+                        let mut cw_ = win(c, ((n1 * n2) + 1) - 1, n2, n2, n2);
                         herk(
                             true,
                             false,
@@ -8220,10 +8151,10 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (((n1 * n2) + 1) - 1), n2, n2, n2, &cw_);
+                        wput(c, ((n1 * n2) + 1) - 1, n2, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((n1 + 1) - 1), lda, n2, k);
+                        let aw_ = win(a, (n1 + 1) - 1, lda, n2, k);
                         let bw_ = win(a, 0, lda, n1, k);
                         let mut cw_ = win(c, 0, n2, n2, n1);
                         gemm(
@@ -8246,7 +8177,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, n1);
-                        let mut cw_ = win(c, (((n2 * n2) + 1) - 1), n2, n1, n1);
+                        let mut cw_ = win(c, ((n2 * n2) + 1) - 1, n2, n1, n1);
                         herk(
                             false,
                             true,
@@ -8259,11 +8190,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n1),
                         )?;
-                        wput(c, (((n2 * n2) + 1) - 1), n2, n1, n1, &cw_);
+                        wput(c, ((n2 * n2) + 1) - 1, n2, n1, n1, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
-                        let mut cw_ = win(c, (((n1 * n2) + 1) - 1), n2, n2, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
+                        let mut cw_ = win(c, ((n1 * n2) + 1) - 1, n2, n2, n2);
                         herk(
                             false,
                             false,
@@ -8276,10 +8207,10 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(n2),
                         )?;
-                        wput(c, (((n1 * n2) + 1) - 1), n2, n2, n2, &cw_);
+                        wput(c, ((n1 * n2) + 1) - 1, n2, n2, n2, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((n1 + 1) - 1) * lda), lda, k, n2);
+                        let aw_ = win(a, ((n1 + 1) - 1) * lda, lda, k, n2);
                         let bw_ = win(a, 0, lda, k, n1);
                         let mut cw_ = win(c, 0, n2, n2, n1);
                         gemm(
@@ -8308,7 +8239,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, (2 - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, 2 - 1, n + 1, nk, nk);
                         herk(
                             true,
                             false,
@@ -8321,11 +8252,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (2 - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, 2 - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         herk(
                             true,
                             true,
@@ -8338,12 +8269,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
                         let bw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         gemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
@@ -8359,12 +8290,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, (2 - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, 2 - 1, n + 1, nk, nk);
                         herk(
                             false,
                             false,
@@ -8377,11 +8308,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (2 - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, 2 - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         herk(
                             false,
                             true,
@@ -8394,12 +8325,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
                         let bw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         gemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
@@ -8415,14 +8346,14 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         herk(
                             true,
                             false,
@@ -8435,11 +8366,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 1) - 1), (n + 1), nk, nk);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, (nk + 1) - 1, n + 1, nk, nk);
                         herk(
                             true,
                             true,
@@ -8452,12 +8383,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let bw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let bw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         gemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
@@ -8473,12 +8404,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 2) - 1), (n + 1), nk, nk);
+                        let mut cw_ = win(c, (nk + 2) - 1, n + 1, nk, nk);
                         herk(
                             false,
                             false,
@@ -8491,11 +8422,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 2) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 2) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 1) - 1), (n + 1), nk, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, (nk + 1) - 1, n + 1, nk, nk);
                         herk(
                             false,
                             true,
@@ -8508,12 +8439,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), (n + 1), nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, n + 1, nk, nk, &cw_);
                     }
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let bw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, 0, (n + 1), nk, nk);
+                        let bw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, 0, n + 1, nk, nk);
                         gemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
@@ -8529,7 +8460,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, 0, (n + 1), nk, nk, &cw_);
+                        wput(c, 0, n + 1, nk, nk, &cw_);
                     }
                 }
             }
@@ -8538,7 +8469,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, ((nk + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, (nk + 1) - 1, nk, nk, nk);
                         herk(
                             true,
                             true,
@@ -8551,10 +8482,10 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         herk(
                             true,
@@ -8572,8 +8503,8 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let bw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk);
+                        let bw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk);
                         gemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
@@ -8589,12 +8520,12 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, ((nk + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, (nk + 1) - 1, nk, nk, nk);
                         herk(
                             false,
                             true,
@@ -8607,10 +8538,10 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((nk + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (nk + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         herk(
                             false,
@@ -8628,8 +8559,8 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let bw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk);
+                        let bw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk);
                         gemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
@@ -8645,14 +8576,14 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, ((((nk + 1) * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, (((nk + 1) * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                 }
             } else {
                 if notrans {
                     {
                         let aw_ = win(a, 0, lda, nk, k);
-                        let mut cw_ = win(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk);
                         herk(
                             true,
                             true,
@@ -8665,11 +8596,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
-                        let mut cw_ = win(c, (((nk * nk) + 1) - 1), nk, nk, nk);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
+                        let mut cw_ = win(c, ((nk * nk) + 1) - 1, nk, nk, nk);
                         herk(
                             true,
                             false,
@@ -8682,10 +8613,10 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, ((nk + 1) - 1), lda, nk, k);
+                        let aw_ = win(a, (nk + 1) - 1, lda, nk, k);
                         let bw_ = win(a, 0, lda, nk, k);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         gemm(
@@ -8708,7 +8639,7 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 } else {
                     {
                         let aw_ = win(a, 0, lda, k, nk);
-                        let mut cw_ = win(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk);
+                        let mut cw_ = win(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk);
                         herk(
                             false,
                             true,
@@ -8721,11 +8652,11 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * (nk + 1)) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * (nk + 1)) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
-                        let mut cw_ = win(c, (((nk * nk) + 1) - 1), nk, nk, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
+                        let mut cw_ = win(c, ((nk * nk) + 1) - 1, nk, nk, nk);
                         herk(
                             false,
                             false,
@@ -8738,10 +8669,10 @@ fn sfrk_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             &mut cw_,
                             ldw(nk),
                         )?;
-                        wput(c, (((nk * nk) + 1) - 1), nk, nk, nk, &cw_);
+                        wput(c, ((nk * nk) + 1) - 1, nk, nk, nk, &cw_);
                     }
                     {
-                        let aw_ = win(a, (((nk + 1) - 1) * lda), lda, k, nk);
+                        let aw_ = win(a, ((nk + 1) - 1) * lda, lda, k, nk);
                         let bw_ = win(a, 0, lda, k, nk);
                         let mut cw_ = win(c, 0, nk, nk, nk);
                         gemm(

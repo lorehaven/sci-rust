@@ -34,7 +34,7 @@
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(clippy::cast_sign_loss, clippy::float_cmp, unreachable_code)]
+#![allow(clippy::cast_sign_loss, clippy::float_cmp)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
@@ -107,77 +107,62 @@ fn large_reflect<T: Scalar + Number>(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slarge(
     n: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<f32>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut tau: f32 = zero;
-    let mut wa: f32 = zero;
-    let mut wb: f32 = zero;
-    let mut wn: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut i: i32;
+    let mut tau: f32;
+    let mut wa: f32;
+    let mut wb: f32;
+    let mut wn: f32;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(3);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                larnv_seed(slarnv, 3, iseed, ((n - i) + 1), work);
+                larnv_seed(slarnv, 3, iseed, (n - i) + 1, work);
             }
             wn = {
                 let ow2_ = 0;
 
-                snrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                snrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
             };
             wa = fsign(wn, work[1_i32]);
-            if (wn == zero) {
+            if wn == zero {
                 tau = zero;
             } else {
-                wb = (work[1_i32] + wa);
+                wb = work[1_i32] + wa;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
-                    sscal(
-                        (n - i),
-                        (one / wb),
-                        &mut wview(work.get_data_mut(), ow2_),
-                        1,
-                    );
+                    sscal(n - i, one / wb, &mut wview(work.get_data_mut(), ow2_), 1);
                 }
                 work[1_i32] = one;
-                tau = (wb / wa);
+                tau = wb / wa;
             }
             large_reflect(false, n, i, lda, tau, a.get_data_mut(), work.get_data_mut())?;
 
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -186,77 +171,62 @@ pub fn slarge(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlarge(
     n: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<f64>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut tau: f64 = zero;
-    let mut wa: f64 = zero;
-    let mut wb: f64 = zero;
-    let mut wn: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut i: i32;
+    let mut tau: f64;
+    let mut wa: f64;
+    let mut wb: f64;
+    let mut wn: f64;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(3);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                larnv_seed(dlarnv, 3, iseed, ((n - i) + 1), work);
+                larnv_seed(dlarnv, 3, iseed, (n - i) + 1, work);
             }
             wn = {
                 let ow2_ = 0;
 
-                dnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                dnrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
             };
             wa = fsign(wn, work[1_i32]);
-            if (wn == zero) {
+            if wn == zero {
                 tau = zero;
             } else {
-                wb = (work[1_i32] + wa);
+                wb = work[1_i32] + wa;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
-                    dscal(
-                        (n - i),
-                        (one / wb),
-                        &mut wview(work.get_data_mut(), ow2_),
-                        1,
-                    );
+                    dscal(n - i, one / wb, &mut wview(work.get_data_mut(), ow2_), 1);
                 }
                 work[1_i32] = one;
-                tau = (wb / wa);
+                tau = wb / wa;
             }
             large_reflect(false, n, i, lda, tau, a.get_data_mut(), work.get_data_mut())?;
 
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -265,60 +235,54 @@ pub fn dlarge(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clarge(
     n: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<Complex<f32>>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
+    let (_zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut wn: f32 = zero;
-    let mut tau: Complex<f32> = czero;
-    let mut wa: Complex<f32> = czero;
-    let mut wb: Complex<f32> = czero;
+    let mut info: i32;
+    let mut i: i32;
+    let mut wn: f32;
+    let mut tau: Complex<f32>;
+    let mut wa: Complex<f32>;
+    let mut wb: Complex<f32>;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(3);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                larnv_seed(clarnv, 3, iseed, ((n - i) + 1), work);
+                larnv_seed(clarnv, 3, iseed, (n - i) + 1, work);
             }
             wn = {
                 let ow2_ = 0;
 
-                scnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                scnrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
             };
-            wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
-            if (T::from_real(wn) == czero) {
+            wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
+            if T::from_real(wn) == czero {
                 tau = czero;
             } else {
-                wb = (work[1_i32] + wa);
+                wb = work[1_i32] + wa;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
                     cscal(
-                        (n - i),
+                        n - i,
                         cone.fortran_div(wb),
                         &mut wview(work.get_data_mut(), ow2_),
                         1,
@@ -332,10 +296,6 @@ pub fn clarge(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -344,60 +304,54 @@ pub fn clarge(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlarge(
     n: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<Complex<f64>>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
+    let (_zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut wn: f64 = zero;
-    let mut tau: Complex<f64> = czero;
-    let mut wa: Complex<f64> = czero;
-    let mut wb: Complex<f64> = czero;
+    let mut info: i32;
+    let mut i: i32;
+    let mut wn: f64;
+    let mut tau: Complex<f64>;
+    let mut wa: Complex<f64>;
+    let mut wb: Complex<f64>;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(3);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                larnv_seed(zlarnv, 3, iseed, ((n - i) + 1), work);
+                larnv_seed(zlarnv, 3, iseed, (n - i) + 1, work);
             }
             wn = {
                 let ow2_ = 0;
 
-                dznrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                dznrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
             };
-            wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
-            if (T::from_real(wn) == czero) {
+            wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
+            if T::from_real(wn) == czero {
                 tau = czero;
             } else {
-                wb = (work[1_i32] + wa);
+                wb = work[1_i32] + wa;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
                     zscal(
-                        (n - i),
+                        n - i,
                         cone.fortran_div(wb),
                         &mut wview(work.get_data_mut(), ow2_),
                         1,
@@ -411,9 +365,5 @@ pub fn zlarge(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

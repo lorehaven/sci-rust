@@ -5,13 +5,7 @@
 //! run-time wrappers in `runtime.rs` (or, for the building blocks shared
 //! with `gesvd`, in `crate::gesvd::runtime`).
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(
-    unused_assignments,
-    unused_mut,
-    unused_variables,
-    clippy::branches_sharing_code,
-    clippy::suspicious_operation_groupings
-)]
+#![allow(clippy::branches_sharing_code, clippy::suspicious_operation_groupings)]
 
 use super::runtime::{CxCtx, DdCtx};
 use super::{Jobs, Ws, WsFns};
@@ -24,7 +18,7 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
     let Jobs {
         wntqa,
         wntqs,
-        wntqas,
+        wntqas: _,
         wntqo,
         wntqn,
         m,
@@ -32,34 +26,33 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
         minmn,
         ..
     } = *j;
-    let mut bdspac: i32 = 0;
-    let mut lwork_zgebrd_mm: i32 = 0;
-    let mut lwork_zgebrd_mn: i32 = 0;
-    let mut lwork_zgebrd_nn: i32 = 0;
-    let mut lwork_zgelqf_mn: i32 = 0;
-    let mut lwork_zgeqrf_mn: i32 = 0;
-    let mut lwork_zungbr_p_mn: i32 = 0;
-    let mut lwork_zungbr_p_nn: i32 = 0;
-    let mut lwork_zungbr_q_mm: i32 = 0;
-    let mut lwork_zungbr_q_mn: i32 = 0;
-    let mut lwork_zunglq_mn: i32 = 0;
-    let mut lwork_zunglq_nn: i32 = 0;
-    let mut lwork_zungqr_mm: i32 = 0;
-    let mut lwork_zungqr_mn: i32 = 0;
-    let mut lwork_zunmbr_prc_mm: i32 = 0;
-    let mut lwork_zunmbr_prc_mn: i32 = 0;
-    let mut lwork_zunmbr_prc_nn: i32 = 0;
-    let mut lwork_zunmbr_qln_mm: i32 = 0;
-    let mut lwork_zunmbr_qln_mn: i32 = 0;
-    let mut lwork_zunmbr_qln_nn: i32 = 0;
-    let mut maxwrk: i32 = 0;
-    let mut minwrk: i32 = 0;
-    let mut mnthr: i32 = 0;
-    let mut mnthr1: i32 = 0;
-    let mut mnthr2: i32 = 0;
-    let mut wrkbl: i32 = 0;
-    mnthr1 = j.mnthr(17.0, 9.0);
-    mnthr2 = j.mnthr(5.0, 3.0);
+    let bdspac: i32 = 0;
+    let lwork_zgebrd_mm: i32;
+    let lwork_zgebrd_mn: i32;
+    let lwork_zgebrd_nn: i32;
+    let lwork_zgelqf_mn: i32;
+    let lwork_zgeqrf_mn: i32;
+    let lwork_zungbr_p_mn: i32;
+    let lwork_zungbr_p_nn: i32;
+    let lwork_zungbr_q_mm: i32;
+    let lwork_zungbr_q_mn: i32;
+    let lwork_zunglq_mn: i32;
+    let lwork_zunglq_nn: i32;
+    let lwork_zungqr_mm: i32;
+    let lwork_zungqr_mn: i32;
+    let lwork_zunmbr_prc_mm: i32;
+    let lwork_zunmbr_prc_mn: i32;
+    let lwork_zunmbr_prc_nn: i32;
+    let lwork_zunmbr_qln_mm: i32;
+    let lwork_zunmbr_qln_mn: i32;
+    let lwork_zunmbr_qln_nn: i32;
+    let mut maxwrk: i32;
+    let mut minwrk: i32;
+    let mnthr: i32 = 0;
+
+    let mut wrkbl: i32;
+    let mnthr1: i32 = j.mnthr(17.0, 9.0);
+    let mnthr2: i32 = j.mnthr(5.0, 3.0);
     {
         minwrk = 1;
         maxwrk = 1;
@@ -221,7 +214,6 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
         mnthr1,
         mnthr2,
         bdspac,
-        wrkbl,
     }
 }
 
@@ -236,12 +228,12 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
     let Jobs {
         wntqa,
         wntqs,
-        wntqas,
+        wntqas: _,
         wntqo,
         wntqn,
         m,
         n,
-        minmn,
+        minmn: _,
         lda,
         ldu,
         ldvt,
@@ -249,33 +241,31 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
         ..
     } = *j;
     let Ws {
-        mnthr,
+        mnthr: _,
         mnthr1,
         mnthr2,
-        bdspac,
-        wrkbl,
         ..
     } = *ws;
     let mut info: i32 = 0;
-    let mut blk: i32 = 0;
+    let mut blk: i32;
     let mut chunk: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ie: i32 = 0;
-    let mut il: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut iru: i32 = 0;
-    let mut irvt: i32 = 0;
-    let mut itau: i32 = 0;
-    let mut itaup: i32 = 0;
-    let mut itauq: i32 = 0;
-    let mut iu: i32 = 0;
-    let mut ivt: i32 = 0;
-    let mut ldwkvt: i32 = 0;
-    let mut ldwrkl: i32 = 0;
-    let mut ldwrkr: i32 = 0;
-    let mut ldwrku: i32 = 0;
-    let mut nrwork: i32 = 0;
-    let mut nwork: i32 = 0;
+    let il: i32;
+    let ir: i32;
+    let iru: i32;
+    let irvt: i32;
+    let itau: i32;
+    let itaup: i32;
+    let itauq: i32;
+    let iu: i32;
+    let ivt: i32;
+    let ldwkvt: i32;
+    let ldwrkl: i32;
+    let ldwrkr: i32;
+    let ldwrku: i32;
+    let nrwork: i32;
+    let mut nwork: i32;
     {
         if m >= n {
             if m >= mnthr1 {
@@ -307,7 +297,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                         H::w(at(itaup)),
                         lwork - nwork + 1,
                     )?;
-                    nrwork = ie + n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::NoVectors,
@@ -359,7 +348,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = ie + n;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -468,7 +456,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = ie + n;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -560,7 +547,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = ie + n;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -652,7 +638,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     iu = nwork;
                     iru = nrwork;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     c.lacpy(Some(Uplo::Upper), n, n, H::a(0), lda, H::vt(0), ldvt)?;
                     c.orgbr(
                         Vect::P,
@@ -679,7 +664,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     } else {
                         ldwrku = (lwork - 3 * n) / n;
                     }
-                    nwork = iu + ldwrku * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -702,7 +686,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                         ldwrku,
                     )?;
                     c.lacpy(None, n, n, H::w(at(iu)), ldwrku, H::vt(0), ldvt)?;
-                    nrwork = irvt;
                     {
                         let step: i32 = ldwrku;
                         i = 1;
@@ -756,7 +739,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = nrwork;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -770,7 +752,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     c.larcm(n, n, H::rw(at(irvt)), n, H::vt(0), ldvt, H::a(0), lda)?;
                     c.lacpy(None, n, n, H::a(0), lda, H::vt(0), ldvt)?;
-                    nrwork = irvt;
                     c.lacrm(m, n, H::u(0), ldu, H::rw(at(iru)), n, H::a(0), lda)?;
                     c.lacpy(None, m, n, H::a(0), lda, H::u(0), ldu)?;
                 } else {
@@ -798,7 +779,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = nrwork;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -812,7 +792,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     c.larcm(n, n, H::rw(at(irvt)), n, H::vt(0), ldvt, H::a(0), lda)?;
                     c.lacpy(None, n, n, H::a(0), lda, H::vt(0), ldvt)?;
-                    nrwork = irvt;
                     c.lacrm(m, n, H::u(0), ldu, H::rw(at(iru)), n, H::a(0), lda)?;
                     c.lacpy(None, m, n, H::a(0), lda, H::u(0), ldu)?;
                 }
@@ -849,7 +828,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     iu = nwork;
                     iru = nrwork;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     if lwork >= m * n + 3 * n {
                         ldwrku = m;
                     } else {
@@ -911,7 +889,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                             H::w(at(itauq)),
                             lwork - nwork + 1,
                         )?;
-                        nrwork = irvt;
                         {
                             let step: i32 = ldwrku;
                             i = 1;
@@ -944,7 +921,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                 } else if wntqs {
                     iru = nrwork;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -990,7 +966,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                 } else {
                     iru = nrwork;
                     irvt = iru + n * n;
-                    nrwork = irvt + n * n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -1076,7 +1051,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                         H::w(at(itaup)),
                         lwork - nwork + 1,
                     )?;
-                    nrwork = ie + m;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::NoVectors,
@@ -1130,7 +1104,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = ie + m;
                     irvt = iru + m * m;
-                    nrwork = irvt + m * m;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -1239,7 +1212,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = ie + m;
                     irvt = iru + m * m;
-                    nrwork = irvt + m * m;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -1331,7 +1303,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     iru = ie + m;
                     irvt = iru + m * m;
-                    nrwork = irvt + m * m;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::Identity,
@@ -1422,7 +1393,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                 } else if wntqo {
                     irvt = nrwork;
                     iru = irvt + m * m;
-                    nrwork = iru + m * m;
                     ivt = nwork;
                     c.lacpy(Some(Uplo::Lower), m, m, H::a(0), lda, H::u(0), ldu)?;
                     c.orgbr(
@@ -1447,11 +1417,9 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     ldwkvt = m;
                     if lwork >= m * n + 3 * m {
-                        nwork = ivt + ldwkvt * n;
                         chunk = n;
                     } else {
                         chunk = (lwork - 3 * m) / m;
-                        nwork = ivt + ldwkvt * chunk;
                     }
                     info = c.bdsdc(
                         Uplo::Lower,
@@ -1466,7 +1434,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     c.lacrm(m, m, H::u(0), ldu, H::rw(at(iru)), m, H::w(at(ivt)), ldwkvt)?;
                     c.lacpy(None, m, m, H::w(at(ivt)), ldwkvt, H::u(0), ldu)?;
-                    nrwork = iru;
                     {
                         let step: i32 = chunk;
                         i = 1;
@@ -1520,7 +1487,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     irvt = nrwork;
                     iru = irvt + m * m;
-                    nrwork = iru + m * m;
                     info = c.bdsdc(
                         Uplo::Lower,
                         Compz::Identity,
@@ -1534,7 +1500,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     c.lacrm(m, m, H::u(0), ldu, H::rw(at(iru)), m, H::a(0), lda)?;
                     c.lacpy(None, m, m, H::a(0), lda, H::u(0), ldu)?;
-                    nrwork = iru;
                     c.larcm(m, n, H::rw(at(irvt)), m, H::vt(0), ldvt, H::a(0), lda)?;
                     c.lacpy(None, m, n, H::a(0), lda, H::vt(0), ldvt)?;
                 } else {
@@ -1562,7 +1527,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     irvt = nrwork;
                     iru = irvt + m * m;
-                    nrwork = iru + m * m;
                     info = c.bdsdc(
                         Uplo::Lower,
                         Compz::Identity,
@@ -1576,7 +1540,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     )?;
                     c.lacrm(m, m, H::u(0), ldu, H::rw(at(iru)), m, H::a(0), lda)?;
                     c.lacpy(None, m, m, H::a(0), lda, H::u(0), ldu)?;
-                    nrwork = iru;
                     c.larcm(m, n, H::rw(at(irvt)), m, H::vt(0), ldvt, H::a(0), lda)?;
                     c.lacpy(None, m, n, H::a(0), lda, H::vt(0), ldvt)?;
                 }
@@ -1621,7 +1584,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                     }
                     irvt = nrwork;
                     iru = irvt + m * m;
-                    nrwork = iru + m * m;
                     info = c.bdsdc(
                         Uplo::Lower,
                         Compz::Identity,
@@ -1676,7 +1638,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                             H::w(at(itaup)),
                             lwork - nwork + 1,
                         )?;
-                        nrwork = iru;
                         {
                             let step: i32 = chunk;
                             i = 1;
@@ -1709,7 +1670,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                 } else if wntqs {
                     irvt = nrwork;
                     iru = irvt + m * m;
-                    nrwork = iru + m * m;
                     info = c.bdsdc(
                         Uplo::Lower,
                         Compz::Identity,
@@ -1755,7 +1715,6 @@ pub(super) fn paths<C: DdCtx + CxCtx>(
                 } else {
                     irvt = nrwork;
                     iru = irvt + m * m;
-                    nrwork = iru + m * m;
                     info = c.bdsdc(
                         Uplo::Lower,
                         Compz::Identity,

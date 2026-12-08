@@ -38,8 +38,7 @@
     clippy::many_single_char_names,
     clippy::float_cmp,
     clippy::similar_names,
-    clippy::suboptimal_flops,
-    clippy::cognitive_complexity
+    clippy::suboptimal_flops
 )]
 
 use fortran_array::prelude::*;

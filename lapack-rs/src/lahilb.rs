@@ -62,7 +62,6 @@
 //! `Ok(info)`: `0` on success, otherwise the positive `INFO` the reference reports for a failure of one of the generators it calls.
 
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(unreachable_code)]
 
 use fortran_array::prelude::*;
 use num_core::{One, Zero};
@@ -77,50 +76,45 @@ type Fa<T> = FortranArray<T>;
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slahilb(
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut b: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut work: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<i32> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut tm: i32 = 0;
-    let mut ti: i32 = 0;
-    let mut r_: i32 = 0;
-    let mut m: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut info: i32;
+    let mut tm: i32;
+    let mut ti: i32;
+    let mut r_: i32;
+    let mut m: i32;
+    let mut i: i32;
+    let mut j: i32;
     info = 0;
     if !(0..=11).contains(&n) {
         info = -(1);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(2);
-    } else if (lda < n) {
+    } else if lda < n {
         info = -(4);
-    } else if (ldx < n) {
+    } else if ldx < n {
         info = -(6);
-    } else if (ldb < n) {
+    } else if ldb < n {
         info = -(8);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    if (n > 6) {
+    if n > 6 {
         info = 1;
     }
     m = 1;
@@ -130,13 +124,13 @@ pub fn slahilb(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             tm = m;
             ti = i;
-            r_ = (tm % ti);
-            while (r_ != 0) {
+            r_ = tm % ti;
+            while r_ != 0 {
                 tm = ti;
                 ti = r_;
-                r_ = (tm % ti);
+                r_ = tm % ti;
             }
-            m = ((m / ti) * i);
+            m = (m / ti) * i;
             i += st_;
         }
     }
@@ -148,7 +142,7 @@ pub fn slahilb(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    a[(i, j)] = (fr(m) / fr((i + j) - 1));
+                    a[(i, j)] = fr(m) / fr((i + j) - 1);
                     i += st_;
                 }
             }
@@ -163,8 +157,7 @@ pub fn slahilb(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            work[j] =
-                ((((work[(j - 1)] / fr(j - 1)) * fr((j - 1) - n)) / fr(j - 1)) * fr((n + j) - 1));
+            work[j] = (((work[j - 1] / fr(j - 1)) * fr((j - 1) - n)) / fr(j - 1)) * fr((n + j) - 1);
             j += st_;
         }
     }
@@ -176,7 +169,7 @@ pub fn slahilb(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    x[(i, j)] = ((work[i] * work[j]) / fr((i + j) - 1));
+                    x[(i, j)] = (work[i] * work[j]) / fr((i + j) - 1);
                     i += st_;
                 }
             }
@@ -192,50 +185,45 @@ pub fn slahilb(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlahilb(
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut b: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut work: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<i32> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut tm: i32 = 0;
-    let mut ti: i32 = 0;
-    let mut r_: i32 = 0;
-    let mut m: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut info: i32;
+    let mut tm: i32;
+    let mut ti: i32;
+    let mut r_: i32;
+    let mut m: i32;
+    let mut i: i32;
+    let mut j: i32;
     info = 0;
     if !(0..=11).contains(&n) {
         info = -(1);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(2);
-    } else if (lda < n) {
+    } else if lda < n {
         info = -(4);
-    } else if (ldx < n) {
+    } else if ldx < n {
         info = -(6);
-    } else if (ldb < n) {
+    } else if ldb < n {
         info = -(8);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    if (n > 6) {
+    if n > 6 {
         info = 1;
     }
     m = 1;
@@ -245,13 +233,13 @@ pub fn dlahilb(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             tm = m;
             ti = i;
-            r_ = (tm % ti);
-            while (r_ != 0) {
+            r_ = tm % ti;
+            while r_ != 0 {
                 tm = ti;
                 ti = r_;
-                r_ = (tm % ti);
+                r_ = tm % ti;
             }
-            m = ((m / ti) * i);
+            m = (m / ti) * i;
             i += st_;
         }
     }
@@ -263,7 +251,7 @@ pub fn dlahilb(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    a[(i, j)] = (fr(m) / fr((i + j) - 1));
+                    a[(i, j)] = fr(m) / fr((i + j) - 1);
                     i += st_;
                 }
             }
@@ -278,8 +266,7 @@ pub fn dlahilb(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            work[j] =
-                ((((work[(j - 1)] / fr(j - 1)) * fr((j - 1) - n)) / fr(j - 1)) * fr((n + j) - 1));
+            work[j] = (((work[j - 1] / fr(j - 1)) * fr((j - 1) - n)) / fr(j - 1)) * fr((n + j) - 1);
             j += st_;
         }
     }
@@ -291,7 +278,7 @@ pub fn dlahilb(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                    x[(i, j)] = ((work[i] * work[j]) / fr((i + j) - 1));
+                    x[(i, j)] = (work[i] * work[j]) / fr((i + j) - 1);
                     i += st_;
                 }
             }

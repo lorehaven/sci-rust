@@ -45,8 +45,7 @@
     clippy::type_complexity,
     clippy::unnecessary_cast,
     clippy::similar_names,
-    clippy::many_single_char_names,
-    clippy::cognitive_complexity
+    clippy::many_single_char_names
 )]
 
 use fortran_array::prelude::*;

@@ -42,15 +42,11 @@
     clippy::needless_range_loop,
     clippy::suboptimal_flops,
     clippy::float_cmp,
-    clippy::cognitive_complexity,
     clippy::collapsible_if,
     clippy::needless_late_init,
     clippy::range_plus_one,
     clippy::branches_sharing_code,
     clippy::cast_possible_truncation,
-    unused_assignments,
-    unused_mut,
-    unused_variables,
     clippy::assign_op_pattern,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
@@ -358,7 +354,7 @@ fn tgsen_real<R: RealScalar + Ops>(
     }
     let mut info = 0;
     let mut dscale = zero;
-    let mut dsum = one;
+    let mut dsum;
     'main: {
         if m == n || m == 0 {
             if wantp {
@@ -820,7 +816,7 @@ where
     }
     let mut info = 0;
     let mut dscale = zero;
-    let mut dsum = one;
+    let mut dsum;
     'main: {
         if m == n || m == 0 {
             if wantp {

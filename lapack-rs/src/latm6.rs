@@ -100,8 +100,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::identity_op,
-    clippy::suboptimal_flops,
-    unreachable_code
+    clippy::suboptimal_flops
 )]
 
 use fortran_array::prelude::*;
@@ -126,33 +125,31 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatm6(
     type_: i32,
     n: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut b: &mut Fa<f32>,
-    mut x: &mut Fa<f32>,
+    b: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut y: &mut Fa<f32>,
+    y: &mut Fa<f32>,
     ldy: i32,
     alpha: f32,
     beta: f32,
     wx: f32,
     wy: f32,
-    mut s: &mut Fa<f32>,
-    mut dif: &mut Fa<f32>,
+    s: &mut Fa<f32>,
+    dif: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut info: i32 = 0;
-    let mut j: i32 = 0;
+    let mut i: i32;
+    let mut j: i32;
     let mut work_s: Fa<f32> = FortranArray::new(&vec![zero; 100_usize], &[100_usize]);
     let work = &mut work_s;
     let mut z_s: Fa<f32> =
@@ -166,8 +163,8 @@ pub fn slatm6(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if (i == j) {
-                        a[(i, i)] = (fr(i) + alpha);
+                    if i == j {
+                        a[(i, i)] = fr(i) + alpha;
                         b[(i, i)] = one;
                     } else {
                         a[(i, j)] = zero;
@@ -199,77 +196,77 @@ pub fn slatm6(
     x[(2_i32, 3_i32)] = wx;
     x[(2_i32, 4_i32)] = -(wx);
     x[(2_i32, 5_i32)] = -(wx);
-    b[(1_i32, 3_i32)] = (wx + wy);
-    b[(2_i32, 3_i32)] = (-(wx) + wy);
-    b[(1_i32, 4_i32)] = (wx - wy);
-    b[(2_i32, 4_i32)] = (wx - wy);
-    b[(1_i32, 5_i32)] = (-(wx) + wy);
-    b[(2_i32, 5_i32)] = (wx + wy);
-    if (type_ == 1) {
-        a[(1_i32, 3_i32)] = ((wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]));
-        a[(2_i32, 3_i32)] = (-(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]));
-        a[(1_i32, 4_i32)] = ((wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]));
-        a[(2_i32, 4_i32)] = ((wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]));
-        a[(1_i32, 5_i32)] = (-(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]));
-        a[(2_i32, 5_i32)] = ((wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]));
-    } else if (type_ == 2) {
-        a[(1_i32, 3_i32)] = ((lit(2.0) * wx) + wy);
+    b[(1_i32, 3_i32)] = wx + wy;
+    b[(2_i32, 3_i32)] = -(wx) + wy;
+    b[(1_i32, 4_i32)] = wx - wy;
+    b[(2_i32, 4_i32)] = wx - wy;
+    b[(1_i32, 5_i32)] = -(wx) + wy;
+    b[(2_i32, 5_i32)] = wx + wy;
+    if type_ == 1 {
+        a[(1_i32, 3_i32)] = (wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]);
+        a[(2_i32, 3_i32)] = -(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]);
+        a[(1_i32, 4_i32)] = (wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]);
+        a[(2_i32, 4_i32)] = (wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]);
+        a[(1_i32, 5_i32)] = -(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]);
+        a[(2_i32, 5_i32)] = (wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]);
+    } else if type_ == 2 {
+        a[(1_i32, 3_i32)] = (lit(2.0) * wx) + wy;
         a[(2_i32, 3_i32)] = wy;
         a[(1_i32, 4_i32)] = -(wy * ((lit(2.0) + alpha) + beta));
-        a[(2_i32, 4_i32)] = ((lit(2.0) * wx) - (wy * ((lit(2.0) + alpha) + beta)));
-        a[(1_i32, 5_i32)] = (-(lit(2.0) * wx) + (wy * (alpha - beta)));
-        a[(2_i32, 5_i32)] = (wy * (alpha - beta));
+        a[(2_i32, 4_i32)] = (lit(2.0) * wx) - (wy * ((lit(2.0) + alpha) + beta));
+        a[(1_i32, 5_i32)] = -(lit(2.0) * wx) + (wy * (alpha - beta));
+        a[(2_i32, 5_i32)] = wy * (alpha - beta);
         a[(1_i32, 1_i32)] = one;
         a[(1_i32, 2_i32)] = -(one);
         a[(2_i32, 1_i32)] = one;
         a[(2_i32, 2_i32)] = a[(1_i32, 1_i32)];
         a[(3_i32, 3_i32)] = one;
-        a[(4_i32, 4_i32)] = (one + alpha);
-        a[(4_i32, 5_i32)] = (one + beta);
+        a[(4_i32, 4_i32)] = one + alpha;
+        a[(4_i32, 5_i32)] = one + beta;
         a[(5_i32, 4_i32)] = -(a[(4_i32, 5_i32)]);
         a[(5_i32, 5_i32)] = a[(4_i32, 4_i32)];
     }
-    if (type_ == 1) {
-        s[1_i32] = (one
+    if type_ == 1 {
+        s[1_i32] = one
             / ((one + ((lit(3.0) * wy) * wy)) / (one + (a[(1_i32, 1_i32)] * a[(1_i32, 1_i32)])))
-                .sqrt());
-        s[2_i32] = (one
+                .sqrt();
+        s[2_i32] = one
             / ((one + ((lit(3.0) * wy) * wy)) / (one + (a[(2_i32, 2_i32)] * a[(2_i32, 2_i32)])))
-                .sqrt());
-        s[3_i32] = (one
+                .sqrt();
+        s[3_i32] = one
             / ((one + ((lit(2.0) * wx) * wx)) / (one + (a[(3_i32, 3_i32)] * a[(3_i32, 3_i32)])))
-                .sqrt());
-        s[4_i32] = (one
+                .sqrt();
+        s[4_i32] = one
             / ((one + ((lit(2.0) * wx) * wx)) / (one + (a[(4_i32, 4_i32)] * a[(4_i32, 4_i32)])))
-                .sqrt());
-        s[5_i32] = (one
+                .sqrt();
+        s[5_i32] = one
             / ((one + ((lit(2.0) * wx) * wx)) / (one + (a[(5_i32, 5_i32)] * a[(5_i32, 5_i32)])))
-                .sqrt());
+                .sqrt();
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
+                2 - 1 + (2 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (4)),
+                    i32::max(1, 4),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
+                2 - 1 + (2 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (4)),
+                    i32::max(1, 4),
                 ),
             );
             slakf2(1, 4, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -279,18 +276,18 @@ pub fn slatm6(
                 1,
                 (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 9 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 10 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40);
-            let mut w6_ = vwin(work, (11 - 1), w6_n);
+            let w6_n = 40;
+            let mut w6_ = vwin(work, 11 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = sgesvd(
+            let _r_ = sgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 8,
@@ -304,37 +301,36 @@ pub fn slatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (9 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (10 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (11 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 9 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 10 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 11 - 1, w6_n, &w6_, &w6_o);
         }
         dif[1_i32] = work[8_i32];
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
+                5 - 1 + (5 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (1)),
+                    i32::max(1, 1),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
+                5 - 1 + (5 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (1)),
+                    i32::max(1, 1),
                 ),
             );
             slakf2(4, 1, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -344,18 +340,18 @@ pub fn slatm6(
                 1,
                 (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 9 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 10 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40);
-            let mut w6_ = vwin(work, (11 - 1), w6_n);
+            let w6_n = 40;
+            let mut w6_ = vwin(work, 11 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = sgesvd(
+            let _r_ = sgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 8,
@@ -369,46 +365,45 @@ pub fn slatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (9 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (10 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (11 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 9 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 10 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 11 - 1, w6_n, &w6_, &w6_o);
         }
         dif[5_i32] = work[8_i32];
-    } else if (type_ == 2) {
-        s[1_i32] = (one / ((one / lit(3.0)) + (wy * wy)).sqrt());
+    } else if type_ == 2 {
+        s[1_i32] = one / ((one / lit(3.0)) + (wy * wy)).sqrt();
         s[2_i32] = s[1_i32];
-        s[3_i32] = (one / ((one / lit(2.0)) + (wx * wx)).sqrt());
-        s[4_i32] = (one
+        s[3_i32] = one / ((one / lit(2.0)) + (wx * wx)).sqrt();
+        s[4_i32] = one
             / ((one + ((lit(2.0) * wx) * wx))
                 / ((one + ((one + alpha) * (one + alpha))) + ((one + beta) * (one + beta))))
-                .sqrt());
+                .sqrt();
         s[5_i32] = s[4_i32];
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32)),
+                3 - 1 + (3 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (3)),
+                    i32::max(1, 3),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32)),
+                3 - 1 + (3 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (3)),
+                    i32::max(1, 3),
                 ),
             );
             slakf2(2, 3, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -418,18 +413,18 @@ pub fn slatm6(
                 1,
                 (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 13 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 14 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60);
-            let mut w6_ = vwin(work, (15 - 1), w6_n);
+            let w6_n = 60;
+            let mut w6_ = vwin(work, 15 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = sgesvd(
+            let _r_ = sgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 12,
@@ -443,37 +438,36 @@ pub fn slatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (13 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (14 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (15 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 13 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 14 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 15 - 1, w6_n, &w6_, &w6_o);
         }
         dif[1_i32] = work[12_i32];
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32)),
+                4 - 1 + (4 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (2)),
+                    i32::max(1, 2),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32)),
+                4 - 1 + (4 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (2)),
+                    i32::max(1, 2),
                 ),
             );
             slakf2(3, 2, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -483,18 +477,18 @@ pub fn slatm6(
                 1,
                 (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 13 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 14 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60);
-            let mut w6_ = vwin(work, (15 - 1), w6_n);
+            let w6_n = 60;
+            let mut w6_ = vwin(work, 15 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = sgesvd(
+            let _r_ = sgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 12,
@@ -508,17 +502,12 @@ pub fn slatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (13 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (14 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (15 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 13 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 14 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 15 - 1, w6_n, &w6_, &w6_o);
         }
         dif[5_i32] = work[12_i32];
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -527,33 +516,31 @@ pub fn slatm6(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatm6(
     type_: i32,
     n: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut b: &mut Fa<f64>,
-    mut x: &mut Fa<f64>,
+    b: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut y: &mut Fa<f64>,
+    y: &mut Fa<f64>,
     ldy: i32,
     alpha: f64,
     beta: f64,
     wx: f64,
     wy: f64,
-    mut s: &mut Fa<f64>,
-    mut dif: &mut Fa<f64>,
+    s: &mut Fa<f64>,
+    dif: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut info: i32 = 0;
-    let mut j: i32 = 0;
+    let mut i: i32;
+    let mut j: i32;
     let mut work_s: Fa<f64> = FortranArray::new(&vec![zero; 100_usize], &[100_usize]);
     let work = &mut work_s;
     let mut z_s: Fa<f64> =
@@ -567,8 +554,8 @@ pub fn dlatm6(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if (i == j) {
-                        a[(i, i)] = (fr(i) + alpha);
+                    if i == j {
+                        a[(i, i)] = fr(i) + alpha;
                         b[(i, i)] = one;
                     } else {
                         a[(i, j)] = zero;
@@ -600,77 +587,77 @@ pub fn dlatm6(
     x[(2_i32, 3_i32)] = wx;
     x[(2_i32, 4_i32)] = -(wx);
     x[(2_i32, 5_i32)] = -(wx);
-    b[(1_i32, 3_i32)] = (wx + wy);
-    b[(2_i32, 3_i32)] = (-(wx) + wy);
-    b[(1_i32, 4_i32)] = (wx - wy);
-    b[(2_i32, 4_i32)] = (wx - wy);
-    b[(1_i32, 5_i32)] = (-(wx) + wy);
-    b[(2_i32, 5_i32)] = (wx + wy);
-    if (type_ == 1) {
-        a[(1_i32, 3_i32)] = ((wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]));
-        a[(2_i32, 3_i32)] = (-(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]));
-        a[(1_i32, 4_i32)] = ((wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]));
-        a[(2_i32, 4_i32)] = ((wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]));
-        a[(1_i32, 5_i32)] = (-(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]));
-        a[(2_i32, 5_i32)] = ((wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]));
-    } else if (type_ == 2) {
-        a[(1_i32, 3_i32)] = ((lit(2.0) * wx) + wy);
+    b[(1_i32, 3_i32)] = wx + wy;
+    b[(2_i32, 3_i32)] = -(wx) + wy;
+    b[(1_i32, 4_i32)] = wx - wy;
+    b[(2_i32, 4_i32)] = wx - wy;
+    b[(1_i32, 5_i32)] = -(wx) + wy;
+    b[(2_i32, 5_i32)] = wx + wy;
+    if type_ == 1 {
+        a[(1_i32, 3_i32)] = (wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]);
+        a[(2_i32, 3_i32)] = -(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]);
+        a[(1_i32, 4_i32)] = (wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]);
+        a[(2_i32, 4_i32)] = (wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]);
+        a[(1_i32, 5_i32)] = -(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]);
+        a[(2_i32, 5_i32)] = (wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]);
+    } else if type_ == 2 {
+        a[(1_i32, 3_i32)] = (lit(2.0) * wx) + wy;
         a[(2_i32, 3_i32)] = wy;
         a[(1_i32, 4_i32)] = -(wy * ((lit(2.0) + alpha) + beta));
-        a[(2_i32, 4_i32)] = ((lit(2.0) * wx) - (wy * ((lit(2.0) + alpha) + beta)));
-        a[(1_i32, 5_i32)] = (-(lit(2.0) * wx) + (wy * (alpha - beta)));
-        a[(2_i32, 5_i32)] = (wy * (alpha - beta));
+        a[(2_i32, 4_i32)] = (lit(2.0) * wx) - (wy * ((lit(2.0) + alpha) + beta));
+        a[(1_i32, 5_i32)] = -(lit(2.0) * wx) + (wy * (alpha - beta));
+        a[(2_i32, 5_i32)] = wy * (alpha - beta);
         a[(1_i32, 1_i32)] = one;
         a[(1_i32, 2_i32)] = -(one);
         a[(2_i32, 1_i32)] = one;
         a[(2_i32, 2_i32)] = a[(1_i32, 1_i32)];
         a[(3_i32, 3_i32)] = one;
-        a[(4_i32, 4_i32)] = (one + alpha);
-        a[(4_i32, 5_i32)] = (one + beta);
+        a[(4_i32, 4_i32)] = one + alpha;
+        a[(4_i32, 5_i32)] = one + beta;
         a[(5_i32, 4_i32)] = -(a[(4_i32, 5_i32)]);
         a[(5_i32, 5_i32)] = a[(4_i32, 4_i32)];
     }
-    if (type_ == 1) {
-        s[1_i32] = (one
+    if type_ == 1 {
+        s[1_i32] = one
             / ((one + ((lit(3.0) * wy) * wy)) / (one + (a[(1_i32, 1_i32)] * a[(1_i32, 1_i32)])))
-                .sqrt());
-        s[2_i32] = (one
+                .sqrt();
+        s[2_i32] = one
             / ((one + ((lit(3.0) * wy) * wy)) / (one + (a[(2_i32, 2_i32)] * a[(2_i32, 2_i32)])))
-                .sqrt());
-        s[3_i32] = (one
+                .sqrt();
+        s[3_i32] = one
             / ((one + ((lit(2.0) * wx) * wx)) / (one + (a[(3_i32, 3_i32)] * a[(3_i32, 3_i32)])))
-                .sqrt());
-        s[4_i32] = (one
+                .sqrt();
+        s[4_i32] = one
             / ((one + ((lit(2.0) * wx) * wx)) / (one + (a[(4_i32, 4_i32)] * a[(4_i32, 4_i32)])))
-                .sqrt());
-        s[5_i32] = (one
+                .sqrt();
+        s[5_i32] = one
             / ((one + ((lit(2.0) * wx) * wx)) / (one + (a[(5_i32, 5_i32)] * a[(5_i32, 5_i32)])))
-                .sqrt());
+                .sqrt();
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
+                2 - 1 + (2 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (4)),
+                    i32::max(1, 4),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
+                2 - 1 + (2 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (4)),
+                    i32::max(1, 4),
                 ),
             );
             dlakf2(1, 4, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -680,18 +667,18 @@ pub fn dlatm6(
                 1,
                 (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 9 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 10 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40);
-            let mut w6_ = vwin(work, (11 - 1), w6_n);
+            let w6_n = 40;
+            let mut w6_ = vwin(work, 11 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = dgesvd(
+            let _r_ = dgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 8,
@@ -705,37 +692,36 @@ pub fn dlatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (9 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (10 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (11 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 9 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 10 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 11 - 1, w6_n, &w6_, &w6_o);
         }
         dif[1_i32] = work[8_i32];
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
+                5 - 1 + (5 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (1)),
+                    i32::max(1, 1),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
+                5 - 1 + (5 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (1)),
+                    i32::max(1, 1),
                 ),
             );
             dlakf2(4, 1, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -745,18 +731,18 @@ pub fn dlatm6(
                 1,
                 (((work.len() as i32 - (9 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (9 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 9 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (10 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (10 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 10 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (40);
-            let mut w6_ = vwin(work, (11 - 1), w6_n);
+            let w6_n = 40;
+            let mut w6_ = vwin(work, 11 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = dgesvd(
+            let _r_ = dgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 8,
@@ -770,46 +756,45 @@ pub fn dlatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (9 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (10 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (11 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 9 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 10 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 11 - 1, w6_n, &w6_, &w6_o);
         }
         dif[5_i32] = work[8_i32];
-    } else if (type_ == 2) {
-        s[1_i32] = (one / ((one / lit(3.0)) + (wy * wy)).sqrt());
+    } else if type_ == 2 {
+        s[1_i32] = one / ((one / lit(3.0)) + (wy * wy)).sqrt();
         s[2_i32] = s[1_i32];
-        s[3_i32] = (one / ((one / lit(2.0)) + (wx * wx)).sqrt());
-        s[4_i32] = (one
+        s[3_i32] = one / ((one / lit(2.0)) + (wx * wx)).sqrt();
+        s[4_i32] = one
             / ((one + ((lit(2.0) * wx) * wx))
                 / ((one + ((one + alpha) * (one + alpha))) + ((one + beta) * (one + beta))))
-                .sqrt());
+                .sqrt();
         s[5_i32] = s[4_i32];
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32)),
+                3 - 1 + (3 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (3)),
+                    i32::max(1, 3),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32)),
+                3 - 1 + (3 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (3)),
+                    i32::max(1, 3),
                 ),
             );
             dlakf2(2, 3, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -819,18 +804,18 @@ pub fn dlatm6(
                 1,
                 (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 13 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 14 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60);
-            let mut w6_ = vwin(work, (15 - 1), w6_n);
+            let w6_n = 60;
+            let mut w6_ = vwin(work, 15 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = dgesvd(
+            let _r_ = dgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 12,
@@ -844,37 +829,36 @@ pub fn dlatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (13 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (14 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (15 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 13 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 14 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 15 - 1, w6_n, &w6_, &w6_o);
         }
         dif[1_i32] = work[12_i32];
         {
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32)),
+                4 - 1 + (4 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, (2)),
+                    i32::max(1, 2),
                 ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
-                (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32)),
+                4 - 1 + (4 - 1) * (b.get_shape()[0] as i32),
                 w4_ld,
                 i32::min(
                     ((b.len() as i32 - (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32))).max(1)
                         + w4_ld
                         - 1)
                         / w4_ld,
-                    i32::max(1, (2)),
+                    i32::max(1, 2),
                 ),
             );
             dlakf2(3, 2, a, lda, &w2_, b, &w4_, z, 12)?;
@@ -884,18 +868,18 @@ pub fn dlatm6(
                 1,
                 (((work.len() as i32 - (13 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w2_ = mwin(work, (13 - 1), w2_ld, w2_c);
+            let mut w2_ = mwin(work, 13 - 1, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let (w4_ld, w4_c) = (
                 1,
                 (((work.len() as i32 - (14 - 1)).max(1) + 1 - 1) / 1).max(1),
             );
-            let mut w4_ = mwin(work, (14 - 1), w4_ld, w4_c);
+            let mut w4_ = mwin(work, 14 - 1, w4_ld, w4_c);
             let w4_o = w4_.clone();
-            let w6_n = (60);
-            let mut w6_ = vwin(work, (15 - 1), w6_n);
+            let w6_n = 60;
+            let mut w6_ = vwin(work, 15 - 1, w6_n);
             let w6_o = w6_.clone();
-            let r_ = dgesvd(
+            let _r_ = dgesvd(
                 SvdJob::NoVectors,
                 SvdJob::NoVectors,
                 12,
@@ -909,17 +893,12 @@ pub fn dlatm6(
                 1,
                 &mut w6_,
             )?;
-            info = r_;
-            mput_(work, (13 - 1), w2_ld, w2_c, &w2_, &w2_o);
-            mput_(work, (14 - 1), w4_ld, w4_c, &w4_, &w4_o);
-            vput_(work, (15 - 1), w6_n, &w6_, &w6_o);
+            mput_(work, 13 - 1, w2_ld, w2_c, &w2_, &w2_o);
+            mput_(work, 14 - 1, w4_ld, w4_c, &w4_, &w4_o);
+            vput_(work, 15 - 1, w6_n, &w6_, &w6_o);
         }
         dif[5_i32] = work[12_i32];
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -928,23 +907,22 @@ pub fn dlatm6(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatm6(
     type_: i32,
     n: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut b: &mut Fa<Complex<f32>>,
-    mut x: &mut Fa<Complex<f32>>,
+    b: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut y: &mut Fa<Complex<f32>>,
+    y: &mut Fa<Complex<f32>>,
     ldy: i32,
-    mut alpha: Complex<f32>,
-    mut beta: Complex<f32>,
-    mut wx: Complex<f32>,
-    mut wy: Complex<f32>,
-    mut s: &mut Fa<f32>,
-    mut dif: &mut Fa<f32>,
+    alpha: Complex<f32>,
+    beta: Complex<f32>,
+    wx: Complex<f32>,
+    wy: Complex<f32>,
+    s: &mut Fa<f32>,
+    dif: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
@@ -952,9 +930,8 @@ pub fn clatm6(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut info: i32 = 0;
-    let mut j: i32 = 0;
+    let mut i: i32;
+    let mut j: i32;
     let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 50_usize], &[50_usize]);
     let rwork = &mut rwork_s;
     let mut work_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 26_usize], &[26_usize]);
@@ -970,8 +947,8 @@ pub fn clatm6(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if (i == j) {
-                        a[(i, i)] = (T::new(fr(i), zero) + alpha);
+                    if i == j {
+                        a[(i, i)] = T::new(fr(i), zero) + alpha;
                         b[(i, i)] = cone;
                     } else {
                         a[(i, j)] = czero;
@@ -985,7 +962,7 @@ pub fn clatm6(
             i += st_;
         }
     }
-    if (type_ == 2) {
+    if type_ == 2 {
         a[(1_i32, 1_i32)] = T::new(one, one);
         a[(2_i32, 2_i32)] = (a[(1_i32, 1_i32)]).conjugate();
         a[(3_i32, 3_i32)] = cone;
@@ -1010,61 +987,61 @@ pub fn clatm6(
     x[(2_i32, 3_i32)] = wx;
     x[(2_i32, 4_i32)] = neg(wx);
     x[(2_i32, 5_i32)] = neg(wx);
-    b[(1_i32, 3_i32)] = (wx + wy);
-    b[(2_i32, 3_i32)] = (neg(wx) + wy);
-    b[(1_i32, 4_i32)] = (wx - wy);
-    b[(2_i32, 4_i32)] = (wx - wy);
-    b[(1_i32, 5_i32)] = (neg(wx) + wy);
-    b[(2_i32, 5_i32)] = (wx + wy);
-    a[(1_i32, 3_i32)] = ((wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]));
-    a[(2_i32, 3_i32)] = (neg(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]));
-    a[(1_i32, 4_i32)] = ((wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]));
-    a[(2_i32, 4_i32)] = ((wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]));
-    a[(1_i32, 5_i32)] = (neg(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]));
-    a[(2_i32, 5_i32)] = ((wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]));
-    s[1_i32] = (one
+    b[(1_i32, 3_i32)] = wx + wy;
+    b[(2_i32, 3_i32)] = neg(wx) + wy;
+    b[(1_i32, 4_i32)] = wx - wy;
+    b[(2_i32, 4_i32)] = wx - wy;
+    b[(1_i32, 5_i32)] = neg(wx) + wy;
+    b[(2_i32, 5_i32)] = wx + wy;
+    a[(1_i32, 3_i32)] = (wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]);
+    a[(2_i32, 3_i32)] = neg(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]);
+    a[(1_i32, 4_i32)] = (wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]);
+    a[(2_i32, 4_i32)] = (wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]);
+    a[(1_i32, 5_i32)] = neg(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]);
+    a[(2_i32, 5_i32)] = (wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]);
+    s[1_i32] = one
         / ((one + ((lit(3.0) * wy.modulus()) * wy.modulus()))
             / (one + (a[(1_i32, 1_i32)].modulus() * a[(1_i32, 1_i32)].modulus())))
-        .sqrt());
-    s[2_i32] = (one
+        .sqrt();
+    s[2_i32] = one
         / ((one + ((lit(3.0) * wy.modulus()) * wy.modulus()))
             / (one + (a[(2_i32, 2_i32)].modulus() * a[(2_i32, 2_i32)].modulus())))
-        .sqrt());
-    s[3_i32] = (one
+        .sqrt();
+    s[3_i32] = one
         / ((one + ((lit(2.0) * wx.modulus()) * wx.modulus()))
             / (one + (a[(3_i32, 3_i32)].modulus() * a[(3_i32, 3_i32)].modulus())))
-        .sqrt());
-    s[4_i32] = (one
+        .sqrt();
+    s[4_i32] = one
         / ((one + ((lit(2.0) * wx.modulus()) * wx.modulus()))
             / (one + (a[(4_i32, 4_i32)].modulus() * a[(4_i32, 4_i32)].modulus())))
-        .sqrt());
-    s[5_i32] = (one
+        .sqrt();
+    s[5_i32] = one
         / ((one + ((lit(2.0) * wx.modulus()) * wx.modulus()))
             / (one + (a[(5_i32, 5_i32)].modulus() * a[(5_i32, 5_i32)].modulus())))
-        .sqrt());
+        .sqrt();
     {
         let w2_ld = (lda).max(1);
         let w2_ = mwin(
             a,
-            (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
+            2 - 1 + (2 - 1) * (a.get_shape()[0] as i32),
             w2_ld,
             i32::min(
                 ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
                     - 1)
                     / w2_ld,
-                i32::max(1, (4)),
+                i32::max(1, 4),
             ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
-            (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
+            2 - 1 + (2 - 1) * (b.get_shape()[0] as i32),
             w4_ld,
             i32::min(
                 ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
                     - 1)
                     / w4_ld,
-                i32::max(1, (4)),
+                i32::max(1, 4),
             ),
         );
         clakf2(1, 4, a, lda, &w2_, b, &w4_, z, 8)?;
@@ -1077,19 +1054,19 @@ pub fn clatm6(
             1,
             (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
-        let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
+        let mut w4_ = mwin(work, 2 - 1, w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24);
-        let mut w6_ = vwin(work, (3 - 1), w6_n);
+        let w6_n = 24;
+        let mut w6_ = vwin(work, 3 - 1, w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
         let mut w8_ = vwin(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
         );
         let w8_o = w8_.clone();
-        let r_ = cgesvd(
+        let _r_ = cgesvd(
             SvdJob::NoVectors,
             SvdJob::NoVectors,
             8,
@@ -1104,14 +1081,13 @@ pub fn clatm6(
             &mut w6_,
             &mut w8_,
         )?;
-        info = r_;
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
-        mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
-        vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
+        mput_(work, 2 - 1, w4_ld, w4_c, &w4_, &w4_o);
+        vput_(work, 3 - 1, w6_n, &w6_, &w6_o);
         vput_(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
             &w8_,
             &w8_o,
         );
@@ -1121,25 +1097,25 @@ pub fn clatm6(
         let w2_ld = (lda).max(1);
         let w2_ = mwin(
             a,
-            (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
+            5 - 1 + (5 - 1) * (a.get_shape()[0] as i32),
             w2_ld,
             i32::min(
                 ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
                     - 1)
                     / w2_ld,
-                i32::max(1, (1)),
+                i32::max(1, 1),
             ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
-            (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
+            5 - 1 + (5 - 1) * (b.get_shape()[0] as i32),
             w4_ld,
             i32::min(
                 ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
                     - 1)
                     / w4_ld,
-                i32::max(1, (1)),
+                i32::max(1, 1),
             ),
         );
         clakf2(4, 1, a, lda, &w2_, b, &w4_, z, 8)?;
@@ -1152,19 +1128,19 @@ pub fn clatm6(
             1,
             (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
-        let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
+        let mut w4_ = mwin(work, 2 - 1, w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24);
-        let mut w6_ = vwin(work, (3 - 1), w6_n);
+        let w6_n = 24;
+        let mut w6_ = vwin(work, 3 - 1, w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
         let mut w8_ = vwin(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
         );
         let w8_o = w8_.clone();
-        let r_ = cgesvd(
+        let _r_ = cgesvd(
             SvdJob::NoVectors,
             SvdJob::NoVectors,
             8,
@@ -1179,23 +1155,18 @@ pub fn clatm6(
             &mut w6_,
             &mut w8_,
         )?;
-        info = r_;
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
-        mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
-        vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
+        mput_(work, 2 - 1, w4_ld, w4_c, &w4_, &w4_o);
+        vput_(work, 3 - 1, w6_n, &w6_, &w6_o);
         vput_(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
             &w8_,
             &w8_o,
         );
     }
     dif[5_i32] = rwork[8_i32];
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -1204,23 +1175,22 @@ pub fn clatm6(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatm6(
     type_: i32,
     n: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut b: &mut Fa<Complex<f64>>,
-    mut x: &mut Fa<Complex<f64>>,
+    b: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut y: &mut Fa<Complex<f64>>,
+    y: &mut Fa<Complex<f64>>,
     ldy: i32,
-    mut alpha: Complex<f64>,
-    mut beta: Complex<f64>,
-    mut wx: Complex<f64>,
-    mut wy: Complex<f64>,
-    mut s: &mut Fa<f64>,
-    mut dif: &mut Fa<f64>,
+    alpha: Complex<f64>,
+    beta: Complex<f64>,
+    wx: Complex<f64>,
+    wy: Complex<f64>,
+    s: &mut Fa<f64>,
+    dif: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
@@ -1228,9 +1198,8 @@ pub fn zlatm6(
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut info: i32 = 0;
-    let mut j: i32 = 0;
+    let mut i: i32;
+    let mut j: i32;
     let mut rwork_s: Fa<f64> = FortranArray::new(&vec![zero; 50_usize], &[50_usize]);
     let rwork = &mut rwork_s;
     let mut work_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 26_usize], &[26_usize]);
@@ -1246,8 +1215,8 @@ pub fn zlatm6(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if (i == j) {
-                        a[(i, i)] = (T::new(fr(i), zero) + alpha);
+                    if i == j {
+                        a[(i, i)] = T::new(fr(i), zero) + alpha;
                         b[(i, i)] = cone;
                     } else {
                         a[(i, j)] = czero;
@@ -1261,7 +1230,7 @@ pub fn zlatm6(
             i += st_;
         }
     }
-    if (type_ == 2) {
+    if type_ == 2 {
         a[(1_i32, 1_i32)] = T::new(one, one);
         a[(2_i32, 2_i32)] = (a[(1_i32, 1_i32)]).conjugate();
         a[(3_i32, 3_i32)] = cone;
@@ -1286,61 +1255,61 @@ pub fn zlatm6(
     x[(2_i32, 3_i32)] = wx;
     x[(2_i32, 4_i32)] = neg(wx);
     x[(2_i32, 5_i32)] = neg(wx);
-    b[(1_i32, 3_i32)] = (wx + wy);
-    b[(2_i32, 3_i32)] = (neg(wx) + wy);
-    b[(1_i32, 4_i32)] = (wx - wy);
-    b[(2_i32, 4_i32)] = (wx - wy);
-    b[(1_i32, 5_i32)] = (neg(wx) + wy);
-    b[(2_i32, 5_i32)] = (wx + wy);
-    a[(1_i32, 3_i32)] = ((wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]));
-    a[(2_i32, 3_i32)] = (neg(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]));
-    a[(1_i32, 4_i32)] = ((wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]));
-    a[(2_i32, 4_i32)] = ((wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]));
-    a[(1_i32, 5_i32)] = (neg(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]));
-    a[(2_i32, 5_i32)] = ((wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]));
-    s[1_i32] = (one
+    b[(1_i32, 3_i32)] = wx + wy;
+    b[(2_i32, 3_i32)] = neg(wx) + wy;
+    b[(1_i32, 4_i32)] = wx - wy;
+    b[(2_i32, 4_i32)] = wx - wy;
+    b[(1_i32, 5_i32)] = neg(wx) + wy;
+    b[(2_i32, 5_i32)] = wx + wy;
+    a[(1_i32, 3_i32)] = (wx * a[(1_i32, 1_i32)]) + (wy * a[(3_i32, 3_i32)]);
+    a[(2_i32, 3_i32)] = neg(wx * a[(2_i32, 2_i32)]) + (wy * a[(3_i32, 3_i32)]);
+    a[(1_i32, 4_i32)] = (wx * a[(1_i32, 1_i32)]) - (wy * a[(4_i32, 4_i32)]);
+    a[(2_i32, 4_i32)] = (wx * a[(2_i32, 2_i32)]) - (wy * a[(4_i32, 4_i32)]);
+    a[(1_i32, 5_i32)] = neg(wx * a[(1_i32, 1_i32)]) + (wy * a[(5_i32, 5_i32)]);
+    a[(2_i32, 5_i32)] = (wx * a[(2_i32, 2_i32)]) + (wy * a[(5_i32, 5_i32)]);
+    s[1_i32] = one
         / ((one + ((lit(3.0) * wy.modulus()) * wy.modulus()))
             / (one + (a[(1_i32, 1_i32)].modulus() * a[(1_i32, 1_i32)].modulus())))
-        .sqrt());
-    s[2_i32] = (one
+        .sqrt();
+    s[2_i32] = one
         / ((one + ((lit(3.0) * wy.modulus()) * wy.modulus()))
             / (one + (a[(2_i32, 2_i32)].modulus() * a[(2_i32, 2_i32)].modulus())))
-        .sqrt());
-    s[3_i32] = (one
+        .sqrt();
+    s[3_i32] = one
         / ((one + ((lit(2.0) * wx.modulus()) * wx.modulus()))
             / (one + (a[(3_i32, 3_i32)].modulus() * a[(3_i32, 3_i32)].modulus())))
-        .sqrt());
-    s[4_i32] = (one
+        .sqrt();
+    s[4_i32] = one
         / ((one + ((lit(2.0) * wx.modulus()) * wx.modulus()))
             / (one + (a[(4_i32, 4_i32)].modulus() * a[(4_i32, 4_i32)].modulus())))
-        .sqrt());
-    s[5_i32] = (one
+        .sqrt();
+    s[5_i32] = one
         / ((one + ((lit(2.0) * wx.modulus()) * wx.modulus()))
             / (one + (a[(5_i32, 5_i32)].modulus() * a[(5_i32, 5_i32)].modulus())))
-        .sqrt());
+        .sqrt();
     {
         let w2_ld = (lda).max(1);
         let w2_ = mwin(
             a,
-            (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
+            2 - 1 + (2 - 1) * (a.get_shape()[0] as i32),
             w2_ld,
             i32::min(
                 ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
                     - 1)
                     / w2_ld,
-                i32::max(1, (4)),
+                i32::max(1, 4),
             ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
-            (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
+            2 - 1 + (2 - 1) * (b.get_shape()[0] as i32),
             w4_ld,
             i32::min(
                 ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
                     - 1)
                     / w4_ld,
-                i32::max(1, (4)),
+                i32::max(1, 4),
             ),
         );
         zlakf2(1, 4, a, lda, &w2_, b, &w4_, z, 8)?;
@@ -1353,19 +1322,19 @@ pub fn zlatm6(
             1,
             (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
-        let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
+        let mut w4_ = mwin(work, 2 - 1, w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24);
-        let mut w6_ = vwin(work, (3 - 1), w6_n);
+        let w6_n = 24;
+        let mut w6_ = vwin(work, 3 - 1, w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
         let mut w8_ = vwin(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
         );
         let w8_o = w8_.clone();
-        let r_ = zgesvd(
+        let _r_ = zgesvd(
             SvdJob::NoVectors,
             SvdJob::NoVectors,
             8,
@@ -1380,14 +1349,13 @@ pub fn zlatm6(
             &mut w6_,
             &mut w8_,
         )?;
-        info = r_;
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
-        mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
-        vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
+        mput_(work, 2 - 1, w4_ld, w4_c, &w4_, &w4_o);
+        vput_(work, 3 - 1, w6_n, &w6_, &w6_o);
         vput_(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
             &w8_,
             &w8_o,
         );
@@ -1397,25 +1365,25 @@ pub fn zlatm6(
         let w2_ld = (lda).max(1);
         let w2_ = mwin(
             a,
-            (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
+            5 - 1 + (5 - 1) * (a.get_shape()[0] as i32),
             w2_ld,
             i32::min(
                 ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
                     - 1)
                     / w2_ld,
-                i32::max(1, (1)),
+                i32::max(1, 1),
             ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
-            (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
+            5 - 1 + (5 - 1) * (b.get_shape()[0] as i32),
             w4_ld,
             i32::min(
                 ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
                     - 1)
                     / w4_ld,
-                i32::max(1, (1)),
+                i32::max(1, 1),
             ),
         );
         zlakf2(4, 1, a, lda, &w2_, b, &w4_, z, 8)?;
@@ -1428,19 +1396,19 @@ pub fn zlatm6(
             1,
             (((work.len() as i32 - (2 - 1)).max(1) + 1 - 1) / 1).max(1),
         );
-        let mut w4_ = mwin(work, (2 - 1), w4_ld, w4_c);
+        let mut w4_ = mwin(work, 2 - 1, w4_ld, w4_c);
         let w4_o = w4_.clone();
-        let w6_n = (24);
-        let mut w6_ = vwin(work, (3 - 1), w6_n);
+        let w6_n = 24;
+        let mut w6_ = vwin(work, 3 - 1, w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
         let mut w8_ = vwin(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
         );
         let w8_o = w8_.clone();
-        let r_ = zgesvd(
+        let _r_ = zgesvd(
             SvdJob::NoVectors,
             SvdJob::NoVectors,
             8,
@@ -1455,22 +1423,17 @@ pub fn zlatm6(
             &mut w6_,
             &mut w8_,
         )?;
-        info = r_;
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
-        mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
-        vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
+        mput_(work, 2 - 1, w4_ld, w4_c, &w4_, &w4_o);
+        vput_(work, 3 - 1, w6_n, &w6_, &w6_o);
         vput_(
             rwork,
-            (9 - 1),
-            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            9 - 1,
+            i32::min(w8_n, i32::max(1, 5 * i32::min(8, 8))),
             &w8_,
             &w8_o,
         );
     }
     dif[5_i32] = rwork[8_i32];
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

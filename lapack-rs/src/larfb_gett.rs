@@ -25,7 +25,6 @@
     clippy::too_many_lines,
     clippy::many_single_char_names,
     clippy::needless_range_loop,
-    clippy::redundant_clone,
     clippy::unnecessary_to_owned,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,

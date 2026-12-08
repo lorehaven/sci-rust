@@ -33,11 +33,8 @@
     clippy::needless_range_loop,
     clippy::many_single_char_names,
     clippy::similar_names,
-    clippy::unnecessary_operation,
-    clippy::redundant_closure_call,
     clippy::type_complexity,
     clippy::manual_memcpy,
-    clippy::zero_prefixed_literal,
     clippy::if_not_else
 )]
 

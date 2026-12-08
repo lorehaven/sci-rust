@@ -39,17 +39,9 @@
     clippy::needless_range_loop,
     clippy::suboptimal_flops,
     clippy::float_cmp,
-    clippy::cognitive_complexity,
     clippy::collapsible_if,
-    clippy::redundant_clone,
     clippy::unnecessary_to_owned,
     clippy::manual_memcpy,
-    clippy::excessive_precision,
-    clippy::large_stack_arrays,
-    clippy::struct_field_names,
-    unused_assignments,
-    unused_mut,
-    unused_variables,
     clippy::assign_op_pattern,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
@@ -503,13 +495,13 @@ fn tgex2_real<R: RealScalar + Ops>(
         }
         sa_b[0] <= thresha && sa_b[1] <= threshb
     };
-    let mut fail = false;
+    let fail;
     'work: {
         if mu == 2 {
             let f = s[ix(2, 2)] * t[ix(1, 1)] - t[ix(2, 2)] * s[ix(1, 1)];
             let g = s[ix(2, 2)] * t[ix(1, 2)] - t[ix(2, 2)] * s[ix(1, 2)];
-            let mut sa = s[ix(2, 2)].abs() * t[ix(1, 1)].abs();
-            let mut sb = s[ix(1, 1)].abs() * t[ix(2, 2)].abs();
+            let sa = s[ix(2, 2)].abs() * t[ix(1, 1)].abs();
+            let sb = s[ix(1, 1)].abs() * t[ix(2, 2)].abs();
             let (mut c1, mut s1, mut ddum) = (zero, zero, zero);
             lartg(f, g, &mut c1, &mut s1, &mut ddum);
             ir[ix(1, 2)] = c1;

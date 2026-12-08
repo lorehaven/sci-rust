@@ -45,7 +45,6 @@
 #![deny(missing_docs)]
 #![deny(missing_debug_implementations)]
 #![deny(clippy::missing_panics_doc)]
-#![allow(clippy::cognitive_complexity)]
 #![allow(clippy::collapsible_else_if)]
 #![allow(clippy::many_single_char_names)]
 #![allow(clippy::similar_names)]

@@ -29,7 +29,6 @@
     clippy::cast_possible_wrap,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::float_cmp,
     clippy::items_after_statements,
     clippy::many_single_char_names,
@@ -40,8 +39,7 @@
     clippy::too_many_lines,
     clippy::type_complexity,
     clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq,
-    unused_assignments
+    clippy::useless_let_if_seq
 )]
 
 use crate::helpers::GfMaxMin;
@@ -326,7 +324,8 @@ fn larrv<T: Scalar<Real = R> + Number, R: RealScalar>(
     let mut wbegin = 1;
     let (mut done, mut idone);
     done = 0;
-    let (mut sigma, mut tau) = (zero, zero);
+    let mut sigma;
+    let mut tau = zero;
     for jblk in 1..=iblock[m] {
         let iend = isplit[jblk];
         sigma = l[iend];

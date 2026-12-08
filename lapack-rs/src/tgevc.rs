@@ -39,11 +39,6 @@
     clippy::range_minus_one,
     clippy::branches_sharing_code,
     clippy::manual_swap,
-    clippy::unused_unit,
-    clippy::while_let_loop,
-    clippy::cognitive_complexity,
-    unused_assignments,
-    unused_mut,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
@@ -1190,7 +1185,7 @@ where
             let (acoeff, bcoeff) = coeffs(sd[is(je, je)], pd[ip(je, je)]);
             let acoefa = acoeff.abs();
             let bcoefa = cabs1(bcoeff);
-            let mut xmax = one;
+            let mut xmax;
             for jr in 1..=n {
                 w[wi(jr)] = czero;
             }

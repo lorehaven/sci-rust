@@ -313,8 +313,7 @@
     clippy::float_cmp,
     clippy::identity_op,
     clippy::if_not_else,
-    clippy::if_same_then_else,
-    unreachable_code
+    clippy::if_same_then_else
 )]
 
 use fortran_array::prelude::*;
@@ -355,23 +354,22 @@ const fn imin(a: i32, b: i32) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatmr(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<f32>,
+    d: &mut Fa<f32>,
     mode: i32,
     cond: f32,
     dmax: f32,
     rsign: char,
     grade: char,
-    mut dl: &mut Fa<f32>,
+    dl: &mut Fa<f32>,
     model: i32,
     condl: f32,
-    mut dr: &mut Fa<f32>,
+    dr: &mut Fa<f32>,
     moder: i32,
     condr: f32,
     pivtng: char,
@@ -381,75 +379,70 @@ pub fn slatmr(
     sparse: f32,
     anorm: f32,
     pack: char,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut iwork: &mut Fa<i32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<i32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut badpvt: bool = false;
-    let mut dzero: bool = false;
-    let mut fulbnd: bool = false;
-    let mut i: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut igrade: i32 = 0;
-    let mut iisub: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipvtng: i32 = 0;
-    let mut irsign: i32 = 0;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut badpvt: bool;
+    let mut dzero: bool;
+    let mut fulbnd: bool;
+    let mut i: i32;
+
+    let mut iisub: i32;
+
+    let ipvtng: i32;
+
     let mut isub: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jjsub: i32 = 0;
+
+    let mut j: i32;
+    let mut jjsub: i32;
     let mut jsub: i32 = 0;
-    let mut k: i32 = 0;
-    let mut kll: i32 = 0;
-    let mut kuu: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mnsub: i32 = 0;
-    let mut mxsub: i32 = 0;
+    let mut k: i32;
+
+    let mut mnsub: i32;
+    let mut mxsub: i32;
     let mut npvts: i32 = 0;
-    let mut alpha: f32 = zero;
+    let alpha: f32;
     let mut onorm: f32 = zero;
-    let mut temp: f32 = zero;
+    let mut temp: f32;
     let mut tempa_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
-    if lsame(sym, 'S') {
-        isym = 0;
+        -(1)
+    };
+    let isym: i32 = if lsame(sym, 'S') {
+        0
     } else if lsame(sym, 'N') {
-        isym = 1;
+        1
     } else if lsame(sym, 'H') {
-        isym = 0;
+        0
     } else {
-        isym = -(1);
-    }
-    if lsame(rsign, 'F') {
-        irsign = 0;
+        -(1)
+    };
+    let irsign: i32 = if lsame(rsign, 'F') {
+        0
     } else if lsame(rsign, 'T') {
-        irsign = 1;
+        1
     } else {
-        irsign = -(1);
-    }
+        -(1)
+    };
     if lsame(pivtng, 'N') {
         ipvtng = 0;
     } else if lsame(pivtng, ' ') {
@@ -469,50 +462,50 @@ pub fn slatmr(
     } else {
         ipvtng = -(1);
     }
-    if lsame(grade, 'N') {
-        igrade = 0;
+    let igrade: i32 = if lsame(grade, 'N') {
+        0
     } else if lsame(grade, 'L') {
-        igrade = 1;
+        1
     } else if lsame(grade, 'R') {
-        igrade = 2;
+        2
     } else if lsame(grade, 'B') {
-        igrade = 3;
+        3
     } else if lsame(grade, 'E') {
-        igrade = 4;
-    } else if (lsame(grade, 'H') || lsame(grade, 'S')) {
-        igrade = 5;
+        4
+    } else if lsame(grade, 'H') || lsame(grade, 'S') {
+        5
     } else {
-        igrade = -(1);
-    }
-    if lsame(pack, 'N') {
-        ipack = 0;
+        -(1)
+    };
+    let ipack: i32 = if lsame(pack, 'N') {
+        0
     } else if lsame(pack, 'U') {
-        ipack = 1;
+        1
     } else if lsame(pack, 'L') {
-        ipack = 2;
+        2
     } else if lsame(pack, 'C') {
-        ipack = 3;
+        3
     } else if lsame(pack, 'R') {
-        ipack = 4;
+        4
     } else if lsame(pack, 'B') {
-        ipack = 5;
+        5
     } else if lsame(pack, 'Q') {
-        ipack = 6;
+        6
     } else if lsame(pack, 'Z') {
-        ipack = 7;
+        7
     } else {
-        ipack = -(1);
-    }
-    mnmin = imin(m, n);
-    kll = imin(kl, (m - 1));
-    kuu = imin(ku, (n - 1));
+        -(1)
+    };
+    let mnmin: i32 = imin(m, n);
+    let kll: i32 = imin(kl, m - 1);
+    let kuu: i32 = imin(ku, n - 1);
     dzero = false;
-    if ((igrade == 4) && (model == 0)) {
+    if (igrade == 4) && (model == 0) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (dl[i] == zero) {
+                if dl[i] == zero {
                     dzero = true;
                 }
 
@@ -521,12 +514,12 @@ pub fn slatmr(
         }
     }
     badpvt = false;
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((ipivot[j] <= 0) || (ipivot[j] > npvts)) {
+                if (ipivot[j] <= 0) || (ipivot[j] > npvts) {
                     badpvt = true;
                 }
 
@@ -534,100 +527,97 @@ pub fn slatmr(
             }
         }
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && (isym == 0)) {
+    } else if (m != n) && (isym == 0) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
     } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one) {
         info = -(8);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1))) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1)) {
         info = -(10);
-    } else if (((igrade == -(1)) || ((igrade == 4) && (m != n)))
-        || ((1..=4).contains(&igrade) && (isym == 0)))
+    } else if ((igrade == -(1)) || ((igrade == 4) && (m != n)))
+        || ((1..=4).contains(&igrade) && (isym == 0))
     {
         info = -(11);
-    } else if ((igrade == 4) && dzero) {
+    } else if (igrade == 4) && dzero {
         info = -(12);
-    } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
-        && !(-(6)..=6).contains(&model))
+    } else if ((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+        && !(-(6)..=6).contains(&model)
     {
         info = -(13);
-    } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+    } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         && (((model != -(6)) && (model != 0)) && (model != 6)))
-        && (condl < one))
+        && (condl < one)
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
+    } else if ((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder) {
         info = -(16);
-    } else if ((((igrade == 2) || (igrade == 3))
+    } else if (((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
-        && (condr < one))
+        && (condr < one)
     {
         info = -(17);
-    } else if (((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
-        || (((ipvtng == 1) || (ipvtng == 2)) && (isym == 0)))
+    } else if ((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
+        || (((ipvtng == 1) || (ipvtng == 2)) && (isym == 0))
     {
         info = -(18);
-    } else if ((ipvtng != 0) && badpvt) {
+    } else if (ipvtng != 0) && badpvt {
         info = -(19);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(20);
-    } else if ((ku < 0) || ((isym == 0) && (kl != ku))) {
+    } else if (ku < 0) || ((isym == 0) && (kl != ku)) {
         info = -(21);
-    } else if ((sparse < zero) || (sparse > one)) {
+    } else if (sparse < zero) || (sparse > one) {
         info = -(22);
-    } else if ((((ipack == -(1))
+    } else if (((ipack == -(1))
         || (((((ipack == 1) || (ipack == 2)) || (ipack == 5)) || (ipack == 6)) && (isym == 1)))
         || (((ipack == 3) && (isym == 1)) && ((kl != 0) || (m != n))))
-        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n))))
+        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n)))
     {
         info = -(24);
-    } else if (((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
+    } else if ((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
         || (((ipack == 3) || (ipack == 4)) && (lda < 1)))
         || (((ipack == 5) || (ipack == 6)) && (lda < (kuu + 1))))
-        || ((ipack == 7) && (lda < ((kll + kuu) + 1))))
+        || ((ipack == 7) && (lda < ((kll + kuu) + 1)))
     {
         info = -(26);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     fulbnd = false;
-    if ((kuu == (n - 1)) && (kll == (m - 1))) {
+    if (kuu == (n - 1)) && (kll == (m - 1)) {
         fulbnd = true;
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    iseed[4_i32] = ((2 * (iseed[4_i32] / 2)) + 1);
+    iseed[4_i32] = (2 * (iseed[4_i32] / 2)) + 1;
     {
         slatm1(mode, cond, irsign, idist, iseed, d, mnmin)?;
         info = 0;
     }
-    if (info != 0) {
+    if info != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if (((mode != 0) && (mode != -(6))) && (mode != 6)) {
+    if ((mode != 0) && (mode != -(6))) && (mode != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, mnmin, 1);
@@ -638,14 +628,14 @@ pub fn slatmr(
                 i += st_;
             }
         }
-        if ((temp == zero) && (dmax != zero)) {
+        if (temp == zero) && (dmax != zero) {
             info = 2;
             {
                 return Ok(info);
             }
         }
-        if (temp != zero) {
-            alpha = (dmax / temp);
+        if temp != zero {
+            alpha = dmax / temp;
         } else {
             alpha = one;
         }
@@ -659,31 +649,31 @@ pub fn slatmr(
             }
         }
     }
-    if ((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5)) {
+    if (((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5) {
         {
             slatm1(model, condl, 0, idist, iseed, dl, m)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if ((igrade == 2) || (igrade == 3)) {
+    if (igrade == 2) || (igrade == 3) {
         {
             slatm1(moder, condr, 0, idist, iseed, dr, n)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             i = lo_;
@@ -722,8 +712,8 @@ pub fn slatmr(
         }
     }
     if fulbnd {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -748,7 +738,7 @@ pub fn slatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -773,7 +763,7 @@ pub fn slatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -791,7 +781,7 @@ pub fn slatmr(
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
                             a[(mnsub, mxsub)] = temp;
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mxsub, mnsub)] = zero;
                             }
 
@@ -802,7 +792,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -820,7 +810,7 @@ pub fn slatmr(
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
                             a[(mxsub, mnsub)] = temp;
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mnsub, mxsub)] = zero;
                             }
 
@@ -831,7 +821,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -848,9 +838,9 @@ pub fn slatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            k = (((mxsub * (mxsub - 1)) / 2) + mnsub);
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
+                            k = ((mxsub * (mxsub - 1)) / 2) + mnsub;
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
                             a[(iisub, jjsub)] = temp;
 
                             i += st_;
@@ -860,7 +850,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -877,17 +867,17 @@ pub fn slatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if (mnsub == 1) {
+                            if mnsub == 1 {
                                 k = mxsub;
                             } else {
-                                k = ((((((n * (n + 1)) / 2)
+                                k = (((((n * (n + 1)) / 2)
                                     - ((((n - mnsub) + 1) * ((n - mnsub) + 2)) / 2))
                                     + mxsub)
                                     - mnsub)
-                                    + 1);
+                                    + 1;
                             }
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
                             a[(iisub, jjsub)] = temp;
 
                             i += st_;
@@ -897,7 +887,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -906,7 +896,7 @@ pub fn slatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 temp = {
@@ -927,7 +917,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -953,8 +943,8 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym == 0) {
+        } else if ipack == 7 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -972,10 +962,10 @@ pub fn slatmr(
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
                                 a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = temp;
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = zero;
                                 }
-                                if ((i >= 1) && (mnsub != mxsub)) {
+                                if (i >= 1) && (mnsub != mxsub) {
                                     a[((((mxsub - mnsub) + 1) + kuu), mnsub)] = temp;
                                 }
 
@@ -986,7 +976,7 @@ pub fn slatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1013,8 +1003,8 @@ pub fn slatmr(
             }
         }
     } else {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1038,7 +1028,7 @@ pub fn slatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1062,7 +1052,7 @@ pub fn slatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -1077,7 +1067,7 @@ pub fn slatmr(
                                     &*iwork, sparse,
                                 )?
                             };
-                            if (i != j) {
+                            if i != j {
                                 a[(j, i)] = zero;
                             }
 
@@ -1088,7 +1078,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -1103,7 +1093,7 @@ pub fn slatmr(
                                     &*iwork, sparse,
                                 )?
                             };
-                            if (i != j) {
+                            if i != j {
                                 a[(i, j)] = zero;
                             }
 
@@ -1114,7 +1104,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             isub = 0;
             jsub = 1;
             {
@@ -1126,7 +1116,7 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             isub += 1;
-                            if (isub > lda) {
+                            if isub > lda {
                                 isub = 1;
                                 jsub += 1;
                             }
@@ -1144,8 +1134,8 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
-            if (isym == 0) {
+        } else if ipack == 4 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1154,17 +1144,17 @@ pub fn slatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                if (i == 1) {
+                                if i == 1 {
                                     k = j;
                                 } else {
-                                    k = ((((((n * (n + 1)) / 2)
+                                    k = (((((n * (n + 1)) / 2)
                                         - ((((n - i) + 1) * ((n - i) + 2)) / 2))
                                         + j)
                                         - i)
-                                        + 1);
+                                        + 1;
                                 }
-                                jsub = (((k - 1) / lda) + 1);
-                                isub = (k - (lda * (jsub - 1)));
+                                jsub = ((k - 1) / lda) + 1;
+                                isub = k - (lda * (jsub - 1));
                                 a[(isub, jsub)] = {
                                     slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
@@ -1191,7 +1181,7 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 isub += 1;
-                                if (isub > lda) {
+                                if isub > lda {
                                     isub = 1;
                                     jsub += 1;
                                 }
@@ -1210,7 +1200,7 @@ pub fn slatmr(
                     }
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -1219,7 +1209,7 @@ pub fn slatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 a[(((j - i) + 1), i)] = {
@@ -1237,7 +1227,7 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -1260,8 +1250,8 @@ pub fn slatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym == 0) {
+        } else if ipack == 7 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1276,10 +1266,10 @@ pub fn slatmr(
                                         ipvtng, &*iwork, sparse,
                                     )?
                                 };
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = zero;
                                 }
-                                if ((i >= 1) && (i != j)) {
+                                if (i >= 1) && (i != j) {
                                     a[((((j - i) + 1) + kuu), i)] = a[((((i - j) + kuu) + 1), j)];
                                 }
 
@@ -1290,7 +1280,7 @@ pub fn slatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1316,7 +1306,7 @@ pub fn slatmr(
             }
         }
     }
-    if (ipack == 0) {
+    if ipack == 0 {
         onorm = {
             let ow2_ = 0;
 
@@ -1329,89 +1319,89 @@ pub fn slatmr(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-    } else if (ipack == 1) {
+    } else if ipack == 1 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = slansy(Norm::Max, Uplo::Upper, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 2) {
+    } else if ipack == 2 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = slansy(Norm::Max, Uplo::Lower, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 3) {
+    } else if ipack == 3 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = slansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 4) {
+    } else if ipack == 4 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = slansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 5) {
+    } else if ipack == 5 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = slansb(Norm::Max, Uplo::Lower, n, kll, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 6) {
+    } else if ipack == 6 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = slansb(Norm::Max, Uplo::Upper, n, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 7) {
+    } else if ipack == 7 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = slangb(Norm::Max, n, kll, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
     }
-    if (anorm >= zero) {
-        if ((anorm > zero) && (onorm == zero)) {
+    if anorm >= zero {
+        if (anorm > zero) && (onorm == zero) {
             info = 5;
             {
                 return Ok(info);
             }
-        } else if (((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one))) {
-            if (ipack <= 2) {
+        } else if ((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one)) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            sscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            sscal(m, one / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             sscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
@@ -1419,13 +1409,13 @@ pub fn slatmr(
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     sscal(
-                        ((n * (n + 1)) / 2),
-                        (one / onorm),
+                        (n * (n + 1)) / 2,
+                        one / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
@@ -1434,32 +1424,32 @@ pub fn slatmr(
                     let ow2_ = 0;
 
                     sscal(
-                        ((n * (n + 1)) / 2),
+                        (n * (n + 1)) / 2,
                         anorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((kll + kuu) + 1),
-                                (one / onorm),
+                                (kll + kuu) + 1,
+                                one / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((kll + kuu) + 1),
+                                (kll + kuu) + 1,
                                 anorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -1471,42 +1461,42 @@ pub fn slatmr(
                 }
             }
         } else {
-            if (ipack <= 2) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            sscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            sscal(m, anorm / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     sscal(
-                        ((n * (n + 1)) / 2),
-                        (anorm / onorm),
+                        (n * (n + 1)) / 2,
+                        anorm / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((kll + kuu) + 1),
-                                (anorm / onorm),
+                                (kll + kuu) + 1,
+                                anorm / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
@@ -1527,23 +1517,22 @@ pub fn slatmr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatmr(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<f64>,
+    d: &mut Fa<f64>,
     mode: i32,
     cond: f64,
     dmax: f64,
     rsign: char,
     grade: char,
-    mut dl: &mut Fa<f64>,
+    dl: &mut Fa<f64>,
     model: i32,
     condl: f64,
-    mut dr: &mut Fa<f64>,
+    dr: &mut Fa<f64>,
     moder: i32,
     condr: f64,
     pivtng: char,
@@ -1553,75 +1542,70 @@ pub fn dlatmr(
     sparse: f64,
     anorm: f64,
     pack: char,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut iwork: &mut Fa<i32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<i32> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut badpvt: bool = false;
-    let mut dzero: bool = false;
-    let mut fulbnd: bool = false;
-    let mut i: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut igrade: i32 = 0;
-    let mut iisub: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipvtng: i32 = 0;
-    let mut irsign: i32 = 0;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut badpvt: bool;
+    let mut dzero: bool;
+    let mut fulbnd: bool;
+    let mut i: i32;
+
+    let mut iisub: i32;
+
+    let ipvtng: i32;
+
     let mut isub: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jjsub: i32 = 0;
+
+    let mut j: i32;
+    let mut jjsub: i32;
     let mut jsub: i32 = 0;
-    let mut k: i32 = 0;
-    let mut kll: i32 = 0;
-    let mut kuu: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mnsub: i32 = 0;
-    let mut mxsub: i32 = 0;
+    let mut k: i32;
+
+    let mut mnsub: i32;
+    let mut mxsub: i32;
     let mut npvts: i32 = 0;
-    let mut alpha: f64 = zero;
+    let alpha: f64;
     let mut onorm: f64 = zero;
-    let mut temp: f64 = zero;
+    let mut temp: f64;
     let mut tempa_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
-    if lsame(sym, 'S') {
-        isym = 0;
+        -(1)
+    };
+    let isym: i32 = if lsame(sym, 'S') {
+        0
     } else if lsame(sym, 'N') {
-        isym = 1;
+        1
     } else if lsame(sym, 'H') {
-        isym = 0;
+        0
     } else {
-        isym = -(1);
-    }
-    if lsame(rsign, 'F') {
-        irsign = 0;
+        -(1)
+    };
+    let irsign: i32 = if lsame(rsign, 'F') {
+        0
     } else if lsame(rsign, 'T') {
-        irsign = 1;
+        1
     } else {
-        irsign = -(1);
-    }
+        -(1)
+    };
     if lsame(pivtng, 'N') {
         ipvtng = 0;
     } else if lsame(pivtng, ' ') {
@@ -1641,50 +1625,50 @@ pub fn dlatmr(
     } else {
         ipvtng = -(1);
     }
-    if lsame(grade, 'N') {
-        igrade = 0;
+    let igrade: i32 = if lsame(grade, 'N') {
+        0
     } else if lsame(grade, 'L') {
-        igrade = 1;
+        1
     } else if lsame(grade, 'R') {
-        igrade = 2;
+        2
     } else if lsame(grade, 'B') {
-        igrade = 3;
+        3
     } else if lsame(grade, 'E') {
-        igrade = 4;
-    } else if (lsame(grade, 'H') || lsame(grade, 'S')) {
-        igrade = 5;
+        4
+    } else if lsame(grade, 'H') || lsame(grade, 'S') {
+        5
     } else {
-        igrade = -(1);
-    }
-    if lsame(pack, 'N') {
-        ipack = 0;
+        -(1)
+    };
+    let ipack: i32 = if lsame(pack, 'N') {
+        0
     } else if lsame(pack, 'U') {
-        ipack = 1;
+        1
     } else if lsame(pack, 'L') {
-        ipack = 2;
+        2
     } else if lsame(pack, 'C') {
-        ipack = 3;
+        3
     } else if lsame(pack, 'R') {
-        ipack = 4;
+        4
     } else if lsame(pack, 'B') {
-        ipack = 5;
+        5
     } else if lsame(pack, 'Q') {
-        ipack = 6;
+        6
     } else if lsame(pack, 'Z') {
-        ipack = 7;
+        7
     } else {
-        ipack = -(1);
-    }
-    mnmin = imin(m, n);
-    kll = imin(kl, (m - 1));
-    kuu = imin(ku, (n - 1));
+        -(1)
+    };
+    let mnmin: i32 = imin(m, n);
+    let kll: i32 = imin(kl, m - 1);
+    let kuu: i32 = imin(ku, n - 1);
     dzero = false;
-    if ((igrade == 4) && (model == 0)) {
+    if (igrade == 4) && (model == 0) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (dl[i] == zero) {
+                if dl[i] == zero {
                     dzero = true;
                 }
 
@@ -1693,12 +1677,12 @@ pub fn dlatmr(
         }
     }
     badpvt = false;
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((ipivot[j] <= 0) || (ipivot[j] > npvts)) {
+                if (ipivot[j] <= 0) || (ipivot[j] > npvts) {
                     badpvt = true;
                 }
 
@@ -1706,100 +1690,97 @@ pub fn dlatmr(
             }
         }
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && (isym == 0)) {
+    } else if (m != n) && (isym == 0) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
     } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one) {
         info = -(8);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1))) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1)) {
         info = -(10);
-    } else if (((igrade == -(1)) || ((igrade == 4) && (m != n)))
-        || ((1..=4).contains(&igrade) && (isym == 0)))
+    } else if ((igrade == -(1)) || ((igrade == 4) && (m != n)))
+        || ((1..=4).contains(&igrade) && (isym == 0))
     {
         info = -(11);
-    } else if ((igrade == 4) && dzero) {
+    } else if (igrade == 4) && dzero {
         info = -(12);
-    } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
-        && !(-(6)..=6).contains(&model))
+    } else if ((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+        && !(-(6)..=6).contains(&model)
     {
         info = -(13);
-    } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+    } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         && (((model != -(6)) && (model != 0)) && (model != 6)))
-        && (condl < one))
+        && (condl < one)
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
+    } else if ((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder) {
         info = -(16);
-    } else if ((((igrade == 2) || (igrade == 3))
+    } else if (((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
-        && (condr < one))
+        && (condr < one)
     {
         info = -(17);
-    } else if (((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
-        || (((ipvtng == 1) || (ipvtng == 2)) && (isym == 0)))
+    } else if ((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
+        || (((ipvtng == 1) || (ipvtng == 2)) && (isym == 0))
     {
         info = -(18);
-    } else if ((ipvtng != 0) && badpvt) {
+    } else if (ipvtng != 0) && badpvt {
         info = -(19);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(20);
-    } else if ((ku < 0) || ((isym == 0) && (kl != ku))) {
+    } else if (ku < 0) || ((isym == 0) && (kl != ku)) {
         info = -(21);
-    } else if ((sparse < zero) || (sparse > one)) {
+    } else if (sparse < zero) || (sparse > one) {
         info = -(22);
-    } else if ((((ipack == -(1))
+    } else if (((ipack == -(1))
         || (((((ipack == 1) || (ipack == 2)) || (ipack == 5)) || (ipack == 6)) && (isym == 1)))
         || (((ipack == 3) && (isym == 1)) && ((kl != 0) || (m != n))))
-        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n))))
+        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n)))
     {
         info = -(24);
-    } else if (((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
+    } else if ((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
         || (((ipack == 3) || (ipack == 4)) && (lda < 1)))
         || (((ipack == 5) || (ipack == 6)) && (lda < (kuu + 1))))
-        || ((ipack == 7) && (lda < ((kll + kuu) + 1))))
+        || ((ipack == 7) && (lda < ((kll + kuu) + 1)))
     {
         info = -(26);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     fulbnd = false;
-    if ((kuu == (n - 1)) && (kll == (m - 1))) {
+    if (kuu == (n - 1)) && (kll == (m - 1)) {
         fulbnd = true;
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    iseed[4_i32] = ((2 * (iseed[4_i32] / 2)) + 1);
+    iseed[4_i32] = (2 * (iseed[4_i32] / 2)) + 1;
     {
         dlatm1(mode, cond, irsign, idist, iseed, d, mnmin)?;
         info = 0;
     }
-    if (info != 0) {
+    if info != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if (((mode != 0) && (mode != -(6))) && (mode != 6)) {
+    if ((mode != 0) && (mode != -(6))) && (mode != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, mnmin, 1);
@@ -1810,14 +1791,14 @@ pub fn dlatmr(
                 i += st_;
             }
         }
-        if ((temp == zero) && (dmax != zero)) {
+        if (temp == zero) && (dmax != zero) {
             info = 2;
             {
                 return Ok(info);
             }
         }
-        if (temp != zero) {
-            alpha = (dmax / temp);
+        if temp != zero {
+            alpha = dmax / temp;
         } else {
             alpha = one;
         }
@@ -1831,31 +1812,31 @@ pub fn dlatmr(
             }
         }
     }
-    if ((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5)) {
+    if (((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5) {
         {
             dlatm1(model, condl, 0, idist, iseed, dl, m)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if ((igrade == 2) || (igrade == 3)) {
+    if (igrade == 2) || (igrade == 3) {
         {
             dlatm1(moder, condr, 0, idist, iseed, dr, n)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             i = lo_;
@@ -1894,8 +1875,8 @@ pub fn dlatmr(
         }
     }
     if fulbnd {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1920,7 +1901,7 @@ pub fn dlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -1945,7 +1926,7 @@ pub fn dlatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -1963,7 +1944,7 @@ pub fn dlatmr(
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
                             a[(mnsub, mxsub)] = temp;
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mxsub, mnsub)] = zero;
                             }
 
@@ -1974,7 +1955,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -1992,7 +1973,7 @@ pub fn dlatmr(
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
                             a[(mxsub, mnsub)] = temp;
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mnsub, mxsub)] = zero;
                             }
 
@@ -2003,7 +1984,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2020,9 +2001,9 @@ pub fn dlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            k = (((mxsub * (mxsub - 1)) / 2) + mnsub);
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
+                            k = ((mxsub * (mxsub - 1)) / 2) + mnsub;
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
                             a[(iisub, jjsub)] = temp;
 
                             i += st_;
@@ -2032,7 +2013,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2049,17 +2030,17 @@ pub fn dlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if (mnsub == 1) {
+                            if mnsub == 1 {
                                 k = mxsub;
                             } else {
-                                k = ((((((n * (n + 1)) / 2)
+                                k = (((((n * (n + 1)) / 2)
                                     - ((((n - mnsub) + 1) * ((n - mnsub) + 2)) / 2))
                                     + mxsub)
                                     - mnsub)
-                                    + 1);
+                                    + 1;
                             }
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
                             a[(iisub, jjsub)] = temp;
 
                             i += st_;
@@ -2069,7 +2050,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2078,7 +2059,7 @@ pub fn dlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 temp = {
@@ -2099,7 +2080,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2125,8 +2106,8 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym == 0) {
+        } else if ipack == 7 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2144,10 +2125,10 @@ pub fn dlatmr(
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
                                 a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = temp;
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = zero;
                                 }
-                                if ((i >= 1) && (mnsub != mxsub)) {
+                                if (i >= 1) && (mnsub != mxsub) {
                                     a[((((mxsub - mnsub) + 1) + kuu), mnsub)] = temp;
                                 }
 
@@ -2158,7 +2139,7 @@ pub fn dlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2185,8 +2166,8 @@ pub fn dlatmr(
             }
         }
     } else {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2210,7 +2191,7 @@ pub fn dlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2234,7 +2215,7 @@ pub fn dlatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2249,7 +2230,7 @@ pub fn dlatmr(
                                     &*iwork, sparse,
                                 )?
                             };
-                            if (i != j) {
+                            if i != j {
                                 a[(j, i)] = zero;
                             }
 
@@ -2260,7 +2241,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2275,7 +2256,7 @@ pub fn dlatmr(
                                     &*iwork, sparse,
                                 )?
                             };
-                            if (i != j) {
+                            if i != j {
                                 a[(i, j)] = zero;
                             }
 
@@ -2286,7 +2267,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             isub = 0;
             jsub = 1;
             {
@@ -2298,7 +2279,7 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             isub += 1;
-                            if (isub > lda) {
+                            if isub > lda {
                                 isub = 1;
                                 jsub += 1;
                             }
@@ -2316,8 +2297,8 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
-            if (isym == 0) {
+        } else if ipack == 4 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2326,17 +2307,17 @@ pub fn dlatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                if (i == 1) {
+                                if i == 1 {
                                     k = j;
                                 } else {
-                                    k = ((((((n * (n + 1)) / 2)
+                                    k = (((((n * (n + 1)) / 2)
                                         - ((((n - i) + 1) * ((n - i) + 2)) / 2))
                                         + j)
                                         - i)
-                                        + 1);
+                                        + 1;
                                 }
-                                jsub = (((k - 1) / lda) + 1);
-                                isub = (k - (lda * (jsub - 1)));
+                                jsub = ((k - 1) / lda) + 1;
+                                isub = k - (lda * (jsub - 1));
                                 a[(isub, jsub)] = {
                                     dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
@@ -2363,7 +2344,7 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 isub += 1;
-                                if (isub > lda) {
+                                if isub > lda {
                                     isub = 1;
                                     jsub += 1;
                                 }
@@ -2382,7 +2363,7 @@ pub fn dlatmr(
                     }
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2391,7 +2372,7 @@ pub fn dlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 a[(((j - i) + 1), i)] = {
@@ -2409,7 +2390,7 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -2432,8 +2413,8 @@ pub fn dlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym == 0) {
+        } else if ipack == 7 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2448,10 +2429,10 @@ pub fn dlatmr(
                                         ipvtng, &*iwork, sparse,
                                     )?
                                 };
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = zero;
                                 }
-                                if ((i >= 1) && (i != j)) {
+                                if (i >= 1) && (i != j) {
                                     a[((((j - i) + 1) + kuu), i)] = a[((((i - j) + kuu) + 1), j)];
                                 }
 
@@ -2462,7 +2443,7 @@ pub fn dlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -2488,7 +2469,7 @@ pub fn dlatmr(
             }
         }
     }
-    if (ipack == 0) {
+    if ipack == 0 {
         onorm = {
             let ow2_ = 0;
 
@@ -2501,89 +2482,89 @@ pub fn dlatmr(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-    } else if (ipack == 1) {
+    } else if ipack == 1 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = dlansy(Norm::Max, Uplo::Upper, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 2) {
+    } else if ipack == 2 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = dlansy(Norm::Max, Uplo::Lower, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 3) {
+    } else if ipack == 3 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = dlansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 4) {
+    } else if ipack == 4 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = dlansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 5) {
+    } else if ipack == 5 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = dlansb(Norm::Max, Uplo::Lower, n, kll, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 6) {
+    } else if ipack == 6 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = dlansb(Norm::Max, Uplo::Upper, n, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 7) {
+    } else if ipack == 7 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = dlangb(Norm::Max, n, kll, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
     }
-    if (anorm >= zero) {
-        if ((anorm > zero) && (onorm == zero)) {
+    if anorm >= zero {
+        if (anorm > zero) && (onorm == zero) {
             info = 5;
             {
                 return Ok(info);
             }
-        } else if (((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one))) {
-            if (ipack <= 2) {
+        } else if ((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one)) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            dscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            dscal(m, one / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             dscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
@@ -2591,13 +2572,13 @@ pub fn dlatmr(
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     dscal(
-                        ((n * (n + 1)) / 2),
-                        (one / onorm),
+                        (n * (n + 1)) / 2,
+                        one / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
@@ -2606,32 +2587,32 @@ pub fn dlatmr(
                     let ow2_ = 0;
 
                     dscal(
-                        ((n * (n + 1)) / 2),
+                        (n * (n + 1)) / 2,
                         anorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((kll + kuu) + 1),
-                                (one / onorm),
+                                (kll + kuu) + 1,
+                                one / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((kll + kuu) + 1),
+                                (kll + kuu) + 1,
                                 anorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -2643,42 +2624,42 @@ pub fn dlatmr(
                 }
             }
         } else {
-            if (ipack <= 2) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            dscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            dscal(m, anorm / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     dscal(
-                        ((n * (n + 1)) / 2),
-                        (anorm / onorm),
+                        (n * (n + 1)) / 2,
+                        anorm / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((kll + kuu) + 1),
-                                (anorm / onorm),
+                                (kll + kuu) + 1,
+                                anorm / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
@@ -2699,23 +2680,22 @@ pub fn dlatmr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatmr(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<Complex<f32>>,
+    d: &mut Fa<Complex<f32>>,
     mode: i32,
     cond: f32,
-    mut dmax: Complex<f32>,
+    dmax: Complex<f32>,
     rsign: char,
     grade: char,
-    mut dl: &mut Fa<Complex<f32>>,
+    dl: &mut Fa<Complex<f32>>,
     model: i32,
     condl: f32,
-    mut dr: &mut Fa<Complex<f32>>,
+    dr: &mut Fa<Complex<f32>>,
     moder: i32,
     condr: f32,
     pivtng: char,
@@ -2725,78 +2705,73 @@ pub fn clatmr(
     sparse: f32,
     anorm: f32,
     pack: char,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut iwork: &mut Fa<i32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<i32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut badpvt: bool = false;
-    let mut dzero: bool = false;
-    let mut fulbnd: bool = false;
-    let mut i: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut igrade: i32 = 0;
-    let mut iisub: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipvtng: i32 = 0;
-    let mut irsign: i32 = 0;
+    let mut info: i32;
+    let mut badpvt: bool;
+    let mut dzero: bool;
+    let mut fulbnd: bool;
+    let mut i: i32;
+
+    let mut iisub: i32;
+
+    let ipvtng: i32;
+
     let mut isub: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jjsub: i32 = 0;
+
+    let mut j: i32;
+    let mut jjsub: i32;
     let mut jsub: i32 = 0;
-    let mut k: i32 = 0;
-    let mut kll: i32 = 0;
-    let mut kuu: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mnsub: i32 = 0;
-    let mut mxsub: i32 = 0;
+    let mut k: i32;
+
+    let mut mnsub: i32;
+    let mut mxsub: i32;
     let mut npvts: i32 = 0;
     let mut onorm: f32 = zero;
-    let mut temp: f32 = zero;
-    let mut calpha: Complex<f32> = czero;
-    let mut ctemp: Complex<f32> = czero;
+    let mut temp: f32;
+    let calpha: Complex<f32>;
+    let mut ctemp: Complex<f32>;
     let mut tempa_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else if lsame(dist, 'D') {
-        idist = 4;
+        4
     } else {
-        idist = -(1);
-    }
-    if lsame(sym, 'H') {
-        isym = 0;
+        -(1)
+    };
+    let isym: i32 = if lsame(sym, 'H') {
+        0
     } else if lsame(sym, 'N') {
-        isym = 1;
+        1
     } else if lsame(sym, 'S') {
-        isym = 2;
+        2
     } else {
-        isym = -(1);
-    }
-    if lsame(rsign, 'F') {
-        irsign = 0;
+        -(1)
+    };
+    let irsign: i32 = if lsame(rsign, 'F') {
+        0
     } else if lsame(rsign, 'T') {
-        irsign = 1;
+        1
     } else {
-        irsign = -(1);
-    }
+        -(1)
+    };
     if lsame(pivtng, 'N') {
         ipvtng = 0;
     } else if lsame(pivtng, ' ') {
@@ -2816,52 +2791,52 @@ pub fn clatmr(
     } else {
         ipvtng = -(1);
     }
-    if lsame(grade, 'N') {
-        igrade = 0;
+    let igrade: i32 = if lsame(grade, 'N') {
+        0
     } else if lsame(grade, 'L') {
-        igrade = 1;
+        1
     } else if lsame(grade, 'R') {
-        igrade = 2;
+        2
     } else if lsame(grade, 'B') {
-        igrade = 3;
+        3
     } else if lsame(grade, 'E') {
-        igrade = 4;
+        4
     } else if lsame(grade, 'H') {
-        igrade = 5;
+        5
     } else if lsame(grade, 'S') {
-        igrade = 6;
+        6
     } else {
-        igrade = -(1);
-    }
-    if lsame(pack, 'N') {
-        ipack = 0;
+        -(1)
+    };
+    let ipack: i32 = if lsame(pack, 'N') {
+        0
     } else if lsame(pack, 'U') {
-        ipack = 1;
+        1
     } else if lsame(pack, 'L') {
-        ipack = 2;
+        2
     } else if lsame(pack, 'C') {
-        ipack = 3;
+        3
     } else if lsame(pack, 'R') {
-        ipack = 4;
+        4
     } else if lsame(pack, 'B') {
-        ipack = 5;
+        5
     } else if lsame(pack, 'Q') {
-        ipack = 6;
+        6
     } else if lsame(pack, 'Z') {
-        ipack = 7;
+        7
     } else {
-        ipack = -(1);
-    }
-    mnmin = imin(m, n);
-    kll = imin(kl, (m - 1));
-    kuu = imin(ku, (n - 1));
+        -(1)
+    };
+    let mnmin: i32 = imin(m, n);
+    let kll: i32 = imin(kl, m - 1);
+    let kuu: i32 = imin(ku, n - 1);
     dzero = false;
-    if ((igrade == 4) && (model == 0)) {
+    if (igrade == 4) && (model == 0) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (dl[i] == czero) {
+                if dl[i] == czero {
                     dzero = true;
                 }
 
@@ -2870,12 +2845,12 @@ pub fn clatmr(
         }
     }
     badpvt = false;
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((ipivot[j] <= 0) || (ipivot[j] > npvts)) {
+                if (ipivot[j] <= 0) || (ipivot[j] > npvts) {
                     badpvt = true;
                 }
 
@@ -2883,107 +2858,104 @@ pub fn clatmr(
             }
         }
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && ((isym == 0) || (isym == 2))) {
+    } else if (m != n) && ((isym == 0) || (isym == 2)) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
     } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one) {
         info = -(8);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1))) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1)) {
         info = -(10);
-    } else if ((((igrade == -(1)) || ((igrade == 4) && (m != n)))
+    } else if (((igrade == -(1)) || ((igrade == 4) && (m != n)))
         || ((((((igrade == 1) || (igrade == 2)) || (igrade == 3)) || (igrade == 4))
             || (igrade == 6))
             && (isym == 0)))
         || ((((((igrade == 1) || (igrade == 2)) || (igrade == 3)) || (igrade == 4))
             || (igrade == 5))
-            && (isym == 2)))
+            && (isym == 2))
     {
         info = -(11);
-    } else if ((igrade == 4) && dzero) {
+    } else if (igrade == 4) && dzero {
         info = -(12);
-    } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+    } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         || (igrade == 6))
-        && !(-(6)..=6).contains(&model))
+        && !(-(6)..=6).contains(&model)
     {
         info = -(13);
-    } else if (((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+    } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         || (igrade == 6))
         && (((model != -(6)) && (model != 0)) && (model != 6)))
-        && (condl < one))
+        && (condl < one)
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
+    } else if ((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder) {
         info = -(16);
-    } else if ((((igrade == 2) || (igrade == 3))
+    } else if (((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
-        && (condr < one))
+        && (condr < one)
     {
         info = -(17);
-    } else if (((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
-        || (((ipvtng == 1) || (ipvtng == 2)) && ((isym == 0) || (isym == 2))))
+    } else if ((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
+        || (((ipvtng == 1) || (ipvtng == 2)) && ((isym == 0) || (isym == 2)))
     {
         info = -(18);
-    } else if ((ipvtng != 0) && badpvt) {
+    } else if (ipvtng != 0) && badpvt {
         info = -(19);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(20);
-    } else if ((ku < 0) || (((isym == 0) || (isym == 2)) && (kl != ku))) {
+    } else if (ku < 0) || (((isym == 0) || (isym == 2)) && (kl != ku)) {
         info = -(21);
-    } else if ((sparse < zero) || (sparse > one)) {
+    } else if (sparse < zero) || (sparse > one) {
         info = -(22);
-    } else if ((((ipack == -(1))
+    } else if (((ipack == -(1))
         || (((((ipack == 1) || (ipack == 2)) || (ipack == 5)) || (ipack == 6)) && (isym == 1)))
         || (((ipack == 3) && (isym == 1)) && ((kl != 0) || (m != n))))
-        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n))))
+        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n)))
     {
         info = -(24);
-    } else if (((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
+    } else if ((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
         || (((ipack == 3) || (ipack == 4)) && (lda < 1)))
         || (((ipack == 5) || (ipack == 6)) && (lda < (kuu + 1))))
-        || ((ipack == 7) && (lda < ((kll + kuu) + 1))))
+        || ((ipack == 7) && (lda < ((kll + kuu) + 1)))
     {
         info = -(26);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     fulbnd = false;
-    if ((kuu == (n - 1)) && (kll == (m - 1))) {
+    if (kuu == (n - 1)) && (kll == (m - 1)) {
         fulbnd = true;
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    iseed[4_i32] = ((2 * (iseed[4_i32] / 2)) + 1);
+    iseed[4_i32] = (2 * (iseed[4_i32] / 2)) + 1;
     {
         clatm1(mode, cond, irsign, idist, iseed, d, mnmin)?;
         info = 0;
     }
-    if (info != 0) {
+    if info != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if (((mode != 0) && (mode != -(6))) && (mode != 6)) {
+    if ((mode != 0) && (mode != -(6))) && (mode != 6) {
         temp = d[1_i32].modulus();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, mnmin, 1);
@@ -2994,13 +2966,13 @@ pub fn clatmr(
                 i += st_;
             }
         }
-        if ((temp == zero) && (dmax != czero)) {
+        if (temp == zero) && (dmax != czero) {
             info = 2;
             {
                 return Ok(info);
             }
         }
-        if (temp != zero) {
+        if temp != zero {
             calpha = dmax.fortran_div(T::from_real(temp));
         } else {
             calpha = cone;
@@ -3009,13 +2981,13 @@ pub fn clatmr(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                d[i] = (calpha * d[i]);
+                d[i] = calpha * d[i];
 
                 i += st_;
             }
         }
     }
-    if (isym == 0) {
+    if isym == 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             i = lo_;
@@ -3026,31 +2998,31 @@ pub fn clatmr(
             }
         }
     }
-    if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5)) || (igrade == 6)) {
+    if ((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5)) || (igrade == 6) {
         {
             clatm1(model, condl, 0, idist, iseed, dl, m)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if ((igrade == 2) || (igrade == 3)) {
+    if (igrade == 2) || (igrade == 3) {
         {
             clatm1(moder, condr, 0, idist, iseed, dr, n)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             i = lo_;
@@ -3089,8 +3061,8 @@ pub fn clatmr(
         }
     }
     if fulbnd {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3115,7 +3087,7 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3139,7 +3111,7 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 2) {
+            } else if isym == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3165,7 +3137,7 @@ pub fn clatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3182,12 +3154,12 @@ pub fn clatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if ((mxsub == isub) && (isym == 0)) {
+                            if (mxsub == isub) && (isym == 0) {
                                 a[(mnsub, mxsub)] = (ctemp).conjugate();
                             } else {
                                 a[(mnsub, mxsub)] = ctemp;
                             }
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mxsub, mnsub)] = czero;
                             }
 
@@ -3198,7 +3170,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3215,12 +3187,12 @@ pub fn clatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if ((mxsub == jsub) && (isym == 0)) {
+                            if (mxsub == jsub) && (isym == 0) {
                                 a[(mxsub, mnsub)] = (ctemp).conjugate();
                             } else {
                                 a[(mxsub, mnsub)] = ctemp;
                             }
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mnsub, mxsub)] = czero;
                             }
 
@@ -3231,7 +3203,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3248,10 +3220,10 @@ pub fn clatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            k = (((mxsub * (mxsub - 1)) / 2) + mnsub);
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
-                            if ((mxsub == isub) && (isym == 0)) {
+                            k = ((mxsub * (mxsub - 1)) / 2) + mnsub;
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
+                            if (mxsub == isub) && (isym == 0) {
                                 a[(iisub, jjsub)] = (ctemp).conjugate();
                             } else {
                                 a[(iisub, jjsub)] = ctemp;
@@ -3264,7 +3236,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3281,18 +3253,18 @@ pub fn clatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if (mnsub == 1) {
+                            if mnsub == 1 {
                                 k = mxsub;
                             } else {
-                                k = ((((((n * (n + 1)) / 2)
+                                k = (((((n * (n + 1)) / 2)
                                     - ((((n - mnsub) + 1) * ((n - mnsub) + 2)) / 2))
                                     + mxsub)
                                     - mnsub)
-                                    + 1);
+                                    + 1;
                             }
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
-                            if ((mxsub == jsub) && (isym == 0)) {
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
+                            if (mxsub == jsub) && (isym == 0) {
                                 a[(iisub, jjsub)] = (ctemp).conjugate();
                             } else {
                                 a[(iisub, jjsub)] = ctemp;
@@ -3305,7 +3277,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3314,7 +3286,7 @@ pub fn clatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
                                 ctemp = {
@@ -3325,7 +3297,7 @@ pub fn clatmr(
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
-                                if ((mxsub == jsub) && (isym == 0)) {
+                                if (mxsub == jsub) && (isym == 0) {
                                     a[(((mxsub - mnsub) + 1), mnsub)] = (ctemp).conjugate();
                                 } else {
                                     a[(((mxsub - mnsub) + 1), mnsub)] = ctemp;
@@ -3339,7 +3311,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3356,7 +3328,7 @@ pub fn clatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if ((mxsub == isub) && (isym == 0)) {
+                            if (mxsub == isub) && (isym == 0) {
                                 a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = (ctemp).conjugate();
                             } else {
                                 a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = ctemp;
@@ -3369,8 +3341,8 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym != 1) {
+        } else if ipack == 7 {
+            if isym != 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3387,16 +3359,16 @@ pub fn clatmr(
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = czero;
                                 }
-                                if ((mxsub == isub) && (isym == 0)) {
+                                if (mxsub == isub) && (isym == 0) {
                                     a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = (ctemp).conjugate();
                                 } else {
                                     a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = ctemp;
                                 }
-                                if ((i >= 1) && (mnsub != mxsub)) {
-                                    if ((mnsub == isub) && (isym == 0)) {
+                                if (i >= 1) && (mnsub != mxsub) {
+                                    if (mnsub == isub) && (isym == 0) {
                                         a[((((mxsub - mnsub) + 1) + kuu), mnsub)] =
                                             (ctemp).conjugate();
                                     } else {
@@ -3411,7 +3383,7 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3438,8 +3410,8 @@ pub fn clatmr(
             }
         }
     } else {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3463,7 +3435,7 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3486,7 +3458,7 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 2) {
+            } else if isym == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3511,7 +3483,7 @@ pub fn clatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3526,7 +3498,7 @@ pub fn clatmr(
                                     &*iwork, sparse,
                                 )?
                             };
-                            if (i != j) {
+                            if i != j {
                                 a[(j, i)] = czero;
                             }
 
@@ -3537,7 +3509,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3546,7 +3518,7 @@ pub fn clatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (isym == 0) {
+                            if isym == 0 {
                                 a[(j, i)] = ({
                                     clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
@@ -3562,7 +3534,7 @@ pub fn clatmr(
                                     )?
                                 };
                             }
-                            if (i != j) {
+                            if i != j {
                                 a[(i, j)] = czero;
                             }
 
@@ -3573,7 +3545,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             isub = 0;
             jsub = 1;
             {
@@ -3585,7 +3557,7 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             isub += 1;
-                            if (isub > lda) {
+                            if isub > lda {
                                 isub = 1;
                                 jsub += 1;
                             }
@@ -3603,8 +3575,8 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
-            if ((isym == 0) || (isym == 2)) {
+        } else if ipack == 4 {
+            if (isym == 0) || (isym == 2) {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3613,24 +3585,24 @@ pub fn clatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                if (i == 1) {
+                                if i == 1 {
                                     k = j;
                                 } else {
-                                    k = ((((((n * (n + 1)) / 2)
+                                    k = (((((n * (n + 1)) / 2)
                                         - ((((n - i) + 1) * ((n - i) + 2)) / 2))
                                         + j)
                                         - i)
-                                        + 1);
+                                        + 1;
                                 }
-                                jsub = (((k - 1) / lda) + 1);
-                                isub = (k - (lda * (jsub - 1)));
+                                jsub = ((k - 1) / lda) + 1;
+                                isub = k - (lda * (jsub - 1));
                                 a[(isub, jsub)] = {
                                     clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
                                     )?
                                 };
-                                if (isym == 0) {
+                                if isym == 0 {
                                     a[(isub, jsub)] = (a[(isub, jsub)]).conjugate();
                                 }
 
@@ -3653,7 +3625,7 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 isub += 1;
-                                if (isub > lda) {
+                                if isub > lda {
                                     isub = 1;
                                     jsub += 1;
                                 }
@@ -3672,7 +3644,7 @@ pub fn clatmr(
                     }
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3681,10 +3653,10 @@ pub fn clatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
-                                if (isym == 0) {
+                                if isym == 0 {
                                     a[(((j - i) + 1), i)] = ({
                                         clatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
@@ -3709,7 +3681,7 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -3732,8 +3704,8 @@ pub fn clatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym != 1) {
+        } else if ipack == 7 {
+            if isym != 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3748,11 +3720,11 @@ pub fn clatmr(
                                         ipvtng, &*iwork, sparse,
                                     )?
                                 };
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = czero;
                                 }
-                                if ((i >= 1) && (i != j)) {
-                                    if (isym == 0) {
+                                if (i >= 1) && (i != j) {
+                                    if isym == 0 {
                                         a[((((j - i) + 1) + kuu), i)] =
                                             (a[((((i - j) + kuu) + 1), j)]).conjugate();
                                     } else {
@@ -3768,7 +3740,7 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -3794,7 +3766,7 @@ pub fn clatmr(
             }
         }
     }
-    if (ipack == 0) {
+    if ipack == 0 {
         onorm = {
             let ow2_ = 0;
 
@@ -3807,89 +3779,89 @@ pub fn clatmr(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-    } else if (ipack == 1) {
+    } else if ipack == 1 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = clansy(Norm::Max, Uplo::Upper, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 2) {
+    } else if ipack == 2 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = clansy(Norm::Max, Uplo::Lower, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 3) {
+    } else if ipack == 3 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = clansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 4) {
+    } else if ipack == 4 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = clansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 5) {
+    } else if ipack == 5 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = clansb(Norm::Max, Uplo::Lower, n, kll, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 6) {
+    } else if ipack == 6 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = clansb(Norm::Max, Uplo::Upper, n, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 7) {
+    } else if ipack == 7 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = clangb(Norm::Max, n, kll, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
     }
-    if (anorm >= zero) {
-        if ((anorm > zero) && (onorm == zero)) {
+    if anorm >= zero {
+        if (anorm > zero) && (onorm == zero) {
             info = 5;
             {
                 return Ok(info);
             }
-        } else if (((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one))) {
-            if (ipack <= 2) {
+        } else if ((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one)) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            csscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            csscal(m, one / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             csscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
@@ -3897,13 +3869,13 @@ pub fn clatmr(
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     csscal(
-                        ((n * (n + 1)) / 2),
-                        (one / onorm),
+                        (n * (n + 1)) / 2,
+                        one / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
@@ -3912,32 +3884,32 @@ pub fn clatmr(
                     let ow2_ = 0;
 
                     csscal(
-                        ((n * (n + 1)) / 2),
+                        (n * (n + 1)) / 2,
                         anorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             csscal(
-                                ((kll + kuu) + 1),
-                                (one / onorm),
+                                (kll + kuu) + 1,
+                                one / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             csscal(
-                                ((kll + kuu) + 1),
+                                (kll + kuu) + 1,
                                 anorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -3949,42 +3921,42 @@ pub fn clatmr(
                 }
             }
         } else {
-            if (ipack <= 2) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            csscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            csscal(m, anorm / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     csscal(
-                        ((n * (n + 1)) / 2),
-                        (anorm / onorm),
+                        (n * (n + 1)) / 2,
+                        anorm / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             csscal(
-                                ((kll + kuu) + 1),
-                                (anorm / onorm),
+                                (kll + kuu) + 1,
+                                anorm / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
@@ -4005,23 +3977,22 @@ pub fn clatmr(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatmr(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<Complex<f64>>,
+    d: &mut Fa<Complex<f64>>,
     mode: i32,
     cond: f64,
-    mut dmax: Complex<f64>,
+    dmax: Complex<f64>,
     rsign: char,
     grade: char,
-    mut dl: &mut Fa<Complex<f64>>,
+    dl: &mut Fa<Complex<f64>>,
     model: i32,
     condl: f64,
-    mut dr: &mut Fa<Complex<f64>>,
+    dr: &mut Fa<Complex<f64>>,
     moder: i32,
     condr: f64,
     pivtng: char,
@@ -4031,78 +4002,73 @@ pub fn zlatmr(
     sparse: f64,
     anorm: f64,
     pack: char,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut iwork: &mut Fa<i32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<i32> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut badpvt: bool = false;
-    let mut dzero: bool = false;
-    let mut fulbnd: bool = false;
-    let mut i: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut igrade: i32 = 0;
-    let mut iisub: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipvtng: i32 = 0;
-    let mut irsign: i32 = 0;
+    let mut info: i32;
+    let mut badpvt: bool;
+    let mut dzero: bool;
+    let mut fulbnd: bool;
+    let mut i: i32;
+
+    let mut iisub: i32;
+
+    let ipvtng: i32;
+
     let mut isub: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jjsub: i32 = 0;
+
+    let mut j: i32;
+    let mut jjsub: i32;
     let mut jsub: i32 = 0;
-    let mut k: i32 = 0;
-    let mut kll: i32 = 0;
-    let mut kuu: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mnsub: i32 = 0;
-    let mut mxsub: i32 = 0;
+    let mut k: i32;
+
+    let mut mnsub: i32;
+    let mut mxsub: i32;
     let mut npvts: i32 = 0;
     let mut onorm: f64 = zero;
-    let mut temp: f64 = zero;
-    let mut calpha: Complex<f64> = czero;
-    let mut ctemp: Complex<f64> = czero;
+    let mut temp: f64;
+    let calpha: Complex<f64>;
+    let mut ctemp: Complex<f64>;
     let mut tempa_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else if lsame(dist, 'D') {
-        idist = 4;
+        4
     } else {
-        idist = -(1);
-    }
-    if lsame(sym, 'H') {
-        isym = 0;
+        -(1)
+    };
+    let isym: i32 = if lsame(sym, 'H') {
+        0
     } else if lsame(sym, 'N') {
-        isym = 1;
+        1
     } else if lsame(sym, 'S') {
-        isym = 2;
+        2
     } else {
-        isym = -(1);
-    }
-    if lsame(rsign, 'F') {
-        irsign = 0;
+        -(1)
+    };
+    let irsign: i32 = if lsame(rsign, 'F') {
+        0
     } else if lsame(rsign, 'T') {
-        irsign = 1;
+        1
     } else {
-        irsign = -(1);
-    }
+        -(1)
+    };
     if lsame(pivtng, 'N') {
         ipvtng = 0;
     } else if lsame(pivtng, ' ') {
@@ -4122,52 +4088,52 @@ pub fn zlatmr(
     } else {
         ipvtng = -(1);
     }
-    if lsame(grade, 'N') {
-        igrade = 0;
+    let igrade: i32 = if lsame(grade, 'N') {
+        0
     } else if lsame(grade, 'L') {
-        igrade = 1;
+        1
     } else if lsame(grade, 'R') {
-        igrade = 2;
+        2
     } else if lsame(grade, 'B') {
-        igrade = 3;
+        3
     } else if lsame(grade, 'E') {
-        igrade = 4;
+        4
     } else if lsame(grade, 'H') {
-        igrade = 5;
+        5
     } else if lsame(grade, 'S') {
-        igrade = 6;
+        6
     } else {
-        igrade = -(1);
-    }
-    if lsame(pack, 'N') {
-        ipack = 0;
+        -(1)
+    };
+    let ipack: i32 = if lsame(pack, 'N') {
+        0
     } else if lsame(pack, 'U') {
-        ipack = 1;
+        1
     } else if lsame(pack, 'L') {
-        ipack = 2;
+        2
     } else if lsame(pack, 'C') {
-        ipack = 3;
+        3
     } else if lsame(pack, 'R') {
-        ipack = 4;
+        4
     } else if lsame(pack, 'B') {
-        ipack = 5;
+        5
     } else if lsame(pack, 'Q') {
-        ipack = 6;
+        6
     } else if lsame(pack, 'Z') {
-        ipack = 7;
+        7
     } else {
-        ipack = -(1);
-    }
-    mnmin = imin(m, n);
-    kll = imin(kl, (m - 1));
-    kuu = imin(ku, (n - 1));
+        -(1)
+    };
+    let mnmin: i32 = imin(m, n);
+    let kll: i32 = imin(kl, m - 1);
+    let kuu: i32 = imin(ku, n - 1);
     dzero = false;
-    if ((igrade == 4) && (model == 0)) {
+    if (igrade == 4) && (model == 0) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (dl[i] == czero) {
+                if dl[i] == czero {
                     dzero = true;
                 }
 
@@ -4176,12 +4142,12 @@ pub fn zlatmr(
         }
     }
     badpvt = false;
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((ipivot[j] <= 0) || (ipivot[j] > npvts)) {
+                if (ipivot[j] <= 0) || (ipivot[j] > npvts) {
                     badpvt = true;
                 }
 
@@ -4189,107 +4155,104 @@ pub fn zlatmr(
             }
         }
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && ((isym == 0) || (isym == 2))) {
+    } else if (m != n) && ((isym == 0) || (isym == 2)) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
     } else if !(-(6)..=6).contains(&mode) {
         info = -(7);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one) {
         info = -(8);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1))) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == -(1)) {
         info = -(10);
-    } else if ((((igrade == -(1)) || ((igrade == 4) && (m != n)))
+    } else if (((igrade == -(1)) || ((igrade == 4) && (m != n)))
         || ((((((igrade == 1) || (igrade == 2)) || (igrade == 3)) || (igrade == 4))
             || (igrade == 6))
             && (isym == 0)))
         || ((((((igrade == 1) || (igrade == 2)) || (igrade == 3)) || (igrade == 4))
             || (igrade == 5))
-            && (isym == 2)))
+            && (isym == 2))
     {
         info = -(11);
-    } else if ((igrade == 4) && dzero) {
+    } else if (igrade == 4) && dzero {
         info = -(12);
-    } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+    } else if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         || (igrade == 6))
-        && !(-(6)..=6).contains(&model))
+        && !(-(6)..=6).contains(&model)
     {
         info = -(13);
-    } else if (((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
+    } else if ((((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5))
         || (igrade == 6))
         && (((model != -(6)) && (model != 0)) && (model != 6)))
-        && (condl < one))
+        && (condl < one)
     {
         info = -(14);
-    } else if (((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder)) {
+    } else if ((igrade == 2) || (igrade == 3)) && !(-(6)..=6).contains(&moder) {
         info = -(16);
-    } else if ((((igrade == 2) || (igrade == 3))
+    } else if (((igrade == 2) || (igrade == 3))
         && (((moder != -(6)) && (moder != 0)) && (moder != 6)))
-        && (condr < one))
+        && (condr < one)
     {
         info = -(17);
-    } else if (((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
-        || (((ipvtng == 1) || (ipvtng == 2)) && ((isym == 0) || (isym == 2))))
+    } else if ((ipvtng == -(1)) || ((ipvtng == 3) && (m != n)))
+        || (((ipvtng == 1) || (ipvtng == 2)) && ((isym == 0) || (isym == 2)))
     {
         info = -(18);
-    } else if ((ipvtng != 0) && badpvt) {
+    } else if (ipvtng != 0) && badpvt {
         info = -(19);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(20);
-    } else if ((ku < 0) || (((isym == 0) || (isym == 2)) && (kl != ku))) {
+    } else if (ku < 0) || (((isym == 0) || (isym == 2)) && (kl != ku)) {
         info = -(21);
-    } else if ((sparse < zero) || (sparse > one)) {
+    } else if (sparse < zero) || (sparse > one) {
         info = -(22);
-    } else if ((((ipack == -(1))
+    } else if (((ipack == -(1))
         || (((((ipack == 1) || (ipack == 2)) || (ipack == 5)) || (ipack == 6)) && (isym == 1)))
         || (((ipack == 3) && (isym == 1)) && ((kl != 0) || (m != n))))
-        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n))))
+        || (((ipack == 4) && (isym == 1)) && ((ku != 0) || (m != n)))
     {
         info = -(24);
-    } else if (((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
+    } else if ((((((ipack == 0) || (ipack == 1)) || (ipack == 2)) && (lda < imax(1, m)))
         || (((ipack == 3) || (ipack == 4)) && (lda < 1)))
         || (((ipack == 5) || (ipack == 6)) && (lda < (kuu + 1))))
-        || ((ipack == 7) && (lda < ((kll + kuu) + 1))))
+        || ((ipack == 7) && (lda < ((kll + kuu) + 1)))
     {
         info = -(26);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     fulbnd = false;
-    if ((kuu == (n - 1)) && (kll == (m - 1))) {
+    if (kuu == (n - 1)) && (kll == (m - 1)) {
         fulbnd = true;
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    iseed[4_i32] = ((2 * (iseed[4_i32] / 2)) + 1);
+    iseed[4_i32] = (2 * (iseed[4_i32] / 2)) + 1;
     {
         zlatm1(mode, cond, irsign, idist, iseed, d, mnmin)?;
         info = 0;
     }
-    if (info != 0) {
+    if info != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if (((mode != 0) && (mode != -(6))) && (mode != 6)) {
+    if ((mode != 0) && (mode != -(6))) && (mode != 6) {
         temp = d[1_i32].modulus();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, mnmin, 1);
@@ -4300,13 +4263,13 @@ pub fn zlatmr(
                 i += st_;
             }
         }
-        if ((temp == zero) && (dmax != czero)) {
+        if (temp == zero) && (dmax != czero) {
             info = 2;
             {
                 return Ok(info);
             }
         }
-        if (temp != zero) {
+        if temp != zero {
             calpha = dmax.fortran_div(T::from_real(temp));
         } else {
             calpha = cone;
@@ -4315,13 +4278,13 @@ pub fn zlatmr(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                d[i] = (calpha * d[i]);
+                d[i] = calpha * d[i];
 
                 i += st_;
             }
         }
     }
-    if (isym == 0) {
+    if isym == 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             i = lo_;
@@ -4332,31 +4295,31 @@ pub fn zlatmr(
             }
         }
     }
-    if (((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5)) || (igrade == 6)) {
+    if ((((igrade == 1) || (igrade == 3)) || (igrade == 4)) || (igrade == 5)) || (igrade == 6) {
         {
             zlatm1(model, condl, 0, idist, iseed, dl, m)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if ((igrade == 2) || (igrade == 3)) {
+    if (igrade == 2) || (igrade == 3) {
         {
             zlatm1(moder, condr, 0, idist, iseed, dr, n)?;
             info = 0;
         }
-        if (info != 0) {
+        if info != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipvtng > 0) {
+    if ipvtng > 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, npvts, 1);
             i = lo_;
@@ -4395,8 +4358,8 @@ pub fn zlatmr(
         }
     }
     if fulbnd {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4421,7 +4384,7 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4445,7 +4408,7 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 2) {
+            } else if isym == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4471,7 +4434,7 @@ pub fn zlatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4488,12 +4451,12 @@ pub fn zlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if ((mxsub == isub) && (isym == 0)) {
+                            if (mxsub == isub) && (isym == 0) {
                                 a[(mnsub, mxsub)] = (ctemp).conjugate();
                             } else {
                                 a[(mnsub, mxsub)] = ctemp;
                             }
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mxsub, mnsub)] = czero;
                             }
 
@@ -4504,7 +4467,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4521,12 +4484,12 @@ pub fn zlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if ((mxsub == jsub) && (isym == 0)) {
+                            if (mxsub == jsub) && (isym == 0) {
                                 a[(mxsub, mnsub)] = (ctemp).conjugate();
                             } else {
                                 a[(mxsub, mnsub)] = ctemp;
                             }
-                            if (mnsub != mxsub) {
+                            if mnsub != mxsub {
                                 a[(mnsub, mxsub)] = czero;
                             }
 
@@ -4537,7 +4500,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4554,10 +4517,10 @@ pub fn zlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            k = (((mxsub * (mxsub - 1)) / 2) + mnsub);
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
-                            if ((mxsub == isub) && (isym == 0)) {
+                            k = ((mxsub * (mxsub - 1)) / 2) + mnsub;
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
+                            if (mxsub == isub) && (isym == 0) {
                                 a[(iisub, jjsub)] = (ctemp).conjugate();
                             } else {
                                 a[(iisub, jjsub)] = ctemp;
@@ -4570,7 +4533,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4587,18 +4550,18 @@ pub fn zlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if (mnsub == 1) {
+                            if mnsub == 1 {
                                 k = mxsub;
                             } else {
-                                k = ((((((n * (n + 1)) / 2)
+                                k = (((((n * (n + 1)) / 2)
                                     - ((((n - mnsub) + 1) * ((n - mnsub) + 2)) / 2))
                                     + mxsub)
                                     - mnsub)
-                                    + 1);
+                                    + 1;
                             }
-                            jjsub = (((k - 1) / lda) + 1);
-                            iisub = (k - (lda * (jjsub - 1)));
-                            if ((mxsub == jsub) && (isym == 0)) {
+                            jjsub = ((k - 1) / lda) + 1;
+                            iisub = k - (lda * (jjsub - 1));
+                            if (mxsub == jsub) && (isym == 0) {
                                 a[(iisub, jjsub)] = (ctemp).conjugate();
                             } else {
                                 a[(iisub, jjsub)] = ctemp;
@@ -4611,7 +4574,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4620,7 +4583,7 @@ pub fn zlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
                                 ctemp = {
@@ -4631,7 +4594,7 @@ pub fn zlatmr(
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
-                                if ((mxsub == jsub) && (isym == 0)) {
+                                if (mxsub == jsub) && (isym == 0) {
                                     a[(((mxsub - mnsub) + 1), mnsub)] = (ctemp).conjugate();
                                 } else {
                                     a[(((mxsub - mnsub) + 1), mnsub)] = ctemp;
@@ -4645,7 +4608,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4662,7 +4625,7 @@ pub fn zlatmr(
                             };
                             mnsub = imin(isub, jsub);
                             mxsub = imax(isub, jsub);
-                            if ((mxsub == isub) && (isym == 0)) {
+                            if (mxsub == isub) && (isym == 0) {
                                 a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = (ctemp).conjugate();
                             } else {
                                 a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = ctemp;
@@ -4675,8 +4638,8 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym != 1) {
+        } else if ipack == 7 {
+            if isym != 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4693,16 +4656,16 @@ pub fn zlatmr(
                                 };
                                 mnsub = imin(isub, jsub);
                                 mxsub = imax(isub, jsub);
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = czero;
                                 }
-                                if ((mxsub == isub) && (isym == 0)) {
+                                if (mxsub == isub) && (isym == 0) {
                                     a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = (ctemp).conjugate();
                                 } else {
                                     a[((((mnsub - mxsub) + kuu) + 1), mxsub)] = ctemp;
                                 }
-                                if ((i >= 1) && (mnsub != mxsub)) {
-                                    if ((mnsub == isub) && (isym == 0)) {
+                                if (i >= 1) && (mnsub != mxsub) {
+                                    if (mnsub == isub) && (isym == 0) {
                                         a[((((mxsub - mnsub) + 1) + kuu), mnsub)] =
                                             (ctemp).conjugate();
                                     } else {
@@ -4717,7 +4680,7 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4744,8 +4707,8 @@ pub fn zlatmr(
             }
         }
     } else {
-        if (ipack == 0) {
-            if (isym == 0) {
+        if ipack == 0 {
+            if isym == 0 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4769,7 +4732,7 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4792,7 +4755,7 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 2) {
+            } else if isym == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4817,7 +4780,7 @@ pub fn zlatmr(
                     }
                 }
             }
-        } else if (ipack == 1) {
+        } else if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4832,7 +4795,7 @@ pub fn zlatmr(
                                     &*iwork, sparse,
                                 )?
                             };
-                            if (i != j) {
+                            if i != j {
                                 a[(j, i)] = czero;
                             }
 
@@ -4843,7 +4806,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4852,7 +4815,7 @@ pub fn zlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (isym == 0) {
+                            if isym == 0 {
                                 a[(j, i)] = ({
                                     zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
@@ -4868,7 +4831,7 @@ pub fn zlatmr(
                                     )?
                                 };
                             }
-                            if (i != j) {
+                            if i != j {
                                 a[(i, j)] = czero;
                             }
 
@@ -4879,7 +4842,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             isub = 0;
             jsub = 1;
             {
@@ -4891,7 +4854,7 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             isub += 1;
-                            if (isub > lda) {
+                            if isub > lda {
                                 isub = 1;
                                 jsub += 1;
                             }
@@ -4909,8 +4872,8 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
-            if ((isym == 0) || (isym == 2)) {
+        } else if ipack == 4 {
+            if (isym == 0) || (isym == 2) {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -4919,24 +4882,24 @@ pub fn zlatmr(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, j, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                if (i == 1) {
+                                if i == 1 {
                                     k = j;
                                 } else {
-                                    k = ((((((n * (n + 1)) / 2)
+                                    k = (((((n * (n + 1)) / 2)
                                         - ((((n - i) + 1) * ((n - i) + 2)) / 2))
                                         + j)
                                         - i)
-                                        + 1);
+                                        + 1;
                                 }
-                                jsub = (((k - 1) / lda) + 1);
-                                isub = (k - (lda * (jsub - 1)));
+                                jsub = ((k - 1) / lda) + 1;
+                                isub = k - (lda * (jsub - 1));
                                 a[(isub, jsub)] = {
                                     zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
                                         ipvtng, &*iwork, sparse,
                                     )?
                                 };
-                                if (isym == 0) {
+                                if isym == 0 {
                                     a[(isub, jsub)] = (a[(isub, jsub)]).conjugate();
                                 }
 
@@ -4959,7 +4922,7 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 isub += 1;
-                                if (isub > lda) {
+                                if isub > lda {
                                     isub = 1;
                                     jsub += 1;
                                 }
@@ -4978,7 +4941,7 @@ pub fn zlatmr(
                     }
                 }
             }
-        } else if (ipack == 5) {
+        } else if ipack == 5 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -4987,10 +4950,10 @@ pub fn zlatmr(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((j - kuu), j, 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                            if (i < 1) {
+                            if i < 1 {
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
-                                if (isym == 0) {
+                                if isym == 0 {
                                     a[(((j - i) + 1), i)] = ({
                                         zlatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
@@ -5015,7 +4978,7 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 6) {
+        } else if ipack == 6 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -5038,8 +5001,8 @@ pub fn zlatmr(
                     j += st_;
                 }
             }
-        } else if (ipack == 7) {
-            if (isym != 1) {
+        } else if ipack == 7 {
+            if isym != 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -5054,11 +5017,11 @@ pub fn zlatmr(
                                         ipvtng, &*iwork, sparse,
                                     )?
                                 };
-                                if (i < 1) {
+                                if i < 1 {
                                     a[((((j - i) + 1) + kuu), (i + n))] = czero;
                                 }
-                                if ((i >= 1) && (i != j)) {
-                                    if (isym == 0) {
+                                if (i >= 1) && (i != j) {
+                                    if isym == 0 {
                                         a[((((j - i) + 1) + kuu), i)] =
                                             (a[((((i - j) + kuu) + 1), j)]).conjugate();
                                     } else {
@@ -5074,7 +5037,7 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if (isym == 1) {
+            } else if isym == 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
@@ -5100,7 +5063,7 @@ pub fn zlatmr(
             }
         }
     }
-    if (ipack == 0) {
+    if ipack == 0 {
         onorm = {
             let ow2_ = 0;
 
@@ -5113,89 +5076,89 @@ pub fn zlatmr(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-    } else if (ipack == 1) {
+    } else if ipack == 1 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = zlansy(Norm::Max, Uplo::Upper, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 2) {
+    } else if ipack == 2 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = zlansy(Norm::Max, Uplo::Lower, n, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 3) {
+    } else if ipack == 3 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = zlansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 4) {
+    } else if ipack == 4 {
         onorm = {
             let w4_n = (tempa.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let r_ = zlansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
-            vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(tempa, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             r_
         };
-    } else if (ipack == 5) {
+    } else if ipack == 5 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = zlansb(Norm::Max, Uplo::Lower, n, kll, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 6) {
+    } else if ipack == 6 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = zlansb(Norm::Max, Uplo::Upper, n, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
-    } else if (ipack == 7) {
+    } else if ipack == 7 {
         onorm = {
             let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = zlangb(Norm::Max, n, kll, kuu, a, lda, &mut w2_);
-            vput_(tempa, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(tempa, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
     }
-    if (anorm >= zero) {
-        if ((anorm > zero) && (onorm == zero)) {
+    if anorm >= zero {
+        if (anorm > zero) && (onorm == zero) {
             info = 5;
             {
                 return Ok(info);
             }
-        } else if (((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one))) {
-            if (ipack <= 2) {
+        } else if ((anorm > one) && (onorm < one)) || ((anorm < one) && (onorm > one)) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            zdscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            zdscal(m, one / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             zdscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
@@ -5203,13 +5166,13 @@ pub fn zlatmr(
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     zdscal(
-                        ((n * (n + 1)) / 2),
-                        (one / onorm),
+                        (n * (n + 1)) / 2,
+                        one / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
@@ -5218,32 +5181,32 @@ pub fn zlatmr(
                     let ow2_ = 0;
 
                     zdscal(
-                        ((n * (n + 1)) / 2),
+                        (n * (n + 1)) / 2,
                         anorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             zdscal(
-                                ((kll + kuu) + 1),
-                                (one / onorm),
+                                (kll + kuu) + 1,
+                                one / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             zdscal(
-                                ((kll + kuu) + 1),
+                                (kll + kuu) + 1,
                                 anorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -5255,42 +5218,42 @@ pub fn zlatmr(
                 }
             }
         } else {
-            if (ipack <= 2) {
+            if ipack <= 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                            zdscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
+                            zdscal(m, anorm / onorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
                     }
                 }
-            } else if ((ipack == 3) || (ipack == 4)) {
+            } else if (ipack == 3) || (ipack == 4) {
                 {
                     let ow2_ = 0;
 
                     zdscal(
-                        ((n * (n + 1)) / 2),
-                        (anorm / onorm),
+                        (n * (n + 1)) / 2,
+                        anorm / onorm,
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
                 }
-            } else if (ipack >= 5) {
+            } else if ipack >= 5 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                             zdscal(
-                                ((kll + kuu) + 1),
-                                (anorm / onorm),
+                                (kll + kuu) + 1,
+                                anorm / onorm,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );

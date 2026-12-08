@@ -22,7 +22,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::explicit_counter_loop,
     clippy::float_cmp,
     clippy::if_not_else,
@@ -43,8 +42,7 @@
     clippy::too_many_lines,
     clippy::type_complexity,
     clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq,
-    unused_assignments
+    clippy::useless_let_if_seq
 )]
 
 use fortran_array::prelude::*;
@@ -165,8 +163,8 @@ pub(crate) fn gsvj1<R: RealScalar + SumSqScale + Ops>(
     let roottol = tol.sqrt();
     let emptsw = n1 * (n - n1);
     let mut notrot;
-    let mut fastr3 = zero; // FASTR(3) = H21
-    let mut fastr4 = zero; // FASTR(4) = H12 (FASTR(1) = 0: the "H11 = H22 = 1" form)
+    let mut fastr3; // FASTR(3) = H21
+    let mut fastr4; // FASTR(4) = H12 (FASTR(1) = 0: the "H11 = H22 = 1" form)
 
     let mut swband = 0;
     let kbl = 8.min(n);
@@ -215,7 +213,6 @@ pub(crate) fn gsvj1<R: RealScalar + SumSqScale + Ops>(
         let mut mxsinj = zero;
         let mut iswrot = 0;
         notrot = 0;
-        pskipped = 0;
         for ibr in 1..=nblr {
             let igl = (ibr - 1) * kbl + 1;
             'jbc: for jbc in 1..=nblc {
@@ -518,7 +515,6 @@ pub(crate) fn sweeps1_c<R: Ops, T: CJ + Scalar<Real = R>>(
         mxsinj = zero;
         let mut iswrot = 0;
         notrot = 0;
-        pskipped = 0;
         for ibr in 1..=nblr {
             let igl = (ibr - 1) * kbl + 1;
             'jbc: for jbc in 1..=nblc {

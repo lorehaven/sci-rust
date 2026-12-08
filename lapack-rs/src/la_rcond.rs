@@ -22,7 +22,7 @@
 //! `Ok(cond)`; zero when the estimate is not available.
 
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(clippy::cast_sign_loss, clippy::float_cmp, unreachable_code)]
+#![allow(clippy::cast_sign_loss, clippy::float_cmp)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
@@ -32,7 +32,6 @@ use crate::error::{LapackError, Result};
 use crate::gbtrs::{cgbtrs, dgbtrs, sgbtrs, zgbtrs};
 use crate::getrs::{cgetrs, dgetrs, sgetrs, zgetrs};
 use crate::lacn2::{clacn2, dlacn2, slacn2, zlacn2};
-use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::options::{Trans, Uplo};
 use crate::potrs::{cpotrs, dpotrs, spotrs, zpotrs};
 use crate::sytrs::{chetrs, csytrs, dsytrs, ssytrs, zhetrs, zsytrs};
@@ -72,7 +71,6 @@ fn fput<X: Number>(x: &mut Fa<X>, start: i32, len: i32, v: &Fa<X>) {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gercond(
     trans: Trans,
     n: i32,
@@ -83,43 +81,38 @@ pub fn sla_gercond(
     ipiv: &Fa<i32>,
     cmode: i32,
     c: &Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut tmp: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut tmp: f32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut sla_gercond: f32 = zero;
+    let mut sla_gercond: f32;
     sla_gercond = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(sla_gercond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         sla_gercond = one;
         {
             return Ok(sla_gercond);
@@ -131,7 +124,7 @@ pub fn sla_gercond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -140,7 +133,7 @@ pub fn sla_gercond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -159,7 +152,7 @@ pub fn sla_gercond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -169,7 +162,7 @@ pub fn sla_gercond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -178,7 +171,7 @@ pub fn sla_gercond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -197,7 +190,7 @@ pub fn sla_gercond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -207,7 +200,7 @@ pub fn sla_gercond(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             slacn2(
                 n_,
@@ -218,31 +211,29 @@ pub fn sla_gercond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if notrans {
                     {
                         sgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         sgetrs(Trans::Transpose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -251,7 +242,7 @@ pub fn sla_gercond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -262,7 +253,7 @@ pub fn sla_gercond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -271,7 +262,7 @@ pub fn sla_gercond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -284,19 +275,17 @@ pub fn sla_gercond(
                 if notrans {
                     {
                         sgetrs(Trans::Transpose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         sgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -305,13 +294,9 @@ pub fn sla_gercond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        sla_gercond = (one / ainvnm);
+    if ainvnm != zero {
+        sla_gercond = one / ainvnm;
     }
-    {
-        return Ok(sla_gercond);
-    }
-
     Ok(sla_gercond)
 }
 
@@ -320,7 +305,6 @@ pub fn sla_gercond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gbrcond(
     trans: Trans,
     n: i32,
@@ -333,76 +317,70 @@ pub fn sla_gbrcond(
     ipiv: &Fa<i32>,
     cmode: i32,
     c: &Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut kd: i32 = 0;
-    let mut ke: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut tmp: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut ainvnm: f32;
+    let mut tmp: f32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut sla_gbrcond: f32 = zero;
+    let mut sla_gbrcond: f32;
     sla_gbrcond = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (n - 1))) {
+    } else if (kl < 0) || (kl > (n - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(6);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(8);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(sla_gbrcond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         sla_gbrcond = one;
         {
             return Ok(sla_gbrcond);
         }
     }
-    kd = (ku + 1);
-    ke = (kl + 1);
+    let kd: i32 = ku + 1;
+    let ke: i32 = kl + 1;
     if notrans {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)] * c[j]).abs();
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)]).abs();
@@ -412,7 +390,7 @@ pub fn sla_gbrcond(
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)] / c[j]).abs();
@@ -420,7 +398,7 @@ pub fn sla_gbrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -430,20 +408,20 @@ pub fn sla_gbrcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)] * c[j]).abs();
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)]).abs();
@@ -453,7 +431,7 @@ pub fn sla_gbrcond(
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)] / c[j]).abs();
@@ -461,7 +439,7 @@ pub fn sla_gbrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -471,7 +449,7 @@ pub fn sla_gbrcond(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             slacn2(
                 n_,
@@ -482,31 +460,29 @@ pub fn sla_gbrcond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if notrans {
                     {
                         sgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         sgbtrs(Trans::Transpose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -515,7 +491,7 @@ pub fn sla_gbrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -526,7 +502,7 @@ pub fn sla_gbrcond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -535,7 +511,7 @@ pub fn sla_gbrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -548,19 +524,17 @@ pub fn sla_gbrcond(
                 if notrans {
                     {
                         sgbtrs(Trans::Transpose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         sgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -569,13 +543,9 @@ pub fn sla_gbrcond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        sla_gbrcond = (one / ainvnm);
+    if ainvnm != zero {
+        sla_gbrcond = one / ainvnm;
     }
-    {
-        return Ok(sla_gbrcond);
-    }
-
     Ok(sla_gbrcond)
 }
 
@@ -584,53 +554,47 @@ pub fn sla_gbrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_porcond(
     uplo: Uplo,
     n: i32,
     a: &Fa<f32>,
-    lda: i32,
+    _lda: i32,
     af: &Fa<f32>,
     ldaf: i32,
     cmode: i32,
     c: &Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut up: bool = false;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut tmp: f32;
+    let mut up: bool;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut sla_porcond: f32 = zero;
+    let mut sla_porcond: f32;
     sla_porcond = zero;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(2);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(sla_porcond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         sla_porcond = one;
         {
             return Ok(sla_porcond);
         }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     if up {
@@ -639,7 +603,7 @@ pub fn sla_porcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -656,7 +620,7 @@ pub fn sla_porcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -691,7 +655,7 @@ pub fn sla_porcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -701,7 +665,7 @@ pub fn sla_porcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -718,7 +682,7 @@ pub fn sla_porcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -753,7 +717,7 @@ pub fn sla_porcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -763,7 +727,7 @@ pub fn sla_porcond(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             slacn2(
                 n_,
@@ -774,31 +738,29 @@ pub fn sla_porcond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if up {
                     {
                         spotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         spotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -807,7 +769,7 @@ pub fn sla_porcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -818,7 +780,7 @@ pub fn sla_porcond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -827,7 +789,7 @@ pub fn sla_porcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -840,19 +802,17 @@ pub fn sla_porcond(
                 if up {
                     {
                         spotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         spotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -861,13 +821,9 @@ pub fn sla_porcond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        sla_porcond = (one / ainvnm);
+    if ainvnm != zero {
+        sla_porcond = one / ainvnm;
     }
-    {
-        return Ok(sla_porcond);
-    }
-
     Ok(sla_porcond)
 }
 
@@ -876,7 +832,6 @@ pub fn sla_porcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_syrcond(
     uplo: Uplo,
     n: i32,
@@ -887,48 +842,42 @@ pub fn sla_syrcond(
     ipiv: &Fa<i32>,
     cmode: i32,
     c: &Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut smlnum: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut up: bool = false;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut tmp: f32;
+    let mut up: bool;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut sla_syrcond: f32 = zero;
+    let mut sla_syrcond: f32;
     sla_syrcond = zero;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(sla_syrcond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         sla_syrcond = one;
         {
             return Ok(sla_syrcond);
         }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     if up {
@@ -937,7 +886,7 @@ pub fn sla_syrcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -954,7 +903,7 @@ pub fn sla_syrcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -989,7 +938,7 @@ pub fn sla_syrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -999,7 +948,7 @@ pub fn sla_syrcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -1016,7 +965,7 @@ pub fn sla_syrcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -1051,18 +1000,17 @@ pub fn sla_syrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
     }
-    smlnum = slamch(MachineParam::SafeMin);
     ainvnm = zero;
     kase = 0;
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             slacn2(
                 n_,
@@ -1073,31 +1021,29 @@ pub fn sla_syrcond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if up {
                     {
                         ssytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         ssytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1106,7 +1052,7 @@ pub fn sla_syrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1117,7 +1063,7 @@ pub fn sla_syrcond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1126,7 +1072,7 @@ pub fn sla_syrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1139,19 +1085,17 @@ pub fn sla_syrcond(
                 if up {
                     {
                         ssytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         ssytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -1160,13 +1104,9 @@ pub fn sla_syrcond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        sla_syrcond = (one / ainvnm);
+    if ainvnm != zero {
+        sla_syrcond = one / ainvnm;
     }
-    {
-        return Ok(sla_syrcond);
-    }
-
     Ok(sla_syrcond)
 }
 
@@ -1175,7 +1115,6 @@ pub fn sla_syrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gercond(
     trans: Trans,
     n: i32,
@@ -1186,43 +1125,38 @@ pub fn dla_gercond(
     ipiv: &Fa<i32>,
     cmode: i32,
     c: &Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f64> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut tmp: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut tmp: f64;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut dla_gercond: f64 = zero;
+    let mut dla_gercond: f64;
     dla_gercond = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(dla_gercond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         dla_gercond = one;
         {
             return Ok(dla_gercond);
@@ -1234,7 +1168,7 @@ pub fn dla_gercond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -1243,7 +1177,7 @@ pub fn dla_gercond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -1262,7 +1196,7 @@ pub fn dla_gercond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -1272,7 +1206,7 @@ pub fn dla_gercond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -1281,7 +1215,7 @@ pub fn dla_gercond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
@@ -1300,7 +1234,7 @@ pub fn dla_gercond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -1310,7 +1244,7 @@ pub fn dla_gercond(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             dlacn2(
                 n_,
@@ -1321,31 +1255,29 @@ pub fn dla_gercond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if notrans {
                     {
                         dgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dgetrs(Trans::Transpose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1354,7 +1286,7 @@ pub fn dla_gercond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1365,7 +1297,7 @@ pub fn dla_gercond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1374,7 +1306,7 @@ pub fn dla_gercond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1387,19 +1319,17 @@ pub fn dla_gercond(
                 if notrans {
                     {
                         dgetrs(Trans::Transpose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -1408,13 +1338,9 @@ pub fn dla_gercond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        dla_gercond = (one / ainvnm);
+    if ainvnm != zero {
+        dla_gercond = one / ainvnm;
     }
-    {
-        return Ok(dla_gercond);
-    }
-
     Ok(dla_gercond)
 }
 
@@ -1423,7 +1349,6 @@ pub fn dla_gercond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gbrcond(
     trans: Trans,
     n: i32,
@@ -1436,76 +1361,70 @@ pub fn dla_gbrcond(
     ipiv: &Fa<i32>,
     cmode: i32,
     c: &Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f64> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut kd: i32 = 0;
-    let mut ke: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut tmp: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut ainvnm: f64;
+    let mut tmp: f64;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut dla_gbrcond: f64 = zero;
+    let mut dla_gbrcond: f64;
     dla_gbrcond = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (n - 1))) {
+    } else if (kl < 0) || (kl > (n - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(6);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(8);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(dla_gbrcond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         dla_gbrcond = one;
         {
             return Ok(dla_gbrcond);
         }
     }
-    kd = (ku + 1);
-    ke = (kl + 1);
+    let kd: i32 = ku + 1;
+    let ke: i32 = kl + 1;
     if notrans {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)] * c[j]).abs();
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)]).abs();
@@ -1515,7 +1434,7 @@ pub fn dla_gbrcond(
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)] / c[j]).abs();
@@ -1523,7 +1442,7 @@ pub fn dla_gbrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -1533,20 +1452,20 @@ pub fn dla_gbrcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)] * c[j]).abs();
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)]).abs();
@@ -1556,7 +1475,7 @@ pub fn dla_gbrcond(
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)] / c[j]).abs();
@@ -1564,7 +1483,7 @@ pub fn dla_gbrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -1574,7 +1493,7 @@ pub fn dla_gbrcond(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             dlacn2(
                 n_,
@@ -1585,31 +1504,29 @@ pub fn dla_gbrcond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if notrans {
                     {
                         dgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dgbtrs(Trans::Transpose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1618,7 +1535,7 @@ pub fn dla_gbrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1629,7 +1546,7 @@ pub fn dla_gbrcond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1638,7 +1555,7 @@ pub fn dla_gbrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1651,19 +1568,17 @@ pub fn dla_gbrcond(
                 if notrans {
                     {
                         dgbtrs(Trans::Transpose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -1672,13 +1587,9 @@ pub fn dla_gbrcond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        dla_gbrcond = (one / ainvnm);
+    if ainvnm != zero {
+        dla_gbrcond = one / ainvnm;
     }
-    {
-        return Ok(dla_gbrcond);
-    }
-
     Ok(dla_gbrcond)
 }
 
@@ -1687,53 +1598,47 @@ pub fn dla_gbrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_porcond(
     uplo: Uplo,
     n: i32,
     a: &Fa<f64>,
-    lda: i32,
+    _lda: i32,
     af: &Fa<f64>,
     ldaf: i32,
     cmode: i32,
     c: &Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f64> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut up: bool = false;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut tmp: f64;
+    let mut up: bool;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut dla_porcond: f64 = zero;
+    let mut dla_porcond: f64;
     dla_porcond = zero;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(2);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(dla_porcond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         dla_porcond = one;
         {
             return Ok(dla_porcond);
         }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     if up {
@@ -1742,7 +1647,7 @@ pub fn dla_porcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -1759,7 +1664,7 @@ pub fn dla_porcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -1794,7 +1699,7 @@ pub fn dla_porcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -1804,7 +1709,7 @@ pub fn dla_porcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -1821,7 +1726,7 @@ pub fn dla_porcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -1856,7 +1761,7 @@ pub fn dla_porcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -1866,7 +1771,7 @@ pub fn dla_porcond(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             dlacn2(
                 n_,
@@ -1877,31 +1782,29 @@ pub fn dla_porcond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if up {
                     {
                         dpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1910,7 +1813,7 @@ pub fn dla_porcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1921,7 +1824,7 @@ pub fn dla_porcond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1930,7 +1833,7 @@ pub fn dla_porcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -1943,19 +1846,17 @@ pub fn dla_porcond(
                 if up {
                     {
                         dpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -1964,13 +1865,9 @@ pub fn dla_porcond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        dla_porcond = (one / ainvnm);
+    if ainvnm != zero {
+        dla_porcond = one / ainvnm;
     }
-    {
-        return Ok(dla_porcond);
-    }
-
     Ok(dla_porcond)
 }
 
@@ -1979,7 +1876,6 @@ pub fn dla_porcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_syrcond(
     uplo: Uplo,
     n: i32,
@@ -1990,48 +1886,42 @@ pub fn dla_syrcond(
     ipiv: &Fa<i32>,
     cmode: i32,
     c: &Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<f64> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut smlnum: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut up: bool = false;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut tmp: f64;
+    let mut up: bool;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut dla_syrcond: f64 = zero;
+    let mut dla_syrcond: f64;
     dla_syrcond = zero;
     info = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(dla_syrcond);
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         dla_syrcond = one;
         {
             return Ok(dla_syrcond);
         }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     if up {
@@ -2040,7 +1930,7 @@ pub fn dla_syrcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -2057,7 +1947,7 @@ pub fn dla_syrcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -2092,7 +1982,7 @@ pub fn dla_syrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
@@ -2102,7 +1992,7 @@ pub fn dla_syrcond(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -2119,7 +2009,7 @@ pub fn dla_syrcond(
                             j += st_;
                         }
                     }
-                } else if (cmode == 0) {
+                } else if cmode == 0 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
@@ -2154,18 +2044,17 @@ pub fn dla_syrcond(
                         }
                     }
                 }
-                work[((2 * n) + i)] = tmp;
+                work[(2 * n) + i] = tmp;
                 i += st_;
             }
         }
     }
-    smlnum = dlamch(MachineParam::SafeMin);
     ainvnm = zero;
     kase = 0;
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             dlacn2(
                 n_,
@@ -2176,31 +2065,29 @@ pub fn dla_syrcond(
                 &mut kase,
                 &mut isave,
             );
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
                 if up {
                     {
                         dsytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dsytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -2209,7 +2096,7 @@ pub fn dla_syrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -2220,7 +2107,7 @@ pub fn dla_syrcond(
                     }
                 }
             } else {
-                if (cmode == 1) {
+                if cmode == 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -2229,7 +2116,7 @@ pub fn dla_syrcond(
                             i += st_;
                         }
                     }
-                } else if (cmode == -(1)) {
+                } else if cmode == -(1) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         i = lo_;
@@ -2242,19 +2129,17 @@ pub fn dla_syrcond(
                 if up {
                     {
                         dsytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         dsytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        work[i] *= work[((2 * n) + i)];
+                        work[i] *= work[(2 * n) + i];
                         i += st_;
                     }
                 }
@@ -2263,13 +2148,9 @@ pub fn dla_syrcond(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        dla_syrcond = (one / ainvnm);
+    if ainvnm != zero {
+        dla_syrcond = one / ainvnm;
     }
-    {
-        return Ok(dla_syrcond);
-    }
-
     Ok(dla_syrcond)
 }
 
@@ -2278,7 +2159,6 @@ pub fn dla_syrcond(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gercond_c(
     trans: Trans,
     n: i32,
@@ -2289,44 +2169,37 @@ pub fn cla_gercond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f32>,
     capply: bool,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_gercond_c: f32 = zero;
+    let mut cla_gercond_c: f32;
     cla_gercond_c = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_gercond_c);
-        }
     }
     anorm = zero;
     if notrans {
@@ -2340,7 +2213,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -2370,7 +2243,7 @@ pub fn cla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -2390,12 +2263,12 @@ pub fn cla_gercond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_gercond_c = one;
         {
             return Ok(cla_gercond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_gercond_c);
         }
@@ -2405,14 +2278,14 @@ pub fn cla_gercond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -2424,12 +2297,10 @@ pub fn cla_gercond_c(
                 if notrans {
                     {
                         cgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -2456,12 +2327,10 @@ pub fn cla_gercond_c(
                 if notrans {
                     {
                         cgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -2477,13 +2346,9 @@ pub fn cla_gercond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_gercond_c = (one / ainvnm);
+    if ainvnm != zero {
+        cla_gercond_c = one / ainvnm;
     }
-    {
-        return Ok(cla_gercond_c);
-    }
-
     Ok(cla_gercond_c)
 }
 
@@ -2492,7 +2357,6 @@ pub fn cla_gercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gercond_x(
     trans: Trans,
     n: i32,
@@ -2502,44 +2366,37 @@ pub fn cla_gercond_x(
     ldaf: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f32>>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut i: i32;
+    let mut j: i32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_gercond_x: f32 = zero;
+    let mut cla_gercond_x: f32;
     cla_gercond_x = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_gercond_x);
-        }
     }
     anorm = zero;
     if notrans {
@@ -2581,12 +2438,12 @@ pub fn cla_gercond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_gercond_x = one;
         {
             return Ok(cla_gercond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_gercond_x);
         }
@@ -2596,14 +2453,14 @@ pub fn cla_gercond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -2615,12 +2472,10 @@ pub fn cla_gercond_x(
                 if notrans {
                     {
                         cgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -2643,12 +2498,10 @@ pub fn cla_gercond_x(
                 if notrans {
                     {
                         cgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -2664,13 +2517,9 @@ pub fn cla_gercond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_gercond_x = (one / ainvnm);
+    if ainvnm != zero {
+        cla_gercond_x = one / ainvnm;
     }
-    {
-        return Ok(cla_gercond_x);
-    }
-
     Ok(cla_gercond_x)
 }
 
@@ -2679,7 +2528,6 @@ pub fn cla_gercond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gbrcond_c(
     trans: Trans,
     n: i32,
@@ -2692,54 +2540,46 @@ pub fn cla_gbrcond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f32>,
     capply: bool,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut kd: i32 = 0;
-    let mut ke: i32 = 0;
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_gbrcond_c: f32 = zero;
+    let mut cla_gbrcond_c: f32;
     cla_gbrcond_c = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (n - 1))) {
+    } else if (kl < 0) || (kl > (n - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(6);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(8);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_gbrcond_c);
-        }
     }
     anorm = zero;
-    kd = (ku + 1);
-    ke = (kl + 1);
+    let kd: i32 = ku + 1;
+    let ke: i32 = kl + 1;
     if notrans {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -2749,17 +2589,17 @@ pub fn cla_gbrcond_c(
                 if capply {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((ab[(((kd + i) - j), j)]).abs1() / c[j]);
+                            tmp += (ab[(((kd + i) - j), j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)]).abs1();
@@ -2781,17 +2621,17 @@ pub fn cla_gbrcond_c(
                 if capply {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((ab[(((ke - i) + j), i)]).abs1() / c[j]);
+                            tmp += (ab[(((ke - i) + j), i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)]).abs1();
@@ -2805,12 +2645,12 @@ pub fn cla_gbrcond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_gbrcond_c = one;
         {
             return Ok(cla_gbrcond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_gbrcond_c);
         }
@@ -2820,14 +2660,14 @@ pub fn cla_gbrcond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -2839,7 +2679,6 @@ pub fn cla_gbrcond_c(
                 if notrans {
                     {
                         cgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
@@ -2855,7 +2694,6 @@ pub fn cla_gbrcond_c(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -2893,12 +2731,10 @@ pub fn cla_gbrcond_c(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 } else {
                     {
                         cgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -2914,13 +2750,9 @@ pub fn cla_gbrcond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_gbrcond_c = (one / ainvnm);
+    if ainvnm != zero {
+        cla_gbrcond_c = one / ainvnm;
     }
-    {
-        return Ok(cla_gbrcond_c);
-    }
-
     Ok(cla_gbrcond_c)
 }
 
@@ -2929,7 +2761,6 @@ pub fn cla_gbrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gbrcond_x(
     trans: Trans,
     n: i32,
@@ -2941,53 +2772,45 @@ pub fn cla_gbrcond_x(
     ldafb: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f32>>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut kd: i32 = 0;
-    let mut ke: i32 = 0;
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_gbrcond_x: f32 = zero;
+    let mut cla_gbrcond_x: f32;
     cla_gbrcond_x = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (n - 1))) {
+    } else if (kl < 0) || (kl > (n - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(6);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(8);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_gbrcond_x);
-        }
     }
-    kd = (ku + 1);
-    ke = (kl + 1);
+    let kd: i32 = ku + 1;
+    let ke: i32 = kl + 1;
     anorm = zero;
     if notrans {
         {
@@ -2996,8 +2819,7 @@ pub fn cla_gbrcond_x(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) =
-                        (imax((i - kl), 1), imin((i + ku), n), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = (imax(i - kl, 1), imin(i + ku, n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         tmp += (ab[(((kd + i) - j), j)] * x[j]).abs1();
@@ -3016,8 +2838,7 @@ pub fn cla_gbrcond_x(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) =
-                        (imax((i - kl), 1), imin((i + ku), n), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = (imax(i - kl, 1), imin(i + ku, n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         tmp += (ab[(((ke - i) + j), i)] * x[j]).abs1();
@@ -3030,12 +2851,12 @@ pub fn cla_gbrcond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_gbrcond_x = one;
         {
             return Ok(cla_gbrcond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_gbrcond_x);
         }
@@ -3045,14 +2866,14 @@ pub fn cla_gbrcond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -3064,7 +2885,6 @@ pub fn cla_gbrcond_x(
                 if notrans {
                     {
                         cgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
@@ -3080,7 +2900,6 @@ pub fn cla_gbrcond_x(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 }
                 {
@@ -3114,12 +2933,10 @@ pub fn cla_gbrcond_x(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 } else {
                     {
                         cgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -3135,13 +2952,9 @@ pub fn cla_gbrcond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_gbrcond_x = (one / ainvnm);
+    if ainvnm != zero {
+        cla_gbrcond_x = one / ainvnm;
     }
-    {
-        return Ok(cla_gbrcond_x);
-    }
-
     Ok(cla_gbrcond_x)
 }
 
@@ -3150,7 +2963,6 @@ pub fn cla_gbrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_porcond_c(
     uplo: Uplo,
     n: i32,
@@ -3160,48 +2972,41 @@ pub fn cla_porcond_c(
     ldaf: i32,
     c: &Fa<f32>,
     capply: bool,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_porcond_c: f32 = zero;
+    let mut cla_porcond_c: f32;
     cla_porcond_c = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_porcond_c);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -3216,7 +3021,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3224,7 +3029,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3262,7 +3067,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3270,7 +3075,7 @@ pub fn cla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3298,12 +3103,12 @@ pub fn cla_porcond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_porcond_c = one;
         {
             return Ok(cla_porcond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_porcond_c);
         }
@@ -3313,14 +3118,14 @@ pub fn cla_porcond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -3332,12 +3137,10 @@ pub fn cla_porcond_c(
                 if up {
                     {
                         cpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -3364,12 +3167,10 @@ pub fn cla_porcond_c(
                 if up {
                     {
                         cpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -3385,13 +3186,9 @@ pub fn cla_porcond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_porcond_c = (one / ainvnm);
+    if ainvnm != zero {
+        cla_porcond_c = one / ainvnm;
     }
-    {
-        return Ok(cla_porcond_c);
-    }
-
     Ok(cla_porcond_c)
 }
 
@@ -3400,7 +3197,6 @@ pub fn cla_porcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_porcond_x(
     uplo: Uplo,
     n: i32,
@@ -3409,48 +3205,41 @@ pub fn cla_porcond_x(
     af: &Fa<Complex<f32>>,
     ldaf: i32,
     x: &Fa<Complex<f32>>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_porcond_x: f32 = zero;
+    let mut cla_porcond_x: f32;
     cla_porcond_x = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_porcond_x);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -3509,12 +3298,12 @@ pub fn cla_porcond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_porcond_x = one;
         {
             return Ok(cla_porcond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_porcond_x);
         }
@@ -3524,14 +3313,14 @@ pub fn cla_porcond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -3543,12 +3332,10 @@ pub fn cla_porcond_x(
                 if up {
                     {
                         cpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -3571,12 +3358,10 @@ pub fn cla_porcond_x(
                 if up {
                     {
                         cpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         cpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -3592,13 +3377,9 @@ pub fn cla_porcond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_porcond_x = (one / ainvnm);
+    if ainvnm != zero {
+        cla_porcond_x = one / ainvnm;
     }
-    {
-        return Ok(cla_porcond_x);
-    }
-
     Ok(cla_porcond_x)
 }
 
@@ -3607,7 +3388,6 @@ pub fn cla_porcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_syrcond_c(
     uplo: Uplo,
     n: i32,
@@ -3618,48 +3398,41 @@ pub fn cla_syrcond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f32>,
     capply: bool,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_syrcond_c: f32 = zero;
+    let mut cla_syrcond_c: f32;
     cla_syrcond_c = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_syrcond_c);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -3674,7 +3447,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3682,7 +3455,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3720,7 +3493,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3728,7 +3501,7 @@ pub fn cla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -3756,12 +3529,12 @@ pub fn cla_syrcond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_syrcond_c = one;
         {
             return Ok(cla_syrcond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_syrcond_c);
         }
@@ -3771,14 +3544,14 @@ pub fn cla_syrcond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -3790,12 +3563,10 @@ pub fn cla_syrcond_c(
                 if up {
                     {
                         csytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         csytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -3822,12 +3593,10 @@ pub fn cla_syrcond_c(
                 if up {
                     {
                         csytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         csytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -3843,13 +3612,9 @@ pub fn cla_syrcond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_syrcond_c = (one / ainvnm);
+    if ainvnm != zero {
+        cla_syrcond_c = one / ainvnm;
     }
-    {
-        return Ok(cla_syrcond_c);
-    }
-
     Ok(cla_syrcond_c)
 }
 
@@ -3858,7 +3623,6 @@ pub fn cla_syrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_syrcond_x(
     uplo: Uplo,
     n: i32,
@@ -3868,48 +3632,41 @@ pub fn cla_syrcond_x(
     ldaf: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f32>>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_syrcond_x: f32 = zero;
+    let mut cla_syrcond_x: f32;
     cla_syrcond_x = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_syrcond_x);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -3968,12 +3725,12 @@ pub fn cla_syrcond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_syrcond_x = one;
         {
             return Ok(cla_syrcond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_syrcond_x);
         }
@@ -3983,14 +3740,14 @@ pub fn cla_syrcond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4002,12 +3759,10 @@ pub fn cla_syrcond_x(
                 if up {
                     {
                         csytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         csytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4030,12 +3785,10 @@ pub fn cla_syrcond_x(
                 if up {
                     {
                         csytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         csytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4051,13 +3804,9 @@ pub fn cla_syrcond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_syrcond_x = (one / ainvnm);
+    if ainvnm != zero {
+        cla_syrcond_x = one / ainvnm;
     }
-    {
-        return Ok(cla_syrcond_x);
-    }
-
     Ok(cla_syrcond_x)
 }
 
@@ -4066,7 +3815,6 @@ pub fn cla_syrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_hercond_c(
     uplo: Uplo,
     n: i32,
@@ -4077,48 +3825,41 @@ pub fn cla_hercond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f32>,
     capply: bool,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_hercond_c: f32 = zero;
+    let mut cla_hercond_c: f32;
     cla_hercond_c = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_hercond_c);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -4133,7 +3874,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -4141,7 +3882,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -4179,7 +3920,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -4187,7 +3928,7 @@ pub fn cla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -4215,12 +3956,12 @@ pub fn cla_hercond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_hercond_c = one;
         {
             return Ok(cla_hercond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_hercond_c);
         }
@@ -4230,14 +3971,14 @@ pub fn cla_hercond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4249,12 +3990,10 @@ pub fn cla_hercond_c(
                 if up {
                     {
                         chetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         chetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -4281,12 +4020,10 @@ pub fn cla_hercond_c(
                 if up {
                     {
                         chetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         chetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4302,13 +4039,9 @@ pub fn cla_hercond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_hercond_c = (one / ainvnm);
+    if ainvnm != zero {
+        cla_hercond_c = one / ainvnm;
     }
-    {
-        return Ok(cla_hercond_c);
-    }
-
     Ok(cla_hercond_c)
 }
 
@@ -4317,7 +4050,6 @@ pub fn cla_hercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_hercond_x(
     uplo: Uplo,
     n: i32,
@@ -4327,48 +4059,41 @@ pub fn cla_hercond_x(
     ldaf: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f32>>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<f32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f32 = zero;
-    let mut anorm: f32 = zero;
-    let mut tmp: f32 = zero;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f32;
+    let mut anorm: f32;
+    let mut tmp: f32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut cla_hercond_x: f32 = zero;
+    let mut cla_hercond_x: f32;
     cla_hercond_x = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(cla_hercond_x);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -4427,12 +4152,12 @@ pub fn cla_hercond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         cla_hercond_x = one;
         {
             return Ok(cla_hercond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(cla_hercond_x);
         }
@@ -4442,14 +4167,14 @@ pub fn cla_hercond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             clacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4461,12 +4186,10 @@ pub fn cla_hercond_x(
                 if up {
                     {
                         chetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         chetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4489,12 +4212,10 @@ pub fn cla_hercond_x(
                 if up {
                     {
                         chetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         chetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4510,13 +4231,9 @@ pub fn cla_hercond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        cla_hercond_x = (one / ainvnm);
+    if ainvnm != zero {
+        cla_hercond_x = one / ainvnm;
     }
-    {
-        return Ok(cla_hercond_x);
-    }
-
     Ok(cla_hercond_x)
 }
 
@@ -4525,7 +4242,6 @@ pub fn cla_hercond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gercond_c(
     trans: Trans,
     n: i32,
@@ -4536,44 +4252,37 @@ pub fn zla_gercond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f64>,
     capply: bool,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_gercond_c: f64 = zero;
+    let mut zla_gercond_c: f64;
     zla_gercond_c = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_gercond_c);
-        }
     }
     anorm = zero;
     if notrans {
@@ -4587,7 +4296,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -4617,7 +4326,7 @@ pub fn zla_gercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -4637,12 +4346,12 @@ pub fn zla_gercond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_gercond_c = one;
         {
             return Ok(zla_gercond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_gercond_c);
         }
@@ -4652,14 +4361,14 @@ pub fn zla_gercond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4671,12 +4380,10 @@ pub fn zla_gercond_c(
                 if notrans {
                     {
                         zgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -4703,12 +4410,10 @@ pub fn zla_gercond_c(
                 if notrans {
                     {
                         zgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4724,13 +4429,9 @@ pub fn zla_gercond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_gercond_c = (one / ainvnm);
+    if ainvnm != zero {
+        zla_gercond_c = one / ainvnm;
     }
-    {
-        return Ok(zla_gercond_c);
-    }
-
     Ok(zla_gercond_c)
 }
 
@@ -4739,7 +4440,6 @@ pub fn zla_gercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gercond_x(
     trans: Trans,
     n: i32,
@@ -4749,44 +4449,37 @@ pub fn zla_gercond_x(
     ldaf: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f64>>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut i: i32;
+    let mut j: i32;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_gercond_x: f64 = zero;
+    let mut zla_gercond_x: f64;
     zla_gercond_x = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_gercond_x);
-        }
     }
     anorm = zero;
     if notrans {
@@ -4828,12 +4521,12 @@ pub fn zla_gercond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_gercond_x = one;
         {
             return Ok(zla_gercond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_gercond_x);
         }
@@ -4843,14 +4536,14 @@ pub fn zla_gercond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4862,12 +4555,10 @@ pub fn zla_gercond_x(
                 if notrans {
                     {
                         zgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4890,12 +4581,10 @@ pub fn zla_gercond_x(
                 if notrans {
                     {
                         zgetrs(Trans::ConjugateTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zgetrs(Trans::NoTranspose, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -4911,13 +4600,9 @@ pub fn zla_gercond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_gercond_x = (one / ainvnm);
+    if ainvnm != zero {
+        zla_gercond_x = one / ainvnm;
     }
-    {
-        return Ok(zla_gercond_x);
-    }
-
     Ok(zla_gercond_x)
 }
 
@@ -4926,7 +4611,6 @@ pub fn zla_gercond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gbrcond_c(
     trans: Trans,
     n: i32,
@@ -4939,54 +4623,46 @@ pub fn zla_gbrcond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f64>,
     capply: bool,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut kd: i32 = 0;
-    let mut ke: i32 = 0;
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_gbrcond_c: f64 = zero;
+    let mut zla_gbrcond_c: f64;
     zla_gbrcond_c = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (n - 1))) {
+    } else if (kl < 0) || (kl > (n - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(6);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(8);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_gbrcond_c);
-        }
     }
     anorm = zero;
-    kd = (ku + 1);
-    ke = (kl + 1);
+    let kd: i32 = ku + 1;
+    let ke: i32 = kl + 1;
     if notrans {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -4996,17 +4672,17 @@ pub fn zla_gbrcond_c(
                 if capply {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((ab[(((kd + i) - j), j)]).abs1() / c[j]);
+                            tmp += (ab[(((kd + i) - j), j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((kd + i) - j), j)]).abs1();
@@ -5028,17 +4704,17 @@ pub fn zla_gbrcond_c(
                 if capply {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((ab[(((ke - i) + j), i)]).abs1() / c[j]);
+                            tmp += (ab[(((ke - i) + j), i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
                 } else {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax((i - kl), 1), imin((i + ku), n), 1);
+                            (imax(i - kl, 1), imin(i + ku, n), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             tmp += (ab[(((ke - i) + j), i)]).abs1();
@@ -5052,12 +4728,12 @@ pub fn zla_gbrcond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_gbrcond_c = one;
         {
             return Ok(zla_gbrcond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_gbrcond_c);
         }
@@ -5067,14 +4743,14 @@ pub fn zla_gbrcond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -5086,7 +4762,6 @@ pub fn zla_gbrcond_c(
                 if notrans {
                     {
                         zgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
@@ -5102,7 +4777,6 @@ pub fn zla_gbrcond_c(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -5140,12 +4814,10 @@ pub fn zla_gbrcond_c(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 } else {
                     {
                         zgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -5161,13 +4833,9 @@ pub fn zla_gbrcond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_gbrcond_c = (one / ainvnm);
+    if ainvnm != zero {
+        zla_gbrcond_c = one / ainvnm;
     }
-    {
-        return Ok(zla_gbrcond_c);
-    }
-
     Ok(zla_gbrcond_c)
 }
 
@@ -5176,7 +4844,6 @@ pub fn zla_gbrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gbrcond_x(
     trans: Trans,
     n: i32,
@@ -5188,53 +4855,45 @@ pub fn zla_gbrcond_x(
     ldafb: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f64>>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut kd: i32 = 0;
-    let mut ke: i32 = 0;
-    let mut info: i32 = 0;
-    let mut notrans: bool = false;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+
+    let mut info: i32;
+
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_gbrcond_x: f64 = zero;
+    let mut zla_gbrcond_x: f64;
     zla_gbrcond_x = zero;
     info = 0;
-    notrans = (trans == Trans::NoTranspose);
-    if ((!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose)) {
+    let notrans: bool = trans == Trans::NoTranspose;
+    if (!(notrans) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (n - 1))) {
+    } else if (kl < 0) || (kl > (n - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(6);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(8);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_gbrcond_x);
-        }
     }
-    kd = (ku + 1);
-    ke = (kl + 1);
+    let kd: i32 = ku + 1;
+    let ke: i32 = kl + 1;
     anorm = zero;
     if notrans {
         {
@@ -5243,8 +4902,7 @@ pub fn zla_gbrcond_x(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) =
-                        (imax((i - kl), 1), imin((i + ku), n), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = (imax(i - kl, 1), imin(i + ku, n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         tmp += (ab[(((kd + i) - j), j)] * x[j]).abs1();
@@ -5263,8 +4921,7 @@ pub fn zla_gbrcond_x(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 tmp = zero;
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) =
-                        (imax((i - kl), 1), imin((i + ku), n), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = (imax(i - kl, 1), imin(i + ku, n), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         tmp += (ab[(((ke - i) + j), i)] * x[j]).abs1();
@@ -5277,12 +4934,12 @@ pub fn zla_gbrcond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_gbrcond_x = one;
         {
             return Ok(zla_gbrcond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_gbrcond_x);
         }
@@ -5292,14 +4949,14 @@ pub fn zla_gbrcond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -5311,7 +4968,6 @@ pub fn zla_gbrcond_x(
                 if notrans {
                     {
                         zgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
@@ -5327,7 +4983,6 @@ pub fn zla_gbrcond_x(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 }
                 {
@@ -5361,12 +5016,10 @@ pub fn zla_gbrcond_x(
                             work,
                             n,
                         )?;
-                        info = 0;
                     }
                 } else {
                     {
                         zgbtrs(Trans::NoTranspose, n, kl, ku, 1, afb, ldafb, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -5382,13 +5035,9 @@ pub fn zla_gbrcond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_gbrcond_x = (one / ainvnm);
+    if ainvnm != zero {
+        zla_gbrcond_x = one / ainvnm;
     }
-    {
-        return Ok(zla_gbrcond_x);
-    }
-
     Ok(zla_gbrcond_x)
 }
 
@@ -5397,7 +5046,6 @@ pub fn zla_gbrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_porcond_c(
     uplo: Uplo,
     n: i32,
@@ -5407,48 +5055,41 @@ pub fn zla_porcond_c(
     ldaf: i32,
     c: &Fa<f64>,
     capply: bool,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut i: i32;
+    let mut j: i32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_porcond_c: f64 = zero;
+    let mut zla_porcond_c: f64;
     zla_porcond_c = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_porcond_c);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -5463,7 +5104,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5471,7 +5112,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5509,7 +5150,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5517,7 +5158,7 @@ pub fn zla_porcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5545,12 +5186,12 @@ pub fn zla_porcond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_porcond_c = one;
         {
             return Ok(zla_porcond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_porcond_c);
         }
@@ -5560,14 +5201,14 @@ pub fn zla_porcond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -5579,12 +5220,10 @@ pub fn zla_porcond_c(
                 if up {
                     {
                         zpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -5611,12 +5250,10 @@ pub fn zla_porcond_c(
                 if up {
                     {
                         zpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -5632,13 +5269,9 @@ pub fn zla_porcond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_porcond_c = (one / ainvnm);
+    if ainvnm != zero {
+        zla_porcond_c = one / ainvnm;
     }
-    {
-        return Ok(zla_porcond_c);
-    }
-
     Ok(zla_porcond_c)
 }
 
@@ -5647,7 +5280,6 @@ pub fn zla_porcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_porcond_x(
     uplo: Uplo,
     n: i32,
@@ -5656,48 +5288,41 @@ pub fn zla_porcond_x(
     af: &Fa<Complex<f64>>,
     ldaf: i32,
     x: &Fa<Complex<f64>>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_porcond_x: f64 = zero;
+    let mut zla_porcond_x: f64;
     zla_porcond_x = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_porcond_x);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -5756,12 +5381,12 @@ pub fn zla_porcond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_porcond_x = one;
         {
             return Ok(zla_porcond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_porcond_x);
         }
@@ -5771,14 +5396,14 @@ pub fn zla_porcond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -5790,12 +5415,10 @@ pub fn zla_porcond_x(
                 if up {
                     {
                         zpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -5818,12 +5441,10 @@ pub fn zla_porcond_x(
                 if up {
                     {
                         zpotrs(Uplo::Upper, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zpotrs(Uplo::Lower, n, 1, af, ldaf, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -5839,13 +5460,9 @@ pub fn zla_porcond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_porcond_x = (one / ainvnm);
+    if ainvnm != zero {
+        zla_porcond_x = one / ainvnm;
     }
-    {
-        return Ok(zla_porcond_x);
-    }
-
     Ok(zla_porcond_x)
 }
 
@@ -5854,7 +5471,6 @@ pub fn zla_porcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_syrcond_c(
     uplo: Uplo,
     n: i32,
@@ -5865,48 +5481,41 @@ pub fn zla_syrcond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f64>,
     capply: bool,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut i: i32;
+    let mut j: i32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_syrcond_c: f64 = zero;
+    let mut zla_syrcond_c: f64;
     zla_syrcond_c = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_syrcond_c);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -5921,7 +5530,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5929,7 +5538,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5967,7 +5576,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -5975,7 +5584,7 @@ pub fn zla_syrcond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -6003,12 +5612,12 @@ pub fn zla_syrcond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_syrcond_c = one;
         {
             return Ok(zla_syrcond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_syrcond_c);
         }
@@ -6018,14 +5627,14 @@ pub fn zla_syrcond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6037,12 +5646,10 @@ pub fn zla_syrcond_c(
                 if up {
                     {
                         zsytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zsytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -6069,12 +5676,10 @@ pub fn zla_syrcond_c(
                 if up {
                     {
                         zsytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zsytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -6090,13 +5695,9 @@ pub fn zla_syrcond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_syrcond_c = (one / ainvnm);
+    if ainvnm != zero {
+        zla_syrcond_c = one / ainvnm;
     }
-    {
-        return Ok(zla_syrcond_c);
-    }
-
     Ok(zla_syrcond_c)
 }
 
@@ -6105,7 +5706,6 @@ pub fn zla_syrcond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_syrcond_x(
     uplo: Uplo,
     n: i32,
@@ -6115,48 +5715,41 @@ pub fn zla_syrcond_x(
     ldaf: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f64>>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut i: i32;
+    let mut j: i32;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_syrcond_x: f64 = zero;
+    let mut zla_syrcond_x: f64;
     zla_syrcond_x = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_syrcond_x);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -6215,12 +5808,12 @@ pub fn zla_syrcond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_syrcond_x = one;
         {
             return Ok(zla_syrcond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_syrcond_x);
         }
@@ -6230,14 +5823,14 @@ pub fn zla_syrcond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6249,12 +5842,10 @@ pub fn zla_syrcond_x(
                 if up {
                     {
                         zsytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zsytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -6277,12 +5868,10 @@ pub fn zla_syrcond_x(
                 if up {
                     {
                         zsytrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zsytrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -6298,13 +5887,9 @@ pub fn zla_syrcond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_syrcond_x = (one / ainvnm);
+    if ainvnm != zero {
+        zla_syrcond_x = one / ainvnm;
     }
-    {
-        return Ok(zla_syrcond_x);
-    }
-
     Ok(zla_syrcond_x)
 }
 
@@ -6313,7 +5898,6 @@ pub fn zla_syrcond_x(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_hercond_c(
     uplo: Uplo,
     n: i32,
@@ -6324,48 +5908,41 @@ pub fn zla_hercond_c(
     ipiv: &Fa<i32>,
     c: &Fa<f64>,
     capply: bool,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_hercond_c: f64 = zero;
+    let mut zla_hercond_c: f64;
     zla_hercond_c = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_hercond_c);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -6380,7 +5957,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -6388,7 +5965,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -6426,7 +6003,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(i, j)]).abs1() / c[j]);
+                            tmp += (a[(i, j)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -6434,7 +6011,7 @@ pub fn zla_hercond_c(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), n, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            tmp += ((a[(j, i)]).abs1() / c[j]);
+                            tmp += (a[(j, i)]).abs1() / c[j];
                             j += st_;
                         }
                     }
@@ -6462,12 +6039,12 @@ pub fn zla_hercond_c(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_hercond_c = one;
         {
             return Ok(zla_hercond_c);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_hercond_c);
         }
@@ -6477,14 +6054,14 @@ pub fn zla_hercond_c(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6496,12 +6073,10 @@ pub fn zla_hercond_c(
                 if up {
                     {
                         zhetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zhetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 if capply {
@@ -6528,12 +6103,10 @@ pub fn zla_hercond_c(
                 if up {
                     {
                         zhetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zhetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -6549,13 +6122,9 @@ pub fn zla_hercond_c(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_hercond_c = (one / ainvnm);
+    if ainvnm != zero {
+        zla_hercond_c = one / ainvnm;
     }
-    {
-        return Ok(zla_hercond_c);
-    }
-
     Ok(zla_hercond_c)
 }
 
@@ -6564,7 +6133,6 @@ pub fn zla_hercond_c(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_hercond_x(
     uplo: Uplo,
     n: i32,
@@ -6574,48 +6142,41 @@ pub fn zla_hercond_x(
     ldaf: i32,
     ipiv: &Fa<i32>,
     x: &Fa<Complex<f64>>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<f64> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut kase: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut ainvnm: f64 = zero;
-    let mut anorm: f64 = zero;
-    let mut tmp: f64 = zero;
-    let mut up: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut kase: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut ainvnm: f64;
+    let mut anorm: f64;
+    let mut tmp: f64;
+    let mut up: bool;
+
     let mut isave: [i32; 3] = [Default::default(); 3];
-    let mut zla_hercond_x: f64 = zero;
+    let mut zla_hercond_x: f64;
     zla_hercond_x = zero;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(zla_hercond_x);
-        }
     }
     up = false;
-    if (uplo == Uplo::Upper) {
+    if uplo == Uplo::Upper {
         up = true;
     }
     anorm = zero;
@@ -6674,12 +6235,12 @@ pub fn zla_hercond_x(
             }
         }
     }
-    if (n == 0) {
+    if n == 0 {
         zla_hercond_x = one;
         {
             return Ok(zla_hercond_x);
         }
-    } else if (anorm == zero) {
+    } else if anorm == zero {
         {
             return Ok(zla_hercond_x);
         }
@@ -6689,14 +6250,14 @@ pub fn zla_hercond_x(
     'l10: loop {
         {
             let n_ = n;
-            let mut v_ = fwin(work, (n + 1), n_);
+            let mut v_ = fwin(work, n + 1, n_);
             let mut x_ = fwin(work, 1, n_);
             zlacn2(n_, &mut v_, &mut x_, &mut ainvnm, &mut kase, &mut isave);
-            fput(work, (n + 1), n_, &v_);
+            fput(work, n + 1, n_, &v_);
             fput(work, 1, n_, &x_);
         }
-        if (kase != 0) {
-            if (kase == 2) {
+        if kase != 0 {
+            if kase == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6708,12 +6269,10 @@ pub fn zla_hercond_x(
                 if up {
                     {
                         zhetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zhetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -6736,12 +6295,10 @@ pub fn zla_hercond_x(
                 if up {
                     {
                         zhetrs(Uplo::Upper, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 } else {
                     {
                         zhetrs(Uplo::Lower, n, 1, af, ldaf, ipiv, work, n)?;
-                        info = 0;
                     }
                 }
                 {
@@ -6757,12 +6314,8 @@ pub fn zla_hercond_x(
         }
         break 'l10;
     }
-    if (ainvnm != zero) {
-        zla_hercond_x = (one / ainvnm);
+    if ainvnm != zero {
+        zla_hercond_x = one / ainvnm;
     }
-    {
-        return Ok(zla_hercond_x);
-    }
-
     Ok(zla_hercond_x)
 }

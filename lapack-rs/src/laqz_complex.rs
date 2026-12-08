@@ -42,11 +42,8 @@
     clippy::unnecessary_cast,
     clippy::similar_names,
     clippy::many_single_char_names,
-    clippy::cognitive_complexity,
     clippy::collapsible_if,
-    clippy::redundant_clone,
     clippy::items_after_statements,
-    clippy::shadow_unrelated,
     clippy::int_plus_one,
     clippy::range_minus_one,
     clippy::fn_params_excessive_bools,
@@ -55,8 +52,7 @@
     clippy::branches_sharing_code,
     clippy::useless_let_if_seq,
     clippy::needless_late_init,
-    clippy::missing_const_for_fn,
-    clippy::single_match_else
+    clippy::missing_const_for_fn
 )]
 
 use crate::helpers::GfMaxMin;

@@ -37,7 +37,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::collapsible_if,
     clippy::float_cmp,
     clippy::if_same_then_else,
@@ -48,9 +47,7 @@
     clippy::similar_names,
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    clippy::type_complexity,
-    unused_assignments,
-    unused_variables
+    clippy::type_complexity
 )]
 
 use fortran_array::prelude::*;
@@ -295,7 +292,7 @@ fn bdsvdx<R: RealScalar + Number>(
     let ietgk = idtgk + 2 * nu;
     let itemp = ietgk + 2 * nu;
     let mut iltgk = 0i32;
-    let mut iutgk = 0i32;
+    let mut iutgk;
     let mut vltgk = zero;
     let mut vutgk = zero;
     let rngvx;
@@ -423,7 +420,7 @@ fn bdsvdx<R: RealScalar + Number>(
         for k in 0..nu - 1 {
             work.get_data_mut()[ietgk + 2 * k] = e.get_data()[k];
         }
-        let (nsl, inf) = call_stevx(
+        let (nsl, _inf) = call_stevx(
             work,
             s,
             z,
@@ -440,7 +437,6 @@ fn bdsvdx<R: RealScalar + Number>(
             0,
         )?;
         *ns_out = nsl;
-        info = inf;
         vltgk = s.get_data()[0] - fudge * smax * ulp * nf;
         for v in &mut work.get_data_mut()[idtgk - 1..idtgk - 1 + 2 * nu] {
             *v = zero;

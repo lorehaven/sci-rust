@@ -49,7 +49,7 @@ macro_rules! sygv_2stage_fn {
         /// # Errors
         ///
         /// See the module docs.
-        #[allow(unused_variables, unused_mut)]
+        #[allow(unused_variables)] // wrapper macro: some arguments are unused for the real/complex variants
         pub fn $name(
             itype: i32,
             jobz: EigJob,

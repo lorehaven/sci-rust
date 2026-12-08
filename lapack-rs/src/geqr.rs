@@ -22,7 +22,6 @@
     clippy::cast_lossless,
     clippy::cast_precision_loss,
     clippy::fn_params_excessive_bools,
-    clippy::option_if_let_else,
     clippy::assign_op_pattern,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,

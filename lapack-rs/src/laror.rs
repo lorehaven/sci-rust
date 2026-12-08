@@ -85,8 +85,7 @@
     clippy::erasing_op,
     clippy::float_cmp,
     clippy::identity_op,
-    clippy::if_not_else,
-    unreachable_code
+    clippy::if_not_else
 )]
 
 use fortran_array::prelude::*;
@@ -196,36 +195,34 @@ fn laror_reflect<T: Scalar + Number>(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slaror(
     side: char,
     init: char,
     m: i32,
     n: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut x: &mut Fa<f32>,
+    iseed: &mut Fa<i32>,
+    x: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut irow: i32 = 0;
-    let mut itype: i32 = 0;
-    let mut ixfrm: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jcol: i32 = 0;
-    let mut kbeg: i32 = 0;
-    let mut nxfrm: i32 = 0;
-    let mut factor: f32 = zero;
-    let mut xnorm: f32 = zero;
-    let mut xnorms: f32 = zero;
+    let mut info: i32;
+    let mut irow: i32;
+    let mut itype: i32;
+    let mut ixfrm: i32;
+    let mut j: i32;
+    let mut jcol: i32;
+    let mut kbeg: i32;
+
+    let mut factor: f32;
+    let mut xnorm: f32;
+    let mut xnorms: f32;
     info = 0;
-    if ((n == 0) || (m == 0)) {
+    if (n == 0) || (m == 0) {
         {
             return Ok(());
         }
@@ -235,29 +232,22 @@ pub fn slaror(
         itype = 1;
     } else if lsame(side, 'R') {
         itype = 2;
-    } else if (lsame(side, 'C') || lsame(side, 'T')) {
+    } else if lsame(side, 'C') || lsame(side, 'T') {
         itype = 3;
     }
-    if (itype == 0) {
+    if itype == 0 {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(3);
-    } else if ((n < 0) || ((itype == 3) && (n != m))) {
+    } else if (n < 0) || ((itype == 3) && (n != m)) {
         info = -(4);
-    } else if (lda < m) {
+    } else if lda < m {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (itype == 1) {
-        nxfrm = m;
-    } else {
-        nxfrm = n;
-    }
+    let nxfrm: i32 = if itype == 1 { m } else { n };
     if lsame(init, 'I') {
         {
             slaset(None, m, n, zero, one, a, lda);
@@ -276,7 +266,7 @@ pub fn slaror(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, nxfrm, 1);
         ixfrm = lo_;
         while (st_ > 0 && ixfrm <= hi_) || (st_ < 0 && ixfrm >= hi_) {
-            kbeg = ((nxfrm - ixfrm) + 1);
+            kbeg = (nxfrm - ixfrm) + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
@@ -287,23 +277,20 @@ pub fn slaror(
                 }
             }
             xnorm = {
-                let ow2_ = (kbeg - 1);
+                let ow2_ = kbeg - 1;
 
                 snrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xnorms = fsign(xnorm, x[kbeg]);
-            x[(kbeg + nxfrm)] = fsign(one, -(x[kbeg]));
-            factor = (xnorms * (xnorms + x[kbeg]));
-            if ((factor).abs() < lit(1e-20)) {
+            x[kbeg + nxfrm] = fsign(one, -(x[kbeg]));
+            factor = xnorms * (xnorms + x[kbeg]);
+            if (factor).abs() < lit(1e-20) {
                 info = 1;
                 return Err(LapackError::invalid_argument(info, "invalid argument"));
-                {
-                    return Ok(());
-                }
             }
-            factor = (one / factor);
+            factor = one / factor;
             x[kbeg] += xnorms;
-            if ((itype == 1) || (itype == 3)) {
+            if (itype == 1) || (itype == 3) {
                 laror_reflect(
                     false,
                     true,
@@ -318,7 +305,7 @@ pub fn slaror(
                     x.get_data_mut(),
                 )?;
             }
-            if ((itype == 2) || (itype == 3)) {
+            if (itype == 2) || (itype == 3) {
                 laror_reflect(
                     false,
                     false,
@@ -337,46 +324,37 @@ pub fn slaror(
             ixfrm += st_;
         }
     }
-    x[(2 * nxfrm)] = fsign(one, slarnd(3, iseed));
-    if ((itype == 1) || (itype == 3)) {
+    x[2 * nxfrm] = fsign(one, slarnd(3, iseed));
+    if (itype == 1) || (itype == 3) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = irow - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                    sscal(
-                        n,
-                        x[(nxfrm + irow)],
-                        &mut wview(a.get_data_mut(), ow2_),
-                        lda,
-                    );
+                    sscal(n, x[nxfrm + irow], &mut wview(a.get_data_mut(), ow2_), lda);
                 }
 
                 irow += st_;
             }
         }
     }
-    if ((itype == 2) || (itype == 3)) {
+    if (itype == 2) || (itype == 3) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32);
 
-                    sscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
+                    sscal(m, x[nxfrm + jcol], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -385,36 +363,34 @@ pub fn slaror(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlaror(
     side: char,
     init: char,
     m: i32,
     n: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut x: &mut Fa<f64>,
+    iseed: &mut Fa<i32>,
+    x: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut irow: i32 = 0;
-    let mut itype: i32 = 0;
-    let mut ixfrm: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jcol: i32 = 0;
-    let mut kbeg: i32 = 0;
-    let mut nxfrm: i32 = 0;
-    let mut factor: f64 = zero;
-    let mut xnorm: f64 = zero;
-    let mut xnorms: f64 = zero;
+    let mut info: i32;
+    let mut irow: i32;
+    let mut itype: i32;
+    let mut ixfrm: i32;
+    let mut j: i32;
+    let mut jcol: i32;
+    let mut kbeg: i32;
+
+    let mut factor: f64;
+    let mut xnorm: f64;
+    let mut xnorms: f64;
     info = 0;
-    if ((n == 0) || (m == 0)) {
+    if (n == 0) || (m == 0) {
         {
             return Ok(());
         }
@@ -424,29 +400,22 @@ pub fn dlaror(
         itype = 1;
     } else if lsame(side, 'R') {
         itype = 2;
-    } else if (lsame(side, 'C') || lsame(side, 'T')) {
+    } else if lsame(side, 'C') || lsame(side, 'T') {
         itype = 3;
     }
-    if (itype == 0) {
+    if itype == 0 {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(3);
-    } else if ((n < 0) || ((itype == 3) && (n != m))) {
+    } else if (n < 0) || ((itype == 3) && (n != m)) {
         info = -(4);
-    } else if (lda < m) {
+    } else if lda < m {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (itype == 1) {
-        nxfrm = m;
-    } else {
-        nxfrm = n;
-    }
+    let nxfrm: i32 = if itype == 1 { m } else { n };
     if lsame(init, 'I') {
         {
             dlaset(None, m, n, zero, one, a, lda);
@@ -465,7 +434,7 @@ pub fn dlaror(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, nxfrm, 1);
         ixfrm = lo_;
         while (st_ > 0 && ixfrm <= hi_) || (st_ < 0 && ixfrm >= hi_) {
-            kbeg = ((nxfrm - ixfrm) + 1);
+            kbeg = (nxfrm - ixfrm) + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
@@ -476,23 +445,20 @@ pub fn dlaror(
                 }
             }
             xnorm = {
-                let ow2_ = (kbeg - 1);
+                let ow2_ = kbeg - 1;
 
                 dnrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xnorms = fsign(xnorm, x[kbeg]);
-            x[(kbeg + nxfrm)] = fsign(one, -(x[kbeg]));
-            factor = (xnorms * (xnorms + x[kbeg]));
-            if ((factor).abs() < lit(1e-20)) {
+            x[kbeg + nxfrm] = fsign(one, -(x[kbeg]));
+            factor = xnorms * (xnorms + x[kbeg]);
+            if (factor).abs() < lit(1e-20) {
                 info = 1;
                 return Err(LapackError::invalid_argument(info, "invalid argument"));
-                {
-                    return Ok(());
-                }
             }
-            factor = (one / factor);
+            factor = one / factor;
             x[kbeg] += xnorms;
-            if ((itype == 1) || (itype == 3)) {
+            if (itype == 1) || (itype == 3) {
                 laror_reflect(
                     false,
                     true,
@@ -507,7 +473,7 @@ pub fn dlaror(
                     x.get_data_mut(),
                 )?;
             }
-            if ((itype == 2) || (itype == 3)) {
+            if (itype == 2) || (itype == 3) {
                 laror_reflect(
                     false,
                     false,
@@ -526,46 +492,37 @@ pub fn dlaror(
             ixfrm += st_;
         }
     }
-    x[(2 * nxfrm)] = fsign(one, dlarnd(3, iseed));
-    if ((itype == 1) || (itype == 3)) {
+    x[2 * nxfrm] = fsign(one, dlarnd(3, iseed));
+    if (itype == 1) || (itype == 3) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = irow - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                    dscal(
-                        n,
-                        x[(nxfrm + irow)],
-                        &mut wview(a.get_data_mut(), ow2_),
-                        lda,
-                    );
+                    dscal(n, x[nxfrm + irow], &mut wview(a.get_data_mut(), ow2_), lda);
                 }
 
                 irow += st_;
             }
         }
     }
-    if ((itype == 2) || (itype == 3)) {
+    if (itype == 2) || (itype == 3) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32);
 
-                    dscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
+                    dscal(m, x[nxfrm + jcol], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -574,38 +531,36 @@ pub fn dlaror(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn claror(
     side: char,
     init: char,
     m: i32,
     n: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut x: &mut Fa<Complex<f32>>,
+    iseed: &mut Fa<i32>,
+    x: &mut Fa<Complex<f32>>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut irow: i32 = 0;
-    let mut itype: i32 = 0;
-    let mut ixfrm: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jcol: i32 = 0;
-    let mut kbeg: i32 = 0;
-    let mut nxfrm: i32 = 0;
-    let mut factor: f32 = zero;
-    let mut xabs: f32 = zero;
-    let mut xnorm: f32 = zero;
-    let mut csign: Complex<f32> = czero;
-    let mut xnorms: Complex<f32> = czero;
+    let mut info: i32;
+    let mut irow: i32;
+    let mut itype: i32;
+    let mut ixfrm: i32;
+    let mut j: i32;
+    let mut jcol: i32;
+    let mut kbeg: i32;
+
+    let mut factor: f32;
+    let mut xabs: f32;
+    let mut xnorm: f32;
+    let mut csign: Complex<f32>;
+    let mut xnorms: Complex<f32>;
     info = 0;
-    if ((n == 0) || (m == 0)) {
+    if (n == 0) || (m == 0) {
         {
             return Ok(());
         }
@@ -620,26 +575,19 @@ pub fn claror(
     } else if lsame(side, 'T') {
         itype = 4;
     }
-    if (itype == 0) {
+    if itype == 0 {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(3);
-    } else if ((n < 0) || ((itype == 3) && (n != m))) {
+    } else if (n < 0) || ((itype == 3) && (n != m)) {
         info = -(4);
-    } else if (lda < m) {
+    } else if lda < m {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (itype == 1) {
-        nxfrm = m;
-    } else {
-        nxfrm = n;
-    }
+    let nxfrm: i32 = if itype == 1 { m } else { n };
     if lsame(init, 'I') {
         {
             claset(None, m, n, czero, cone, a, lda);
@@ -658,7 +606,7 @@ pub fn claror(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, nxfrm, 1);
         ixfrm = lo_;
         while (st_ > 0 && ixfrm <= hi_) || (st_ < 0 && ixfrm >= hi_) {
-            kbeg = ((nxfrm - ixfrm) + 1);
+            kbeg = (nxfrm - ixfrm) + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
@@ -669,29 +617,26 @@ pub fn claror(
                 }
             }
             xnorm = {
-                let ow2_ = (kbeg - 1);
+                let ow2_ = kbeg - 1;
 
                 scnrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xabs = x[kbeg].modulus();
-            if (T::from_real(xabs) != czero) {
+            if T::from_real(xabs) != czero {
                 csign = x[kbeg].fortran_div(T::from_real(xabs));
             } else {
                 csign = cone;
             }
-            xnorms = (csign * T::from_real(xnorm));
-            x[(nxfrm + kbeg)] = neg(csign);
-            factor = (xnorm * (xnorm + xabs));
-            if ((factor).abs() < lit(1e-20)) {
+            xnorms = csign * T::from_real(xnorm);
+            x[nxfrm + kbeg] = neg(csign);
+            factor = xnorm * (xnorm + xabs);
+            if (factor).abs() < lit(1e-20) {
                 info = 1;
                 return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-                {
-                    return Ok(());
-                }
             }
-            factor = (one / factor);
+            factor = one / factor;
             x[kbeg] += xnorms;
-            if (((itype == 1) || (itype == 3)) || (itype == 4)) {
+            if ((itype == 1) || (itype == 3)) || (itype == 4) {
                 laror_reflect(
                     true,
                     true,
@@ -707,9 +652,9 @@ pub fn claror(
                 )?;
             }
             if (2..=4).contains(&itype) {
-                if (itype == 4) {
+                if itype == 4 {
                     {
-                        let ow2_ = (kbeg - 1);
+                        let ow2_ = kbeg - 1;
 
                         clacgv(ixfrm, &mut wview(x.get_data_mut(), ow2_), 1);
                     }
@@ -734,23 +679,23 @@ pub fn claror(
     }
     x[1_i32] = clarnd(3, iseed);
     xabs = x[1_i32].modulus();
-    if (xabs != zero) {
+    if xabs != zero {
         csign = x[1_i32].fortran_div(T::from_real(xabs));
     } else {
         csign = cone;
     }
-    x[(2 * nxfrm)] = csign;
-    if (((itype == 1) || (itype == 3)) || (itype == 4)) {
+    x[2 * nxfrm] = csign;
+    if ((itype == 1) || (itype == 3)) || (itype == 4) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = irow - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     cscal(
                         n,
-                        (x[(nxfrm + irow)]).conjugate(),
+                        (x[nxfrm + irow]).conjugate(),
                         &mut wview(a.get_data_mut(), ow2_),
                         lda,
                     );
@@ -760,32 +705,32 @@ pub fn claror(
             }
         }
     }
-    if ((itype == 2) || (itype == 3)) {
+    if (itype == 2) || (itype == 3) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32);
 
-                    cscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
+                    cscal(m, x[nxfrm + jcol], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
             }
         }
     }
-    if (itype == 4) {
+    if itype == 4 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32);
 
                     cscal(
                         m,
-                        (x[(nxfrm + jcol)]).conjugate(),
+                        (x[nxfrm + jcol]).conjugate(),
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
@@ -795,10 +740,6 @@ pub fn claror(
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -807,38 +748,36 @@ pub fn claror(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlaror(
     side: char,
     init: char,
     m: i32,
     n: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut x: &mut Fa<Complex<f64>>,
+    iseed: &mut Fa<i32>,
+    x: &mut Fa<Complex<f64>>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut irow: i32 = 0;
-    let mut itype: i32 = 0;
-    let mut ixfrm: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jcol: i32 = 0;
-    let mut kbeg: i32 = 0;
-    let mut nxfrm: i32 = 0;
-    let mut factor: f64 = zero;
-    let mut xabs: f64 = zero;
-    let mut xnorm: f64 = zero;
-    let mut csign: Complex<f64> = czero;
-    let mut xnorms: Complex<f64> = czero;
+    let mut info: i32;
+    let mut irow: i32;
+    let mut itype: i32;
+    let mut ixfrm: i32;
+    let mut j: i32;
+    let mut jcol: i32;
+    let mut kbeg: i32;
+
+    let mut factor: f64;
+    let mut xabs: f64;
+    let mut xnorm: f64;
+    let mut csign: Complex<f64>;
+    let mut xnorms: Complex<f64>;
     info = 0;
-    if ((n == 0) || (m == 0)) {
+    if (n == 0) || (m == 0) {
         {
             return Ok(());
         }
@@ -853,26 +792,19 @@ pub fn zlaror(
     } else if lsame(side, 'T') {
         itype = 4;
     }
-    if (itype == 0) {
+    if itype == 0 {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(3);
-    } else if ((n < 0) || ((itype == 3) && (n != m))) {
+    } else if (n < 0) || ((itype == 3) && (n != m)) {
         info = -(4);
-    } else if (lda < m) {
+    } else if lda < m {
         info = -(6);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (itype == 1) {
-        nxfrm = m;
-    } else {
-        nxfrm = n;
-    }
+    let nxfrm: i32 = if itype == 1 { m } else { n };
     if lsame(init, 'I') {
         {
             zlaset(None, m, n, czero, cone, a, lda);
@@ -891,7 +823,7 @@ pub fn zlaror(
         let (lo_, hi_, st_): (i32, i32, i32) = (2, nxfrm, 1);
         ixfrm = lo_;
         while (st_ > 0 && ixfrm <= hi_) || (st_ < 0 && ixfrm >= hi_) {
-            kbeg = ((nxfrm - ixfrm) + 1);
+            kbeg = (nxfrm - ixfrm) + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (kbeg, nxfrm, 1);
                 j = lo_;
@@ -902,29 +834,26 @@ pub fn zlaror(
                 }
             }
             xnorm = {
-                let ow2_ = (kbeg - 1);
+                let ow2_ = kbeg - 1;
 
                 dznrm2(ixfrm, &rview(x.get_data(), ow2_), 1)
             };
             xabs = x[kbeg].modulus();
-            if (T::from_real(xabs) != czero) {
+            if T::from_real(xabs) != czero {
                 csign = x[kbeg].fortran_div(T::from_real(xabs));
             } else {
                 csign = cone;
             }
-            xnorms = (csign * T::from_real(xnorm));
-            x[(nxfrm + kbeg)] = neg(csign);
-            factor = (xnorm * (xnorm + xabs));
-            if ((factor).abs() < lit(1e-20)) {
+            xnorms = csign * T::from_real(xnorm);
+            x[nxfrm + kbeg] = neg(csign);
+            factor = xnorm * (xnorm + xabs);
+            if (factor).abs() < lit(1e-20) {
                 info = 1;
                 return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-                {
-                    return Ok(());
-                }
             }
-            factor = (one / factor);
+            factor = one / factor;
             x[kbeg] += xnorms;
-            if (((itype == 1) || (itype == 3)) || (itype == 4)) {
+            if ((itype == 1) || (itype == 3)) || (itype == 4) {
                 laror_reflect(
                     true,
                     true,
@@ -940,9 +869,9 @@ pub fn zlaror(
                 )?;
             }
             if (2..=4).contains(&itype) {
-                if (itype == 4) {
+                if itype == 4 {
                     {
-                        let ow2_ = (kbeg - 1);
+                        let ow2_ = kbeg - 1;
 
                         zlacgv(ixfrm, &mut wview(x.get_data_mut(), ow2_), 1);
                     }
@@ -967,23 +896,23 @@ pub fn zlaror(
     }
     x[1_i32] = zlarnd(3, iseed);
     xabs = x[1_i32].modulus();
-    if (xabs != zero) {
+    if xabs != zero {
         csign = x[1_i32].fortran_div(T::from_real(xabs));
     } else {
         csign = cone;
     }
-    x[(2 * nxfrm)] = csign;
-    if (((itype == 1) || (itype == 3)) || (itype == 4)) {
+    x[2 * nxfrm] = csign;
+    if ((itype == 1) || (itype == 3)) || (itype == 4) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = irow - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     zscal(
                         n,
-                        (x[(nxfrm + irow)]).conjugate(),
+                        (x[nxfrm + irow]).conjugate(),
                         &mut wview(a.get_data_mut(), ow2_),
                         lda,
                     );
@@ -993,32 +922,32 @@ pub fn zlaror(
             }
         }
     }
-    if ((itype == 2) || (itype == 3)) {
+    if (itype == 2) || (itype == 3) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32);
 
-                    zscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
+                    zscal(m, x[nxfrm + jcol], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
             }
         }
     }
-    if (itype == 4) {
+    if itype == 4 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32);
 
                     zscal(
                         m,
-                        (x[(nxfrm + jcol)]).conjugate(),
+                        (x[nxfrm + jcol]).conjugate(),
                         &mut wview(a.get_data_mut(), ow2_),
                         1,
                     );
@@ -1028,9 +957,5 @@ pub fn zlaror(
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

@@ -39,11 +39,8 @@
     clippy::unnecessary_cast,
     clippy::similar_names,
     clippy::many_single_char_names,
-    clippy::cognitive_complexity,
     clippy::collapsible_if,
-    clippy::redundant_clone,
     clippy::items_after_statements,
-    clippy::shadow_unrelated,
     clippy::int_plus_one,
     clippy::range_minus_one,
     clippy::fn_params_excessive_bools

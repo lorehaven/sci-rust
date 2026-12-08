@@ -28,8 +28,7 @@
     clippy::float_cmp,
     clippy::identity_op,
     clippy::if_not_else,
-    clippy::needless_bool_assign,
-    unreachable_code
+    clippy::needless_bool_assign
 )]
 
 use fortran_array::prelude::*;
@@ -96,7 +95,6 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgedmd_work_size(
     jobs: char,
     jobz: char,
@@ -117,9 +115,8 @@ pub fn sgedmd_work_size(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let x = &mut x_s;
     let mut y_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
@@ -142,43 +139,34 @@ pub fn sgedmd_work_size(
     let work = &mut work_s;
     let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
-    let mut lwork: i32 = 0;
-    let mut liwork: i32 = 0;
-    let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f32 = zero;
-    let mut rootsc: f32 = zero;
-    let mut scale: f32 = zero;
-    let mut small: f32 = zero;
-    let mut ssum: f32 = zero;
+
+    let mut k: i32;
+    let mut info: i32;
+
+    let mut rootsc: f32;
+    let mut scale: f32;
+
+    let mut ssum: f32;
     let mut xscl1: f32 = zero;
     let mut xscl2: f32 = zero;
-    let mut tbig: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f32;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut ab_s: Fa<f32> =
@@ -188,57 +176,54 @@ pub fn sgedmd_work_size(
     let rdummy = &mut rdummy_s;
     let mut rdummy2_s: Fa<f32> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy2 = &mut rdummy2_s;
-    lwork = -1;
-    liwork = -1;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lwork: i32 = -1;
+    let liwork: i32 = -1;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = ((lwork == -(1)) || (liwork == -(1)));
+    let lquery: bool = (lwork == -(1)) || (liwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(18);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(21);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(23);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(25);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 work[1_i32] = fr(2);
                 work[2_i32] = fr(2);
-            } else {
-                k = 0;
             }
-            info = 1;
             {
                 return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
             }
@@ -246,9 +231,9 @@ pub fn sgedmd_work_size(
         mlwork = imax(2, n);
         olwork = imax(2, n);
         iminwr = 1;
-        if (whtsvd == 1) {
-            mwrsvd = imax(imax(1, ((3 * imin(m, n)) + imax(m, n))), (5 * imin(m, n)));
-            mlwork = imax(mlwork, (n + mwrsvd));
+        if whtsvd == 1 {
+            mwrsvd = imax(imax(1, (3 * imin(m, n)) + imax(m, n)), 5 * imin(m, n));
+            mlwork = imax(mlwork, n + mwrsvd);
             if lquery {
                 {
                     let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -256,16 +241,16 @@ pub fn sgedmd_work_size(
                     info1 = 0;
                 }
                 lwrsvd = imax(mwrsvd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsvd));
+                olwork = imax(olwork, n + lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = (((3 * imin(m, n)) * imin(m, n))
+        } else if whtsvd == 2 {
+            mwrsdd = ((3 * imin(m, n)) * imin(m, n))
                 + imax(
                     imax(m, n),
-                    (((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n))),
-                ));
-            mlwork = imax(mlwork, (n + mwrsdd));
-            iminwr = (8 * imin(m, n));
+                    ((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n)),
+                );
+            mlwork = imax(mlwork, n + mwrsdd);
+            iminwr = 8 * imin(m, n);
             if lquery {
                 {
                     let q_ = sgesdd_work_size(SvdJob::Overwrite, m, n);
@@ -273,9 +258,9 @@ pub fn sgedmd_work_size(
                     info1 = 0;
                 }
                 lwrsdd = imax(mwrsdd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsdd));
+                olwork = imax(olwork, n + lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     sgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -287,33 +272,33 @@ pub fn sgedmd_work_size(
             }
             iminwr = iwork[1_i32];
             mwrsvq = toi(rdummy[2_i32]);
-            mlwork = imax(mlwork, ((n + mwrsvq) + toi(rdummy2[1_i32])));
+            mlwork = imax(mlwork, (n + mwrsvq) + toi(rdummy2[1_i32]));
             if lquery {
                 lwrsvq = toi(rdummy[1_i32]);
-                olwork = imax(olwork, ((n + lwrsvq) + toi(rdummy2[1_i32])));
+                olwork = imax(olwork, (n + lwrsvq) + toi(rdummy2[1_i32]));
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             mwrsvj = imax(
-                imax(imax(7, ((2 * m) + n)), ((4 * n) + (n * n))),
-                (((2 * n) + (n * n)) + 6),
+                imax(imax(7, (2 * m) + n), (4 * n) + (n * n)),
+                ((2 * n) + (n * n)) + 6,
             );
-            mlwork = imax(mlwork, (n + mwrsvj));
-            iminwr = imax(3, (m + (3 * n)));
+            mlwork = imax(mlwork, n + mwrsvj);
+            iminwr = imax(3, m + (3 * n));
             if lquery {
-                olwork = imax(olwork, (n + mwrsvj));
+                olwork = imax(olwork, n + mwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
         if wntzl {
-            mwrkev = imax(1, (4 * n));
+            mwrkev = imax(1, 4 * n);
         } else {
-            mwrkev = imax(1, (3 * n));
+            mwrkev = imax(1, 3 * n);
         }
-        mlwork = imax(mlwork, (n + mwrkev));
+        mlwork = imax(mlwork, n + mwrkev);
         if lquery {
             if wntzl {
                 {
@@ -329,20 +314,17 @@ pub fn sgedmd_work_size(
                 }
             }
             lwrkev = imax(mwrkev, toi(rdummy[1_i32]));
-            olwork = imax(olwork, (n + lwrkev));
+            olwork = imax(olwork, n + lwrkev);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(29);
         }
-        if ((lwork < mlwork) && (!(lquery))) {
+        if (lwork < mlwork) && (!(lquery)) {
             info = -(27);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         work[1_i32] = fr(mlwork);
@@ -351,9 +333,8 @@ pub fn sgedmd_work_size(
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
     }
-    ofl = slamch(MachineParam::OverflowThreshold);
-    small = slamch(MachineParam::SafeMin);
-    badxy = false;
+    let ofl: f32 = slamch(MachineParam::OverflowThreshold);
+    let small: f32 = slamch(MachineParam::SafeMin);
     if sccolx {
         k = 0;
         {
@@ -363,22 +344,21 @@ pub fn sgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     slassq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -396,25 +376,24 @@ pub fn sgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -432,7 +411,7 @@ pub fn sgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
@@ -446,7 +425,6 @@ pub fn sgedmd_work_size(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -456,25 +434,21 @@ pub fn sgedmd_work_size(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        sscal(m, (one / work[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        sscal(m, one / work[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -491,38 +465,35 @@ pub fn sgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             slascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         isamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
+                    && lsame(jobs, 'C')
                 {
-                    badxy = true;
-                    if lsame(jobs, 'C') {
-                        {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    {
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                            sscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
-                        }
+                        sscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                     }
                 }
                 i += st_;
@@ -537,22 +508,21 @@ pub fn sgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     slassq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -570,25 +540,24 @@ pub fn sgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -606,7 +575,7 @@ pub fn sgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
@@ -620,7 +589,6 @@ pub fn sgedmd_work_size(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -633,13 +601,13 @@ pub fn sgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        sscal(m, (one / work[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        sscal(m, one / work[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -656,42 +624,40 @@ pub fn sgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             slascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         isamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
                 {
-                    badxy = true;
                 }
                 i += st_;
             }
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let r_ = sgesvd(
                 SvdJob::Overwrite,
@@ -708,20 +674,16 @@ pub fn sgedmd_work_size(
                 &mut w2_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(
-                iwork,
-                0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))));
             let w4_o = w4_.clone();
             let r_ = sgesdd(
                 SvdJob::Overwrite,
@@ -738,17 +700,17 @@ pub fn sgedmd_work_size(
                 &mut w4_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -772,10 +734,10 @@ pub fn sgedmd_work_size(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = ((lwork - n) - imax(2, m)).max(1);
-            let mut w10_ = vwin(work, (((n + imax(2, m)) + 1) - 1), w10_n);
+            let mut w10_ = vwin(work, ((n + imax(2, m)) + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let w12_n = (imax(2, m)).max(1);
-            let mut w12_ = vwin(work, ((n + 1) - 1), w12_n);
+            let mut w12_ = vwin(work, (n + 1) - 1, w12_n);
             let w12_o = w12_.clone();
             let t_ = sgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, work, &mut w4_, ldz, &mut w6_, ldw,
@@ -787,19 +749,19 @@ pub fn sgedmd_work_size(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(work, (((n + imax(2, m)) + 1) - 1), w10_n, &w10_, &w10_o);
-            vput_(work, ((n + 1) - 1), w12_n, &w12_, &w12_o);
+            vput_(work, ((n + imax(2, m)) + 1) - 1, w10_n, &w10_, &w10_o);
+            vput_(work, (n + 1) - 1, w12_n, &w12_, &w12_o);
         }
         {
             slacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(work, 0, sva_n);
             let sva_o = sva_.clone();
-            let wk__off = ((n + 1) - 1);
+            let wk__off = (n + 1) - 1;
             let wk__n = work.len() as i32 - wk__off;
             let mut wk_ = vwin(work, wk__off, wk__n);
             let wk__o = wk_.clone();
@@ -830,49 +792,43 @@ pub fn sgedmd_work_size(
             slacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = work[(n + 1)];
-        xscl2 = work[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = work[n + 1];
+        xscl2 = work[n + 2];
+        if xscl1 != xscl2 {
             {
                 slascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
-        info = 2;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
     }
-    if (work[1_i32] == zero) {
-        k = 0;
+    if work[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[i] <= (work[1_i32] * tol)) || (work[i] <= small)) {
+                if (work[i] <= (work[1_i32] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[(i + 1)] <= (work[i] * tol)) || (work[i] <= small)) {
+                if (work[i + 1] <= (work[i] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -885,7 +841,7 @@ pub fn sgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] <= small) {
+                if work[i] <= small {
                     break;
                 }
                 k += 1;
@@ -893,15 +849,15 @@ pub fn sgedmd_work_size(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    sscal(n, (one / work[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    sscal(n, one / work[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -911,7 +867,7 @@ pub fn sgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                work[(n + i)] = (one / work[i]);
+                work[n + i] = one / work[i];
                 i += st_;
             }
         }
@@ -923,7 +879,7 @@ pub fn sgedmd_work_size(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] *= (work[(n + i)]);
+                        w[(i, j)] *= work[n + i];
                         i += st_;
                     }
                 }
@@ -1004,8 +960,8 @@ pub fn sgedmd_work_size(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     slacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -1025,7 +981,7 @@ pub fn sgedmd_work_size(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = sgeev(
                 EigJob::NoVectors,
@@ -1043,7 +999,7 @@ pub fn sgedmd_work_size(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     } else {
         {
@@ -1054,7 +1010,7 @@ pub fn sgedmd_work_size(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = sgeev(
                 EigJob::NoVectors,
@@ -1072,16 +1028,15 @@ pub fn sgedmd_work_size(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     }
-    if (info1 > 0) {
-        info = 3;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -1202,11 +1157,11 @@ pub fn sgedmd_work_size(
         }
         if wntres {
             i = 1;
-            while (i <= k) {
-                if (imeig[i] == zero) {
+            while i <= k {
+                if imeig[i] == zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         saxpy(
                             m,
@@ -1218,7 +1173,7 @@ pub fn sgedmd_work_size(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         snrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -1239,7 +1194,7 @@ pub fn sgedmd_work_size(
                                 / (ldy).max(1))
                             .max(1),
                         );
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
                         let cw2_ = i32::min(
                             ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
@@ -1247,11 +1202,11 @@ pub fn sgedmd_work_size(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((m), (2))),
+                            i32::max(1, i32::max(m, 2)),
                         );
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (2)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, 2));
 
                         sgemm(
                             Trans::NoTranspose,
@@ -1271,8 +1226,8 @@ pub fn sgedmd_work_size(
                     }
                     res[i] = {
                         let w2_ld = (ldy).max(1);
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
-                        let ow4_ = ((n + 1) - 1);
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
+                        let ow4_ = (n + 1) - 1;
 
                         slange(
                             Norm::Frobenius,
@@ -1289,30 +1244,22 @@ pub fn sgedmd_work_size(
                                         + w2_ld
                                         - 1)
                                         / w2_ld,
-                                    i32::max(1, (2)),
+                                    i32::max(1, 2),
                                 ),
                             ),
                             ldy,
                             &mut wview(work.get_data_mut(), ow4_),
                         )
                     };
-                    res[(i + 1)] = res[i];
+                    res[i + 1] = res[i];
                     i += 2;
                 }
             }
         }
     }
-    if (whtsvd == 4) {
-        work[(n + 1)] = xscl1;
-        work[(n + 2)] = xscl2;
-    }
-    if !(badxy) {
-        info = 0;
-    } else {
-        info = 4;
-    }
-    {
-        return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
+    if whtsvd == 4 {
+        work[n + 1] = xscl1;
+        work[n + 2] = xscl2;
     }
 
     Ok((iwork[1_i32], work[1_i32], work[2_i32]))
@@ -1323,7 +1270,6 @@ pub fn sgedmd_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgedmd(
     jobs: char,
     jobz: char,
@@ -1332,69 +1278,60 @@ pub fn sgedmd(
     whtsvd: i32,
     m: i32,
     n: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut y: &mut Fa<f32>,
+    y: &mut Fa<f32>,
     ldy: i32,
     nrnk: i32,
     tol: f32,
-    mut reig: &mut Fa<f32>,
-    mut imeig: &mut Fa<f32>,
-    mut z: &mut Fa<f32>,
+    reig: &mut Fa<f32>,
+    imeig: &mut Fa<f32>,
+    z: &mut Fa<f32>,
     ldz: i32,
-    mut res: &mut Fa<f32>,
-    mut b: &mut Fa<f32>,
+    res: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut w: &mut Fa<f32>,
+    w: &mut Fa<f32>,
     ldw: i32,
-    mut s: &mut Fa<f32>,
+    s: &mut Fa<f32>,
     lds: i32,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(i32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut lwork: i32 = 0;
-    let mut liwork: i32 = 0;
+
     let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f32 = zero;
-    let mut rootsc: f32 = zero;
-    let mut scale: f32 = zero;
-    let mut small: f32 = zero;
-    let mut ssum: f32 = zero;
+    let mut info: i32;
+
+    let mut rootsc: f32;
+    let mut scale: f32;
+
+    let mut ssum: f32;
     let mut xscl1: f32 = zero;
     let mut xscl2: f32 = zero;
-    let mut tbig: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f32;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+    let mut badxy: bool;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut ab_s: Fa<f32> =
@@ -1404,49 +1341,49 @@ pub fn sgedmd(
     let rdummy = &mut rdummy_s;
     let mut rdummy2_s: Fa<f32> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy2 = &mut rdummy2_s;
-    lwork = work.len() as i32;
-    liwork = iwork.len() as i32;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lwork: i32 = work.len() as i32;
+    let liwork: i32 = iwork.len() as i32;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = ((lwork == -(1)) || (liwork == -(1)));
+    let lquery: bool = (lwork == -(1)) || (liwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(18);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(21);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(23);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(25);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 work[1_i32] = fr(2);
@@ -1462,9 +1399,9 @@ pub fn sgedmd(
         mlwork = imax(2, n);
         olwork = imax(2, n);
         iminwr = 1;
-        if (whtsvd == 1) {
-            mwrsvd = imax(imax(1, ((3 * imin(m, n)) + imax(m, n))), (5 * imin(m, n)));
-            mlwork = imax(mlwork, (n + mwrsvd));
+        if whtsvd == 1 {
+            mwrsvd = imax(imax(1, (3 * imin(m, n)) + imax(m, n)), 5 * imin(m, n));
+            mlwork = imax(mlwork, n + mwrsvd);
             if lquery {
                 {
                     let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -1472,16 +1409,16 @@ pub fn sgedmd(
                     info1 = 0;
                 }
                 lwrsvd = imax(mwrsvd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsvd));
+                olwork = imax(olwork, n + lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = (((3 * imin(m, n)) * imin(m, n))
+        } else if whtsvd == 2 {
+            mwrsdd = ((3 * imin(m, n)) * imin(m, n))
                 + imax(
                     imax(m, n),
-                    (((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n))),
-                ));
-            mlwork = imax(mlwork, (n + mwrsdd));
-            iminwr = (8 * imin(m, n));
+                    ((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n)),
+                );
+            mlwork = imax(mlwork, n + mwrsdd);
+            iminwr = 8 * imin(m, n);
             if lquery {
                 {
                     let q_ = sgesdd_work_size(SvdJob::Overwrite, m, n);
@@ -1489,9 +1426,9 @@ pub fn sgedmd(
                     info1 = 0;
                 }
                 lwrsdd = imax(mwrsdd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsdd));
+                olwork = imax(olwork, n + lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     sgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -1503,33 +1440,33 @@ pub fn sgedmd(
             }
             iminwr = iwork[1_i32];
             mwrsvq = toi(rdummy[2_i32]);
-            mlwork = imax(mlwork, ((n + mwrsvq) + toi(rdummy2[1_i32])));
+            mlwork = imax(mlwork, (n + mwrsvq) + toi(rdummy2[1_i32]));
             if lquery {
                 lwrsvq = toi(rdummy[1_i32]);
-                olwork = imax(olwork, ((n + lwrsvq) + toi(rdummy2[1_i32])));
+                olwork = imax(olwork, (n + lwrsvq) + toi(rdummy2[1_i32]));
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             mwrsvj = imax(
-                imax(imax(7, ((2 * m) + n)), ((4 * n) + (n * n))),
-                (((2 * n) + (n * n)) + 6),
+                imax(imax(7, (2 * m) + n), (4 * n) + (n * n)),
+                ((2 * n) + (n * n)) + 6,
             );
-            mlwork = imax(mlwork, (n + mwrsvj));
-            iminwr = imax(3, (m + (3 * n)));
+            mlwork = imax(mlwork, n + mwrsvj);
+            iminwr = imax(3, m + (3 * n));
             if lquery {
-                olwork = imax(olwork, (n + mwrsvj));
+                olwork = imax(olwork, n + mwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
         if wntzl {
-            mwrkev = imax(1, (4 * n));
+            mwrkev = imax(1, 4 * n);
         } else {
-            mwrkev = imax(1, (3 * n));
+            mwrkev = imax(1, 3 * n);
         }
-        mlwork = imax(mlwork, (n + mwrkev));
+        mlwork = imax(mlwork, n + mwrkev);
         if lquery {
             if wntzl {
                 {
@@ -1545,20 +1482,17 @@ pub fn sgedmd(
                 }
             }
             lwrkev = imax(mwrkev, toi(rdummy[1_i32]));
-            olwork = imax(olwork, (n + lwrkev));
+            olwork = imax(olwork, n + lwrkev);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(29);
         }
-        if ((lwork < mlwork) && (!(lquery))) {
+        if (lwork < mlwork) && (!(lquery)) {
             info = -(27);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         work[1_i32] = fr(mlwork);
@@ -1567,8 +1501,8 @@ pub fn sgedmd(
             return Ok((k, info));
         }
     }
-    ofl = slamch(MachineParam::OverflowThreshold);
-    small = slamch(MachineParam::SafeMin);
+    let ofl: f32 = slamch(MachineParam::OverflowThreshold);
+    let small: f32 = slamch(MachineParam::SafeMin);
     badxy = false;
     if sccolx {
         k = 0;
@@ -1579,22 +1513,21 @@ pub fn sgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     slassq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -1612,25 +1545,24 @@ pub fn sgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -1648,7 +1580,7 @@ pub fn sgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
@@ -1662,7 +1594,6 @@ pub fn sgedmd(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -1672,25 +1603,21 @@ pub fn sgedmd(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((k, info));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        sscal(m, (one / work[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        sscal(m, one / work[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -1707,35 +1634,34 @@ pub fn sgedmd(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             slascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         isamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
                 {
                     badxy = true;
                     if lsame(jobs, 'C') {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                             sscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                         }
@@ -1753,22 +1679,21 @@ pub fn sgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     slassq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -1786,25 +1711,24 @@ pub fn sgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -1822,7 +1746,7 @@ pub fn sgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 slascl(
                                     MatrixType::General,
@@ -1836,7 +1760,6 @@ pub fn sgedmd(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -1849,13 +1772,13 @@ pub fn sgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        sscal(m, (one / work[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        sscal(m, one / work[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -1872,30 +1795,29 @@ pub fn sgedmd(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             slascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         isamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
                 {
                     badxy = true;
                 }
@@ -1904,10 +1826,10 @@ pub fn sgedmd(
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let r_ = sgesvd(
                 SvdJob::Overwrite,
@@ -1924,20 +1846,16 @@ pub fn sgedmd(
                 &mut w2_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(
-                iwork,
-                0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))));
             let w4_o = w4_.clone();
             let r_ = sgesdd(
                 SvdJob::Overwrite,
@@ -1954,17 +1872,17 @@ pub fn sgedmd(
                 &mut w4_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -1988,10 +1906,10 @@ pub fn sgedmd(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = ((lwork - n) - imax(2, m)).max(1);
-            let mut w10_ = vwin(work, (((n + imax(2, m)) + 1) - 1), w10_n);
+            let mut w10_ = vwin(work, ((n + imax(2, m)) + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let w12_n = (imax(2, m)).max(1);
-            let mut w12_ = vwin(work, ((n + 1) - 1), w12_n);
+            let mut w12_ = vwin(work, (n + 1) - 1, w12_n);
             let w12_o = w12_.clone();
             let t_ = sgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, work, &mut w4_, ldz, &mut w6_, ldw,
@@ -2003,19 +1921,19 @@ pub fn sgedmd(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(work, (((n + imax(2, m)) + 1) - 1), w10_n, &w10_, &w10_o);
-            vput_(work, ((n + 1) - 1), w12_n, &w12_, &w12_o);
+            vput_(work, ((n + imax(2, m)) + 1) - 1, w10_n, &w10_, &w10_o);
+            vput_(work, (n + 1) - 1, w12_n, &w12_, &w12_o);
         }
         {
             slacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(work, 0, sva_n);
             let sva_o = sva_.clone();
-            let wk__off = ((n + 1) - 1);
+            let wk__off = (n + 1) - 1;
             let wk__n = work.len() as i32 - wk__off;
             let mut wk_ = vwin(work, wk__off, wk__n);
             let wk__o = wk_.clone();
@@ -2046,49 +1964,44 @@ pub fn sgedmd(
             slacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = work[(n + 1)];
-        xscl2 = work[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = work[n + 1];
+        xscl2 = work[n + 2];
+        if xscl1 != xscl2 {
             {
                 slascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 2;
         {
             return Ok((k, info));
         }
     }
-    if (work[1_i32] == zero) {
-        k = 0;
+    if work[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[i] <= (work[1_i32] * tol)) || (work[i] <= small)) {
+                if (work[i] <= (work[1_i32] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[(i + 1)] <= (work[i] * tol)) || (work[i] <= small)) {
+                if (work[i + 1] <= (work[i] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -2101,7 +2014,7 @@ pub fn sgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] <= small) {
+                if work[i] <= small {
                     break;
                 }
                 k += 1;
@@ -2109,15 +2022,15 @@ pub fn sgedmd(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    sscal(n, (one / work[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    sscal(n, one / work[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -2127,7 +2040,7 @@ pub fn sgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                work[(n + i)] = (one / work[i]);
+                work[n + i] = one / work[i];
                 i += st_;
             }
         }
@@ -2139,7 +2052,7 @@ pub fn sgedmd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] *= (work[(n + i)]);
+                        w[(i, j)] *= work[n + i];
                         i += st_;
                     }
                 }
@@ -2220,8 +2133,8 @@ pub fn sgedmd(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     slacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -2241,7 +2154,7 @@ pub fn sgedmd(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = sgeev(
                 EigJob::NoVectors,
@@ -2259,7 +2172,7 @@ pub fn sgedmd(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     } else {
         {
@@ -2270,7 +2183,7 @@ pub fn sgedmd(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = sgeev(
                 EigJob::NoVectors,
@@ -2288,16 +2201,16 @@ pub fn sgedmd(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 3;
         {
             return Ok((k, info));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -2418,11 +2331,11 @@ pub fn sgedmd(
         }
         if wntres {
             i = 1;
-            while (i <= k) {
-                if (imeig[i] == zero) {
+            while i <= k {
+                if imeig[i] == zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         saxpy(
                             m,
@@ -2434,7 +2347,7 @@ pub fn sgedmd(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         snrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -2455,7 +2368,7 @@ pub fn sgedmd(
                                 / (ldy).max(1))
                             .max(1),
                         );
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
                         let cw2_ = i32::min(
                             ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
@@ -2463,11 +2376,11 @@ pub fn sgedmd(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((m), (2))),
+                            i32::max(1, i32::max(m, 2)),
                         );
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (2)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, 2));
 
                         sgemm(
                             Trans::NoTranspose,
@@ -2487,8 +2400,8 @@ pub fn sgedmd(
                     }
                     res[i] = {
                         let w2_ld = (ldy).max(1);
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
-                        let ow4_ = ((n + 1) - 1);
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
+                        let ow4_ = (n + 1) - 1;
 
                         slange(
                             Norm::Frobenius,
@@ -2505,32 +2418,28 @@ pub fn sgedmd(
                                         + w2_ld
                                         - 1)
                                         / w2_ld,
-                                    i32::max(1, (2)),
+                                    i32::max(1, 2),
                                 ),
                             ),
                             ldy,
                             &mut wview(work.get_data_mut(), ow4_),
                         )
                     };
-                    res[(i + 1)] = res[i];
+                    res[i + 1] = res[i];
                     i += 2;
                 }
             }
         }
     }
-    if (whtsvd == 4) {
-        work[(n + 1)] = xscl1;
-        work[(n + 2)] = xscl2;
+    if whtsvd == 4 {
+        work[n + 1] = xscl1;
+        work[n + 2] = xscl2;
     }
     if !(badxy) {
         info = 0;
     } else {
         info = 4;
     }
-    {
-        return Ok((k, info));
-    }
-
     Ok((k, info))
 }
 
@@ -2539,7 +2448,6 @@ pub fn sgedmd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgedmd_work_size(
     jobs: char,
     jobz: char,
@@ -2560,9 +2468,8 @@ pub fn dgedmd_work_size(
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
     let x = &mut x_s;
     let mut y_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
@@ -2585,43 +2492,34 @@ pub fn dgedmd_work_size(
     let work = &mut work_s;
     let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
-    let mut lwork: i32 = 0;
-    let mut liwork: i32 = 0;
-    let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f64 = zero;
-    let mut rootsc: f64 = zero;
-    let mut scale: f64 = zero;
-    let mut small: f64 = zero;
-    let mut ssum: f64 = zero;
+
+    let mut k: i32;
+    let mut info: i32;
+
+    let mut rootsc: f64;
+    let mut scale: f64;
+
+    let mut ssum: f64;
     let mut xscl1: f64 = zero;
     let mut xscl2: f64 = zero;
-    let mut tbig: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f64;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut ab_s: Fa<f64> =
@@ -2631,57 +2529,54 @@ pub fn dgedmd_work_size(
     let rdummy = &mut rdummy_s;
     let mut rdummy2_s: Fa<f64> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy2 = &mut rdummy2_s;
-    lwork = -1;
-    liwork = -1;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lwork: i32 = -1;
+    let liwork: i32 = -1;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = ((lwork == -(1)) || (liwork == -(1)));
+    let lquery: bool = (lwork == -(1)) || (liwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(18);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(21);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(23);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(25);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 work[1_i32] = fr(2);
                 work[2_i32] = fr(2);
-            } else {
-                k = 0;
             }
-            info = 1;
             {
                 return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
             }
@@ -2689,9 +2584,9 @@ pub fn dgedmd_work_size(
         mlwork = imax(2, n);
         olwork = imax(2, n);
         iminwr = 1;
-        if (whtsvd == 1) {
-            mwrsvd = imax(imax(1, ((3 * imin(m, n)) + imax(m, n))), (5 * imin(m, n)));
-            mlwork = imax(mlwork, (n + mwrsvd));
+        if whtsvd == 1 {
+            mwrsvd = imax(imax(1, (3 * imin(m, n)) + imax(m, n)), 5 * imin(m, n));
+            mlwork = imax(mlwork, n + mwrsvd);
             if lquery {
                 {
                     let q_ = dgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -2699,16 +2594,16 @@ pub fn dgedmd_work_size(
                     info1 = 0;
                 }
                 lwrsvd = imax(mwrsvd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsvd));
+                olwork = imax(olwork, n + lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = (((3 * imin(m, n)) * imin(m, n))
+        } else if whtsvd == 2 {
+            mwrsdd = ((3 * imin(m, n)) * imin(m, n))
                 + imax(
                     imax(m, n),
-                    (((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n))),
-                ));
-            mlwork = imax(mlwork, (n + mwrsdd));
-            iminwr = (8 * imin(m, n));
+                    ((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n)),
+                );
+            mlwork = imax(mlwork, n + mwrsdd);
+            iminwr = 8 * imin(m, n);
             if lquery {
                 {
                     let q_ = dgesdd_work_size(SvdJob::Overwrite, m, n);
@@ -2716,9 +2611,9 @@ pub fn dgedmd_work_size(
                     info1 = 0;
                 }
                 lwrsdd = imax(mwrsdd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsdd));
+                olwork = imax(olwork, n + lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     dgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -2730,33 +2625,33 @@ pub fn dgedmd_work_size(
             }
             iminwr = iwork[1_i32];
             mwrsvq = toi(rdummy[2_i32]);
-            mlwork = imax(mlwork, ((n + mwrsvq) + toi(rdummy2[1_i32])));
+            mlwork = imax(mlwork, (n + mwrsvq) + toi(rdummy2[1_i32]));
             if lquery {
                 lwrsvq = imax(mwrsvq, toi(rdummy[1_i32]));
-                olwork = imax(olwork, ((n + lwrsvq) + toi(rdummy2[1_i32])));
+                olwork = imax(olwork, (n + lwrsvq) + toi(rdummy2[1_i32]));
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             mwrsvj = imax(
-                imax(imax(7, ((2 * m) + n)), ((4 * n) + (n * n))),
-                (((2 * n) + (n * n)) + 6),
+                imax(imax(7, (2 * m) + n), (4 * n) + (n * n)),
+                ((2 * n) + (n * n)) + 6,
             );
-            mlwork = imax(mlwork, (n + mwrsvj));
-            iminwr = imax(3, (m + (3 * n)));
+            mlwork = imax(mlwork, n + mwrsvj);
+            iminwr = imax(3, m + (3 * n));
             if lquery {
-                olwork = imax(olwork, (n + mwrsvj));
+                olwork = imax(olwork, n + mwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
         if wntzl {
-            mwrkev = imax(1, (4 * n));
+            mwrkev = imax(1, 4 * n);
         } else {
-            mwrkev = imax(1, (3 * n));
+            mwrkev = imax(1, 3 * n);
         }
-        mlwork = imax(mlwork, (n + mwrkev));
+        mlwork = imax(mlwork, n + mwrkev);
         if lquery {
             if wntzl {
                 {
@@ -2772,20 +2667,17 @@ pub fn dgedmd_work_size(
                 }
             }
             lwrkev = imax(mwrkev, toi(rdummy[1_i32]));
-            olwork = imax(olwork, (n + lwrkev));
+            olwork = imax(olwork, n + lwrkev);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(29);
         }
-        if ((lwork < mlwork) && (!(lquery))) {
+        if (lwork < mlwork) && (!(lquery)) {
             info = -(27);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         work[1_i32] = fr(mlwork);
@@ -2794,9 +2686,8 @@ pub fn dgedmd_work_size(
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
     }
-    ofl = dlamch(MachineParam::OverflowThreshold);
-    small = dlamch(MachineParam::SafeMin);
-    badxy = false;
+    let ofl: f64 = dlamch(MachineParam::OverflowThreshold);
+    let small: f64 = dlamch(MachineParam::SafeMin);
     if sccolx {
         k = 0;
         {
@@ -2806,22 +2697,21 @@ pub fn dgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     dlassq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -2839,25 +2729,24 @@ pub fn dgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -2875,7 +2764,7 @@ pub fn dgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
@@ -2889,7 +2778,6 @@ pub fn dgedmd_work_size(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -2899,25 +2787,21 @@ pub fn dgedmd_work_size(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        dscal(m, (one / work[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        dscal(m, one / work[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -2934,38 +2818,35 @@ pub fn dgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             dlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         idamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
+                    && lsame(jobs, 'C')
                 {
-                    badxy = true;
-                    if lsame(jobs, 'C') {
-                        {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    {
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                            dscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
-                        }
+                        dscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                     }
                 }
                 i += st_;
@@ -2980,22 +2861,21 @@ pub fn dgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     dlassq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -3013,25 +2893,24 @@ pub fn dgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -3049,7 +2928,7 @@ pub fn dgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
@@ -3063,7 +2942,6 @@ pub fn dgedmd_work_size(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -3076,13 +2954,13 @@ pub fn dgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        dscal(m, (one / work[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        dscal(m, one / work[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -3099,42 +2977,40 @@ pub fn dgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             dlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         idamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
                 {
-                    badxy = true;
                 }
                 i += st_;
             }
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let r_ = dgesvd(
                 SvdJob::Overwrite,
@@ -3151,20 +3027,16 @@ pub fn dgedmd_work_size(
                 &mut w2_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(
-                iwork,
-                0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))));
             let w4_o = w4_.clone();
             let r_ = dgesdd(
                 SvdJob::Overwrite,
@@ -3181,17 +3053,17 @@ pub fn dgedmd_work_size(
                 &mut w4_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -3215,10 +3087,10 @@ pub fn dgedmd_work_size(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = ((lwork - n) - imax(2, m)).max(1);
-            let mut w10_ = vwin(work, (((n + imax(2, m)) + 1) - 1), w10_n);
+            let mut w10_ = vwin(work, ((n + imax(2, m)) + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let w12_n = (imax(2, m)).max(1);
-            let mut w12_ = vwin(work, ((n + 1) - 1), w12_n);
+            let mut w12_ = vwin(work, (n + 1) - 1, w12_n);
             let w12_o = w12_.clone();
             let t_ = dgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, work, &mut w4_, ldz, &mut w6_, ldw,
@@ -3230,19 +3102,19 @@ pub fn dgedmd_work_size(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(work, (((n + imax(2, m)) + 1) - 1), w10_n, &w10_, &w10_o);
-            vput_(work, ((n + 1) - 1), w12_n, &w12_, &w12_o);
+            vput_(work, ((n + imax(2, m)) + 1) - 1, w10_n, &w10_, &w10_o);
+            vput_(work, (n + 1) - 1, w12_n, &w12_, &w12_o);
         }
         {
             dlacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(work, 0, sva_n);
             let sva_o = sva_.clone();
-            let wk__off = ((n + 1) - 1);
+            let wk__off = (n + 1) - 1;
             let wk__n = work.len() as i32 - wk__off;
             let mut wk_ = vwin(work, wk__off, wk__n);
             let wk__o = wk_.clone();
@@ -3273,49 +3145,43 @@ pub fn dgedmd_work_size(
             dlacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = work[(n + 1)];
-        xscl2 = work[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = work[n + 1];
+        xscl2 = work[n + 2];
+        if xscl1 != xscl2 {
             {
                 dlascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
-        info = 2;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
     }
-    if (work[1_i32] == zero) {
-        k = 0;
+    if work[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[i] <= (work[1_i32] * tol)) || (work[i] <= small)) {
+                if (work[i] <= (work[1_i32] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[(i + 1)] <= (work[i] * tol)) || (work[i] <= small)) {
+                if (work[i + 1] <= (work[i] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -3328,7 +3194,7 @@ pub fn dgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] <= small) {
+                if work[i] <= small {
                     break;
                 }
                 k += 1;
@@ -3336,15 +3202,15 @@ pub fn dgedmd_work_size(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    dscal(n, (one / work[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    dscal(n, one / work[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -3354,7 +3220,7 @@ pub fn dgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                work[(n + i)] = (one / work[i]);
+                work[n + i] = one / work[i];
                 i += st_;
             }
         }
@@ -3366,7 +3232,7 @@ pub fn dgedmd_work_size(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] *= (work[(n + i)]);
+                        w[(i, j)] *= work[n + i];
                         i += st_;
                     }
                 }
@@ -3447,8 +3313,8 @@ pub fn dgedmd_work_size(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     dlacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -3468,7 +3334,7 @@ pub fn dgedmd_work_size(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = dgeev(
                 EigJob::NoVectors,
@@ -3486,7 +3352,7 @@ pub fn dgedmd_work_size(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     } else {
         {
@@ -3497,7 +3363,7 @@ pub fn dgedmd_work_size(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = dgeev(
                 EigJob::NoVectors,
@@ -3515,16 +3381,15 @@ pub fn dgedmd_work_size(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     }
-    if (info1 > 0) {
-        info = 3;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -3645,11 +3510,11 @@ pub fn dgedmd_work_size(
         }
         if wntres {
             i = 1;
-            while (i <= k) {
-                if (imeig[i] == zero) {
+            while i <= k {
+                if imeig[i] == zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         daxpy(
                             m,
@@ -3661,7 +3526,7 @@ pub fn dgedmd_work_size(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         dnrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -3682,7 +3547,7 @@ pub fn dgedmd_work_size(
                                 / (ldy).max(1))
                             .max(1),
                         );
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
                         let cw2_ = i32::min(
                             ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
@@ -3690,11 +3555,11 @@ pub fn dgedmd_work_size(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((m), (2))),
+                            i32::max(1, i32::max(m, 2)),
                         );
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (2)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, 2));
 
                         dgemm(
                             Trans::NoTranspose,
@@ -3714,8 +3579,8 @@ pub fn dgedmd_work_size(
                     }
                     res[i] = {
                         let w2_ld = (ldy).max(1);
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
-                        let ow4_ = ((n + 1) - 1);
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
+                        let ow4_ = (n + 1) - 1;
 
                         dlange(
                             Norm::Frobenius,
@@ -3732,30 +3597,22 @@ pub fn dgedmd_work_size(
                                         + w2_ld
                                         - 1)
                                         / w2_ld,
-                                    i32::max(1, (2)),
+                                    i32::max(1, 2),
                                 ),
                             ),
                             ldy,
                             &mut wview(work.get_data_mut(), ow4_),
                         )
                     };
-                    res[(i + 1)] = res[i];
+                    res[i + 1] = res[i];
                     i += 2;
                 }
             }
         }
     }
-    if (whtsvd == 4) {
-        work[(n + 1)] = xscl1;
-        work[(n + 2)] = xscl2;
-    }
-    if !(badxy) {
-        info = 0;
-    } else {
-        info = 4;
-    }
-    {
-        return Ok((iwork[1_i32], work[1_i32], work[2_i32]));
+    if whtsvd == 4 {
+        work[n + 1] = xscl1;
+        work[n + 2] = xscl2;
     }
 
     Ok((iwork[1_i32], work[1_i32], work[2_i32]))
@@ -3766,7 +3623,6 @@ pub fn dgedmd_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgedmd(
     jobs: char,
     jobz: char,
@@ -3775,69 +3631,60 @@ pub fn dgedmd(
     whtsvd: i32,
     m: i32,
     n: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut y: &mut Fa<f64>,
+    y: &mut Fa<f64>,
     ldy: i32,
     nrnk: i32,
     tol: f64,
-    mut reig: &mut Fa<f64>,
-    mut imeig: &mut Fa<f64>,
-    mut z: &mut Fa<f64>,
+    reig: &mut Fa<f64>,
+    imeig: &mut Fa<f64>,
+    z: &mut Fa<f64>,
     ldz: i32,
-    mut res: &mut Fa<f64>,
-    mut b: &mut Fa<f64>,
+    res: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut w: &mut Fa<f64>,
+    w: &mut Fa<f64>,
     ldw: i32,
-    mut s: &mut Fa<f64>,
+    s: &mut Fa<f64>,
     lds: i32,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(i32, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut lwork: i32 = 0;
-    let mut liwork: i32 = 0;
+
     let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f64 = zero;
-    let mut rootsc: f64 = zero;
-    let mut scale: f64 = zero;
-    let mut small: f64 = zero;
-    let mut ssum: f64 = zero;
+    let mut info: i32;
+
+    let mut rootsc: f64;
+    let mut scale: f64;
+
+    let mut ssum: f64;
     let mut xscl1: f64 = zero;
     let mut xscl2: f64 = zero;
-    let mut tbig: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f64;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+    let mut badxy: bool;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut ab_s: Fa<f64> =
@@ -3847,49 +3694,49 @@ pub fn dgedmd(
     let rdummy = &mut rdummy_s;
     let mut rdummy2_s: Fa<f64> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy2 = &mut rdummy2_s;
-    lwork = work.len() as i32;
-    liwork = iwork.len() as i32;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lwork: i32 = work.len() as i32;
+    let liwork: i32 = iwork.len() as i32;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = ((lwork == -(1)) || (liwork == -(1)));
+    let lquery: bool = (lwork == -(1)) || (liwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(18);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(21);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(23);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(25);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 work[1_i32] = fr(2);
@@ -3905,9 +3752,9 @@ pub fn dgedmd(
         mlwork = imax(2, n);
         olwork = imax(2, n);
         iminwr = 1;
-        if (whtsvd == 1) {
-            mwrsvd = imax(imax(1, ((3 * imin(m, n)) + imax(m, n))), (5 * imin(m, n)));
-            mlwork = imax(mlwork, (n + mwrsvd));
+        if whtsvd == 1 {
+            mwrsvd = imax(imax(1, (3 * imin(m, n)) + imax(m, n)), 5 * imin(m, n));
+            mlwork = imax(mlwork, n + mwrsvd);
             if lquery {
                 {
                     let q_ = dgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -3915,16 +3762,16 @@ pub fn dgedmd(
                     info1 = 0;
                 }
                 lwrsvd = imax(mwrsvd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsvd));
+                olwork = imax(olwork, n + lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = (((3 * imin(m, n)) * imin(m, n))
+        } else if whtsvd == 2 {
+            mwrsdd = ((3 * imin(m, n)) * imin(m, n))
                 + imax(
                     imax(m, n),
-                    (((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n))),
-                ));
-            mlwork = imax(mlwork, (n + mwrsdd));
-            iminwr = (8 * imin(m, n));
+                    ((5 * imin(m, n)) * imin(m, n)) + (4 * imin(m, n)),
+                );
+            mlwork = imax(mlwork, n + mwrsdd);
+            iminwr = 8 * imin(m, n);
             if lquery {
                 {
                     let q_ = dgesdd_work_size(SvdJob::Overwrite, m, n);
@@ -3932,9 +3779,9 @@ pub fn dgedmd(
                     info1 = 0;
                 }
                 lwrsdd = imax(mwrsdd, toi(rdummy[1_i32]));
-                olwork = imax(olwork, (n + lwrsdd));
+                olwork = imax(olwork, n + lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     dgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -3946,33 +3793,33 @@ pub fn dgedmd(
             }
             iminwr = iwork[1_i32];
             mwrsvq = toi(rdummy[2_i32]);
-            mlwork = imax(mlwork, ((n + mwrsvq) + toi(rdummy2[1_i32])));
+            mlwork = imax(mlwork, (n + mwrsvq) + toi(rdummy2[1_i32]));
             if lquery {
                 lwrsvq = imax(mwrsvq, toi(rdummy[1_i32]));
-                olwork = imax(olwork, ((n + lwrsvq) + toi(rdummy2[1_i32])));
+                olwork = imax(olwork, (n + lwrsvq) + toi(rdummy2[1_i32]));
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             mwrsvj = imax(
-                imax(imax(7, ((2 * m) + n)), ((4 * n) + (n * n))),
-                (((2 * n) + (n * n)) + 6),
+                imax(imax(7, (2 * m) + n), (4 * n) + (n * n)),
+                ((2 * n) + (n * n)) + 6,
             );
-            mlwork = imax(mlwork, (n + mwrsvj));
-            iminwr = imax(3, (m + (3 * n)));
+            mlwork = imax(mlwork, n + mwrsvj);
+            iminwr = imax(3, m + (3 * n));
             if lquery {
-                olwork = imax(olwork, (n + mwrsvj));
+                olwork = imax(olwork, n + mwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
         if wntzl {
-            mwrkev = imax(1, (4 * n));
+            mwrkev = imax(1, 4 * n);
         } else {
-            mwrkev = imax(1, (3 * n));
+            mwrkev = imax(1, 3 * n);
         }
-        mlwork = imax(mlwork, (n + mwrkev));
+        mlwork = imax(mlwork, n + mwrkev);
         if lquery {
             if wntzl {
                 {
@@ -3988,20 +3835,17 @@ pub fn dgedmd(
                 }
             }
             lwrkev = imax(mwrkev, toi(rdummy[1_i32]));
-            olwork = imax(olwork, (n + lwrkev));
+            olwork = imax(olwork, n + lwrkev);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(29);
         }
-        if ((lwork < mlwork) && (!(lquery))) {
+        if (lwork < mlwork) && (!(lquery)) {
             info = -(27);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         work[1_i32] = fr(mlwork);
@@ -4010,8 +3854,8 @@ pub fn dgedmd(
             return Ok((k, info));
         }
     }
-    ofl = dlamch(MachineParam::OverflowThreshold);
-    small = dlamch(MachineParam::SafeMin);
+    let ofl: f64 = dlamch(MachineParam::OverflowThreshold);
+    let small: f64 = dlamch(MachineParam::SafeMin);
     badxy = false;
     if sccolx {
         k = 0;
@@ -4022,22 +3866,21 @@ pub fn dgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     dlassq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -4055,25 +3898,24 @@ pub fn dgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -4091,7 +3933,7 @@ pub fn dgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
@@ -4105,7 +3947,6 @@ pub fn dgedmd(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -4115,25 +3956,21 @@ pub fn dgedmd(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((k, info));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        dscal(m, (one / work[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        dscal(m, one / work[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -4150,35 +3987,34 @@ pub fn dgedmd(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             dlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         idamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
                 {
                     badxy = true;
                     if lsame(jobs, 'C') {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                             dscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                         }
@@ -4196,22 +4032,21 @@ pub fn dgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     dlassq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -4229,25 +4064,24 @@ pub fn dgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         work[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        work[i] = (scale * rootsc);
+                        work[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (m).max(1),
@@ -4265,7 +4099,7 @@ pub fn dgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 dlascl(
                                     MatrixType::General,
@@ -4279,7 +4113,6 @@ pub fn dgedmd(
                                     m,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -4292,13 +4125,13 @@ pub fn dgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] > zero) {
+                if work[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        dscal(m, (one / work[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        dscal(m, one / work[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (work[i] < zero) {
+                } else if work[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (m).max(1),
@@ -4315,30 +4148,29 @@ pub fn dgedmd(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             dlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(work[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 m,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         idamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
-                )] != zero)
+                )] != zero
                 {
                     badxy = true;
                 }
@@ -4347,10 +4179,10 @@ pub fn dgedmd(
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let r_ = dgesvd(
                 SvdJob::Overwrite,
@@ -4367,20 +4199,16 @@ pub fn dgedmd(
                 &mut w2_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lwork - n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+            let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(
-                iwork,
-                0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))));
             let w4_o = w4_.clone();
             let r_ = dgesdd(
                 SvdJob::Overwrite,
@@ -4397,17 +4225,17 @@ pub fn dgedmd(
                 &mut w4_,
             )?;
             info1 = r_;
-            vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w4_n, i32::max(1, 8 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -4431,10 +4259,10 @@ pub fn dgedmd(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = ((lwork - n) - imax(2, m)).max(1);
-            let mut w10_ = vwin(work, (((n + imax(2, m)) + 1) - 1), w10_n);
+            let mut w10_ = vwin(work, ((n + imax(2, m)) + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let w12_n = (imax(2, m)).max(1);
-            let mut w12_ = vwin(work, ((n + 1) - 1), w12_n);
+            let mut w12_ = vwin(work, (n + 1) - 1, w12_n);
             let w12_o = w12_.clone();
             let t_ = dgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, work, &mut w4_, ldz, &mut w6_, ldw,
@@ -4446,19 +4274,19 @@ pub fn dgedmd(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(work, (((n + imax(2, m)) + 1) - 1), w10_n, &w10_, &w10_o);
-            vput_(work, ((n + 1) - 1), w12_n, &w12_, &w12_o);
+            vput_(work, ((n + imax(2, m)) + 1) - 1, w10_n, &w10_, &w10_o);
+            vput_(work, (n + 1) - 1, w12_n, &w12_, &w12_o);
         }
         {
             dlacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::Transpose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(work, 0, sva_n);
             let sva_o = sva_.clone();
-            let wk__off = ((n + 1) - 1);
+            let wk__off = (n + 1) - 1;
             let wk__n = work.len() as i32 - wk__off;
             let mut wk_ = vwin(work, wk__off, wk__n);
             let wk__o = wk_.clone();
@@ -4489,49 +4317,44 @@ pub fn dgedmd(
             dlacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = work[(n + 1)];
-        xscl2 = work[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = work[n + 1];
+        xscl2 = work[n + 2];
+        if xscl1 != xscl2 {
             {
                 dlascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 2;
         {
             return Ok((k, info));
         }
     }
-    if (work[1_i32] == zero) {
-        k = 0;
+    if work[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[i] <= (work[1_i32] * tol)) || (work[i] <= small)) {
+                if (work[i] <= (work[1_i32] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((work[(i + 1)] <= (work[i] * tol)) || (work[i] <= small)) {
+                if (work[i + 1] <= (work[i] * tol)) || (work[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -4544,7 +4367,7 @@ pub fn dgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (work[i] <= small) {
+                if work[i] <= small {
                     break;
                 }
                 k += 1;
@@ -4552,15 +4375,15 @@ pub fn dgedmd(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    dscal(n, (one / work[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    dscal(n, one / work[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -4570,7 +4393,7 @@ pub fn dgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                work[(n + i)] = (one / work[i]);
+                work[n + i] = one / work[i];
                 i += st_;
             }
         }
@@ -4582,7 +4405,7 @@ pub fn dgedmd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] *= (work[(n + i)]);
+                        w[(i, j)] *= work[n + i];
                         i += st_;
                     }
                 }
@@ -4663,8 +4486,8 @@ pub fn dgedmd(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     dlacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -4684,7 +4507,7 @@ pub fn dgedmd(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = dgeev(
                 EigJob::NoVectors,
@@ -4702,7 +4525,7 @@ pub fn dgedmd(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     } else {
         {
@@ -4713,7 +4536,7 @@ pub fn dgedmd(
             let mut w2_ = mwin(w, 0, w2_ld, w2_c);
             let w2_o = w2_.clone();
             let w4_n = (lwork - n).max(1);
-            let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let r_ = dgeev(
                 EigJob::NoVectors,
@@ -4731,16 +4554,16 @@ pub fn dgedmd(
             )?;
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
-            vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 3;
         {
             return Ok((k, info));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -4861,11 +4684,11 @@ pub fn dgedmd(
         }
         if wntres {
             i = 1;
-            while (i <= k) {
-                if (imeig[i] == zero) {
+            while i <= k {
+                if imeig[i] == zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         daxpy(
                             m,
@@ -4877,7 +4700,7 @@ pub fn dgedmd(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         dnrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -4898,7 +4721,7 @@ pub fn dgedmd(
                                 / (ldy).max(1))
                             .max(1),
                         );
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
                         let cw2_ = i32::min(
                             ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
@@ -4906,11 +4729,11 @@ pub fn dgedmd(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((m), (2))),
+                            i32::max(1, i32::max(m, 2)),
                         );
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (2)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, 2));
 
                         dgemm(
                             Trans::NoTranspose,
@@ -4930,8 +4753,8 @@ pub fn dgedmd(
                     }
                     res[i] = {
                         let w2_ld = (ldy).max(1);
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
-                        let ow4_ = ((n + 1) - 1);
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
+                        let ow4_ = (n + 1) - 1;
 
                         dlange(
                             Norm::Frobenius,
@@ -4948,32 +4771,28 @@ pub fn dgedmd(
                                         + w2_ld
                                         - 1)
                                         / w2_ld,
-                                    i32::max(1, (2)),
+                                    i32::max(1, 2),
                                 ),
                             ),
                             ldy,
                             &mut wview(work.get_data_mut(), ow4_),
                         )
                     };
-                    res[(i + 1)] = res[i];
+                    res[i + 1] = res[i];
                     i += 2;
                 }
             }
         }
     }
-    if (whtsvd == 4) {
-        work[(n + 1)] = xscl1;
-        work[(n + 2)] = xscl2;
+    if whtsvd == 4 {
+        work[n + 1] = xscl1;
+        work[n + 2] = xscl2;
     }
     if !(badxy) {
         info = 0;
     } else {
         info = 4;
     }
-    {
-        return Ok((k, info));
-    }
-
     Ok((k, info))
 }
 
@@ -4982,7 +4801,6 @@ pub fn dgedmd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgedmd_work_size(
     jobs: char,
     jobz: char,
@@ -5005,7 +4823,6 @@ pub fn cgedmd_work_size(
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let x = &mut x_s;
     let mut y_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
@@ -5028,103 +4845,90 @@ pub fn cgedmd_work_size(
     let rwork = &mut rwork_s;
     let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
-    let mut liwork: i32 = 0;
-    let mut lrwork: i32 = 0;
-    let mut lzwork: i32 = 0;
-    let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f32 = zero;
-    let mut rootsc: f32 = zero;
-    let mut scale: f32 = zero;
-    let mut small: f32 = zero;
-    let mut ssum: f32 = zero;
+
+    let mut k: i32;
+    let mut info: i32;
+
+    let mut rootsc: f32;
+    let mut scale: f32;
+
+    let mut ssum: f32;
     let mut xscl1: f32 = zero;
     let mut xscl2: f32 = zero;
-    let mut tbig: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f32;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvj: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvj: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
     let mut mlrwrk: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut rdummy_s: Fa<f32> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
-    lzwork = -1;
-    liwork = -1;
-    lrwork = -1;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lzwork: i32 = -1;
+    let liwork: i32 = -1;
+    let lrwork: i32 = -1;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = (((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1)));
+    let lquery: bool = ((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(17);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(20);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(22);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(24);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 rwork[1_i32] = fr(1);
                 zwork[1_i32] = T::from_real(fr(2));
                 zwork[2_i32] = T::from_real(fr(2));
-            } else {
-                k = 0;
             }
-            info = 1;
             {
                 return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
             }
@@ -5133,10 +4937,10 @@ pub fn cgedmd_work_size(
         mlrwrk = imax(1, n);
         mlwork = 2;
         olwork = 2;
-        if (whtsvd == 1) {
-            mwrsvd = imax(1, ((2 * imin(m, n)) + imax(m, n)));
+        if whtsvd == 1 {
+            mwrsvd = imax(1, (2 * imin(m, n)) + imax(m, n));
             mlwork = imax(mlwork, mwrsvd);
-            mlrwrk = imax(mlrwrk, (n + (5 * imin(m, n))));
+            mlrwrk = imax(mlrwrk, n + (5 * imin(m, n)));
             if lquery {
                 {
                     let q_ = cgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -5146,20 +4950,20 @@ pub fn cgedmd_work_size(
                 lwrsvd = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = ((((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n));
+        } else if whtsvd == 2 {
+            mwrsdd = (((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n);
             mlwork = imax(mlwork, mwrsdd);
-            iminwr = (8 * imin(m, n));
+            iminwr = 8 * imin(m, n);
             mlrwrk = imax(
                 mlrwrk,
-                (n + imax(
+                n + imax(
                     imax(
-                        (((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n))),
-                        (((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n))),
+                        ((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n)),
+                        ((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n)),
                     ),
-                    ((((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
-                        + imin(m, n)),
-                )),
+                    (((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
+                        + imin(m, n),
+                ),
             );
             if lquery {
                 {
@@ -5170,7 +4974,7 @@ pub fn cgedmd_work_size(
                 lwrsdd = imax(mwrsdd, toi((zwork[1_i32]).real_part()));
                 olwork = imax(olwork, lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     cgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -5183,12 +4987,12 @@ pub fn cgedmd_work_size(
             iminwr = iwork[1_i32];
             mwrsvq = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvq);
-            mlrwrk = imax(mlrwrk, (n + toi(rdummy[1_i32])));
+            mlrwrk = imax(mlrwrk, n + toi(rdummy[1_i32]));
             if lquery {
                 lwrsvq = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvq);
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             {
                 let (mw_, mr_, mi_) = cgejsv_work_size(
                     JsvAccuracy::RowPivot,
@@ -5207,20 +5011,20 @@ pub fn cgedmd_work_size(
             iminwr = iwork[1_i32];
             mwrsvj = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvj);
-            mlrwrk = imax(mlrwrk, (n + imax(7, toi(rdummy[1_i32]))));
+            mlrwrk = imax(mlrwrk, n + imax(7, toi(rdummy[1_i32])));
             if lquery {
                 lwrsvj = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
-        mwrkev = imax(1, (2 * n));
+        mwrkev = imax(1, 2 * n);
         mlwork = imax(mlwork, mwrkev);
-        mlrwrk = imax(mlrwrk, (n + (2 * n)));
+        mlrwrk = imax(mlrwrk, n + (2 * n));
         if lquery {
             if wntzl {
                 {
@@ -5239,21 +5043,18 @@ pub fn cgedmd_work_size(
             olwork = imax(olwork, lwrkev);
             olwork = imax(2, olwork);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(30);
         }
-        if ((lrwork < mlrwrk) && (!(lquery))) {
+        if (lrwork < mlrwrk) && (!(lquery)) {
             info = -(28);
         }
-        if ((lzwork < mlwork) && (!(lquery))) {
+        if (lzwork < mlwork) && (!(lquery)) {
             info = -(26);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         rwork[1_i32] = fr(mlrwrk);
@@ -5263,9 +5064,8 @@ pub fn cgedmd_work_size(
             return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
         }
     }
-    ofl = (slamch(MachineParam::OverflowThreshold) * slamch(MachineParam::Precision));
-    small = slamch(MachineParam::SafeMin);
-    badxy = false;
+    let ofl: f32 = slamch(MachineParam::OverflowThreshold) * slamch(MachineParam::Precision);
+    let small: f32 = slamch(MachineParam::SafeMin);
     if sccolx {
         k = 0;
         {
@@ -5275,22 +5075,21 @@ pub fn cgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     classq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -5308,25 +5107,24 @@ pub fn cgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -5344,7 +5142,7 @@ pub fn cgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
@@ -5358,7 +5156,6 @@ pub fn cgedmd_work_size(
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -5368,25 +5165,21 @@ pub fn cgedmd_work_size(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        csscal(m, (one / rwork[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        csscal(m, one / rwork[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldy).max(1),
@@ -5403,40 +5196,37 @@ pub fn cgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             clascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldy,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         icamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
+                    && lsame(jobs, 'C')
                 {
-                    badxy = true;
-                    if lsame(jobs, 'C') {
-                        {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    {
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                            csscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
-                        }
+                        csscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                     }
                 }
                 i += st_;
@@ -5451,22 +5241,21 @@ pub fn cgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     classq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -5484,25 +5273,24 @@ pub fn cgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -5520,7 +5308,7 @@ pub fn cgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
@@ -5534,7 +5322,6 @@ pub fn cgedmd_work_size(
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -5547,13 +5334,13 @@ pub fn cgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        csscal(m, (one / rwork[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        csscal(m, one / rwork[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldx).max(1),
@@ -5570,41 +5357,39 @@ pub fn cgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             clascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldx,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         icamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
                 {
-                    badxy = true;
                 }
                 i += st_;
             }
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
@@ -5612,8 +5397,8 @@ pub fn cgedmd_work_size(
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
             );
             let w4_o = w4_.clone();
             let r_ = cgesvd(
@@ -5635,27 +5420,23 @@ pub fn cgedmd_work_size(
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(rwork, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(
-                iwork,
-                0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))));
             let w6_o = w6_.clone();
             let r_ = cgesdd(
                 SvdJob::Overwrite,
@@ -5674,17 +5455,17 @@ pub fn cgedmd_work_size(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(rwork, (n + 1) - 1, w4_n, &w4_, &w4_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))),
                 &w6_,
                 &w6_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -5708,7 +5489,7 @@ pub fn cgedmd_work_size(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = (lrwork - n).max(1);
-            let mut w10_ = vwin(rwork, ((n + 1) - 1), w10_n);
+            let mut w10_ = vwin(rwork, (n + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let t_ = cgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, rwork, &mut w4_, ldz, &mut w6_, ldw,
@@ -5720,18 +5501,18 @@ pub fn cgedmd_work_size(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(rwork, ((n + 1) - 1), w10_n, &w10_, &w10_o);
+            vput_(rwork, (n + 1) - 1, w10_n, &w10_, &w10_o);
         }
         {
             clacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(rwork, 0, sva_n);
             let sva_o = sva_.clone();
-            let rw__off = ((n + 1) - 1);
+            let rw__off = (n + 1) - 1;
             let rw__n = rwork.len() as i32 - rw__off;
             let mut rw_ = vwin(rwork, rw__off, rw__n);
             let rw__o = rw_.clone();
@@ -5763,49 +5544,43 @@ pub fn cgedmd_work_size(
             clacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = rwork[(n + 1)];
-        xscl2 = rwork[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = rwork[n + 1];
+        xscl2 = rwork[n + 2];
+        if xscl1 != xscl2 {
             {
                 clascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
-        info = 2;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
         }
     }
-    if (rwork[1_i32] == zero) {
-        k = 0;
+    if rwork[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[(i + 1)] <= (rwork[i] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i + 1] <= (rwork[i] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -5818,7 +5593,7 @@ pub fn cgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] <= small) {
+                if rwork[i] <= small {
                     break;
                 }
                 k += 1;
@@ -5826,15 +5601,15 @@ pub fn cgedmd_work_size(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    csscal(n, (one / rwork[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    csscal(n, one / rwork[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -5844,7 +5619,7 @@ pub fn cgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                rwork[(n + i)] = (one / rwork[i]);
+                rwork[n + i] = one / rwork[i];
                 i += st_;
             }
         }
@@ -5856,7 +5631,7 @@ pub fn cgedmd_work_size(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] = (T::new(rwork[(n + i)], zero) * w[(i, j)]);
+                        w[(i, j)] = T::new(rwork[n + i], zero) * w[(i, j)];
                         i += st_;
                     }
                 }
@@ -5937,8 +5712,8 @@ pub fn cgedmd_work_size(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     clacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -5961,7 +5736,7 @@ pub fn cgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -5982,7 +5757,7 @@ pub fn cgedmd_work_size(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
@@ -6000,7 +5775,7 @@ pub fn cgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -6021,20 +5796,19 @@ pub fn cgedmd_work_size(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
             );
         }
     }
-    if (info1 > 0) {
-        info = 3;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -6159,8 +5933,8 @@ pub fn cgedmd_work_size(
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         caxpy(
                             m,
@@ -6172,7 +5946,7 @@ pub fn cgedmd_work_size(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         scnrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -6181,17 +5955,9 @@ pub fn cgedmd_work_size(
             }
         }
     }
-    if (whtsvd == 4) {
-        rwork[(n + 1)] = xscl1;
-        rwork[(n + 2)] = xscl2;
-    }
-    if !(badxy) {
-        info = 0;
-    } else {
-        info = 4;
-    }
-    {
-        return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
+    if whtsvd == 4 {
+        rwork[n + 1] = xscl1;
+        rwork[n + 2] = xscl2;
     }
 
     Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]))
@@ -6202,7 +5968,6 @@ pub fn cgedmd_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgedmd(
     jobs: char,
     jobz: char,
@@ -6211,120 +5976,110 @@ pub fn cgedmd(
     whtsvd: i32,
     m: i32,
     n: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut y: &mut Fa<Complex<f32>>,
+    y: &mut Fa<Complex<f32>>,
     ldy: i32,
     nrnk: i32,
     tol: f32,
-    mut eigs: &mut Fa<Complex<f32>>,
-    mut z: &mut Fa<Complex<f32>>,
+    eigs: &mut Fa<Complex<f32>>,
+    z: &mut Fa<Complex<f32>>,
     ldz: i32,
-    mut res: &mut Fa<f32>,
-    mut b: &mut Fa<Complex<f32>>,
+    res: &mut Fa<f32>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut w: &mut Fa<Complex<f32>>,
+    w: &mut Fa<Complex<f32>>,
     ldw: i32,
-    mut s: &mut Fa<Complex<f32>>,
+    s: &mut Fa<Complex<f32>>,
     lds: i32,
-    mut zwork: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    zwork: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(i32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut liwork: i32 = 0;
-    let mut lrwork: i32 = 0;
-    let mut lzwork: i32 = 0;
+
     let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f32 = zero;
-    let mut rootsc: f32 = zero;
-    let mut scale: f32 = zero;
-    let mut small: f32 = zero;
-    let mut ssum: f32 = zero;
+    let mut info: i32;
+
+    let mut rootsc: f32;
+    let mut scale: f32;
+
+    let mut ssum: f32;
     let mut xscl1: f32 = zero;
     let mut xscl2: f32 = zero;
-    let mut tbig: f32 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f32;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvj: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvj: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
     let mut mlrwrk: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+    let mut badxy: bool;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut rdummy_s: Fa<f32> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
-    lzwork = zwork.len() as i32;
-    lrwork = rwork.len() as i32;
-    liwork = iwork.len() as i32;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lzwork: i32 = zwork.len() as i32;
+    let lrwork: i32 = rwork.len() as i32;
+    let liwork: i32 = iwork.len() as i32;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = (((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1)));
+    let lquery: bool = ((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(17);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(20);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(22);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(24);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 rwork[1_i32] = fr(1);
@@ -6342,10 +6097,10 @@ pub fn cgedmd(
         mlrwrk = imax(1, n);
         mlwork = 2;
         olwork = 2;
-        if (whtsvd == 1) {
-            mwrsvd = imax(1, ((2 * imin(m, n)) + imax(m, n)));
+        if whtsvd == 1 {
+            mwrsvd = imax(1, (2 * imin(m, n)) + imax(m, n));
             mlwork = imax(mlwork, mwrsvd);
-            mlrwrk = imax(mlrwrk, (n + (5 * imin(m, n))));
+            mlrwrk = imax(mlrwrk, n + (5 * imin(m, n)));
             if lquery {
                 {
                     let q_ = cgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -6355,20 +6110,20 @@ pub fn cgedmd(
                 lwrsvd = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = ((((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n));
+        } else if whtsvd == 2 {
+            mwrsdd = (((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n);
             mlwork = imax(mlwork, mwrsdd);
-            iminwr = (8 * imin(m, n));
+            iminwr = 8 * imin(m, n);
             mlrwrk = imax(
                 mlrwrk,
-                (n + imax(
+                n + imax(
                     imax(
-                        (((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n))),
-                        (((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n))),
+                        ((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n)),
+                        ((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n)),
                     ),
-                    ((((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
-                        + imin(m, n)),
-                )),
+                    (((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
+                        + imin(m, n),
+                ),
             );
             if lquery {
                 {
@@ -6379,7 +6134,7 @@ pub fn cgedmd(
                 lwrsdd = imax(mwrsdd, toi((zwork[1_i32]).real_part()));
                 olwork = imax(olwork, lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     cgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -6392,12 +6147,12 @@ pub fn cgedmd(
             iminwr = iwork[1_i32];
             mwrsvq = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvq);
-            mlrwrk = imax(mlrwrk, (n + toi(rdummy[1_i32])));
+            mlrwrk = imax(mlrwrk, n + toi(rdummy[1_i32]));
             if lquery {
                 lwrsvq = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvq);
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             {
                 let (mw_, mr_, mi_) = cgejsv_work_size(
                     JsvAccuracy::RowPivot,
@@ -6416,20 +6171,20 @@ pub fn cgedmd(
             iminwr = iwork[1_i32];
             mwrsvj = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvj);
-            mlrwrk = imax(mlrwrk, (n + imax(7, toi(rdummy[1_i32]))));
+            mlrwrk = imax(mlrwrk, n + imax(7, toi(rdummy[1_i32])));
             if lquery {
                 lwrsvj = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
-        mwrkev = imax(1, (2 * n));
+        mwrkev = imax(1, 2 * n);
         mlwork = imax(mlwork, mwrkev);
-        mlrwrk = imax(mlrwrk, (n + (2 * n)));
+        mlrwrk = imax(mlrwrk, n + (2 * n));
         if lquery {
             if wntzl {
                 {
@@ -6448,21 +6203,18 @@ pub fn cgedmd(
             olwork = imax(olwork, lwrkev);
             olwork = imax(2, olwork);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(30);
         }
-        if ((lrwork < mlrwrk) && (!(lquery))) {
+        if (lrwork < mlrwrk) && (!(lquery)) {
             info = -(28);
         }
-        if ((lzwork < mlwork) && (!(lquery))) {
+        if (lzwork < mlwork) && (!(lquery)) {
             info = -(26);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         rwork[1_i32] = fr(mlrwrk);
@@ -6472,8 +6224,8 @@ pub fn cgedmd(
             return Ok((k, info));
         }
     }
-    ofl = (slamch(MachineParam::OverflowThreshold) * slamch(MachineParam::Precision));
-    small = slamch(MachineParam::SafeMin);
+    let ofl: f32 = slamch(MachineParam::OverflowThreshold) * slamch(MachineParam::Precision);
+    let small: f32 = slamch(MachineParam::SafeMin);
     badxy = false;
     if sccolx {
         k = 0;
@@ -6484,22 +6236,21 @@ pub fn cgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     classq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -6517,25 +6268,24 @@ pub fn cgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -6553,7 +6303,7 @@ pub fn cgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
@@ -6567,7 +6317,6 @@ pub fn cgedmd(
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -6577,25 +6326,21 @@ pub fn cgedmd(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((k, info));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        csscal(m, (one / rwork[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        csscal(m, one / rwork[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldy).max(1),
@@ -6612,37 +6357,36 @@ pub fn cgedmd(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             clascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldy,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         icamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
                 {
                     badxy = true;
                     if lsame(jobs, 'C') {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                             csscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                         }
@@ -6660,22 +6404,21 @@ pub fn cgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     classq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ sisnan(scale) } || { sisnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -6693,25 +6436,24 @@ pub fn cgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -6729,7 +6471,7 @@ pub fn cgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 clascl(
                                     MatrixType::General,
@@ -6743,7 +6485,6 @@ pub fn cgedmd(
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -6756,13 +6497,13 @@ pub fn cgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        csscal(m, (one / rwork[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        csscal(m, one / rwork[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldx).max(1),
@@ -6779,32 +6520,31 @@ pub fn cgedmd(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             clascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldx,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         icamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
                 {
                     badxy = true;
                 }
@@ -6813,7 +6553,7 @@ pub fn cgedmd(
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
@@ -6821,8 +6561,8 @@ pub fn cgedmd(
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
             );
             let w4_o = w4_.clone();
             let r_ = cgesvd(
@@ -6844,27 +6584,23 @@ pub fn cgedmd(
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(rwork, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(
-                iwork,
-                0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))));
             let w6_o = w6_.clone();
             let r_ = cgesdd(
                 SvdJob::Overwrite,
@@ -6883,17 +6619,17 @@ pub fn cgedmd(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(rwork, (n + 1) - 1, w4_n, &w4_, &w4_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))),
                 &w6_,
                 &w6_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -6917,7 +6653,7 @@ pub fn cgedmd(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = (lrwork - n).max(1);
-            let mut w10_ = vwin(rwork, ((n + 1) - 1), w10_n);
+            let mut w10_ = vwin(rwork, (n + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let t_ = cgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, rwork, &mut w4_, ldz, &mut w6_, ldw,
@@ -6929,18 +6665,18 @@ pub fn cgedmd(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(rwork, ((n + 1) - 1), w10_n, &w10_, &w10_o);
+            vput_(rwork, (n + 1) - 1, w10_n, &w10_, &w10_o);
         }
         {
             clacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(rwork, 0, sva_n);
             let sva_o = sva_.clone();
-            let rw__off = ((n + 1) - 1);
+            let rw__off = (n + 1) - 1;
             let rw__n = rwork.len() as i32 - rw__off;
             let mut rw_ = vwin(rwork, rw__off, rw__n);
             let rw__o = rw_.clone();
@@ -6972,49 +6708,44 @@ pub fn cgedmd(
             clacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = rwork[(n + 1)];
-        xscl2 = rwork[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = rwork[n + 1];
+        xscl2 = rwork[n + 2];
+        if xscl1 != xscl2 {
             {
                 clascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 2;
         {
             return Ok((k, info));
         }
     }
-    if (rwork[1_i32] == zero) {
-        k = 0;
+    if rwork[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[(i + 1)] <= (rwork[i] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i + 1] <= (rwork[i] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -7027,7 +6758,7 @@ pub fn cgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] <= small) {
+                if rwork[i] <= small {
                     break;
                 }
                 k += 1;
@@ -7035,15 +6766,15 @@ pub fn cgedmd(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    csscal(n, (one / rwork[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    csscal(n, one / rwork[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -7053,7 +6784,7 @@ pub fn cgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                rwork[(n + i)] = (one / rwork[i]);
+                rwork[n + i] = one / rwork[i];
                 i += st_;
             }
         }
@@ -7065,7 +6796,7 @@ pub fn cgedmd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] = (T::new(rwork[(n + i)], zero) * w[(i, j)]);
+                        w[(i, j)] = T::new(rwork[n + i], zero) * w[(i, j)];
                         i += st_;
                     }
                 }
@@ -7146,8 +6877,8 @@ pub fn cgedmd(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     clacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -7170,7 +6901,7 @@ pub fn cgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -7191,7 +6922,7 @@ pub fn cgedmd(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
@@ -7209,7 +6940,7 @@ pub fn cgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -7230,20 +6961,20 @@ pub fn cgedmd(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
             );
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 3;
         {
             return Ok((k, info));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -7368,8 +7099,8 @@ pub fn cgedmd(
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         caxpy(
                             m,
@@ -7381,7 +7112,7 @@ pub fn cgedmd(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         scnrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -7390,19 +7121,15 @@ pub fn cgedmd(
             }
         }
     }
-    if (whtsvd == 4) {
-        rwork[(n + 1)] = xscl1;
-        rwork[(n + 2)] = xscl2;
+    if whtsvd == 4 {
+        rwork[n + 1] = xscl1;
+        rwork[n + 2] = xscl2;
     }
     if !(badxy) {
         info = 0;
     } else {
         info = 4;
     }
-    {
-        return Ok((k, info));
-    }
-
     Ok((k, info))
 }
 
@@ -7411,7 +7138,6 @@ pub fn cgedmd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgedmd_work_size(
     jobs: char,
     jobz: char,
@@ -7434,7 +7160,6 @@ pub fn zgedmd_work_size(
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let x = &mut x_s;
     let mut y_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
@@ -7457,103 +7182,90 @@ pub fn zgedmd_work_size(
     let rwork = &mut rwork_s;
     let mut iwork_s: Fa<i32> = FortranArray::new(&[0; 2], &[2]);
     let iwork = &mut iwork_s;
-    let mut liwork: i32 = 0;
-    let mut lrwork: i32 = 0;
-    let mut lzwork: i32 = 0;
-    let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f64 = zero;
-    let mut rootsc: f64 = zero;
-    let mut scale: f64 = zero;
-    let mut small: f64 = zero;
-    let mut ssum: f64 = zero;
+
+    let mut k: i32;
+    let mut info: i32;
+
+    let mut rootsc: f64;
+    let mut scale: f64;
+
+    let mut ssum: f64;
     let mut xscl1: f64 = zero;
     let mut xscl2: f64 = zero;
-    let mut tbig: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f64;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvj: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvj: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
     let mut mlrwrk: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut rdummy_s: Fa<f64> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
-    lzwork = -1;
-    liwork = -1;
-    lrwork = -1;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lzwork: i32 = -1;
+    let liwork: i32 = -1;
+    let lrwork: i32 = -1;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = (((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1)));
+    let lquery: bool = ((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(17);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(20);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(22);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(24);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 rwork[1_i32] = fr(1);
                 zwork[1_i32] = T::from_real(fr(2));
                 zwork[2_i32] = T::from_real(fr(2));
-            } else {
-                k = 0;
             }
-            info = 1;
             {
                 return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
             }
@@ -7562,10 +7274,10 @@ pub fn zgedmd_work_size(
         mlrwrk = imax(1, n);
         mlwork = 2;
         olwork = 2;
-        if (whtsvd == 1) {
-            mwrsvd = imax(1, ((2 * imin(m, n)) + imax(m, n)));
+        if whtsvd == 1 {
+            mwrsvd = imax(1, (2 * imin(m, n)) + imax(m, n));
             mlwork = imax(mlwork, mwrsvd);
-            mlrwrk = imax(mlrwrk, (n + (5 * imin(m, n))));
+            mlrwrk = imax(mlrwrk, n + (5 * imin(m, n)));
             if lquery {
                 {
                     let q_ = zgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -7575,20 +7287,20 @@ pub fn zgedmd_work_size(
                 lwrsvd = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = ((((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n));
+        } else if whtsvd == 2 {
+            mwrsdd = (((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n);
             mlwork = imax(mlwork, mwrsdd);
-            iminwr = (8 * imin(m, n));
+            iminwr = 8 * imin(m, n);
             mlrwrk = imax(
                 mlrwrk,
-                (n + imax(
+                n + imax(
                     imax(
-                        (((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n))),
-                        (((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n))),
+                        ((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n)),
+                        ((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n)),
                     ),
-                    ((((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
-                        + imin(m, n)),
-                )),
+                    (((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
+                        + imin(m, n),
+                ),
             );
             if lquery {
                 {
@@ -7599,7 +7311,7 @@ pub fn zgedmd_work_size(
                 lwrsdd = imax(mwrsdd, toi((zwork[1_i32]).real_part()));
                 olwork = imax(olwork, lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     zgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -7612,12 +7324,12 @@ pub fn zgedmd_work_size(
             iminwr = iwork[1_i32];
             mwrsvq = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvq);
-            mlrwrk = imax(mlrwrk, (n + toi(rdummy[1_i32])));
+            mlrwrk = imax(mlrwrk, n + toi(rdummy[1_i32]));
             if lquery {
                 lwrsvq = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvq);
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             {
                 let (mw_, mr_, mi_) = zgejsv_work_size(
                     JsvAccuracy::RowPivot,
@@ -7636,20 +7348,20 @@ pub fn zgedmd_work_size(
             iminwr = iwork[1_i32];
             mwrsvj = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvj);
-            mlrwrk = imax(mlrwrk, (n + imax(7, toi(rdummy[1_i32]))));
+            mlrwrk = imax(mlrwrk, n + imax(7, toi(rdummy[1_i32])));
             if lquery {
                 lwrsvj = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
-        mwrkev = imax(1, (2 * n));
+        mwrkev = imax(1, 2 * n);
         mlwork = imax(mlwork, mwrkev);
-        mlrwrk = imax(mlrwrk, (n + (2 * n)));
+        mlrwrk = imax(mlrwrk, n + (2 * n));
         if lquery {
             if wntzl {
                 {
@@ -7667,21 +7379,18 @@ pub fn zgedmd_work_size(
             lwrkev = toi((zwork[1_i32]).real_part());
             olwork = imax(olwork, lwrkev);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(30);
         }
-        if ((lrwork < mlrwrk) && (!(lquery))) {
+        if (lrwork < mlrwrk) && (!(lquery)) {
             info = -(28);
         }
-        if ((lzwork < mlwork) && (!(lquery))) {
+        if (lzwork < mlwork) && (!(lquery)) {
             info = -(26);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         rwork[1_i32] = fr(mlrwrk);
@@ -7691,9 +7400,8 @@ pub fn zgedmd_work_size(
             return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
         }
     }
-    ofl = dlamch(MachineParam::OverflowThreshold);
-    small = dlamch(MachineParam::SafeMin);
-    badxy = false;
+    let ofl: f64 = dlamch(MachineParam::OverflowThreshold);
+    let small: f64 = dlamch(MachineParam::SafeMin);
     if sccolx {
         k = 0;
         {
@@ -7703,22 +7411,21 @@ pub fn zgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     zlassq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -7736,25 +7443,24 @@ pub fn zgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -7772,7 +7478,7 @@ pub fn zgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
@@ -7786,7 +7492,6 @@ pub fn zgedmd_work_size(
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -7796,25 +7501,21 @@ pub fn zgedmd_work_size(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        zdscal(m, (one / rwork[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        zdscal(m, one / rwork[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldy).max(1),
@@ -7831,40 +7532,37 @@ pub fn zgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             zlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldy,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         izamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
+                    && lsame(jobs, 'C')
                 {
-                    badxy = true;
-                    if lsame(jobs, 'C') {
-                        {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    {
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                            zdscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
-                        }
+                        zdscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                     }
                 }
                 i += st_;
@@ -7879,22 +7577,21 @@ pub fn zgedmd_work_size(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     zlassq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -7912,25 +7609,24 @@ pub fn zgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -7948,7 +7644,7 @@ pub fn zgedmd_work_size(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
@@ -7962,7 +7658,6 @@ pub fn zgedmd_work_size(
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -7975,13 +7670,13 @@ pub fn zgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        zdscal(m, (one / rwork[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        zdscal(m, one / rwork[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldx).max(1),
@@ -7998,41 +7693,39 @@ pub fn zgedmd_work_size(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             zlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldx,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         izamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
                 {
-                    badxy = true;
                 }
                 i += st_;
             }
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
@@ -8040,8 +7733,8 @@ pub fn zgedmd_work_size(
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
             );
             let w4_o = w4_.clone();
             let r_ = zgesvd(
@@ -8063,27 +7756,23 @@ pub fn zgedmd_work_size(
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(rwork, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(
-                iwork,
-                0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))));
             let w6_o = w6_.clone();
             let r_ = zgesdd(
                 SvdJob::Overwrite,
@@ -8102,17 +7791,17 @@ pub fn zgedmd_work_size(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(rwork, (n + 1) - 1, w4_n, &w4_, &w4_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))),
                 &w6_,
                 &w6_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -8136,7 +7825,7 @@ pub fn zgedmd_work_size(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = (lrwork - n).max(1);
-            let mut w10_ = vwin(rwork, ((n + 1) - 1), w10_n);
+            let mut w10_ = vwin(rwork, (n + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let t_ = zgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, rwork, &mut w4_, ldz, &mut w6_, ldw,
@@ -8148,18 +7837,18 @@ pub fn zgedmd_work_size(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(rwork, ((n + 1) - 1), w10_n, &w10_, &w10_o);
+            vput_(rwork, (n + 1) - 1, w10_n, &w10_, &w10_o);
         }
         {
             zlacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(rwork, 0, sva_n);
             let sva_o = sva_.clone();
-            let rw__off = ((n + 1) - 1);
+            let rw__off = (n + 1) - 1;
             let rw__n = rwork.len() as i32 - rw__off;
             let mut rw_ = vwin(rwork, rw__off, rw__n);
             let rw__o = rw_.clone();
@@ -8191,49 +7880,43 @@ pub fn zgedmd_work_size(
             zlacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = rwork[(n + 1)];
-        xscl2 = rwork[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = rwork[n + 1];
+        xscl2 = rwork[n + 2];
+        if xscl1 != xscl2 {
             {
                 zlascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
-        info = 2;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
         }
     }
-    if (rwork[1_i32] == zero) {
-        k = 0;
+    if rwork[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[(i + 1)] <= (rwork[i] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i + 1] <= (rwork[i] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -8246,7 +7929,7 @@ pub fn zgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] <= small) {
+                if rwork[i] <= small {
                     break;
                 }
                 k += 1;
@@ -8254,15 +7937,15 @@ pub fn zgedmd_work_size(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    zdscal(n, (one / rwork[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    zdscal(n, one / rwork[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -8272,7 +7955,7 @@ pub fn zgedmd_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                rwork[(n + i)] = (one / rwork[i]);
+                rwork[n + i] = one / rwork[i];
                 i += st_;
             }
         }
@@ -8284,7 +7967,7 @@ pub fn zgedmd_work_size(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] = (T::new(rwork[(n + i)], zero) * w[(i, j)]);
+                        w[(i, j)] = T::new(rwork[n + i], zero) * w[(i, j)];
                         i += st_;
                     }
                 }
@@ -8365,8 +8048,8 @@ pub fn zgedmd_work_size(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     zlacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -8389,7 +8072,7 @@ pub fn zgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -8410,7 +8093,7 @@ pub fn zgedmd_work_size(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
@@ -8428,7 +8111,7 @@ pub fn zgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -8449,20 +8132,19 @@ pub fn zgedmd_work_size(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
             );
         }
     }
-    if (info1 > 0) {
-        info = 3;
+    if info1 > 0 {
         {
             return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -8587,8 +8269,8 @@ pub fn zgedmd_work_size(
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         zaxpy(
                             m,
@@ -8600,7 +8282,7 @@ pub fn zgedmd_work_size(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         dznrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -8609,17 +8291,9 @@ pub fn zgedmd_work_size(
             }
         }
     }
-    if (whtsvd == 4) {
-        rwork[(n + 1)] = xscl1;
-        rwork[(n + 2)] = xscl2;
-    }
-    if !(badxy) {
-        info = 0;
-    } else {
-        info = 4;
-    }
-    {
-        return Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]));
+    if whtsvd == 4 {
+        rwork[n + 1] = xscl1;
+        rwork[n + 2] = xscl2;
     }
 
     Ok((iwork[1_i32], rwork[1_i32], zwork[1_i32], zwork[2_i32]))
@@ -8630,7 +8304,6 @@ pub fn zgedmd_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgedmd(
     jobs: char,
     jobz: char,
@@ -8639,120 +8312,110 @@ pub fn zgedmd(
     whtsvd: i32,
     m: i32,
     n: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut y: &mut Fa<Complex<f64>>,
+    y: &mut Fa<Complex<f64>>,
     ldy: i32,
     nrnk: i32,
     tol: f64,
-    mut eigs: &mut Fa<Complex<f64>>,
-    mut z: &mut Fa<Complex<f64>>,
+    eigs: &mut Fa<Complex<f64>>,
+    z: &mut Fa<Complex<f64>>,
     ldz: i32,
-    mut res: &mut Fa<f64>,
-    mut b: &mut Fa<Complex<f64>>,
+    res: &mut Fa<f64>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut w: &mut Fa<Complex<f64>>,
+    w: &mut Fa<Complex<f64>>,
     ldw: i32,
-    mut s: &mut Fa<Complex<f64>>,
+    s: &mut Fa<Complex<f64>>,
     lds: i32,
-    mut zwork: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    zwork: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(i32, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut liwork: i32 = 0;
-    let mut lrwork: i32 = 0;
-    let mut lzwork: i32 = 0;
+
     let mut k: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ofl: f64 = zero;
-    let mut rootsc: f64 = zero;
-    let mut scale: f64 = zero;
-    let mut small: f64 = zero;
-    let mut ssum: f64 = zero;
+    let mut info: i32;
+
+    let mut rootsc: f64;
+    let mut scale: f64;
+
+    let mut ssum: f64;
     let mut xscl1: f64 = zero;
     let mut xscl2: f64 = zero;
-    let mut tbig: f64 = zero;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let mut tbig: f64;
+    let mut i: i32;
+    let mut j: i32;
     let mut iminwr: i32 = 0;
     let mut info1: i32 = 0;
-    let mut info2: i32 = 0;
-    let mut lwrkev: i32 = 0;
-    let mut lwrsdd: i32 = 0;
-    let mut lwrsvd: i32 = 0;
-    let mut lwrsvj: i32 = 0;
-    let mut lwrsvq: i32 = 0;
+    let lwrkev: i32;
+    let lwrsdd: i32;
+    let lwrsvd: i32;
+    let lwrsvj: i32;
+    let lwrsvq: i32;
     let mut mlwork: i32 = 0;
-    let mut mwrkev: i32 = 0;
-    let mut mwrsdd: i32 = 0;
-    let mut mwrsvd: i32 = 0;
-    let mut mwrsvj: i32 = 0;
-    let mut mwrsvq: i32 = 0;
-    let mut numrnk: i32 = 0;
+    let mwrkev: i32;
+    let mwrsdd: i32;
+    let mwrsvd: i32;
+    let mwrsvj: i32;
+    let mwrsvq: i32;
+    let mut numrnk: i32;
     let mut olwork: i32 = 0;
     let mut mlrwrk: i32 = 0;
-    let mut badxy: bool = false;
-    let mut lquery: bool = false;
-    let mut sccolx: bool = false;
-    let mut sccoly: bool = false;
-    let mut wntex: bool = false;
-    let mut wntref: bool = false;
-    let mut wntres: bool = false;
-    let mut wntvec: bool = false;
+    let mut badxy: bool;
+
     let mut transt: Trans = Trans::NoTranspose;
     let mut wntzl: bool = false;
     let mut rdummy_s: Fa<f64> = FortranArray::new(&[zero; 2_usize], &[2_usize]);
     let rdummy = &mut rdummy_s;
-    lzwork = zwork.len() as i32;
-    lrwork = rwork.len() as i32;
-    liwork = iwork.len() as i32;
-    wntres = lsame(jobr, 'R');
-    sccolx = (lsame(jobs, 'S') || lsame(jobs, 'C'));
-    sccoly = lsame(jobs, 'Y');
-    wntvec = lsame(jobz, 'V');
-    wntref = lsame(jobf, 'R');
-    wntex = lsame(jobf, 'E');
+    let lzwork: i32 = zwork.len() as i32;
+    let lrwork: i32 = rwork.len() as i32;
+    let liwork: i32 = iwork.len() as i32;
+    let wntres: bool = lsame(jobr, 'R');
+    let sccolx: bool = lsame(jobs, 'S') || lsame(jobs, 'C');
+    let sccoly: bool = lsame(jobs, 'Y');
+    let wntvec: bool = lsame(jobz, 'V');
+    let wntref: bool = lsame(jobf, 'R');
+    let wntex: bool = lsame(jobf, 'E');
     info = 0;
-    lquery = (((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1)));
+    let lquery: bool = ((lzwork == -(1)) || (liwork == -(1))) || (lrwork == -(1));
     if !((sccolx || sccoly) || lsame(jobs, 'N')) {
         info = -(1);
     } else if !((wntvec || lsame(jobz, 'N')) || lsame(jobz, 'F')) {
         info = -(2);
-    } else if (!(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec)))) {
+    } else if !(wntres || lsame(jobr, 'N')) || (wntres && (!(wntvec))) {
         info = -(3);
     } else if !((wntref || wntex) || lsame(jobf, 'N')) {
         info = -(4);
     } else if !((((whtsvd == 1) || (whtsvd == 2)) || (whtsvd == 3)) || (whtsvd == 4)) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (ldx < m) {
+    } else if ldx < m {
         info = -(9);
-    } else if (ldy < m) {
+    } else if ldy < m {
         info = -(11);
     } else if !(((nrnk == -(2)) || (nrnk == -(1))) || ((nrnk >= 1) && (nrnk <= n))) {
         info = -(12);
-    } else if ((tol < zero) || (tol >= one)) {
+    } else if (tol < zero) || (tol >= one) {
         info = -(13);
-    } else if (ldz < m) {
+    } else if ldz < m {
         info = -(17);
-    } else if ((wntref || wntex) && (ldb < m)) {
+    } else if (wntref || wntex) && (ldb < m) {
         info = -(20);
-    } else if (ldw < n) {
+    } else if ldw < n {
         info = -(22);
-    } else if (lds < n) {
+    } else if lds < n {
         info = -(24);
     }
-    if (info == 0) {
-        if (n == 0) {
+    if info == 0 {
+        if n == 0 {
             if lquery {
                 iwork[1_i32] = 1;
                 rwork[1_i32] = fr(1);
@@ -8770,10 +8433,10 @@ pub fn zgedmd(
         mlrwrk = imax(1, n);
         mlwork = 2;
         olwork = 2;
-        if (whtsvd == 1) {
-            mwrsvd = imax(1, ((2 * imin(m, n)) + imax(m, n)));
+        if whtsvd == 1 {
+            mwrsvd = imax(1, (2 * imin(m, n)) + imax(m, n));
             mlwork = imax(mlwork, mwrsvd);
-            mlrwrk = imax(mlrwrk, (n + (5 * imin(m, n))));
+            mlrwrk = imax(mlrwrk, n + (5 * imin(m, n)));
             if lquery {
                 {
                     let q_ = zgesvd_work_size(SvdJob::Overwrite, SvdJob::Leading, m, n);
@@ -8783,20 +8446,20 @@ pub fn zgedmd(
                 lwrsvd = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvd);
             }
-        } else if (whtsvd == 2) {
-            mwrsdd = ((((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n));
+        } else if whtsvd == 2 {
+            mwrsdd = (((2 * imin(m, n)) * imin(m, n)) + (2 * imin(m, n))) + imax(m, n);
             mlwork = imax(mlwork, mwrsdd);
-            iminwr = (8 * imin(m, n));
+            iminwr = 8 * imin(m, n);
             mlrwrk = imax(
                 mlrwrk,
-                (n + imax(
+                n + imax(
                     imax(
-                        (((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n))),
-                        (((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n))),
+                        ((5 * imin(m, n)) * imin(m, n)) + (7 * imin(m, n)),
+                        ((5 * imin(m, n)) * imin(m, n)) + (5 * imin(m, n)),
                     ),
-                    ((((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
-                        + imin(m, n)),
-                )),
+                    (((2 * imax(m, n)) * imin(m, n)) + ((2 * imin(m, n)) * imin(m, n)))
+                        + imin(m, n),
+                ),
             );
             if lquery {
                 {
@@ -8807,7 +8470,7 @@ pub fn zgedmd(
                 lwrsdd = imax(mwrsdd, toi((zwork[1_i32]).real_part()));
                 olwork = imax(olwork, lwrsdd);
             }
-        } else if (whtsvd == 3) {
+        } else if whtsvd == 3 {
             {
                 let (i_, w1_, w2_, r1_) =
                     zgesvdq_work_size('H', 'P', 'N', 'R', 'R', m, n, ldx, ldz, ldw)?;
@@ -8820,12 +8483,12 @@ pub fn zgedmd(
             iminwr = iwork[1_i32];
             mwrsvq = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvq);
-            mlrwrk = imax(mlrwrk, (n + toi(rdummy[1_i32])));
+            mlrwrk = imax(mlrwrk, n + toi(rdummy[1_i32]));
             if lquery {
                 lwrsvq = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvq);
             }
-        } else if (whtsvd == 4) {
+        } else if whtsvd == 4 {
             {
                 let (mw_, mr_, mi_) = zgejsv_work_size(
                     JsvAccuracy::RowPivot,
@@ -8844,20 +8507,20 @@ pub fn zgedmd(
             iminwr = iwork[1_i32];
             mwrsvj = toi((zwork[2_i32]).real_part());
             mlwork = imax(mlwork, mwrsvj);
-            mlrwrk = imax(mlrwrk, (n + imax(7, toi(rdummy[1_i32]))));
+            mlrwrk = imax(mlrwrk, n + imax(7, toi(rdummy[1_i32])));
             if lquery {
                 lwrsvj = toi((zwork[1_i32]).real_part());
                 olwork = imax(olwork, lwrsvj);
             }
         }
-        if ((wntvec || wntex) || lsame(jobz, 'F')) {
+        if (wntvec || wntex) || lsame(jobz, 'F') {
             wntzl = true;
         } else {
             wntzl = false;
         }
-        mwrkev = imax(1, (2 * n));
+        mwrkev = imax(1, 2 * n);
         mlwork = imax(mlwork, mwrkev);
-        mlrwrk = imax(mlrwrk, (n + (2 * n)));
+        mlrwrk = imax(mlrwrk, n + (2 * n));
         if lquery {
             if wntzl {
                 {
@@ -8875,21 +8538,18 @@ pub fn zgedmd(
             lwrkev = toi((zwork[1_i32]).real_part());
             olwork = imax(olwork, lwrkev);
         }
-        if ((liwork < iminwr) && (!(lquery))) {
+        if (liwork < iminwr) && (!(lquery)) {
             info = -(30);
         }
-        if ((lrwork < mlrwrk) && (!(lquery))) {
+        if (lrwork < mlrwrk) && (!(lquery)) {
             info = -(28);
         }
-        if ((lzwork < mlwork) && (!(lquery))) {
+        if (lzwork < mlwork) && (!(lquery)) {
             info = -(26);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     } else if lquery {
         iwork[1_i32] = iminwr;
         rwork[1_i32] = fr(mlrwrk);
@@ -8899,8 +8559,8 @@ pub fn zgedmd(
             return Ok((k, info));
         }
     }
-    ofl = dlamch(MachineParam::OverflowThreshold);
-    small = dlamch(MachineParam::SafeMin);
+    let ofl: f64 = dlamch(MachineParam::OverflowThreshold);
+    let small: f64 = dlamch(MachineParam::SafeMin);
     badxy = false;
     if sccolx {
         k = 0;
@@ -8911,22 +8571,21 @@ pub fn zgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                     zlassq(m, &rview(x.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -8944,25 +8603,24 @@ pub fn zgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldx).max(1),
@@ -8980,7 +8638,7 @@ pub fn zgedmd(
                                     ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                         .min(x.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
@@ -8994,7 +8652,6 @@ pub fn zgedmd(
                                     ldx,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -9004,25 +8661,21 @@ pub fn zgedmd(
                 i += st_;
             }
         }
-        if (k == n) {
-            k = 0;
+        if k == n {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((k, info));
-            }
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
-                        zdscal(m, (one / rwork[i]), &mut wview(y.get_data_mut(), ow2_), 1);
+                        zdscal(m, one / rwork[i], &mut wview(y.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldy).max(1),
@@ -9039,37 +8692,36 @@ pub fn zgedmd(
                                 ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                     .min(y.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             zlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldy,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (y[(
+                } else if y[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         izamax(m, &rview(y.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
                 {
                     badxy = true;
                     if lsame(jobs, 'C') {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                             zdscal(m, zero, &mut wview(y.get_data_mut(), ow2_), 1);
                         }
@@ -9087,22 +8739,21 @@ pub fn zgedmd(
                 ssum = one;
                 scale = zero;
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                     zlassq(m, &rview(y.get_data(), ow2_), 1, &mut scale, &mut ssum);
                 }
                 if ({ disnan(scale) } || { disnan(ssum) }) {
-                    k = 0;
                     info = -(10);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
                 }
-                if ((scale != zero) && (ssum != zero)) {
+                if (scale != zero) && (ssum != zero) {
                     rootsc = (ssum).sqrt();
                     tbig = ofl;
-                    if (rootsc > one) {
-                        tbig = (ofl / rootsc);
+                    if rootsc > one {
+                        tbig = ofl / rootsc;
                     }
-                    if (scale >= tbig) {
+                    if scale >= tbig {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -9120,25 +8771,24 @@ pub fn zgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
                                     0,
                                     0,
                                     scale,
-                                    (one / rootsc),
+                                    one / rootsc,
                                     m,
                                     1,
                                     &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                         rwork[i] = -(scale * (rootsc / fr(m)));
                     } else {
-                        rwork[i] = (scale * rootsc);
+                        rwork[i] = scale * rootsc;
                         {
                             let (w2_ld, w2_c) = (
                                 (ldy).max(1),
@@ -9156,7 +8806,7 @@ pub fn zgedmd(
                                     ((1 - 1 + (i - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
                                         .min(y.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                                 );
                                 zlascl(
                                     MatrixType::General,
@@ -9170,7 +8820,6 @@ pub fn zgedmd(
                                     ldy,
                                 )?;
                             }
-                            info2 = 0;
                         }
                     }
                 } else {
@@ -9183,13 +8832,13 @@ pub fn zgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] > zero) {
+                if rwork[i] > zero {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
-                        zdscal(m, (one / rwork[i]), &mut wview(x.get_data_mut(), ow2_), 1);
+                        zdscal(m, one / rwork[i], &mut wview(x.get_data_mut(), ow2_), 1);
                     }
-                } else if (rwork[i] < zero) {
+                } else if rwork[i] < zero {
                     {
                         let (w2_ld, w2_c) = (
                             (ldx).max(1),
@@ -9206,32 +8855,31 @@ pub fn zgedmd(
                                 ((1 - 1 + (i - 1) * (x.get_shape()[0] as i32)).max(0) as usize)
                                     .min(x.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, 1))) as usize,
                             );
                             zlascl(
                                 MatrixType::General,
                                 0,
                                 0,
                                 -(rwork[i]),
-                                (one / fr(m)),
+                                one / fr(m),
                                 m,
                                 1,
                                 &mut MatMut::new(&mut x.get_data_mut()[o0_..], l0_, l0_, c0_),
                                 ldx,
                             )?;
                         }
-                        info2 = 0;
                     }
-                } else if (x[(
+                } else if x[(
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                         izamax(m, &rview(x.get_data(), ow2_), 1)
                     },
                     i,
                 )]
                     .modulus()
-                    != zero)
+                    != zero
                 {
                     badxy = true;
                 }
@@ -9240,7 +8888,7 @@ pub fn zgedmd(
         }
     }
     numrnk = n;
-    if (whtsvd == 1) {
+    if whtsvd == 1 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
@@ -9248,8 +8896,8 @@ pub fn zgedmd(
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
             );
             let w4_o = w4_.clone();
             let r_ = zgesvd(
@@ -9271,27 +8919,23 @@ pub fn zgedmd(
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
-                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                (n + 1) - 1,
+                i32::min(w4_n, i32::max(1, 5 * i32::min(m, n))),
                 &w4_,
                 &w4_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 2) {
+    } else if whtsvd == 2 {
         {
             let w2_n = (lzwork).max(1);
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(rwork, (n + 1) - 1, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(
-                iwork,
-                0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
-            );
+            let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))));
             let w6_o = w6_.clone();
             let r_ = zgesdd(
                 SvdJob::Overwrite,
@@ -9310,17 +8954,17 @@ pub fn zgedmd(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(rwork, (n + 1) - 1, w4_n, &w4_, &w4_o);
             vput_(
                 iwork,
                 0,
-                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                i32::min(w6_n, i32::max(1, 8 * i32::min(m, n))),
                 &w6_,
                 &w6_o,
             );
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 3) {
+    } else if whtsvd == 3 {
         {
             let (w2_ld, w2_c) = (
                 (ldx).max(1),
@@ -9344,7 +8988,7 @@ pub fn zgedmd(
             let mut w8_ = vwin(iwork, 0, w8_n);
             let w8_o = w8_.clone();
             let w10_n = (lrwork - n).max(1);
-            let mut w10_ = vwin(rwork, ((n + 1) - 1), w10_n);
+            let mut w10_ = vwin(rwork, (n + 1) - 1, w10_n);
             let w10_o = w10_.clone();
             let t_ = zgesvdq(
                 'H', 'P', 'N', 'R', 'R', m, n, &mut w2_, ldx, rwork, &mut w4_, ldz, &mut w6_, ldw,
@@ -9356,18 +9000,18 @@ pub fn zgedmd(
             mput_(z, 0, w4_ld, w4_c, &w4_, &w4_o);
             mput_(w, 0, w6_ld, w6_c, &w6_, &w6_o);
             vput_(iwork, 0, w8_n, &w8_, &w8_o);
-            vput_(rwork, ((n + 1) - 1), w10_n, &w10_, &w10_o);
+            vput_(rwork, (n + 1) - 1, w10_n, &w10_, &w10_o);
         }
         {
             zlacpy(None, m, numrnk, z, ldz, x, ldx);
         }
         transt = Trans::ConjugateTranspose;
-    } else if (whtsvd == 4) {
+    } else if whtsvd == 4 {
         {
-            let sva_n = (n);
+            let sva_n = n;
             let mut sva_ = vwin(rwork, 0, sva_n);
             let sva_o = sva_.clone();
-            let rw__off = ((n + 1) - 1);
+            let rw__off = (n + 1) - 1;
             let rw__n = rwork.len() as i32 - rw__off;
             let mut rw_ = vwin(rwork, rw__off, rw__n);
             let rw__o = rw_.clone();
@@ -9399,49 +9043,44 @@ pub fn zgedmd(
             zlacpy(None, m, n, z, ldz, x, ldx);
         }
         transt = Trans::NoTranspose;
-        xscl1 = rwork[(n + 1)];
-        xscl2 = rwork[(n + 2)];
-        if (xscl1 != xscl2) {
+        xscl1 = rwork[n + 1];
+        xscl2 = rwork[n + 2];
+        if xscl1 != xscl2 {
             {
                 zlascl(MatrixType::General, 0, 0, xscl1, xscl2, m, n, y, ldy)?;
-                info2 = 0;
             }
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 2;
         {
             return Ok((k, info));
         }
     }
-    if (rwork[1_i32] == zero) {
-        k = 0;
+    if rwork[1_i32] == zero {
         info = -(8);
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((k, info));
-        }
     }
-    if (nrnk == -(1)) {
+    if nrnk == -(1) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, numrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i] <= (rwork[1_i32] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
                 i += st_;
             }
         }
-    } else if (nrnk == -(2)) {
+    } else if nrnk == -(2) {
         k = 1;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (numrnk - 1), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((rwork[(i + 1)] <= (rwork[i] * tol)) || (rwork[i] <= small)) {
+                if (rwork[i + 1] <= (rwork[i] * tol)) || (rwork[i] <= small) {
                     break;
                 }
                 k += 1;
@@ -9454,7 +9093,7 @@ pub fn zgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (2, nrnk, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if (rwork[i] <= small) {
+                if rwork[i] <= small {
                     break;
                 }
                 k += 1;
@@ -9462,15 +9101,15 @@ pub fn zgedmd(
             }
         }
     }
-    if (transt == Trans::NoTranspose) {
+    if transt == Trans::NoTranspose {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (w.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (w.get_shape()[0] as i32);
 
-                    zdscal(n, (one / rwork[i]), &mut wview(w.get_data_mut(), ow2_), 1);
+                    zdscal(n, one / rwork[i], &mut wview(w.get_data_mut(), ow2_), 1);
                 }
                 i += st_;
             }
@@ -9480,7 +9119,7 @@ pub fn zgedmd(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                rwork[(n + i)] = (one / rwork[i]);
+                rwork[n + i] = one / rwork[i];
                 i += st_;
             }
         }
@@ -9492,7 +9131,7 @@ pub fn zgedmd(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                        w[(i, j)] = (T::new(rwork[(n + i)], zero) * w[(i, j)]);
+                        w[(i, j)] = T::new(rwork[n + i], zero) * w[(i, j)];
                         i += st_;
                     }
                 }
@@ -9573,8 +9212,8 @@ pub fn zgedmd(
                 lds,
             )?;
         }
-        if (wntres || wntex) {
-            if (transt == Trans::NoTranspose) {
+        if wntres || wntex {
+            if transt == Trans::NoTranspose {
                 {
                     zlacpy(None, n, k, w, ldw, z, ldz);
                 }
@@ -9597,7 +9236,7 @@ pub fn zgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -9618,7 +9257,7 @@ pub fn zgedmd(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
@@ -9636,7 +9275,7 @@ pub fn zgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
+            let mut w6_ = vwin(rwork, (n + 1) - 1, i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -9657,20 +9296,20 @@ pub fn zgedmd(
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
             vput_(
                 rwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(w6_n, i32::max(1, 2 * (k))),
                 &w6_,
                 &w6_o,
             );
         }
     }
-    if (info1 > 0) {
+    if info1 > 0 {
         info = 3;
         {
             return Ok((k, info));
         }
     }
-    if (wntvec || wntex) {
+    if wntvec || wntex {
         if wntres {
             if wntref {
                 {
@@ -9795,8 +9434,8 @@ pub fn zgedmd(
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (i - 1) * (z.get_shape()[0] as i32));
-                        let ow4_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (z.get_shape()[0] as i32);
+                        let ow4_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         zaxpy(
                             m,
@@ -9808,7 +9447,7 @@ pub fn zgedmd(
                         );
                     }
                     res[i] = {
-                        let ow2_ = (1 - 1 + (i - 1) * (y.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (i - 1) * (y.get_shape()[0] as i32);
 
                         dznrm2(m, &rview(y.get_data(), ow2_), 1)
                     };
@@ -9817,18 +9456,14 @@ pub fn zgedmd(
             }
         }
     }
-    if (whtsvd == 4) {
-        rwork[(n + 1)] = xscl1;
-        rwork[(n + 2)] = xscl2;
+    if whtsvd == 4 {
+        rwork[n + 1] = xscl1;
+        rwork[n + 2] = xscl2;
     }
     if !(badxy) {
         info = 0;
     } else {
         info = 4;
     }
-    {
-        return Ok((k, info));
-    }
-
     Ok((k, info))
 }

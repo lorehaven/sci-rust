@@ -25,7 +25,6 @@
 //! norm after `n` steps, else `0`. The reference validates nothing.
 
 #![allow(
-    unused_assignments,
     clippy::assign_op_pattern,
     clippy::cast_precision_loss,
     clippy::useless_let_if_seq,
@@ -37,7 +36,6 @@
     clippy::similar_names,
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     clippy::suboptimal_flops,
     clippy::needless_range_loop
 )]
@@ -303,7 +301,6 @@ macro_rules! laein_real {
                             scal_v(rec, vi);
                             scale *= rec;
                             vmax = one;
-                            vcrit = bignum;
                         }
                         let mut xr = vr[iu - 1];
                         let mut xi = vi[iu - 1];

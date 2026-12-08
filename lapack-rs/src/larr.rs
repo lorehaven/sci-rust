@@ -30,7 +30,6 @@
     clippy::similar_names,
     clippy::float_cmp,
     clippy::suboptimal_flops,
-    clippy::cognitive_complexity,
     clippy::needless_late_init,
     clippy::useless_let_if_seq,
     clippy::collapsible_if,
@@ -40,8 +39,7 @@
     clippy::assign_op_pattern,
     clippy::items_after_statements,
     clippy::int_plus_one,
-    clippy::cast_precision_loss,
-    unused_assignments
+    clippy::cast_precision_loss
 )]
 
 use crate::helpers::GfMaxMin;
@@ -581,7 +579,7 @@ macro_rules! larr_real {
             }
             let fact = 2.0 as $t;
             let eps = $lam(MachineParam::Precision);
-            let mut shift = 0;
+            let shift;
             let mut forcer = false;
             let nofail = false;
             let clwdth = (w[clend] - w[clstrt]).abs() + werr[clend] + werr[clstrt];

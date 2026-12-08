@@ -28,8 +28,7 @@
     clippy::eq_op,
     clippy::float_cmp,
     clippy::identity_op,
-    clippy::nonminimal_bool,
-    unreachable_code
+    clippy::nonminimal_bool
 )]
 
 use fortran_array::prelude::*;
@@ -87,7 +86,6 @@ fn toi<R: RealScalar>(x: R) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgerfsx(
     trans: Trans,
     equed: Equed,
@@ -102,125 +100,116 @@ pub fn sgerfsx(
     c: &Fa<f32>,
     b: &Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -231,33 +220,28 @@ pub fn sgerfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f32 = {
         let ow2_ = 0;
 
         slange(norm, n, n, a, lda, &mut wview(work.get_data_mut(), ow2_))
@@ -267,29 +251,29 @@ pub fn sgerfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = sgecon(norm, n, af, ldaf, anorm, &mut w2_, &mut w4_)?;
         rcond = t_.0;
         info = t_.1;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = sla_gerfsx_extended(
                     prec_type,
@@ -324,34 +308,34 @@ pub fn sgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = sla_gerfsx_extended(
                     prec_type,
@@ -386,32 +370,32 @@ pub fn sgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_gercond(
                     trans,
@@ -427,16 +411,16 @@ pub fn sgerfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_gercond(
                     trans,
@@ -452,7 +436,7 @@ pub fn sgerfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -461,11 +445,11 @@ pub fn sgerfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_gercond(trans, n, a, lda, af, ldaf, ipiv, 0, r_, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -473,82 +457,78 @@ pub fn sgerfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = sla_gercond(
                             trans, n, a, lda, af, ldaf, ipiv, 1, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -557,7 +537,6 @@ pub fn sgerfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgerfsx(
     trans: Trans,
     equed: Equed,
@@ -572,125 +551,116 @@ pub fn dgerfsx(
     c: &Fa<f64>,
     b: &Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -701,33 +671,28 @@ pub fn dgerfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f64 = {
         let ow2_ = 0;
 
         dlange(norm, n, n, a, lda, &mut wview(work.get_data_mut(), ow2_))
@@ -737,29 +702,29 @@ pub fn dgerfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dgecon(norm, n, af, ldaf, anorm, &mut w2_, &mut w4_)?;
         rcond = t_.0;
         info = t_.1;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = dla_gerfsx_extended(
                     prec_type,
@@ -794,34 +759,34 @@ pub fn dgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = dla_gerfsx_extended(
                     prec_type,
@@ -856,32 +821,32 @@ pub fn dgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_gercond(
                     trans,
@@ -897,16 +862,16 @@ pub fn dgerfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_gercond(
                     trans,
@@ -922,7 +887,7 @@ pub fn dgerfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -931,11 +896,11 @@ pub fn dgerfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_gercond(trans, n, a, lda, af, ldaf, ipiv, 0, r_, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -943,82 +908,78 @@ pub fn dgerfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = dla_gercond(
                             trans, n, a, lda, af, ldaf, ipiv, 1, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -1027,7 +988,6 @@ pub fn dgerfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgerfsx(
     trans: Trans,
     equed: Equed,
@@ -1042,128 +1002,119 @@ pub fn cgerfsx(
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f32>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -1174,33 +1125,28 @@ pub fn cgerfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f32 = {
         let ow2_ = 0;
 
         clange(norm, n, n, a, lda, &mut wview(rwork.get_data_mut(), ow2_))
@@ -1218,12 +1164,12 @@ pub fn cgerfsx(
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         vput_(rwork, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = cla_gerfsx_extended(
                     prec_type,
@@ -1258,8 +1204,8 @@ pub fn cgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
@@ -1267,7 +1213,7 @@ pub fn cgerfsx(
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = cla_gerfsx_extended(
                     prec_type,
@@ -1302,44 +1248,44 @@ pub fn cgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_gercond_c(
                     trans, n, a, lda, af, ldaf, ipiv, c, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_gercond_c(
                     trans, n, a, lda, af, ldaf, ipiv, r_, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -1348,13 +1294,13 @@ pub fn cgerfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_gercond_c(
                     trans, n, a, lda, af, ldaf, ipiv, c, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -1362,82 +1308,78 @@ pub fn cgerfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = cla_gercond_x(
                             trans, n, a, lda, af, ldaf, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -1446,7 +1388,6 @@ pub fn cgerfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgerfsx(
     trans: Trans,
     equed: Equed,
@@ -1461,128 +1402,119 @@ pub fn zgerfsx(
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f64>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -1593,33 +1525,28 @@ pub fn zgerfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f64 = {
         let ow2_ = 0;
 
         zlange(norm, n, n, a, lda, &mut wview(rwork.get_data_mut(), ow2_))
@@ -1637,12 +1564,12 @@ pub fn zgerfsx(
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         vput_(rwork, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = zla_gerfsx_extended(
                     prec_type,
@@ -1677,8 +1604,8 @@ pub fn zgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
@@ -1686,7 +1613,7 @@ pub fn zgerfsx(
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = zla_gerfsx_extended(
                     prec_type,
@@ -1721,44 +1648,44 @@ pub fn zgerfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_gercond_c(
                     trans, n, a, lda, af, ldaf, ipiv, c, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_gercond_c(
                     trans, n, a, lda, af, ldaf, ipiv, r_, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -1767,13 +1694,13 @@ pub fn zgerfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_gercond_c(
                     trans, n, a, lda, af, ldaf, ipiv, c, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -1781,82 +1708,78 @@ pub fn zgerfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = zla_gercond_x(
                             trans, n, a, lda, af, ldaf, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -1865,7 +1788,6 @@ pub fn zgerfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgbrfsx(
     trans: Trans,
     equed: Equed,
@@ -1882,129 +1804,120 @@ pub fn sgbrfsx(
     c: &Fa<f32>,
     b: &Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -2015,38 +1928,33 @@ pub fn sgbrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f32 = {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = slangb(norm, n, kl, ku, ab, ldab, &mut w2_);
-        vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -2054,28 +1962,28 @@ pub fn sgbrfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = sgbcon(norm, n, kl, ku, afb, ldafb, ipiv, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if ((ref_type != 0) && (info == 0)) {
+    if (ref_type != 0) && (info == 0) {
         prec_type = ilaprec('D');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = sla_gbrfsx_extended(
                     prec_type,
@@ -2112,34 +2020,34 @@ pub fn sgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = sla_gbrfsx_extended(
                     prec_type,
@@ -2176,32 +2084,32 @@ pub fn sgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_gbrcond(
                     trans,
@@ -2219,16 +2127,16 @@ pub fn sgbrfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_gbrcond(
                     trans,
@@ -2246,7 +2154,7 @@ pub fn sgbrfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -2255,13 +2163,13 @@ pub fn sgbrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_gbrcond(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, 0, r_, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -2269,83 +2177,79 @@ pub fn sgbrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 5 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = sla_gbrcond(
                             trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, 1, &w2_, &mut w4_,
                             &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 5 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -2354,7 +2258,6 @@ pub fn sgbrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgbrfsx(
     trans: Trans,
     equed: Equed,
@@ -2371,129 +2274,120 @@ pub fn dgbrfsx(
     c: &Fa<f64>,
     b: &Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -2504,38 +2398,33 @@ pub fn dgbrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f64 = {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = dlangb(norm, n, kl, ku, ab, ldab, &mut w2_);
-        vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -2543,28 +2432,28 @@ pub fn dgbrfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dgbcon(norm, n, kl, ku, afb, ldafb, ipiv, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if ((ref_type != 0) && (info == 0)) {
+    if (ref_type != 0) && (info == 0) {
         prec_type = ilaprec('E');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = dla_gbrfsx_extended(
                     prec_type,
@@ -2601,34 +2490,34 @@ pub fn dgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let w4_n = (n).max(1);
-                let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let w6_n = (n).max(1);
-                let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+                let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
                 let w6_o = w6_.clone();
                 let w8_n = (n).max(1);
-                let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+                let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
                 let w8_o = w8_.clone();
                 let t_ = dla_gbrfsx_extended(
                     prec_type,
@@ -2665,32 +2554,32 @@ pub fn dgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 vput_(
                     work,
-                    (((2 * n) + 1) - 1),
-                    i32::min(w6_n, i32::max(1, (n))),
+                    ((2 * n) + 1) - 1,
+                    i32::min(w6_n, i32::max(1, n)),
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+                vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_gbrcond(
                     trans,
@@ -2708,16 +2597,16 @@ pub fn dgbrfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_gbrcond(
                     trans,
@@ -2735,7 +2624,7 @@ pub fn dgbrfsx(
                     &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -2744,13 +2633,13 @@ pub fn dgbrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_gbrcond(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, 0, r_, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 5 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -2758,83 +2647,79 @@ pub fn dgbrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 5 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = dla_gbrcond(
                             trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, 1, &w2_, &mut w4_,
                             &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 5 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -2843,7 +2728,6 @@ pub fn dgbrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgbrfsx(
     trans: Trans,
     equed: Equed,
@@ -2860,132 +2744,124 @@ pub fn cgbrfsx(
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut ignore_cwise: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut ithresh: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut ignore_cwise: bool;
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut ithresh: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+
     let mut ytlc_s: Fa<Complex<f32>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -2996,38 +2872,33 @@ pub fn cgbrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f32 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = clangb(norm, n, kl, ku, ab, ldab, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -3035,19 +2906,19 @@ pub fn cgbrfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (rwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = cgbcon(norm, n, kl, ku, afb, ldafb, ipiv, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-        vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if ((ref_type != 0) && (info == 0)) {
+    if (ref_type != 0) && (info == 0) {
         prec_type = ilaprec('D');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = cla_gbrfsx_extended(
                     prec_type,
@@ -3084,8 +2955,8 @@ pub fn cgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
@@ -3093,7 +2964,7 @@ pub fn cgbrfsx(
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = cla_gbrfsx_extended(
                     prec_type,
@@ -3130,44 +3001,44 @@ pub fn cgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_gbrcond_c(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, c, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_gbrcond_c(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, r_, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -3176,13 +3047,13 @@ pub fn cgbrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_gbrcond_c(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, c, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -3190,82 +3061,78 @@ pub fn cgbrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = cla_gbrcond_x(
                             trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -3274,7 +3141,6 @@ pub fn cgbrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgbrfsx(
     trans: Trans,
     equed: Equed,
@@ -3291,132 +3157,124 @@ pub fn zgbrfsx(
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rowequ: bool = false;
-    let mut colequ: bool = false;
-    let mut notran: bool = false;
-    let mut ignore_cwise: bool = false;
-    let mut j: i32 = 0;
-    let mut trans_type: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut ithresh: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut ignore_cwise: bool;
+    let mut j: i32;
+
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut ithresh: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+
     let mut ytlc_s: Fa<Complex<f64>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
-    trans_type = ilatrans(trans.to_char());
+    let trans_type: i32 = ilatrans(trans.to_char());
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    notran = (trans == Trans::NoTranspose);
-    rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-    colequ = ((equed == Equed::Column) || (equed == Equed::Both));
-    if (trans_type == -(1)) {
+        2
+    };
+    let notran: bool = trans == Trans::NoTranspose;
+    let rowequ: bool = (equed == Equed::Row) || (equed == Equed::Both);
+    let colequ: bool = (equed == Equed::Column) || (equed == Equed::Both);
+    if trans_type == -(1) {
         info = -(1);
-    } else if ((!(rowequ) && !(colequ)) && !(equed == Equed::None)) {
+    } else if (!(rowequ) && !(colequ)) && !(equed == Equed::None) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -3427,38 +3285,33 @@ pub fn zgbrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    if notran {
-        norm = Norm::Inf;
-    } else {
-        norm = Norm::One;
-    }
-    anorm = {
+    let norm: Norm = if notran { Norm::Inf } else { Norm::One };
+    let anorm: f64 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = zlangb(norm, n, kl, ku, ab, ldab, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -3466,19 +3319,19 @@ pub fn zgbrfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (rwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = zgbcon(norm, n, kl, ku, afb, ldafb, ipiv, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-        vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if ((ref_type != 0) && (info == 0)) {
+    if (ref_type != 0) && (info == 0) {
         prec_type = ilaprec('E');
         if notran {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = zla_gbrfsx_extended(
                     prec_type,
@@ -3515,8 +3368,8 @@ pub fn zgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
@@ -3524,7 +3377,7 @@ pub fn zgbrfsx(
         } else {
             {
                 let w2_n = (n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 let t_ = zla_gbrfsx_extended(
                     prec_type,
@@ -3561,44 +3414,44 @@ pub fn zgbrfsx(
                 info = t_;
                 vput_(
                     work,
-                    ((n + 1) - 1),
-                    i32::min(w2_n, i32::max(1, (n))),
+                    (n + 1) - 1,
+                    i32::min(w2_n, i32::max(1, n)),
                     &w2_,
                     &w2_o,
                 );
             }
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
-        if (colequ && notran) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
+        if colequ && notran {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_gbrcond_c(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, c, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
-        } else if (rowequ && !(notran)) {
+        } else if rowequ && !(notran) {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_gbrcond_c(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, r_, true, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -3607,13 +3460,13 @@ pub fn zgbrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_gbrcond_c(
                     trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, c, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -3621,82 +3474,78 @@ pub fn zgbrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = zla_gbrcond_x(
                             trans, n, kl, ku, ab, ldab, afb, ldafb, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -3705,7 +3554,6 @@ pub fn zgbrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sporfsx(
     uplo: Uplo,
     equed: bool,
@@ -3718,119 +3566,112 @@ pub fn sporfsx(
     s: &Fa<f32>,
     b: &Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(11);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -3841,34 +3682,33 @@ pub fn sporfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f32 = {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = slansy(norm, uplo, n, a, lda, &mut w2_);
-        vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -3876,27 +3716,27 @@ pub fn sporfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = spocon(uplo, n, af, ldaf, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let w4_n = (n).max(1);
-            let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let w6_n = (n).max(1);
-            let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+            let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
             let w6_o = w6_.clone();
             let w8_n = (n).max(1);
-            let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+            let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
             let w8_o = w8_.clone();
             let t_ = sla_porfsx_extended(
                 prec_type,
@@ -3930,35 +3770,35 @@ pub fn sporfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
-            vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             vput_(
                 work,
-                (((2 * n) + 1) - 1),
-                i32::min(w6_n, i32::max(1, (n))),
+                ((2 * n) + 1) - 1,
+                i32::min(w6_n, i32::max(1, n)),
                 &w6_,
                 &w6_o,
             );
-            vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+            vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_porcond(uplo, n, a, lda, af, ldaf, -(1), s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -3967,11 +3807,11 @@ pub fn sporfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_porcond(uplo, n, a, lda, af, ldaf, 0, s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -3979,81 +3819,77 @@ pub fn sporfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ =
                             sla_porcond(uplo, n, a, lda, af, ldaf, 1, &w2_, &mut w4_, &mut w6_)?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -4062,7 +3898,6 @@ pub fn sporfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dporfsx(
     uplo: Uplo,
     equed: bool,
@@ -4075,119 +3910,112 @@ pub fn dporfsx(
     s: &Fa<f64>,
     b: &Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(11);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -4198,34 +4026,33 @@ pub fn dporfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f64 = {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = dlansy(norm, uplo, n, a, lda, &mut w2_);
-        vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -4233,27 +4060,27 @@ pub fn dporfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dpocon(uplo, n, af, ldaf, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let w4_n = (n).max(1);
-            let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let w6_n = (n).max(1);
-            let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+            let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
             let w6_o = w6_.clone();
             let w8_n = (n).max(1);
-            let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+            let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
             let w8_o = w8_.clone();
             let t_ = dla_porfsx_extended(
                 prec_type,
@@ -4287,35 +4114,35 @@ pub fn dporfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
-            vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             vput_(
                 work,
-                (((2 * n) + 1) - 1),
-                i32::min(w6_n, i32::max(1, (n))),
+                ((2 * n) + 1) - 1,
+                i32::min(w6_n, i32::max(1, n)),
                 &w6_,
                 &w6_o,
             );
-            vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+            vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_porcond(uplo, n, a, lda, af, ldaf, -(1), s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -4324,11 +4151,11 @@ pub fn dporfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_porcond(uplo, n, a, lda, af, ldaf, 0, s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -4336,81 +4163,77 @@ pub fn dporfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ =
                             dla_porcond(uplo, n, a, lda, af, ldaf, 1, &w2_, &mut w4_, &mut w6_)?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -4419,7 +4242,6 @@ pub fn dporfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cporfsx(
     uplo: Uplo,
     equed: bool,
@@ -4432,122 +4254,115 @@ pub fn cporfsx(
     s: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f32>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(11);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -4558,34 +4373,33 @@ pub fn cporfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f32 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = clanhe(norm, uplo, n, a, lda, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -4593,18 +4407,18 @@ pub fn cporfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (rwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = cpocon(uplo, n, af, ldaf, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-        vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let t_ = cla_porfsx_extended(
                 prec_type,
@@ -4638,26 +4452,26 @@ pub fn cporfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_porcond_c(uplo, n, a, lda, af, ldaf, s, true, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -4666,11 +4480,11 @@ pub fn cporfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_porcond_c(uplo, n, a, lda, af, ldaf, s, false, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -4678,81 +4492,77 @@ pub fn cporfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ =
                             cla_porcond_x(uplo, n, a, lda, af, ldaf, &w2_, &mut w4_, &mut w6_)?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -4761,7 +4571,6 @@ pub fn cporfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zporfsx(
     uplo: Uplo,
     equed: bool,
@@ -4774,122 +4583,115 @@ pub fn zporfsx(
     s: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f64>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(11);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -4900,34 +4702,33 @@ pub fn zporfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f64 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = zlanhe(norm, uplo, n, a, lda, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -4935,18 +4736,18 @@ pub fn zporfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (rwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = zpocon(uplo, n, af, ldaf, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-        vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let t_ = zla_porfsx_extended(
                 prec_type,
@@ -4980,26 +4781,26 @@ pub fn zporfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_porcond_c(uplo, n, a, lda, af, ldaf, s, true, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -5008,11 +4809,11 @@ pub fn zporfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_porcond_c(uplo, n, a, lda, af, ldaf, s, false, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -5020,81 +4821,77 @@ pub fn zporfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ =
                             zla_porcond_x(uplo, n, a, lda, af, ldaf, &w2_, &mut w4_, &mut w6_)?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if ((params[3_i32] == one) && (info < (n + j))) {
-                        info = (n + j);
+                    if (params[3_i32] == one) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -5103,7 +4900,6 @@ pub fn zporfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ssyrfsx(
     uplo: Uplo,
     equed: bool,
@@ -5117,119 +4913,112 @@ pub fn ssyrfsx(
     s: &Fa<f32>,
     b: &Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(12);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -5240,34 +5029,33 @@ pub fn ssyrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f32 = {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = slansy(norm, uplo, n, a, lda, &mut w2_);
-        vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -5275,27 +5063,27 @@ pub fn ssyrfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = ssycon(uplo, n, af, ldaf, ipiv, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let w4_n = (n).max(1);
-            let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let w6_n = (n).max(1);
-            let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+            let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
             let w6_o = w6_.clone();
             let w8_n = (n).max(1);
-            let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+            let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
             let w8_o = w8_.clone();
             let t_ = sla_syrfsx_extended(
                 prec_type,
@@ -5330,35 +5118,35 @@ pub fn ssyrfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
-            vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             vput_(
                 work,
-                (((2 * n) + 1) - 1),
-                i32::min(w6_n, i32::max(1, (n))),
+                ((2 * n) + 1) - 1,
+                i32::min(w6_n, i32::max(1, n)),
                 &w6_,
                 &w6_o,
             );
-            vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+            vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_syrcond(uplo, n, a, lda, af, ldaf, ipiv, -(1), s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -5367,11 +5155,11 @@ pub fn ssyrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = sla_syrcond(uplo, n, a, lda, af, ldaf, ipiv, 0, s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -5379,82 +5167,78 @@ pub fn ssyrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = sla_syrcond(
                             uplo, n, a, lda, af, ldaf, ipiv, 1, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if (!(ignore_cwise) && (info < (n + j))) {
-                        info = (n + j);
+                    if !(ignore_cwise) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -5463,7 +5247,6 @@ pub fn ssyrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsyrfsx(
     uplo: Uplo,
     equed: bool,
@@ -5477,119 +5260,112 @@ pub fn dsyrfsx(
     s: &Fa<f64>,
     b: &Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(12);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -5600,34 +5376,33 @@ pub fn dsyrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f64 = {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = dlansy(norm, uplo, n, a, lda, &mut w2_);
-        vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -5635,27 +5410,27 @@ pub fn dsyrfsx(
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dsycon(uplo, n, af, ldaf, ipiv, anorm, &mut w2_, &mut w4_)?;
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let w4_n = (n).max(1);
-            let mut w4_ = vwin(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))));
+            let mut w4_ = vwin(work, 1 - 1, i32::min(w4_n, i32::max(1, n)));
             let w4_o = w4_.clone();
             let w6_n = (n).max(1);
-            let mut w6_ = vwin(work, (((2 * n) + 1) - 1), i32::min(w6_n, i32::max(1, (n))));
+            let mut w6_ = vwin(work, ((2 * n) + 1) - 1, i32::min(w6_n, i32::max(1, n)));
             let w6_o = w6_.clone();
             let w8_n = (n).max(1);
-            let mut w8_ = vwin(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))));
+            let mut w8_ = vwin(work, 1 - 1, i32::min(w8_n, i32::max(1, n)));
             let w8_o = w8_.clone();
             let t_ = dla_syrfsx_extended(
                 prec_type,
@@ -5690,35 +5465,35 @@ pub fn dsyrfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
-            vput_(work, (1 - 1), i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+            vput_(work, 1 - 1, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
             vput_(
                 work,
-                (((2 * n) + 1) - 1),
-                i32::min(w6_n, i32::max(1, (n))),
+                ((2 * n) + 1) - 1,
+                i32::min(w6_n, i32::max(1, n)),
                 &w6_,
                 &w6_o,
             );
-            vput_(work, (1 - 1), i32::min(w8_n, i32::max(1, (n))), &w8_, &w8_o);
+            vput_(work, 1 - 1, i32::min(w8_n, i32::max(1, n)), &w8_, &w8_o);
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_syrcond(uplo, n, a, lda, af, ldaf, ipiv, -(1), s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -5727,11 +5502,11 @@ pub fn dsyrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (iwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = dla_syrcond(uplo, n, a, lda, af, ldaf, ipiv, 0, s, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (n))), &w2_, &w2_o);
-                vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -5739,82 +5514,78 @@ pub fn dsyrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = dla_syrcond(
                             uplo, n, a, lda, af, ldaf, ipiv, 1, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 3 * (n))), &w4_, &w4_o);
-                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if (!(ignore_cwise) && (info < (n + j))) {
-                        info = (n + j);
+                    if !(ignore_cwise) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -5823,7 +5594,6 @@ pub fn dsyrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn csyrfsx(
     uplo: Uplo,
     equed: bool,
@@ -5837,122 +5607,115 @@ pub fn csyrfsx(
     s: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f32>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(12);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -5963,34 +5726,33 @@ pub fn csyrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f32 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = clansy(norm, uplo, n, a, lda, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -6001,11 +5763,11 @@ pub fn csyrfsx(
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let t_ = cla_syrfsx_extended(
                 prec_type,
@@ -6040,27 +5802,27 @@ pub fn csyrfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ =
                     cla_syrcond_c(uplo, n, a, lda, af, ldaf, ipiv, s, true, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -6069,13 +5831,13 @@ pub fn csyrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_syrcond_c(
                     uplo, n, a, lda, af, ldaf, ipiv, s, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -6083,82 +5845,78 @@ pub fn csyrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = cla_syrcond_x(
                             uplo, n, a, lda, af, ldaf, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if (!(ignore_cwise) && (info < (n + j))) {
-                        info = (n + j);
+                    if !(ignore_cwise) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -6167,7 +5925,6 @@ pub fn csyrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zsyrfsx(
     uplo: Uplo,
     equed: bool,
@@ -6181,122 +5938,115 @@ pub fn zsyrfsx(
     s: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f64>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(12);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -6307,34 +6057,33 @@ pub fn zsyrfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f64 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = zlansy(norm, uplo, n, a, lda, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -6345,11 +6094,11 @@ pub fn zsyrfsx(
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let t_ = zla_syrfsx_extended(
                 prec_type,
@@ -6384,27 +6133,27 @@ pub fn zsyrfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ =
                     zla_syrcond_c(uplo, n, a, lda, af, ldaf, ipiv, s, true, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -6413,13 +6162,13 @@ pub fn zsyrfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_syrcond_c(
                     uplo, n, a, lda, af, ldaf, ipiv, s, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -6427,82 +6176,78 @@ pub fn zsyrfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = zla_syrcond_x(
                             uplo, n, a, lda, af, ldaf, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if (!(ignore_cwise) && (info < (n + j))) {
-                        info = (n + j);
+                    if !(ignore_cwise) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -6511,7 +6256,6 @@ pub fn zsyrfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cherfsx(
     uplo: Uplo,
     equed: bool,
@@ -6525,122 +6269,115 @@ pub fn cherfsx(
     s: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f32 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f32 = zero;
-    let mut rcond_tmp: f32 = zero;
-    let mut illrcond_thresh: f32 = zero;
-    let mut err_lbnd: f32 = zero;
-    let mut cwise_wrong: f32 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f32 = zero;
-    let mut unstable_thresh: f32 = zero;
+    let mut info: i32;
+    let rcond: f32;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f32;
+
+    let cwise_wrong: f32;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f32>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * slamch(MachineParam::Eps));
+    let illrcond_thresh: f32 = fr(n) * slamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f32 = lit(0.5);
+    let unstable_thresh: f32 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(12);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -6651,34 +6388,33 @@ pub fn cherfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f32 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = clanhe(norm, uplo, n, a, lda, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -6689,11 +6425,11 @@ pub fn cherfsx(
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('D');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let t_ = cla_herfsx_extended(
                 prec_type,
@@ -6728,27 +6464,27 @@ pub fn cherfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f32 = fmax(lit(10.0), (fr(n)).sqrt()) * slamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ =
                     cla_hercond_c(uplo, n, a, lda, af, ldaf, ipiv, s, true, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -6757,13 +6493,13 @@ pub fn cherfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = cla_hercond_c(
                     uplo, n, a, lda, af, ldaf, ipiv, s, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -6771,82 +6507,78 @@ pub fn cherfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (slamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = cla_hercond_x(
                             uplo, n, a, lda, af, ldaf, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if (!(ignore_cwise) && (info < (n + j))) {
-                        info = (n + j);
+                    if !(ignore_cwise) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }
 
@@ -6855,7 +6587,6 @@ pub fn cherfsx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zherfsx(
     uplo: Uplo,
     equed: bool,
@@ -6869,122 +6600,115 @@ pub fn zherfsx(
     s: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut rcond: f64 = zero;
-    let mut norm: Norm = Norm::One;
-    let mut rcequ: bool = false;
-    let mut j: i32 = 0;
-    let mut prec_type: i32 = 0;
-    let mut ref_type: i32 = 0;
-    let mut n_norms: i32 = 0;
-    let mut anorm: f64 = zero;
-    let mut rcond_tmp: f64 = zero;
-    let mut illrcond_thresh: f64 = zero;
-    let mut err_lbnd: f64 = zero;
-    let mut cwise_wrong: f64 = zero;
-    let mut ignore_cwise: bool = false;
-    let mut ithresh: i32 = 0;
-    let mut rthresh: f64 = zero;
-    let mut unstable_thresh: f64 = zero;
+    let mut info: i32;
+    let rcond: f64;
+
+    let mut j: i32;
+    let prec_type: i32;
+    let mut ref_type: i32;
+
+    let mut rcond_tmp: f64;
+
+    let cwise_wrong: f64;
+    let mut ignore_cwise: bool;
+    let mut ithresh: i32;
+
     let mut ytlc_s: Fa<Complex<f64>> =
         FortranArray::new(&vec![czero; (n) as usize], &[(n) as usize]);
     let ytlc = &mut ytlc_s;
     info = 0;
     ref_type = toi(one);
-    if (nparams >= 1) {
-        if (params[1_i32] < zero) {
+    if nparams >= 1 {
+        if params[1_i32] < zero {
             params[1_i32] = one;
         } else {
             ref_type = toi(params[1_i32]);
         }
     }
-    illrcond_thresh = (fr(n) * dlamch(MachineParam::Eps));
+    let illrcond_thresh: f64 = fr(n) * dlamch(MachineParam::Eps);
     ithresh = toi(lit(10.0));
-    rthresh = lit(0.5);
-    unstable_thresh = lit(0.25);
-    ignore_cwise = (one == zero);
-    if (nparams >= 2) {
-        if (params[2_i32] < zero) {
+    let rthresh: f64 = lit(0.5);
+    let unstable_thresh: f64 = lit(0.25);
+    ignore_cwise = one == zero;
+    if nparams >= 2 {
+        if params[2_i32] < zero {
             params[2_i32] = fr(ithresh);
         } else {
             ithresh = toi(params[2_i32]);
         }
     }
-    if (nparams >= 3) {
-        if (params[3_i32] < zero) {
+    if nparams >= 3 {
+        if params[3_i32] < zero {
             if ignore_cwise {
                 params[3_i32] = zero;
             } else {
                 params[3_i32] = one;
             }
         } else {
-            ignore_cwise = (params[3_i32] == zero);
+            ignore_cwise = params[3_i32] == zero;
         }
     }
-    if ((ref_type == 0) || (n_err_bnds == 0)) {
-        n_norms = 0;
+    let n_norms: i32 = if (ref_type == 0) || (n_err_bnds == 0) {
+        0
     } else if ignore_cwise {
-        n_norms = 1;
+        1
     } else {
-        n_norms = 2;
-    }
-    rcequ = equed;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+        2
+    };
+    let rcequ: bool = equed;
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (!(rcequ) && !(!equed)) {
+    } else if !(rcequ) && !(!equed) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(12);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((rcond, info));
-        }
     }
-    if ((n == 0) || (nrhs == 0)) {
+    if (n == 0) || (nrhs == 0) {
         rcond = one;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 berr[j] = zero;
-                if (n_err_bnds >= 1) {
+                if n_err_bnds >= 1 {
                     err_bnds_norm[(j, 1_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 2) {
+                if n_err_bnds >= 2 {
                     err_bnds_norm[(j, 2_i32)] = zero;
                     err_bnds_comp[(j, 2_i32)] = zero;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = one;
                     err_bnds_comp[(j, 3_i32)] = one;
                 }
@@ -6995,34 +6719,33 @@ pub fn zherfsx(
             return Ok((rcond, info));
         }
     }
-    rcond = zero;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             berr[j] = one;
-            if (n_err_bnds >= 1) {
+            if n_err_bnds >= 1 {
                 err_bnds_norm[(j, 1_i32)] = one;
                 err_bnds_comp[(j, 1_i32)] = one;
             }
-            if (n_err_bnds >= 2) {
+            if n_err_bnds >= 2 {
                 err_bnds_norm[(j, 2_i32)] = one;
                 err_bnds_comp[(j, 2_i32)] = one;
             }
-            if (n_err_bnds >= 3) {
+            if n_err_bnds >= 3 {
                 err_bnds_norm[(j, 3_i32)] = zero;
                 err_bnds_comp[(j, 3_i32)] = zero;
             }
             j += st_;
         }
     }
-    norm = Norm::Inf;
-    anorm = {
+    let norm: Norm = Norm::Inf;
+    let anorm: f64 = {
         let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
         let w2_o = w2_.clone();
         let r_ = zlanhe(norm, uplo, n, a, lda, &mut w2_);
-        vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+        vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         r_
     };
     {
@@ -7033,11 +6756,11 @@ pub fn zherfsx(
         rcond = t_;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
     }
-    if (ref_type != 0) {
+    if ref_type != 0 {
         prec_type = ilaprec('E');
         {
             let w2_n = (n).max(1);
-            let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let t_ = zla_herfsx_extended(
                 prec_type,
@@ -7072,27 +6795,27 @@ pub fn zherfsx(
             info = t_;
             vput_(
                 work,
-                ((n + 1) - 1),
-                i32::min(w2_n, i32::max(1, (n))),
+                (n + 1) - 1,
+                i32::min(w2_n, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
     }
-    err_lbnd = (fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps));
-    if ((n_err_bnds >= 1) && (n_norms >= 1)) {
+    let err_lbnd: f64 = fmax(lit(10.0), (fr(n)).sqrt()) * dlamch(MachineParam::Eps);
+    if (n_err_bnds >= 1) && (n_norms >= 1) {
         if rcequ {
             rcond_tmp = {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ =
                     zla_hercond_c(uplo, n, a, lda, af, ldaf, ipiv, s, true, &mut w2_, &mut w4_)?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         } else {
@@ -7101,13 +6824,13 @@ pub fn zherfsx(
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                 let w2_o = w2_.clone();
                 let w4_n = (rwork.len() as i32 - 0).max(1);
-                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, (n))));
+                let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, n)));
                 let w4_o = w4_.clone();
                 let r_ = zla_hercond_c(
                     uplo, n, a, lda, af, ldaf, ipiv, s, false, &mut w2_, &mut w4_,
                 )?;
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
-                vput_(rwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+                vput_(rwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
                 r_
             };
         }
@@ -7115,81 +6838,77 @@ pub fn zherfsx(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if ((n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_norm[(j, 2_i32)] > one) {
                     err_bnds_norm[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_norm[(j, 2_i32)] = one;
                     err_bnds_norm[(j, 1_i32)] = zero;
-                    if (info <= n) {
-                        info = (n + j);
+                    if info <= n {
+                        info = n + j;
                     }
-                } else if (err_bnds_norm[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_norm[(j, 2_i32)] < err_lbnd {
                     err_bnds_norm[(j, 2_i32)] = err_lbnd;
                     err_bnds_norm[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_norm[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    if ((n_err_bnds >= 1) && (n_norms >= 2)) {
+    if (n_err_bnds >= 1) && (n_norms >= 2) {
         cwise_wrong = (dlamch(MachineParam::Eps)).sqrt();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (err_bnds_comp[(j, 2_i32)] < cwise_wrong) {
+                if err_bnds_comp[(j, 2_i32)] < cwise_wrong {
                     rcond_tmp = {
                         let w2_ = vwin(
                             x,
-                            (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
+                            1 - 1 + (j - 1) * (x.get_shape()[0] as i32),
                             i32::min(
                                 x.len() as i32 - (1 - 1 + (j - 1) * (x.get_shape()[0] as i32)),
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
                         let w4_o = w4_.clone();
                         let w6_n = (rwork.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, (n))));
+                        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, n)));
                         let w6_o = w6_.clone();
                         let r_ = zla_hercond_x(
                             uplo, n, a, lda, af, ldaf, ipiv, &w2_, &mut w4_, &mut w6_,
                         )?;
                         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
-                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+                        vput_(rwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
                         r_
                     };
                 } else {
                     rcond_tmp = zero;
                 }
-                if ((n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one)) {
+                if (n_err_bnds >= 2) && (err_bnds_comp[(j, 2_i32)] > one) {
                     err_bnds_comp[(j, 2_i32)] = one;
                 }
-                if (rcond_tmp < illrcond_thresh) {
+                if rcond_tmp < illrcond_thresh {
                     err_bnds_comp[(j, 2_i32)] = one;
                     err_bnds_comp[(j, 1_i32)] = zero;
-                    if (!(ignore_cwise) && (info < (n + j))) {
-                        info = (n + j);
+                    if !(ignore_cwise) && (info < (n + j)) {
+                        info = n + j;
                     }
-                } else if (err_bnds_comp[(j, 2_i32)] < err_lbnd) {
+                } else if err_bnds_comp[(j, 2_i32)] < err_lbnd {
                     err_bnds_comp[(j, 2_i32)] = err_lbnd;
                     err_bnds_comp[(j, 1_i32)] = one;
                 }
-                if (n_err_bnds >= 3) {
+                if n_err_bnds >= 3 {
                     err_bnds_comp[(j, 3_i32)] = rcond_tmp;
                 }
                 j += st_;
             }
         }
     }
-    {
-        return Ok((rcond, info));
-    }
-
     Ok((rcond, info))
 }

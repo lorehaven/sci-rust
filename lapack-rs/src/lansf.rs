@@ -21,13 +21,10 @@
 //! The requested norm.
 
 #![allow(
-    unused_assignments,
-    unused_mut,
     clippy::int_plus_one,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::too_many_lines,
     clippy::many_single_char_names,
     clippy::similar_names,
@@ -84,10 +81,13 @@ macro_rules! lansf_wrapper {
                 (n + 1) / 2
             };
             let at = |i: isize, j: isize| ad[(i + j * lda) as usize];
-            let (mut i, mut j, mut l): (isize, isize, isize) = (0, 0, 0);
-            let (mut s, mut aa): ($t, $t) = (zero, zero);
+            let mut i: isize = 0;
+            let mut j: isize;
+            let mut l: isize = 0;
+            let mut s: $t;
+            let mut aa: $t = zero;
             let mut value: $t = zero;
-            let mut k: isize = 0;
+            let mut k: isize;
             let upd = |value: &mut $t, temp: $t| {
                 if *value < temp || temp.is_nan() {
                     *value = temp;

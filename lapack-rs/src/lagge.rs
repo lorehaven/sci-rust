@@ -52,8 +52,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    unreachable_code
+    clippy::float_cmp
 )]
 
 use fortran_array::prelude::*;
@@ -95,48 +94,42 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slagge(
     m: i32,
     n: i32,
     kl: i32,
     ku: i32,
     d: &Fa<f32>,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<f32>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut tau: f32 = zero;
-    let mut wa: f32 = zero;
-    let mut wb: f32 = zero;
-    let mut wn: f32 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut tau: f32;
+    let mut wa: f32;
+    let mut wb: f32;
+    let mut wn: f32;
     info = 0;
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (m - 1))) {
+    } else if (kl < 0) || (kl > (m - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(7);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -164,7 +157,7 @@ pub fn slagge(
             i += st_;
         }
     }
-    if ((kl == 0) && (ku == 0)) {
+    if (kl == 0) && (ku == 0) {
         {
             return Ok(());
         }
@@ -173,41 +166,35 @@ pub fn slagge(
         let (lo_, hi_, st_): (i32, i32, i32) = (imin(m, n), 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i < m) {
+            if i < m {
                 {
-                    larnv_seed(slarnv, 3, iseed, ((m - i) + 1), work);
+                    larnv_seed(slarnv, 3, iseed, (m - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    snrm2(((m - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    snrm2((m - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
                 wa = fsign(wn, work[1_i32]);
-                if (wn == zero) {
+                if wn == zero {
                     tau = zero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
-                        sscal(
-                            (m - i),
-                            (one / wb),
-                            &mut wview(work.get_data_mut(), ow2_),
-                            1,
-                        );
+                        sscal(m - i, one / wb, &mut wview(work.get_data_mut(), ow2_), 1);
                     }
                     work[1_i32] = one;
-                    tau = (wb / wa);
+                    tau = wb / wa;
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -215,8 +202,8 @@ pub fn slagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::Transpose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             one,
                             a.get_data(),
                             ao_,
@@ -232,7 +219,7 @@ pub fn slagge(
                     }
                     vput_(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -241,13 +228,13 @@ pub fn slagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((m + 1) - 1),
                             i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -260,8 +247,8 @@ pub fn slagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             false,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             -(tau),
                             work.get_data(),
                             0,
@@ -276,41 +263,35 @@ pub fn slagge(
                     }
                 }
             }
-            if (i < n) {
+            if i < n {
                 {
-                    larnv_seed(slarnv, 3, iseed, ((n - i) + 1), work);
+                    larnv_seed(slarnv, 3, iseed, (n - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    snrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    snrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
                 wa = fsign(wn, work[1_i32]);
-                if (wn == zero) {
+                if wn == zero {
                     tau = zero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
-                        sscal(
-                            (n - i),
-                            (one / wb),
-                            &mut wview(work.get_data_mut(), ow2_),
-                            1,
-                        );
+                        sscal(n - i, one / wb, &mut wview(work.get_data_mut(), ow2_), 1);
                     }
                     work[1_i32] = one;
-                    tau = (wb / wa);
+                    tau = wb / wa;
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -318,8 +299,8 @@ pub fn slagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::NoTranspose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             one,
                             a.get_data(),
                             ao_,
@@ -335,7 +316,7 @@ pub fn slagge(
                     }
                     vput_(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -344,13 +325,13 @@ pub fn slagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((n + 1) - 1),
                             i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -363,8 +344,8 @@ pub fn slagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             false,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             -(tau),
                             w2_.get_data(),
                             0,
@@ -384,40 +365,40 @@ pub fn slagge(
         }
     }
     {
-        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax(((m - 1) - kl), ((n - 1) - ku)), 1);
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax((m - 1) - kl, (n - 1) - ku), 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (kl <= ku) {
-                if (i <= imin(((m - 1) - kl), n)) {
+            if kl <= ku {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        snrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        snrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
                     wa = fsign(wn, a[((kl + i), i)]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((m - kl) - i),
-                                (one / wb),
+                                (m - kl) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         a[((kl + i), i)] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -429,8 +410,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::Transpose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -448,14 +429,14 @@ pub fn slagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -471,8 +452,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 -(tau),
                                 w2_.get_data(),
                                 0,
@@ -488,37 +469,37 @@ pub fn slagge(
                     }
                     a[((kl + i), i)] = -(wa);
                 }
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        snrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        snrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
                     wa = fsign(wn, a[(i, (ku + i))]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((n - ku) - i),
-                                (one / wb),
+                                (n - ku) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
                             );
                         }
                         a[(i, (ku + i))] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -526,8 +507,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -545,14 +526,14 @@ pub fn slagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -568,8 +549,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 -(tau),
                                 work.get_data(),
                                 0,
@@ -586,37 +567,37 @@ pub fn slagge(
                     a[(i, (ku + i))] = -(wa);
                 }
             } else {
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        snrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        snrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
                     wa = fsign(wn, a[(i, (ku + i))]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((n - ku) - i),
-                                (one / wb),
+                                (n - ku) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
                             );
                         }
                         a[(i, (ku + i))] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -624,8 +605,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -643,14 +624,14 @@ pub fn slagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -666,8 +647,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 -(tau),
                                 work.get_data(),
                                 0,
@@ -683,36 +664,36 @@ pub fn slagge(
                     }
                     a[(i, (ku + i))] = -(wa);
                 }
-                if (i <= imin(((m - 1) - kl), n)) {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        snrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        snrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
                     wa = fsign(wn, a[((kl + i), i)]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             sscal(
-                                ((m - kl) - i),
-                                (one / wb),
+                                (m - kl) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         a[((kl + i), i)] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -724,8 +705,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::Transpose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -743,14 +724,14 @@ pub fn slagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -766,8 +747,8 @@ pub fn slagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 -(tau),
                                 w2_.get_data(),
                                 0,
@@ -784,7 +765,7 @@ pub fn slagge(
                     a[((kl + i), i)] = -(wa);
                 }
             }
-            if (i <= n) {
+            if i <= n {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((kl + i) + 1), m, 1);
                     j = lo_;
@@ -795,7 +776,7 @@ pub fn slagge(
                     }
                 }
             }
-            if (i <= m) {
+            if i <= m {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((ku + i) + 1), n, 1);
                     j = lo_;
@@ -810,10 +791,6 @@ pub fn slagge(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -822,48 +799,42 @@ pub fn slagge(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlagge(
     m: i32,
     n: i32,
     kl: i32,
     ku: i32,
     d: &Fa<f64>,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<f64>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut tau: f64 = zero;
-    let mut wa: f64 = zero;
-    let mut wb: f64 = zero;
-    let mut wn: f64 = zero;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut tau: f64;
+    let mut wa: f64;
+    let mut wb: f64;
+    let mut wn: f64;
     info = 0;
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (m - 1))) {
+    } else if (kl < 0) || (kl > (m - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(7);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -891,7 +862,7 @@ pub fn dlagge(
             i += st_;
         }
     }
-    if ((kl == 0) && (ku == 0)) {
+    if (kl == 0) && (ku == 0) {
         {
             return Ok(());
         }
@@ -900,41 +871,35 @@ pub fn dlagge(
         let (lo_, hi_, st_): (i32, i32, i32) = (imin(m, n), 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i < m) {
+            if i < m {
                 {
-                    larnv_seed(dlarnv, 3, iseed, ((m - i) + 1), work);
+                    larnv_seed(dlarnv, 3, iseed, (m - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    dnrm2(((m - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    dnrm2((m - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
                 wa = fsign(wn, work[1_i32]);
-                if (wn == zero) {
+                if wn == zero {
                     tau = zero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
-                        dscal(
-                            (m - i),
-                            (one / wb),
-                            &mut wview(work.get_data_mut(), ow2_),
-                            1,
-                        );
+                        dscal(m - i, one / wb, &mut wview(work.get_data_mut(), ow2_), 1);
                     }
                     work[1_i32] = one;
-                    tau = (wb / wa);
+                    tau = wb / wa;
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -942,8 +907,8 @@ pub fn dlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::Transpose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             one,
                             a.get_data(),
                             ao_,
@@ -959,7 +924,7 @@ pub fn dlagge(
                     }
                     vput_(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -968,13 +933,13 @@ pub fn dlagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((m + 1) - 1),
                             i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -987,8 +952,8 @@ pub fn dlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             false,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             -(tau),
                             work.get_data(),
                             0,
@@ -1003,41 +968,35 @@ pub fn dlagge(
                     }
                 }
             }
-            if (i < n) {
+            if i < n {
                 {
-                    larnv_seed(dlarnv, 3, iseed, ((n - i) + 1), work);
+                    larnv_seed(dlarnv, 3, iseed, (n - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    dnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    dnrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
                 wa = fsign(wn, work[1_i32]);
-                if (wn == zero) {
+                if wn == zero {
                     tau = zero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
-                        dscal(
-                            (n - i),
-                            (one / wb),
-                            &mut wview(work.get_data_mut(), ow2_),
-                            1,
-                        );
+                        dscal(n - i, one / wb, &mut wview(work.get_data_mut(), ow2_), 1);
                     }
                     work[1_i32] = one;
-                    tau = (wb / wa);
+                    tau = wb / wa;
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1045,8 +1004,8 @@ pub fn dlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::NoTranspose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             one,
                             a.get_data(),
                             ao_,
@@ -1062,7 +1021,7 @@ pub fn dlagge(
                     }
                     vput_(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1071,13 +1030,13 @@ pub fn dlagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((n + 1) - 1),
                             i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -1090,8 +1049,8 @@ pub fn dlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             false,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             -(tau),
                             w2_.get_data(),
                             0,
@@ -1111,40 +1070,40 @@ pub fn dlagge(
         }
     }
     {
-        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax(((m - 1) - kl), ((n - 1) - ku)), 1);
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax((m - 1) - kl, (n - 1) - ku), 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (kl <= ku) {
-                if (i <= imin(((m - 1) - kl), n)) {
+            if kl <= ku {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        dnrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        dnrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
                     wa = fsign(wn, a[((kl + i), i)]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((m - kl) - i),
-                                (one / wb),
+                                (m - kl) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         a[((kl + i), i)] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1156,8 +1115,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::Transpose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -1175,14 +1134,14 @@ pub fn dlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -1198,8 +1157,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 -(tau),
                                 w2_.get_data(),
                                 0,
@@ -1215,37 +1174,37 @@ pub fn dlagge(
                     }
                     a[((kl + i), i)] = -(wa);
                 }
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        dnrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        dnrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
                     wa = fsign(wn, a[(i, (ku + i))]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((n - ku) - i),
-                                (one / wb),
+                                (n - ku) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
                             );
                         }
                         a[(i, (ku + i))] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -1253,8 +1212,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -1272,14 +1231,14 @@ pub fn dlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -1295,8 +1254,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 -(tau),
                                 work.get_data(),
                                 0,
@@ -1313,37 +1272,37 @@ pub fn dlagge(
                     a[(i, (ku + i))] = -(wa);
                 }
             } else {
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        dnrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        dnrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
                     wa = fsign(wn, a[(i, (ku + i))]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((n - ku) - i),
-                                (one / wb),
+                                (n - ku) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
                             );
                         }
                         a[(i, (ku + i))] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -1351,8 +1310,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -1370,14 +1329,14 @@ pub fn dlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -1393,8 +1352,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 -(tau),
                                 work.get_data(),
                                 0,
@@ -1410,36 +1369,36 @@ pub fn dlagge(
                     }
                     a[(i, (ku + i))] = -(wa);
                 }
-                if (i <= imin(((m - 1) - kl), n)) {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        dnrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        dnrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
                     wa = fsign(wn, a[((kl + i), i)]);
-                    if (wn == zero) {
+                    if wn == zero {
                         tau = zero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             dscal(
-                                ((m - kl) - i),
-                                (one / wb),
+                                (m - kl) - i,
+                                one / wb,
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
                             );
                         }
                         a[((kl + i), i)] = one;
-                        tau = (wb / wa);
+                        tau = wb / wa;
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1451,8 +1410,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::Transpose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 one,
                                 a.get_data(),
                                 ao_,
@@ -1470,14 +1429,14 @@ pub fn dlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -1493,8 +1452,8 @@ pub fn dlagge(
                                 .max(0) as usize;
                             ger_s(
                                 false,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 -(tau),
                                 w2_.get_data(),
                                 0,
@@ -1511,7 +1470,7 @@ pub fn dlagge(
                     a[((kl + i), i)] = -(wa);
                 }
             }
-            if (i <= n) {
+            if i <= n {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((kl + i) + 1), m, 1);
                     j = lo_;
@@ -1522,7 +1481,7 @@ pub fn dlagge(
                     }
                 }
             }
-            if (i <= m) {
+            if i <= m {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((ku + i) + 1), n, 1);
                     j = lo_;
@@ -1537,10 +1496,6 @@ pub fn dlagge(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -1549,48 +1504,42 @@ pub fn dlagge(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clagge(
     m: i32,
     n: i32,
     kl: i32,
     ku: i32,
     d: &Fa<f32>,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<Complex<f32>>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
+    let (_zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut wn: f32 = zero;
-    let mut tau: Complex<f32> = czero;
-    let mut wa: Complex<f32> = czero;
-    let mut wb: Complex<f32> = czero;
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut wn: f32;
+    let mut tau: Complex<f32>;
+    let mut wa: Complex<f32>;
+    let mut wb: Complex<f32>;
     info = 0;
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (m - 1))) {
+    } else if (kl < 0) || (kl > (m - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(7);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -1618,7 +1567,7 @@ pub fn clagge(
             i += st_;
         }
     }
-    if ((kl == 0) && (ku == 0)) {
+    if (kl == 0) && (ku == 0) {
         {
             return Ok(());
         }
@@ -1627,25 +1576,25 @@ pub fn clagge(
         let (lo_, hi_, st_): (i32, i32, i32) = (imin(m, n), 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i < m) {
+            if i < m {
                 {
-                    larnv_seed(clarnv, 3, iseed, ((m - i) + 1), work);
+                    larnv_seed(clarnv, 3, iseed, (m - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    scnrm2(((m - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    scnrm2((m - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
-                wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
-                if (T::from_real(wn) == czero) {
+                wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
+                if T::from_real(wn) == czero {
                     tau = czero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
                         cscal(
-                            (m - i),
+                            m - i,
                             cone.fortran_div(wb),
                             &mut wview(work.get_data_mut(), ow2_),
                             1,
@@ -1655,13 +1604,12 @@ pub fn clagge(
                     tau = T::from_real((wb.fortran_div(wa)).real_part());
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1669,8 +1617,8 @@ pub fn clagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::ConjugateTranspose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             cone,
                             a.get_data(),
                             ao_,
@@ -1686,7 +1634,7 @@ pub fn clagge(
                     }
                     vput_(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1695,13 +1643,13 @@ pub fn clagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((m + 1) - 1),
                             i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -1714,8 +1662,8 @@ pub fn clagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             true,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             neg(tau),
                             work.get_data(),
                             0,
@@ -1730,25 +1678,25 @@ pub fn clagge(
                     }
                 }
             }
-            if (i < n) {
+            if i < n {
                 {
-                    larnv_seed(clarnv, 3, iseed, ((n - i) + 1), work);
+                    larnv_seed(clarnv, 3, iseed, (n - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    scnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    scnrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
-                wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
-                if (T::from_real(wn) == czero) {
+                wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
+                if T::from_real(wn) == czero {
                     tau = czero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
                         cscal(
-                            (n - i),
+                            n - i,
                             cone.fortran_div(wb),
                             &mut wview(work.get_data_mut(), ow2_),
                             1,
@@ -1758,13 +1706,12 @@ pub fn clagge(
                     tau = T::from_real((wb.fortran_div(wa)).real_part());
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1772,8 +1719,8 @@ pub fn clagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::NoTranspose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             cone,
                             a.get_data(),
                             ao_,
@@ -1789,7 +1736,7 @@ pub fn clagge(
                     }
                     vput_(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1798,13 +1745,13 @@ pub fn clagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((n + 1) - 1),
                             i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -1817,8 +1764,8 @@ pub fn clagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             true,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             neg(tau),
                             w2_.get_data(),
                             0,
@@ -1838,26 +1785,26 @@ pub fn clagge(
         }
     }
     {
-        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax(((m - 1) - kl), ((n - 1) - ku)), 1);
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax((m - 1) - kl, (n - 1) - ku), 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (kl <= ku) {
-                if (i <= imin(((m - 1) - kl), n)) {
+            if kl <= ku {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        scnrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        scnrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
-                    wa = (T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             cscal(
-                                ((m - kl) - i),
+                                (m - kl) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -1867,11 +1814,11 @@ pub fn clagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1883,8 +1830,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::ConjugateTranspose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -1902,14 +1849,14 @@ pub fn clagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -1925,8 +1872,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 neg(tau),
                                 w2_.get_data(),
                                 0,
@@ -1942,22 +1889,22 @@ pub fn clagge(
                     }
                     a[((kl + i), i)] = neg(wa);
                 }
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        scnrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        scnrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
-                    wa = (T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             cscal(
-                                ((n - ku) - i),
+                                (n - ku) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
@@ -1967,21 +1914,17 @@ pub fn clagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        clacgv(
-                            (((n - ku) - i) + 1),
-                            &mut wview(a.get_data_mut(), ow2_),
-                            lda,
-                        );
+                        clacgv(((n - ku) - i) + 1, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -1989,8 +1932,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2008,14 +1951,14 @@ pub fn clagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -2031,8 +1974,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 neg(tau),
                                 work.get_data(),
                                 0,
@@ -2049,22 +1992,22 @@ pub fn clagge(
                     a[(i, (ku + i))] = neg(wa);
                 }
             } else {
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        scnrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        scnrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
-                    wa = (T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             cscal(
-                                ((n - ku) - i),
+                                (n - ku) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
@@ -2074,21 +2017,17 @@ pub fn clagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        clacgv(
-                            (((n - ku) - i) + 1),
-                            &mut wview(a.get_data_mut(), ow2_),
-                            lda,
-                        );
+                        clacgv(((n - ku) - i) + 1, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -2096,8 +2035,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2115,14 +2054,14 @@ pub fn clagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -2138,8 +2077,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 neg(tau),
                                 work.get_data(),
                                 0,
@@ -2155,22 +2094,22 @@ pub fn clagge(
                     }
                     a[(i, (ku + i))] = neg(wa);
                 }
-                if (i <= imin(((m - 1) - kl), n)) {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        scnrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        scnrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
-                    wa = (T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             cscal(
-                                ((m - kl) - i),
+                                (m - kl) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -2180,11 +2119,11 @@ pub fn clagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -2196,8 +2135,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::ConjugateTranspose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2215,14 +2154,14 @@ pub fn clagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -2238,8 +2177,8 @@ pub fn clagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 neg(tau),
                                 w2_.get_data(),
                                 0,
@@ -2256,7 +2195,7 @@ pub fn clagge(
                     a[((kl + i), i)] = neg(wa);
                 }
             }
-            if (i <= n) {
+            if i <= n {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((kl + i) + 1), m, 1);
                     j = lo_;
@@ -2267,7 +2206,7 @@ pub fn clagge(
                     }
                 }
             }
-            if (i <= m) {
+            if i <= m {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((ku + i) + 1), n, 1);
                     j = lo_;
@@ -2282,10 +2221,6 @@ pub fn clagge(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -2294,48 +2229,42 @@ pub fn clagge(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlagge(
     m: i32,
     n: i32,
     kl: i32,
     ku: i32,
     d: &Fa<f64>,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut iseed: &mut Fa<i32>,
-    mut work: &mut Fa<Complex<f64>>,
+    iseed: &mut Fa<i32>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
+    let (_zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut wn: f64 = zero;
-    let mut tau: Complex<f64> = czero;
-    let mut wa: Complex<f64> = czero;
-    let mut wb: Complex<f64> = czero;
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut wn: f64;
+    let mut tau: Complex<f64>;
+    let mut wa: Complex<f64>;
+    let mut wb: Complex<f64>;
     info = 0;
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if ((kl < 0) || (kl > (m - 1))) {
+    } else if (kl < 0) || (kl > (m - 1)) {
         info = -(3);
-    } else if ((ku < 0) || (ku > (n - 1))) {
+    } else if (ku < 0) || (ku > (n - 1)) {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(7);
     }
-    if (info < 0) {
+    if info < 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -2363,7 +2292,7 @@ pub fn zlagge(
             i += st_;
         }
     }
-    if ((kl == 0) && (ku == 0)) {
+    if (kl == 0) && (ku == 0) {
         {
             return Ok(());
         }
@@ -2372,25 +2301,25 @@ pub fn zlagge(
         let (lo_, hi_, st_): (i32, i32, i32) = (imin(m, n), 1, -(1));
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i < m) {
+            if i < m {
                 {
-                    larnv_seed(zlarnv, 3, iseed, ((m - i) + 1), work);
+                    larnv_seed(zlarnv, 3, iseed, (m - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    dznrm2(((m - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    dznrm2((m - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
-                wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
-                if (T::from_real(wn) == czero) {
+                wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
+                if T::from_real(wn) == czero {
                     tau = czero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
                         zscal(
-                            (m - i),
+                            m - i,
                             cone.fortran_div(wb),
                             &mut wview(work.get_data_mut(), ow2_),
                             1,
@@ -2400,13 +2329,12 @@ pub fn zlagge(
                     tau = T::from_real((wb.fortran_div(wa)).real_part());
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -2414,8 +2342,8 @@ pub fn zlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::ConjugateTranspose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             cone,
                             a.get_data(),
                             ao_,
@@ -2431,7 +2359,7 @@ pub fn zlagge(
                     }
                     vput_(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -2440,13 +2368,13 @@ pub fn zlagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((m + 1) - 1),
+                        (m + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((m + 1) - 1),
                             i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -2459,8 +2387,8 @@ pub fn zlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             true,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             neg(tau),
                             work.get_data(),
                             0,
@@ -2475,25 +2403,25 @@ pub fn zlagge(
                     }
                 }
             }
-            if (i < n) {
+            if i < n {
                 {
-                    larnv_seed(zlarnv, 3, iseed, ((n - i) + 1), work);
+                    larnv_seed(zlarnv, 3, iseed, (n - i) + 1, work);
                 }
                 wn = {
                     let ow2_ = 0;
 
-                    dznrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1)
+                    dznrm2((n - i) + 1, &rview(work.get_data(), ow2_), 1)
                 };
-                wa = (T::from_real(wn / work[1_i32].modulus()) * work[1_i32]);
-                if (T::from_real(wn) == czero) {
+                wa = T::from_real(wn / work[1_i32].modulus()) * work[1_i32];
+                if T::from_real(wn) == czero {
                     tau = czero;
                 } else {
-                    wb = (work[1_i32] + wa);
+                    wb = work[1_i32] + wa;
                     {
-                        let ow2_ = (2 - 1);
+                        let ow2_ = 2 - 1;
 
                         zscal(
-                            (n - i),
+                            n - i,
                             cone.fortran_div(wb),
                             &mut wview(work.get_data_mut(), ow2_),
                             1,
@@ -2503,13 +2431,12 @@ pub fn zlagge(
                     tau = T::from_real((wb.fortran_div(wa)).real_part());
                 }
                 {
-                    let w2_ld = (lda).max(1);
+                    let _w2_ld = (lda).max(1);
 
-                    let w4_n =
-                        (1 + ((imax(((m - i) + 1), ((n - i) + 1)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax((m - i) + 1, (n - i) + 1) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -2517,8 +2444,8 @@ pub fn zlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         gemv_s(
                             Trans::NoTranspose,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             cone,
                             a.get_data(),
                             ao_,
@@ -2534,7 +2461,7 @@ pub fn zlagge(
                     }
                     vput_(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -2543,13 +2470,13 @@ pub fn zlagge(
                 {
                     let w2_ = vwin(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((n + 1) - 1),
                             i32::max(1, 1 + (((m - i) + 1) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (lda).max(1),
                         (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
                             + (lda).max(1)
@@ -2562,8 +2489,8 @@ pub fn zlagge(
                         let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
                         ger_s(
                             true,
-                            ((m - i) + 1),
-                            ((n - i) + 1),
+                            (m - i) + 1,
+                            (n - i) + 1,
                             neg(tau),
                             w2_.get_data(),
                             0,
@@ -2583,26 +2510,26 @@ pub fn zlagge(
         }
     }
     {
-        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax(((m - 1) - kl), ((n - 1) - ku)), 1);
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, imax((m - 1) - kl, (n - 1) - ku), 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (kl <= ku) {
-                if (i <= imin(((m - 1) - kl), n)) {
+            if kl <= ku {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        dznrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        dznrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
-                    wa = (T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             zscal(
-                                ((m - kl) - i),
+                                (m - kl) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -2612,11 +2539,11 @@ pub fn zlagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -2628,8 +2555,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::ConjugateTranspose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2647,14 +2574,14 @@ pub fn zlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -2670,8 +2597,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 neg(tau),
                                 w2_.get_data(),
                                 0,
@@ -2687,22 +2614,22 @@ pub fn zlagge(
                     }
                     a[((kl + i), i)] = neg(wa);
                 }
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        dznrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        dznrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
-                    wa = (T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             zscal(
-                                ((n - ku) - i),
+                                (n - ku) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
@@ -2712,21 +2639,17 @@ pub fn zlagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        zlacgv(
-                            (((n - ku) - i) + 1),
-                            &mut wview(a.get_data_mut(), ow2_),
-                            lda,
-                        );
+                        zlacgv(((n - ku) - i) + 1, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -2734,8 +2657,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2753,14 +2676,14 @@ pub fn zlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -2776,8 +2699,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 neg(tau),
                                 work.get_data(),
                                 0,
@@ -2794,22 +2717,22 @@ pub fn zlagge(
                     a[(i, (ku + i))] = neg(wa);
                 }
             } else {
-                if (i <= imin(((n - 1) - ku), m)) {
+                if i <= imin((n - 1) - ku, m) {
                     wn = {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        dznrm2((((n - ku) - i) + 1), &rview(a.get_data(), ow2_), lda)
+                        dznrm2(((n - ku) - i) + 1, &rview(a.get_data(), ow2_), lda)
                     };
-                    wa = (T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[(i, (ku + i))].modulus()) * a[(i, (ku + i))];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[(i, (ku + i))] + wa);
+                        wb = a[(i, (ku + i))] + wa;
                         {
-                            let ow2_ = (i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = i - 1 + (((ku + i) + 1) - 1) * (a.get_shape()[0] as i32);
 
                             zscal(
-                                ((n - ku) - i),
+                                (n - ku) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 lda,
@@ -2819,21 +2742,17 @@ pub fn zlagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32);
 
-                        zlacgv(
-                            (((n - ku) - i) + 1),
-                            &mut wview(a.get_data_mut(), ow2_),
-                            lda,
-                        );
+                        zlacgv(((n - ku) - i) + 1, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = swin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
+                            ((n - ku) - i) + 1,
                             lda,
                         );
                         {
@@ -2841,8 +2760,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::NoTranspose,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2860,14 +2779,14 @@ pub fn zlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((n - ku) - i) + 1) - 1) * i32::abs(lda)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((i + 1) - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)))
@@ -2883,8 +2802,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (m - i),
-                                (((n - ku) - i) + 1),
+                                m - i,
+                                ((n - ku) - i) + 1,
                                 neg(tau),
                                 work.get_data(),
                                 0,
@@ -2900,22 +2819,22 @@ pub fn zlagge(
                     }
                     a[(i, (ku + i))] = neg(wa);
                 }
-                if (i <= imin(((m - 1) - kl), n)) {
+                if i <= imin((m - 1) - kl, n) {
                     wn = {
-                        let ow2_ = ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
-                        dznrm2((((m - kl) - i) + 1), &rview(a.get_data(), ow2_), 1)
+                        dznrm2(((m - kl) - i) + 1, &rview(a.get_data(), ow2_), 1)
                     };
-                    wa = (T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)]);
-                    if (T::from_real(wn) == czero) {
+                    wa = T::from_real(wn / a[((kl + i), i)].modulus()) * a[((kl + i), i)];
+                    if T::from_real(wn) == czero {
                         tau = czero;
                     } else {
-                        wb = (a[((kl + i), i)] + wa);
+                        wb = a[((kl + i), i)] + wa;
                         {
-                            let ow2_ = (((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                            let ow2_ = ((kl + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32);
 
                             zscal(
-                                ((m - kl) - i),
+                                (m - kl) - i,
                                 cone.fortran_div(wb),
                                 &mut wview(a.get_data_mut(), ow2_),
                                 1,
@@ -2925,11 +2844,11 @@ pub fn zlagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_ld = (lda).max(1);
+                        let _w2_ld = (lda).max(1);
 
                         let w4_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -2941,8 +2860,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             gemv_s(
                                 Trans::ConjugateTranspose,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 cone,
                                 a.get_data(),
                                 ao_,
@@ -2960,14 +2879,14 @@ pub fn zlagge(
                     {
                         let w2_ = vwin(
                             a,
-                            ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            (kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             i32::min(
                                 a.len() as i32
                                     - ((kl + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                                 i32::max(1, 1 + ((((m - kl) - i) + 1) - 1) * i32::abs(1)),
                             ),
                         );
-                        let (w4_ld, w4_c) = (
+                        let (_w4_ld, _w4_c) = (
                             (lda).max(1),
                             (((a.len() as i32
                                 - ((kl + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
@@ -2983,8 +2902,8 @@ pub fn zlagge(
                                 .max(0) as usize;
                             ger_s(
                                 true,
-                                (((m - kl) - i) + 1),
-                                (n - i),
+                                ((m - kl) - i) + 1,
+                                n - i,
                                 neg(tau),
                                 w2_.get_data(),
                                 0,
@@ -3001,7 +2920,7 @@ pub fn zlagge(
                     a[((kl + i), i)] = neg(wa);
                 }
             }
-            if (i <= n) {
+            if i <= n {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((kl + i) + 1), m, 1);
                     j = lo_;
@@ -3012,7 +2931,7 @@ pub fn zlagge(
                     }
                 }
             }
-            if (i <= m) {
+            if i <= m {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (((ku + i) + 1), n, 1);
                     j = lo_;
@@ -3027,9 +2946,5 @@ pub fn zlagge(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

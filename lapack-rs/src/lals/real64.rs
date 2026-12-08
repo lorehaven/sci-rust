@@ -1,0 +1,2671 @@
+//! `lals`: double precision routines.
+
+// Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::eq_op,
+    clippy::erasing_op,
+    clippy::float_cmp,
+    clippy::identity_op,
+    clippy::items_after_statements,
+    clippy::suboptimal_flops
+)]
+
+use fortran_array::prelude::*;
+use num_core::{One, Zero};
+
+use crate::blas::copy::dcopy;
+use crate::blas::gemm::dgemm;
+use crate::blas::gemv::dgemv;
+use crate::blas::iamax::idamax;
+use crate::blas::nrm2::dnrm2;
+use crate::blas::rot::rot_cells;
+use crate::blas::scal::dscal;
+use crate::error::{LapackError, Result};
+use crate::helpers::win::{
+    mview, mwin, mwview, rview, split_ranges, split_windows, vput_, vwin, wview,
+};
+use crate::lacpy::dlacpy;
+use crate::lamc3::dlamc3;
+use crate::lamch::MachineParam;
+use crate::lamch::dlamch;
+use crate::lanst::dlanst;
+use crate::lartg::dlartg;
+use crate::lascl::dlascl;
+use crate::lasda::dlasda;
+use crate::lasdq::dlasdq;
+use crate::lasdt::dlasdt;
+use crate::laset::dlaset;
+use crate::lasrt::dlasrt;
+use crate::options::{MatrixType, Norm, SortOrder, Trans, Uplo};
+
+type Fa<T> = FortranArray<T>;
+
+const fn imax(a: i32, b: i32) -> i32 {
+    if b > a { b } else { a }
+}
+
+fn fsign<R: RealScalar>(a: R, b: R) -> R {
+    a.abs().copysign(b)
+}
+
+/// Fortran `INT(x)` of a real.
+fn toi<R: RealScalar>(x: R) -> i32 {
+    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
+}
+
+/// Real Double Precision implementation of `dlals0`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+pub fn dlals0(
+    icompq: i32,
+    nl: i32,
+    nr: i32,
+    sqre: i32,
+    nrhs: i32,
+    b: &mut impl AsMatMut<f64>,
+    ldb: i32,
+    bx: &mut impl AsMatMut<f64>,
+    ldbx: i32,
+    perm: &impl AsMat<i32>,
+    givptr: i32,
+    givcol: &impl AsMat<i32>,
+    ldgcol: i32,
+    givnum: &impl AsMat<f64>,
+    ldgnum: i32,
+    poles: &impl AsMat<f64>,
+    difl: &impl AsMat<f64>,
+    difr: &impl AsMat<f64>,
+    z: &impl AsMat<f64>,
+    k: i32,
+    c: f64,
+    s: f64,
+    work: &mut impl AsMatMut<f64>,
+) -> Result<()> {
+    let b = &mut b.as_mat_mut();
+    let bx = &mut bx.as_mat_mut();
+    let perm = &perm.as_mat();
+    let givcol = &givcol.as_mat();
+    let givnum = &givnum.as_mat();
+    let poles = &poles.as_mat();
+    let difl = &difl.as_mat();
+    let difr = &difr.as_mat();
+    let z = &z.as_mat();
+    let work = &mut work.as_mat_mut();
+    type R = f64;
+    type T = f64;
+    let (zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let mut info: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut diflj: f64;
+    let mut difrj: f64 = zero;
+    let mut dj: f64;
+    let mut dsigj: f64;
+    let mut dsigjp: f64 = zero;
+    let mut temp: f64;
+    info = 0;
+    let n: i32 = (nl + nr) + 1;
+    if !(0..=1).contains(&icompq) {
+        info = -(1);
+    } else if nl < 1 {
+        info = -(2);
+    } else if nr < 1 {
+        info = -(3);
+    } else if !(0..=1).contains(&sqre) {
+        info = -(4);
+    } else if nrhs < 1 {
+        info = -(5);
+    } else if ldb < n {
+        info = -(7);
+    } else if ldbx < n {
+        info = -(9);
+    } else if givptr < 0 {
+        info = -(11);
+    } else if ldgcol < n {
+        info = -(13);
+    } else if ldgnum < n {
+        info = -(15);
+    } else if k < 1 {
+        info = -(20);
+    }
+    if info != 0 {
+        return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    let m: i32 = n + sqre;
+    let nlp1: i32 = nl + 1;
+    if icompq == 0 {
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, givptr, 1);
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                {
+                    let (xo_, yo_) = (
+                        (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
+                        (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
+                    );
+                    rot_cells(
+                        nrhs,
+                        std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                        (xo_, i32::abs(ldb)),
+                        (yo_, i32::abs(ldb)),
+                        givnum[(i, 2_i32)],
+                        givnum[(i, 1_i32)],
+                    );
+                }
+                i += st_;
+            }
+        }
+        {
+            let ow2_ = nlp1 - 1 + (1 - 1) * (b.ld() as i32);
+            let ow4_ = 1 - 1 + (1 - 1) * (bx.ld() as i32);
+
+            dcopy(
+                nrhs,
+                &rview(b.get_data(), ow2_),
+                ldb,
+                &mut wview(bx.get_data_mut(), ow4_),
+                ldbx,
+            );
+        }
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                {
+                    let ow2_ = perm[i] - 1 + (1 - 1) * (b.ld() as i32);
+                    let ow4_ = i - 1 + (1 - 1) * (bx.ld() as i32);
+
+                    dcopy(
+                        nrhs,
+                        &rview(b.get_data(), ow2_),
+                        ldb,
+                        &mut wview(bx.get_data_mut(), ow4_),
+                        ldbx,
+                    );
+                }
+                i += st_;
+            }
+        }
+        if k == 1 {
+            {
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                dcopy(
+                    nrhs,
+                    &rview(bx.get_data(), ow2_),
+                    ldbx,
+                    &mut wview(b.get_data_mut(), ow4_),
+                    ldb,
+                );
+            }
+            if z[1_i32] < zero {
+                {
+                    let ow2_ = 0;
+
+                    dscal(nrhs, lit(-1.0), &mut wview(b.get_data_mut(), ow2_), ldb);
+                }
+            }
+        } else {
+            {
+                let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
+                j = lo_;
+                while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
+                    diflj = difl[j];
+                    dj = poles[(j, 1_i32)];
+                    dsigj = -(poles[(j, 2_i32)]);
+                    if j < k {
+                        difrj = -(difr[(j, 1_i32)]);
+                        dsigjp = -(poles[((j + 1), 2_i32)]);
+                    }
+                    if (z[j] == zero) || (poles[(j, 2_i32)] == zero) {
+                        work[j] = zero;
+                    } else {
+                        work[j] =
+                            -(((poles[(j, 2_i32)] * z[j]) / diflj) / (poles[(j, 2_i32)] + dj));
+                    }
+                    {
+                        let (lo_, hi_, st_): (i32, i32, i32) = (1, (j - 1), 1);
+                        i = lo_;
+                        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                            if (z[i] == zero) || (poles[(i, 2_i32)] == zero) {
+                                work[i] = zero;
+                            } else {
+                                work[i] = ((poles[(i, 2_i32)] * z[i])
+                                    / ({ dlamc3(poles[(i, 2_i32)], dsigj) } - diflj))
+                                    / (poles[(i, 2_i32)] + dj);
+                            }
+                            i += st_;
+                        }
+                    }
+                    {
+                        let (lo_, hi_, st_): (i32, i32, i32) = ((j + 1), k, 1);
+                        i = lo_;
+                        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                            if (z[i] == zero) || (poles[(i, 2_i32)] == zero) {
+                                work[i] = zero;
+                            } else {
+                                work[i] = ((poles[(i, 2_i32)] * z[i])
+                                    / ({ dlamc3(poles[(i, 2_i32)], dsigjp) } + difrj))
+                                    / (poles[(i, 2_i32)] + dj);
+                            }
+                            i += st_;
+                        }
+                    }
+                    work[1_i32] = lit(-1.0);
+                    temp = {
+                        let ow2_ = 0;
+
+                        dnrm2(k, &rview(work.get_data(), ow2_), 1)
+                    };
+                    {
+                        let ow2_ = j - 1 + (1 - 1) * (b.ld() as i32);
+
+                        dgemv(
+                            Trans::Transpose,
+                            k,
+                            nrhs,
+                            one,
+                            bx,
+                            ldbx,
+                            work,
+                            1,
+                            zero,
+                            &mut wview(b.get_data_mut(), ow2_),
+                            ldb,
+                        )?;
+                    }
+                    {
+                        let (w2_ld, w2_c) = (
+                            (ldb).max(1),
+                            (((b.len() as i32 - (j - 1 + (1 - 1) * (b.ld() as i32))).max(1)
+                                + (ldb).max(1)
+                                - 1)
+                                / (ldb).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                (j - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize,
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, nrhs))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                temp,
+                                one,
+                                1,
+                                nrhs,
+                                &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                ldb,
+                            )?;
+                        }
+                    }
+                    j += st_;
+                }
+            }
+        }
+        if k < imax(m, n) {
+            {
+                let w2_ld = (ldbx).max(1);
+
+                let (w4_ld, w4_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((k + 1) - 1 + (1 - 1) * (b.ld() as i32))).max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+
+                {
+                    let a0_ = ((k + 1) - 1 + (1 - 1) * (bx.ld() as i32)).max(0) as usize;
+                    let a1_ = ((k + 1) - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize;
+                    dlacpy(
+                        None,
+                        n - k,
+                        nrhs,
+                        &MatRef::new(
+                            &bx.get_data()[a0_..],
+                            (w2_ld) as usize,
+                            (w2_ld) as usize,
+                            (i32::min(
+                                ((bx.len() as i32 - ((k + 1) - 1 + (1 - 1) * (bx.ld() as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, nrhs),
+                            )) as usize,
+                        ),
+                        ldbx,
+                        &mut MatMut::new(
+                            &mut b.get_data_mut()[a1_..],
+                            (w4_ld) as usize,
+                            (w4_ld) as usize,
+                            (i32::min(w4_c, i32::max(1, nrhs))) as usize,
+                        ),
+                        ldb,
+                    );
+                }
+            }
+        }
+    } else {
+        if k == 1 {
+            {
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                dcopy(
+                    nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
+                    ldbx,
+                );
+            }
+        } else {
+            {
+                let (lo_, hi_, st_): (i32, i32, i32) = (1, k, 1);
+                j = lo_;
+                while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
+                    dsigj = poles[(j, 2_i32)];
+                    if z[j] == zero {
+                        work[j] = zero;
+                    } else {
+                        work[j] =
+                            -(((z[j] / difl[j]) / (dsigj + poles[(j, 1_i32)])) / difr[(j, 2_i32)]);
+                    }
+                    {
+                        let (lo_, hi_, st_): (i32, i32, i32) = (1, (j - 1), 1);
+                        i = lo_;
+                        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                            if z[j] == zero {
+                                work[i] = zero;
+                            } else {
+                                work[i] = ((z[j]
+                                    / ({ dlamc3(dsigj, -(poles[((i + 1), 2_i32)])) }
+                                        - difr[(i, 1_i32)]))
+                                    / (dsigj + poles[(i, 1_i32)]))
+                                    / difr[(i, 2_i32)];
+                            }
+                            i += st_;
+                        }
+                    }
+                    {
+                        let (lo_, hi_, st_): (i32, i32, i32) = ((j + 1), k, 1);
+                        i = lo_;
+                        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                            if z[j] == zero {
+                                work[i] = zero;
+                            } else {
+                                work[i] = ((z[j]
+                                    / ({ dlamc3(dsigj, -(poles[(i, 2_i32)])) } - difl[i]))
+                                    / (dsigj + poles[(i, 1_i32)]))
+                                    / difr[(i, 2_i32)];
+                            }
+                            i += st_;
+                        }
+                    }
+                    {
+                        let ow2_ = j - 1 + (1 - 1) * (bx.ld() as i32);
+
+                        dgemv(
+                            Trans::Transpose,
+                            k,
+                            nrhs,
+                            one,
+                            b,
+                            ldb,
+                            work,
+                            1,
+                            zero,
+                            &mut wview(bx.get_data_mut(), ow2_),
+                            ldbx,
+                        )?;
+                    }
+                    j += st_;
+                }
+            }
+        }
+        if sqre == 1 {
+            {
+                let ow2_ = m - 1 + (1 - 1) * (b.ld() as i32);
+                let ow4_ = m - 1 + (1 - 1) * (bx.ld() as i32);
+
+                dcopy(
+                    nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
+                    ldbx,
+                );
+            }
+            {
+                let (xo_, yo_) = (
+                    (1 - 1 + (1 - 1) * (bx.ld() as i32)),
+                    (m - 1 + (1 - 1) * (bx.ld() as i32)),
+                );
+                rot_cells(
+                    nrhs,
+                    std::cell::Cell::from_mut(bx.get_data_mut()).as_slice_of_cells(),
+                    (xo_, i32::abs(ldbx)),
+                    (yo_, i32::abs(ldbx)),
+                    c,
+                    s,
+                );
+            }
+        }
+        if k < imax(m, n) {
+            {
+                let w2_ld = (ldb).max(1);
+
+                let (w4_ld, w4_c) = (
+                    (ldbx).max(1),
+                    (((bx.len() as i32 - ((k + 1) - 1 + (1 - 1) * (bx.ld() as i32))).max(1)
+                        + (ldbx).max(1)
+                        - 1)
+                        / (ldbx).max(1))
+                    .max(1),
+                );
+
+                {
+                    let a0_ = ((k + 1) - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize;
+                    let a1_ = ((k + 1) - 1 + (1 - 1) * (bx.ld() as i32)).max(0) as usize;
+                    dlacpy(
+                        None,
+                        n - k,
+                        nrhs,
+                        &MatRef::new(
+                            &b.get_data()[a0_..],
+                            (w2_ld) as usize,
+                            (w2_ld) as usize,
+                            (i32::min(
+                                ((b.len() as i32 - ((k + 1) - 1 + (1 - 1) * (b.ld() as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, nrhs),
+                            )) as usize,
+                        ),
+                        ldb,
+                        &mut MatMut::new(
+                            &mut bx.get_data_mut()[a1_..],
+                            (w4_ld) as usize,
+                            (w4_ld) as usize,
+                            (i32::min(w4_c, i32::max(1, nrhs))) as usize,
+                        ),
+                        ldbx,
+                    );
+                }
+            }
+        }
+        {
+            let ow2_ = 1 - 1 + (1 - 1) * (bx.ld() as i32);
+            let ow4_ = nlp1 - 1 + (1 - 1) * (b.ld() as i32);
+
+            dcopy(
+                nrhs,
+                &rview(bx.get_data(), ow2_),
+                ldbx,
+                &mut wview(b.get_data_mut(), ow4_),
+                ldb,
+            );
+        }
+        if sqre == 1 {
+            {
+                let ow2_ = m - 1 + (1 - 1) * (bx.ld() as i32);
+                let ow4_ = m - 1 + (1 - 1) * (b.ld() as i32);
+
+                dcopy(
+                    nrhs,
+                    &rview(bx.get_data(), ow2_),
+                    ldbx,
+                    &mut wview(b.get_data_mut(), ow4_),
+                    ldb,
+                );
+            }
+        }
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                {
+                    let ow2_ = i - 1 + (1 - 1) * (bx.ld() as i32);
+                    let ow4_ = perm[i] - 1 + (1 - 1) * (b.ld() as i32);
+
+                    dcopy(
+                        nrhs,
+                        &rview(bx.get_data(), ow2_),
+                        ldbx,
+                        &mut wview(b.get_data_mut(), ow4_),
+                        ldb,
+                    );
+                }
+                i += st_;
+            }
+        }
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (givptr, 1, -(1));
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                {
+                    let (xo_, yo_) = (
+                        (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
+                        (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.ld() as i32)),
+                    );
+                    rot_cells(
+                        nrhs,
+                        std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                        (xo_, i32::abs(ldb)),
+                        (yo_, i32::abs(ldb)),
+                        givnum[(i, 2_i32)],
+                        -(givnum[(i, 1_i32)]),
+                    );
+                }
+                i += st_;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Real Double Precision implementation of `dlalsa`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+pub fn dlalsa(
+    icompq: i32,
+    smlsiz: i32,
+    n: i32,
+    nrhs: i32,
+    b: &mut impl AsMatMut<f64>,
+    ldb: i32,
+    bx: &mut impl AsMatMut<f64>,
+    ldbx: i32,
+    u: &impl AsMat<f64>,
+    ldu: i32,
+    vt: &impl AsMat<f64>,
+    k: &impl AsMat<i32>,
+    difl: &impl AsMat<f64>,
+    difr: &impl AsMat<f64>,
+    z: &impl AsMat<f64>,
+    poles: &impl AsMat<f64>,
+    givptr: &impl AsMat<i32>,
+    givcol: &impl AsMat<i32>,
+    ldgcol: i32,
+    perm: &impl AsMat<i32>,
+    givnum: &impl AsMat<f64>,
+    c: &impl AsMat<f64>,
+    s: &impl AsMat<f64>,
+    work: &mut impl AsMatMut<f64>,
+    iwork: &mut impl AsMatMut<i32>,
+) -> Result<()> {
+    let b = &mut b.as_mat_mut();
+    let bx = &mut bx.as_mat_mut();
+    let u = &u.as_mat();
+    let vt = &vt.as_mat();
+    let k = &k.as_mat();
+    let difl = &difl.as_mat();
+    let difr = &difr.as_mat();
+    let z = &z.as_mat();
+    let poles = &poles.as_mat();
+    let givptr = &givptr.as_mat();
+    let givcol = &givcol.as_mat();
+    let perm = &perm.as_mat();
+    let givnum = &givnum.as_mat();
+    let c = &c.as_mat();
+    let s = &s.as_mat();
+    let work = &mut work.as_mat_mut();
+    let iwork = &mut iwork.as_mat_mut();
+    type R = f64;
+    type T = f64;
+    let (zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+    let mut i: i32;
+    let mut i1: i32;
+    let mut ic: i32;
+    let mut im1: i32;
+
+    let mut j: i32;
+    let mut lf: i32;
+    let mut ll: i32;
+    let mut lvl: i32;
+    let mut lvl2: i32;
+    let mut nd: i32 = 0;
+    let ndb1: i32;
+
+    let mut nl: i32;
+    let mut nlf: i32;
+    let mut nlp1: i32;
+    let mut nlvl: i32 = 0;
+    let mut nr: i32;
+    let mut nrf: i32;
+    let mut nrp1: i32;
+    let mut sqre: i32;
+    info = 0;
+    if !(0..=1).contains(&icompq) {
+        info = -(1);
+    } else if smlsiz < 3 {
+        info = -(2);
+    } else if n < smlsiz {
+        info = -(3);
+    } else if nrhs < 1 {
+        info = -(4);
+    } else if ldb < n {
+        info = -(6);
+    } else if ldbx < n {
+        info = -(8);
+    } else if ldu < n {
+        info = -(10);
+    } else if ldgcol < n {
+        info = -(19);
+    }
+    if info != 0 {
+        return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    let inode: i32 = 1;
+    let ndiml: i32 = inode + n;
+    let ndimr: i32 = ndiml + n;
+    {
+        let w2_n = (n).max(1);
+        let mut w2_ = vwin(iwork, inode - 1, i32::min(w2_n, i32::max(1, n)));
+        let w2_o = w2_.clone();
+        let w4_n = (n).max(1);
+        let mut w4_ = vwin(iwork, ndiml - 1, i32::min(w4_n, i32::max(1, n)));
+        let w4_o = w4_.clone();
+        let w6_n = (n).max(1);
+        let mut w6_ = vwin(iwork, ndimr - 1, i32::min(w6_n, i32::max(1, n)));
+        let w6_o = w6_.clone();
+        dlasdt(n, &mut nlvl, &mut nd, &mut w2_, &mut w4_, &mut w6_, smlsiz);
+        vput_(
+            iwork,
+            inode - 1,
+            i32::min(w2_n, i32::max(1, n)),
+            &w2_,
+            &w2_o,
+        );
+        vput_(
+            iwork,
+            ndiml - 1,
+            i32::min(w4_n, i32::max(1, n)),
+            &w4_,
+            &w4_o,
+        );
+        vput_(
+            iwork,
+            ndimr - 1,
+            i32::min(w6_n, i32::max(1, n)),
+            &w6_,
+            &w6_o,
+        );
+    }
+    'l90: {
+        'l50: {
+            if icompq == 1 {
+                break 'l50;
+            }
+            ndb1 = (nd + 1) / 2;
+            {
+                let (lo_, hi_, st_): (i32, i32, i32) = (ndb1, nd, 1);
+                i = lo_;
+                while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                    i1 = i - 1;
+                    ic = iwork[inode + i1];
+                    nl = iwork[ndiml + i1];
+                    nr = iwork[ndimr + i1];
+                    nlf = ic - nl;
+                    nrf = ic + 1;
+                    {
+                        let w2_ld = (ldu).max(1);
+
+                        let w4_ld = (ldb).max(1);
+
+                        let (w6_ld, w6_c) = (
+                            (ldbx).max(1),
+                            (((bx.len() as i32 - (nlf - 1 + (1 - 1) * (bx.ld() as i32))).max(1)
+                                + (ldbx).max(1)
+                                - 1)
+                                / (ldbx).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let a0_ = (nlf - 1 + (1 - 1) * (u.ld() as i32)).max(0) as usize;
+                            let a1_ = (nlf - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize;
+                            let a2_ = (nlf - 1 + (1 - 1) * (bx.ld() as i32)).max(0) as usize;
+                            dgemm(
+                                Trans::Transpose,
+                                Trans::NoTranspose,
+                                nl,
+                                nrhs,
+                                nl,
+                                one,
+                                &MatRef::new(
+                                    &u.get_data()[a0_..],
+                                    (w2_ld) as usize,
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((u.len() as i32 - (nlf - 1 + (1 - 1) * (u.ld() as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, i32::max(nl, nl)),
+                                    )) as usize,
+                                ),
+                                ldu,
+                                &MatRef::new(
+                                    &b.get_data()[a1_..],
+                                    (w4_ld) as usize,
+                                    (w4_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32 - (nlf - 1 + (1 - 1) * (b.ld() as i32)))
+                                            .max(1)
+                                            + w4_ld
+                                            - 1)
+                                            / w4_ld,
+                                        i32::max(1, i32::max(nrhs, nl)),
+                                    )) as usize,
+                                ),
+                                ldb,
+                                zero,
+                                &mut MatMut::new(
+                                    &mut bx.get_data_mut()[a2_..],
+                                    (w6_ld) as usize,
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, nrhs))) as usize,
+                                ),
+                                ldbx,
+                            )?;
+                        }
+                    }
+                    {
+                        let w2_ld = (ldu).max(1);
+
+                        let w4_ld = (ldb).max(1);
+
+                        let (w6_ld, w6_c) = (
+                            (ldbx).max(1),
+                            (((bx.len() as i32 - (nrf - 1 + (1 - 1) * (bx.ld() as i32))).max(1)
+                                + (ldbx).max(1)
+                                - 1)
+                                / (ldbx).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let a0_ = (nrf - 1 + (1 - 1) * (u.ld() as i32)).max(0) as usize;
+                            let a1_ = (nrf - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize;
+                            let a2_ = (nrf - 1 + (1 - 1) * (bx.ld() as i32)).max(0) as usize;
+                            dgemm(
+                                Trans::Transpose,
+                                Trans::NoTranspose,
+                                nr,
+                                nrhs,
+                                nr,
+                                one,
+                                &MatRef::new(
+                                    &u.get_data()[a0_..],
+                                    (w2_ld) as usize,
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((u.len() as i32 - (nrf - 1 + (1 - 1) * (u.ld() as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, i32::max(nr, nr)),
+                                    )) as usize,
+                                ),
+                                ldu,
+                                &MatRef::new(
+                                    &b.get_data()[a1_..],
+                                    (w4_ld) as usize,
+                                    (w4_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32 - (nrf - 1 + (1 - 1) * (b.ld() as i32)))
+                                            .max(1)
+                                            + w4_ld
+                                            - 1)
+                                            / w4_ld,
+                                        i32::max(1, i32::max(nrhs, nr)),
+                                    )) as usize,
+                                ),
+                                ldb,
+                                zero,
+                                &mut MatMut::new(
+                                    &mut bx.get_data_mut()[a2_..],
+                                    (w6_ld) as usize,
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, nrhs))) as usize,
+                                ),
+                                ldbx,
+                            )?;
+                        }
+                    }
+                    i += st_;
+                }
+            }
+            {
+                let (lo_, hi_, st_): (i32, i32, i32) = (1, nd, 1);
+                i = lo_;
+                while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                    ic = iwork[(inode + i) - 1];
+                    {
+                        let ow2_ = ic - 1 + (1 - 1) * (b.ld() as i32);
+                        let ow4_ = ic - 1 + (1 - 1) * (bx.ld() as i32);
+
+                        dcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(bx.get_data_mut(), ow4_),
+                            ldbx,
+                        );
+                    }
+                    i += st_;
+                }
+            }
+            j = i32::pow(2, (nlvl) as u32);
+            sqre = 0;
+            {
+                let (lo_, hi_, st_): (i32, i32, i32) = (nlvl, 1, -(1));
+                lvl = lo_;
+                while (st_ > 0 && lvl <= hi_) || (st_ < 0 && lvl >= hi_) {
+                    lvl2 = (2 * lvl) - 1;
+                    if lvl == 1 {
+                        lf = 1;
+                        ll = 1;
+                    } else {
+                        lf = i32::pow(2, (lvl - 1) as u32);
+                        ll = (2 * lf) - 1;
+                    }
+                    {
+                        let (lo_, hi_, st_): (i32, i32, i32) = (lf, ll, 1);
+                        i = lo_;
+                        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                            im1 = i - 1;
+                            ic = iwork[inode + im1];
+                            nl = iwork[ndiml + im1];
+                            nr = iwork[ndimr + im1];
+                            nlf = ic - nl;
+                            j -= 1;
+                            {
+                                let (w2_ld, w2_c) = (
+                                    (ldbx).max(1),
+                                    (((bx.len() as i32 - (nlf - 1 + (1 - 1) * (bx.ld() as i32)))
+                                        .max(1)
+                                        + (ldbx).max(1)
+                                        - 1)
+                                        / (ldbx).max(1))
+                                    .max(1),
+                                );
+                                let (w4_ld, w4_c) = (
+                                    (ldb).max(1),
+                                    (((b.len() as i32 - (nlf - 1 + (1 - 1) * (b.ld() as i32)))
+                                        .max(1)
+                                        + (ldb).max(1)
+                                        - 1)
+                                        / (ldb).max(1))
+                                    .max(1),
+                                );
+                                let w8_ld = (ldgcol).max(1);
+                                let w10_ld = (ldu).max(1);
+                                let w12_ld = (ldu).max(1);
+                                let w16_ld = (ldu).max(1);
+                                let ow2_ = nlf - 1 + (1 - 1) * (bx.ld() as i32);
+                                let lw2_ = w2_ld;
+                                let cw2_ = i32::min(w2_c, i32::max(1, nrhs));
+                                let ow4_ = nlf - 1 + (1 - 1) * (b.ld() as i32);
+                                let lw4_ = w4_ld;
+                                let cw4_ = i32::min(w4_c, i32::max(1, nrhs));
+                                let ow6_ = nlf - 1 + (lvl - 1) * (perm.ld() as i32);
+                                let ow8_ = nlf - 1 + (lvl2 - 1) * (givcol.ld() as i32);
+                                let lw8_ = w8_ld;
+                                let cw8_ = i32::min(
+                                    ((givcol.len() as i32
+                                        - (nlf - 1 + (lvl2 - 1) * (givcol.ld() as i32)))
+                                        .max(1)
+                                        + w8_ld
+                                        - 1)
+                                        / w8_ld,
+                                    i32::max(1, 2),
+                                );
+                                let ow10_ = nlf - 1 + (lvl2 - 1) * (givnum.ld() as i32);
+                                let lw10_ = w10_ld;
+                                let cw10_ = i32::min(
+                                    ((givnum.len() as i32
+                                        - (nlf - 1 + (lvl2 - 1) * (givnum.ld() as i32)))
+                                        .max(1)
+                                        + w10_ld
+                                        - 1)
+                                        / w10_ld,
+                                    i32::max(1, 2),
+                                );
+                                let ow12_ = nlf - 1 + (lvl2 - 1) * (poles.ld() as i32);
+                                let lw12_ = w12_ld;
+                                let cw12_ = i32::min(
+                                    ((poles.len() as i32
+                                        - (nlf - 1 + (lvl2 - 1) * (poles.ld() as i32)))
+                                        .max(1)
+                                        + w12_ld
+                                        - 1)
+                                        / w12_ld,
+                                    i32::max(1, 2),
+                                );
+                                let ow14_ = nlf - 1 + (lvl - 1) * (difl.ld() as i32);
+                                let ow16_ = nlf - 1 + (lvl2 - 1) * (difr.ld() as i32);
+                                let lw16_ = w16_ld;
+                                let cw16_ = i32::min(
+                                    ((difr.len() as i32
+                                        - (nlf - 1 + (lvl2 - 1) * (difr.ld() as i32)))
+                                        .max(1)
+                                        + w16_ld
+                                        - 1)
+                                        / w16_ld,
+                                    i32::max(1, 2),
+                                );
+                                let ow18_ = nlf - 1 + (lvl - 1) * (z.ld() as i32);
+                                let ow20_ = 0;
+
+                                dlals0(
+                                    icompq,
+                                    nl,
+                                    nr,
+                                    sqre,
+                                    nrhs,
+                                    &mut mwview(bx.get_data_mut(), ow2_, lw2_, cw2_),
+                                    ldbx,
+                                    &mut mwview(b.get_data_mut(), ow4_, lw4_, cw4_),
+                                    ldb,
+                                    &rview(perm.get_data(), ow6_),
+                                    givptr[j],
+                                    &mview(givcol.get_data(), ow8_, lw8_, cw8_),
+                                    ldgcol,
+                                    &mview(givnum.get_data(), ow10_, lw10_, cw10_),
+                                    ldu,
+                                    &mview(poles.get_data(), ow12_, lw12_, cw12_),
+                                    &rview(difl.get_data(), ow14_),
+                                    &mview(difr.get_data(), ow16_, lw16_, cw16_),
+                                    &rview(z.get_data(), ow18_),
+                                    k[j],
+                                    c[j],
+                                    s[j],
+                                    &mut wview(work.get_data_mut(), ow20_),
+                                )?;
+                            }
+                            i += st_;
+                        }
+                    }
+                    lvl += st_;
+                }
+            }
+            break 'l90;
+        }
+
+        j = 0;
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, nlvl, 1);
+            lvl = lo_;
+            while (st_ > 0 && lvl <= hi_) || (st_ < 0 && lvl >= hi_) {
+                lvl2 = (2 * lvl) - 1;
+                if lvl == 1 {
+                    lf = 1;
+                    ll = 1;
+                } else {
+                    lf = i32::pow(2, (lvl - 1) as u32);
+                    ll = (2 * lf) - 1;
+                }
+                {
+                    let (lo_, hi_, st_): (i32, i32, i32) = (ll, lf, -(1));
+                    i = lo_;
+                    while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                        im1 = i - 1;
+                        ic = iwork[inode + im1];
+                        nl = iwork[ndiml + im1];
+                        nr = iwork[ndimr + im1];
+                        nlf = ic - nl;
+                        if i == ll {
+                            sqre = 0;
+                        } else {
+                            sqre = 1;
+                        }
+                        j += 1;
+                        {
+                            let (w2_ld, w2_c) = (
+                                (ldb).max(1),
+                                (((b.len() as i32 - (nlf - 1 + (1 - 1) * (b.ld() as i32))).max(1)
+                                    + (ldb).max(1)
+                                    - 1)
+                                    / (ldb).max(1))
+                                .max(1),
+                            );
+                            let (w4_ld, w4_c) = (
+                                (ldbx).max(1),
+                                (((bx.len() as i32 - (nlf - 1 + (1 - 1) * (bx.ld() as i32)))
+                                    .max(1)
+                                    + (ldbx).max(1)
+                                    - 1)
+                                    / (ldbx).max(1))
+                                .max(1),
+                            );
+                            let w8_ld = (ldgcol).max(1);
+                            let w10_ld = (ldu).max(1);
+                            let w12_ld = (ldu).max(1);
+                            let w16_ld = (ldu).max(1);
+                            let ow2_ = nlf - 1 + (1 - 1) * (b.ld() as i32);
+                            let lw2_ = w2_ld;
+                            let cw2_ = i32::min(w2_c, i32::max(1, nrhs));
+                            let ow4_ = nlf - 1 + (1 - 1) * (bx.ld() as i32);
+                            let lw4_ = w4_ld;
+                            let cw4_ = i32::min(w4_c, i32::max(1, nrhs));
+                            let ow6_ = nlf - 1 + (lvl - 1) * (perm.ld() as i32);
+                            let ow8_ = nlf - 1 + (lvl2 - 1) * (givcol.ld() as i32);
+                            let lw8_ = w8_ld;
+                            let cw8_ = i32::min(
+                                ((givcol.len() as i32
+                                    - (nlf - 1 + (lvl2 - 1) * (givcol.ld() as i32)))
+                                    .max(1)
+                                    + w8_ld
+                                    - 1)
+                                    / w8_ld,
+                                i32::max(1, 2),
+                            );
+                            let ow10_ = nlf - 1 + (lvl2 - 1) * (givnum.ld() as i32);
+                            let lw10_ = w10_ld;
+                            let cw10_ = i32::min(
+                                ((givnum.len() as i32
+                                    - (nlf - 1 + (lvl2 - 1) * (givnum.ld() as i32)))
+                                    .max(1)
+                                    + w10_ld
+                                    - 1)
+                                    / w10_ld,
+                                i32::max(1, 2),
+                            );
+                            let ow12_ = nlf - 1 + (lvl2 - 1) * (poles.ld() as i32);
+                            let lw12_ = w12_ld;
+                            let cw12_ = i32::min(
+                                ((poles.len() as i32
+                                    - (nlf - 1 + (lvl2 - 1) * (poles.ld() as i32)))
+                                    .max(1)
+                                    + w12_ld
+                                    - 1)
+                                    / w12_ld,
+                                i32::max(1, 2),
+                            );
+                            let ow14_ = nlf - 1 + (lvl - 1) * (difl.ld() as i32);
+                            let ow16_ = nlf - 1 + (lvl2 - 1) * (difr.ld() as i32);
+                            let lw16_ = w16_ld;
+                            let cw16_ = i32::min(
+                                ((difr.len() as i32 - (nlf - 1 + (lvl2 - 1) * (difr.ld() as i32)))
+                                    .max(1)
+                                    + w16_ld
+                                    - 1)
+                                    / w16_ld,
+                                i32::max(1, 2),
+                            );
+                            let ow18_ = nlf - 1 + (lvl - 1) * (z.ld() as i32);
+                            let ow20_ = 0;
+
+                            dlals0(
+                                icompq,
+                                nl,
+                                nr,
+                                sqre,
+                                nrhs,
+                                &mut mwview(b.get_data_mut(), ow2_, lw2_, cw2_),
+                                ldb,
+                                &mut mwview(bx.get_data_mut(), ow4_, lw4_, cw4_),
+                                ldbx,
+                                &rview(perm.get_data(), ow6_),
+                                givptr[j],
+                                &mview(givcol.get_data(), ow8_, lw8_, cw8_),
+                                ldgcol,
+                                &mview(givnum.get_data(), ow10_, lw10_, cw10_),
+                                ldu,
+                                &mview(poles.get_data(), ow12_, lw12_, cw12_),
+                                &rview(difl.get_data(), ow14_),
+                                &mview(difr.get_data(), ow16_, lw16_, cw16_),
+                                &rview(z.get_data(), ow18_),
+                                k[j],
+                                c[j],
+                                s[j],
+                                &mut wview(work.get_data_mut(), ow20_),
+                            )?;
+                        }
+                        i += st_;
+                    }
+                }
+                lvl += st_;
+            }
+        }
+        ndb1 = (nd + 1) / 2;
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (ndb1, nd, 1);
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                i1 = i - 1;
+                ic = iwork[inode + i1];
+                nl = iwork[ndiml + i1];
+                nr = iwork[ndimr + i1];
+                nlp1 = nl + 1;
+                if i == nd {
+                    nrp1 = nr;
+                } else {
+                    nrp1 = nr + 1;
+                }
+                nlf = ic - nl;
+                nrf = ic + 1;
+                {
+                    let w2_ld = (ldu).max(1);
+
+                    let w4_ld = (ldb).max(1);
+
+                    let (w6_ld, w6_c) = (
+                        (ldbx).max(1),
+                        (((bx.len() as i32 - (nlf - 1 + (1 - 1) * (bx.ld() as i32))).max(1)
+                            + (ldbx).max(1)
+                            - 1)
+                            / (ldbx).max(1))
+                        .max(1),
+                    );
+
+                    {
+                        let a0_ = (nlf - 1 + (1 - 1) * (vt.ld() as i32)).max(0) as usize;
+                        let a1_ = (nlf - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize;
+                        let a2_ = (nlf - 1 + (1 - 1) * (bx.ld() as i32)).max(0) as usize;
+                        dgemm(
+                            Trans::Transpose,
+                            Trans::NoTranspose,
+                            nlp1,
+                            nrhs,
+                            nlp1,
+                            one,
+                            &MatRef::new(
+                                &vt.get_data()[a0_..],
+                                (w2_ld) as usize,
+                                (w2_ld) as usize,
+                                (i32::min(
+                                    ((vt.len() as i32 - (nlf - 1 + (1 - 1) * (vt.ld() as i32)))
+                                        .max(1)
+                                        + w2_ld
+                                        - 1)
+                                        / w2_ld,
+                                    i32::max(1, i32::max(nlp1, nlp1)),
+                                )) as usize,
+                            ),
+                            ldu,
+                            &MatRef::new(
+                                &b.get_data()[a1_..],
+                                (w4_ld) as usize,
+                                (w4_ld) as usize,
+                                (i32::min(
+                                    ((b.len() as i32 - (nlf - 1 + (1 - 1) * (b.ld() as i32)))
+                                        .max(1)
+                                        + w4_ld
+                                        - 1)
+                                        / w4_ld,
+                                    i32::max(1, i32::max(nrhs, nlp1)),
+                                )) as usize,
+                            ),
+                            ldb,
+                            zero,
+                            &mut MatMut::new(
+                                &mut bx.get_data_mut()[a2_..],
+                                (w6_ld) as usize,
+                                (w6_ld) as usize,
+                                (i32::min(w6_c, i32::max(1, nrhs))) as usize,
+                            ),
+                            ldbx,
+                        )?;
+                    }
+                }
+                {
+                    let w2_ld = (ldu).max(1);
+
+                    let w4_ld = (ldb).max(1);
+
+                    let (w6_ld, w6_c) = (
+                        (ldbx).max(1),
+                        (((bx.len() as i32 - (nrf - 1 + (1 - 1) * (bx.ld() as i32))).max(1)
+                            + (ldbx).max(1)
+                            - 1)
+                            / (ldbx).max(1))
+                        .max(1),
+                    );
+
+                    {
+                        let a0_ = (nrf - 1 + (1 - 1) * (vt.ld() as i32)).max(0) as usize;
+                        let a1_ = (nrf - 1 + (1 - 1) * (b.ld() as i32)).max(0) as usize;
+                        let a2_ = (nrf - 1 + (1 - 1) * (bx.ld() as i32)).max(0) as usize;
+                        dgemm(
+                            Trans::Transpose,
+                            Trans::NoTranspose,
+                            nrp1,
+                            nrhs,
+                            nrp1,
+                            one,
+                            &MatRef::new(
+                                &vt.get_data()[a0_..],
+                                (w2_ld) as usize,
+                                (w2_ld) as usize,
+                                (i32::min(
+                                    ((vt.len() as i32 - (nrf - 1 + (1 - 1) * (vt.ld() as i32)))
+                                        .max(1)
+                                        + w2_ld
+                                        - 1)
+                                        / w2_ld,
+                                    i32::max(1, i32::max(nrp1, nrp1)),
+                                )) as usize,
+                            ),
+                            ldu,
+                            &MatRef::new(
+                                &b.get_data()[a1_..],
+                                (w4_ld) as usize,
+                                (w4_ld) as usize,
+                                (i32::min(
+                                    ((b.len() as i32 - (nrf - 1 + (1 - 1) * (b.ld() as i32)))
+                                        .max(1)
+                                        + w4_ld
+                                        - 1)
+                                        / w4_ld,
+                                    i32::max(1, i32::max(nrhs, nrp1)),
+                                )) as usize,
+                            ),
+                            ldb,
+                            zero,
+                            &mut MatMut::new(
+                                &mut bx.get_data_mut()[a2_..],
+                                (w6_ld) as usize,
+                                (w6_ld) as usize,
+                                (i32::min(w6_c, i32::max(1, nrhs))) as usize,
+                            ),
+                            ldbx,
+                        )?;
+                    }
+                }
+                i += st_;
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Real Double Precision implementation of `dlalsd`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+pub fn dlalsd(
+    uplo: Uplo,
+    smlsiz: i32,
+    n: i32,
+    nrhs: i32,
+    d: &mut Fa<f64>,
+    e: &mut Fa<f64>,
+    b: &mut Fa<f64>,
+    ldb: i32,
+    rcond: f64,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
+) -> Result<(i32, i32)> {
+    type R = f64;
+    type T = f64;
+    let (zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let mut info: i32;
+    let mut rank: i32;
+
+    let mut bxst: i32;
+
+    let mut i: i32;
+
+    let mut icmpq2: i32;
+
+    let mut j: i32;
+
+    let mut nsize: i32;
+    let mut nsub: i32;
+    let nwork: i32;
+
+    let mut st: i32;
+    let mut st1: i32;
+
+    let mut cs: f64 = zero;
+
+    let mut r_: f64 = zero;
+
+    let mut sn: f64 = zero;
+    let tol: f64;
+    info = 0;
+    if n < 0 {
+        info = -(3);
+    } else if nrhs < 1 {
+        info = -(4);
+    } else if (ldb < 1) || (ldb < n) {
+        info = -(8);
+    }
+    if info != 0 {
+        return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    let eps: f64 = dlamch(MachineParam::Eps);
+    let rcnd: f64 = if (rcond <= zero) || (rcond >= one) {
+        eps
+    } else {
+        rcond
+    };
+    rank = 0;
+    if n == 0 {
+        {
+            return Ok((rank, info));
+        }
+    } else if n == 1 {
+        if d[1_i32] == zero {
+            {
+                dlaset(None, 1, nrhs, zero, zero, b, ldb);
+            }
+        } else {
+            rank = 1;
+            {
+                dlascl(MatrixType::General, 0, 0, d[1_i32], one, 1, nrhs, b, ldb)?;
+                info = 0;
+            }
+            d[1_i32] = (d[1_i32]).abs();
+        }
+        {
+            return Ok((rank, info));
+        }
+    }
+    if uplo == Uplo::Lower {
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                {
+                    dlartg(d[i], e[i], &mut cs, &mut sn, &mut r_);
+                }
+                d[i] = r_;
+                e[i] = sn * d[i + 1];
+                d[i + 1] *= cs;
+                if nrhs == 1 {
+                    {
+                        let (xo_, yo_) = (
+                            (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                            ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                        );
+                        rot_cells(
+                            1,
+                            std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                            (xo_, 1),
+                            (yo_, 1),
+                            cs,
+                            sn,
+                        );
+                    }
+                } else {
+                    work[(i * 2) - 1] = cs;
+                    work[i * 2] = sn;
+                }
+                i += st_;
+            }
+        }
+        if nrhs > 1 {
+            {
+                let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
+                i = lo_;
+                while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                    {
+                        let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
+                        j = lo_;
+                        while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
+                            cs = work[(j * 2) - 1];
+                            sn = work[j * 2];
+                            {
+                                let (xo_, yo_) = (
+                                    (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
+                                    ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
+                                );
+                                rot_cells(
+                                    1,
+                                    std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                                    (xo_, 1),
+                                    (yo_, 1),
+                                    cs,
+                                    sn,
+                                );
+                            }
+                            j += st_;
+                        }
+                    }
+                    i += st_;
+                }
+            }
+        }
+    }
+    let nm1: i32 = n - 1;
+    let orgnrm: f64 = dlanst(Norm::Max, n, d, e);
+    if orgnrm == zero {
+        {
+            dlaset(None, n, nrhs, zero, zero, b, ldb);
+        }
+        {
+            return Ok((rank, info));
+        }
+    }
+    {
+        let (w2_ld, w2_c) = (
+            (n).max(1),
+            (((d.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+        );
+
+        {
+            let (o0_, l0_, c0_) = (
+                0_usize,
+                (w2_ld) as usize,
+                (i32::min(w2_c, i32::max(1, 1))) as usize,
+            );
+            dlascl(
+                MatrixType::General,
+                0,
+                0,
+                orgnrm,
+                one,
+                n,
+                1,
+                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                n,
+            )?;
+        }
+    }
+    {
+        let (w2_ld, w2_c) = (
+            (nm1).max(1),
+            (((e.len() as i32 - 0).max(1) + (nm1).max(1) - 1) / (nm1).max(1)).max(1),
+        );
+
+        {
+            let (o0_, l0_, c0_) = (
+                0_usize,
+                (w2_ld) as usize,
+                (i32::min(w2_c, i32::max(1, 1))) as usize,
+            );
+            dlascl(
+                MatrixType::General,
+                0,
+                0,
+                orgnrm,
+                one,
+                nm1,
+                1,
+                &mut MatMut::new(&mut e.get_data_mut()[o0_..], l0_, l0_, c0_),
+                nm1,
+            )?;
+        }
+    }
+    if n <= smlsiz {
+        nwork = 1 + (n * n);
+        {
+            let (w2_ld, w2_c) = (
+                (n).max(1),
+                (((work.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+            );
+
+            {
+                let a0_ = 0_usize;
+                dlaset(
+                    None,
+                    n,
+                    n,
+                    zero,
+                    one,
+                    &mut MatMut::new(
+                        &mut work.get_data_mut()[a0_..],
+                        (w2_ld) as usize,
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, n))) as usize,
+                    ),
+                    n,
+                );
+            }
+        }
+        {
+            let (w2_ld, w2_c) = (
+                (n).max(1),
+                (((work.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+            );
+
+            let (_w4_ld, _w4_c) = (
+                (n).max(1),
+                (((work.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+            );
+
+            let w6_n = (4 * (n)).max(1);
+            let mut w6_ = vwin(work, nwork - 1, i32::min(w6_n, i32::max(1, 4 * (n))));
+            let w6_o = w6_.clone();
+            let r_ = {
+                let a0_ = 0_usize;
+                let mut du_ = [Default::default(); 1];
+                dlasdq(
+                    Uplo::Upper,
+                    0,
+                    n,
+                    n,
+                    0,
+                    nrhs,
+                    d,
+                    e,
+                    &mut MatMut::new(
+                        &mut work.get_data_mut()[a0_..],
+                        (w2_ld) as usize,
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, n))) as usize,
+                    ),
+                    n,
+                    &mut MatMut::new(&mut du_, 1, 1, 1),
+                    n,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?
+            };
+            info = r_;
+            vput_(
+                work,
+                nwork - 1,
+                i32::min(w6_n, i32::max(1, 4 * (n))),
+                &w6_,
+                &w6_o,
+            );
+        }
+        if info != 0 {
+            {
+                return Ok((rank, info));
+            }
+        }
+        tol = rcnd * (d[idamax(n, d, 1)]).abs();
+        {
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
+            i = lo_;
+            while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+                if d[i] <= tol {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (ldb).max(1),
+                            (((b.len() as i32 - (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                                .max(1)
+                                + (ldb).max(1)
+                                - 1)
+                                / (ldb).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let a0_ = (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize;
+                            dlaset(
+                                None,
+                                1,
+                                nrhs,
+                                zero,
+                                zero,
+                                &mut MatMut::new(
+                                    &mut b.get_data_mut()[a0_..],
+                                    (w2_ld) as usize,
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, nrhs))) as usize,
+                                ),
+                                ldb,
+                            );
+                        }
+                    }
+                } else {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (ldb).max(1),
+                            (((b.len() as i32 - (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                                .max(1)
+                                + (ldb).max(1)
+                                - 1)
+                                / (ldb).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize,
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, nrhs))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                d[i],
+                                one,
+                                1,
+                                nrhs,
+                                &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                ldb,
+                            )?;
+                        }
+                    }
+                    rank += 1;
+                }
+                i += st_;
+            }
+        }
+        {
+            let w2_ld = (n).max(1);
+            let w2_ = mwin(
+                work,
+                0,
+                w2_ld,
+                i32::min(
+                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                    i32::max(1, i32::max(n, n)),
+                ),
+            );
+            let (w4_ld, w4_c) = (
+                (n).max(1),
+                (((work.len() as i32 - (nwork - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+            );
+            let ow4_ = nwork - 1;
+            let lw4_ = w4_ld;
+            let cw4_ = i32::min(w4_c, i32::max(1, nrhs));
+
+            dgemm(
+                Trans::Transpose,
+                Trans::NoTranspose,
+                n,
+                nrhs,
+                n,
+                one,
+                &w2_,
+                n,
+                b,
+                ldb,
+                zero,
+                &mut mwview(work.get_data_mut(), ow4_, lw4_, cw4_),
+                n,
+            )?;
+        }
+        {
+            let w2_ld = (n).max(1);
+            let ow2_ = nwork - 1;
+            let lw2_ = w2_ld;
+            let cw2_ = i32::min(
+                ((work.len() as i32 - (nwork - 1)).max(1) + w2_ld - 1) / w2_ld,
+                i32::max(1, nrhs),
+            );
+
+            dlacpy(
+                None,
+                n,
+                nrhs,
+                &mview(work.get_data(), ow2_, lw2_, cw2_),
+                n,
+                b,
+                ldb,
+            );
+        }
+        {
+            let (w2_ld, w2_c) = (
+                (n).max(1),
+                (((d.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    0_usize,
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, 1))) as usize,
+                );
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    one,
+                    orgnrm,
+                    n,
+                    1,
+                    &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    n,
+                )?;
+            }
+        }
+        {
+            dlasrt(SortOrder::Decreasing, n, d)?;
+        }
+        {
+            dlascl(MatrixType::General, 0, 0, orgnrm, one, n, nrhs, b, ldb)?;
+            info = 0;
+        }
+        {
+            return Ok((rank, info));
+        }
+    }
+    let nlvl: i32 = toi((fr(n) / fr(smlsiz + 1)).ln() / (lit(2.0)).ln()) + 1;
+    let smlszp: i32 = smlsiz + 1;
+    let u: i32 = 1;
+    let vt: i32 = 1 + (smlsiz * n);
+    let difl: i32 = vt + (smlszp * n);
+    let difr: i32 = difl + (nlvl * n);
+    let z: i32 = difr + ((nlvl * n) * 2);
+    let c: i32 = z + (nlvl * n);
+    let s: i32 = c + n;
+    let poles: i32 = s + n;
+    let givnum: i32 = poles + ((2 * nlvl) * n);
+    let bx: i32 = givnum + ((2 * nlvl) * n);
+    nwork = bx + (n * nrhs);
+    let sizei: i32 = 1 + n;
+    let k: i32 = sizei + n;
+    let givptr: i32 = k + n;
+    let perm: i32 = givptr + n;
+    let givcol: i32 = perm + (nlvl * n);
+    let iwk: i32 = givcol + ((nlvl * n) * 2);
+    st = 1;
+    let sqre: i32 = 0;
+    let icmpq1: i32 = 1;
+    icmpq2 = 0;
+    nsub = 0;
+    {
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
+        i = lo_;
+        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+            if (d[i]).abs() < eps {
+                d[i] = fsign(eps, d[i]);
+            }
+            i += st_;
+        }
+    }
+    {
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, nm1, 1);
+        i = lo_;
+        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+            if ((e[i]).abs() < eps) || (i == nm1) {
+                nsub += 1;
+                iwork[nsub] = st;
+                if i < nm1 {
+                    nsize = (i - st) + 1;
+                    iwork[(sizei + nsub) - 1] = nsize;
+                } else if (e[i]).abs() >= eps {
+                    nsize = (n - st) + 1;
+                    iwork[(sizei + nsub) - 1] = nsize;
+                } else {
+                    nsize = (i - st) + 1;
+                    iwork[(sizei + nsub) - 1] = nsize;
+                    nsub += 1;
+                    iwork[nsub] = n;
+                    iwork[(sizei + nsub) - 1] = 1;
+                    {
+                        let ow2_ = n - 1 + (1 - 1) * (b.get_shape()[0] as i32);
+                        let ow4_ = (bx + nm1) - 1;
+
+                        dcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
+                    }
+                }
+                st1 = st - 1;
+                if nsize == 1 {
+                    {
+                        let ow2_ = st - 1 + (1 - 1) * (b.get_shape()[0] as i32);
+                        let ow4_ = (bx + st1) - 1;
+
+                        dcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
+                    }
+                } else if nsize <= smlsiz {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let a0_ = ((vt + st1) - 1).max(0) as usize;
+                            dlaset(
+                                None,
+                                nsize,
+                                nsize,
+                                zero,
+                                one,
+                                &mut MatMut::new(
+                                    &mut work.get_data_mut()[a0_..],
+                                    (w2_ld) as usize,
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, nsize))) as usize,
+                                ),
+                                n,
+                            );
+                        }
+                    }
+                    {
+                        let w2_n = (nsize).max(1);
+                        let mut w2_ = vwin(d, st - 1, i32::min(w2_n, i32::max(1, nsize)));
+                        let w2_o = w2_.clone();
+                        let w4_n = ((nsize) - 1).max(1);
+                        let mut w4_ = vwin(e, st - 1, w4_n);
+                        let w4_o = w4_.clone();
+                        let (w6_ld, w6_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+
+                        let (_w8_ld, _w8_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - (nwork - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+
+                        let (w10_ld, w10_c) = (
+                            (ldb).max(1),
+                            (((b.len() as i32 - (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                                .max(1)
+                                + (ldb).max(1)
+                                - 1)
+                                / (ldb).max(1))
+                            .max(1),
+                        );
+
+                        let w12_n = (4 * (nsize)).max(1);
+                        let mut w12_ =
+                            vwin(work, nwork - 1, i32::min(w12_n, i32::max(1, 4 * (nsize))));
+                        let w12_o = w12_.clone();
+                        let r_ = {
+                            let a0_ = ((vt + st1) - 1).max(0) as usize;
+                            let a1_ =
+                                (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize;
+                            let mut du_ = [Default::default(); 1];
+                            dlasdq(
+                                Uplo::Upper,
+                                0,
+                                nsize,
+                                nsize,
+                                0,
+                                nrhs,
+                                &mut w2_,
+                                &mut w4_,
+                                &mut MatMut::new(
+                                    &mut work.get_data_mut()[a0_..],
+                                    (w6_ld) as usize,
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, nsize))) as usize,
+                                ),
+                                n,
+                                &mut MatMut::new(&mut du_, 1, 1, 1),
+                                n,
+                                &mut MatMut::new(
+                                    &mut b.get_data_mut()[a1_..],
+                                    (w10_ld) as usize,
+                                    (w10_ld) as usize,
+                                    (i32::min(w10_c, i32::max(1, nrhs))) as usize,
+                                ),
+                                ldb,
+                                &mut w12_,
+                            )?
+                        };
+                        info = r_;
+                        vput_(d, st - 1, i32::min(w2_n, i32::max(1, nsize)), &w2_, &w2_o);
+                        vput_(e, st - 1, w4_n, &w4_, &w4_o);
+                        vput_(
+                            work,
+                            nwork - 1,
+                            i32::min(w12_n, i32::max(1, 4 * (nsize))),
+                            &w12_,
+                            &w12_o,
+                        );
+                    }
+                    if info != 0 {
+                        {
+                            return Ok((rank, info));
+                        }
+                    }
+                    {
+                        let w2_ld = (ldb).max(1);
+
+                        let (w4_ld, w4_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((bx + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+
+                        {
+                            let a0_ =
+                                (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize;
+                            let a1_ = ((bx + st1) - 1).max(0) as usize;
+                            dlacpy(
+                                None,
+                                nsize,
+                                nrhs,
+                                &MatRef::new(
+                                    &b.get_data()[a0_..],
+                                    (w2_ld) as usize,
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32
+                                            - (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, nrhs),
+                                    )) as usize,
+                                ),
+                                ldb,
+                                &mut MatMut::new(
+                                    &mut work.get_data_mut()[a1_..],
+                                    (w4_ld) as usize,
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, nrhs))) as usize,
+                                ),
+                                n,
+                            );
+                        }
+                    }
+                } else {
+                    {
+                        let (w6_ld, w6_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((u + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let (w8_ld, w8_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let w10_n = (nsize).max(1);
+                        let (w12_ld, w12_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((difl + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let (w14_ld, w14_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((difr + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let (w16_ld, w16_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((z + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let (w18_ld, w18_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((poles + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let w20_n = (nsize).max(1);
+                        let (w22_ld, w22_c) = (
+                            (n).max(1),
+                            (((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let (w24_ld, w24_c) = (
+                            (n).max(1),
+                            (((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let (w26_ld, w26_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - ((givnum + st1) - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let w28_n = (nsize).max(1);
+                        let w30_n = (nsize).max(1);
+                        let w32_n = ((6 * (nsize)) + (((smlsiz) + 1) * ((smlsiz) + 1))).max(1);
+                        let w34_n = (7 * (nsize)).max(1);
+                        let ow2_ = st - 1;
+                        let ow4_ = st - 1;
+                        let ow6_ = (u + st1) - 1;
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, smlsiz));
+                        let ow8_ = (vt + st1) - 1;
+                        let lw8_ = w8_ld;
+                        let cw8_ = i32::min(w8_c, i32::max(1, (smlsiz) + 1));
+                        let ow10_ = (k + st1) - 1;
+                        let ow12_ = (difl + st1) - 1;
+                        let lw12_ = w12_ld;
+                        let cw12_ = w12_c;
+                        let ow14_ = (difr + st1) - 1;
+                        let lw14_ = w14_ld;
+                        let cw14_ = i32::min(w14_c, i32::max(1, 2 * (nlvl)));
+                        let ow16_ = (z + st1) - 1;
+                        let lw16_ = w16_ld;
+                        let cw16_ = i32::min(w16_c, i32::max(1, nlvl));
+                        let ow18_ = (poles + st1) - 1;
+                        let lw18_ = w18_ld;
+                        let cw18_ = i32::min(w18_c, i32::max(1, 2 * (nlvl)));
+                        let ow20_ = (givptr + st1) - 1;
+                        let ow22_ = (givcol + st1) - 1;
+                        let lw22_ = w22_ld;
+                        let cw22_ = i32::min(w22_c, i32::max(1, 2 * (nlvl)));
+                        let ow24_ = (perm + st1) - 1;
+                        let lw24_ = w24_ld;
+                        let cw24_ = i32::min(w24_c, i32::max(1, nlvl));
+                        let ow26_ = (givnum + st1) - 1;
+                        let lw26_ = w26_ld;
+                        let cw26_ = i32::min(w26_c, i32::max(1, 2 * (nlvl)));
+                        let ow28_ = (c + st1) - 1;
+                        let ow30_ = (s + st1) - 1;
+                        let ow32_ = nwork - 1;
+                        let ow34_ = iwk - 1;
+                        let nw6_ = lw6_ * cw6_;
+                        let nw8_ = lw8_ * cw8_;
+                        let nw12_ = lw12_ * cw12_;
+                        let nw14_ = lw14_ * cw14_;
+                        let nw16_ = lw16_ * cw16_;
+                        let nw18_ = lw18_ * cw18_;
+                        let nw26_ = lw26_ * cw26_;
+                        let nw28_ = i32::min(w28_n, i32::max(1, nsize));
+                        let nw30_ = i32::min(w30_n, i32::max(1, nsize));
+                        let nw32_ = i32::min(
+                            w32_n,
+                            i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
+                        );
+                        let [
+                            pw6_,
+                            pw8_,
+                            pw12_,
+                            pw14_,
+                            pw16_,
+                            pw18_,
+                            pw26_,
+                            pw28_,
+                            pw30_,
+                            pw32_,
+                        ] = split_ranges(
+                            work.get_data_mut(),
+                            [
+                                (ow6_, nw6_),
+                                (ow8_, nw8_),
+                                (ow12_, nw12_),
+                                (ow14_, nw14_),
+                                (ow16_, nw16_),
+                                (ow18_, nw18_),
+                                (ow26_, nw26_),
+                                (ow28_, nw28_),
+                                (ow30_, nw30_),
+                                (ow32_, nw32_),
+                            ],
+                        );
+                        let nw10_ = i32::min(w10_n, i32::max(1, nsize));
+                        let nw20_ = i32::min(w20_n, i32::max(1, nsize));
+                        let nw22_ = lw22_ * cw22_;
+                        let nw24_ = lw24_ * cw24_;
+                        let nw34_ = i32::min(w34_n, i32::max(1, 7 * (nsize)));
+                        let [pw10_, pw20_, pw22_, pw24_, pw34_] = split_ranges(
+                            iwork.get_data_mut(),
+                            [
+                                (ow10_, nw10_),
+                                (ow20_, nw20_),
+                                (ow22_, nw22_),
+                                (ow24_, nw24_),
+                                (ow34_, nw34_),
+                            ],
+                        );
+
+                        let r_ = dlasda(
+                            icmpq1,
+                            smlsiz,
+                            nsize,
+                            sqre,
+                            &mut wview(d.get_data_mut(), ow2_),
+                            &mut wview(e.get_data_mut(), ow4_),
+                            &mut mwview(pw6_, 0, lw6_, cw6_),
+                            n,
+                            &mut mwview(pw8_, 0, lw8_, cw8_),
+                            &mut wview(pw10_, 0),
+                            &mut mwview(pw12_, 0, lw12_, cw12_),
+                            &mut mwview(pw14_, 0, lw14_, cw14_),
+                            &mut mwview(pw16_, 0, lw16_, cw16_),
+                            &mut mwview(pw18_, 0, lw18_, cw18_),
+                            &mut wview(pw20_, 0),
+                            &mut mwview(pw22_, 0, lw22_, cw22_),
+                            n,
+                            &mut mwview(pw24_, 0, lw24_, cw24_),
+                            &mut mwview(pw26_, 0, lw26_, cw26_),
+                            &mut wview(pw28_, 0),
+                            &mut wview(pw30_, 0),
+                            &mut wview(pw32_, 0),
+                            &mut wview(pw34_, 0),
+                        )?;
+                        info = r_;
+                    }
+                    if info != 0 {
+                        {
+                            return Ok((rank, info));
+                        }
+                    }
+                    bxst = bx + st1;
+                    {
+                        let (w2_ld, w2_c) = (
+                            (ldb).max(1),
+                            (((b.len() as i32 - (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                                .max(1)
+                                + (ldb).max(1)
+                                - 1)
+                                / (ldb).max(1))
+                            .max(1),
+                        );
+                        let (w4_ld, w4_c) = (
+                            (n).max(1),
+                            (((work.len() as i32 - (bxst - 1)).max(1) + (n).max(1) - 1)
+                                / (n).max(1))
+                            .max(1),
+                        );
+                        let w6_ld = (n).max(1);
+                        let w8_ld = (n).max(1);
+                        let w12_ld = (n).max(1);
+                        let w14_ld = (n).max(1);
+                        let w16_ld = (n).max(1);
+                        let w18_ld = (n).max(1);
+                        let w22_ld = (n).max(1);
+                        let w24_ld = (n).max(1);
+                        let w26_ld = (n).max(1);
+                        let ow2_ = st - 1 + (1 - 1) * (b.get_shape()[0] as i32);
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, nrhs));
+                        let ow4_ = bxst - 1;
+                        let lw4_ = w4_ld;
+                        let cw4_ = i32::min(w4_c, i32::max(1, nrhs));
+                        let ow6_ = (u + st1) - 1;
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(
+                            ((work.len() as i32 - ((u + st1) - 1)).max(1) + w6_ld - 1) / w6_ld,
+                            i32::max(1, smlsiz),
+                        );
+                        let ow8_ = (vt + st1) - 1;
+                        let lw8_ = w8_ld;
+                        let cw8_ = i32::min(
+                            ((work.len() as i32 - ((vt + st1) - 1)).max(1) + w8_ld - 1) / w8_ld,
+                            i32::max(1, (smlsiz) + 1),
+                        );
+                        let ow10_ = (k + st1) - 1;
+                        let ow12_ = (difl + st1) - 1;
+                        let lw12_ = w12_ld;
+                        let cw12_ = i32::min(
+                            ((work.len() as i32 - ((difl + st1) - 1)).max(1) + w12_ld - 1) / w12_ld,
+                            i32::max(1, nlvl),
+                        );
+                        let ow14_ = (difr + st1) - 1;
+                        let lw14_ = w14_ld;
+                        let cw14_ = i32::min(
+                            ((work.len() as i32 - ((difr + st1) - 1)).max(1) + w14_ld - 1) / w14_ld,
+                            i32::max(1, 2 * (nlvl)),
+                        );
+                        let ow16_ = (z + st1) - 1;
+                        let lw16_ = w16_ld;
+                        let cw16_ = i32::min(
+                            ((work.len() as i32 - ((z + st1) - 1)).max(1) + w16_ld - 1) / w16_ld,
+                            i32::max(1, nlvl),
+                        );
+                        let ow18_ = (poles + st1) - 1;
+                        let lw18_ = w18_ld;
+                        let cw18_ = i32::min(
+                            ((work.len() as i32 - ((poles + st1) - 1)).max(1) + w18_ld - 1)
+                                / w18_ld,
+                            i32::max(1, 2 * (nlvl)),
+                        );
+                        let ow20_ = (givptr + st1) - 1;
+                        let ow22_ = (givcol + st1) - 1;
+                        let lw22_ = w22_ld;
+                        let cw22_ = i32::min(
+                            ((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + w22_ld - 1)
+                                / w22_ld,
+                            i32::max(1, 2 * (nlvl)),
+                        );
+                        let ow24_ = (perm + st1) - 1;
+                        let lw24_ = w24_ld;
+                        let cw24_ = i32::min(
+                            ((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + w24_ld - 1)
+                                / w24_ld,
+                            i32::max(1, nlvl),
+                        );
+                        let ow26_ = (givnum + st1) - 1;
+                        let lw26_ = w26_ld;
+                        let cw26_ = i32::min(
+                            ((work.len() as i32 - ((givnum + st1) - 1)).max(1) + w26_ld - 1)
+                                / w26_ld,
+                            i32::max(1, 2 * (nlvl)),
+                        );
+                        let ow28_ = (c + st1) - 1;
+                        let ow30_ = (s + st1) - 1;
+                        let ow32_ = nwork - 1;
+                        let ow34_ = iwk - 1;
+                        let [
+                            pw4_,
+                            pw6_,
+                            pw8_,
+                            pw12_,
+                            pw14_,
+                            pw16_,
+                            pw18_,
+                            pw26_,
+                            pw28_,
+                            pw30_,
+                            pw32_,
+                        ] = split_windows(
+                            work.get_data_mut(),
+                            [
+                                ow4_, ow6_, ow8_, ow12_, ow14_, ow16_, ow18_, ow26_, ow28_, ow30_,
+                                ow32_,
+                            ],
+                        );
+                        let [pw10_, pw20_, pw22_, pw24_, pw34_] = split_windows(
+                            iwork.get_data_mut(),
+                            [ow10_, ow20_, ow22_, ow24_, ow34_],
+                        );
+
+                        dlalsa(
+                            icmpq2,
+                            smlsiz,
+                            nsize,
+                            nrhs,
+                            &mut mwview(b.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldb,
+                            &mut mwview(pw4_, 0, lw4_, cw4_),
+                            n,
+                            &mview(&*pw6_, 0, lw6_, cw6_),
+                            n,
+                            &mview(&*pw8_, 0, lw8_, cw8_),
+                            &rview(&*pw10_, 0),
+                            &mview(&*pw12_, 0, lw12_, cw12_),
+                            &mview(&*pw14_, 0, lw14_, cw14_),
+                            &mview(&*pw16_, 0, lw16_, cw16_),
+                            &mview(&*pw18_, 0, lw18_, cw18_),
+                            &rview(&*pw20_, 0),
+                            &mview(&*pw22_, 0, lw22_, cw22_),
+                            n,
+                            &mview(&*pw24_, 0, lw24_, cw24_),
+                            &mview(&*pw26_, 0, lw26_, cw26_),
+                            &rview(&*pw28_, 0),
+                            &rview(&*pw30_, 0),
+                            &mut wview(pw32_, 0),
+                            &mut wview(pw34_, 0),
+                        )?;
+                        info = 0;
+                    }
+                    if info != 0 {
+                        {
+                            return Ok((rank, info));
+                        }
+                    }
+                }
+                st = i + 1;
+            }
+            i += st_;
+        }
+    }
+    tol = rcnd * (d[idamax(n, d, 1)]).abs();
+    {
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
+        i = lo_;
+        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+            if (d[i]).abs() <= tol {
+                {
+                    let (w2_ld, w2_c) = (
+                        (n).max(1),
+                        (((work.len() as i32 - (((bx + i) - 1) - 1)).max(1) + (n).max(1) - 1)
+                            / (n).max(1))
+                        .max(1),
+                    );
+
+                    {
+                        let a0_ = (((bx + i) - 1) - 1).max(0) as usize;
+                        dlaset(
+                            None,
+                            1,
+                            nrhs,
+                            zero,
+                            zero,
+                            &mut MatMut::new(
+                                &mut work.get_data_mut()[a0_..],
+                                (w2_ld) as usize,
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, nrhs))) as usize,
+                            ),
+                            n,
+                        );
+                    }
+                }
+            } else {
+                rank += 1;
+                {
+                    let (w2_ld, w2_c) = (
+                        (n).max(1),
+                        (((work.len() as i32 - (((bx + i) - 1) - 1)).max(1) + (n).max(1) - 1)
+                            / (n).max(1))
+                        .max(1),
+                    );
+
+                    {
+                        let (o0_, l0_, c0_) = (
+                            (((bx + i) - 1) - 1).max(0) as usize,
+                            (w2_ld) as usize,
+                            (i32::min(w2_c, i32::max(1, nrhs))) as usize,
+                        );
+                        dlascl(
+                            MatrixType::General,
+                            0,
+                            0,
+                            d[i],
+                            one,
+                            1,
+                            nrhs,
+                            &mut MatMut::new(&mut work.get_data_mut()[o0_..], l0_, l0_, c0_),
+                            n,
+                        )?;
+                    }
+                }
+            }
+            d[i] = (d[i]).abs();
+            i += st_;
+        }
+    }
+    icmpq2 = 1;
+    {
+        let (lo_, hi_, st_): (i32, i32, i32) = (1, nsub, 1);
+        i = lo_;
+        while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
+            st = iwork[i];
+            st1 = st - 1;
+            nsize = iwork[(sizei + i) - 1];
+            bxst = bx + st1;
+            if nsize == 1 {
+                {
+                    let ow2_ = bxst - 1;
+                    let ow4_ = st - 1 + (1 - 1) * (b.get_shape()[0] as i32);
+
+                    dcopy(
+                        nrhs,
+                        &rview(work.get_data(), ow2_),
+                        n,
+                        &mut wview(b.get_data_mut(), ow4_),
+                        ldb,
+                    );
+                }
+            } else if nsize <= smlsiz {
+                {
+                    let w2_ld = (n).max(1);
+
+                    let w4_ld = (n).max(1);
+
+                    let (w6_ld, w6_c) = (
+                        (ldb).max(1),
+                        (((b.len() as i32 - (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                            .max(1)
+                            + (ldb).max(1)
+                            - 1)
+                            / (ldb).max(1))
+                        .max(1),
+                    );
+
+                    {
+                        let (o0_, l0_, c0_) = (
+                            ((vt + st1) - 1).max(0) as usize,
+                            (w2_ld) as usize,
+                            (i32::min(
+                                ((work.len() as i32 - ((vt + st1) - 1)).max(1) + w2_ld - 1) / w2_ld,
+                                i32::max(1, i32::max(nsize, nsize)),
+                            )) as usize,
+                        );
+                        let (o1_, l1_, c1_) = (
+                            (bxst - 1).max(0) as usize,
+                            (w4_ld) as usize,
+                            (i32::min(
+                                ((work.len() as i32 - (bxst - 1)).max(1) + w4_ld - 1) / w4_ld,
+                                i32::max(1, i32::max(nrhs, nsize)),
+                            )) as usize,
+                        );
+                        let (o2_, l2_, c2_) = (
+                            (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize,
+                            (w6_ld) as usize,
+                            (i32::min(w6_c, i32::max(1, nrhs))) as usize,
+                        );
+                        let (s0_, s1_) =
+                            crate::helpers::win::split2_mut(work.get_data_mut(), o0_, o1_);
+                        dgemm(
+                            Trans::Transpose,
+                            Trans::NoTranspose,
+                            nsize,
+                            nrhs,
+                            nsize,
+                            one,
+                            &MatRef::new(&*s0_, l0_, l0_, c0_),
+                            n,
+                            &MatRef::new(&*s1_, l1_, l1_, c1_),
+                            n,
+                            zero,
+                            &mut MatMut::new(&mut b.get_data_mut()[o2_..], l2_, l2_, c2_),
+                            ldb,
+                        )?;
+                    }
+                }
+            } else {
+                {
+                    let (w2_ld, w2_c) = (
+                        (n).max(1),
+                        (((work.len() as i32 - (bxst - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
+                            .max(1),
+                    );
+                    let (w4_ld, w4_c) = (
+                        (ldb).max(1),
+                        (((b.len() as i32 - (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                            .max(1)
+                            + (ldb).max(1)
+                            - 1)
+                            / (ldb).max(1))
+                        .max(1),
+                    );
+                    let w6_ld = (n).max(1);
+                    let w8_ld = (n).max(1);
+                    let w12_ld = (n).max(1);
+                    let w14_ld = (n).max(1);
+                    let w16_ld = (n).max(1);
+                    let w18_ld = (n).max(1);
+                    let w22_ld = (n).max(1);
+                    let w24_ld = (n).max(1);
+                    let w26_ld = (n).max(1);
+                    let ow2_ = bxst - 1;
+                    let lw2_ = w2_ld;
+                    let cw2_ = i32::min(w2_c, i32::max(1, nrhs));
+                    let ow4_ = st - 1 + (1 - 1) * (b.get_shape()[0] as i32);
+                    let lw4_ = w4_ld;
+                    let cw4_ = i32::min(w4_c, i32::max(1, nrhs));
+                    let ow6_ = (u + st1) - 1;
+                    let lw6_ = w6_ld;
+                    let cw6_ = i32::min(
+                        ((work.len() as i32 - ((u + st1) - 1)).max(1) + w6_ld - 1) / w6_ld,
+                        i32::max(1, smlsiz),
+                    );
+                    let ow8_ = (vt + st1) - 1;
+                    let lw8_ = w8_ld;
+                    let cw8_ = i32::min(
+                        ((work.len() as i32 - ((vt + st1) - 1)).max(1) + w8_ld - 1) / w8_ld,
+                        i32::max(1, (smlsiz) + 1),
+                    );
+                    let ow10_ = (k + st1) - 1;
+                    let ow12_ = (difl + st1) - 1;
+                    let lw12_ = w12_ld;
+                    let cw12_ = i32::min(
+                        ((work.len() as i32 - ((difl + st1) - 1)).max(1) + w12_ld - 1) / w12_ld,
+                        i32::max(1, nlvl),
+                    );
+                    let ow14_ = (difr + st1) - 1;
+                    let lw14_ = w14_ld;
+                    let cw14_ = i32::min(
+                        ((work.len() as i32 - ((difr + st1) - 1)).max(1) + w14_ld - 1) / w14_ld,
+                        i32::max(1, 2 * (nlvl)),
+                    );
+                    let ow16_ = (z + st1) - 1;
+                    let lw16_ = w16_ld;
+                    let cw16_ = i32::min(
+                        ((work.len() as i32 - ((z + st1) - 1)).max(1) + w16_ld - 1) / w16_ld,
+                        i32::max(1, nlvl),
+                    );
+                    let ow18_ = (poles + st1) - 1;
+                    let lw18_ = w18_ld;
+                    let cw18_ = i32::min(
+                        ((work.len() as i32 - ((poles + st1) - 1)).max(1) + w18_ld - 1) / w18_ld,
+                        i32::max(1, 2 * (nlvl)),
+                    );
+                    let ow20_ = (givptr + st1) - 1;
+                    let ow22_ = (givcol + st1) - 1;
+                    let lw22_ = w22_ld;
+                    let cw22_ = i32::min(
+                        ((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + w22_ld - 1) / w22_ld,
+                        i32::max(1, 2 * (nlvl)),
+                    );
+                    let ow24_ = (perm + st1) - 1;
+                    let lw24_ = w24_ld;
+                    let cw24_ = i32::min(
+                        ((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + w24_ld - 1) / w24_ld,
+                        i32::max(1, nlvl),
+                    );
+                    let ow26_ = (givnum + st1) - 1;
+                    let lw26_ = w26_ld;
+                    let cw26_ = i32::min(
+                        ((work.len() as i32 - ((givnum + st1) - 1)).max(1) + w26_ld - 1) / w26_ld,
+                        i32::max(1, 2 * (nlvl)),
+                    );
+                    let ow28_ = (c + st1) - 1;
+                    let ow30_ = (s + st1) - 1;
+                    let ow32_ = nwork - 1;
+                    let ow34_ = iwk - 1;
+                    let [
+                        pw2_,
+                        pw6_,
+                        pw8_,
+                        pw12_,
+                        pw14_,
+                        pw16_,
+                        pw18_,
+                        pw26_,
+                        pw28_,
+                        pw30_,
+                        pw32_,
+                    ] = split_windows(
+                        work.get_data_mut(),
+                        [
+                            ow2_, ow6_, ow8_, ow12_, ow14_, ow16_, ow18_, ow26_, ow28_, ow30_,
+                            ow32_,
+                        ],
+                    );
+                    let [pw10_, pw20_, pw22_, pw24_, pw34_] =
+                        split_windows(iwork.get_data_mut(), [ow10_, ow20_, ow22_, ow24_, ow34_]);
+
+                    dlalsa(
+                        icmpq2,
+                        smlsiz,
+                        nsize,
+                        nrhs,
+                        &mut mwview(pw2_, 0, lw2_, cw2_),
+                        n,
+                        &mut mwview(b.get_data_mut(), ow4_, lw4_, cw4_),
+                        ldb,
+                        &mview(&*pw6_, 0, lw6_, cw6_),
+                        n,
+                        &mview(&*pw8_, 0, lw8_, cw8_),
+                        &rview(&*pw10_, 0),
+                        &mview(&*pw12_, 0, lw12_, cw12_),
+                        &mview(&*pw14_, 0, lw14_, cw14_),
+                        &mview(&*pw16_, 0, lw16_, cw16_),
+                        &mview(&*pw18_, 0, lw18_, cw18_),
+                        &rview(&*pw20_, 0),
+                        &mview(&*pw22_, 0, lw22_, cw22_),
+                        n,
+                        &mview(&*pw24_, 0, lw24_, cw24_),
+                        &mview(&*pw26_, 0, lw26_, cw26_),
+                        &rview(&*pw28_, 0),
+                        &rview(&*pw30_, 0),
+                        &mut wview(pw32_, 0),
+                        &mut wview(pw34_, 0),
+                    )?;
+                    info = 0;
+                }
+                if info != 0 {
+                    {
+                        return Ok((rank, info));
+                    }
+                }
+            }
+            i += st_;
+        }
+    }
+    {
+        let (w2_ld, w2_c) = (
+            (n).max(1),
+            (((d.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+        );
+
+        {
+            let (o0_, l0_, c0_) = (
+                0_usize,
+                (w2_ld) as usize,
+                (i32::min(w2_c, i32::max(1, 1))) as usize,
+            );
+            dlascl(
+                MatrixType::General,
+                0,
+                0,
+                one,
+                orgnrm,
+                n,
+                1,
+                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                n,
+            )?;
+        }
+    }
+    {
+        dlasrt(SortOrder::Decreasing, n, d)?;
+    }
+    {
+        dlascl(MatrixType::General, 0, 0, orgnrm, one, n, nrhs, b, ldb)?;
+        info = 0;
+    }
+    Ok((rank, info))
+}

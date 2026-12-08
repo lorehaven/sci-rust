@@ -29,7 +29,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::float_cmp,
     clippy::items_after_statements,
     clippy::many_single_char_names,

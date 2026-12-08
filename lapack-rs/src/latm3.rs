@@ -135,7 +135,6 @@
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(unreachable_code)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
@@ -152,7 +151,6 @@ type Fa<T> = FortranArray<T>;
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatm3(
     m: i32,
     n: i32,
@@ -163,7 +161,7 @@ pub fn slatm3(
     kl: i32,
     ku: i32,
     idist: i32,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     d: &Fa<f32>,
     igrade: i32,
     dl: &Fa<f32>,
@@ -174,15 +172,13 @@ pub fn slatm3(
 ) -> Result<f32> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut isub = *isub_out;
     let mut jsub = *jsub_out;
-    let mut temp: f32 = zero;
-    let mut slatm3: f32 = zero;
-    if ((((i < 1) || (i > m)) || (j < 1)) || (j > n)) {
+    let mut temp: f32;
+    let slatm3: f32;
+    if (((i < 1) || (i > m)) || (j < 1)) || (j > n) {
         isub = i;
         jsub = j;
         slatm3 = zero;
@@ -192,20 +188,20 @@ pub fn slatm3(
             return Ok(slatm3);
         }
     }
-    if (ipvtng == 0) {
+    if ipvtng == 0 {
         isub = i;
         jsub = j;
-    } else if (ipvtng == 1) {
+    } else if ipvtng == 1 {
         isub = iwork[i];
         jsub = j;
-    } else if (ipvtng == 2) {
+    } else if ipvtng == 2 {
         isub = i;
         jsub = iwork[j];
-    } else if (ipvtng == 3) {
+    } else if ipvtng == 3 {
         isub = iwork[i];
         jsub = iwork[j];
     }
-    if ((jsub > (isub + ku)) || (jsub < (isub - kl))) {
+    if (jsub > (isub + ku)) || (jsub < (isub - kl)) {
         slatm3 = zero;
         {
             *isub_out = isub;
@@ -221,32 +217,28 @@ pub fn slatm3(
             return Ok(slatm3);
         }
     }
-    if (i == j) {
+    if i == j {
         temp = d[i];
     } else {
         temp = slarnd(idist, iseed);
     }
-    if (igrade == 1) {
+    if igrade == 1 {
         temp *= dl[i];
-    } else if (igrade == 2) {
+    } else if igrade == 2 {
         temp *= dr[j];
-    } else if (igrade == 3) {
-        temp = ((temp * dl[i]) * dr[j]);
-    } else if ((igrade == 4) && (i != j)) {
-        temp = ((temp * dl[i]) / dl[j]);
-    } else if (igrade == 5) {
-        temp = ((temp * dl[i]) * dl[j]);
+    } else if igrade == 3 {
+        temp = (temp * dl[i]) * dr[j];
+    } else if (igrade == 4) && (i != j) {
+        temp = (temp * dl[i]) / dl[j];
+    } else if igrade == 5 {
+        temp = (temp * dl[i]) * dl[j];
     }
     slatm3 = temp;
     {
         *isub_out = isub;
         *jsub_out = jsub;
-        return Ok(slatm3);
+        Ok(slatm3)
     }
-
-    *isub_out = isub;
-    *jsub_out = jsub;
-    Ok(slatm3)
 }
 
 /// Real Double Precision implementation of `dlatm3`
@@ -254,7 +246,6 @@ pub fn slatm3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatm3(
     m: i32,
     n: i32,
@@ -265,7 +256,7 @@ pub fn dlatm3(
     kl: i32,
     ku: i32,
     idist: i32,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     d: &Fa<f64>,
     igrade: i32,
     dl: &Fa<f64>,
@@ -276,15 +267,13 @@ pub fn dlatm3(
 ) -> Result<f64> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut isub = *isub_out;
     let mut jsub = *jsub_out;
-    let mut temp: f64 = zero;
-    let mut dlatm3: f64 = zero;
-    if ((((i < 1) || (i > m)) || (j < 1)) || (j > n)) {
+    let mut temp: f64;
+    let dlatm3: f64;
+    if (((i < 1) || (i > m)) || (j < 1)) || (j > n) {
         isub = i;
         jsub = j;
         dlatm3 = zero;
@@ -294,20 +283,20 @@ pub fn dlatm3(
             return Ok(dlatm3);
         }
     }
-    if (ipvtng == 0) {
+    if ipvtng == 0 {
         isub = i;
         jsub = j;
-    } else if (ipvtng == 1) {
+    } else if ipvtng == 1 {
         isub = iwork[i];
         jsub = j;
-    } else if (ipvtng == 2) {
+    } else if ipvtng == 2 {
         isub = i;
         jsub = iwork[j];
-    } else if (ipvtng == 3) {
+    } else if ipvtng == 3 {
         isub = iwork[i];
         jsub = iwork[j];
     }
-    if ((jsub > (isub + ku)) || (jsub < (isub - kl))) {
+    if (jsub > (isub + ku)) || (jsub < (isub - kl)) {
         dlatm3 = zero;
         {
             *isub_out = isub;
@@ -323,32 +312,28 @@ pub fn dlatm3(
             return Ok(dlatm3);
         }
     }
-    if (i == j) {
+    if i == j {
         temp = d[i];
     } else {
         temp = dlarnd(idist, iseed);
     }
-    if (igrade == 1) {
+    if igrade == 1 {
         temp *= dl[i];
-    } else if (igrade == 2) {
+    } else if igrade == 2 {
         temp *= dr[j];
-    } else if (igrade == 3) {
-        temp = ((temp * dl[i]) * dr[j]);
-    } else if ((igrade == 4) && (i != j)) {
-        temp = ((temp * dl[i]) / dl[j]);
-    } else if (igrade == 5) {
-        temp = ((temp * dl[i]) * dl[j]);
+    } else if igrade == 3 {
+        temp = (temp * dl[i]) * dr[j];
+    } else if (igrade == 4) && (i != j) {
+        temp = (temp * dl[i]) / dl[j];
+    } else if igrade == 5 {
+        temp = (temp * dl[i]) * dl[j];
     }
     dlatm3 = temp;
     {
         *isub_out = isub;
         *jsub_out = jsub;
-        return Ok(dlatm3);
+        Ok(dlatm3)
     }
-
-    *isub_out = isub;
-    *jsub_out = jsub;
-    Ok(dlatm3)
 }
 
 /// Complex Single Precision implementation of `clatm3`
@@ -356,7 +341,6 @@ pub fn dlatm3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatm3(
     m: i32,
     n: i32,
@@ -367,7 +351,7 @@ pub fn clatm3(
     kl: i32,
     ku: i32,
     idist: i32,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     d: &Fa<Complex<f32>>,
     igrade: i32,
     dl: &Fa<Complex<f32>>,
@@ -378,15 +362,13 @@ pub fn clatm3(
 ) -> Result<Complex<f32>> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (zero, _one) = (R::zero(), R::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let mut isub = *isub_out;
     let mut jsub = *jsub_out;
-    let mut ctemp: Complex<f32> = czero;
-    let mut clatm3: Complex<f32> = czero;
-    if ((((i < 1) || (i > m)) || (j < 1)) || (j > n)) {
+    let mut ctemp: Complex<f32>;
+    let clatm3: Complex<f32>;
+    if (((i < 1) || (i > m)) || (j < 1)) || (j > n) {
         isub = i;
         jsub = j;
         clatm3 = czero;
@@ -396,20 +378,20 @@ pub fn clatm3(
             return Ok(clatm3);
         }
     }
-    if (ipvtng == 0) {
+    if ipvtng == 0 {
         isub = i;
         jsub = j;
-    } else if (ipvtng == 1) {
+    } else if ipvtng == 1 {
         isub = iwork[i];
         jsub = j;
-    } else if (ipvtng == 2) {
+    } else if ipvtng == 2 {
         isub = i;
         jsub = iwork[j];
-    } else if (ipvtng == 3) {
+    } else if ipvtng == 3 {
         isub = iwork[i];
         jsub = iwork[j];
     }
-    if ((jsub > (isub + ku)) || (jsub < (isub - kl))) {
+    if (jsub > (isub + ku)) || (jsub < (isub - kl)) {
         clatm3 = czero;
         {
             *isub_out = isub;
@@ -425,34 +407,30 @@ pub fn clatm3(
             return Ok(clatm3);
         }
     }
-    if (i == j) {
+    if i == j {
         ctemp = d[i];
     } else {
         ctemp = clarnd(idist, iseed);
     }
-    if (igrade == 1) {
+    if igrade == 1 {
         ctemp *= dl[i];
-    } else if (igrade == 2) {
+    } else if igrade == 2 {
         ctemp *= dr[j];
-    } else if (igrade == 3) {
-        ctemp = ((ctemp * dl[i]) * dr[j]);
-    } else if ((igrade == 4) && (i != j)) {
+    } else if igrade == 3 {
+        ctemp = (ctemp * dl[i]) * dr[j];
+    } else if (igrade == 4) && (i != j) {
         ctemp = (ctemp * dl[i]).fortran_div(dl[j]);
-    } else if (igrade == 5) {
-        ctemp = ((ctemp * dl[i]) * (dl[j]).conjugate());
-    } else if (igrade == 6) {
-        ctemp = ((ctemp * dl[i]) * dl[j]);
+    } else if igrade == 5 {
+        ctemp = (ctemp * dl[i]) * (dl[j]).conjugate();
+    } else if igrade == 6 {
+        ctemp = (ctemp * dl[i]) * dl[j];
     }
     clatm3 = ctemp;
     {
         *isub_out = isub;
         *jsub_out = jsub;
-        return Ok(clatm3);
+        Ok(clatm3)
     }
-
-    *isub_out = isub;
-    *jsub_out = jsub;
-    Ok(clatm3)
 }
 
 /// Complex Double Precision implementation of `zlatm3`
@@ -460,7 +438,6 @@ pub fn clatm3(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatm3(
     m: i32,
     n: i32,
@@ -471,7 +448,7 @@ pub fn zlatm3(
     kl: i32,
     ku: i32,
     idist: i32,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     d: &Fa<Complex<f64>>,
     igrade: i32,
     dl: &Fa<Complex<f64>>,
@@ -482,15 +459,13 @@ pub fn zlatm3(
 ) -> Result<Complex<f64>> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (zero, _one) = (R::zero(), R::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let mut isub = *isub_out;
     let mut jsub = *jsub_out;
-    let mut ctemp: Complex<f64> = czero;
-    let mut zlatm3: Complex<f64> = czero;
-    if ((((i < 1) || (i > m)) || (j < 1)) || (j > n)) {
+    let mut ctemp: Complex<f64>;
+    let zlatm3: Complex<f64>;
+    if (((i < 1) || (i > m)) || (j < 1)) || (j > n) {
         isub = i;
         jsub = j;
         zlatm3 = czero;
@@ -500,20 +475,20 @@ pub fn zlatm3(
             return Ok(zlatm3);
         }
     }
-    if (ipvtng == 0) {
+    if ipvtng == 0 {
         isub = i;
         jsub = j;
-    } else if (ipvtng == 1) {
+    } else if ipvtng == 1 {
         isub = iwork[i];
         jsub = j;
-    } else if (ipvtng == 2) {
+    } else if ipvtng == 2 {
         isub = i;
         jsub = iwork[j];
-    } else if (ipvtng == 3) {
+    } else if ipvtng == 3 {
         isub = iwork[i];
         jsub = iwork[j];
     }
-    if ((jsub > (isub + ku)) || (jsub < (isub - kl))) {
+    if (jsub > (isub + ku)) || (jsub < (isub - kl)) {
         zlatm3 = czero;
         {
             *isub_out = isub;
@@ -529,32 +504,28 @@ pub fn zlatm3(
             return Ok(zlatm3);
         }
     }
-    if (i == j) {
+    if i == j {
         ctemp = d[i];
     } else {
         ctemp = zlarnd(idist, iseed);
     }
-    if (igrade == 1) {
+    if igrade == 1 {
         ctemp *= dl[i];
-    } else if (igrade == 2) {
+    } else if igrade == 2 {
         ctemp *= dr[j];
-    } else if (igrade == 3) {
-        ctemp = ((ctemp * dl[i]) * dr[j]);
-    } else if ((igrade == 4) && (i != j)) {
+    } else if igrade == 3 {
+        ctemp = (ctemp * dl[i]) * dr[j];
+    } else if (igrade == 4) && (i != j) {
         ctemp = (ctemp * dl[i]).fortran_div(dl[j]);
-    } else if (igrade == 5) {
-        ctemp = ((ctemp * dl[i]) * (dl[j]).conjugate());
-    } else if (igrade == 6) {
-        ctemp = ((ctemp * dl[i]) * dl[j]);
+    } else if igrade == 5 {
+        ctemp = (ctemp * dl[i]) * (dl[j]).conjugate();
+    } else if igrade == 6 {
+        ctemp = (ctemp * dl[i]) * dl[j];
     }
     zlatm3 = ctemp;
     {
         *isub_out = isub;
         *jsub_out = jsub;
-        return Ok(zlatm3);
+        Ok(zlatm3)
     }
-
-    *isub_out = isub;
-    *jsub_out = jsub;
-    Ok(zlatm3)
 }

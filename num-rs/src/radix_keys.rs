@@ -22,7 +22,7 @@ const TOP_BITS: u32 = 33;
 const COUNT_RANGE: u64 = 1 << 18;
 
 /// A numeric type whose values map to `u64` keys that order like the values.
-pub(crate) trait Keyed: Copy + 'static {
+pub(crate) trait Keyed: Copy + Send + Sync + 'static {
     /// Whether the values are integers (so that equal keys are equal values to the bit).
     const INT: bool;
     /// The key: the order of the keys is the order of the values, NaNs last; `-0.0` comes before `0.0`.
@@ -120,38 +120,70 @@ fn counted(bits: u32, n: usize) -> bool {
     bits <= 18 && (1_u64 << bits) <= COUNT_RANGE.min(4 * n as u64)
 }
 
-/// Whether the comparison sorts of the callers (which take advantage of runs of ordered values and of a few distinct values) are
-/// the better choice for `src`: it has a handful of different values (judged from a sample), or is in a few long ascending or
-/// descending runs.
-fn adaptive_wins<K: Keyed>(src: &[K], key: impl Fn(K) -> u64) -> bool {
+/// What the comparison sorts of the callers (which take advantage of runs of ordered values and of a few distinct values) have
+/// to offer for an array, judged from samples.
+enum Adaptive {
+    /// A handful of different values: these are the distinct keys of the sample, ascending.
+    Few(Vec<u64>),
+    /// A few long ascending or descending runs.
+    Runs,
+    /// Neither: the radix sort wins.
+    No,
+}
+
+/// Looks at `src` (see [`Adaptive`]): 128 keys from pseudo-random places, and the steps between neighbours (all of them for an
+/// array that is not long, else those of 256 pseudo-random stretches of 64).
+fn adaptive<K: Keyed>(src: &[K], key: impl Fn(K) -> u64) -> Adaptive {
     #[cfg(test)]
     if tests::NEVER_ADAPTIVE.with(std::cell::Cell::get) {
-        return false;
+        return Adaptive::No;
     }
     let n = src.len();
-    // 128 keys from pseudo-random places (a fixed stride could see only one value of data that repeats with a period that
-    // divides it)
+    // (a fixed stride could see only one value of data that repeats with a period that divides it)
     let mut state = 0x2545_F491_4F6C_DD1D_u64 ^ n as u64;
-    let mut sample: Vec<u64> = (0..128)
-        .map(|_| {
-            state = state
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1_442_695_040_888_963_407);
-            key(src[(state >> 33) as usize % n])
-        })
-        .collect();
+    let mut next = move || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (state >> 33) as usize
+    };
+    let mut sample: Vec<u64> = (0..128).map(|_| key(src[next() % n])).collect();
     sample.sort_unstable();
     sample.dedup();
-    if sample.len() <= 24 {
-        return true;
+    let few = sample.len() <= 24;
+    if few && n < 1 << 16 {
+        return Adaptive::Few(sample);
     }
-    let (mut up, mut down) = (0_usize, 0_usize);
-    for w in src.windows(2) {
-        let (a, b) = (key(w[0]), key(w[1]));
-        up += usize::from(b > a);
-        down += usize::from(b < a);
+    let (mut up, mut down, mut steps) = (0_usize, 0_usize, 0_usize);
+    let mut count = |part: &[K]| {
+        for w in part.windows(2) {
+            let (a, b) = (key(w[0]), key(w[1]));
+            up += usize::from(b > a);
+            down += usize::from(b < a);
+        }
+        steps += part.len() - 1;
+    };
+    if n < 1 << 16 {
+        count(src);
+    } else {
+        for _ in 0..256 {
+            let at = next() % (n - 64);
+            count(&src[at..at + 64]);
+        }
     }
-    up.min(down) * 16 < n
+    if up.min(down) * 16 < steps {
+        Adaptive::Runs
+    } else if few {
+        Adaptive::Few(sample)
+    } else {
+        Adaptive::No
+    }
+}
+
+/// Whether the comparison sorts of the callers are the better choice for `src`: it has a handful of different values (judged
+/// from a sample), or is in a few long ascending or descending runs.
+fn adaptive_wins<K: Keyed>(src: &[K], key: impl Fn(K) -> u64) -> bool {
+    !matches!(adaptive(src, key), Adaptive::No)
 }
 
 /// Sorts `keys` (each below `2^bits`) ascending, and `idx` (the positions, if `with_idx`) with them, stably.
@@ -231,6 +263,232 @@ fn lsd(keys: &mut Vec<u64>, idx: &mut Vec<u32>, with_idx: bool, bits: u32) {
     }
 }
 
+/// From this many elements on, an argsort is shared among threads.
+const PAR_LEN: usize = if cfg!(test) { 4096 } else { 100_000 };
+/// Elements per thread, at least, in a shared argsort.
+const PAR_PER_THREAD: usize = if cfg!(test) { 512 } else { 12_000 };
+
+/// The positions (and, if asked, keys) of the elements of one chunk of the input that fall in one bucket, in input order.
+#[derive(Default)]
+struct Bucket {
+    keys: Vec<u64>,
+    idx: Vec<u32>,
+}
+
+/// Runs `f(start, end)` on `threads` equal chunks of `0..n` (the first on the calling thread), returns the results in order.
+fn on_chunks<R: Send>(n: usize, threads: usize, f: impl Fn(usize, usize) -> R + Sync) -> Vec<R> {
+    let share = n.div_ceil(threads.max(1)).max(1);
+    let f = &f;
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = (1..threads)
+            .map(|t| {
+                let (s, e) = ((t * share).min(n), ((t + 1) * share).min(n));
+                scope.spawn(move || f(s, e))
+            })
+            .collect();
+        let mut out = vec![f(0, share.min(n))];
+        for h in handles {
+            match h.join() {
+                Ok(r) => out.push(r),
+                Err(e) => std::panic::resume_unwind(e),
+            }
+        }
+        out
+    })
+}
+
+/// Deals the elements of `src` (by position) into `buckets` lists per chunk, one chunk per thread: `assign(keys, ids)` says
+/// which bucket each key of a block of up to 256 belongs to, and returns `false` if some key fits no bucket (then the result
+/// is `None`). The lists of one chunk hold their elements in the order of the input; `keep_keys` stores the keys as well.
+fn deal<K: Keyed>(
+    src: &[K],
+    threads: usize,
+    buckets: usize,
+    keep_keys: bool,
+    assign: impl Fn(&[u64], &mut [u8]) -> bool + Sync,
+) -> Option<Vec<Vec<Bucket>>> {
+    let parts = on_chunks(src.len(), threads, |s, e| {
+        let room = (e - s) / buckets.max(1) * 5 / 4 + 64;
+        let mut lists: Vec<Bucket> = (0..buckets)
+            .map(|_| Bucket {
+                keys: if keep_keys {
+                    Vec::with_capacity(room)
+                } else {
+                    Vec::new()
+                },
+                idx: Vec::with_capacity(room),
+            })
+            .collect();
+        let mut at = s;
+        for block in src[s..e].chunks(256) {
+            let mut keys = [0_u64; 256];
+            let mut ids = [0_u8; 256];
+            for (k, &x) in keys.iter_mut().zip(block) {
+                *k = K::ckey(x);
+            }
+            let m = block.len();
+            if !assign(&keys[..m], &mut ids[..m]) {
+                return None;
+            }
+            if keep_keys {
+                for (j, (&id, &k)) in ids[..m].iter().zip(&keys[..m]).enumerate() {
+                    let l = &mut lists[usize::from(id)];
+                    l.keys.push(k);
+                    l.idx.push((at + j) as u32);
+                }
+            } else {
+                for (j, &id) in ids[..m].iter().enumerate() {
+                    lists[usize::from(id)].idx.push((at + j) as u32);
+                }
+            }
+            at += m;
+        }
+        Some(lists)
+    });
+    parts.into_iter().collect()
+}
+
+/// Gives each group of buckets (`groups` are runs of bucket numbers) its own part of the output (as long as the group's
+/// elements) and a thread that fills it with `finish(buckets of the group, part)`.
+fn finish_groups(
+    n: usize,
+    sizes: &[usize],
+    groups: &[std::ops::Range<usize>],
+    finish: impl Fn(std::ops::Range<usize>, &mut [usize]) + Sync,
+) -> Vec<usize> {
+    let mut out = vec![0_usize; n];
+    let mut rest = &mut out[..];
+    let mut parts = Vec::with_capacity(groups.len());
+    for g in groups {
+        let (head, tail) = rest.split_at_mut(sizes[g.clone()].iter().sum());
+        parts.push((g.clone(), head));
+        rest = tail;
+    }
+    let finish = &finish;
+    std::thread::scope(|scope| {
+        let mut parts = parts.into_iter();
+        let first = parts.next();
+        let handles: Vec<_> = parts
+            .filter(|(_, p)| !p.is_empty())
+            .map(|(g, p)| scope.spawn(move || finish(g, p)))
+            .collect();
+        if let Some((g, p)) = first {
+            finish(g, p);
+        }
+        for h in handles {
+            if let Err(e) = h.join() {
+                std::panic::resume_unwind(e);
+            }
+        }
+    });
+    out
+}
+
+/// How many elements each bucket holds over all chunks.
+fn sizes_of(lists: &[Vec<Bucket>], buckets: usize) -> Vec<usize> {
+    (0..buckets)
+        .map(|b| lists.iter().map(|l| l[b].idx.len()).sum())
+        .collect()
+}
+
+/// An argsort of an array with a handful of distinct values (`table`, the sorted distinct keys of a sample), shared among
+/// threads: the positions are dealt into one list per value, and the lists are written out in the order of the values. `None`
+/// if a value is not in the table.
+fn argsort_few<K: Keyed>(src: &[K], table: &[u64], threads: usize) -> Option<Vec<usize>> {
+    let n = src.len();
+    let perfect = crate::radix::Perfect::new(table)?;
+    let lists = deal(src, threads, table.len(), false, |keys, ids| {
+        perfect.ranks(keys, ids)
+    })?;
+    let sizes = sizes_of(&lists, table.len());
+    // groups of whole values, each about a thread's share
+    let share = n.div_ceil(threads.max(1));
+    let mut groups = Vec::new();
+    let (mut from, mut held) = (0, 0);
+    for (b, &s) in sizes.iter().enumerate() {
+        held += s;
+        if held >= share {
+            groups.push(from..b + 1);
+            (from, held) = (b + 1, 0);
+        }
+    }
+    if from < sizes.len() {
+        groups.push(from..sizes.len());
+    }
+    let lists = &lists;
+    Some(finish_groups(n, &sizes, &groups, |g, part| {
+        let mut at = 0;
+        for b in g {
+            for chunk in lists {
+                for (o, &i) in part[at..].iter_mut().zip(&chunk[b].idx) {
+                    *o = i as usize;
+                }
+                at += chunk[b].idx.len();
+            }
+        }
+    }))
+}
+
+/// An argsort shared among threads: the keys are dealt into ranges (cut at keys of a sample), each range goes to a thread,
+/// which sorts it by its own radix passes. Equal keys stay in the order of their positions.
+fn argsort_split<K: Keyed>(src: &[K], threads: usize) -> Option<Vec<usize>> {
+    let n = src.len();
+    let mut state = 0x2545_F491_4F6C_DD1D_u64 ^ n as u64;
+    let mut sample: Vec<u64> = (0..4096)
+        .map(|_| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            K::ckey(src[(state >> 33) as usize % n])
+        })
+        .collect();
+    sample.sort_unstable();
+    sample.dedup();
+    let ranges = threads.min(sample.len() / 8);
+    if ranges < 2 {
+        return None;
+    }
+    // range r holds the keys k with splitters[r - 1] < k <= splitters[r]
+    let mut splitters: Vec<u64> = (1..ranges)
+        .map(|r| sample[r * sample.len() / ranges - 1])
+        .collect();
+    splitters.dedup();
+    let ranges = splitters.len() + 1;
+    // (the range of a key is the number of splitters below it, found by comparing with all of them, which vectorises; on keys
+    // with the sign bit flipped, which order as signed numbers, as the vector compare needs)
+    let flipped: Vec<i64> = splitters.iter().map(|&s| (s ^ (1 << 63)) as i64).collect();
+    let lists = deal(src, threads, ranges, true, |keys, ids| {
+        for &sp in &flipped {
+            for (id, &k) in ids.iter_mut().zip(keys) {
+                *id += u8::from(((k ^ (1 << 63)) as i64) > sp);
+            }
+        }
+        true
+    })?;
+    let sizes = sizes_of(&lists, ranges);
+    let groups: Vec<_> = (0..ranges).map(|b| b..b + 1).collect();
+    let lists = &lists;
+    Some(finish_groups(n, &sizes, &groups, |g, part| {
+        let b = g.start;
+        let mut keys: Vec<u64> = Vec::with_capacity(part.len());
+        let mut idx: Vec<u32> = Vec::with_capacity(part.len());
+        for chunk in lists {
+            keys.extend_from_slice(&chunk[b].keys);
+            idx.extend_from_slice(&chunk[b].idx);
+        }
+        let lo = keys.iter().copied().min().unwrap_or(0);
+        let hi = keys.iter().copied().max().unwrap_or(0);
+        for k in &mut keys {
+            *k -= lo;
+        }
+        let bits = 64 - (hi - lo).leading_zeros();
+        lsd(&mut keys, &mut idx, true, bits);
+        for (o, &i) in part.iter_mut().zip(&idx) {
+            *o = i as usize;
+        }
+    }))
+}
+
 /// The values of `src` ascending (NaNs last), or `None` if it is short.
 pub(crate) fn sort_vec<K: Keyed>(src: &[K]) -> Option<Vec<K>> {
     let n = src.len();
@@ -268,7 +526,34 @@ pub(crate) fn argsort_vec<K: Keyed>(src: &[K]) -> Option<Vec<usize>> {
     if n < MIN_LEN || n >= u32::MAX as usize {
         return None;
     }
-    let (lo, hi) = key_range(src, K::ckey);
+    // the spread of integer keys decides at once whether they are counted
+    let range = K::INT.then(|| {
+        let threads = if n >= 500_000 { 4 } else { 1 };
+        on_chunks(n, threads, |s, e| key_range(&src[s..e], K::ckey))
+            .into_iter()
+            .fold((u64::MAX, 0), |(l, h), (a, b)| (l.min(a), h.max(b)))
+    });
+    if n >= PAR_LEN {
+        let threads = crate::parallel::cores().min(n / PAR_PER_THREAD);
+        let counted_ints = range.is_some_and(|(lo, hi)| counted(64 - (hi - lo).leading_zeros(), n));
+        match if counted_ints {
+            Adaptive::No
+        } else {
+            adaptive(src, K::ckey)
+        } {
+            Adaptive::Few(table) => return argsort_few(src, &table, threads.max(1)),
+            Adaptive::Runs => return None,
+            Adaptive::No => {
+                if !counted_ints
+                    && threads >= 2
+                    && let Some(done) = argsort_split(src, threads)
+                {
+                    return Some(done);
+                }
+            }
+        }
+    }
+    let (lo, hi) = range.unwrap_or_else(|| key_range(src, K::ckey));
     let bits = 64 - (hi - lo).leading_zeros();
     if bits == 0 {
         return Some((0..n).collect());
@@ -514,6 +799,81 @@ mod tests {
             assert_eq!(only_values.values.to_vec().len(), groups.len());
             assert_eq!(only_values.counts.to_vec(), cnt);
         }
+    }
+
+    /// The distinct ckeys of `v`, ascending.
+    fn table_of<K: Keyed>(v: &[K]) -> Vec<u64> {
+        let mut t: Vec<u64> = v.iter().map(|&x| x.ckey()).collect();
+        t.sort_unstable();
+        t.dedup();
+        t
+    }
+
+    fn check_shared<K: Keyed + std::fmt::Debug>(v: &[K]) {
+        let order = reference_order(v);
+        for threads in [1, 2, 3, 7, 16] {
+            let table = table_of(v);
+            // (a table of more than the 24 the callers pass may find no hashing)
+            if let Some(got) = argsort_few(v, &table, threads) {
+                assert_eq!(got, order, "few: {} values, {threads} threads", v.len());
+            } else {
+                assert!(table.len() > 24, "few: {} values", v.len());
+            }
+            if threads >= 2
+                && !v.is_empty()
+                && let Some(got) = argsort_split(v, threads)
+            {
+                assert_eq!(got, order, "split: {} values, {threads} threads", v.len());
+            }
+        }
+    }
+
+    #[test]
+    fn the_shared_argsorts_of_every_length_up_to_a_block_and_beyond() {
+        for n in (0..=257).chain([511, 512, 513, 1000, 5000, 20_011]) {
+            let few: Vec<f64> = stream(n, 5)
+                .map(|x| [0.0, -0.0, 1.5, f64::NAN, f64::INFINITY, -2.0, 5e-324][x as usize % 7])
+                .collect();
+            check_shared(&few);
+            let f: Vec<f32> = few.iter().map(|&x| x as f32).collect();
+            check_shared(&f);
+            let ints: Vec<i64> = stream(n, 6).map(|x| (x % 40) as i64 - 20).collect();
+            check_shared(&ints);
+            let wide: Vec<f64> = stream(n, 7)
+                .map(|x| {
+                    let v = f64::from_bits(x << 11 | 0x3000_0000_0000_0000);
+                    if x % 97 == 0 { f64::NAN } else { v }
+                })
+                .collect();
+            check_shared(&wide);
+            // one value in most places, the rest spread (a lopsided split)
+            let skew: Vec<f64> = stream(n, 8)
+                .map(|x| if x % 10 < 7 { 3.0 } else { (x % 1000) as f64 })
+                .collect();
+            check_shared(&skew);
+            let u: Vec<u64> = stream(n, 9).collect();
+            check_shared(&u);
+            check_shared(&vec![2.5_f64; n]);
+        }
+    }
+
+    #[test]
+    fn a_value_missing_from_the_table_is_reported() {
+        let v: Vec<f64> = (0..3000).map(|i| f64::from(i % 5)).collect();
+        assert!(argsort_few(&v, &table_of(&v[..2]), 3).is_none());
+    }
+
+    #[test]
+    fn the_adaptive_check_reads_long_arrays_by_samples() {
+        let n = 200_000;
+        let sorted: Vec<f64> = (0..n).map(|i| i as f64).collect();
+        assert!(matches!(adaptive(&sorted, f64::key), Adaptive::Runs));
+        let random: Vec<f64> = stream(n, 1).map(|x| x as f64).collect();
+        assert!(matches!(adaptive(&random, f64::key), Adaptive::No));
+        let few: Vec<f64> = stream(n, 1).map(|x| (x % 13) as f64).collect();
+        assert!(matches!(adaptive(&few, f64::key), Adaptive::Few(_)));
+        let few_sorted: Vec<f64> = (0..n).map(|i| (i / 20_000) as f64).collect();
+        assert!(matches!(adaptive(&few_sorted, f64::key), Adaptive::Runs));
     }
 
     #[test]

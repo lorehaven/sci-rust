@@ -157,9 +157,9 @@ macro_rules! block_unary {
 block_unary! {
     sin => sin_block, Some(crate::vecmath32::sin_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
     cos => cos_block, Some(crate::vecmath32::cos_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
-    tan => tan_block, None, 16_384, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    tan => tan_block, None, 16_384, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
     exp => exp_block, Some(crate::vecmath32::exp_block32), 65_536, "Computed to about 1.5 ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
-    arctan => atan_block, None, 32_768, "Computed as the C library does, in straight-line code, which the compiler vectorises.";
+    arctan => atan_block, None, 32_768, "Computed to about one ulp (the C library's own method, with fused multiply-adds) in straight-line code, which the compiler vectorises.";
     sinh => sinh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
     cosh => cosh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
     tanh => tanh_block, None, 16_384, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";

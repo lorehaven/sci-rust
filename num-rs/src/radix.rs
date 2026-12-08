@@ -109,7 +109,7 @@ fn sample_distinct(sources: &[&[u64]]) -> Vec<u64> {
 
 /// A table of at most a hundred distinct keys with a multiplier under which no two keys share a slot of 1024, so that finding a
 /// key is one load and one compare, the same for every key. Slot `s` holds the index of its key in the table plus one.
-struct Perfect {
+pub(crate) struct Perfect {
     multiplier: u64,
     slots: [u8; 1 << 10],
     /// the keys by that index (index 0 holds a key that matches nothing)
@@ -117,7 +117,7 @@ struct Perfect {
 }
 
 impl Perfect {
-    fn new(table: &[u64]) -> Option<Self> {
+    pub(crate) fn new(table: &[u64]) -> Option<Self> {
         if table.len() > 100 {
             return None;
         }
@@ -143,6 +143,18 @@ impl Perfect {
             });
         }
         None
+    }
+
+    /// Writes into `out` the position in the table of each of `keys` (a stranger's is meaningless); returns `false` if there was
+    /// a stranger.
+    pub(crate) fn ranks(&self, keys: &[u64], out: &mut [u8]) -> bool {
+        let mut stranger = false;
+        for (o, &k) in out.iter_mut().zip(keys) {
+            let t = usize::from(self.slots[(k.wrapping_mul(self.multiplier) >> 54) as usize]);
+            stranger |= (t == 0) | (self.keys[t] != k);
+            *o = (t as u8).wrapping_sub(1);
+        }
+        !stranger
     }
 
     /// Adds the keys to `counts` (four sets, dealt out in turn, so that a run of equal keys does not wait on one counter;

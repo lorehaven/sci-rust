@@ -525,35 +525,80 @@ impl Kind {
     }
 
     pub(crate) fn vander(self, x: &[f64], deg: usize) -> Vec<Vec<f64>> {
-        x.iter()
-            .map(|&x| {
-                let mut v = vec![0.0; deg + 1];
-                v[0] = x * 0.0 + 1.0;
-                if deg > 0 {
-                    v[1] = match self {
+        self.vander_flat(x, deg)
+            .chunks(deg + 1)
+            .map(<[f64]>::to_vec)
+            .collect()
+    }
+
+    /// [`Kind::vander`] as one row-major array: row `r` holds the basis polynomials of degrees `0..=deg` at `x[r]`. The
+    /// recurrence runs on blocks of rows, one degree at a time over the whole block (the rows are independent, so that loop
+    /// vectorises), and the block is then written out row by row.
+    pub(crate) fn vander_flat(self, x: &[f64], deg: usize) -> Vec<f64> {
+        const ROWS: usize = 256;
+        let width = deg + 1;
+        let mut out = vec![0.0; x.len() * width];
+        let mut cols = vec![[0.0_f64; ROWS]; width];
+        for (xs, rows) in x.chunks(ROWS).zip(out.chunks_mut(ROWS * width)) {
+            let m = xs.len();
+            for (c, &x) in cols[0][..m].iter_mut().zip(xs) {
+                *c = x * 0.0 + 1.0;
+            }
+            if deg > 0 {
+                for (c, &x) in cols[1][..m].iter_mut().zip(xs) {
+                    *c = match self {
                         Self::Laguerre => 1.0 - x,
                         Self::Hermite => x * 2.0,
                         _ => x,
                     };
-                    for i in 2..=deg {
-                        let k = i as f64;
-                        v[i] = match self {
-                            Self::Polynomial => v[i - 1] * x,
-                            Self::Chebyshev => v[i - 1] * (2.0 * x) - v[i - 2],
-                            Self::Legendre => {
-                                (v[i - 1] * x * (2.0 * k - 1.0) - v[i - 2] * (k - 1.0)) / k
+                }
+                for i in 2..=deg {
+                    let k = i as f64;
+                    let (done, rest) = cols.split_at_mut(i);
+                    let (p2, p1) = (&done[i - 2], &done[i - 1]);
+                    let cur = &mut rest[0];
+                    let terms = cur[..m].iter_mut().zip(&p1[..m]).zip(&p2[..m]).zip(xs);
+                    match self {
+                        Self::Polynomial => {
+                            for (((c, &a), _), &x) in terms {
+                                *c = a * x;
                             }
-                            Self::Laguerre => {
-                                (v[i - 1] * (2.0 * k - 1.0 - x) - v[i - 2] * (k - 1.0)) / k
+                        }
+                        Self::Chebyshev => {
+                            for (((c, &a), &b), &x) in terms {
+                                *c = a * (2.0 * x) - b;
                             }
-                            Self::Hermite => v[i - 1] * (x * 2.0) - v[i - 2] * (2.0 * (k - 1.0)),
-                            Self::HermiteE => v[i - 1] * x - v[i - 2] * (k - 1.0),
-                        };
+                        }
+                        Self::Legendre => {
+                            for (((c, &a), &b), &x) in terms {
+                                *c = (a * x * (2.0 * k - 1.0) - b * (k - 1.0)) / k;
+                            }
+                        }
+                        Self::Laguerre => {
+                            for (((c, &a), &b), &x) in terms {
+                                *c = (a * (2.0 * k - 1.0 - x) - b * (k - 1.0)) / k;
+                            }
+                        }
+                        Self::Hermite => {
+                            for (((c, &a), &b), &x) in terms {
+                                *c = a * (x * 2.0) - b * (2.0 * (k - 1.0));
+                            }
+                        }
+                        Self::HermiteE => {
+                            for (((c, &a), &b), &x) in terms {
+                                *c = a * x - b * (k - 1.0);
+                            }
+                        }
                     }
                 }
-                v
-            })
-            .collect()
+            }
+            for (r, row) in rows.chunks_mut(width).enumerate() {
+                for (slot, col) in row.iter_mut().zip(&cols) {
+                    *slot = col[r];
+                }
+            }
+        }
+        out
     }
 
     pub(crate) fn der(self, c: &[f64], m: usize, scl: f64) -> Vec<f64> {
@@ -1139,5 +1184,71 @@ fn symmetrize(w: &mut [f64], x: &mut [f64]) {
     for i in 0..n {
         w[i] = (w[i] + wr[i]) / 2.0;
         x[i] = (x[i] - xr[i]) / 2.0;
+    }
+}
+
+#[cfg(test)]
+mod vander_tests {
+    use super::*;
+
+    /// One row of the recurrence, as it was first written.
+    fn row(kind: Kind, x: f64, deg: usize) -> Vec<f64> {
+        let mut v = vec![0.0; deg + 1];
+        v[0] = x * 0.0 + 1.0;
+        if deg > 0 {
+            v[1] = match kind {
+                Kind::Laguerre => 1.0 - x,
+                Kind::Hermite => x * 2.0,
+                _ => x,
+            };
+            for i in 2..=deg {
+                let k = i as f64;
+                v[i] = match kind {
+                    Kind::Polynomial => v[i - 1] * x,
+                    Kind::Chebyshev => v[i - 1] * (2.0 * x) - v[i - 2],
+                    Kind::Legendre => (v[i - 1] * x * (2.0 * k - 1.0) - v[i - 2] * (k - 1.0)) / k,
+                    Kind::Laguerre => (v[i - 1] * (2.0 * k - 1.0 - x) - v[i - 2] * (k - 1.0)) / k,
+                    Kind::Hermite => v[i - 1] * (x * 2.0) - v[i - 2] * (2.0 * (k - 1.0)),
+                    Kind::HermiteE => v[i - 1] * x - v[i - 2] * (k - 1.0),
+                };
+            }
+        }
+        v
+    }
+
+    #[test]
+    fn vander_by_blocks_is_the_recurrence_to_the_bit() {
+        for kind in [
+            Kind::Polynomial,
+            Kind::Chebyshev,
+            Kind::Legendre,
+            Kind::Laguerre,
+            Kind::Hermite,
+            Kind::HermiteE,
+        ] {
+            for n in [0, 1, 255, 256, 257, 700] {
+                let xs: Vec<f64> = (0..n)
+                    .map(|i| ((i * 37) % 101) as f64 / 50.0 - 1.0)
+                    .collect();
+                for deg in [0, 1, 2, 5, 12] {
+                    let flat = kind.vander_flat(&xs, deg);
+                    assert_eq!(flat.len(), n * (deg + 1));
+                    for (r, &x) in xs.iter().enumerate() {
+                        let want = row(kind, x, deg);
+                        assert!(
+                            flat[r * (deg + 1)..(r + 1) * (deg + 1)]
+                                .iter()
+                                .zip(&want)
+                                .all(|(g, w)| g.to_bits() == w.to_bits()),
+                            "{kind:?} n {n} deg {deg} row {r}"
+                        );
+                    }
+                    let rows = kind.vander(&xs, deg);
+                    assert_eq!(rows.len(), n);
+                }
+            }
+        }
+        let nan = Kind::Chebyshev.vander_flat(&[f64::NAN, f64::INFINITY], 3);
+        assert!(nan[0].is_nan() && nan[4].is_nan());
     }
 }

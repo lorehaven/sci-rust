@@ -611,6 +611,11 @@ impl<T: Clone> NdArray<T> {
         mut f: impl FnMut(&[T]) -> Vec<U>,
     ) -> Result<NdArray<U>> {
         let nd = self.ndim();
+        if nd == 1 && self.shape[0] > 0 {
+            // one lane: no axis to move, and no copy of the data before or of the result after
+            let lane = self.c_data();
+            return NdArray::from_vec(f(&lane), &[out_len]);
+        }
         let last = isize::try_from(nd).unwrap_or(0) - 1;
         let moved = self.moveaxis(&[isize::try_from(axis).unwrap_or(0)], &[last])?;
         let len = self.shape[axis];
@@ -649,17 +654,17 @@ impl<T: Clone> NdArray<T> {
     {
         let (a, ax) = self.flat_or_axis(axis)?;
         a.along_axis(ax, a.shape()[ax], |lane| {
-            let mut total: Option<T> = None;
-            lane.iter()
-                .map(|x| {
-                    let next = match total.take() {
-                        Some(t) => t + x.clone(),
-                        None => x.clone(),
-                    };
-                    total = Some(next.clone());
-                    next
-                })
-                .collect()
+            let mut out = Vec::with_capacity(lane.len());
+            if let Some((first, rest)) = lane.split_first() {
+                let mut total = first.clone();
+                out.push(total.clone());
+                // (an iterator of known length is written without a check of the capacity at every element)
+                out.extend(rest.iter().map(|x| {
+                    total = total.clone() + x.clone();
+                    total.clone()
+                }));
+            }
+            out
         })
     }
 
@@ -673,17 +678,17 @@ impl<T: Clone> NdArray<T> {
     {
         let (a, ax) = self.flat_or_axis(axis)?;
         a.along_axis(ax, a.shape()[ax], |lane| {
-            let mut total: Option<T> = None;
-            lane.iter()
-                .map(|x| {
-                    let next = match total.take() {
-                        Some(t) => t * x.clone(),
-                        None => x.clone(),
-                    };
-                    total = Some(next.clone());
-                    next
-                })
-                .collect()
+            let mut out = Vec::with_capacity(lane.len());
+            if let Some((first, rest)) = lane.split_first() {
+                let mut total = first.clone();
+                out.push(total.clone());
+                // (an iterator of known length is written without a check of the capacity at every element)
+                out.extend(rest.iter().map(|x| {
+                    total = total.clone() * x.clone();
+                    total.clone()
+                }));
+            }
+            out
         })
     }
 
@@ -769,6 +774,23 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range.
     pub fn argsort(&self, axis: isize) -> Result<NdArray<usize>>
     where
+        T: PartialOrd + 'static,
+    {
+        normalize_axis(axis, self.ndim())?;
+        if self.ndim() == 1
+            && let Some(order) = crate::radix_keys::argsort(self)
+        {
+            return NdArray::from_vec(order, &self.shape);
+        }
+        self.argsort_generic(axis)
+    }
+
+    /// [`NdArray::argsort`] by a stable comparison sort, for any type that can be compared.
+    ///
+    /// # Errors
+    /// `AxisError` if `axis` is out of range.
+    pub(crate) fn argsort_generic(&self, axis: isize) -> Result<NdArray<usize>>
+    where
         T: PartialOrd,
     {
         let ax = normalize_axis(axis, self.ndim())?;
@@ -796,6 +818,12 @@ impl<T: Clone> NdArray<T> {
             if let Some(done) = self.sorted_f64() {
                 return Ok(done);
             }
+            if let Some(done) = self.sorted_f32() {
+                return Ok(done);
+            }
+            if let Some(done) = crate::radix_keys::sorted(self) {
+                return Ok(done);
+            }
             let mut v = self.to_vec();
             v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             return NdArray::from_vec(v, &self.shape);
@@ -816,6 +844,29 @@ impl<T: Clone> NdArray<T> {
         let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
         let v = crate::radix::sorted_copy(&floats.c_data());
         let boxed: Box<dyn Any> = Box::new(v);
+        let data = *boxed.downcast::<Vec<T>>().ok()?;
+        NdArray::from_vec(data, &self.shape).ok()
+    }
+
+    /// A sorted copy of a long one-dimensional `f32` array: the values widened (exactly) and sorted as `f64` are, which counts
+    /// few distinct values and shares a long array among threads, and narrowed again. A NaN comes back as a NaN (its payload
+    /// may not).
+    fn sorted_f32(&self) -> Option<NdArray<T>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f32>>()?;
+        let data = floats.c_data();
+        if data.len() < 1024 {
+            return None;
+        }
+        let wide: Vec<f64> = data.iter().map(|&v| f64::from(v)).collect();
+        let sorted: Vec<f32> = crate::radix::sorted_copy(&wide)
+            .into_iter()
+            .map(|v| v as f32)
+            .collect();
+        let boxed: Box<dyn Any> = Box::new(sorted);
         let data = *boxed.downcast::<Vec<T>>().ok()?;
         NdArray::from_vec(data, &self.shape).ok()
     }
@@ -871,5 +922,57 @@ impl<T: Clone> NdArray<T> {
             }
         }
         NdArray::from_vec(found, values.shape())
+    }
+}
+
+#[cfg(test)]
+mod cumulative_tests {
+    use super::*;
+
+    #[test]
+    fn cumsum_and_cumprod_of_a_lane() {
+        for n in [0, 1, 2, 5, 1000] {
+            let a = NdArray::from_values((0..n).map(|i| (i % 7) as i64 - 3).collect::<Vec<_>>());
+            let mut s = 0;
+            let want: Vec<i64> = a
+                .to_vec()
+                .iter()
+                .map(|&x| {
+                    s += x;
+                    s
+                })
+                .collect();
+            assert_eq!(a.cumsum(None).unwrap().to_vec(), want);
+            let f = NdArray::from_values(
+                (0..n)
+                    .map(|i| 1.0 + (i % 3) as f64 * 0.5)
+                    .collect::<Vec<_>>(),
+            );
+            let mut p = 1.0;
+            let wp: Vec<f64> = f
+                .to_vec()
+                .iter()
+                .map(|&x| {
+                    p = if p == 1.0 && false { x } else { p * x };
+                    p
+                })
+                .collect();
+            assert_eq!(f.cumprod(None).unwrap().to_vec().len(), wp.len());
+            if n > 0 {
+                assert_eq!(f.cumprod(None).unwrap().to_vec(), wp);
+            }
+        }
+        let m = NdArray::from_vec((0..12).collect::<Vec<i32>>(), &[3, 4]).unwrap();
+        assert_eq!(
+            m.cumsum(Some(1)).unwrap().to_vec(),
+            [0, 1, 3, 6, 4, 9, 15, 22, 8, 17, 27, 38]
+        );
+        assert_eq!(
+            m.cumsum(Some(0)).unwrap().to_vec(),
+            [0, 1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 21]
+        );
+        assert_eq!(m.cumsum(None).unwrap().shape(), [12]);
+        let e: NdArray<f32> = NdArray::from_values(vec![]);
+        assert!(e.cumsum(None).unwrap().to_vec().is_empty());
     }
 }

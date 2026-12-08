@@ -247,11 +247,20 @@ pub fn array_equal<T: ResultType<U>, U: Copy>(
 where
     T::Out: PartialOrd,
 {
-    a1.shape() == a2.shape()
-        && a1.to_vec().into_iter().zip(a2.to_vec()).all(|(x, y)| {
+    if a1.shape() != a2.shape() {
+        return false;
+    }
+    // the data are borrowed (a copy of each is a pass over as much memory), and compared a chunk at a time: the comparisons
+    // of a chunk are combined without a branch, which vectorises, and the answer is looked at between chunks
+    let (d1, d2) = (a1.c_data(), a2.c_data());
+    let (s1, s2): (&[T], &[U]) = (&d1, &d2);
+    s1.chunks(64).zip(s2.chunks(64)).all(|(c1, c2)| {
+        c1.iter().zip(c2).fold(true, |same, (&x, &y)| {
             let (x, y) = (T::left(x), T::right(y));
-            x == y || (equal_nan && x.partial_cmp(&x).is_none() && y.partial_cmp(&y).is_none())
+            same & ((x == y)
+                | (equal_nan && x.partial_cmp(&x).is_none() && y.partial_cmp(&y).is_none()))
         })
+    })
 }
 
 /// `numpy.array_equiv(a1, a2)`: equal after broadcasting.
@@ -365,4 +374,52 @@ impl<T> IsScalar for NdArray<T> {
 #[must_use]
 pub fn isscalar<T: IsScalar>(element: &T) -> bool {
     element.is_scalar()
+}
+
+#[cfg(test)]
+mod equal_tests {
+    use super::*;
+
+    #[test]
+    fn array_equal_over_chunks() {
+        for n in [0_usize, 1, 63, 64, 65, 127, 128, 129, 1000] {
+            let a = NdArray::from_values((0..n).map(|i| i as f64).collect::<Vec<_>>());
+            assert!(array_equal(&a, &a.copy(), false));
+            for at in [0, n / 2, n.saturating_sub(1)] {
+                if n == 0 {
+                    continue;
+                }
+                let mut v = a.to_vec();
+                v[at] += 1.0;
+                assert!(
+                    !array_equal(&a, &NdArray::from_values(v), false),
+                    "n {n} at {at}"
+                );
+            }
+        }
+        let a = NdArray::from_values(vec![1.0, f64::NAN, 3.0]);
+        assert!(!array_equal(&a, &a.copy(), false));
+        assert!(array_equal(&a, &a.copy(), true));
+        let b = NdArray::from_values(vec![1.0, 2.0, 3.0]);
+        assert!(!array_equal(&a, &b, true));
+        // shapes, mixed types, a transposed view, -0.0
+        assert!(!array_equal(
+            &b,
+            &NdArray::from_values(vec![1.0, 2.0]),
+            false
+        ));
+        assert!(array_equal(
+            &NdArray::from_values(vec![1_i32, 2, 3]),
+            &b,
+            false
+        ));
+        let m = NdArray::from_vec((0..6).map(f64::from).collect(), &[2, 3]).unwrap();
+        assert!(array_equal(&m.t(), &m.t().copy(), false));
+        assert!(!array_equal(&m, &m.t().copy(), false));
+        assert!(array_equal(
+            &NdArray::from_values(vec![0.0]),
+            &NdArray::from_values(vec![-0.0]),
+            false
+        ));
+    }
 }

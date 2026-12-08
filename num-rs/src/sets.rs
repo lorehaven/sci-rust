@@ -7,14 +7,16 @@ use std::cmp::Ordering;
 use crate::error::Result;
 use crate::ndarray::NdArray;
 use crate::promotion::ResultType;
-use crate::sorting::{Unique, unique};
+use crate::sorting::{Unique, unique, unique_generic, unique_parts};
 
 fn order<T: PartialOrd>(a: &T, b: &T) -> Ordering {
     a.partial_cmp(b).unwrap_or(Ordering::Equal)
 }
 
 fn sorted_unique<T: PartialOrd + Clone>(values: Vec<T>) -> Vec<T> {
-    unique(&NdArray::from_values(values)).values.to_vec()
+    unique_generic(&NdArray::from_values(values), false, false)
+        .values
+        .to_vec()
 }
 
 fn common<T: ResultType<U>, U: Copy>(a: &NdArray<T>, b: &NdArray<U>) -> (Vec<T::Out>, Vec<T::Out>) {
@@ -26,28 +28,32 @@ fn common<T: ResultType<U>, U: Copy>(a: &NdArray<T>, b: &NdArray<U>) -> (Vec<T::
 
 /// `numpy.unique_all(x)`: the sorted distinct values, where each first occurs, where each element is among them, and the counts.
 #[must_use]
-pub fn unique_all<T: Clone + PartialOrd>(x: &NdArray<T>) -> Unique<T> {
+pub fn unique_all<T: Clone + PartialOrd + 'static>(x: &NdArray<T>) -> Unique<T> {
     unique(x)
 }
 
 /// `numpy.unique_counts(x)`: the sorted distinct values and how often each occurs.
 #[must_use]
-pub fn unique_counts<T: Clone + PartialOrd>(x: &NdArray<T>) -> (NdArray<T>, NdArray<usize>) {
-    let u = unique(x);
+pub fn unique_counts<T: Clone + PartialOrd + 'static>(
+    x: &NdArray<T>,
+) -> (NdArray<T>, NdArray<usize>) {
+    let u = unique_parts(x, false, false);
     (u.values, u.counts)
 }
 
 /// `numpy.unique_inverse(x)`: the sorted distinct values and, for each element of `x`, its position among them.
 #[must_use]
-pub fn unique_inverse<T: Clone + PartialOrd>(x: &NdArray<T>) -> (NdArray<T>, NdArray<usize>) {
-    let u = unique(x);
+pub fn unique_inverse<T: Clone + PartialOrd + 'static>(
+    x: &NdArray<T>,
+) -> (NdArray<T>, NdArray<usize>) {
+    let u = unique_parts(x, false, true);
     (u.values, u.inverse)
 }
 
 /// `numpy.unique_values(x)`: the sorted distinct values.
 #[must_use]
-pub fn unique_values<T: Clone + PartialOrd>(x: &NdArray<T>) -> NdArray<T> {
-    unique(x).values
+pub fn unique_values<T: Clone + PartialOrd + 'static>(x: &NdArray<T>) -> NdArray<T> {
+    unique_parts(x, false, false).values
 }
 
 /// `numpy.union1d(ar1, ar2)`: the sorted distinct values in either.
@@ -83,8 +89,8 @@ where
 {
     let (a, b) = common(ar1, ar2);
     let (ua, ub) = (
-        unique(&NdArray::from_values(a)),
-        unique(&NdArray::from_values(b)),
+        unique_generic(&NdArray::from_values(a), true, false),
+        unique_generic(&NdArray::from_values(b), true, false),
     );
     let (va, vb) = (ua.values.to_vec(), ub.values.to_vec());
     let (ia, ib) = (ua.index.to_vec(), ub.index.to_vec());

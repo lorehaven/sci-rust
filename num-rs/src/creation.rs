@@ -312,12 +312,24 @@ where
             "x must be a one-dimensional array or sequence.",
         ));
     }
-    let xs = x.to_vec();
+    let xs = x.c_data();
     let n = n.unwrap_or(xs.len());
-    Ok(NdArray::from_fn(&[xs.len(), n], |ix| {
-        let power = if increasing { ix[1] } else { n - 1 - ix[1] };
-        (0..power).fold(T::one(), |p, _| p * xs[ix[0]])
-    }))
+    // each row is the running product 1, x, x*x, ... (the powers as repeated products, as before), written in place
+    let mut data = Vec::with_capacity(xs.len() * n);
+    for &x in xs.iter() {
+        let start = data.len();
+        let mut p = T::one();
+        for k in 0..n {
+            data.push(p);
+            if k + 1 < n {
+                p = p * x; // (no product past the last power, which could overflow)
+            }
+        }
+        if !increasing {
+            data[start..].reverse();
+        }
+    }
+    NdArray::from_vec(data, &[xs.len(), n])
 }
 
 /// `numpy.asanyarray(a)`: the array itself (a view).
@@ -428,5 +440,56 @@ mod arange_tests {
         assert!(arange(0_i32, 5, 0).is_err());
         let big = arange(0.0_f64, 1e6, 1.0).unwrap().to_vec();
         assert!(big.iter().enumerate().all(|(i, &v)| v == i as f64));
+    }
+}
+
+#[cfg(test)]
+mod vander_tests {
+    use super::*;
+
+    #[test]
+    fn vander_is_the_powers_by_repeated_products() {
+        let x = NdArray::from_values(vec![2.0_f64, -3.0, 0.5, 0.0, f64::NAN]);
+        for (n, inc) in [
+            (None, false),
+            (None, true),
+            (Some(1), false),
+            (Some(4), true),
+            (Some(0), false),
+            (Some(7), false),
+        ] {
+            let got = vander(&x, n, inc).unwrap();
+            let n = n.unwrap_or(5);
+            assert_eq!(got.shape(), [5, n]);
+            for (r, &v) in x.to_vec().iter().enumerate() {
+                for c in 0..n {
+                    let power = if inc { c } else { n - 1 - c };
+                    let want = (0..power).fold(1.0_f64, |p, _| p * v);
+                    let g = got.to_vec()[r * n + c];
+                    assert!(
+                        g.to_bits() == want.to_bits() || (g.is_nan() && want.is_nan()),
+                        "row {r} col {c}"
+                    );
+                }
+            }
+        }
+        // integers: no product beyond the last power (which would overflow here)
+        let big = NdArray::from_values(vec![i64::MAX, 3]);
+        let v = vander(&big, Some(2), true).unwrap();
+        assert_eq!(v.to_vec(), [1, i64::MAX, 1, 3]);
+        assert!(
+            vander(&NdArray::from_values(Vec::<f64>::new()), None, false)
+                .unwrap()
+                .to_vec()
+                .is_empty()
+        );
+        assert!(
+            vander(
+                &NdArray::from_vec(vec![1.0; 4], &[2, 2]).unwrap(),
+                None,
+                false
+            )
+            .is_err()
+        );
     }
 }

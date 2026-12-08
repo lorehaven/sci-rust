@@ -93,10 +93,10 @@ pub mod polynomial {
     /// # Errors
     /// Never for a valid shape.
     pub fn polyvander(x: &NdArray<f64>, deg: usize) -> Result<NdArray<f64>> {
-        let rows = K.vander(&x.to_vec(), deg);
+        let rows = K.vander_flat(&x.c_data(), deg);
         let mut shape = x.shape().to_vec();
         shape.push(deg + 1);
-        NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+        NdArray::from_vec(rows, &shape)
     }
 
     /// `polyder(c, m, scl)`: the derivative.
@@ -271,10 +271,10 @@ pub mod chebyshev {
     /// # Errors
     /// Never for a valid shape.
     pub fn chebvander(x: &NdArray<f64>, deg: usize) -> Result<NdArray<f64>> {
-        let rows = K.vander(&x.to_vec(), deg);
+        let rows = K.vander_flat(&x.c_data(), deg);
         let mut shape = x.shape().to_vec();
         shape.push(deg + 1);
-        NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+        NdArray::from_vec(rows, &shape)
     }
 
     /// `chebder(c, m, scl)`: the derivative.
@@ -536,10 +536,10 @@ pub mod legendre {
     /// # Errors
     /// Never for a valid shape.
     pub fn legvander(x: &NdArray<f64>, deg: usize) -> Result<NdArray<f64>> {
-        let rows = K.vander(&x.to_vec(), deg);
+        let rows = K.vander_flat(&x.c_data(), deg);
         let mut shape = x.shape().to_vec();
         shape.push(deg + 1);
-        NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+        NdArray::from_vec(rows, &shape)
     }
 
     /// `legder(c, m, scl)`: the derivative.
@@ -745,10 +745,10 @@ pub mod laguerre {
     /// # Errors
     /// Never for a valid shape.
     pub fn lagvander(x: &NdArray<f64>, deg: usize) -> Result<NdArray<f64>> {
-        let rows = K.vander(&x.to_vec(), deg);
+        let rows = K.vander_flat(&x.c_data(), deg);
         let mut shape = x.shape().to_vec();
         shape.push(deg + 1);
-        NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+        NdArray::from_vec(rows, &shape)
     }
 
     /// `lagder(c, m, scl)`: the derivative.
@@ -954,10 +954,10 @@ pub mod hermite {
     /// # Errors
     /// Never for a valid shape.
     pub fn hermvander(x: &NdArray<f64>, deg: usize) -> Result<NdArray<f64>> {
-        let rows = K.vander(&x.to_vec(), deg);
+        let rows = K.vander_flat(&x.c_data(), deg);
         let mut shape = x.shape().to_vec();
         shape.push(deg + 1);
-        NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+        NdArray::from_vec(rows, &shape)
     }
 
     /// `hermder(c, m, scl)`: the derivative.
@@ -1163,10 +1163,10 @@ pub mod hermite_e {
     /// # Errors
     /// Never for a valid shape.
     pub fn hermevander(x: &NdArray<f64>, deg: usize) -> Result<NdArray<f64>> {
-        let rows = K.vander(&x.to_vec(), deg);
+        let rows = K.vander_flat(&x.c_data(), deg);
         let mut shape = x.shape().to_vec();
         shape.push(deg + 1);
-        NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+        NdArray::from_vec(rows, &shape)
     }
 
     /// `hermeder(c, m, scl)`: the derivative.

@@ -447,6 +447,23 @@ where
     let (sa, sb) = (pad(a.shape()), pad(b.shape()));
     let shape: Vec<usize> = sa.iter().zip(&sb).map(|(x, y)| x * y).collect();
     let (av, bv) = (a.to_vec(), b.to_vec());
+    if nd <= 2 {
+        // as a matrix: row `ia0 * rows(b) + ib0` of the product holds `a[ia0, ia1] * b[ib0, ib1]` in the order of the loops
+        let (a0, a1, b0, b1) = if nd == 2 {
+            (sa[0], sa[1], sb[0], sb[1])
+        } else {
+            (1, sa[0], 1, sb[0])
+        };
+        let mut data = Vec::with_capacity(av.len() * bv.len());
+        for ra in av.chunks(a1.max(1)).take(a0) {
+            for rb in bv.chunks(b1.max(1)).take(b0) {
+                for &x in ra {
+                    data.extend(rb.iter().map(|&y| T::left(x).mul_(T::right(y))));
+                }
+            }
+        }
+        return NdArray::from_vec(data, &shape);
+    }
     let (ca, cb) = (
         crate::ndarray::c_strides_of(&sa),
         crate::ndarray::c_strides_of(&sb),
@@ -561,4 +578,78 @@ pub fn trace<T: Clone + Arith + Zero>(
 ) -> Result<NdArray<T>> {
     let diag = a.diagonal_axes(offset, axis1, axis2)?;
     diag.reduce_with(Some(-1), T::zero(), |acc, x| acc.add_(x))
+}
+
+#[cfg(test)]
+mod kron_tests {
+    use super::*;
+
+    /// The Kronecker product by the definition, element by element.
+    fn naive(a: &NdArray<i64>, b: &NdArray<i64>) -> Vec<i64> {
+        let nd = a.ndim().max(b.ndim());
+        let pad = |s: &[usize]| {
+            let mut v = vec![1; nd - s.len()];
+            v.extend_from_slice(s);
+            v
+        };
+        let (sa, sb) = (pad(a.shape()), pad(b.shape()));
+        let shape: Vec<usize> = sa.iter().zip(&sb).map(|(x, y)| x * y).collect();
+        let (av, bv) = (a.to_vec(), b.to_vec());
+        let total: usize = shape.iter().product();
+        (0..total)
+            .map(|flat| {
+                let (mut rest, mut ia, mut ib, mut stride_a, mut stride_b) = (flat, 0, 0, 1, 1);
+                for d in (0..nd).rev() {
+                    let i = rest % shape[d];
+                    rest /= shape[d];
+                    ia += (i / sb[d]) * stride_a;
+                    ib += (i % sb[d]) * stride_b;
+                    stride_a *= sa[d];
+                    stride_b *= sb[d];
+                }
+                av[ia] * bv[ib]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn kron_of_every_dimension() {
+        let make = |shape: &[usize], k: i64| {
+            let n: usize = shape.iter().product();
+            NdArray::from_vec((0..n as i64).map(|i| i * k - 7).collect(), shape).unwrap()
+        };
+        let cases: [(&[usize], &[usize]); 9] = [
+            (&[3], &[4]),
+            (&[1], &[5]),
+            (&[2, 3], &[3, 2]),
+            (&[1, 4], &[4, 1]),
+            (&[2, 2], &[5]),
+            (&[3], &[2, 2]),
+            (&[2, 2, 2], &[2, 3]),
+            (&[0, 3], &[2, 2]),
+            (&[2, 2], &[2, 0]),
+        ];
+        for (sa, sb) in cases {
+            let (a, b) = (make(sa, 3), make(sb, 5));
+            let got = kron(&a, &b).unwrap();
+            let nd = sa.len().max(sb.len());
+            let want_shape: Vec<usize> = (0..nd)
+                .map(|d| {
+                    let x = if d + sa.len() >= nd {
+                        sa[d + sa.len() - nd]
+                    } else {
+                        1
+                    };
+                    let y = if d + sb.len() >= nd {
+                        sb[d + sb.len() - nd]
+                    } else {
+                        1
+                    };
+                    x * y
+                })
+                .collect();
+            assert_eq!(got.shape(), want_shape, "{sa:?} x {sb:?}");
+            assert_eq!(got.to_vec(), naive(&a, &b), "{sa:?} x {sb:?}");
+        }
+    }
 }

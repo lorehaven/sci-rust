@@ -714,7 +714,8 @@ pub fn rot90<T>(m: &NdArray<T>, k: isize, axes: (isize, isize)) -> Result<NdArra
 /// # Errors
 /// `ValueError` for an empty `a` and a non-empty shape.
 pub fn resize<T: Clone>(a: &NdArray<T>, new_shape: &[usize]) -> Result<NdArray<T>> {
-    let values = a.to_vec();
+    let source = a.c_data();
+    let values: &[T] = &source;
     let size: usize = new_shape.iter().product();
     if values.is_empty() && size > 0 {
         return Err(NumError::value(
@@ -765,7 +766,10 @@ pub fn sort<T: Clone + PartialOrd + 'static>(a: &NdArray<T>, axis: isize) -> Res
 ///
 /// # Errors
 /// `AxisError` if the axis is out of range.
-pub fn argsort<T: Clone + PartialOrd>(a: &NdArray<T>, axis: isize) -> Result<NdArray<usize>> {
+pub fn argsort<T: Clone + PartialOrd + 'static>(
+    a: &NdArray<T>,
+    axis: isize,
+) -> Result<NdArray<usize>> {
     a.argsort(axis)
 }
 

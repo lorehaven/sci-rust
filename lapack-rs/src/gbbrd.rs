@@ -20,8 +20,7 @@
     clippy::erasing_op,
     clippy::float_cmp,
     clippy::identity_op,
-    clippy::if_not_else,
-    unreachable_code
+    clippy::if_not_else
 )]
 
 use crate::helpers::cells::cells_of;
@@ -55,7 +54,6 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -63,85 +61,77 @@ pub fn sgbbrd(
     ncc: i32,
     kl: i32,
     ku: i32,
-    mut ab: &mut Fa<f32>,
+    ab: &mut Fa<f32>,
     ldab: i32,
-    mut d: &mut Fa<f32>,
-    mut e: &mut Fa<f32>,
-    mut q: &mut Fa<f32>,
+    d: &mut Fa<f32>,
+    e: &mut Fa<f32>,
+    q: &mut Fa<f32>,
     ldq: i32,
-    mut pt: &mut Fa<f32>,
+    pt: &mut Fa<f32>,
     ldpt: i32,
-    mut c: &mut Fa<f32>,
+    c: &mut Fa<f32>,
     ldc: i32,
-    mut work: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut wantb: bool = false;
-    let mut wantc: bool = false;
-    let mut wantpt: bool = false;
-    let mut wantq: bool = false;
-    let mut i: i32 = 0;
-    let mut inca: i32 = 0;
-    let mut j: i32 = 0;
-    let mut j1: i32 = 0;
-    let mut j2: i32 = 0;
-    let mut kb: i32 = 0;
-    let mut kb1: i32 = 0;
-    let mut kk: i32 = 0;
-    let mut klm: i32 = 0;
-    let mut klu1: i32 = 0;
-    let mut kun: i32 = 0;
-    let mut l: i32 = 0;
-    let mut minmn: i32 = 0;
-    let mut ml: i32 = 0;
-    let mut ml0: i32 = 0;
-    let mut mn: i32 = 0;
-    let mut mu: i32 = 0;
-    let mut mu0: i32 = 0;
-    let mut nr: i32 = 0;
-    let mut nrt: i32 = 0;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let inca: i32;
+    let mut j: i32;
+    let mut j1: i32;
+    let mut j2: i32;
+    let kb: i32;
+    let kb1: i32;
+    let mut kk: i32;
+    let klm: i32;
+
+    let kun: i32;
+    let mut l: i32;
+
+    let mut ml: i32;
+    let ml0: i32;
+    let mn: i32;
+    let mut mu: i32;
+    let mu0: i32;
+    let mut nr: i32;
+    let mut nrt: i32;
     let mut ra: f32 = zero;
-    let mut rb: f32 = zero;
+    let mut rb: f32;
     let mut rc: f32 = zero;
     let mut rs: f32 = zero;
-    wantb = (vect == BidiagVect::Both);
-    wantq = ((vect == BidiagVect::Q) || wantb);
-    wantpt = ((vect == BidiagVect::P) || wantb);
-    wantc = (ncc > 0);
-    klu1 = ((kl + ku) + 1);
+    let wantb: bool = vect == BidiagVect::Both;
+    let wantq: bool = (vect == BidiagVect::Q) || wantb;
+    let wantpt: bool = (vect == BidiagVect::P) || wantb;
+    let wantc: bool = ncc > 0;
+    let klu1: i32 = (kl + ku) + 1;
     info = 0;
-    if ((!(wantq) && !(wantpt)) && !(vect == BidiagVect::None)) {
+    if (!(wantq) && !(wantpt)) && !(vect == BidiagVect::None) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (ncc < 0) {
+    } else if ncc < 0 {
         info = -(4);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(5);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(6);
-    } else if (ldab < klu1) {
+    } else if ldab < klu1 {
         info = -(8);
-    } else if ((ldq < 1) || (wantq && (ldq < imax(1, m)))) {
+    } else if (ldq < 1) || (wantq && (ldq < imax(1, m))) {
         info = -(12);
-    } else if ((ldpt < 1) || (wantpt && (ldpt < imax(1, n)))) {
+    } else if (ldpt < 1) || (wantpt && (ldpt < imax(1, n))) {
         info = -(14);
-    } else if ((ldc < 1) || (wantc && (ldc < imax(1, m)))) {
+    } else if (ldc < 1) || (wantc && (ldc < imax(1, m))) {
         info = -(16);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     if wantq {
         {
@@ -153,14 +143,14 @@ pub fn sgbbrd(
             slaset(None, n, n, zero, one, pt, ldpt);
         }
     }
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(());
         }
     }
-    minmn = imin(m, n);
-    if ((kl + ku) > 1) {
-        if (ku > 0) {
+    let minmn: i32 = imin(m, n);
+    if (kl + ku) > 1 {
+        if ku > 0 {
             ml0 = 1;
             mu0 = 2;
         } else {
@@ -168,34 +158,34 @@ pub fn sgbbrd(
             mu0 = 1;
         }
         mn = imax(m, n);
-        klm = imin((m - 1), kl);
-        kun = imin((n - 1), ku);
-        kb = (klm + kun);
-        kb1 = (kb + 1);
-        inca = (kb1 * ldab);
+        klm = imin(m - 1, kl);
+        kun = imin(n - 1, ku);
+        kb = klm + kun;
+        kb1 = kb + 1;
+        inca = kb1 * ldab;
         nr = 0;
-        j1 = (klm + 2);
-        j2 = (1 - kun);
+        j1 = klm + 2;
+        j2 = 1 - kun;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, minmn, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                ml = (klm + 1);
-                mu = (kun + 1);
+                ml = klm + 1;
+                mu = kun + 1;
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
                         j1 += kb;
                         j2 += kb;
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = (j1 - 1);
-                                    let w6_o = ((mn + j1) - 1);
+                                    let w2_o = klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = j1 - 1;
+                                    let w6_o = (mn + j1) - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
 
@@ -212,23 +202,23 @@ pub fn sgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if ((((j2 - klm) + l) - 1) > n) {
-                                    nrt = (nr - 1);
+                                if (((j2 - klm) + l) - 1) > n {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((klu1 - l) - 1
+                                            let w2_o = (klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w6_o = ((mn + j1) - 1);
-                                            let w8_o = (j1 - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w6_o = (mn + j1) - 1;
+                                            let w8_o = j1 - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
 
@@ -246,11 +236,11 @@ pub fn sgbbrd(
                                 l += st_;
                             }
                         }
-                        if (ml > ml0) {
-                            if (ml <= ((m - i) + 1)) {
+                        if ml > ml0 {
+                            if ml <= ((m - i) + 1) {
                                 {
-                                    let mut t1_ = work[(((mn + i) + ml) - 1)];
-                                    let mut t2_ = work[((i + ml) - 1)];
+                                    let mut t1_ = work[((mn + i) + ml) - 1];
+                                    let mut t2_ = work[(i + ml) - 1];
                                     slartg(
                                         ab[(((ku + ml) - 1), i)],
                                         ab[((ku + ml), i)],
@@ -258,30 +248,30 @@ pub fn sgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    work[(((mn + i) + ml) - 1)] = t1_;
-                                    work[((i + ml) - 1)] = t2_;
+                                    work[((mn + i) + ml) - 1] = t1_;
+                                    work[(i + ml) - 1] = t2_;
                                 }
                                 ab[(((ku + ml) - 1), i)] = ra;
-                                if (i < n) {
+                                if i < n {
                                     {
-                                        let w2_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
+                                        let _w2_n = (1
+                                            + (((imin((ku + ml) - 2, n - i)) - 1)
                                                 * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
-                                            let w2_o = (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w2_o = ((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
                                             let ab_c = cells_of(ab.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
-                                                imin(((ku + ml) - 2), (n - i)),
+                                                imin((ku + ml) - 2, n - i),
                                                 ab_c,
                                                 (w2_o, (ldab - 1)),
                                                 (w4_o, (ldab - 1)),
-                                                work[(((mn + i) + ml) - 1)],
-                                                work[((i + ml) - 1)],
+                                                work[((mn + i) + ml) - 1],
+                                                work[(i + ml) - 1],
                                             );
                                         }
                                     }
@@ -296,12 +286,11 @@ pub fn sgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
-                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                                1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32);
+                                            let w4_o = 1 - 1 + (j - 1) * (q.get_shape()[0] as i32);
                                             let q_c = cells_of(q.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -309,7 +298,7 @@ pub fn sgbbrd(
                                                 q_c,
                                                 (w2_o, 1),
                                                 (w4_o, 1),
-                                                work[(mn + j)],
+                                                work[mn + j],
                                                 work[j],
                                             );
                                         }
@@ -324,12 +313,11 @@ pub fn sgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
-                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                                (j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                                            let w4_o = j - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                                             let c_c = cells_of(c.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -337,7 +325,7 @@ pub fn sgbbrd(
                                                 c_c,
                                                 (w2_o, ldc),
                                                 (w4_o, ldc),
-                                                work[(mn + j)],
+                                                work[mn + j],
                                                 work[j],
                                             );
                                         }
@@ -346,7 +334,7 @@ pub fn sgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kun) > n) {
+                        if (j2 + kun) > n {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -354,19 +342,19 @@ pub fn sgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kun)] = (work[j] * ab[(1_i32, (j + kun))]);
-                                ab[(1_i32, (j + kun))] *= work[(mn + j)];
+                                work[j + kun] = work[j] * ab[(1_i32, (j + kun))];
+                                ab[(1_i32, (j + kun))] *= work[mn + j];
                                 j += st_;
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (1 - 1
-                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = ((j1 + kun) - 1);
-                                    let w6_o = (((mn + j1) + kun) - 1);
+                                    let w2_o =
+                                        1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = (j1 + kun) - 1;
+                                    let w6_o = ((mn + j1) + kun) - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
 
@@ -383,22 +371,22 @@ pub fn sgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if (((j2 + l) - 1) > m) {
-                                    nrt = (nr - 1);
+                                if ((j2 + l) - 1) > m {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((l + 1) - 1
+                                            let w2_o = (l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (l - 1
-                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
-                                            let w6_o = (((mn + j1) + kun) - 1);
-                                            let w8_o = ((j1 + kun) - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32);
+                                            let w6_o = ((mn + j1) + kun) - 1;
+                                            let w8_o = (j1 + kun) - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
 
@@ -416,11 +404,11 @@ pub fn sgbbrd(
                                 l += st_;
                             }
                         }
-                        if ((ml == ml0) && (mu > mu0)) {
-                            if (mu <= ((n - i) + 1)) {
+                        if (ml == ml0) && (mu > mu0) {
+                            if mu <= ((n - i) + 1) {
                                 {
-                                    let mut t1_ = work[(((mn + i) + mu) - 1)];
-                                    let mut t2_ = work[((i + mu) - 1)];
+                                    let mut t1_ = work[((mn + i) + mu) - 1];
+                                    let mut t2_ = work[(i + mu) - 1];
                                     slartg(
                                         ab[(((ku - mu) + 3), ((i + mu) - 2))],
                                         ab[(((ku - mu) + 2), ((i + mu) - 1))],
@@ -428,28 +416,28 @@ pub fn sgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    work[(((mn + i) + mu) - 1)] = t1_;
-                                    work[((i + mu) - 1)] = t2_;
+                                    work[((mn + i) + mu) - 1] = t1_;
+                                    work[(i + mu) - 1] = t2_;
                                 }
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
-                                    let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
+                                    let _w2_n = (1
+                                        + (((imin((kl + mu) - 2, m - i)) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
-                                        let w2_o = (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
-                                        let w4_o = (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let w2_o = ((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32);
+                                        let w4_o = ((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32);
                                         let ab_c = cells_of(ab.get_data_mut());
 
                                         crate::blas::rot::rot_cells(
-                                            imin(((kl + mu) - 2), (m - i)),
+                                            imin((kl + mu) - 2, m - i),
                                             ab_c,
                                             (w2_o, 1),
                                             (w4_o, 1),
-                                            work[(((mn + i) + mu) - 1)],
-                                            work[((i + mu) - 1)],
+                                            work[((mn + i) + mu) - 1],
+                                            work[(i + mu) - 1],
                                         );
                                     }
                                 }
@@ -463,12 +451,12 @@ pub fn sgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                                        let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
-                                            let w2_o = (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
-                                            let w4_o = ((j + kun) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w2_o = ((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
+                                            let w4_o = (j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
                                             let pt_c = cells_of(pt.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -476,8 +464,8 @@ pub fn sgbbrd(
                                                 pt_c,
                                                 (w2_o, ldpt),
                                                 (w4_o, ldpt),
-                                                work[((mn + j) + kun)],
-                                                work[(j + kun)],
+                                                work[(mn + j) + kun],
+                                                work[j + kun],
                                             );
                                         }
                                     }
@@ -485,7 +473,7 @@ pub fn sgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kb) > m) {
+                        if (j2 + kb) > m {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -493,12 +481,12 @@ pub fn sgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kb)] = (work[(j + kun)] * ab[(klu1, (j + kun))]);
-                                ab[(klu1, (j + kun))] *= work[((mn + j) + kun)];
+                                work[j + kb] = work[j + kun] * ab[(klu1, (j + kun))];
+                                ab[(klu1, (j + kun))] *= work[(mn + j) + kun];
                                 j += st_;
                             }
                         }
-                        if (ml > ml0) {
+                        if ml > ml0 {
                             ml -= 1;
                         } else {
                             mu -= 1;
@@ -510,25 +498,25 @@ pub fn sgbbrd(
             }
         }
     }
-    if ((ku == 0) && (kl > 0)) {
+    if (ku == 0) && (kl > 0) {
         {
-            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin((m - 1), n), 1);
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin(m - 1, n), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     slartg(ab[(1_i32, i)], ab[(2_i32, i)], &mut rc, &mut rs, &mut ra);
                 }
                 d[i] = ra;
-                if (i < n) {
-                    e[i] = (rs * ab[(1_i32, (i + 1))]);
+                if i < n {
+                    e[i] = rs * ab[(1_i32, (i + 1))];
                     ab[(1_i32, (i + 1))] *= rc;
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
-                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
-                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let w2_o = 1 - 1 + (i - 1) * (q.get_shape()[0] as i32);
+                            let w4_o = 1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32);
                             let q_c = cells_of(q.get_data_mut());
 
                             crate::blas::rot::rot_cells(m, q_c, (w2_o, 1), (w4_o, 1), rc, rs);
@@ -537,10 +525,10 @@ pub fn sgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
-                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w2_o = i - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                            let w4_o = (i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                             let c_c = cells_of(c.get_data_mut());
 
                             crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
@@ -550,11 +538,11 @@ pub fn sgbbrd(
                 i += st_;
             }
         }
-        if (m <= n) {
+        if m <= n {
             d[m] = ab[(1_i32, m)];
         }
-    } else if (ku > 0) {
-        if (m < n) {
+    } else if ku > 0 {
+        if m < n {
             rb = ab[(ku, (m + 1))];
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (m, 1, -(1));
@@ -564,16 +552,16 @@ pub fn sgbbrd(
                         slartg(ab[((ku + 1), i)], rb, &mut rc, &mut rs, &mut ra);
                     }
                     d[i] = ra;
-                    if (i > 1) {
+                    if i > 1 {
                         rb = -(rs * ab[(ku, i)]);
-                        e[(i - 1)] = (rc * ab[(ku, i)]);
+                        e[i - 1] = rc * ab[(ku, i)];
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                            let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
-                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
-                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w2_o = i - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
+                                let w4_o = (m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
                                 let pt_c = cells_of(pt.get_data_mut());
 
                                 crate::blas::rot::rot_cells(
@@ -626,10 +614,6 @@ pub fn sgbbrd(
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -638,7 +622,6 @@ pub fn sgbbrd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -646,85 +629,77 @@ pub fn dgbbrd(
     ncc: i32,
     kl: i32,
     ku: i32,
-    mut ab: &mut Fa<f64>,
+    ab: &mut Fa<f64>,
     ldab: i32,
-    mut d: &mut Fa<f64>,
-    mut e: &mut Fa<f64>,
-    mut q: &mut Fa<f64>,
+    d: &mut Fa<f64>,
+    e: &mut Fa<f64>,
+    q: &mut Fa<f64>,
     ldq: i32,
-    mut pt: &mut Fa<f64>,
+    pt: &mut Fa<f64>,
     ldpt: i32,
-    mut c: &mut Fa<f64>,
+    c: &mut Fa<f64>,
     ldc: i32,
-    mut work: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut wantb: bool = false;
-    let mut wantc: bool = false;
-    let mut wantpt: bool = false;
-    let mut wantq: bool = false;
-    let mut i: i32 = 0;
-    let mut inca: i32 = 0;
-    let mut j: i32 = 0;
-    let mut j1: i32 = 0;
-    let mut j2: i32 = 0;
-    let mut kb: i32 = 0;
-    let mut kb1: i32 = 0;
-    let mut kk: i32 = 0;
-    let mut klm: i32 = 0;
-    let mut klu1: i32 = 0;
-    let mut kun: i32 = 0;
-    let mut l: i32 = 0;
-    let mut minmn: i32 = 0;
-    let mut ml: i32 = 0;
-    let mut ml0: i32 = 0;
-    let mut mn: i32 = 0;
-    let mut mu: i32 = 0;
-    let mut mu0: i32 = 0;
-    let mut nr: i32 = 0;
-    let mut nrt: i32 = 0;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let inca: i32;
+    let mut j: i32;
+    let mut j1: i32;
+    let mut j2: i32;
+    let kb: i32;
+    let kb1: i32;
+    let mut kk: i32;
+    let klm: i32;
+
+    let kun: i32;
+    let mut l: i32;
+
+    let mut ml: i32;
+    let ml0: i32;
+    let mn: i32;
+    let mut mu: i32;
+    let mu0: i32;
+    let mut nr: i32;
+    let mut nrt: i32;
     let mut ra: f64 = zero;
-    let mut rb: f64 = zero;
+    let mut rb: f64;
     let mut rc: f64 = zero;
     let mut rs: f64 = zero;
-    wantb = (vect == BidiagVect::Both);
-    wantq = ((vect == BidiagVect::Q) || wantb);
-    wantpt = ((vect == BidiagVect::P) || wantb);
-    wantc = (ncc > 0);
-    klu1 = ((kl + ku) + 1);
+    let wantb: bool = vect == BidiagVect::Both;
+    let wantq: bool = (vect == BidiagVect::Q) || wantb;
+    let wantpt: bool = (vect == BidiagVect::P) || wantb;
+    let wantc: bool = ncc > 0;
+    let klu1: i32 = (kl + ku) + 1;
     info = 0;
-    if ((!(wantq) && !(wantpt)) && !(vect == BidiagVect::None)) {
+    if (!(wantq) && !(wantpt)) && !(vect == BidiagVect::None) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (ncc < 0) {
+    } else if ncc < 0 {
         info = -(4);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(5);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(6);
-    } else if (ldab < klu1) {
+    } else if ldab < klu1 {
         info = -(8);
-    } else if ((ldq < 1) || (wantq && (ldq < imax(1, m)))) {
+    } else if (ldq < 1) || (wantq && (ldq < imax(1, m))) {
         info = -(12);
-    } else if ((ldpt < 1) || (wantpt && (ldpt < imax(1, n)))) {
+    } else if (ldpt < 1) || (wantpt && (ldpt < imax(1, n))) {
         info = -(14);
-    } else if ((ldc < 1) || (wantc && (ldc < imax(1, m)))) {
+    } else if (ldc < 1) || (wantc && (ldc < imax(1, m))) {
         info = -(16);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     if wantq {
         {
@@ -736,14 +711,14 @@ pub fn dgbbrd(
             dlaset(None, n, n, zero, one, pt, ldpt);
         }
     }
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(());
         }
     }
-    minmn = imin(m, n);
-    if ((kl + ku) > 1) {
-        if (ku > 0) {
+    let minmn: i32 = imin(m, n);
+    if (kl + ku) > 1 {
+        if ku > 0 {
             ml0 = 1;
             mu0 = 2;
         } else {
@@ -751,34 +726,34 @@ pub fn dgbbrd(
             mu0 = 1;
         }
         mn = imax(m, n);
-        klm = imin((m - 1), kl);
-        kun = imin((n - 1), ku);
-        kb = (klm + kun);
-        kb1 = (kb + 1);
-        inca = (kb1 * ldab);
+        klm = imin(m - 1, kl);
+        kun = imin(n - 1, ku);
+        kb = klm + kun;
+        kb1 = kb + 1;
+        inca = kb1 * ldab;
         nr = 0;
-        j1 = (klm + 2);
-        j2 = (1 - kun);
+        j1 = klm + 2;
+        j2 = 1 - kun;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, minmn, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                ml = (klm + 1);
-                mu = (kun + 1);
+                ml = klm + 1;
+                mu = kun + 1;
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
                         j1 += kb;
                         j2 += kb;
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = (j1 - 1);
-                                    let w6_o = ((mn + j1) - 1);
+                                    let w2_o = klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = j1 - 1;
+                                    let w6_o = (mn + j1) - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
 
@@ -795,23 +770,23 @@ pub fn dgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if ((((j2 - klm) + l) - 1) > n) {
-                                    nrt = (nr - 1);
+                                if (((j2 - klm) + l) - 1) > n {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((klu1 - l) - 1
+                                            let w2_o = (klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w6_o = ((mn + j1) - 1);
-                                            let w8_o = (j1 - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w6_o = (mn + j1) - 1;
+                                            let w8_o = j1 - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
 
@@ -829,11 +804,11 @@ pub fn dgbbrd(
                                 l += st_;
                             }
                         }
-                        if (ml > ml0) {
-                            if (ml <= ((m - i) + 1)) {
+                        if ml > ml0 {
+                            if ml <= ((m - i) + 1) {
                                 {
-                                    let mut t1_ = work[(((mn + i) + ml) - 1)];
-                                    let mut t2_ = work[((i + ml) - 1)];
+                                    let mut t1_ = work[((mn + i) + ml) - 1];
+                                    let mut t2_ = work[(i + ml) - 1];
                                     dlartg(
                                         ab[(((ku + ml) - 1), i)],
                                         ab[((ku + ml), i)],
@@ -841,30 +816,30 @@ pub fn dgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    work[(((mn + i) + ml) - 1)] = t1_;
-                                    work[((i + ml) - 1)] = t2_;
+                                    work[((mn + i) + ml) - 1] = t1_;
+                                    work[(i + ml) - 1] = t2_;
                                 }
                                 ab[(((ku + ml) - 1), i)] = ra;
-                                if (i < n) {
+                                if i < n {
                                     {
-                                        let w2_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
+                                        let _w2_n = (1
+                                            + (((imin((ku + ml) - 2, n - i)) - 1)
                                                 * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
-                                            let w2_o = (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w2_o = ((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
                                             let ab_c = cells_of(ab.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
-                                                imin(((ku + ml) - 2), (n - i)),
+                                                imin((ku + ml) - 2, n - i),
                                                 ab_c,
                                                 (w2_o, (ldab - 1)),
                                                 (w4_o, (ldab - 1)),
-                                                work[(((mn + i) + ml) - 1)],
-                                                work[((i + ml) - 1)],
+                                                work[((mn + i) + ml) - 1],
+                                                work[(i + ml) - 1],
                                             );
                                         }
                                     }
@@ -879,12 +854,11 @@ pub fn dgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
-                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                                1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32);
+                                            let w4_o = 1 - 1 + (j - 1) * (q.get_shape()[0] as i32);
                                             let q_c = cells_of(q.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -892,7 +866,7 @@ pub fn dgbbrd(
                                                 q_c,
                                                 (w2_o, 1),
                                                 (w4_o, 1),
-                                                work[(mn + j)],
+                                                work[mn + j],
                                                 work[j],
                                             );
                                         }
@@ -907,12 +881,11 @@ pub fn dgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
-                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                                (j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                                            let w4_o = j - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                                             let c_c = cells_of(c.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -920,7 +893,7 @@ pub fn dgbbrd(
                                                 c_c,
                                                 (w2_o, ldc),
                                                 (w4_o, ldc),
-                                                work[(mn + j)],
+                                                work[mn + j],
                                                 work[j],
                                             );
                                         }
@@ -929,7 +902,7 @@ pub fn dgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kun) > n) {
+                        if (j2 + kun) > n {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -937,19 +910,19 @@ pub fn dgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kun)] = (work[j] * ab[(1_i32, (j + kun))]);
-                                ab[(1_i32, (j + kun))] *= work[(mn + j)];
+                                work[j + kun] = work[j] * ab[(1_i32, (j + kun))];
+                                ab[(1_i32, (j + kun))] *= work[mn + j];
                                 j += st_;
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (1 - 1
-                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = ((j1 + kun) - 1);
-                                    let w6_o = (((mn + j1) + kun) - 1);
+                                    let w2_o =
+                                        1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = (j1 + kun) - 1;
+                                    let w6_o = ((mn + j1) + kun) - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
 
@@ -966,22 +939,22 @@ pub fn dgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if (((j2 + l) - 1) > m) {
-                                    nrt = (nr - 1);
+                                if ((j2 + l) - 1) > m {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((l + 1) - 1
+                                            let w2_o = (l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (l - 1
-                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
-                                            let w6_o = (((mn + j1) + kun) - 1);
-                                            let w8_o = ((j1 + kun) - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32);
+                                            let w6_o = ((mn + j1) + kun) - 1;
+                                            let w8_o = (j1 + kun) - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
 
@@ -999,11 +972,11 @@ pub fn dgbbrd(
                                 l += st_;
                             }
                         }
-                        if ((ml == ml0) && (mu > mu0)) {
-                            if (mu <= ((n - i) + 1)) {
+                        if (ml == ml0) && (mu > mu0) {
+                            if mu <= ((n - i) + 1) {
                                 {
-                                    let mut t1_ = work[(((mn + i) + mu) - 1)];
-                                    let mut t2_ = work[((i + mu) - 1)];
+                                    let mut t1_ = work[((mn + i) + mu) - 1];
+                                    let mut t2_ = work[(i + mu) - 1];
                                     dlartg(
                                         ab[(((ku - mu) + 3), ((i + mu) - 2))],
                                         ab[(((ku - mu) + 2), ((i + mu) - 1))],
@@ -1011,28 +984,28 @@ pub fn dgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    work[(((mn + i) + mu) - 1)] = t1_;
-                                    work[((i + mu) - 1)] = t2_;
+                                    work[((mn + i) + mu) - 1] = t1_;
+                                    work[(i + mu) - 1] = t2_;
                                 }
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
-                                    let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
+                                    let _w2_n = (1
+                                        + (((imin((kl + mu) - 2, m - i)) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
-                                        let w2_o = (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
-                                        let w4_o = (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let w2_o = ((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32);
+                                        let w4_o = ((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32);
                                         let ab_c = cells_of(ab.get_data_mut());
 
                                         crate::blas::rot::rot_cells(
-                                            imin(((kl + mu) - 2), (m - i)),
+                                            imin((kl + mu) - 2, m - i),
                                             ab_c,
                                             (w2_o, 1),
                                             (w4_o, 1),
-                                            work[(((mn + i) + mu) - 1)],
-                                            work[((i + mu) - 1)],
+                                            work[((mn + i) + mu) - 1],
+                                            work[(i + mu) - 1],
                                         );
                                     }
                                 }
@@ -1046,12 +1019,12 @@ pub fn dgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                                        let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
-                                            let w2_o = (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
-                                            let w4_o = ((j + kun) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w2_o = ((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
+                                            let w4_o = (j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
                                             let pt_c = cells_of(pt.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -1059,8 +1032,8 @@ pub fn dgbbrd(
                                                 pt_c,
                                                 (w2_o, ldpt),
                                                 (w4_o, ldpt),
-                                                work[((mn + j) + kun)],
-                                                work[(j + kun)],
+                                                work[(mn + j) + kun],
+                                                work[j + kun],
                                             );
                                         }
                                     }
@@ -1068,7 +1041,7 @@ pub fn dgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kb) > m) {
+                        if (j2 + kb) > m {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -1076,12 +1049,12 @@ pub fn dgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kb)] = (work[(j + kun)] * ab[(klu1, (j + kun))]);
-                                ab[(klu1, (j + kun))] *= work[((mn + j) + kun)];
+                                work[j + kb] = work[j + kun] * ab[(klu1, (j + kun))];
+                                ab[(klu1, (j + kun))] *= work[(mn + j) + kun];
                                 j += st_;
                             }
                         }
-                        if (ml > ml0) {
+                        if ml > ml0 {
                             ml -= 1;
                         } else {
                             mu -= 1;
@@ -1093,25 +1066,25 @@ pub fn dgbbrd(
             }
         }
     }
-    if ((ku == 0) && (kl > 0)) {
+    if (ku == 0) && (kl > 0) {
         {
-            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin((m - 1), n), 1);
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin(m - 1, n), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     dlartg(ab[(1_i32, i)], ab[(2_i32, i)], &mut rc, &mut rs, &mut ra);
                 }
                 d[i] = ra;
-                if (i < n) {
-                    e[i] = (rs * ab[(1_i32, (i + 1))]);
+                if i < n {
+                    e[i] = rs * ab[(1_i32, (i + 1))];
                     ab[(1_i32, (i + 1))] *= rc;
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
-                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
-                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let w2_o = 1 - 1 + (i - 1) * (q.get_shape()[0] as i32);
+                            let w4_o = 1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32);
                             let q_c = cells_of(q.get_data_mut());
 
                             crate::blas::rot::rot_cells(m, q_c, (w2_o, 1), (w4_o, 1), rc, rs);
@@ -1120,10 +1093,10 @@ pub fn dgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
-                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w2_o = i - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                            let w4_o = (i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                             let c_c = cells_of(c.get_data_mut());
 
                             crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
@@ -1133,11 +1106,11 @@ pub fn dgbbrd(
                 i += st_;
             }
         }
-        if (m <= n) {
+        if m <= n {
             d[m] = ab[(1_i32, m)];
         }
-    } else if (ku > 0) {
-        if (m < n) {
+    } else if ku > 0 {
+        if m < n {
             rb = ab[(ku, (m + 1))];
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (m, 1, -(1));
@@ -1147,16 +1120,16 @@ pub fn dgbbrd(
                         dlartg(ab[((ku + 1), i)], rb, &mut rc, &mut rs, &mut ra);
                     }
                     d[i] = ra;
-                    if (i > 1) {
+                    if i > 1 {
                         rb = -(rs * ab[(ku, i)]);
-                        e[(i - 1)] = (rc * ab[(ku, i)]);
+                        e[i - 1] = rc * ab[(ku, i)];
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                            let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
-                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
-                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w2_o = i - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
+                                let w4_o = (m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
                                 let pt_c = cells_of(pt.get_data_mut());
 
                                 crate::blas::rot::rot_cells(
@@ -1209,10 +1182,6 @@ pub fn dgbbrd(
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -1221,7 +1190,6 @@ pub fn dgbbrd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -1229,87 +1197,79 @@ pub fn cgbbrd(
     ncc: i32,
     kl: i32,
     ku: i32,
-    mut ab: &mut Fa<Complex<f32>>,
+    ab: &mut Fa<Complex<f32>>,
     ldab: i32,
-    mut d: &mut Fa<f32>,
-    mut e: &mut Fa<f32>,
-    mut q: &mut Fa<Complex<f32>>,
+    d: &mut Fa<f32>,
+    e: &mut Fa<f32>,
+    q: &mut Fa<Complex<f32>>,
     ldq: i32,
-    mut pt: &mut Fa<Complex<f32>>,
+    pt: &mut Fa<Complex<f32>>,
     ldpt: i32,
-    mut c: &mut Fa<Complex<f32>>,
+    c: &mut Fa<Complex<f32>>,
     ldc: i32,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
+    let (zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut wantb: bool = false;
-    let mut wantc: bool = false;
-    let mut wantpt: bool = false;
-    let mut wantq: bool = false;
-    let mut i: i32 = 0;
-    let mut inca: i32 = 0;
-    let mut j: i32 = 0;
-    let mut j1: i32 = 0;
-    let mut j2: i32 = 0;
-    let mut kb: i32 = 0;
-    let mut kb1: i32 = 0;
-    let mut kk: i32 = 0;
-    let mut klm: i32 = 0;
-    let mut klu1: i32 = 0;
-    let mut kun: i32 = 0;
-    let mut l: i32 = 0;
-    let mut minmn: i32 = 0;
-    let mut ml: i32 = 0;
-    let mut ml0: i32 = 0;
-    let mut mu: i32 = 0;
-    let mut mu0: i32 = 0;
-    let mut nr: i32 = 0;
-    let mut nrt: i32 = 0;
-    let mut abst: f32 = zero;
+    let mut info: i32;
+
+    let mut i: i32;
+    let inca: i32;
+    let mut j: i32;
+    let mut j1: i32;
+    let mut j2: i32;
+    let kb: i32;
+    let kb1: i32;
+    let mut kk: i32;
+    let klm: i32;
+
+    let kun: i32;
+    let mut l: i32;
+
+    let mut ml: i32;
+    let ml0: i32;
+    let mut mu: i32;
+    let mu0: i32;
+    let mut nr: i32;
+    let mut nrt: i32;
+    let mut abst: f32;
     let mut rc: f32 = zero;
     let mut ra: Complex<f32> = czero;
-    let mut rb: Complex<f32> = czero;
+    let mut rb: Complex<f32>;
     let mut rs: Complex<f32> = czero;
-    let mut t_: Complex<f32> = czero;
-    wantb = (vect == BidiagVect::Both);
-    wantq = ((vect == BidiagVect::Q) || wantb);
-    wantpt = ((vect == BidiagVect::P) || wantb);
-    wantc = (ncc > 0);
-    klu1 = ((kl + ku) + 1);
+    let mut t_: Complex<f32>;
+    let wantb: bool = vect == BidiagVect::Both;
+    let wantq: bool = (vect == BidiagVect::Q) || wantb;
+    let wantpt: bool = (vect == BidiagVect::P) || wantb;
+    let wantc: bool = ncc > 0;
+    let klu1: i32 = (kl + ku) + 1;
     info = 0;
-    if ((!(wantq) && !(wantpt)) && !(vect == BidiagVect::None)) {
+    if (!(wantq) && !(wantpt)) && !(vect == BidiagVect::None) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (ncc < 0) {
+    } else if ncc < 0 {
         info = -(4);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(5);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(6);
-    } else if (ldab < klu1) {
+    } else if ldab < klu1 {
         info = -(8);
-    } else if ((ldq < 1) || (wantq && (ldq < imax(1, m)))) {
+    } else if (ldq < 1) || (wantq && (ldq < imax(1, m))) {
         info = -(12);
-    } else if ((ldpt < 1) || (wantpt && (ldpt < imax(1, n)))) {
+    } else if (ldpt < 1) || (wantpt && (ldpt < imax(1, n))) {
         info = -(14);
-    } else if ((ldc < 1) || (wantc && (ldc < imax(1, m)))) {
+    } else if (ldc < 1) || (wantc && (ldc < imax(1, m))) {
         info = -(16);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     if wantq {
         {
@@ -1321,48 +1281,48 @@ pub fn cgbbrd(
             claset(None, n, n, czero, cone, pt, ldpt);
         }
     }
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(());
         }
     }
-    minmn = imin(m, n);
-    if ((kl + ku) > 1) {
-        if (ku > 0) {
+    let minmn: i32 = imin(m, n);
+    if (kl + ku) > 1 {
+        if ku > 0 {
             ml0 = 1;
             mu0 = 2;
         } else {
             ml0 = 2;
             mu0 = 1;
         }
-        klm = imin((m - 1), kl);
-        kun = imin((n - 1), ku);
-        kb = (klm + kun);
-        kb1 = (kb + 1);
-        inca = (kb1 * ldab);
+        klm = imin(m - 1, kl);
+        kun = imin(n - 1, ku);
+        kb = klm + kun;
+        kb1 = kb + 1;
+        inca = kb1 * ldab;
         nr = 0;
-        j1 = (klm + 2);
-        j2 = (1 - kun);
+        j1 = klm + 2;
+        j2 = 1 - kun;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, minmn, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                ml = (klm + 1);
-                mu = (kun + 1);
+                ml = klm + 1;
+                mu = kun + 1;
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
                         j1 += kb;
                         j2 += kb;
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = (j1 - 1);
-                                    let w6_o = (j1 - 1);
+                                    let w2_o = klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = j1 - 1;
+                                    let w6_o = j1 - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
@@ -1380,23 +1340,23 @@ pub fn cgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if ((((j2 - klm) + l) - 1) > n) {
-                                    nrt = (nr - 1);
+                                if (((j2 - klm) + l) - 1) > n {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((klu1 - l) - 1
+                                            let w2_o = (klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w6_o = (j1 - 1);
-                                            let w8_o = (j1 - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w6_o = j1 - 1;
+                                            let w8_o = j1 - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
@@ -1415,11 +1375,11 @@ pub fn cgbbrd(
                                 l += st_;
                             }
                         }
-                        if (ml > ml0) {
-                            if (ml <= ((m - i) + 1)) {
+                        if ml > ml0 {
+                            if ml <= ((m - i) + 1) {
                                 {
-                                    let mut t1_ = rwork[((i + ml) - 1)];
-                                    let mut t2_ = work[((i + ml) - 1)];
+                                    let mut t1_ = rwork[(i + ml) - 1];
+                                    let mut t2_ = work[(i + ml) - 1];
                                     clartg(
                                         ab[(((ku + ml) - 1), i)],
                                         ab[((ku + ml), i)],
@@ -1427,30 +1387,30 @@ pub fn cgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    rwork[((i + ml) - 1)] = t1_;
-                                    work[((i + ml) - 1)] = t2_;
+                                    rwork[(i + ml) - 1] = t1_;
+                                    work[(i + ml) - 1] = t2_;
                                 }
                                 ab[(((ku + ml) - 1), i)] = ra;
-                                if (i < n) {
+                                if i < n {
                                     {
-                                        let w2_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
+                                        let _w2_n = (1
+                                            + (((imin((ku + ml) - 2, n - i)) - 1)
                                                 * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
-                                            let w2_o = (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w2_o = ((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
                                             let ab_c = cells_of(ab.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
-                                                imin(((ku + ml) - 2), (n - i)),
+                                                imin((ku + ml) - 2, n - i),
                                                 ab_c,
                                                 (w2_o, (ldab - 1)),
                                                 (w4_o, (ldab - 1)),
-                                                rwork[((i + ml) - 1)],
-                                                work[((i + ml) - 1)],
+                                                rwork[(i + ml) - 1],
+                                                work[(i + ml) - 1],
                                             );
                                         }
                                     }
@@ -1465,12 +1425,11 @@ pub fn cgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
-                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                                1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32);
+                                            let w4_o = 1 - 1 + (j - 1) * (q.get_shape()[0] as i32);
                                             let q_c = cells_of(q.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -1493,12 +1452,11 @@ pub fn cgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
-                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                                (j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                                            let w4_o = j - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                                             let c_c = cells_of(c.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -1515,7 +1473,7 @@ pub fn cgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kun) > n) {
+                        if (j2 + kun) > n {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -1523,20 +1481,20 @@ pub fn cgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kun)] = (work[j] * ab[(1_i32, (j + kun))]);
+                                work[j + kun] = work[j] * ab[(1_i32, (j + kun))];
                                 ab[(1_i32, (j + kun))] =
-                                    (T::from_real(rwork[j]) * ab[(1_i32, (j + kun))]);
+                                    T::from_real(rwork[j]) * ab[(1_i32, (j + kun))];
                                 j += st_;
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (1 - 1
-                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = ((j1 + kun) - 1);
-                                    let w6_o = ((j1 + kun) - 1);
+                                    let w2_o =
+                                        1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = (j1 + kun) - 1;
+                                    let w6_o = (j1 + kun) - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
@@ -1554,22 +1512,22 @@ pub fn cgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if (((j2 + l) - 1) > m) {
-                                    nrt = (nr - 1);
+                                if ((j2 + l) - 1) > m {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((l + 1) - 1
+                                            let w2_o = (l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (l - 1
-                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
-                                            let w6_o = ((j1 + kun) - 1);
-                                            let w8_o = ((j1 + kun) - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32);
+                                            let w6_o = (j1 + kun) - 1;
+                                            let w8_o = (j1 + kun) - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
@@ -1588,11 +1546,11 @@ pub fn cgbbrd(
                                 l += st_;
                             }
                         }
-                        if ((ml == ml0) && (mu > mu0)) {
-                            if (mu <= ((n - i) + 1)) {
+                        if (ml == ml0) && (mu > mu0) {
+                            if mu <= ((n - i) + 1) {
                                 {
-                                    let mut t1_ = rwork[((i + mu) - 1)];
-                                    let mut t2_ = work[((i + mu) - 1)];
+                                    let mut t1_ = rwork[(i + mu) - 1];
+                                    let mut t2_ = work[(i + mu) - 1];
                                     clartg(
                                         ab[(((ku - mu) + 3), ((i + mu) - 2))],
                                         ab[(((ku - mu) + 2), ((i + mu) - 1))],
@@ -1600,28 +1558,28 @@ pub fn cgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    rwork[((i + mu) - 1)] = t1_;
-                                    work[((i + mu) - 1)] = t2_;
+                                    rwork[(i + mu) - 1] = t1_;
+                                    work[(i + mu) - 1] = t2_;
                                 }
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
-                                    let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
+                                    let _w2_n = (1
+                                        + (((imin((kl + mu) - 2, m - i)) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
-                                        let w2_o = (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
-                                        let w4_o = (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let w2_o = ((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32);
+                                        let w4_o = ((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32);
                                         let ab_c = cells_of(ab.get_data_mut());
 
                                         crate::blas::rot::rot_cells(
-                                            imin(((kl + mu) - 2), (m - i)),
+                                            imin((kl + mu) - 2, m - i),
                                             ab_c,
                                             (w2_o, 1),
                                             (w4_o, 1),
-                                            rwork[((i + mu) - 1)],
-                                            work[((i + mu) - 1)],
+                                            rwork[(i + mu) - 1],
+                                            work[(i + mu) - 1],
                                         );
                                     }
                                 }
@@ -1635,12 +1593,12 @@ pub fn cgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                                        let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
-                                            let w2_o = (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
-                                            let w4_o = ((j + kun) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w2_o = ((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
+                                            let w4_o = (j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
                                             let pt_c = cells_of(pt.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -1648,8 +1606,8 @@ pub fn cgbbrd(
                                                 pt_c,
                                                 (w2_o, ldpt),
                                                 (w4_o, ldpt),
-                                                rwork[(j + kun)],
-                                                (work[(j + kun)]).conjugate(),
+                                                rwork[j + kun],
+                                                (work[j + kun]).conjugate(),
                                             );
                                         }
                                     }
@@ -1657,7 +1615,7 @@ pub fn cgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kb) > m) {
+                        if (j2 + kb) > m {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -1665,13 +1623,13 @@ pub fn cgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kb)] = (work[(j + kun)] * ab[(klu1, (j + kun))]);
+                                work[j + kb] = work[j + kun] * ab[(klu1, (j + kun))];
                                 ab[(klu1, (j + kun))] =
-                                    (T::from_real(rwork[(j + kun)]) * ab[(klu1, (j + kun))]);
+                                    T::from_real(rwork[j + kun]) * ab[(klu1, (j + kun))];
                                 j += st_;
                             }
                         }
-                        if (ml > ml0) {
+                        if ml > ml0 {
                             ml -= 1;
                         } else {
                             mu -= 1;
@@ -1683,25 +1641,25 @@ pub fn cgbbrd(
             }
         }
     }
-    if ((ku == 0) && (kl > 0)) {
+    if (ku == 0) && (kl > 0) {
         {
-            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin((m - 1), n), 1);
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin(m - 1, n), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     clartg(ab[(1_i32, i)], ab[(2_i32, i)], &mut rc, &mut rs, &mut ra);
                 }
                 ab[(1_i32, i)] = ra;
-                if (i < n) {
-                    ab[(2_i32, i)] = (rs * ab[(1_i32, (i + 1))]);
-                    ab[(1_i32, (i + 1))] = (T::from_real(rc) * ab[(1_i32, (i + 1))]);
+                if i < n {
+                    ab[(2_i32, i)] = rs * ab[(1_i32, (i + 1))];
+                    ab[(1_i32, (i + 1))] = T::from_real(rc) * ab[(1_i32, (i + 1))];
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
-                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
-                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let w2_o = 1 - 1 + (i - 1) * (q.get_shape()[0] as i32);
+                            let w4_o = 1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32);
                             let q_c = cells_of(q.get_data_mut());
 
                             crate::blas::rot::rot_cells(
@@ -1717,10 +1675,10 @@ pub fn cgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
-                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w2_o = i - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                            let w4_o = (i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                             let c_c = cells_of(c.get_data_mut());
 
                             crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
@@ -1731,7 +1689,7 @@ pub fn cgbbrd(
             }
         }
     } else {
-        if ((ku > 0) && (m < n)) {
+        if (ku > 0) && (m < n) {
             rb = ab[(ku, (m + 1))];
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (m, 1, -(1));
@@ -1741,16 +1699,16 @@ pub fn cgbbrd(
                         clartg(ab[((ku + 1), i)], rb, &mut rc, &mut rs, &mut ra);
                     }
                     ab[((ku + 1), i)] = ra;
-                    if (i > 1) {
+                    if i > 1 {
                         rb = neg((rs).conjugate() * ab[(ku, i)]);
-                        ab[(ku, i)] = (T::from_real(rc) * ab[(ku, i)]);
+                        ab[(ku, i)] = T::from_real(rc) * ab[(ku, i)];
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                            let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
-                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
-                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w2_o = i - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
+                                let w4_o = (m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
                                 let pt_c = cells_of(pt.get_data_mut());
 
                                 crate::blas::rot::rot_cells(
@@ -1776,21 +1734,21 @@ pub fn cgbbrd(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             abst = t_.modulus();
             d[i] = abst;
-            if (abst != zero) {
+            if abst != zero {
                 t_ = t_.fortran_div(T::from_real(abst));
             } else {
                 t_ = cone;
             }
             if wantq {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (q.get_shape()[0] as i32);
 
                     cscal(m, t_, &mut wview(q.get_data_mut(), ow2_), 1);
                 }
             }
             if wantc {
                 {
-                    let ow2_ = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                    let ow2_ = i - 1 + (1 - 1) * (c.get_shape()[0] as i32);
 
                     cscal(
                         ncc,
@@ -1800,40 +1758,36 @@ pub fn cgbbrd(
                     );
                 }
             }
-            if (i < minmn) {
-                if ((ku == 0) && (kl == 0)) {
+            if i < minmn {
+                if (ku == 0) && (kl == 0) {
                     e[i] = zero;
                     t_ = ab[(1_i32, (i + 1))];
                 } else {
-                    if (ku == 0) {
-                        t_ = (ab[(2_i32, i)] * (t_).conjugate());
+                    if ku == 0 {
+                        t_ = ab[(2_i32, i)] * (t_).conjugate();
                     } else {
-                        t_ = (ab[(ku, (i + 1))] * (t_).conjugate());
+                        t_ = ab[(ku, (i + 1))] * (t_).conjugate();
                     }
                     abst = t_.modulus();
                     e[i] = abst;
-                    if (abst != zero) {
+                    if abst != zero {
                         t_ = t_.fortran_div(T::from_real(abst));
                     } else {
                         t_ = cone;
                     }
                     if wantpt {
                         {
-                            let ow2_ = ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                            let ow2_ = (i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
 
                             cscal(n, t_, &mut wview(pt.get_data_mut(), ow2_), ldpt);
                         }
                     }
-                    t_ = (ab[((ku + 1), (i + 1))] * (t_).conjugate());
+                    t_ = ab[((ku + 1), (i + 1))] * (t_).conjugate();
                 }
             }
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -1842,7 +1796,6 @@ pub fn cgbbrd(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgbbrd(
     vect: BidiagVect,
     m: i32,
@@ -1850,87 +1803,79 @@ pub fn zgbbrd(
     ncc: i32,
     kl: i32,
     ku: i32,
-    mut ab: &mut Fa<Complex<f64>>,
+    ab: &mut Fa<Complex<f64>>,
     ldab: i32,
-    mut d: &mut Fa<f64>,
-    mut e: &mut Fa<f64>,
-    mut q: &mut Fa<Complex<f64>>,
+    d: &mut Fa<f64>,
+    e: &mut Fa<f64>,
+    q: &mut Fa<Complex<f64>>,
     ldq: i32,
-    mut pt: &mut Fa<Complex<f64>>,
+    pt: &mut Fa<Complex<f64>>,
     ldpt: i32,
-    mut c: &mut Fa<Complex<f64>>,
+    c: &mut Fa<Complex<f64>>,
     ldc: i32,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
+    let (zero, _one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut wantb: bool = false;
-    let mut wantc: bool = false;
-    let mut wantpt: bool = false;
-    let mut wantq: bool = false;
-    let mut i: i32 = 0;
-    let mut inca: i32 = 0;
-    let mut j: i32 = 0;
-    let mut j1: i32 = 0;
-    let mut j2: i32 = 0;
-    let mut kb: i32 = 0;
-    let mut kb1: i32 = 0;
-    let mut kk: i32 = 0;
-    let mut klm: i32 = 0;
-    let mut klu1: i32 = 0;
-    let mut kun: i32 = 0;
-    let mut l: i32 = 0;
-    let mut minmn: i32 = 0;
-    let mut ml: i32 = 0;
-    let mut ml0: i32 = 0;
-    let mut mu: i32 = 0;
-    let mut mu0: i32 = 0;
-    let mut nr: i32 = 0;
-    let mut nrt: i32 = 0;
-    let mut abst: f64 = zero;
+    let mut info: i32;
+
+    let mut i: i32;
+    let inca: i32;
+    let mut j: i32;
+    let mut j1: i32;
+    let mut j2: i32;
+    let kb: i32;
+    let kb1: i32;
+    let mut kk: i32;
+    let klm: i32;
+
+    let kun: i32;
+    let mut l: i32;
+
+    let mut ml: i32;
+    let ml0: i32;
+    let mut mu: i32;
+    let mu0: i32;
+    let mut nr: i32;
+    let mut nrt: i32;
+    let mut abst: f64;
     let mut rc: f64 = zero;
     let mut ra: Complex<f64> = czero;
-    let mut rb: Complex<f64> = czero;
+    let mut rb: Complex<f64>;
     let mut rs: Complex<f64> = czero;
-    let mut t_: Complex<f64> = czero;
-    wantb = (vect == BidiagVect::Both);
-    wantq = ((vect == BidiagVect::Q) || wantb);
-    wantpt = ((vect == BidiagVect::P) || wantb);
-    wantc = (ncc > 0);
-    klu1 = ((kl + ku) + 1);
+    let mut t_: Complex<f64>;
+    let wantb: bool = vect == BidiagVect::Both;
+    let wantq: bool = (vect == BidiagVect::Q) || wantb;
+    let wantpt: bool = (vect == BidiagVect::P) || wantb;
+    let wantc: bool = ncc > 0;
+    let klu1: i32 = (kl + ku) + 1;
     info = 0;
-    if ((!(wantq) && !(wantpt)) && !(vect == BidiagVect::None)) {
+    if (!(wantq) && !(wantpt)) && !(vect == BidiagVect::None) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (ncc < 0) {
+    } else if ncc < 0 {
         info = -(4);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(5);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(6);
-    } else if (ldab < klu1) {
+    } else if ldab < klu1 {
         info = -(8);
-    } else if ((ldq < 1) || (wantq && (ldq < imax(1, m)))) {
+    } else if (ldq < 1) || (wantq && (ldq < imax(1, m))) {
         info = -(12);
-    } else if ((ldpt < 1) || (wantpt && (ldpt < imax(1, n)))) {
+    } else if (ldpt < 1) || (wantpt && (ldpt < imax(1, n))) {
         info = -(14);
-    } else if ((ldc < 1) || (wantc && (ldc < imax(1, m)))) {
+    } else if (ldc < 1) || (wantc && (ldc < imax(1, m))) {
         info = -(16);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
     if wantq {
         {
@@ -1942,48 +1887,48 @@ pub fn zgbbrd(
             zlaset(None, n, n, czero, cone, pt, ldpt);
         }
     }
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(());
         }
     }
-    minmn = imin(m, n);
-    if ((kl + ku) > 1) {
-        if (ku > 0) {
+    let minmn: i32 = imin(m, n);
+    if (kl + ku) > 1 {
+        if ku > 0 {
             ml0 = 1;
             mu0 = 2;
         } else {
             ml0 = 2;
             mu0 = 1;
         }
-        klm = imin((m - 1), kl);
-        kun = imin((n - 1), ku);
-        kb = (klm + kun);
-        kb1 = (kb + 1);
-        inca = (kb1 * ldab);
+        klm = imin(m - 1, kl);
+        kun = imin(n - 1, ku);
+        kb = klm + kun;
+        kb1 = kb + 1;
+        inca = kb1 * ldab;
         nr = 0;
-        j1 = (klm + 2);
-        j2 = (1 - kun);
+        j1 = klm + 2;
+        j2 = 1 - kun;
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, minmn, 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                ml = (klm + 1);
-                mu = (kun + 1);
+                ml = klm + 1;
+                mu = kun + 1;
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                     kk = lo_;
                     while (st_ > 0 && kk <= hi_) || (st_ < 0 && kk >= hi_) {
                         j1 += kb;
                         j2 += kb;
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = (j1 - 1);
-                                    let w6_o = (j1 - 1);
+                                    let w2_o = klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = j1 - 1;
+                                    let w6_o = j1 - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
@@ -2001,23 +1946,23 @@ pub fn zgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if ((((j2 - klm) + l) - 1) > n) {
-                                    nrt = (nr - 1);
+                                if (((j2 - klm) + l) - 1) > n {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((klu1 - l) - 1
+                                            let w2_o = (klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w6_o = (j1 - 1);
-                                            let w8_o = (j1 - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w6_o = j1 - 1;
+                                            let w8_o = j1 - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
@@ -2036,11 +1981,11 @@ pub fn zgbbrd(
                                 l += st_;
                             }
                         }
-                        if (ml > ml0) {
-                            if (ml <= ((m - i) + 1)) {
+                        if ml > ml0 {
+                            if ml <= ((m - i) + 1) {
                                 {
-                                    let mut t1_ = rwork[((i + ml) - 1)];
-                                    let mut t2_ = work[((i + ml) - 1)];
+                                    let mut t1_ = rwork[(i + ml) - 1];
+                                    let mut t2_ = work[(i + ml) - 1];
                                     zlartg(
                                         ab[(((ku + ml) - 1), i)],
                                         ab[((ku + ml), i)],
@@ -2048,30 +1993,30 @@ pub fn zgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    rwork[((i + ml) - 1)] = t1_;
-                                    work[((i + ml) - 1)] = t2_;
+                                    rwork[(i + ml) - 1] = t1_;
+                                    work[(i + ml) - 1] = t2_;
                                 }
                                 ab[(((ku + ml) - 1), i)] = ra;
-                                if (i < n) {
+                                if i < n {
                                     {
-                                        let w2_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
+                                        let _w2_n = (1
+                                            + (((imin((ku + ml) - 2, n - i)) - 1)
                                                 * i32::abs(ldab - 1)))
                                         .max(1);
                                         {
-                                            let w2_o = (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
-                                            let w4_o = (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w2_o = ((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
+                                            let w4_o = ((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32);
                                             let ab_c = cells_of(ab.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
-                                                imin(((ku + ml) - 2), (n - i)),
+                                                imin((ku + ml) - 2, n - i),
                                                 ab_c,
                                                 (w2_o, (ldab - 1)),
                                                 (w4_o, (ldab - 1)),
-                                                rwork[((i + ml) - 1)],
-                                                work[((i + ml) - 1)],
+                                                rwork[(i + ml) - 1],
+                                                work[(i + ml) - 1],
                                             );
                                         }
                                     }
@@ -2086,12 +2031,11 @@ pub fn zgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                                         {
                                             let w2_o =
-                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                                1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32);
+                                            let w4_o = 1 - 1 + (j - 1) * (q.get_shape()[0] as i32);
                                             let q_c = cells_of(q.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -2114,12 +2058,11 @@ pub fn zgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                                         {
                                             let w2_o =
-                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                                            let w4_o =
-                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                                (j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                                            let w4_o = j - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                                             let c_c = cells_of(c.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -2136,7 +2079,7 @@ pub fn zgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kun) > n) {
+                        if (j2 + kun) > n {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -2144,20 +2087,20 @@ pub fn zgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kun)] = (work[j] * ab[(1_i32, (j + kun))]);
+                                work[j + kun] = work[j] * ab[(1_i32, (j + kun))];
                                 ab[(1_i32, (j + kun))] =
-                                    (T::from_real(rwork[j]) * ab[(1_i32, (j + kun))]);
+                                    T::from_real(rwork[j]) * ab[(1_i32, (j + kun))];
                                 j += st_;
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
-                                let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
+                                let _w2_n = (1 + (((nr) - 1) * (inca))).max(1);
                                 {
-                                    let w2_o = (1 - 1
-                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
-                                    let w4_o = ((j1 + kun) - 1);
-                                    let w6_o = ((j1 + kun) - 1);
+                                    let w2_o =
+                                        1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32);
+                                    let w4_o = (j1 + kun) - 1;
+                                    let w6_o = (j1 + kun) - 1;
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
@@ -2175,22 +2118,22 @@ pub fn zgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, kb, 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                if (((j2 + l) - 1) > m) {
-                                    nrt = (nr - 1);
+                                if ((j2 + l) - 1) > m {
+                                    nrt = nr - 1;
                                 } else {
                                     nrt = nr;
                                 }
-                                if (nrt > 0) {
+                                if nrt > 0 {
                                     {
-                                        let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
+                                        let _w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
                                         {
-                                            let w2_o = ((l + 1) - 1
+                                            let w2_o = (l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32));
-                                            let w4_o = (l - 1
-                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
-                                            let w6_o = ((j1 + kun) - 1);
-                                            let w8_o = ((j1 + kun) - 1);
+                                                    * (ab.get_shape()[0] as i32);
+                                            let w4_o = l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32);
+                                            let w6_o = (j1 + kun) - 1;
+                                            let w8_o = (j1 + kun) - 1;
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
@@ -2209,11 +2152,11 @@ pub fn zgbbrd(
                                 l += st_;
                             }
                         }
-                        if ((ml == ml0) && (mu > mu0)) {
-                            if (mu <= ((n - i) + 1)) {
+                        if (ml == ml0) && (mu > mu0) {
+                            if mu <= ((n - i) + 1) {
                                 {
-                                    let mut t1_ = rwork[((i + mu) - 1)];
-                                    let mut t2_ = work[((i + mu) - 1)];
+                                    let mut t1_ = rwork[(i + mu) - 1];
+                                    let mut t2_ = work[(i + mu) - 1];
                                     zlartg(
                                         ab[(((ku - mu) + 3), ((i + mu) - 2))],
                                         ab[(((ku - mu) + 2), ((i + mu) - 1))],
@@ -2221,28 +2164,28 @@ pub fn zgbbrd(
                                         &mut t2_,
                                         &mut ra,
                                     );
-                                    rwork[((i + mu) - 1)] = t1_;
-                                    work[((i + mu) - 1)] = t2_;
+                                    rwork[(i + mu) - 1] = t1_;
+                                    work[(i + mu) - 1] = t2_;
                                 }
                                 ab[(((ku - mu) + 3), ((i + mu) - 2))] = ra;
                                 {
-                                    let w2_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs(1)))
+                                    let _w2_n = (1
+                                        + (((imin((kl + mu) - 2, m - i)) - 1) * i32::abs(1)))
                                     .max(1);
                                     {
-                                        let w2_o = (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
-                                        let w4_o = (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let w2_o = ((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32);
+                                        let w4_o = ((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32);
                                         let ab_c = cells_of(ab.get_data_mut());
 
                                         crate::blas::rot::rot_cells(
-                                            imin(((kl + mu) - 2), (m - i)),
+                                            imin((kl + mu) - 2, m - i),
                                             ab_c,
                                             (w2_o, 1),
                                             (w4_o, 1),
-                                            rwork[((i + mu) - 1)],
-                                            work[((i + mu) - 1)],
+                                            rwork[(i + mu) - 1],
+                                            work[(i + mu) - 1],
                                         );
                                     }
                                 }
@@ -2256,12 +2199,12 @@ pub fn zgbbrd(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                                        let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                                         {
-                                            let w2_o = (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
-                                            let w4_o = ((j + kun) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w2_o = ((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
+                                            let w4_o = (j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32);
                                             let pt_c = cells_of(pt.get_data_mut());
 
                                             crate::blas::rot::rot_cells(
@@ -2269,8 +2212,8 @@ pub fn zgbbrd(
                                                 pt_c,
                                                 (w2_o, ldpt),
                                                 (w4_o, ldpt),
-                                                rwork[(j + kun)],
-                                                (work[(j + kun)]).conjugate(),
+                                                rwork[j + kun],
+                                                (work[j + kun]).conjugate(),
                                             );
                                         }
                                     }
@@ -2278,7 +2221,7 @@ pub fn zgbbrd(
                                 }
                             }
                         }
-                        if ((j2 + kb) > m) {
+                        if (j2 + kb) > m {
                             nr -= 1;
                             j2 -= kb1;
                         }
@@ -2286,13 +2229,13 @@ pub fn zgbbrd(
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, kb1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j + kb)] = (work[(j + kun)] * ab[(klu1, (j + kun))]);
+                                work[j + kb] = work[j + kun] * ab[(klu1, (j + kun))];
                                 ab[(klu1, (j + kun))] =
-                                    (T::from_real(rwork[(j + kun)]) * ab[(klu1, (j + kun))]);
+                                    T::from_real(rwork[j + kun]) * ab[(klu1, (j + kun))];
                                 j += st_;
                             }
                         }
-                        if (ml > ml0) {
+                        if ml > ml0 {
                             ml -= 1;
                         } else {
                             mu -= 1;
@@ -2304,25 +2247,25 @@ pub fn zgbbrd(
             }
         }
     }
-    if ((ku == 0) && (kl > 0)) {
+    if (ku == 0) && (kl > 0) {
         {
-            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin((m - 1), n), 1);
+            let (lo_, hi_, st_): (i32, i32, i32) = (1, imin(m - 1, n), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     zlartg(ab[(1_i32, i)], ab[(2_i32, i)], &mut rc, &mut rs, &mut ra);
                 }
                 ab[(1_i32, i)] = ra;
-                if (i < n) {
-                    ab[(2_i32, i)] = (rs * ab[(1_i32, (i + 1))]);
-                    ab[(1_i32, (i + 1))] = (T::from_real(rc) * ab[(1_i32, (i + 1))]);
+                if i < n {
+                    ab[(2_i32, i)] = rs * ab[(1_i32, (i + 1))];
+                    ab[(1_i32, (i + 1))] = T::from_real(rc) * ab[(1_i32, (i + 1))];
                 }
                 if wantq {
                     {
-                        let w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
+                        let _w2_n = (1 + (((m) - 1) * i32::abs(1))).max(1);
                         {
-                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
-                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let w2_o = 1 - 1 + (i - 1) * (q.get_shape()[0] as i32);
+                            let w4_o = 1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32);
                             let q_c = cells_of(q.get_data_mut());
 
                             crate::blas::rot::rot_cells(
@@ -2338,10 +2281,10 @@ pub fn zgbbrd(
                 }
                 if wantc {
                     {
-                        let w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
+                        let _w2_n = (1 + (((ncc) - 1) * i32::abs(ldc))).max(1);
                         {
-                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
-                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w2_o = i - 1 + (1 - 1) * (c.get_shape()[0] as i32);
+                            let w4_o = (i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32);
                             let c_c = cells_of(c.get_data_mut());
 
                             crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
@@ -2352,7 +2295,7 @@ pub fn zgbbrd(
             }
         }
     } else {
-        if ((ku > 0) && (m < n)) {
+        if (ku > 0) && (m < n) {
             rb = ab[(ku, (m + 1))];
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (m, 1, -(1));
@@ -2362,16 +2305,16 @@ pub fn zgbbrd(
                         zlartg(ab[((ku + 1), i)], rb, &mut rc, &mut rs, &mut ra);
                     }
                     ab[((ku + 1), i)] = ra;
-                    if (i > 1) {
+                    if i > 1 {
                         rb = neg((rs).conjugate() * ab[(ku, i)]);
-                        ab[(ku, i)] = (T::from_real(rc) * ab[(ku, i)]);
+                        ab[(ku, i)] = T::from_real(rc) * ab[(ku, i)];
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
+                            let _w2_n = (1 + (((n) - 1) * i32::abs(ldpt))).max(1);
                             {
-                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
-                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w2_o = i - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
+                                let w4_o = (m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
                                 let pt_c = cells_of(pt.get_data_mut());
 
                                 crate::blas::rot::rot_cells(
@@ -2397,21 +2340,21 @@ pub fn zgbbrd(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             abst = t_.modulus();
             d[i] = abst;
-            if (abst != zero) {
+            if abst != zero {
                 t_ = t_.fortran_div(T::from_real(abst));
             } else {
                 t_ = cone;
             }
             if wantq {
                 {
-                    let ow2_ = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (i - 1) * (q.get_shape()[0] as i32);
 
                     zscal(m, t_, &mut wview(q.get_data_mut(), ow2_), 1);
                 }
             }
             if wantc {
                 {
-                    let ow2_ = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                    let ow2_ = i - 1 + (1 - 1) * (c.get_shape()[0] as i32);
 
                     zscal(
                         ncc,
@@ -2421,39 +2364,35 @@ pub fn zgbbrd(
                     );
                 }
             }
-            if (i < minmn) {
-                if ((ku == 0) && (kl == 0)) {
+            if i < minmn {
+                if (ku == 0) && (kl == 0) {
                     e[i] = zero;
                     t_ = ab[(1_i32, (i + 1))];
                 } else {
-                    if (ku == 0) {
-                        t_ = (ab[(2_i32, i)] * (t_).conjugate());
+                    if ku == 0 {
+                        t_ = ab[(2_i32, i)] * (t_).conjugate();
                     } else {
-                        t_ = (ab[(ku, (i + 1))] * (t_).conjugate());
+                        t_ = ab[(ku, (i + 1))] * (t_).conjugate();
                     }
                     abst = t_.modulus();
                     e[i] = abst;
-                    if (abst != zero) {
+                    if abst != zero {
                         t_ = t_.fortran_div(T::from_real(abst));
                     } else {
                         t_ = cone;
                     }
                     if wantpt {
                         {
-                            let ow2_ = ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                            let ow2_ = (i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32);
 
                             zscal(n, t_, &mut wview(pt.get_data_mut(), ow2_), ldpt);
                         }
                     }
-                    t_ = (ab[((ku + 1), (i + 1))] * (t_).conjugate());
+                    t_ = ab[((ku + 1), (i + 1))] * (t_).conjugate();
                 }
             }
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

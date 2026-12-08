@@ -85,7 +85,7 @@
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(clippy::suboptimal_flops, unreachable_code)]
+#![allow(clippy::suboptimal_flops)]
 
 use fortran_array::prelude::*;
 use num_core::{One, Zero};
@@ -103,52 +103,47 @@ type Fa<T> = FortranArray<T>;
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatm7(
     mode: i32,
     cond: f32,
     irsign: i32,
     idist: i32,
-    mut iseed: &mut Fa<i32>,
-    mut d: &mut Fa<f32>,
+    iseed: &mut Fa<i32>,
+    d: &mut Fa<f32>,
     n: i32,
     rank: i32,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut alpha: f32 = zero;
-    let mut temp: f32 = zero;
-    let mut i: i32 = 0;
+    let mut info: i32;
+    let alpha: f32;
+    let mut temp: f32;
+    let mut i: i32;
     info = 0;
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
     }
     if !(-(6)..=6).contains(&mode) {
         info = -(1);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)))
-    {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)) {
         info = -(2);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one) {
         info = -(3);
-    } else if (((mode == 6) || (mode == -(6))) && !(1..=3).contains(&idist)) {
+    } else if ((mode == 6) || (mode == -(6))) && !(1..=3).contains(&idist) {
         info = -(4);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(7);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (mode != 0) {
+    if mode != 0 {
         'l240: {
             'l230: {
                 'l210: {
@@ -156,22 +151,22 @@ pub fn slatm7(
                         'l160: {
                             'l130: {
                                 'l100: {
-                                    if ((i32::abs(mode)) == 1) {
+                                    if (i32::abs(mode)) == 1 {
                                         break 'l100;
                                     }
-                                    if ((i32::abs(mode)) == 2) {
+                                    if (i32::abs(mode)) == 2 {
                                         break 'l130;
                                     }
-                                    if ((i32::abs(mode)) == 3) {
+                                    if (i32::abs(mode)) == 3 {
                                         break 'l160;
                                     }
-                                    if ((i32::abs(mode)) == 4) {
+                                    if (i32::abs(mode)) == 4 {
                                         break 'l190;
                                     }
-                                    if ((i32::abs(mode)) == 5) {
+                                    if (i32::abs(mode)) == 5 {
                                         break 'l210;
                                     }
-                                    if ((i32::abs(mode)) == 6) {
+                                    if (i32::abs(mode)) == 6 {
                                         break 'l230;
                                     }
                                 }
@@ -180,7 +175,7 @@ pub fn slatm7(
                                     let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
                                     i = lo_;
                                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                        d[i] = (one / cond);
+                                        d[i] = one / cond;
 
                                         i += st_;
                                     }
@@ -216,12 +211,12 @@ pub fn slatm7(
                                     i += st_;
                                 }
                             }
-                            d[rank] = (one / cond);
+                            d[rank] = one / cond;
                             break 'l240;
                         }
 
                         d[1_i32] = one;
-                        if ((n > 1) && (rank > 1)) {
+                        if (n > 1) && (rank > 1) {
                             alpha = (cond).powf(-(one / fr(rank - 1)));
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
@@ -246,14 +241,14 @@ pub fn slatm7(
                     }
 
                     d[1_i32] = one;
-                    if (n > 1) {
-                        temp = (one / cond);
-                        alpha = ((one - temp) / fr(n - 1));
+                    if n > 1 {
+                        temp = one / cond;
+                        alpha = (one - temp) / fr(n - 1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                d[i] = ((fr(n - i) * alpha) + temp);
+                                d[i] = (fr(n - i) * alpha) + temp;
 
                                 i += st_;
                             }
@@ -280,13 +275,13 @@ pub fn slatm7(
             }
         }
 
-        if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == 1)) {
+        if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == 1) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     temp = slaran(iseed);
-                    if (temp > lit(0.5)) {
+                    if temp > lit(0.5) {
                         d[i] = -(d[i]);
                     }
 
@@ -294,24 +289,20 @@ pub fn slatm7(
                 }
             }
         }
-        if (mode < 0) {
+        if mode < 0 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (n / 2), 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     temp = d[i];
-                    d[i] = d[((n + 1) - i)];
-                    d[((n + 1) - i)] = temp;
+                    d[i] = d[(n + 1) - i];
+                    d[(n + 1) - i] = temp;
 
                     i += st_;
                 }
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -320,52 +311,47 @@ pub fn slatm7(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatm7(
     mode: i32,
     cond: f64,
     irsign: i32,
     idist: i32,
-    mut iseed: &mut Fa<i32>,
-    mut d: &mut Fa<f64>,
+    iseed: &mut Fa<i32>,
+    d: &mut Fa<f64>,
     n: i32,
     rank: i32,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut alpha: f64 = zero;
-    let mut temp: f64 = zero;
-    let mut i: i32 = 0;
+    let mut info: i32;
+    let alpha: f64;
+    let mut temp: f64;
+    let mut i: i32;
     info = 0;
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
     }
     if !(-(6)..=6).contains(&mode) {
         info = -(1);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)))
-    {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && ((irsign != 0) && (irsign != 1)) {
         info = -(2);
-    } else if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one)) {
+    } else if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (cond < one) {
         info = -(3);
-    } else if (((mode == 6) || (mode == -(6))) && !(1..=3).contains(&idist)) {
+    } else if ((mode == 6) || (mode == -(6))) && !(1..=3).contains(&idist) {
         info = -(4);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(7);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (mode != 0) {
+    if mode != 0 {
         'l240: {
             'l230: {
                 'l210: {
@@ -373,22 +359,22 @@ pub fn dlatm7(
                         'l160: {
                             'l130: {
                                 'l100: {
-                                    if ((i32::abs(mode)) == 1) {
+                                    if (i32::abs(mode)) == 1 {
                                         break 'l100;
                                     }
-                                    if ((i32::abs(mode)) == 2) {
+                                    if (i32::abs(mode)) == 2 {
                                         break 'l130;
                                     }
-                                    if ((i32::abs(mode)) == 3) {
+                                    if (i32::abs(mode)) == 3 {
                                         break 'l160;
                                     }
-                                    if ((i32::abs(mode)) == 4) {
+                                    if (i32::abs(mode)) == 4 {
                                         break 'l190;
                                     }
-                                    if ((i32::abs(mode)) == 5) {
+                                    if (i32::abs(mode)) == 5 {
                                         break 'l210;
                                     }
-                                    if ((i32::abs(mode)) == 6) {
+                                    if (i32::abs(mode)) == 6 {
                                         break 'l230;
                                     }
                                 }
@@ -397,7 +383,7 @@ pub fn dlatm7(
                                     let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
                                     i = lo_;
                                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                        d[i] = (one / cond);
+                                        d[i] = one / cond;
 
                                         i += st_;
                                     }
@@ -433,12 +419,12 @@ pub fn dlatm7(
                                     i += st_;
                                 }
                             }
-                            d[rank] = (one / cond);
+                            d[rank] = one / cond;
                             break 'l240;
                         }
 
                         d[1_i32] = one;
-                        if ((n > 1) && (rank > 1)) {
+                        if (n > 1) && (rank > 1) {
                             alpha = (cond).powf(-(one / fr(rank - 1)));
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
@@ -463,14 +449,14 @@ pub fn dlatm7(
                     }
 
                     d[1_i32] = one;
-                    if (n > 1) {
-                        temp = (one / cond);
-                        alpha = ((one - temp) / fr(n - 1));
+                    if n > 1 {
+                        temp = one / cond;
+                        alpha = (one - temp) / fr(n - 1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                                d[i] = ((fr(n - i) * alpha) + temp);
+                                d[i] = (fr(n - i) * alpha) + temp;
 
                                 i += st_;
                             }
@@ -497,13 +483,13 @@ pub fn dlatm7(
             }
         }
 
-        if ((((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == 1)) {
+        if (((mode != -(6)) && (mode != 0)) && (mode != 6)) && (irsign == 1) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     temp = dlaran(iseed);
-                    if (temp > lit(0.5)) {
+                    if temp > lit(0.5) {
                         d[i] = -(d[i]);
                     }
 
@@ -511,23 +497,19 @@ pub fn dlatm7(
                 }
             }
         }
-        if (mode < 0) {
+        if mode < 0 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (n / 2), 1);
                 i = lo_;
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     temp = d[i];
-                    d[i] = d[((n + 1) - i)];
-                    d[((n + 1) - i)] = temp;
+                    d[i] = d[(n + 1) - i];
+                    d[(n + 1) - i] = temp;
 
                     i += st_;
                 }
             }
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

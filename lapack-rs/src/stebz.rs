@@ -41,7 +41,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::explicit_counter_loop,
     clippy::float_cmp,
     clippy::if_not_else,
@@ -62,8 +61,7 @@
     clippy::too_many_lines,
     clippy::type_complexity,
     clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq,
-    unused_assignments
+    clippy::useless_let_if_seq
 )]
 
 use crate::helpers::GfMaxMin;
@@ -235,7 +233,10 @@ fn stebz<R: RealScalar>(
     isp[nsplit - 1] = n;
     pivmin = pivmin * safemn;
 
-    let (mut wl, mut wu, mut wlu, mut wul) = (zero, zero, zero, zero);
+    let wl;
+    let wu;
+    let mut wlu = zero;
+    let mut wul = zero;
     let (mut nwl, mut nwu);
     let mut atoli;
     let tnorm;
@@ -324,7 +325,6 @@ fn stebz<R: RealScalar>(
             tn = tn.max(d[j - 1].abs() + e[j - 2].abs() + e[j - 1].abs());
         }
         tnorm = tn;
-        atoli = if abstol <= zero { ulp * tnorm } else { abstol };
         if irange == 2 {
             wl = vl;
             wu = vu;

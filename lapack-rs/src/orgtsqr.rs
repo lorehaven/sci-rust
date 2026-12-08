@@ -36,7 +36,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
-    unused_variables,
     clippy::assign_op_pattern,
     clippy::if_not_else,
     clippy::manual_memcpy,
@@ -308,6 +307,7 @@ macro_rules! getsqrhrt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
+        #[allow(unused_variables)] // wrapper macro: some arguments are unused for the real/complex variants
         pub fn $name(
             m: i32, n: i32, mb1: i32, nb1: i32, nb2: i32, a: &mut FortranArray<$t>, lda: i32,
             t: &mut FortranArray<$t>, ldt: i32, work: &mut FortranArray<$t>,

@@ -16,8 +16,7 @@
     clippy::similar_names,
     clippy::suboptimal_flops,
     clippy::too_many_arguments,
-    clippy::too_many_lines,
-    unused_assignments
+    clippy::too_many_lines
 )]
 
 use fortran_array::prelude::*;

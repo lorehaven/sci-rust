@@ -33,13 +33,11 @@
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     clippy::collapsible_if,
-    clippy::double_parens,
     clippy::manual_midpoint,
     clippy::missing_const_for_fn,
     clippy::mut_mut,
     clippy::needless_borrow,
-    clippy::type_complexity,
-    unreachable_code
+    clippy::type_complexity
 )]
 
 use fortran_array::prelude::*;
@@ -313,7 +311,6 @@ fn ger_w<T: Scalar + Number>(
     put_block(xa.get_data_mut(), oa, lda as usize, mu, nu, &am);
 }
 
-#[allow(unused_assignments, unused_mut, unused_variables, unused_parens)]
 fn sbgst_real<R: RealScalar + Number>(
     kit: &Kit<R, R>,
     wantx: bool,
@@ -330,30 +327,31 @@ fn sbgst_real<R: RealScalar + Number>(
     ldab: i32,
 ) {
     let (zero, one) = (R::zero(), R::one());
-    let fr = |v: i32| -> R { R::from(v).expect("fits") };
-    let lit = |v: f64| -> R { R::from(v).expect("fits") };
     let ka1 = ka + 1;
     let kb1 = kb + 1;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut i0: i32 = 0;
     let mut i1: i32 = 0;
     let mut i2: i32 = 0;
-    let mut inca: i32 = 0;
-    let mut j: i32 = 0;
-    let mut j1: i32 = 0;
-    let mut j1t: i32 = 0;
-    let mut j2: i32 = 0;
-    let mut j2t: i32 = 0;
-    let mut k: i32 = 0;
+
+    let mut j: i32;
+    let mut j1: i32;
+    let mut j1t: i32;
+    let mut j2: i32;
+    let mut j2t: i32;
+    let mut k: i32;
     let mut kbt: i32 = 0;
-    let mut l: i32 = 0;
-    let mut m: i32 = 0;
-    let mut nr: i32 = 0;
-    let mut nrt: i32 = 0;
-    let mut nx: i32 = 0;
-    let (mut bii, mut ra, mut ra1, mut t_) = (zero, zero, zero, zero);
+    let mut l: i32;
+
+    let mut nr: i32;
+    let mut nrt: i32;
+    let mut nx: i32;
+    let mut bii;
+    let mut ra;
+    let mut ra1 = zero;
+    let mut t_;
     let mut update: bool;
-    inca = (ldab * ka1);
+    let inca: i32 = ldab * ka1;
     if wantx {
         for jj_ in 1..=n {
             for ii_ in 1..=n {
@@ -361,29 +359,29 @@ fn sbgst_real<R: RealScalar + Number>(
             }
         }
     }
-    m = ((n + kb) / 2);
+    let m: i32 = (n + kb) / 2;
     update = true;
-    i = (n + 1);
+    i = n + 1;
     'l10: loop {
         'l480: {
             if update {
                 i -= 1;
-                kbt = imin(kb, (i - 1));
-                i0 = (i - 1);
-                i1 = imin(n, (i + ka));
-                i2 = ((i - kbt) + ka1);
-                if (i < (m + 1)) {
+                kbt = imin(kb, i - 1);
+                i0 = i - 1;
+                i1 = imin(n, i + ka);
+                i2 = (i - kbt) + ka1;
+                if i < (m + 1) {
                     update = false;
                     i += 1;
                     i0 = m;
-                    if (ka == 0) {
+                    if ka == 0 {
                         break 'l480;
                     }
                     continue 'l10;
                 }
             } else {
                 i += ka;
-                if (i > (n - 1)) {
+                if i > (n - 1) {
                     break 'l480;
                 }
             }
@@ -399,7 +397,7 @@ fn sbgst_real<R: RealScalar + Number>(
                         }
                     }
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, (i - ka)), i, 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, i - ka), i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             ab[(((j - i) + ka1), i)] /= bii;
@@ -414,21 +412,21 @@ fn sbgst_real<R: RealScalar + Number>(
                                 let (lo_, hi_, st_): (i32, i32, i32) = ((i - kbt), k, 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((j - k) + ka1), k)] = (((ab[(((j - k) + ka1), k)]
+                                    ab[(((j - k) + ka1), k)] = ((ab[(((j - k) + ka1), k)]
                                         - (bb[(((j - i) + kb1), i)] * ab[(((k - i) + ka1), i)]))
                                         - (bb[(((k - i) + kb1), i)] * ab[(((j - i) + ka1), i)]))
                                         + ((ab[(ka1, i)] * bb[(((j - i) + kb1), i)])
-                                            * bb[(((k - i) + kb1), i)]));
+                                            * bb[(((k - i) + kb1), i)]);
                                     j += st_;
                                 }
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax(1, (i - ka)), ((i - kbt) - 1), 1);
+                                    (imax(1, i - ka), ((i - kbt) - 1), 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((j - k) + ka1), k)] = (ab[(((j - k) + ka1), k)]
-                                        - (bb[(((k - i) + kb1), i)] * ab[(((j - i) + ka1), i)]));
+                                    ab[(((j - k) + ka1), k)] = ab[(((j - k) + ka1), k)]
+                                        - (bb[(((k - i) + kb1), i)] * ab[(((j - i) + ka1), i)]);
                                     j += st_;
                                 }
                             }
@@ -441,11 +439,11 @@ fn sbgst_real<R: RealScalar + Number>(
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax((j - ka), (i - kbt)), (i - 1), 1);
+                                    (imax(j - ka, i - kbt), (i - 1), 1);
                                 k = lo_;
                                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                    ab[(((k - j) + ka1), j)] = (ab[(((k - j) + ka1), j)]
-                                        - (bb[(((k - i) + kb1), i)] * ab[(((i - j) + ka1), j)]));
+                                    ab[(((k - j) + ka1), j)] = ab[(((k - j) + ka1), j)]
+                                        - (bb[(((k - i) + kb1), i)] * ab[(((i - j) + ka1), j)]);
                                     k += st_;
                                 }
                             }
@@ -454,19 +452,19 @@ fn sbgst_real<R: RealScalar + Number>(
                     }
                     if wantx {
                         {
-                            let ox = o2(&x, (m + 1), i);
-                            let al_ = (one / bii);
-                            scal_w((n - m), al_, &mut x, ox, 1);
+                            let ox = o2(&x, m + 1, i);
+                            let al_ = one / bii;
+                            scal_w(n - m, al_, &mut x, ox, 1);
                         }
-                        if (kbt > 0) {
+                        if kbt > 0 {
                             {
                                 let (ox, oy, oa) = (
-                                    o2(&x, (m + 1), i),
-                                    o2(&bb, (kb1 - kbt), i),
-                                    o2(&x, (m + 1), (i - kbt)),
+                                    o2(&x, m + 1, i),
+                                    o2(&bb, kb1 - kbt, i),
+                                    o2(&x, m + 1, i - kbt),
                                 );
                                 let al_ = -(one);
-                                ger_w(false, (n - m), kbt, al_, &mut x, ox, 1, &bb, oy, 1, oa, ldx);
+                                ger_w(false, n - m, kbt, al_, &mut x, ox, 1, &bb, oy, 1, oa, ldx);
                             }
                         }
                     }
@@ -477,59 +475,59 @@ fn sbgst_real<R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            if ((((i - k) + ka) < n) && ((i - k) > 1)) {
+                            if (((i - k) + ka) < n) && ((i - k) > 1) {
                                 {
                                     let (mut c_, mut s_, mut r_) = (zero, zero, zero);
                                     let (f_, g_) = (ab[((k + 1), ((i - k) + ka))], ra1);
                                     (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                    work[((((n + i) - k) + ka) - m)] = c_;
-                                    work[(((i - k) + ka) - m)] = s_;
+                                    work[(((n + i) - k) + ka) - m] = c_;
+                                    work[((i - k) + ka) - m] = s_;
                                     ra = r_;
                                 }
                                 t_ = -(bb[((kb1 - k), i)] * ra1);
-                                work[(i - k)] = ((work[((((n + i) - k) + ka) - m)] * t_)
-                                    - (work[(((i - k) + ka) - m)] * ab[(1, ((i - k) + ka))]));
-                                ab[(1, ((i - k) + ka))] = ((work[(((i - k) + ka) - m)] * t_)
-                                    + (work[((((n + i) - k) + ka) - m)] * ab[(1, ((i - k) + ka))]));
+                                work[i - k] = (work[(((n + i) - k) + ka) - m] * t_)
+                                    - (work[((i - k) + ka) - m] * ab[(1, ((i - k) + ka))]);
+                                ab[(1, ((i - k) + ka))] = (work[((i - k) + ka) - m] * t_)
+                                    + (work[(((n + i) - k) + ka) - m] * ab[(1, ((i - k) + ka))]);
                                 ra1 = ra;
                             }
                         }
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         if update {
-                            j2t = imax(j2, (((i + (2 * ka)) - k) + 1));
+                            j2t = imax(j2, ((i + (2 * ka)) - k) + 1);
                         } else {
                             j2t = j2;
                         }
-                        nrt = (((n - j2t) + ka) / ka1);
+                        nrt = ((n - j2t) + ka) / ka1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j2t, j1, ka1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j - m)] *= ab[(1, (j + 1))];
-                                ab[(1, (j + 1))] = (work[((n + j) - m)] * ab[(1, (j + 1))]);
+                                work[j - m] *= ab[(1, (j + 1))];
+                                ab[(1, (j + 1))] = work[(n + j) - m] * ab[(1, (j + 1))];
                                 j += st_;
                             }
                         }
-                        if (nrt > 0) {
+                        if nrt > 0 {
                             {
                                 let (ox, oy, oc) =
-                                    (o2(&ab, 1, j2t), o1((j2t - m)), o1(((n + j2t) - m)));
+                                    (o2(&ab, 1, j2t), o1(j2t - m), o1((n + j2t) - m));
                                 largv_w(kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                                 l = lo_;
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (ka1 - l), j2),
-                                            o2(&ab, (ka - l), (j2 + 1)),
-                                            o1(((n + j2) - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, ka1 - l, j2),
+                                            o2(&ab, ka - l, j2 + 1),
+                                            o1((n + j2) - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_ws(
                                             kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -542,10 +540,10 @@ fn sbgst_real<R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, ka1, j2),
-                                    o2(&ab, ka1, (j2 + 1)),
-                                    o2(&ab, ka, (j2 + 1)),
-                                    o1(((n + j2) - m)),
-                                    o1((j2 - m)),
+                                    o2(&ab, ka1, j2 + 1),
+                                    o2(&ab, ka, j2 + 1),
+                                    o1((n + j2) - m),
+                                    o1(j2 - m),
                                 );
                                 lar2v_ws(
                                     kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1,
@@ -556,14 +554,14 @@ fn sbgst_real<R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 + ka1) - l)),
-                                            o2(&ab, (l + 1), ((j2 + ka1) - l)),
-                                            o1(((n + j2) - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, l, (j2 + ka1) - l),
+                                            o2(&ab, l + 1, (j2 + ka1) - l),
+                                            o1((n + j2) - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_ws(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -580,10 +578,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
-                                        let (c_, s_) = (work[((n + j) - m)], work[(j - m)]);
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
+                                        let (c_, s_) = (work[(n + j) - m], work[j - m]);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -593,8 +590,8 @@ fn sbgst_real<R: RealScalar + Number>(
                     }
                 }
                 if update {
-                    if ((i2 <= n) && (kbt > 0)) {
-                        work[(i - kbt)] = -(bb[((kb1 - kbt), i)] * ra1);
+                    if (i2 <= n) && (kbt > 0) {
+                        work[i - kbt] = -(bb[((kb1 - kbt), i)] * ra1);
                     }
                 }
                 {
@@ -602,22 +599,22 @@ fn sbgst_real<R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            j2 = (((i - k) - 1) + (imax(2, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(2, (k - i0) + 1) * ka1);
                         } else {
-                            j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = ((((n - j2) + ka) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = (((n - j2) + ka) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 - l) + 1)),
-                                            o2(&ab, (l + 1), ((j2 - l) + 1)),
-                                            o1(((n + j2) - ka)),
-                                            o1((j2 - ka)),
+                                            o2(&ab, l, (j2 - l) + 1),
+                                            o2(&ab, l + 1, (j2 - l) + 1),
+                                            o1((n + j2) - ka),
+                                            o1(j2 - ka),
                                         );
                                         lartv_ws(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -628,14 +625,14 @@ fn sbgst_real<R: RealScalar + Number>(
                                 l += st_;
                             }
                         }
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, -(ka1));
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[j] = work[(j - ka)];
-                                work[(n + j)] = work[((n + j) - ka)];
+                                work[j] = work[j - ka];
+                                work[n + j] = work[(n + j) - ka];
                                 j += st_;
                             }
                         }
@@ -644,13 +641,13 @@ fn sbgst_real<R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[j] *= ab[(1, (j + 1))];
-                                ab[(1, (j + 1))] = (work[(n + j)] * ab[(1, (j + 1))]);
+                                ab[(1, (j + 1))] = work[n + j] * ab[(1, (j + 1))];
                                 j += st_;
                             }
                         }
                         if update {
-                            if (((i - k) < (n - ka)) && (k <= kbt)) {
-                                work[((i - k) + ka)] = work[(i - k)];
+                            if ((i - k) < (n - ka)) && (k <= kbt) {
+                                work[(i - k) + ka] = work[i - k];
                             }
                         }
                         k += st_;
@@ -660,12 +657,12 @@ fn sbgst_real<R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
-                        if (nr > 0) {
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
+                        if nr > 0 {
                             {
-                                let (ox, oy, oc) = (o2(&ab, 1, j2), o1(j2), o1((n + j2)));
+                                let (ox, oy, oc) = (o2(&ab, 1, j2), o1(j2), o1(n + j2));
                                 largv_w(kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                             }
                             {
@@ -674,9 +671,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (ka1 - l), j2),
-                                            o2(&ab, (ka - l), (j2 + 1)),
-                                            o1((n + j2)),
+                                            o2(&ab, ka1 - l, j2),
+                                            o2(&ab, ka - l, j2 + 1),
+                                            o1(n + j2),
                                             o1(j2),
                                         );
                                         lartv_ws(
@@ -690,9 +687,9 @@ fn sbgst_real<R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, ka1, j2),
-                                    o2(&ab, ka1, (j2 + 1)),
-                                    o2(&ab, ka, (j2 + 1)),
-                                    o1((n + j2)),
+                                    o2(&ab, ka1, j2 + 1),
+                                    o2(&ab, ka, j2 + 1),
+                                    o1(n + j2),
                                     o1(j2),
                                 );
                                 lar2v_ws(
@@ -704,13 +701,13 @@ fn sbgst_real<R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 + ka1) - l)),
-                                            o2(&ab, (l + 1), ((j2 + ka1) - l)),
-                                            o1((n + j2)),
+                                            o2(&ab, l, (j2 + ka1) - l),
+                                            o2(&ab, l + 1, (j2 + ka1) - l),
+                                            o1(n + j2),
                                             o1(j2),
                                         );
                                         lartv_ws(
@@ -728,10 +725,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
-                                        let (c_, s_) = (work[(n + j)], work[j]);
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
+                                        let (c_, s_) = (work[n + j], work[j]);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -744,19 +740,19 @@ fn sbgst_real<R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 + ka1) - l)),
-                                            o2(&ab, (l + 1), ((j2 + ka1) - l)),
-                                            o1(((n + j2) - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, l, (j2 + ka1) - l),
+                                            o2(&ab, l + 1, (j2 + ka1) - l),
+                                            o1((n + j2) - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_ws(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -770,14 +766,14 @@ fn sbgst_real<R: RealScalar + Number>(
                         k += st_;
                     }
                 }
-                if (kb > 1) {
+                if kb > 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
                             ((n - 1), (((i - kb) + (2 * ka)) + 1), -(1));
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((n + j) - m)] = work[(((n + j) - ka) - m)];
-                            work[(j - m)] = work[((j - ka) - m)];
+                            work[(n + j) - m] = work[((n + j) - ka) - m];
+                            work[j - m] = work[(j - ka) - m];
                             j += st_;
                         }
                     }
@@ -794,7 +790,7 @@ fn sbgst_real<R: RealScalar + Number>(
                         }
                     }
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, (i - ka)), i, 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, i - ka), i, 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             ab[(((i - j) + 1), j)] /= bii;
@@ -809,21 +805,21 @@ fn sbgst_real<R: RealScalar + Number>(
                                 let (lo_, hi_, st_): (i32, i32, i32) = ((i - kbt), k, 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((k - j) + 1), j)] = (((ab[(((k - j) + 1), j)]
+                                    ab[(((k - j) + 1), j)] = ((ab[(((k - j) + 1), j)]
                                         - (bb[(((i - j) + 1), j)] * ab[(((i - k) + 1), k)]))
                                         - (bb[(((i - k) + 1), k)] * ab[(((i - j) + 1), j)]))
                                         + ((ab[(1, i)] * bb[(((i - j) + 1), j)])
-                                            * bb[(((i - k) + 1), k)]));
+                                            * bb[(((i - k) + 1), k)]);
                                     j += st_;
                                 }
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax(1, (i - ka)), ((i - kbt) - 1), 1);
+                                    (imax(1, i - ka), ((i - kbt) - 1), 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((k - j) + 1), j)] = (ab[(((k - j) + 1), j)]
-                                        - (bb[(((i - k) + 1), k)] * ab[(((i - j) + 1), j)]));
+                                    ab[(((k - j) + 1), j)] = ab[(((k - j) + 1), j)]
+                                        - (bb[(((i - k) + 1), k)] * ab[(((i - j) + 1), j)]);
                                     j += st_;
                                 }
                             }
@@ -836,11 +832,11 @@ fn sbgst_real<R: RealScalar + Number>(
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax((j - ka), (i - kbt)), (i - 1), 1);
+                                    (imax(j - ka, i - kbt), (i - 1), 1);
                                 k = lo_;
                                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                    ab[(((j - k) + 1), k)] = (ab[(((j - k) + 1), k)]
-                                        - (bb[(((i - k) + 1), k)] * ab[(((j - i) + 1), i)]));
+                                    ab[(((j - k) + 1), k)] = ab[(((j - k) + 1), k)]
+                                        - (bb[(((i - k) + 1), k)] * ab[(((j - i) + 1), i)]);
                                     k += st_;
                                 }
                             }
@@ -849,21 +845,21 @@ fn sbgst_real<R: RealScalar + Number>(
                     }
                     if wantx {
                         {
-                            let ox = o2(&x, (m + 1), i);
-                            let al_ = (one / bii);
-                            scal_w((n - m), al_, &mut x, ox, 1);
+                            let ox = o2(&x, m + 1, i);
+                            let al_ = one / bii;
+                            scal_w(n - m, al_, &mut x, ox, 1);
                         }
-                        if (kbt > 0) {
+                        if kbt > 0 {
                             {
                                 let (ox, oy, oa) = (
-                                    o2(&x, (m + 1), i),
-                                    o2(&bb, (kbt + 1), (i - kbt)),
-                                    o2(&x, (m + 1), (i - kbt)),
+                                    o2(&x, m + 1, i),
+                                    o2(&bb, kbt + 1, i - kbt),
+                                    o2(&x, m + 1, i - kbt),
                                 );
                                 let al_ = -(one);
                                 ger_w(
                                     false,
-                                    (n - m),
+                                    n - m,
                                     kbt,
                                     al_,
                                     &mut x,
@@ -871,7 +867,7 @@ fn sbgst_real<R: RealScalar + Number>(
                                     1,
                                     &bb,
                                     oy,
-                                    (ldbb - 1),
+                                    ldbb - 1,
                                     oa,
                                     ldx,
                                 );
@@ -885,60 +881,60 @@ fn sbgst_real<R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            if ((((i - k) + ka) < n) && ((i - k) > 1)) {
+                            if (((i - k) + ka) < n) && ((i - k) > 1) {
                                 {
                                     let (mut c_, mut s_, mut r_) = (zero, zero, zero);
                                     let (f_, g_) = (ab[((ka1 - k), i)], ra1);
                                     (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                    work[((((n + i) - k) + ka) - m)] = c_;
-                                    work[(((i - k) + ka) - m)] = s_;
+                                    work[(((n + i) - k) + ka) - m] = c_;
+                                    work[((i - k) + ka) - m] = s_;
                                     ra = r_;
                                 }
                                 t_ = -(bb[((k + 1), (i - k))] * ra1);
-                                work[(i - k)] = ((work[((((n + i) - k) + ka) - m)] * t_)
-                                    - (work[(((i - k) + ka) - m)] * ab[(ka1, (i - k))]));
-                                ab[(ka1, (i - k))] = ((work[(((i - k) + ka) - m)] * t_)
-                                    + (work[((((n + i) - k) + ka) - m)] * ab[(ka1, (i - k))]));
+                                work[i - k] = (work[(((n + i) - k) + ka) - m] * t_)
+                                    - (work[((i - k) + ka) - m] * ab[(ka1, (i - k))]);
+                                ab[(ka1, (i - k))] = (work[((i - k) + ka) - m] * t_)
+                                    + (work[(((n + i) - k) + ka) - m] * ab[(ka1, (i - k))]);
                                 ra1 = ra;
                             }
                         }
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         if update {
-                            j2t = imax(j2, (((i + (2 * ka)) - k) + 1));
+                            j2t = imax(j2, ((i + (2 * ka)) - k) + 1);
                         } else {
                             j2t = j2;
                         }
-                        nrt = (((n - j2t) + ka) / ka1);
+                        nrt = ((n - j2t) + ka) / ka1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j2t, j1, ka1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j - m)] *= ab[(ka1, ((j - ka) + 1))];
+                                work[j - m] *= ab[(ka1, ((j - ka) + 1))];
                                 ab[(ka1, ((j - ka) + 1))] =
-                                    (work[((n + j) - m)] * ab[(ka1, ((j - ka) + 1))]);
+                                    work[(n + j) - m] * ab[(ka1, ((j - ka) + 1))];
                                 j += st_;
                             }
                         }
-                        if (nrt > 0) {
+                        if nrt > 0 {
                             {
                                 let (ox, oy, oc) =
-                                    (o2(&ab, ka1, (j2t - ka)), o1((j2t - m)), o1(((n + j2t) - m)));
+                                    (o2(&ab, ka1, j2t - ka), o1(j2t - m), o1((n + j2t) - m));
                                 largv_w(kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                                 l = lo_;
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (l + 1), (j2 - l)),
-                                            o2(&ab, (l + 2), (j2 - l)),
-                                            o1(((n + j2) - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, l + 1, j2 - l),
+                                            o2(&ab, l + 2, j2 - l),
+                                            o1((n + j2) - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_ws(
                                             kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -951,10 +947,10 @@ fn sbgst_real<R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, 1, j2),
-                                    o2(&ab, 1, (j2 + 1)),
+                                    o2(&ab, 1, j2 + 1),
                                     o2(&ab, 2, j2),
-                                    o1(((n + j2) - m)),
-                                    o1((j2 - m)),
+                                    o1((n + j2) - m),
+                                    o1(j2 - m),
                                 );
                                 lar2v_ws(
                                     kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1,
@@ -965,14 +961,14 @@ fn sbgst_real<R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), j2),
-                                            o2(&ab, (ka1 - l), (j2 + 1)),
-                                            o1(((n + j2) - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, (ka1 - l) + 1, j2),
+                                            o2(&ab, ka1 - l, j2 + 1),
+                                            o1((n + j2) - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_ws(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -989,10 +985,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
-                                        let (c_, s_) = (work[((n + j) - m)], work[(j - m)]);
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
+                                        let (c_, s_) = (work[(n + j) - m], work[j - m]);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -1002,8 +997,8 @@ fn sbgst_real<R: RealScalar + Number>(
                     }
                 }
                 if update {
-                    if ((i2 <= n) && (kbt > 0)) {
-                        work[(i - kbt)] = -(bb[((kbt + 1), (i - kbt))] * ra1);
+                    if (i2 <= n) && (kbt > 0) {
+                        work[i - kbt] = -(bb[((kbt + 1), (i - kbt))] * ra1);
                     }
                 }
                 {
@@ -1011,22 +1006,22 @@ fn sbgst_real<R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            j2 = (((i - k) - 1) + (imax(2, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(2, (k - i0) + 1) * ka1);
                         } else {
-                            j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = ((((n - j2) + ka) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = (((n - j2) + ka) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), (j2 - ka)),
-                                            o2(&ab, (ka1 - l), ((j2 - ka) + 1)),
-                                            o1(((n + j2) - ka)),
-                                            o1((j2 - ka)),
+                                            o2(&ab, (ka1 - l) + 1, j2 - ka),
+                                            o2(&ab, ka1 - l, (j2 - ka) + 1),
+                                            o1((n + j2) - ka),
+                                            o1(j2 - ka),
                                         );
                                         lartv_ws(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -1037,14 +1032,14 @@ fn sbgst_real<R: RealScalar + Number>(
                                 l += st_;
                             }
                         }
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, -(ka1));
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[j] = work[(j - ka)];
-                                work[(n + j)] = work[((n + j) - ka)];
+                                work[j] = work[j - ka];
+                                work[n + j] = work[(n + j) - ka];
                                 j += st_;
                             }
                         }
@@ -1053,14 +1048,13 @@ fn sbgst_real<R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[j] *= ab[(ka1, ((j - ka) + 1))];
-                                ab[(ka1, ((j - ka) + 1))] =
-                                    (work[(n + j)] * ab[(ka1, ((j - ka) + 1))]);
+                                ab[(ka1, ((j - ka) + 1))] = work[n + j] * ab[(ka1, ((j - ka) + 1))];
                                 j += st_;
                             }
                         }
                         if update {
-                            if (((i - k) < (n - ka)) && (k <= kbt)) {
-                                work[((i - k) + ka)] = work[(i - k)];
+                            if ((i - k) < (n - ka)) && (k <= kbt) {
+                                work[(i - k) + ka] = work[i - k];
                             }
                         }
                         k += st_;
@@ -1070,12 +1064,12 @@ fn sbgst_real<R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
-                        if (nr > 0) {
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
+                        if nr > 0 {
                             {
-                                let (ox, oy, oc) = (o2(&ab, ka1, (j2 - ka)), o1(j2), o1((n + j2)));
+                                let (ox, oy, oc) = (o2(&ab, ka1, j2 - ka), o1(j2), o1(n + j2));
                                 largv_w(kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                             }
                             {
@@ -1084,9 +1078,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (l + 1), (j2 - l)),
-                                            o2(&ab, (l + 2), (j2 - l)),
-                                            o1((n + j2)),
+                                            o2(&ab, l + 1, j2 - l),
+                                            o2(&ab, l + 2, j2 - l),
+                                            o1(n + j2),
                                             o1(j2),
                                         );
                                         lartv_ws(
@@ -1100,9 +1094,9 @@ fn sbgst_real<R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, 1, j2),
-                                    o2(&ab, 1, (j2 + 1)),
+                                    o2(&ab, 1, j2 + 1),
                                     o2(&ab, 2, j2),
-                                    o1((n + j2)),
+                                    o1(n + j2),
                                     o1(j2),
                                 );
                                 lar2v_ws(
@@ -1114,13 +1108,13 @@ fn sbgst_real<R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), j2),
-                                            o2(&ab, (ka1 - l), (j2 + 1)),
-                                            o1((n + j2)),
+                                            o2(&ab, (ka1 - l) + 1, j2),
+                                            o2(&ab, ka1 - l, j2 + 1),
+                                            o1(n + j2),
                                             o1(j2),
                                         );
                                         lartv_ws(
@@ -1138,10 +1132,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
-                                        let (c_, s_) = (work[(n + j)], work[j]);
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
+                                        let (c_, s_) = (work[n + j], work[j]);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -1154,19 +1147,19 @@ fn sbgst_real<R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), j2),
-                                            o2(&ab, (ka1 - l), (j2 + 1)),
-                                            o1(((n + j2) - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, (ka1 - l) + 1, j2),
+                                            o2(&ab, ka1 - l, j2 + 1),
+                                            o1((n + j2) - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_ws(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
@@ -1180,14 +1173,14 @@ fn sbgst_real<R: RealScalar + Number>(
                         k += st_;
                     }
                 }
-                if (kb > 1) {
+                if kb > 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
                             ((n - 1), (((i - kb) + (2 * ka)) + 1), -(1));
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((n + j) - m)] = work[(((n + j) - ka) - m)];
-                            work[(j - m)] = work[((j - ka) - m)];
+                            work[(n + j) - m] = work[((n + j) - ka) - m];
+                            work[j - m] = work[(j - ka) - m];
                             j += st_;
                         }
                     }
@@ -1203,26 +1196,26 @@ fn sbgst_real<R: RealScalar + Number>(
     'l490: loop {
         if update {
             i += 1;
-            kbt = imin(kb, (m - i));
-            i0 = (i + 1);
-            i1 = imax(1, (i - ka));
-            i2 = ((i + kbt) - ka1);
-            if (i > m) {
+            kbt = imin(kb, m - i);
+            i0 = i + 1;
+            i1 = imax(1, i - ka);
+            i2 = (i + kbt) - ka1;
+            if i > m {
                 update = false;
                 i -= 1;
-                i0 = (m + 1);
-                if (ka == 0) {
+                i0 = m + 1;
+                if ka == 0 {
                     return;
                 }
                 continue 'l490;
             }
         } else {
             i -= ka;
-            if (i < 2) {
+            if i < 2 {
                 return;
             }
         }
-        if (i < (m - kbt)) {
+        if i < (m - kbt) {
             nx = m;
         } else {
             nx = n;
@@ -1239,7 +1232,7 @@ fn sbgst_real<R: RealScalar + Number>(
                     }
                 }
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) = (i, imin(n, (i + ka)), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = (i, imin(n, i + ka), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         ab[(((i - j) + ka1), j)] /= bii;
@@ -1254,21 +1247,21 @@ fn sbgst_real<R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = (k, (i + kbt), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((k - j) + ka1), j)] = (((ab[(((k - j) + ka1), j)]
+                                ab[(((k - j) + ka1), j)] = ((ab[(((k - j) + ka1), j)]
                                     - (bb[(((i - j) + kb1), j)] * ab[(((i - k) + ka1), k)]))
                                     - (bb[(((i - k) + kb1), k)] * ab[(((i - j) + ka1), j)]))
                                     + ((ab[(ka1, i)] * bb[(((i - j) + kb1), j)])
-                                        * bb[(((i - k) + kb1), k)]));
+                                        * bb[(((i - k) + kb1), k)]);
                                 j += st_;
                             }
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (((i + kbt) + 1), imin(n, (i + ka)), 1);
+                                (((i + kbt) + 1), imin(n, i + ka), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((k - j) + ka1), j)] = (ab[(((k - j) + ka1), j)]
-                                    - (bb[(((i - k) + kb1), k)] * ab[(((i - j) + ka1), j)]));
+                                ab[(((k - j) + ka1), j)] = ab[(((k - j) + ka1), j)]
+                                    - (bb[(((i - k) + kb1), k)] * ab[(((i - j) + ka1), j)]);
                                 j += st_;
                             }
                         }
@@ -1281,11 +1274,11 @@ fn sbgst_real<R: RealScalar + Number>(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((i + 1), imin((j + ka), (i + kbt)), 1);
+                                ((i + 1), imin(j + ka, i + kbt), 1);
                             k = lo_;
                             while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                ab[(((j - k) + ka1), k)] = (ab[(((j - k) + ka1), k)]
-                                    - (bb[(((i - k) + kb1), k)] * ab[(((j - i) + ka1), i)]));
+                                ab[(((j - k) + ka1), k)] = ab[(((j - k) + ka1), k)]
+                                    - (bb[(((i - k) + kb1), k)] * ab[(((j - i) + ka1), i)]);
                                 k += st_;
                             }
                         }
@@ -1295,13 +1288,12 @@ fn sbgst_real<R: RealScalar + Number>(
                 if wantx {
                     {
                         let ox = o2(&x, 1, i);
-                        let al_ = (one / bii);
+                        let al_ = one / bii;
                         scal_w(nx, al_, &mut x, ox, 1);
                     }
-                    if (kbt > 0) {
+                    if kbt > 0 {
                         {
-                            let (ox, oy, oa) =
-                                (o2(&x, 1, i), o2(&bb, kb, (i + 1)), o2(&x, 1, (i + 1)));
+                            let (ox, oy, oa) = (o2(&x, 1, i), o2(&bb, kb, i + 1), o2(&x, 1, i + 1));
                             let al_ = -(one);
                             ger_w(
                                 false,
@@ -1313,7 +1305,7 @@ fn sbgst_real<R: RealScalar + Number>(
                                 1,
                                 &bb,
                                 oy,
-                                (ldbb - 1),
+                                ldbb - 1,
                                 oa,
                                 ldx,
                             );
@@ -1327,57 +1319,57 @@ fn sbgst_real<R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        if ((((i + k) - ka1) > 0) && ((i + k) < m)) {
+                        if (((i + k) - ka1) > 0) && ((i + k) < m) {
                             {
                                 let (mut c_, mut s_, mut r_) = (zero, zero, zero);
                                 let (f_, g_) = (ab[((k + 1), i)], ra1);
                                 (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                work[(((n + i) + k) - ka)] = c_;
-                                work[((i + k) - ka)] = s_;
+                                work[((n + i) + k) - ka] = c_;
+                                work[(i + k) - ka] = s_;
                                 ra = r_;
                             }
                             t_ = -(bb[((kb1 - k), (i + k))] * ra1);
-                            work[(((m - kb) + i) + k)] = ((work[(((n + i) + k) - ka)] * t_)
-                                - (work[((i + k) - ka)] * ab[(1, (i + k))]));
-                            ab[(1, (i + k))] = ((work[((i + k) - ka)] * t_)
-                                + (work[(((n + i) + k) - ka)] * ab[(1, (i + k))]));
+                            work[((m - kb) + i) + k] = (work[((n + i) + k) - ka] * t_)
+                                - (work[(i + k) - ka] * ab[(1, (i + k))]);
+                            ab[(1, (i + k))] = (work[(i + k) - ka] * t_)
+                                + (work[((n + i) + k) - ka] * ab[(1, (i + k))]);
                             ra1 = ra;
                         }
                     }
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     if update {
-                        j2t = imin(j2, (((i - (2 * ka)) + k) - 1));
+                        j2t = imin(j2, ((i - (2 * ka)) + k) - 1);
                     } else {
                         j2t = j2;
                     }
-                    nrt = (((j2t + ka) - 1) / ka1);
+                    nrt = ((j2t + ka) - 1) / ka1;
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2t, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             work[j] *= ab[(1, ((j + ka) - 1))];
-                            ab[(1, ((j + ka) - 1))] = (work[(n + j)] * ab[(1, ((j + ka) - 1))]);
+                            ab[(1, ((j + ka) - 1))] = work[n + j] * ab[(1, ((j + ka) - 1))];
                             j += st_;
                         }
                     }
-                    if (nrt > 0) {
+                    if nrt > 0 {
                         {
-                            let (ox, oy, oc) = (o2(&ab, 1, (j1 + ka)), o1(j1), o1((n + j1)));
+                            let (ox, oy, oc) = (o2(&ab, 1, j1 + ka), o1(j1), o1(n + j1));
                             largv_w(kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                         }
                     }
-                    if (nr > 0) {
+                    if nr > 0 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (ka1 - l), (j1 + l)),
-                                        o2(&ab, (ka - l), (j1 + l)),
-                                        o1((n + j1)),
+                                        o2(&ab, ka1 - l, j1 + l),
+                                        o2(&ab, ka - l, j1 + l),
+                                        o1(n + j1),
                                         o1(j1),
                                     );
                                     lartv_ws(
@@ -1391,9 +1383,9 @@ fn sbgst_real<R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, ka1, j1),
-                                o2(&ab, ka1, (j1 - 1)),
+                                o2(&ab, ka1, j1 - 1),
                                 o2(&ab, ka, j1),
-                                o1((n + j1)),
+                                o1(n + j1),
                                 o1(j1),
                             );
                             lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
@@ -1403,14 +1395,14 @@ fn sbgst_real<R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
                                         o2(&ab, l, j1t),
-                                        o2(&ab, (l + 1), (j1t - 1)),
-                                        o1((n + j1t)),
+                                        o2(&ab, l + 1, j1t - 1),
+                                        o1(n + j1t),
                                         o1(j1t),
                                     );
                                     lartv_ws(
@@ -1428,8 +1420,8 @@ fn sbgst_real<R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
-                                    let (c_, s_) = (work[(n + j)], work[j]);
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
+                                    let (c_, s_) = (work[n + j], work[j]);
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
                                 j += st_;
@@ -1440,8 +1432,8 @@ fn sbgst_real<R: RealScalar + Number>(
                 }
             }
             if update {
-                if ((i2 > 0) && (kbt > 0)) {
-                    work[(((m - kb) + i) + kbt)] = -(bb[((kb1 - kbt), (i + kbt))] * ra1);
+                if (i2 > 0) && (kbt > 0) {
+                    work[((m - kb) + i) + kbt] = -(bb[((kb1 - kbt), (i + kbt))] * ra1);
                 }
             }
             {
@@ -1449,23 +1441,23 @@ fn sbgst_real<R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        j2 = (((i + k) + 1) - (imax(2, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(2, (k + i0) - m) * ka1);
                     } else {
-                        j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = ((((j2 + ka) + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = (((j2 + ka) + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, l, (j1t + ka)),
-                                        o2(&ab, (l + 1), ((j1t + ka) - 1)),
-                                        o1(((((n + m) - kb) + j1t) + ka)),
-                                        o1((((m - kb) + j1t) + ka)),
+                                        o2(&ab, l, j1t + ka),
+                                        o2(&ab, l + 1, (j1t + ka) - 1),
+                                        o1((((n + m) - kb) + j1t) + ka),
+                                        o1(((m - kb) + j1t) + ka),
                                     );
                                     lartv_ws(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
@@ -1476,14 +1468,14 @@ fn sbgst_real<R: RealScalar + Number>(
                             l += st_;
                         }
                     }
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] = work[(((m - kb) + j) + ka)];
-                            work[(((n + m) - kb) + j)] = work[((((n + m) - kb) + j) + ka)];
+                            work[(m - kb) + j] = work[((m - kb) + j) + ka];
+                            work[((n + m) - kb) + j] = work[(((n + m) - kb) + j) + ka];
                             j += st_;
                         }
                     }
@@ -1491,15 +1483,15 @@ fn sbgst_real<R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] *= ab[(1, ((j + ka) - 1))];
+                            work[(m - kb) + j] *= ab[(1, ((j + ka) - 1))];
                             ab[(1, ((j + ka) - 1))] =
-                                (work[(((n + m) - kb) + j)] * ab[(1, ((j + ka) - 1))]);
+                                work[((n + m) - kb) + j] * ab[(1, ((j + ka) - 1))];
                             j += st_;
                         }
                     }
                     if update {
-                        if (((i + k) > ka1) && (k <= kbt)) {
-                            work[((((m - kb) + i) + k) - ka)] = work[(((m - kb) + i) + k)];
+                        if ((i + k) > ka1) && (k <= kbt) {
+                            work[(((m - kb) + i) + k) - ka] = work[((m - kb) + i) + k];
                         }
                     }
                     k += st_;
@@ -1509,15 +1501,15 @@ fn sbgst_real<R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
-                    if (nr > 0) {
+                    j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
+                    if nr > 0 {
                         {
                             let (ox, oy, oc) = (
-                                o2(&ab, 1, (j1 + ka)),
-                                o1(((m - kb) + j1)),
-                                o1((((n + m) - kb) + j1)),
+                                o2(&ab, 1, j1 + ka),
+                                o1((m - kb) + j1),
+                                o1(((n + m) - kb) + j1),
                             );
                             largv_w(kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                         }
@@ -1527,10 +1519,10 @@ fn sbgst_real<R: RealScalar + Number>(
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (ka1 - l), (j1 + l)),
-                                        o2(&ab, (ka - l), (j1 + l)),
-                                        o1((((n + m) - kb) + j1)),
-                                        o1(((m - kb) + j1)),
+                                        o2(&ab, ka1 - l, j1 + l),
+                                        o2(&ab, ka - l, j1 + l),
+                                        o1(((n + m) - kb) + j1),
+                                        o1((m - kb) + j1),
                                     );
                                     lartv_ws(
                                         kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
@@ -1543,10 +1535,10 @@ fn sbgst_real<R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, ka1, j1),
-                                o2(&ab, ka1, (j1 - 1)),
+                                o2(&ab, ka1, j1 - 1),
                                 o2(&ab, ka, j1),
-                                o1((((n + m) - kb) + j1)),
-                                o1(((m - kb) + j1)),
+                                o1(((n + m) - kb) + j1),
+                                o1((m - kb) + j1),
                             );
                             lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
                         }
@@ -1555,15 +1547,15 @@ fn sbgst_real<R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
                                         o2(&ab, l, j1t),
-                                        o2(&ab, (l + 1), (j1t - 1)),
-                                        o1((((n + m) - kb) + j1t)),
-                                        o1(((m - kb) + j1t)),
+                                        o2(&ab, l + 1, j1t - 1),
+                                        o1(((n + m) - kb) + j1t),
+                                        o1((m - kb) + j1t),
                                     );
                                     lartv_ws(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
@@ -1580,9 +1572,8 @@ fn sbgst_real<R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
-                                    let (c_, s_) =
-                                        (work[(((n + m) - kb) + j)], work[((m - kb) + j)]);
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
+                                    let (c_, s_) = (work[((n + m) - kb) + j], work[(m - kb) + j]);
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
                                 j += st_;
@@ -1596,19 +1587,19 @@ fn sbgst_real<R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
                                         o2(&ab, l, j1t),
-                                        o2(&ab, (l + 1), (j1t - 1)),
-                                        o1((n + j1t)),
+                                        o2(&ab, l + 1, j1t - 1),
+                                        o1(n + j1t),
                                         o1(j1t),
                                     );
                                     lartv_ws(
@@ -1623,14 +1614,14 @@ fn sbgst_real<R: RealScalar + Number>(
                     k += st_;
                 }
             }
-            if (kb > 1) {
+            if kb > 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) =
-                        (2, ((imin((i + kb), m) - (2 * ka)) - 1), 1);
+                        (2, ((imin(i + kb, m) - (2 * ka)) - 1), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        work[(n + j)] = work[((n + j) + ka)];
-                        work[j] = work[(j + ka)];
+                        work[n + j] = work[(n + j) + ka];
+                        work[j] = work[j + ka];
                         j += st_;
                     }
                 }
@@ -1647,7 +1638,7 @@ fn sbgst_real<R: RealScalar + Number>(
                     }
                 }
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) = (i, imin(n, (i + ka)), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = (i, imin(n, i + ka), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         ab[(((j - i) + 1), i)] /= bii;
@@ -1662,21 +1653,21 @@ fn sbgst_real<R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = (k, (i + kbt), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((j - k) + 1), k)] = (((ab[(((j - k) + 1), k)]
+                                ab[(((j - k) + 1), k)] = ((ab[(((j - k) + 1), k)]
                                     - (bb[(((j - i) + 1), i)] * ab[(((k - i) + 1), i)]))
                                     - (bb[(((k - i) + 1), i)] * ab[(((j - i) + 1), i)]))
                                     + ((ab[(1, i)] * bb[(((j - i) + 1), i)])
-                                        * bb[(((k - i) + 1), i)]));
+                                        * bb[(((k - i) + 1), i)]);
                                 j += st_;
                             }
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (((i + kbt) + 1), imin(n, (i + ka)), 1);
+                                (((i + kbt) + 1), imin(n, i + ka), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((j - k) + 1), k)] = (ab[(((j - k) + 1), k)]
-                                    - (bb[(((k - i) + 1), i)] * ab[(((j - i) + 1), i)]));
+                                ab[(((j - k) + 1), k)] = ab[(((j - k) + 1), k)]
+                                    - (bb[(((k - i) + 1), i)] * ab[(((j - i) + 1), i)]);
                                 j += st_;
                             }
                         }
@@ -1689,11 +1680,11 @@ fn sbgst_real<R: RealScalar + Number>(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((i + 1), imin((j + ka), (i + kbt)), 1);
+                                ((i + 1), imin(j + ka, i + kbt), 1);
                             k = lo_;
                             while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                ab[(((k - j) + 1), j)] = (ab[(((k - j) + 1), j)]
-                                    - (bb[(((k - i) + 1), i)] * ab[(((i - j) + 1), j)]));
+                                ab[(((k - j) + 1), j)] = ab[(((k - j) + 1), j)]
+                                    - (bb[(((k - i) + 1), i)] * ab[(((i - j) + 1), j)]);
                                 k += st_;
                             }
                         }
@@ -1703,12 +1694,12 @@ fn sbgst_real<R: RealScalar + Number>(
                 if wantx {
                     {
                         let ox = o2(&x, 1, i);
-                        let al_ = (one / bii);
+                        let al_ = one / bii;
                         scal_w(nx, al_, &mut x, ox, 1);
                     }
-                    if (kbt > 0) {
+                    if kbt > 0 {
                         {
-                            let (ox, oy, oa) = (o2(&x, 1, i), o2(&bb, 2, i), o2(&x, 1, (i + 1)));
+                            let (ox, oy, oa) = (o2(&x, 1, i), o2(&bb, 2, i), o2(&x, 1, i + 1));
                             let al_ = -(one);
                             ger_w(false, nx, kbt, al_, &mut x, ox, 1, &bb, oy, 1, oa, ldx);
                         }
@@ -1721,57 +1712,57 @@ fn sbgst_real<R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        if ((((i + k) - ka1) > 0) && ((i + k) < m)) {
+                        if (((i + k) - ka1) > 0) && ((i + k) < m) {
                             {
                                 let (mut c_, mut s_, mut r_) = (zero, zero, zero);
                                 let (f_, g_) = (ab[((ka1 - k), ((i + k) - ka))], ra1);
                                 (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                work[(((n + i) + k) - ka)] = c_;
-                                work[((i + k) - ka)] = s_;
+                                work[((n + i) + k) - ka] = c_;
+                                work[(i + k) - ka] = s_;
                                 ra = r_;
                             }
                             t_ = -(bb[((k + 1), i)] * ra1);
-                            work[(((m - kb) + i) + k)] = ((work[(((n + i) + k) - ka)] * t_)
-                                - (work[((i + k) - ka)] * ab[(ka1, ((i + k) - ka))]));
-                            ab[(ka1, ((i + k) - ka))] = ((work[((i + k) - ka)] * t_)
-                                + (work[(((n + i) + k) - ka)] * ab[(ka1, ((i + k) - ka))]));
+                            work[((m - kb) + i) + k] = (work[((n + i) + k) - ka] * t_)
+                                - (work[(i + k) - ka] * ab[(ka1, ((i + k) - ka))]);
+                            ab[(ka1, ((i + k) - ka))] = (work[(i + k) - ka] * t_)
+                                + (work[((n + i) + k) - ka] * ab[(ka1, ((i + k) - ka))]);
                             ra1 = ra;
                         }
                     }
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     if update {
-                        j2t = imin(j2, (((i - (2 * ka)) + k) - 1));
+                        j2t = imin(j2, ((i - (2 * ka)) + k) - 1);
                     } else {
                         j2t = j2;
                     }
-                    nrt = (((j2t + ka) - 1) / ka1);
+                    nrt = ((j2t + ka) - 1) / ka1;
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2t, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             work[j] *= ab[(ka1, (j - 1))];
-                            ab[(ka1, (j - 1))] = (work[(n + j)] * ab[(ka1, (j - 1))]);
+                            ab[(ka1, (j - 1))] = work[n + j] * ab[(ka1, (j - 1))];
                             j += st_;
                         }
                     }
-                    if (nrt > 0) {
+                    if nrt > 0 {
                         {
-                            let (ox, oy, oc) = (o2(&ab, ka1, j1), o1(j1), o1((n + j1)));
+                            let (ox, oy, oc) = (o2(&ab, ka1, j1), o1(j1), o1(n + j1));
                             largv_w(kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                         }
                     }
-                    if (nr > 0) {
+                    if nr > 0 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (l + 1), j1),
-                                        o2(&ab, (l + 2), (j1 - 1)),
-                                        o1((n + j1)),
+                                        o2(&ab, l + 1, j1),
+                                        o2(&ab, l + 2, j1 - 1),
+                                        o1(n + j1),
                                         o1(j1),
                                     );
                                     lartv_ws(
@@ -1785,9 +1776,9 @@ fn sbgst_real<R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, 1, j1),
-                                o2(&ab, 1, (j1 - 1)),
-                                o2(&ab, 2, (j1 - 1)),
-                                o1((n + j1)),
+                                o2(&ab, 1, j1 - 1),
+                                o2(&ab, 2, j1 - 1),
+                                o1(n + j1),
                                 o1(j1),
                             );
                             lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
@@ -1797,14 +1788,14 @@ fn sbgst_real<R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t - ka1) + l)),
-                                        o2(&ab, (ka1 - l), ((j1t - ka1) + l)),
-                                        o1((n + j1t)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t - ka1) + l),
+                                        o2(&ab, ka1 - l, (j1t - ka1) + l),
+                                        o1(n + j1t),
                                         o1(j1t),
                                     );
                                     lartv_ws(
@@ -1822,8 +1813,8 @@ fn sbgst_real<R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
-                                    let (c_, s_) = (work[(n + j)], work[j]);
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
+                                    let (c_, s_) = (work[n + j], work[j]);
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
                                 j += st_;
@@ -1834,8 +1825,8 @@ fn sbgst_real<R: RealScalar + Number>(
                 }
             }
             if update {
-                if ((i2 > 0) && (kbt > 0)) {
-                    work[(((m - kb) + i) + kbt)] = -(bb[((kbt + 1), i)] * ra1);
+                if (i2 > 0) && (kbt > 0) {
+                    work[((m - kb) + i) + kbt] = -(bb[((kbt + 1), i)] * ra1);
                 }
             }
             {
@@ -1843,23 +1834,23 @@ fn sbgst_real<R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        j2 = (((i + k) + 1) - (imax(2, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(2, (k + i0) - m) * ka1);
                     } else {
-                        j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = ((((j2 + ka) + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = (((j2 + ka) + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t + l) - 1)),
-                                        o2(&ab, (ka1 - l), ((j1t + l) - 1)),
-                                        o1(((((n + m) - kb) + j1t) + ka)),
-                                        o1((((m - kb) + j1t) + ka)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t + l) - 1),
+                                        o2(&ab, ka1 - l, (j1t + l) - 1),
+                                        o1((((n + m) - kb) + j1t) + ka),
+                                        o1(((m - kb) + j1t) + ka),
                                     );
                                     lartv_ws(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
@@ -1870,14 +1861,14 @@ fn sbgst_real<R: RealScalar + Number>(
                             l += st_;
                         }
                     }
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] = work[(((m - kb) + j) + ka)];
-                            work[(((n + m) - kb) + j)] = work[((((n + m) - kb) + j) + ka)];
+                            work[(m - kb) + j] = work[((m - kb) + j) + ka];
+                            work[((n + m) - kb) + j] = work[(((n + m) - kb) + j) + ka];
                             j += st_;
                         }
                     }
@@ -1885,14 +1876,14 @@ fn sbgst_real<R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] *= ab[(ka1, (j - 1))];
-                            ab[(ka1, (j - 1))] = (work[(((n + m) - kb) + j)] * ab[(ka1, (j - 1))]);
+                            work[(m - kb) + j] *= ab[(ka1, (j - 1))];
+                            ab[(ka1, (j - 1))] = work[((n + m) - kb) + j] * ab[(ka1, (j - 1))];
                             j += st_;
                         }
                     }
                     if update {
-                        if (((i + k) > ka1) && (k <= kbt)) {
-                            work[((((m - kb) + i) + k) - ka)] = work[(((m - kb) + i) + k)];
+                        if ((i + k) > ka1) && (k <= kbt) {
+                            work[(((m - kb) + i) + k) - ka] = work[((m - kb) + i) + k];
                         }
                     }
                     k += st_;
@@ -1902,16 +1893,13 @@ fn sbgst_real<R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
-                    if (nr > 0) {
+                    j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
+                    if nr > 0 {
                         {
-                            let (ox, oy, oc) = (
-                                o2(&ab, ka1, j1),
-                                o1(((m - kb) + j1)),
-                                o1((((n + m) - kb) + j1)),
-                            );
+                            let (ox, oy, oc) =
+                                (o2(&ab, ka1, j1), o1((m - kb) + j1), o1(((n + m) - kb) + j1));
                             largv_w(kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, oc, ka1);
                         }
                         {
@@ -1920,10 +1908,10 @@ fn sbgst_real<R: RealScalar + Number>(
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (l + 1), j1),
-                                        o2(&ab, (l + 2), (j1 - 1)),
-                                        o1((((n + m) - kb) + j1)),
-                                        o1(((m - kb) + j1)),
+                                        o2(&ab, l + 1, j1),
+                                        o2(&ab, l + 2, j1 - 1),
+                                        o1(((n + m) - kb) + j1),
+                                        o1((m - kb) + j1),
                                     );
                                     lartv_ws(
                                         kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
@@ -1936,10 +1924,10 @@ fn sbgst_real<R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, 1, j1),
-                                o2(&ab, 1, (j1 - 1)),
-                                o2(&ab, 2, (j1 - 1)),
-                                o1((((n + m) - kb) + j1)),
-                                o1(((m - kb) + j1)),
+                                o2(&ab, 1, j1 - 1),
+                                o2(&ab, 2, j1 - 1),
+                                o1(((n + m) - kb) + j1),
+                                o1((m - kb) + j1),
                             );
                             lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
                         }
@@ -1948,15 +1936,15 @@ fn sbgst_real<R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t - ka1) + l)),
-                                        o2(&ab, (ka1 - l), ((j1t - ka1) + l)),
-                                        o1((((n + m) - kb) + j1t)),
-                                        o1(((m - kb) + j1t)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t - ka1) + l),
+                                        o2(&ab, ka1 - l, (j1t - ka1) + l),
+                                        o1(((n + m) - kb) + j1t),
+                                        o1((m - kb) + j1t),
                                     );
                                     lartv_ws(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
@@ -1973,9 +1961,8 @@ fn sbgst_real<R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
-                                    let (c_, s_) =
-                                        (work[(((n + m) - kb) + j)], work[((m - kb) + j)]);
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
+                                    let (c_, s_) = (work[((n + m) - kb) + j], work[(m - kb) + j]);
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
                                 j += st_;
@@ -1989,19 +1976,19 @@ fn sbgst_real<R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t - ka1) + l)),
-                                        o2(&ab, (ka1 - l), ((j1t - ka1) + l)),
-                                        o1((n + j1t)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t - ka1) + l),
+                                        o2(&ab, ka1 - l, (j1t - ka1) + l),
+                                        o1(n + j1t),
                                         o1(j1t),
                                     );
                                     lartv_ws(
@@ -2016,25 +2003,22 @@ fn sbgst_real<R: RealScalar + Number>(
                     k += st_;
                 }
             }
-            if (kb > 1) {
+            if kb > 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) =
-                        (2, ((imin((i + kb), m) - (2 * ka)) - 1), 1);
+                        (2, ((imin(i + kb, m) - (2 * ka)) - 1), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        work[(n + j)] = work[((n + j) + ka)];
-                        work[j] = work[(j + ka)];
+                        work[n + j] = work[(n + j) + ka];
+                        work[j] = work[j + ka];
                         j += st_;
                     }
                 }
             }
         }
-        continue 'l490;
-        break 'l490;
     }
 }
 
-#[allow(unused_assignments, unused_mut, unused_variables, unused_parens)]
 fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     kit: &Kit<T, R>,
     wantx: bool,
@@ -2053,31 +2037,31 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
 ) {
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { R::from(v).expect("fits") };
-    let lit = |v: f64| -> R { R::from(v).expect("fits") };
     let ka1 = ka + 1;
     let kb1 = kb + 1;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut i0: i32 = 0;
     let mut i1: i32 = 0;
     let mut i2: i32 = 0;
-    let mut inca: i32 = 0;
-    let mut j: i32 = 0;
-    let mut j1: i32 = 0;
-    let mut j1t: i32 = 0;
+
+    let mut j: i32;
+    let mut j1: i32;
+    let mut j1t: i32;
     let mut j2: i32 = 0;
-    let mut j2t: i32 = 0;
-    let mut k: i32 = 0;
+    let mut j2t: i32;
+    let mut k: i32;
     let mut kbt: i32 = 0;
-    let mut l: i32 = 0;
-    let mut m: i32 = 0;
-    let mut nr: i32 = 0;
-    let mut nrt: i32 = 0;
-    let mut nx: i32 = 0;
-    let mut bii = zero;
-    let (mut ra, mut ra1, mut t_) = (czero, czero, czero);
+    let mut l: i32;
+
+    let mut nr: i32;
+    let mut nrt: i32;
+    let mut nx: i32;
+    let mut bii;
+    let mut ra;
+    let mut ra1 = czero;
+    let mut t_;
     let mut update: bool;
-    inca = (ldab * ka1);
+    let inca: i32 = ldab * ka1;
     if wantx {
         for jj_ in 1..=n {
             for ii_ in 1..=n {
@@ -2085,36 +2069,36 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
             }
         }
     }
-    m = ((n + kb) / 2);
+    let m: i32 = (n + kb) / 2;
     update = true;
-    i = (n + 1);
+    i = n + 1;
     'l10: loop {
         'l480: {
             if update {
                 i -= 1;
-                kbt = imin(kb, (i - 1));
-                i0 = (i - 1);
-                i1 = imin(n, (i + ka));
-                i2 = ((i - kbt) + ka1);
-                if (i < (m + 1)) {
+                kbt = imin(kb, i - 1);
+                i0 = i - 1;
+                i1 = imin(n, i + ka);
+                i2 = (i - kbt) + ka1;
+                if i < (m + 1) {
                     update = false;
                     i += 1;
                     i0 = m;
-                    if (ka == 0) {
+                    if ka == 0 {
                         break 'l480;
                     }
                     continue 'l10;
                 }
             } else {
                 i += ka;
-                if (i > (n - 1)) {
+                if i > (n - 1) {
                     break 'l480;
                 }
             }
             if upper {
                 if update {
                     bii = (bb[(kb1, i)]).real_part();
-                    ab[(ka1, i)] = T::from_real((((ab[(ka1, i)]).real_part() / bii) / bii));
+                    ab[(ka1, i)] = T::from_real(((ab[(ka1, i)]).real_part() / bii) / bii);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), i1, 1);
                         j = lo_;
@@ -2125,7 +2109,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     }
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, (i - ka)), (i - 1), 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, i - ka), (i - 1), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             ab[(((j - i) + ka1), i)] =
@@ -2141,25 +2125,25 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 let (lo_, hi_, st_): (i32, i32, i32) = ((i - kbt), k, 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((j - k) + ka1), k)] = (((ab[(((j - k) + ka1), k)]
+                                    ab[(((j - k) + ka1), k)] = ((ab[(((j - k) + ka1), k)]
                                         - (bb[(((j - i) + kb1), i)]
                                             * (ab[(((k - i) + ka1), i)]).conjugate()))
                                         - ((bb[(((k - i) + kb1), i)]).conjugate()
                                             * ab[(((j - i) + ka1), i)]))
                                         + ((T::from_real((ab[(ka1, i)]).real_part())
                                             * bb[(((j - i) + kb1), i)])
-                                            * (bb[(((k - i) + kb1), i)]).conjugate()));
+                                            * (bb[(((k - i) + kb1), i)]).conjugate());
                                     j += st_;
                                 }
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax(1, (i - ka)), ((i - kbt) - 1), 1);
+                                    (imax(1, i - ka), ((i - kbt) - 1), 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((j - k) + ka1), k)] = (ab[(((j - k) + ka1), k)]
+                                    ab[(((j - k) + ka1), k)] = ab[(((j - k) + ka1), k)]
                                         - ((bb[(((k - i) + kb1), i)]).conjugate()
-                                            * ab[(((j - i) + ka1), i)]));
+                                            * ab[(((j - i) + ka1), i)]);
                                     j += st_;
                                 }
                             }
@@ -2172,11 +2156,11 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax((j - ka), (i - kbt)), (i - 1), 1);
+                                    (imax(j - ka, i - kbt), (i - 1), 1);
                                 k = lo_;
                                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                    ab[(((k - j) + ka1), j)] = (ab[(((k - j) + ka1), j)]
-                                        - (bb[(((k - i) + kb1), i)] * ab[(((i - j) + ka1), j)]));
+                                    ab[(((k - j) + ka1), j)] = ab[(((k - j) + ka1), j)]
+                                        - (bb[(((k - i) + kb1), i)] * ab[(((i - j) + ka1), j)]);
                                     k += st_;
                                 }
                             }
@@ -2185,19 +2169,19 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                     if wantx {
                         {
-                            let ox = o2(&x, (m + 1), i);
-                            let al_ = (one / bii);
-                            scal_w((n - m), al_, &mut x, ox, 1);
+                            let ox = o2(&x, m + 1, i);
+                            let al_ = one / bii;
+                            scal_w(n - m, al_, &mut x, ox, 1);
                         }
-                        if (kbt > 0) {
+                        if kbt > 0 {
                             {
                                 let (ox, oy, oa) = (
-                                    o2(&x, (m + 1), i),
-                                    o2(&bb, (kb1 - kbt), i),
-                                    o2(&x, (m + 1), (i - kbt)),
+                                    o2(&x, m + 1, i),
+                                    o2(&bb, kb1 - kbt, i),
+                                    o2(&x, m + 1, i - kbt),
                                 );
                                 let al_ = neg(cone);
-                                ger_w(true, (n - m), kbt, al_, &mut x, ox, 1, &bb, oy, 1, oa, ldx);
+                                ger_w(true, n - m, kbt, al_, &mut x, ox, 1, &bb, oy, 1, oa, ldx);
                             }
                         }
                     }
@@ -2208,64 +2192,63 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            if ((((i - k) + ka) < n) && ((i - k) > 1)) {
+                            if (((i - k) + ka) < n) && ((i - k) > 1) {
                                 {
                                     let (mut c_, mut s_, mut r_) = (zero, T::zero(), T::zero());
                                     let (f_, g_) = (ab[((k + 1), ((i - k) + ka))], ra1);
                                     (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                    rwork[(((i - k) + ka) - m)] = c_;
-                                    work[(((i - k) + ka) - m)] = s_;
+                                    rwork[((i - k) + ka) - m] = c_;
+                                    work[((i - k) + ka) - m] = s_;
                                     ra = r_;
                                 }
-                                t_ = neg((bb[((kb1 - k), i)] * ra1));
-                                work[(i - k)] = ((T::from_real(rwork[(((i - k) + ka) - m)]) * t_)
-                                    - ((work[(((i - k) + ka) - m)]).conjugate()
-                                        * ab[(1, ((i - k) + ka))]));
-                                ab[(1, ((i - k) + ka))] = ((work[(((i - k) + ka) - m)] * t_)
-                                    + (T::from_real(rwork[(((i - k) + ka) - m)])
-                                        * ab[(1, ((i - k) + ka))]));
+                                t_ = neg(bb[((kb1 - k), i)] * ra1);
+                                work[i - k] = (T::from_real(rwork[((i - k) + ka) - m]) * t_)
+                                    - ((work[((i - k) + ka) - m]).conjugate()
+                                        * ab[(1, ((i - k) + ka))]);
+                                ab[(1, ((i - k) + ka))] = (work[((i - k) + ka) - m] * t_)
+                                    + (T::from_real(rwork[((i - k) + ka) - m])
+                                        * ab[(1, ((i - k) + ka))]);
                                 ra1 = ra;
                             }
                         }
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         if update {
-                            j2t = imax(j2, (((i + (2 * ka)) - k) + 1));
+                            j2t = imax(j2, ((i + (2 * ka)) - k) + 1);
                         } else {
                             j2t = j2;
                         }
-                        nrt = (((n - j2t) + ka) / ka1);
+                        nrt = ((n - j2t) + ka) / ka1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j2t, j1, ka1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j - m)] *= ab[(1, (j + 1))];
-                                ab[(1, (j + 1))] =
-                                    (T::from_real(rwork[(j - m)]) * ab[(1, (j + 1))]);
+                                work[j - m] *= ab[(1, (j + 1))];
+                                ab[(1, (j + 1))] = T::from_real(rwork[j - m]) * ab[(1, (j + 1))];
                                 j += st_;
                             }
                         }
-                        if (nrt > 0) {
+                        if nrt > 0 {
                             {
-                                let (ox, oy, oc) = (o2(&ab, 1, j2t), o1((j2t - m)), o1((j2t - m)));
+                                let (ox, oy, oc) = (o2(&ab, 1, j2t), o1(j2t - m), o1(j2t - m));
                                 largv_w2(
                                     kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, &mut rwork,
                                     oc, ka1,
                                 );
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                                 l = lo_;
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (ka1 - l), j2),
-                                            o2(&ab, (ka - l), (j2 + 1)),
-                                            o1((j2 - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, ka1 - l, j2),
+                                            o2(&ab, ka - l, j2 + 1),
+                                            o1(j2 - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_w(
                                             kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2278,17 +2261,17 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, ka1, j2),
-                                    o2(&ab, ka1, (j2 + 1)),
-                                    o2(&ab, ka, (j2 + 1)),
-                                    o1((j2 - m)),
-                                    o1((j2 - m)),
+                                    o2(&ab, ka1, j2 + 1),
+                                    o2(&ab, ka, j2 + 1),
+                                    o1(j2 - m),
+                                    o1(j2 - m),
                                 );
                                 lar2v_w(
                                     kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1,
                                 );
                             }
                             {
-                                let ox = o1((j2 - m));
+                                let ox = o1(j2 - m);
                                 lacgv_w(nr, &mut work, ox, ka1);
                             }
                         }
@@ -2296,14 +2279,14 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 + ka1) - l)),
-                                            o2(&ab, (l + 1), ((j2 + ka1) - l)),
-                                            o1((j2 - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, l, (j2 + ka1) - l),
+                                            o2(&ab, l + 1, (j2 + ka1) - l),
+                                            o1(j2 - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_w(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2320,11 +2303,9 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
-                                        let (c_, s_) =
-                                            (rwork[(j - m)], (work[(j - m)]).conjugate());
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
+                                        let (c_, s_) = (rwork[j - m], (work[j - m]).conjugate());
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -2334,8 +2315,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                 }
                 if update {
-                    if ((i2 <= n) && (kbt > 0)) {
-                        work[(i - kbt)] = neg((bb[((kb1 - kbt), i)] * ra1));
+                    if (i2 <= n) && (kbt > 0) {
+                        work[i - kbt] = neg(bb[((kb1 - kbt), i)] * ra1);
                     }
                 }
                 {
@@ -2343,22 +2324,22 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            j2 = (((i - k) - 1) + (imax(2, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(2, (k - i0) + 1) * ka1);
                         } else {
-                            j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = ((((n - j2) + ka) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = (((n - j2) + ka) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 - l) + 1)),
-                                            o2(&ab, (l + 1), ((j2 - l) + 1)),
-                                            o1((j2 - ka)),
-                                            o1((j2 - ka)),
+                                            o2(&ab, l, (j2 - l) + 1),
+                                            o2(&ab, l + 1, (j2 - l) + 1),
+                                            o1(j2 - ka),
+                                            o1(j2 - ka),
                                         );
                                         lartv_w(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2369,14 +2350,14 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 l += st_;
                             }
                         }
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, -(ka1));
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[j] = work[(j - ka)];
-                                rwork[j] = rwork[(j - ka)];
+                                work[j] = work[j - ka];
+                                rwork[j] = rwork[j - ka];
                                 j += st_;
                             }
                         }
@@ -2385,13 +2366,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[j] *= ab[(1, (j + 1))];
-                                ab[(1, (j + 1))] = (T::from_real(rwork[j]) * ab[(1, (j + 1))]);
+                                ab[(1, (j + 1))] = T::from_real(rwork[j]) * ab[(1, (j + 1))];
                                 j += st_;
                             }
                         }
                         if update {
-                            if (((i - k) < (n - ka)) && (k <= kbt)) {
-                                work[((i - k) + ka)] = work[(i - k)];
+                            if ((i - k) < (n - ka)) && (k <= kbt) {
+                                work[(i - k) + ka] = work[i - k];
                             }
                         }
                         k += st_;
@@ -2401,10 +2382,10 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
-                        if (nr > 0) {
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
+                        if nr > 0 {
                             {
                                 let (ox, oy, oc) = (o2(&ab, 1, j2), o1(j2), o1(j2));
                                 largv_w2(
@@ -2418,8 +2399,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (ka1 - l), j2),
-                                            o2(&ab, (ka - l), (j2 + 1)),
+                                            o2(&ab, ka1 - l, j2),
+                                            o2(&ab, ka - l, j2 + 1),
                                             o1(j2),
                                             o1(j2),
                                         );
@@ -2434,8 +2415,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, ka1, j2),
-                                    o2(&ab, ka1, (j2 + 1)),
-                                    o2(&ab, ka, (j2 + 1)),
+                                    o2(&ab, ka1, j2 + 1),
+                                    o2(&ab, ka, j2 + 1),
                                     o1(j2),
                                     o1(j2),
                                 );
@@ -2452,12 +2433,12 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 + ka1) - l)),
-                                            o2(&ab, (l + 1), ((j2 + ka1) - l)),
+                                            o2(&ab, l, (j2 + ka1) - l),
+                                            o2(&ab, l + 1, (j2 + ka1) - l),
                                             o1(j2),
                                             o1(j2),
                                         );
@@ -2476,10 +2457,9 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
                                         let (c_, s_) = (rwork[j], (work[j]).conjugate());
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -2492,19 +2472,19 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, l, ((j2 + ka1) - l)),
-                                            o2(&ab, (l + 1), ((j2 + ka1) - l)),
-                                            o1((j2 - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, l, (j2 + ka1) - l),
+                                            o2(&ab, l + 1, (j2 + ka1) - l),
+                                            o1(j2 - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_w(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2518,13 +2498,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         k += st_;
                     }
                 }
-                if (kb > 1) {
+                if kb > 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((n - 1), (j2 + ka), -(1));
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            rwork[(j - m)] = rwork[((j - ka) - m)];
-                            work[(j - m)] = work[((j - ka) - m)];
+                            rwork[j - m] = rwork[(j - ka) - m];
+                            work[j - m] = work[(j - ka) - m];
                             j += st_;
                         }
                     }
@@ -2532,7 +2512,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
             } else {
                 if update {
                     bii = (bb[(1, i)]).real_part();
-                    ab[(1, i)] = T::from_real((((ab[(1, i)]).real_part() / bii) / bii));
+                    ab[(1, i)] = T::from_real(((ab[(1, i)]).real_part() / bii) / bii);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), i1, 1);
                         j = lo_;
@@ -2543,7 +2523,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         }
                     }
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, (i - ka)), (i - 1), 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imax(1, i - ka), (i - 1), 1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             ab[(((i - j) + 1), j)] =
@@ -2559,25 +2539,25 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 let (lo_, hi_, st_): (i32, i32, i32) = ((i - kbt), k, 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((k - j) + 1), j)] = (((ab[(((k - j) + 1), j)]
+                                    ab[(((k - j) + 1), j)] = ((ab[(((k - j) + 1), j)]
                                         - (bb[(((i - j) + 1), j)]
                                             * (ab[(((i - k) + 1), k)]).conjugate()))
                                         - ((bb[(((i - k) + 1), k)]).conjugate()
                                             * ab[(((i - j) + 1), j)]))
                                         + ((T::from_real((ab[(1, i)]).real_part())
                                             * bb[(((i - j) + 1), j)])
-                                            * (bb[(((i - k) + 1), k)]).conjugate()));
+                                            * (bb[(((i - k) + 1), k)]).conjugate());
                                     j += st_;
                                 }
                             }
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax(1, (i - ka)), ((i - kbt) - 1), 1);
+                                    (imax(1, i - ka), ((i - kbt) - 1), 1);
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                    ab[(((k - j) + 1), j)] = (ab[(((k - j) + 1), j)]
+                                    ab[(((k - j) + 1), j)] = ab[(((k - j) + 1), j)]
                                         - ((bb[(((i - k) + 1), k)]).conjugate()
-                                            * ab[(((i - j) + 1), j)]));
+                                            * ab[(((i - j) + 1), j)]);
                                     j += st_;
                                 }
                             }
@@ -2590,11 +2570,11 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (imax((j - ka), (i - kbt)), (i - 1), 1);
+                                    (imax(j - ka, i - kbt), (i - 1), 1);
                                 k = lo_;
                                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                    ab[(((j - k) + 1), k)] = (ab[(((j - k) + 1), k)]
-                                        - (bb[(((i - k) + 1), k)] * ab[(((j - i) + 1), i)]));
+                                    ab[(((j - k) + 1), k)] = ab[(((j - k) + 1), k)]
+                                        - (bb[(((i - k) + 1), k)] * ab[(((j - i) + 1), i)]);
                                     k += st_;
                                 }
                             }
@@ -2603,21 +2583,21 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                     if wantx {
                         {
-                            let ox = o2(&x, (m + 1), i);
-                            let al_ = (one / bii);
-                            scal_w((n - m), al_, &mut x, ox, 1);
+                            let ox = o2(&x, m + 1, i);
+                            let al_ = one / bii;
+                            scal_w(n - m, al_, &mut x, ox, 1);
                         }
-                        if (kbt > 0) {
+                        if kbt > 0 {
                             {
                                 let (ox, oy, oa) = (
-                                    o2(&x, (m + 1), i),
-                                    o2(&bb, (kbt + 1), (i - kbt)),
-                                    o2(&x, (m + 1), (i - kbt)),
+                                    o2(&x, m + 1, i),
+                                    o2(&bb, kbt + 1, i - kbt),
+                                    o2(&x, m + 1, i - kbt),
                                 );
                                 let al_ = neg(cone);
                                 ger_w(
                                     false,
-                                    (n - m),
+                                    n - m,
                                     kbt,
                                     al_,
                                     &mut x,
@@ -2625,7 +2605,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                     1,
                                     &bb,
                                     oy,
-                                    (ldbb - 1),
+                                    ldbb - 1,
                                     oa,
                                     ldx,
                                 );
@@ -2639,65 +2619,64 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            if ((((i - k) + ka) < n) && ((i - k) > 1)) {
+                            if (((i - k) + ka) < n) && ((i - k) > 1) {
                                 {
                                     let (mut c_, mut s_, mut r_) = (zero, T::zero(), T::zero());
                                     let (f_, g_) = (ab[((ka1 - k), i)], ra1);
                                     (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                    rwork[(((i - k) + ka) - m)] = c_;
-                                    work[(((i - k) + ka) - m)] = s_;
+                                    rwork[((i - k) + ka) - m] = c_;
+                                    work[((i - k) + ka) - m] = s_;
                                     ra = r_;
                                 }
-                                t_ = neg((bb[((k + 1), (i - k))] * ra1));
-                                work[(i - k)] = ((T::from_real(rwork[(((i - k) + ka) - m)]) * t_)
-                                    - ((work[(((i - k) + ka) - m)]).conjugate()
-                                        * ab[(ka1, (i - k))]));
-                                ab[(ka1, (i - k))] = ((work[(((i - k) + ka) - m)] * t_)
-                                    + (T::from_real(rwork[(((i - k) + ka) - m)])
-                                        * ab[(ka1, (i - k))]));
+                                t_ = neg(bb[((k + 1), (i - k))] * ra1);
+                                work[i - k] = (T::from_real(rwork[((i - k) + ka) - m]) * t_)
+                                    - ((work[((i - k) + ka) - m]).conjugate() * ab[(ka1, (i - k))]);
+                                ab[(ka1, (i - k))] = (work[((i - k) + ka) - m] * t_)
+                                    + (T::from_real(rwork[((i - k) + ka) - m])
+                                        * ab[(ka1, (i - k))]);
                                 ra1 = ra;
                             }
                         }
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         if update {
-                            j2t = imax(j2, (((i + (2 * ka)) - k) + 1));
+                            j2t = imax(j2, ((i + (2 * ka)) - k) + 1);
                         } else {
                             j2t = j2;
                         }
-                        nrt = (((n - j2t) + ka) / ka1);
+                        nrt = ((n - j2t) + ka) / ka1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j2t, j1, ka1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[(j - m)] *= ab[(ka1, ((j - ka) + 1))];
+                                work[j - m] *= ab[(ka1, ((j - ka) + 1))];
                                 ab[(ka1, ((j - ka) + 1))] =
-                                    (T::from_real(rwork[(j - m)]) * ab[(ka1, ((j - ka) + 1))]);
+                                    T::from_real(rwork[j - m]) * ab[(ka1, ((j - ka) + 1))];
                                 j += st_;
                             }
                         }
-                        if (nrt > 0) {
+                        if nrt > 0 {
                             {
                                 let (ox, oy, oc) =
-                                    (o2(&ab, ka1, (j2t - ka)), o1((j2t - m)), o1((j2t - m)));
+                                    (o2(&ab, ka1, j2t - ka), o1(j2t - m), o1(j2t - m));
                                 largv_w2(
                                     kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, &mut rwork,
                                     oc, ka1,
                                 );
                             }
                         }
-                        if (nr > 0) {
+                        if nr > 0 {
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                                 l = lo_;
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (l + 1), (j2 - l)),
-                                            o2(&ab, (l + 2), (j2 - l)),
-                                            o1((j2 - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, l + 1, j2 - l),
+                                            o2(&ab, l + 2, j2 - l),
+                                            o1(j2 - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_w(
                                             kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2710,17 +2689,17 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, 1, j2),
-                                    o2(&ab, 1, (j2 + 1)),
+                                    o2(&ab, 1, j2 + 1),
                                     o2(&ab, 2, j2),
-                                    o1((j2 - m)),
-                                    o1((j2 - m)),
+                                    o1(j2 - m),
+                                    o1(j2 - m),
                                 );
                                 lar2v_w(
                                     kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1,
                                 );
                             }
                             {
-                                let ox = o1((j2 - m));
+                                let ox = o1(j2 - m);
                                 lacgv_w(nr, &mut work, ox, ka1);
                             }
                         }
@@ -2728,14 +2707,14 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), j2),
-                                            o2(&ab, (ka1 - l), (j2 + 1)),
-                                            o1((j2 - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, (ka1 - l) + 1, j2),
+                                            o2(&ab, ka1 - l, j2 + 1),
+                                            o1(j2 - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_w(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2752,10 +2731,9 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
-                                        let (c_, s_) = (rwork[(j - m)], work[(j - m)]);
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
+                                        let (c_, s_) = (rwork[j - m], work[j - m]);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -2765,8 +2743,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                 }
                 if update {
-                    if ((i2 <= n) && (kbt > 0)) {
-                        work[(i - kbt)] = neg((bb[((kbt + 1), (i - kbt))] * ra1));
+                    if (i2 <= n) && (kbt > 0) {
+                        work[i - kbt] = neg(bb[((kbt + 1), (i - kbt))] * ra1);
                     }
                 }
                 {
@@ -2774,22 +2752,22 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                         if update {
-                            j2 = (((i - k) - 1) + (imax(2, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(2, (k - i0) + 1) * ka1);
                         } else {
-                            j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
+                            j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = ((((n - j2) + ka) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = (((n - j2) + ka) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), (j2 - ka)),
-                                            o2(&ab, (ka1 - l), ((j2 - ka) + 1)),
-                                            o1((j2 - ka)),
-                                            o1((j2 - ka)),
+                                            o2(&ab, (ka1 - l) + 1, j2 - ka),
+                                            o2(&ab, ka1 - l, (j2 - ka) + 1),
+                                            o1(j2 - ka),
+                                            o1(j2 - ka),
                                         );
                                         lartv_w(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2800,14 +2778,14 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 l += st_;
                             }
                         }
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, -(ka1));
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                work[j] = work[(j - ka)];
-                                rwork[j] = rwork[(j - ka)];
+                                work[j] = work[j - ka];
+                                rwork[j] = rwork[j - ka];
                                 j += st_;
                             }
                         }
@@ -2817,13 +2795,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 work[j] *= ab[(ka1, ((j - ka) + 1))];
                                 ab[(ka1, ((j - ka) + 1))] =
-                                    (T::from_real(rwork[j]) * ab[(ka1, ((j - ka) + 1))]);
+                                    T::from_real(rwork[j]) * ab[(ka1, ((j - ka) + 1))];
                                 j += st_;
                             }
                         }
                         if update {
-                            if (((i - k) < (n - ka)) && (k <= kbt)) {
-                                work[((i - k) + ka)] = work[(i - k)];
+                            if ((i - k) < (n - ka)) && (k <= kbt) {
+                                work[(i - k) + ka] = work[i - k];
                             }
                         }
                         k += st_;
@@ -2833,12 +2811,12 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 1)) * ka1));
-                        nr = (((n - j2) + ka) / ka1);
-                        j1 = (j2 + ((nr - 1) * ka1));
-                        if (nr > 0) {
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 1) * ka1);
+                        nr = ((n - j2) + ka) / ka1;
+                        j1 = j2 + ((nr - 1) * ka1);
+                        if nr > 0 {
                             {
-                                let (ox, oy, oc) = (o2(&ab, ka1, (j2 - ka)), o1(j2), o1(j2));
+                                let (ox, oy, oc) = (o2(&ab, ka1, j2 - ka), o1(j2), o1(j2));
                                 largv_w2(
                                     kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, &mut rwork, oc,
                                     ka1,
@@ -2850,8 +2828,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, (l + 1), (j2 - l)),
-                                            o2(&ab, (l + 2), (j2 - l)),
+                                            o2(&ab, l + 1, j2 - l),
+                                            o2(&ab, l + 2, j2 - l),
                                             o1(j2),
                                             o1(j2),
                                         );
@@ -2866,7 +2844,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             {
                                 let (ox, oy, oz, oc, os) = (
                                     o2(&ab, 1, j2),
-                                    o2(&ab, 1, (j2 + 1)),
+                                    o2(&ab, 1, j2 + 1),
                                     o2(&ab, 2, j2),
                                     o1(j2),
                                     o1(j2),
@@ -2884,12 +2862,12 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), j2),
-                                            o2(&ab, (ka1 - l), (j2 + 1)),
+                                            o2(&ab, (ka1 - l) + 1, j2),
+                                            o2(&ab, ka1 - l, j2 + 1),
                                             o1(j2),
                                             o1(j2),
                                         );
@@ -2908,10 +2886,9 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 j = lo_;
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
-                                        let (ox, oy) =
-                                            (o2(&x, (m + 1), j), o2(&x, (m + 1), (j + 1)));
+                                        let (ox, oy) = (o2(&x, m + 1, j), o2(&x, m + 1, j + 1));
                                         let (c_, s_) = (rwork[j], work[j]);
-                                        rot_w(kit, (n - m), &mut x, ox, 1, oy, 1, c_, s_);
+                                        rot_w(kit, n - m, &mut x, ox, 1, oy, 1, c_, s_);
                                     }
                                     j += st_;
                                 }
@@ -2924,19 +2901,19 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                     k = lo_;
                     while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                        j2 = (((i - k) - 1) + (imax(1, ((k - i0) + 2)) * ka1));
+                        j2 = ((i - k) - 1) + (imax(1, (k - i0) + 2) * ka1);
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                                nrt = (((n - j2) + l) / ka1);
-                                if (nrt > 0) {
+                                nrt = ((n - j2) + l) / ka1;
+                                if nrt > 0 {
                                     {
                                         let (ox, oy, oc, os) = (
-                                            o2(&ab, ((ka1 - l) + 1), j2),
-                                            o2(&ab, (ka1 - l), (j2 + 1)),
-                                            o1((j2 - m)),
-                                            o1((j2 - m)),
+                                            o2(&ab, (ka1 - l) + 1, j2),
+                                            o2(&ab, ka1 - l, j2 + 1),
+                                            o1(j2 - m),
+                                            o1(j2 - m),
                                         );
                                         lartv_w(
                                             kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
@@ -2950,13 +2927,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         k += st_;
                     }
                 }
-                if (kb > 1) {
+                if kb > 1 {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((n - 1), (j2 + ka), -(1));
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            rwork[(j - m)] = rwork[((j - ka) - m)];
-                            work[(j - m)] = work[((j - ka) - m)];
+                            rwork[j - m] = rwork[(j - ka) - m];
+                            work[j - m] = work[(j - ka) - m];
                             j += st_;
                         }
                     }
@@ -2972,26 +2949,26 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     'l490: loop {
         if update {
             i += 1;
-            kbt = imin(kb, (m - i));
-            i0 = (i + 1);
-            i1 = imax(1, (i - ka));
-            i2 = ((i + kbt) - ka1);
-            if (i > m) {
+            kbt = imin(kb, m - i);
+            i0 = i + 1;
+            i1 = imax(1, i - ka);
+            i2 = (i + kbt) - ka1;
+            if i > m {
                 update = false;
                 i -= 1;
-                i0 = (m + 1);
-                if (ka == 0) {
+                i0 = m + 1;
+                if ka == 0 {
                     return;
                 }
                 continue 'l490;
             }
         } else {
             i -= ka;
-            if (i < 2) {
+            if i < 2 {
                 return;
             }
         }
-        if (i < (m - kbt)) {
+        if i < (m - kbt) {
             nx = m;
         } else {
             nx = n;
@@ -2999,7 +2976,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
         if upper {
             if update {
                 bii = (bb[(kb1, i)]).real_part();
-                ab[(ka1, i)] = T::from_real((((ab[(ka1, i)]).real_part() / bii) / bii));
+                ab[(ka1, i)] = T::from_real(((ab[(ka1, i)]).real_part() / bii) / bii);
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (i1, (i - 1), 1);
                     j = lo_;
@@ -3010,7 +2987,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                 }
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), imin(n, (i + ka)), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), imin(n, i + ka), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         ab[(((i - j) + ka1), j)] =
@@ -3026,25 +3003,25 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = (k, (i + kbt), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((k - j) + ka1), j)] = (((ab[(((k - j) + ka1), j)]
+                                ab[(((k - j) + ka1), j)] = ((ab[(((k - j) + ka1), j)]
                                     - (bb[(((i - j) + kb1), j)]
                                         * (ab[(((i - k) + ka1), k)]).conjugate()))
                                     - ((bb[(((i - k) + kb1), k)]).conjugate()
                                         * ab[(((i - j) + ka1), j)]))
                                     + ((T::from_real((ab[(ka1, i)]).real_part())
                                         * bb[(((i - j) + kb1), j)])
-                                        * (bb[(((i - k) + kb1), k)]).conjugate()));
+                                        * (bb[(((i - k) + kb1), k)]).conjugate());
                                 j += st_;
                             }
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (((i + kbt) + 1), imin(n, (i + ka)), 1);
+                                (((i + kbt) + 1), imin(n, i + ka), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((k - j) + ka1), j)] = (ab[(((k - j) + ka1), j)]
+                                ab[(((k - j) + ka1), j)] = ab[(((k - j) + ka1), j)]
                                     - ((bb[(((i - k) + kb1), k)]).conjugate()
-                                        * ab[(((i - j) + ka1), j)]));
+                                        * ab[(((i - j) + ka1), j)]);
                                 j += st_;
                             }
                         }
@@ -3057,11 +3034,11 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((i + 1), imin((j + ka), (i + kbt)), 1);
+                                ((i + 1), imin(j + ka, i + kbt), 1);
                             k = lo_;
                             while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                ab[(((j - k) + ka1), k)] = (ab[(((j - k) + ka1), k)]
-                                    - (bb[(((i - k) + kb1), k)] * ab[(((j - i) + ka1), i)]));
+                                ab[(((j - k) + ka1), k)] = ab[(((j - k) + ka1), k)]
+                                    - (bb[(((i - k) + kb1), k)] * ab[(((j - i) + ka1), i)]);
                                 k += st_;
                             }
                         }
@@ -3071,13 +3048,12 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 if wantx {
                     {
                         let ox = o2(&x, 1, i);
-                        let al_ = (one / bii);
+                        let al_ = one / bii;
                         scal_w(nx, al_, &mut x, ox, 1);
                     }
-                    if (kbt > 0) {
+                    if kbt > 0 {
                         {
-                            let (ox, oy, oa) =
-                                (o2(&x, 1, i), o2(&bb, kb, (i + 1)), o2(&x, 1, (i + 1)));
+                            let (ox, oy, oa) = (o2(&x, 1, i), o2(&bb, kb, i + 1), o2(&x, 1, i + 1));
                             let al_ = neg(cone);
                             ger_w(
                                 false,
@@ -3089,7 +3065,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 1,
                                 &bb,
                                 oy,
-                                (ldbb - 1),
+                                ldbb - 1,
                                 oa,
                                 ldx,
                             );
@@ -3103,61 +3079,60 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        if ((((i + k) - ka1) > 0) && ((i + k) < m)) {
+                        if (((i + k) - ka1) > 0) && ((i + k) < m) {
                             {
                                 let (mut c_, mut s_, mut r_) = (zero, T::zero(), T::zero());
                                 let (f_, g_) = (ab[((k + 1), i)], ra1);
                                 (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                rwork[((i + k) - ka)] = c_;
-                                work[((i + k) - ka)] = s_;
+                                rwork[(i + k) - ka] = c_;
+                                work[(i + k) - ka] = s_;
                                 ra = r_;
                             }
-                            t_ = neg((bb[((kb1 - k), (i + k))] * ra1));
-                            work[(((m - kb) + i) + k)] = ((T::from_real(rwork[((i + k) - ka)])
-                                * t_)
-                                - ((work[((i + k) - ka)]).conjugate() * ab[(1, (i + k))]));
-                            ab[(1, (i + k))] = ((work[((i + k) - ka)] * t_)
-                                + (T::from_real(rwork[((i + k) - ka)]) * ab[(1, (i + k))]));
+                            t_ = neg(bb[((kb1 - k), (i + k))] * ra1);
+                            work[((m - kb) + i) + k] = (T::from_real(rwork[(i + k) - ka]) * t_)
+                                - ((work[(i + k) - ka]).conjugate() * ab[(1, (i + k))]);
+                            ab[(1, (i + k))] = (work[(i + k) - ka] * t_)
+                                + (T::from_real(rwork[(i + k) - ka]) * ab[(1, (i + k))]);
                             ra1 = ra;
                         }
                     }
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     if update {
-                        j2t = imin(j2, (((i - (2 * ka)) + k) - 1));
+                        j2t = imin(j2, ((i - (2 * ka)) + k) - 1);
                     } else {
                         j2t = j2;
                     }
-                    nrt = (((j2t + ka) - 1) / ka1);
+                    nrt = ((j2t + ka) - 1) / ka1;
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2t, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             work[j] *= ab[(1, ((j + ka) - 1))];
                             ab[(1, ((j + ka) - 1))] =
-                                (T::from_real(rwork[j]) * ab[(1, ((j + ka) - 1))]);
+                                T::from_real(rwork[j]) * ab[(1, ((j + ka) - 1))];
                             j += st_;
                         }
                     }
-                    if (nrt > 0) {
+                    if nrt > 0 {
                         {
-                            let (ox, oy, oc) = (o2(&ab, 1, (j1 + ka)), o1(j1), o1(j1));
+                            let (ox, oy, oc) = (o2(&ab, 1, j1 + ka), o1(j1), o1(j1));
                             largv_w2(
                                 kit, nrt, &mut ab, ox, inca, &mut work, oy, ka1, &mut rwork, oc,
                                 ka1,
                             );
                         }
                     }
-                    if (nr > 0) {
+                    if nr > 0 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (ka1 - l), (j1 + l)),
-                                        o2(&ab, (ka - l), (j1 + l)),
+                                        o2(&ab, ka1 - l, j1 + l),
+                                        o2(&ab, ka - l, j1 + l),
                                         o1(j1),
                                         o1(j1),
                                     );
@@ -3172,7 +3147,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, ka1, j1),
-                                o2(&ab, ka1, (j1 - 1)),
+                                o2(&ab, ka1, j1 - 1),
                                 o2(&ab, ka, j1),
                                 o1(j1),
                                 o1(j1),
@@ -3188,13 +3163,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
                                         o2(&ab, l, j1t),
-                                        o2(&ab, (l + 1), (j1t - 1)),
+                                        o2(&ab, l + 1, j1t - 1),
                                         o1(j1t),
                                         o1(j1t),
                                     );
@@ -3213,7 +3188,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
                                     let (c_, s_) = (rwork[j], work[j]);
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
@@ -3225,8 +3200,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
             }
             if update {
-                if ((i2 > 0) && (kbt > 0)) {
-                    work[(((m - kb) + i) + kbt)] = neg((bb[((kb1 - kbt), (i + kbt))] * ra1));
+                if (i2 > 0) && (kbt > 0) {
+                    work[((m - kb) + i) + kbt] = neg(bb[((kb1 - kbt), (i + kbt))] * ra1);
                 }
             }
             {
@@ -3234,23 +3209,23 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        j2 = (((i + k) + 1) - (imax(2, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(2, (k + i0) - m) * ka1);
                     } else {
-                        j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = ((((j2 + ka) + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = (((j2 + ka) + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, l, (j1t + ka)),
-                                        o2(&ab, (l + 1), ((j1t + ka) - 1)),
-                                        o1((((m - kb) + j1t) + ka)),
-                                        o1((((m - kb) + j1t) + ka)),
+                                        o2(&ab, l, j1t + ka),
+                                        o2(&ab, l + 1, (j1t + ka) - 1),
+                                        o1(((m - kb) + j1t) + ka),
+                                        o1(((m - kb) + j1t) + ka),
                                     );
                                     lartv_w(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
@@ -3261,14 +3236,14 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             l += st_;
                         }
                     }
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] = work[(((m - kb) + j) + ka)];
-                            rwork[((m - kb) + j)] = rwork[(((m - kb) + j) + ka)];
+                            work[(m - kb) + j] = work[((m - kb) + j) + ka];
+                            rwork[(m - kb) + j] = rwork[((m - kb) + j) + ka];
                             j += st_;
                         }
                     }
@@ -3276,15 +3251,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] *= ab[(1, ((j + ka) - 1))];
+                            work[(m - kb) + j] *= ab[(1, ((j + ka) - 1))];
                             ab[(1, ((j + ka) - 1))] =
-                                (T::from_real(rwork[((m - kb) + j)]) * ab[(1, ((j + ka) - 1))]);
+                                T::from_real(rwork[(m - kb) + j]) * ab[(1, ((j + ka) - 1))];
                             j += st_;
                         }
                     }
                     if update {
-                        if (((i + k) > ka1) && (k <= kbt)) {
-                            work[((((m - kb) + i) + k) - ka)] = work[(((m - kb) + i) + k)];
+                        if ((i + k) > ka1) && (k <= kbt) {
+                            work[(((m - kb) + i) + k) - ka] = work[((m - kb) + i) + k];
                         }
                     }
                     k += st_;
@@ -3294,16 +3269,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
-                    if (nr > 0) {
+                    j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
+                    if nr > 0 {
                         {
-                            let (ox, oy, oc) = (
-                                o2(&ab, 1, (j1 + ka)),
-                                o1(((m - kb) + j1)),
-                                o1(((m - kb) + j1)),
-                            );
+                            let (ox, oy, oc) =
+                                (o2(&ab, 1, j1 + ka), o1((m - kb) + j1), o1((m - kb) + j1));
                             largv_w2(
                                 kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, &mut rwork, oc, ka1,
                             );
@@ -3314,10 +3286,10 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (ka1 - l), (j1 + l)),
-                                        o2(&ab, (ka - l), (j1 + l)),
-                                        o1(((m - kb) + j1)),
-                                        o1(((m - kb) + j1)),
+                                        o2(&ab, ka1 - l, j1 + l),
+                                        o2(&ab, ka - l, j1 + l),
+                                        o1((m - kb) + j1),
+                                        o1((m - kb) + j1),
                                     );
                                     lartv_w(
                                         kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
@@ -3330,15 +3302,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, ka1, j1),
-                                o2(&ab, ka1, (j1 - 1)),
+                                o2(&ab, ka1, j1 - 1),
                                 o2(&ab, ka, j1),
-                                o1(((m - kb) + j1)),
-                                o1(((m - kb) + j1)),
+                                o1((m - kb) + j1),
+                                o1((m - kb) + j1),
                             );
                             lar2v_w(kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1);
                         }
                         {
-                            let ox = o1(((m - kb) + j1));
+                            let ox = o1((m - kb) + j1);
                             lacgv_w(nr, &mut work, ox, ka1);
                         }
                     }
@@ -3346,15 +3318,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
                                         o2(&ab, l, j1t),
-                                        o2(&ab, (l + 1), (j1t - 1)),
-                                        o1(((m - kb) + j1t)),
-                                        o1(((m - kb) + j1t)),
+                                        o2(&ab, l + 1, j1t - 1),
+                                        o1((m - kb) + j1t),
+                                        o1((m - kb) + j1t),
                                     );
                                     lartv_w(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
@@ -3371,8 +3343,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
-                                    let (c_, s_) = (rwork[((m - kb) + j)], work[((m - kb) + j)]);
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
+                                    let (c_, s_) = (rwork[(m - kb) + j], work[(m - kb) + j]);
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
                                 j += st_;
@@ -3386,18 +3358,18 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
                                         o2(&ab, l, j1t),
-                                        o2(&ab, (l + 1), (j1t - 1)),
+                                        o2(&ab, l + 1, j1t - 1),
                                         o1(j1t),
                                         o1(j1t),
                                     );
@@ -3413,13 +3385,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     k += st_;
                 }
             }
-            if (kb > 1) {
+            if kb > 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (2, (i2 - ka), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        rwork[j] = rwork[(j + ka)];
-                        work[j] = work[(j + ka)];
+                        rwork[j] = rwork[j + ka];
+                        work[j] = work[j + ka];
                         j += st_;
                     }
                 }
@@ -3427,7 +3399,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
         } else {
             if update {
                 bii = (bb[(1, i)]).real_part();
-                ab[(1, i)] = T::from_real((((ab[(1, i)]).real_part() / bii) / bii));
+                ab[(1, i)] = T::from_real(((ab[(1, i)]).real_part() / bii) / bii);
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (i1, (i - 1), 1);
                     j = lo_;
@@ -3438,7 +3410,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     }
                 }
                 {
-                    let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), imin(n, (i + ka)), 1);
+                    let (lo_, hi_, st_): (i32, i32, i32) = ((i + 1), imin(n, i + ka), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         ab[(((j - i) + 1), i)] =
@@ -3454,25 +3426,25 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             let (lo_, hi_, st_): (i32, i32, i32) = (k, (i + kbt), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((j - k) + 1), k)] = (((ab[(((j - k) + 1), k)]
+                                ab[(((j - k) + 1), k)] = ((ab[(((j - k) + 1), k)]
                                     - (bb[(((j - i) + 1), i)]
                                         * (ab[(((k - i) + 1), i)]).conjugate()))
                                     - ((bb[(((k - i) + 1), i)]).conjugate()
                                         * ab[(((j - i) + 1), i)]))
                                     + ((T::from_real((ab[(1, i)]).real_part())
                                         * bb[(((j - i) + 1), i)])
-                                        * (bb[(((k - i) + 1), i)]).conjugate()));
+                                        * (bb[(((k - i) + 1), i)]).conjugate());
                                 j += st_;
                             }
                         }
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (((i + kbt) + 1), imin(n, (i + ka)), 1);
+                                (((i + kbt) + 1), imin(n, i + ka), 1);
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                                ab[(((j - k) + 1), k)] = (ab[(((j - k) + 1), k)]
+                                ab[(((j - k) + 1), k)] = ab[(((j - k) + 1), k)]
                                     - ((bb[(((k - i) + 1), i)]).conjugate()
-                                        * ab[(((j - i) + 1), i)]));
+                                        * ab[(((j - i) + 1), i)]);
                                 j += st_;
                             }
                         }
@@ -3485,11 +3457,11 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((i + 1), imin((j + ka), (i + kbt)), 1);
+                                ((i + 1), imin(j + ka, i + kbt), 1);
                             k = lo_;
                             while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                                ab[(((k - j) + 1), j)] = (ab[(((k - j) + 1), j)]
-                                    - (bb[(((k - i) + 1), i)] * ab[(((i - j) + 1), j)]));
+                                ab[(((k - j) + 1), j)] = ab[(((k - j) + 1), j)]
+                                    - (bb[(((k - i) + 1), i)] * ab[(((i - j) + 1), j)]);
                                 k += st_;
                             }
                         }
@@ -3499,12 +3471,12 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 if wantx {
                     {
                         let ox = o2(&x, 1, i);
-                        let al_ = (one / bii);
+                        let al_ = one / bii;
                         scal_w(nx, al_, &mut x, ox, 1);
                     }
-                    if (kbt > 0) {
+                    if kbt > 0 {
                         {
-                            let (ox, oy, oa) = (o2(&x, 1, i), o2(&bb, 2, i), o2(&x, 1, (i + 1)));
+                            let (ox, oy, oa) = (o2(&x, 1, i), o2(&bb, 2, i), o2(&x, 1, i + 1));
                             let al_ = neg(cone);
                             ger_w(true, nx, kbt, al_, &mut x, ox, 1, &bb, oy, 1, oa, ldx);
                         }
@@ -3517,44 +3489,42 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        if ((((i + k) - ka1) > 0) && ((i + k) < m)) {
+                        if (((i + k) - ka1) > 0) && ((i + k) < m) {
                             {
                                 let (mut c_, mut s_, mut r_) = (zero, T::zero(), T::zero());
                                 let (f_, g_) = (ab[((ka1 - k), ((i + k) - ka))], ra1);
                                 (kit.lartg)(f_, g_, &mut c_, &mut s_, &mut r_);
-                                rwork[((i + k) - ka)] = c_;
-                                work[((i + k) - ka)] = s_;
+                                rwork[(i + k) - ka] = c_;
+                                work[(i + k) - ka] = s_;
                                 ra = r_;
                             }
-                            t_ = neg((bb[((k + 1), i)] * ra1));
-                            work[(((m - kb) + i) + k)] = ((T::from_real(rwork[((i + k) - ka)])
-                                * t_)
-                                - ((work[((i + k) - ka)]).conjugate() * ab[(ka1, ((i + k) - ka))]));
-                            ab[(ka1, ((i + k) - ka))] = ((work[((i + k) - ka)] * t_)
-                                + (T::from_real(rwork[((i + k) - ka)])
-                                    * ab[(ka1, ((i + k) - ka))]));
+                            t_ = neg(bb[((k + 1), i)] * ra1);
+                            work[((m - kb) + i) + k] = (T::from_real(rwork[(i + k) - ka]) * t_)
+                                - ((work[(i + k) - ka]).conjugate() * ab[(ka1, ((i + k) - ka))]);
+                            ab[(ka1, ((i + k) - ka))] = (work[(i + k) - ka] * t_)
+                                + (T::from_real(rwork[(i + k) - ka]) * ab[(ka1, ((i + k) - ka))]);
                             ra1 = ra;
                         }
                     }
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     if update {
-                        j2t = imin(j2, (((i - (2 * ka)) + k) - 1));
+                        j2t = imin(j2, ((i - (2 * ka)) + k) - 1);
                     } else {
                         j2t = j2;
                     }
-                    nrt = (((j2t + ka) - 1) / ka1);
+                    nrt = ((j2t + ka) - 1) / ka1;
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2t, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                             work[j] *= ab[(ka1, (j - 1))];
-                            ab[(ka1, (j - 1))] = (T::from_real(rwork[j]) * ab[(ka1, (j - 1))]);
+                            ab[(ka1, (j - 1))] = T::from_real(rwork[j]) * ab[(ka1, (j - 1))];
                             j += st_;
                         }
                     }
-                    if (nrt > 0) {
+                    if nrt > 0 {
                         {
                             let (ox, oy, oc) = (o2(&ab, ka1, j1), o1(j1), o1(j1));
                             largv_w2(
@@ -3563,15 +3533,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             );
                         }
                     }
-                    if (nr > 0) {
+                    if nr > 0 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (ka - 1), 1);
                             l = lo_;
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (l + 1), j1),
-                                        o2(&ab, (l + 2), (j1 - 1)),
+                                        o2(&ab, l + 1, j1),
+                                        o2(&ab, l + 2, j1 - 1),
                                         o1(j1),
                                         o1(j1),
                                     );
@@ -3586,8 +3556,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, 1, j1),
-                                o2(&ab, 1, (j1 - 1)),
-                                o2(&ab, 2, (j1 - 1)),
+                                o2(&ab, 1, j1 - 1),
+                                o2(&ab, 2, j1 - 1),
                                 o1(j1),
                                 o1(j1),
                             );
@@ -3602,13 +3572,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t - ka1) + l)),
-                                        o2(&ab, (ka1 - l), ((j1t - ka1) + l)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t - ka1) + l),
+                                        o2(&ab, ka1 - l, (j1t - ka1) + l),
                                         o1(j1t),
                                         o1(j1t),
                                     );
@@ -3627,7 +3597,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
                                     let (c_, s_) = (rwork[j], (work[j]).conjugate());
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
@@ -3639,8 +3609,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 }
             }
             if update {
-                if ((i2 > 0) && (kbt > 0)) {
-                    work[(((m - kb) + i) + kbt)] = neg((bb[((kbt + 1), i)] * ra1));
+                if (i2 > 0) && (kbt > 0) {
+                    work[((m - kb) + i) + kbt] = neg(bb[((kbt + 1), i)] * ra1);
                 }
             }
             {
@@ -3648,23 +3618,23 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
                     if update {
-                        j2 = (((i + k) + 1) - (imax(2, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(2, (k + i0) - m) * ka1);
                     } else {
-                        j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
+                        j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = ((((j2 + ka) + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = (((j2 + ka) + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t + l) - 1)),
-                                        o2(&ab, (ka1 - l), ((j1t + l) - 1)),
-                                        o1((((m - kb) + j1t) + ka)),
-                                        o1((((m - kb) + j1t) + ka)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t + l) - 1),
+                                        o2(&ab, ka1 - l, (j1t + l) - 1),
+                                        o1(((m - kb) + j1t) + ka),
+                                        o1(((m - kb) + j1t) + ka),
                                     );
                                     lartv_w(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
@@ -3675,14 +3645,14 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             l += st_;
                         }
                     }
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] = work[(((m - kb) + j) + ka)];
-                            rwork[((m - kb) + j)] = rwork[(((m - kb) + j) + ka)];
+                            work[(m - kb) + j] = work[((m - kb) + j) + ka];
+                            rwork[(m - kb) + j] = rwork[((m - kb) + j) + ka];
                             j += st_;
                         }
                     }
@@ -3690,15 +3660,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = (j1, j2, ka1);
                         j = lo_;
                         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                            work[((m - kb) + j)] *= ab[(ka1, (j - 1))];
+                            work[(m - kb) + j] *= ab[(ka1, (j - 1))];
                             ab[(ka1, (j - 1))] =
-                                (T::from_real(rwork[((m - kb) + j)]) * ab[(ka1, (j - 1))]);
+                                T::from_real(rwork[(m - kb) + j]) * ab[(ka1, (j - 1))];
                             j += st_;
                         }
                     }
                     if update {
-                        if (((i + k) > ka1) && (k <= kbt)) {
-                            work[((((m - kb) + i) + k) - ka)] = work[(((m - kb) + i) + k)];
+                        if ((i + k) > ka1) && (k <= kbt) {
+                            work[(((m - kb) + i) + k) - ka] = work[((m - kb) + i) + k];
                         }
                     }
                     k += st_;
@@ -3708,13 +3678,13 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (kb, 1, -(1));
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, ((k + i0) - m)) * ka1));
-                    nr = (((j2 + ka) - 1) / ka1);
-                    j1 = (j2 - ((nr - 1) * ka1));
-                    if (nr > 0) {
+                    j2 = ((i + k) + 1) - (imax(1, (k + i0) - m) * ka1);
+                    nr = ((j2 + ka) - 1) / ka1;
+                    j1 = j2 - ((nr - 1) * ka1);
+                    if nr > 0 {
                         {
                             let (ox, oy, oc) =
-                                (o2(&ab, ka1, j1), o1(((m - kb) + j1)), o1(((m - kb) + j1)));
+                                (o2(&ab, ka1, j1), o1((m - kb) + j1), o1((m - kb) + j1));
                             largv_w2(
                                 kit, nr, &mut ab, ox, inca, &mut work, oy, ka1, &mut rwork, oc, ka1,
                             );
@@ -3725,10 +3695,10 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, (l + 1), j1),
-                                        o2(&ab, (l + 2), (j1 - 1)),
-                                        o1(((m - kb) + j1)),
-                                        o1(((m - kb) + j1)),
+                                        o2(&ab, l + 1, j1),
+                                        o2(&ab, l + 2, j1 - 1),
+                                        o1((m - kb) + j1),
+                                        o1((m - kb) + j1),
                                     );
                                     lartv_w(
                                         kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
@@ -3741,15 +3711,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         {
                             let (ox, oy, oz, oc, os) = (
                                 o2(&ab, 1, j1),
-                                o2(&ab, 1, (j1 - 1)),
-                                o2(&ab, 2, (j1 - 1)),
-                                o1(((m - kb) + j1)),
-                                o1(((m - kb) + j1)),
+                                o2(&ab, 1, j1 - 1),
+                                o2(&ab, 2, j1 - 1),
+                                o1((m - kb) + j1),
+                                o1((m - kb) + j1),
                             );
                             lar2v_w(kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1);
                         }
                         {
-                            let ox = o1(((m - kb) + j1));
+                            let ox = o1((m - kb) + j1);
                             lacgv_w(nr, &mut work, ox, ka1);
                         }
                     }
@@ -3757,15 +3727,15 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                         let (lo_, hi_, st_): (i32, i32, i32) = ((ka - 1), ((kb - k) + 1), -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t - ka1) + l)),
-                                        o2(&ab, (ka1 - l), ((j1t - ka1) + l)),
-                                        o1(((m - kb) + j1t)),
-                                        o1(((m - kb) + j1t)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t - ka1) + l),
+                                        o2(&ab, ka1 - l, (j1t - ka1) + l),
+                                        o1((m - kb) + j1t),
+                                        o1((m - kb) + j1t),
                                     );
                                     lartv_w(
                                         kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
@@ -3782,9 +3752,9 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                             j = lo_;
                             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                 {
-                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, (j - 1)));
+                                    let (ox, oy) = (o2(&x, 1, j), o2(&x, 1, j - 1));
                                     let (c_, s_) =
-                                        (rwork[((m - kb) + j)], (work[((m - kb) + j)]).conjugate());
+                                        (rwork[(m - kb) + j], (work[(m - kb) + j]).conjugate());
                                     rot_w(kit, nx, &mut x, ox, 1, oy, 1, c_, s_);
                                 }
                                 j += st_;
@@ -3798,18 +3768,18 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, (kb - 1), 1);
                 k = lo_;
                 while (st_ > 0 && k <= hi_) || (st_ < 0 && k >= hi_) {
-                    j2 = (((i + k) + 1) - (imax(1, (((k + i0) - m) + 1)) * ka1));
+                    j2 = ((i + k) + 1) - (imax(1, ((k + i0) - m) + 1) * ka1);
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = ((kb - k), 1, -(1));
                         l = lo_;
                         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-                            nrt = (((j2 + l) - 1) / ka1);
-                            j1t = (j2 - ((nrt - 1) * ka1));
-                            if (nrt > 0) {
+                            nrt = ((j2 + l) - 1) / ka1;
+                            j1t = j2 - ((nrt - 1) * ka1);
+                            if nrt > 0 {
                                 {
                                     let (ox, oy, oc, os) = (
-                                        o2(&ab, ((ka1 - l) + 1), ((j1t - ka1) + l)),
-                                        o2(&ab, (ka1 - l), ((j1t - ka1) + l)),
+                                        o2(&ab, (ka1 - l) + 1, (j1t - ka1) + l),
+                                        o2(&ab, ka1 - l, (j1t - ka1) + l),
                                         o1(j1t),
                                         o1(j1t),
                                     );
@@ -3825,20 +3795,18 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                     k += st_;
                 }
             }
-            if (kb > 1) {
+            if kb > 1 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (2, (i2 - ka), 1);
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                        rwork[j] = rwork[(j + ka)];
-                        work[j] = work[(j + ka)];
+                        rwork[j] = rwork[j + ka];
+                        work[j] = work[j + ka];
                         j += st_;
                     }
                 }
             }
         }
-        continue 'l490;
-        break 'l490;
     }
 }
 

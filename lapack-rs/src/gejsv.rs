@@ -37,7 +37,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::collapsible_else_if,
     clippy::float_cmp,
     clippy::fn_params_excessive_bools,
@@ -55,8 +54,7 @@
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::type_complexity,
-    clippy::useless_let_if_seq,
-    unused_assignments
+    clippy::useless_let_if_seq
 )]
 
 use crate::helpers::GfMaxMin;
@@ -466,12 +464,8 @@ where
                 work[mu + nu + p - 1] = sva[p - 1];
                 sva[p - 1] = work[nu + p - 1];
             }
-            let t = aapp;
             aapp = aatmax;
-            aatmax = t;
-            let t = aaqq;
             aaqq = aatmin;
-            aatmin = t;
             let kill = lsvec;
             lsvec = rsvec;
             rsvec = kill;
@@ -651,9 +645,9 @@ where
     let _ = (&mut temp1, &mut xsc);
     l2pert = l2pert && (a[ai(1, 1)] / a[ai(nr, nr)]).abs() > big1.sqrt();
     // Phase 3: the final SVD of the triangular factor(s).
-    let mut scalem_out = scalem;
-    let mut numrank = 0i32;
-    let mut info_out = 0i32;
+    let scalem_out;
+    let numrank;
+    let info_out;
     let nr_i = nr as i32;
     let rsq = |x: usize| R::from(x as i32).unwrap().sqrt();
     // `SIGN(temp1, x)` for temp1 >= 0.
@@ -2099,7 +2093,7 @@ where
     let mut transp = false;
     let mut aatmax = -one;
     let mut aatmin = big;
-    let mut temp1 = zero;
+    let mut temp1;
     if rowpiv || l2tran {
         if l2tran {
             for p in 1..=mu {
@@ -2161,12 +2155,8 @@ where
                 rwork[mu + p - 1] = sva[p - 1];
                 sva[p - 1] = rwork[p - 1];
             }
-            let t = aapp;
             aapp = aatmax;
-            aatmax = t;
-            let t = aaqq;
             aaqq = aatmin;
-            aatmin = t;
             let kill = lsvec;
             lsvec = rsvec;
             rsvec = kill;
@@ -2319,9 +2309,9 @@ where
         }
     }
     l2pert = l2pert && (a[ai(1, 1)].fortran_div(a[ai(nr, nr)])).modulus() > big1.sqrt();
-    let mut scalem_out = scalem;
-    let mut numrank = 0i32;
-    let mut info_out = 0i32;
+    let scalem_out;
+    let numrank;
+    let info_out;
     let nr_i = nr as i32;
     let rsq = |x: usize| R::from(x as i32).unwrap().sqrt();
     let gesvj_c_call = |joba: MatrixType,

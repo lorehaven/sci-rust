@@ -22,8 +22,7 @@
     clippy::cast_sign_loss,
     clippy::eq_op,
     clippy::erasing_op,
-    clippy::identity_op,
-    unreachable_code
+    clippy::identity_op
 )]
 
 use fortran_array::prelude::*;
@@ -160,36 +159,30 @@ fn lall2_lower_step<T: Scalar + Number>(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
+pub fn slall2(uplo: Uplo, n: i32, a: &mut Fa<f32>, lda: i32) -> Result<()> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut aii: f32 = zero;
-    let mut ajj: f32 = zero;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+    let mut aii: f32;
+    let mut ajj: f32;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
@@ -200,7 +193,7 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 ajj = a[(j, j)];
-                if (j == 1) {
+                if j == 1 {
                     {
                         let ow2_ = 0;
 
@@ -218,7 +211,7 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 aii = a[(i, i)];
-                if (i == 1) {
+                if i == 1 {
                     {
                         let ow2_ = 0;
 
@@ -240,36 +233,30 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
+pub fn dlall2(uplo: Uplo, n: i32, a: &mut Fa<f64>, lda: i32) -> Result<()> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut aii: f64 = zero;
-    let mut ajj: f64 = zero;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+    let mut aii: f64;
+    let mut ajj: f64;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
@@ -280,7 +267,7 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 ajj = a[(j, j)];
-                if (j == 1) {
+                if j == 1 {
                     {
                         let ow2_ = 0;
 
@@ -298,7 +285,7 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 aii = a[(i, i)];
-                if (i == 1) {
+                if i == 1 {
                     {
                         let ow2_ = 0;
 
@@ -320,36 +307,30 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
+pub fn clall2(uplo: Uplo, n: i32, a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut aii: Complex<f32> = czero;
-    let mut ajj: Complex<f32> = czero;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+    let mut aii: Complex<f32>;
+    let mut ajj: Complex<f32>;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
@@ -360,7 +341,7 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 ajj = (a[(j, j)]).conjugate();
-                if (j == 1) {
+                if j == 1 {
                     {
                         let ow2_ = 0;
 
@@ -379,7 +360,7 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 aii = (a[(i, i)]).conjugate();
-                if (i == 1) {
+                if i == 1 {
                     {
                         let ow2_ = 0;
 
@@ -402,36 +383,30 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
+pub fn zlall2(uplo: Uplo, n: i32, a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut aii: Complex<f64> = czero;
-    let mut ajj: Complex<f64> = czero;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+    let mut aii: Complex<f64>;
+    let mut ajj: Complex<f64>;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
@@ -442,7 +417,7 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 ajj = (a[(j, j)]).conjugate();
-                if (j == 1) {
+                if j == 1 {
                     {
                         let ow2_ = 0;
 
@@ -461,7 +436,7 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 aii = (a[(i, i)]).conjugate();
-                if (i == 1) {
+                if i == 1 {
                     {
                         let ow2_ = 0;
 
@@ -484,42 +459,34 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
+pub fn slallm_blocked(uplo: Uplo, n: i32, a: &mut Fa<f32>, lda: i32) -> Result<()> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut ib: i32 = 0;
-    let mut nb: i32 = 0;
-    let mut k: i32 = 0;
-    let mut ki: i32 = 0;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut ib: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
-        {
-            return Ok(());
-        }
-    }
-    nb = ilaenv(
+    let nb: i32 = ilaenv(
         1,
         "SLALLM_BLOCKED",
         &uplo.to_char().to_string(),
@@ -528,29 +495,28 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
         -(1),
         -(1),
     );
-    if ((nb <= 1) || (nb >= n)) {
+    if (nb <= 1) || (nb >= n) {
         {
             slall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / nb);
-    ki = ((nb * k) + 1);
-    ib = ((n - ki) + 1);
+    let k: i32 = n / nb;
+    let ki: i32 = (nb * k) + 1;
+    ib = (n - ki) + 1;
     if upper {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -558,7 +524,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), ((n - (i + ib)) + 1))),
+                                i32::max(1, i32::max(ib, (n - (i + ib)) + 1)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -571,9 +537,9 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, (n - (i + ib)) + 1));
 
                         strmm(
                             Side::Left,
@@ -581,7 +547,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                             Trans::Transpose,
                             Diag::NonUnit,
                             ib,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             one,
                             &w2_,
                             lda,
@@ -593,7 +559,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -601,13 +567,13 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -616,7 +582,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -629,16 +595,16 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, (n - (i + ib)) + 1));
 
                         sgemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
                             ib,
-                            ((n - (i + ib)) + 1),
-                            (i - 1),
+                            (n - (i + ib)) + 1,
+                            i - 1,
                             one,
                             &w2_,
                             lda,
@@ -661,18 +627,17 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     slall2(Uplo::Upper, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -681,7 +646,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -689,7 +654,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -700,15 +665,15 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     ssyrk(
                         Uplo::Upper,
                         Trans::Transpose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -726,12 +691,12 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -739,7 +704,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (ib))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, ib)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -752,16 +717,16 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                         strmm(
                             Side::Right,
                             Uplo::Lower,
                             Trans::Transpose,
                             Diag::NonUnit,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
                             one,
                             &w2_,
@@ -774,7 +739,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            ((i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            (i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -783,13 +748,13 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -797,7 +762,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -810,16 +775,16 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, (ib)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, ib));
 
                         sgemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
-                            (i - 1),
+                            i - 1,
                             one,
                             &w2_,
                             lda,
@@ -842,18 +807,17 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     slall2(Uplo::Lower, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -862,7 +826,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -870,7 +834,7 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -881,15 +845,15 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     ssyrk(
                         Uplo::Lower,
                         Trans::NoTranspose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -912,42 +876,34 @@ pub fn slallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Resu
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
+pub fn dlallm_blocked(uplo: Uplo, n: i32, a: &mut Fa<f64>, lda: i32) -> Result<()> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut ib: i32 = 0;
-    let mut nb: i32 = 0;
-    let mut k: i32 = 0;
-    let mut ki: i32 = 0;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut ib: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
-        {
-            return Ok(());
-        }
-    }
-    nb = ilaenv(
+    let nb: i32 = ilaenv(
         1,
         "DLALLM_BLOCKED",
         &uplo.to_char().to_string(),
@@ -956,29 +912,28 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
         -(1),
         -(1),
     );
-    if ((nb <= 1) || (nb >= n)) {
+    if (nb <= 1) || (nb >= n) {
         {
             dlall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / nb);
-    ki = ((nb * k) + 1);
-    ib = ((n - ki) + 1);
+    let k: i32 = n / nb;
+    let ki: i32 = (nb * k) + 1;
+    ib = (n - ki) + 1;
     if upper {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -986,7 +941,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), ((n - (i + ib)) + 1))),
+                                i32::max(1, i32::max(ib, (n - (i + ib)) + 1)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -999,9 +954,9 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, (n - (i + ib)) + 1));
 
                         dtrmm(
                             Side::Left,
@@ -1009,7 +964,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                             Trans::Transpose,
                             Diag::NonUnit,
                             ib,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             one,
                             &w2_,
                             lda,
@@ -1021,7 +976,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1029,13 +984,13 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -1044,7 +999,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -1057,16 +1012,16 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, (n - (i + ib)) + 1));
 
                         dgemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
                             ib,
-                            ((n - (i + ib)) + 1),
-                            (i - 1),
+                            (n - (i + ib)) + 1,
+                            i - 1,
                             one,
                             &w2_,
                             lda,
@@ -1089,18 +1044,17 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     dlall2(Uplo::Upper, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -1109,7 +1063,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1117,7 +1071,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1128,15 +1082,15 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     dsyrk(
                         Uplo::Upper,
                         Trans::Transpose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -1154,12 +1108,12 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1167,7 +1121,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (ib))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, ib)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -1180,16 +1134,16 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                         dtrmm(
                             Side::Right,
                             Uplo::Lower,
                             Trans::Transpose,
                             Diag::NonUnit,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
                             one,
                             &w2_,
@@ -1202,7 +1156,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            ((i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            (i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -1211,13 +1165,13 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -1225,7 +1179,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -1238,16 +1192,16 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, (ib)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, ib));
 
                         dgemm(
                             Trans::NoTranspose,
                             Trans::Transpose,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
-                            (i - 1),
+                            i - 1,
                             one,
                             &w2_,
                             lda,
@@ -1270,18 +1224,17 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     dlall2(Uplo::Lower, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -1290,7 +1243,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -1298,7 +1251,7 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1309,15 +1262,15 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     dsyrk(
                         Uplo::Lower,
                         Trans::NoTranspose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -1340,42 +1293,34 @@ pub fn dlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Resu
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
+pub fn clallm_blocked(uplo: Uplo, n: i32, a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut ib: i32 = 0;
-    let mut nb: i32 = 0;
-    let mut k: i32 = 0;
-    let mut ki: i32 = 0;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut ib: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
-        {
-            return Ok(());
-        }
-    }
-    nb = ilaenv(
+    let nb: i32 = ilaenv(
         1,
         "CLALLM_BLOCKED",
         &uplo.to_char().to_string(),
@@ -1384,29 +1329,28 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
         -(1),
         -(1),
     );
-    if ((nb <= 1) || (nb >= n)) {
+    if (nb <= 1) || (nb >= n) {
         {
             clall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / nb);
-    ki = ((nb * k) + 1);
-    ib = ((n - ki) + 1);
+    let k: i32 = n / nb;
+    let ki: i32 = (nb * k) + 1;
+    ib = (n - ki) + 1;
     if upper {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1414,7 +1358,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), ((n - (i + ib)) + 1))),
+                                i32::max(1, i32::max(ib, (n - (i + ib)) + 1)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -1427,9 +1371,9 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, (n - (i + ib)) + 1));
 
                         ctrmm(
                             Side::Left,
@@ -1437,7 +1381,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                             Trans::ConjugateTranspose,
                             Diag::NonUnit,
                             ib,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             cone,
                             &w2_,
                             lda,
@@ -1449,7 +1393,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1457,13 +1401,13 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -1472,7 +1416,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -1485,16 +1429,16 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, (n - (i + ib)) + 1));
 
                         cgemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
                             ib,
-                            ((n - (i + ib)) + 1),
-                            (i - 1),
+                            (n - (i + ib)) + 1,
+                            i - 1,
                             cone,
                             &w2_,
                             lda,
@@ -1517,18 +1461,17 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     clall2(Uplo::Upper, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -1537,7 +1480,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1545,7 +1488,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1556,15 +1499,15 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     cherk(
                         Uplo::Upper,
                         Trans::ConjugateTranspose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -1582,12 +1525,12 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1595,7 +1538,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (ib))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, ib)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -1608,16 +1551,16 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                         ctrmm(
                             Side::Right,
                             Uplo::Lower,
                             Trans::ConjugateTranspose,
                             Diag::NonUnit,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
                             cone,
                             &w2_,
@@ -1630,7 +1573,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            ((i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            (i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -1639,13 +1582,13 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -1653,7 +1596,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -1666,16 +1609,16 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, (ib)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, ib));
 
                         cgemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
-                            (i - 1),
+                            i - 1,
                             cone,
                             &w2_,
                             lda,
@@ -1698,18 +1641,17 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     clall2(Uplo::Lower, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -1718,7 +1660,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -1726,7 +1668,7 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1737,15 +1679,15 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     cherk(
                         Uplo::Lower,
                         Trans::NoTranspose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -1768,42 +1710,34 @@ pub fn clallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
+pub fn zlallm_blocked(uplo: Uplo, n: i32, a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut ib: i32 = 0;
-    let mut nb: i32 = 0;
-    let mut k: i32 = 0;
-    let mut ki: i32 = 0;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut ib: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
-        {
-            return Ok(());
-        }
-    }
-    nb = ilaenv(
+    let nb: i32 = ilaenv(
         1,
         "ZLALLM_BLOCKED",
         &uplo.to_char().to_string(),
@@ -1812,29 +1746,28 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
         -(1),
         -(1),
     );
-    if ((nb <= 1) || (nb >= n)) {
+    if (nb <= 1) || (nb >= n) {
         {
             zlall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / nb);
-    ki = ((nb * k) + 1);
-    ib = ((n - ki) + 1);
+    let k: i32 = n / nb;
+    let ki: i32 = (nb * k) + 1;
+    ib = (n - ki) + 1;
     if upper {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1842,7 +1775,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), ((n - (i + ib)) + 1))),
+                                i32::max(1, i32::max(ib, (n - (i + ib)) + 1)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -1855,9 +1788,9 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, (n - (i + ib)) + 1));
 
                         ztrmm(
                             Side::Left,
@@ -1865,7 +1798,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                             Trans::ConjugateTranspose,
                             Diag::NonUnit,
                             ib,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             cone,
                             &w2_,
                             lda,
@@ -1877,7 +1810,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1885,13 +1818,13 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32)),
+                            1 - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -1900,7 +1833,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -1913,16 +1846,16 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = (i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = i - 1 + ((i + ib) - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, ((n - (i + ib)) + 1)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, (n - (i + ib)) + 1));
 
                         zgemm(
                             Trans::ConjugateTranspose,
                             Trans::NoTranspose,
                             ib,
-                            ((n - (i + ib)) + 1),
-                            (i - 1),
+                            (n - (i + ib)) + 1,
+                            i - 1,
                             cone,
                             &w2_,
                             lda,
@@ -1945,18 +1878,17 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     zlall2(Uplo::Upper, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -1965,7 +1897,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -1973,7 +1905,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1984,15 +1916,15 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     zherk(
                         Uplo::Upper,
                         Trans::ConjugateTranspose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -2010,12 +1942,12 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
             let (lo_, hi_, st_): (i32, i32, i32) = (ki, 1, -(nb));
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-                if ((i + ib) <= n) {
+                if (i + ib) <= n {
                     {
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
@@ -2023,7 +1955,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (ib))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, ib)),
                             ),
                         );
                         let (w4_ld, w4_c) = (
@@ -2036,16 +1968,16 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow4_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow4_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw4_ = w4_ld;
-                        let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                        let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                         ztrmm(
                             Side::Right,
                             Uplo::Lower,
                             Trans::ConjugateTranspose,
                             Diag::NonUnit,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
                             cone,
                             &w2_,
@@ -2058,7 +1990,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                         let w2_ld = (lda).max(1);
                         let w2_ = mwin(
                             a,
-                            ((i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            (i + ib) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((a.len() as i32
@@ -2067,13 +1999,13 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, i32::max(((n - (i + ib)) + 1), (i - 1))),
+                                i32::max(1, i32::max((n - (i + ib)) + 1, i - 1)),
                             ),
                         );
                         let w4_ld = (lda).max(1);
                         let w4_ = mwin(
                             a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                             w4_ld,
                             i32::min(
                                 ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -2081,7 +2013,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                     + w4_ld
                                     - 1)
                                     / w4_ld,
-                                i32::max(1, i32::max((ib), (i - 1))),
+                                i32::max(1, i32::max(ib, i - 1)),
                             ),
                         );
                         let (w6_ld, w6_c) = (
@@ -2094,16 +2026,16 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let ow6_ = ((i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                        let ow6_ = (i + ib) - 1 + (i - 1) * (a.get_shape()[0] as i32);
                         let lw6_ = w6_ld;
-                        let cw6_ = i32::min(w6_c, i32::max(1, (ib)));
+                        let cw6_ = i32::min(w6_c, i32::max(1, ib));
 
                         zgemm(
                             Trans::NoTranspose,
                             Trans::ConjugateTranspose,
-                            ((n - (i + ib)) + 1),
+                            (n - (i + ib)) + 1,
                             ib,
-                            (i - 1),
+                            i - 1,
                             cone,
                             &w2_,
                             lda,
@@ -2126,18 +2058,17 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                     );
                     let mut w2_ = mwin(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                     );
                     let w2_o = w2_.clone();
                     zlall2(Uplo::Lower, ib, &mut w2_, lda)?;
-                    info = 0;
                     mput_(
                         a,
-                        (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (ib))),
+                        i32::min(w2_c, i32::max(1, ib)),
                         &w2_,
                         &w2_o,
                     );
@@ -2146,7 +2077,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        i - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -2154,7 +2085,7 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, i32::max((ib), (i - 1))),
+                            i32::max(1, i32::max(ib, i - 1)),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -2165,15 +2096,15 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
                             / (lda).max(1))
                         .max(1),
                     );
-                    let ow4_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32));
+                    let ow4_ = i - 1 + (i - 1) * (a.get_shape()[0] as i32);
                     let lw4_ = w4_ld;
-                    let cw4_ = i32::min(w4_c, i32::max(1, (ib)));
+                    let cw4_ = i32::min(w4_c, i32::max(1, ib));
 
                     zherk(
                         Uplo::Lower,
                         Trans::NoTranspose,
                         ib,
-                        (i - 1),
+                        i - 1,
                         one,
                         &w2_,
                         lda,
@@ -2196,49 +2127,37 @@ pub fn zlallm_blocked(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
+pub fn slallm_recursive(uplo: Uplo, n: i32, a: &mut Fa<f32>, lda: i32) -> Result<()> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut nx: i32 = 0;
-    let mut k: i32 = 0;
-    let mut aii: f32 = zero;
-    let mut ajj: f32 = zero;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
+    if n == 1 {
+        a[(1_i32, 1_i32)] = a[(1_i32, 1_i32)] * a[(1_i32, 1_i32)];
         {
             return Ok(());
         }
     }
-    if (n == 1) {
-        a[(1_i32, 1_i32)] = (a[(1_i32, 1_i32)] * a[(1_i32, 1_i32)]);
-        {
-            return Ok(());
-        }
-    }
-    nx = ilaenv(
+    let nx: i32 = ilaenv(
         3,
         "SLALLM_RECURSIVE",
         &uplo.to_char().to_string(),
@@ -2247,16 +2166,15 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
         -(1),
         -(1),
     );
-    if (n <= nx) {
+    if n <= nx {
         {
             slall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / 2);
+    let k: i32 = n / 2;
     if upper {
         {
             let (w2_ld, w2_c) = (
@@ -2270,18 +2188,17 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            slallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            slallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -2290,14 +2207,14 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -2309,14 +2226,14 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             ssyrk(
                 Uplo::Upper,
                 Trans::Transpose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -2337,9 +2254,9 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
             strmm(
@@ -2348,7 +2265,7 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
                 Trans::Transpose,
                 Diag::NonUnit,
                 k,
-                (n - k),
+                n - k,
                 one,
                 a,
                 lda,
@@ -2357,16 +2274,15 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             )?;
             mput_(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             slallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     } else {
         {
@@ -2381,18 +2297,17 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            slallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            slallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -2401,14 +2316,14 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -2420,14 +2335,14 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             ssyrk(
                 Uplo::Lower,
                 Trans::NoTranspose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -2448,9 +2363,9 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
             );
             let w2_o = w2_.clone();
             strmm(
@@ -2458,7 +2373,7 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
                 Uplo::Lower,
                 Trans::Transpose,
                 Diag::NonUnit,
-                (n - k),
+                n - k,
                 k,
                 one,
                 a,
@@ -2468,16 +2383,15 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
             )?;
             mput_(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             slallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     }
 
@@ -2489,49 +2403,37 @@ pub fn slallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Re
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
+pub fn dlallm_recursive(uplo: Uplo, n: i32, a: &mut Fa<f64>, lda: i32) -> Result<()> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut nx: i32 = 0;
-    let mut k: i32 = 0;
-    let mut aii: f64 = zero;
-    let mut ajj: f64 = zero;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
+    if n == 1 {
+        a[(1_i32, 1_i32)] = a[(1_i32, 1_i32)] * a[(1_i32, 1_i32)];
         {
             return Ok(());
         }
     }
-    if (n == 1) {
-        a[(1_i32, 1_i32)] = (a[(1_i32, 1_i32)] * a[(1_i32, 1_i32)]);
-        {
-            return Ok(());
-        }
-    }
-    nx = ilaenv(
+    let nx: i32 = ilaenv(
         3,
         "DLALLM_RECURSIVE",
         &uplo.to_char().to_string(),
@@ -2540,16 +2442,15 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
         -(1),
         -(1),
     );
-    if (n <= nx) {
+    if n <= nx {
         {
             dlall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / 2);
+    let k: i32 = n / 2;
     if upper {
         {
             let (w2_ld, w2_c) = (
@@ -2563,18 +2464,17 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            dlallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            dlallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -2583,14 +2483,14 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -2602,14 +2502,14 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             dsyrk(
                 Uplo::Upper,
                 Trans::Transpose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -2630,9 +2530,9 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
             dtrmm(
@@ -2641,7 +2541,7 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
                 Trans::Transpose,
                 Diag::NonUnit,
                 k,
-                (n - k),
+                n - k,
                 one,
                 a,
                 lda,
@@ -2650,16 +2550,15 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             )?;
             mput_(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             dlallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     } else {
         {
@@ -2674,18 +2573,17 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            dlallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            dlallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -2694,14 +2592,14 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -2713,14 +2611,14 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             dsyrk(
                 Uplo::Lower,
                 Trans::NoTranspose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -2741,9 +2639,9 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
             );
             let w2_o = w2_.clone();
             dtrmm(
@@ -2751,7 +2649,7 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
                 Uplo::Lower,
                 Trans::Transpose,
                 Diag::NonUnit,
-                (n - k),
+                n - k,
                 k,
                 one,
                 a,
@@ -2761,16 +2659,15 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
             )?;
             mput_(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             dlallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     }
 
@@ -2782,50 +2679,38 @@ pub fn dlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Re
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
+pub fn clallm_recursive(uplo: Uplo, n: i32, a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut nx: i32 = 0;
-    let mut k: i32 = 0;
-    let mut aii: Complex<f32> = czero;
-    let mut ajj: Complex<f32> = czero;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
-        {
-            return Ok(());
-        }
-    }
-    if (n == 1) {
+    if n == 1 {
         a[(1_i32, 1_i32)] =
             T::from_real((a[(1_i32, 1_i32)] * (a[(1_i32, 1_i32)]).conjugate()).real_part());
         {
             return Ok(());
         }
     }
-    nx = ilaenv(
+    let nx: i32 = ilaenv(
         3,
         "CLALLM_RECURSIVE",
         &uplo.to_char().to_string(),
@@ -2834,16 +2719,15 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
         -(1),
         -(1),
     );
-    if (n <= nx) {
+    if n <= nx {
         {
             clall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / 2);
+    let k: i32 = n / 2;
     if upper {
         {
             let (w2_ld, w2_c) = (
@@ -2857,18 +2741,17 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            clallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            clallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -2877,14 +2760,14 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -2896,14 +2779,14 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             cherk(
                 Uplo::Upper,
                 Trans::ConjugateTranspose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -2924,9 +2807,9 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
             ctrmm(
@@ -2935,7 +2818,7 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
                 Trans::ConjugateTranspose,
                 Diag::NonUnit,
                 k,
-                (n - k),
+                n - k,
                 cone,
                 a,
                 lda,
@@ -2944,16 +2827,15 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             )?;
             mput_(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             clallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     } else {
         {
@@ -2968,18 +2850,17 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            clallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            clallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -2988,14 +2869,14 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -3007,14 +2888,14 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             cherk(
                 Uplo::Lower,
                 Trans::NoTranspose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -3035,9 +2916,9 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
             );
             let w2_o = w2_.clone();
             ctrmm(
@@ -3045,7 +2926,7 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
                 Uplo::Lower,
                 Trans::ConjugateTranspose,
                 Diag::NonUnit,
-                (n - k),
+                n - k,
                 k,
                 cone,
                 a,
@@ -3055,16 +2936,15 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
             )?;
             mput_(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             clallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     }
 
@@ -3076,50 +2956,38 @@ pub fn clallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
+pub fn zlallm_recursive(uplo: Uplo, n: i32, a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut nx: i32 = 0;
-    let mut k: i32 = 0;
-    let mut aii: Complex<f64> = czero;
-    let mut ajj: Complex<f64> = czero;
+    let (_zero, one) = (R::zero(), R::one());
+    let (_czero, cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+    }
+    if n == 0 {
         {
             return Ok(());
         }
     }
-    if (n == 0) {
-        {
-            return Ok(());
-        }
-    }
-    if (n == 1) {
+    if n == 1 {
         a[(1_i32, 1_i32)] =
             T::from_real((a[(1_i32, 1_i32)] * (a[(1_i32, 1_i32)]).conjugate()).real_part());
         {
             return Ok(());
         }
     }
-    nx = ilaenv(
+    let nx: i32 = ilaenv(
         3,
         "ZLALLM_RECURSIVE",
         &uplo.to_char().to_string(),
@@ -3128,16 +2996,15 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
         -(1),
         -(1),
     );
-    if (n <= nx) {
+    if n <= nx {
         {
             zlall2(uplo, n, a, lda)?;
-            info = 0;
         }
         {
             return Ok(());
         }
     }
-    k = (n / 2);
+    let k: i32 = n / 2;
     if upper {
         {
             let (w2_ld, w2_c) = (
@@ -3151,18 +3018,17 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            zlallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            zlallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -3171,14 +3037,14 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -3190,14 +3056,14 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             zherk(
                 Uplo::Upper,
                 Trans::ConjugateTranspose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -3218,9 +3084,9 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
             ztrmm(
@@ -3229,7 +3095,7 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
                 Trans::ConjugateTranspose,
                 Diag::NonUnit,
                 k,
-                (n - k),
+                n - k,
                 cone,
                 a,
                 lda,
@@ -3238,16 +3104,15 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             )?;
             mput_(
                 a,
-                (1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                1 - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             zlallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     } else {
         {
@@ -3262,18 +3127,17 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
             );
             let w2_o = w2_.clone();
-            zlallm_recursive(uplo, (n - k), &mut w2_, lda)?;
-            info = 0;
+            zlallm_recursive(uplo, n - k, &mut w2_, lda)?;
             mput_(
                 a,
-                ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n - k))),
+                i32::min(w2_c, i32::max(1, n - k)),
                 &w2_,
                 &w2_o,
             );
@@ -3282,14 +3146,14 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             let w2_ld = (lda).max(1);
             let w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
                 i32::min(
                     ((a.len() as i32 - ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
                         + w2_ld
                         - 1)
                         / w2_ld,
-                    i32::max(1, i32::max((n - k), (k))),
+                    i32::max(1, i32::max(n - k, k)),
                 ),
             );
             let (w4_ld, w4_c) = (
@@ -3301,14 +3165,14 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
                     / (lda).max(1))
                 .max(1),
             );
-            let ow4_ = ((k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32));
+            let ow4_ = (k + 1) - 1 + ((k + 1) - 1) * (a.get_shape()[0] as i32);
             let lw4_ = w4_ld;
-            let cw4_ = i32::min(w4_c, i32::max(1, (n - k)));
+            let cw4_ = i32::min(w4_c, i32::max(1, n - k));
 
             zherk(
                 Uplo::Lower,
                 Trans::NoTranspose,
-                (n - k),
+                n - k,
                 k,
                 one,
                 &w2_,
@@ -3329,9 +3193,9 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             );
             let mut w2_ = mwin(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
             );
             let w2_o = w2_.clone();
             ztrmm(
@@ -3339,7 +3203,7 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
                 Uplo::Lower,
                 Trans::ConjugateTranspose,
                 Diag::NonUnit,
-                (n - k),
+                n - k,
                 k,
                 cone,
                 a,
@@ -3349,16 +3213,15 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
             )?;
             mput_(
                 a,
-                ((k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                (k + 1) - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (k))),
+                i32::min(w2_c, i32::max(1, k)),
                 &w2_,
                 &w2_o,
             );
         }
         {
             zlallm_recursive(uplo, k, a, lda)?;
-            info = 0;
         }
     }
 
@@ -3370,44 +3233,33 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn slallm(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
+pub fn slallm(uplo: Uplo, n: i32, a: &mut Fa<f32>, lda: i32) -> Result<()> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
     }
     {
         slallm_recursive(uplo, n, a, lda)?;
-        info = 0;
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -3416,44 +3268,33 @@ pub fn slallm(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn dlallm(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
+pub fn dlallm(uplo: Uplo, n: i32, a: &mut Fa<f64>, lda: i32) -> Result<()> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
     }
     {
         dlallm_recursive(uplo, n, a, lda)?;
-        info = 0;
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -3462,44 +3303,33 @@ pub fn dlallm(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn clallm(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
+pub fn clallm(uplo: Uplo, n: i32, a: &mut Fa<Complex<f32>>, lda: i32) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
     }
     {
         clallm_recursive(uplo, n, a, lda)?;
-        info = 0;
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -3508,43 +3338,32 @@ pub fn clallm(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
-pub fn zlallm(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
+pub fn zlallm(uplo: Uplo, n: i32, a: &mut Fa<Complex<f64>>, lda: i32) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut upper: bool = false;
+    let (_zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(());
         }
     }
     {
         zlallm_recursive(uplo, n, a, lda)?;
-        info = 0;
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

@@ -29,7 +29,6 @@
     clippy::too_many_lines,
     clippy::similar_names,
     clippy::many_single_char_names,
-    clippy::cognitive_complexity,
     clippy::needless_range_loop,
     clippy::float_cmp
 )]

@@ -51,7 +51,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::explicit_counter_loop,
     clippy::float_cmp,
     clippy::if_not_else,

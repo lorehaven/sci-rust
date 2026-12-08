@@ -213,8 +213,7 @@
     clippy::float_cmp,
     clippy::identity_op,
     clippy::if_not_else,
-    clippy::items_after_statements,
-    unreachable_code
+    clippy::items_after_statements
 )]
 
 use fortran_array::prelude::*;
@@ -261,12 +260,11 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatme(
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
-    mut d: &mut Fa<f32>,
+    iseed: &mut Fa<i32>,
+    d: &mut Fa<f32>,
     mode: i32,
     cond: f32,
     dmax: f32,
@@ -274,75 +272,72 @@ pub fn slatme(
     rsign: char,
     upper: char,
     sim: char,
-    mut ds: &mut Fa<f32>,
+    ds: &mut Fa<f32>,
     modes: i32,
     conds: f32,
     kl: i32,
     ku: i32,
     anorm: f32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut work: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<i32> {
     let ei_codes: Vec<i32> = ei.iter().map(|&c| c as i32).collect();
     let ei = &FortranArray::new(&ei_codes, &[ei_codes.len()]);
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut badei: bool = false;
-    let mut bads: bool = false;
-    let mut useei: bool = false;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
-    let mut icols: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut irows: i32 = 0;
-    let mut irsign: i32 = 0;
-    let mut isim: i32 = 0;
-    let mut iupper: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jcr: i32 = 0;
-    let mut jr: i32 = 0;
-    let mut alpha: f32 = zero;
+    let mut info: i32;
+    let mut badei: bool;
+    let mut bads: bool;
+    let mut useei: bool;
+    let mut i: i32;
+    let mut ic: i32;
+    let mut icols: i32;
+
+    let mut iinfo: i32;
+    let mut ir: i32;
+    let mut irows: i32;
+
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jcr: i32;
+    let mut jr: i32;
+    let mut alpha: f32;
     let mut tau: f32 = zero;
-    let mut temp: f32 = zero;
-    let mut xnorms: f32 = zero;
+    let mut temp: f32;
+    let mut xnorms: f32;
     let mut tempa_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
+        -(1)
+    };
     useei = true;
     badei = false;
-    if ((ei[1_i32] == 32) || (mode != 0)) {
+    if (ei[1_i32] == 32) || (mode != 0) {
         useei = false;
     } else {
-        if ((ei[1_i32] == 82) || (ei[1_i32] == 114)) {
+        if (ei[1_i32] == 82) || (ei[1_i32] == 114) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if ((ei[j] == 73) || (ei[j] == 105)) {
-                        if ((ei[(j - 1)] == 73) || (ei[(j - 1)] == 105)) {
+                    if (ei[j] == 73) || (ei[j] == 105) {
+                        if (ei[j - 1] == 73) || (ei[j - 1] == 105) {
                             badei = true;
                         }
                     } else {
@@ -358,34 +353,34 @@ pub fn slatme(
             badei = true;
         }
     }
-    if lsame(rsign, 'T') {
-        irsign = 1;
+    let irsign: i32 = if lsame(rsign, 'T') {
+        1
     } else if lsame(rsign, 'F') {
-        irsign = 0;
+        0
     } else {
-        irsign = -(1);
-    }
-    if lsame(upper, 'T') {
-        iupper = 1;
+        -(1)
+    };
+    let iupper: i32 = if lsame(upper, 'T') {
+        1
     } else if lsame(upper, 'F') {
-        iupper = 0;
+        0
     } else {
-        iupper = -(1);
-    }
-    if lsame(sim, 'T') {
-        isim = 1;
+        -(1)
+    };
+    let isim: i32 = if lsame(sim, 'T') {
+        1
     } else if lsame(sim, 'F') {
-        isim = 0;
+        0
     } else {
-        isim = -(1);
-    }
+        -(1)
+    };
     bads = false;
-    if ((modes == 0) && (isim == 1)) {
+    if (modes == 0) && (isim == 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (ds[j] == zero) {
+                if ds[j] == zero {
                     bads = true;
                 }
 
@@ -393,64 +388,61 @@ pub fn slatme(
             }
         }
     }
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(2);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(5);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(6);
     } else if badei {
         info = -(8);
-    } else if (irsign == -(1)) {
+    } else if irsign == -(1) {
         info = -(9);
-    } else if (iupper == -(1)) {
+    } else if iupper == -(1) {
         info = -(10);
-    } else if (isim == -(1)) {
+    } else if isim == -(1) {
         info = -(11);
     } else if bads {
         info = -(12);
-    } else if ((isim == 1) && (i32::abs(modes) > 5)) {
+    } else if (isim == 1) && (i32::abs(modes) > 5) {
         info = -(13);
-    } else if (((isim == 1) && (modes != 0)) && (conds < one)) {
+    } else if ((isim == 1) && (modes != 0)) && (conds < one) {
         info = -(14);
-    } else if (kl < 1) {
+    } else if kl < 1 {
         info = -(15);
-    } else if ((ku < 1) || ((ku < (n - 1)) && (kl < (n - 1)))) {
+    } else if (ku < 1) || ((ku < (n - 1)) && (kl < (n - 1))) {
         info = -(16);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(19);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         slatm1(mode, cond, irsign, idist, iseed, d, n)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
@@ -461,9 +453,9 @@ pub fn slatme(
                 i += st_;
             }
         }
-        if (temp > zero) {
-            alpha = (dmax / temp);
-        } else if (dmax != zero) {
+        if temp > zero {
+            alpha = dmax / temp;
+        } else if dmax != zero {
             info = 2;
             {
                 return Ok(info);
@@ -481,15 +473,15 @@ pub fn slatme(
     {
         let ow2_ = 0;
 
-        scopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), (lda + 1));
+        scopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), lda + 1);
     }
-    if (mode == 0) {
+    if mode == 0 {
         if useei {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if ((ei[j] == 73) || (ei[j] == 105)) {
+                    if (ei[j] == 73) || (ei[j] == 105) {
                         a[((j - 1), j)] = a[(j, j)];
                         a[(j, (j - 1))] = -(a[(j, j)]);
                         a[(j, j)] = a[((j - 1), (j - 1))];
@@ -499,7 +491,7 @@ pub fn slatme(
                 }
             }
         }
-    } else if (i32::abs(mode) == 5) {
+    } else if i32::abs(mode) == 5 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 2);
             j = lo_;
@@ -514,24 +506,24 @@ pub fn slatme(
             }
         }
     }
-    if (iupper != 0) {
+    if iupper != 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
             jc = lo_;
             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                if (a[((jc - 1), jc)] != zero) {
-                    jr = (jc - 2);
+                if a[((jc - 1), jc)] != zero {
+                    jr = jc - 2;
                 } else {
-                    jr = (jc - 1);
+                    jr = jc - 1;
                 }
                 {
                     let w2_n = (jr).max(1);
-                    let mut w2_ = vwin(a, (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(a, 1 - 1 + (jc - 1) * (a.get_shape()[0] as i32), w2_n);
                     let w2_o = w2_.clone();
                     larnv_seed(slarnv, idist, iseed, jr, &mut w2_);
                     vput_(
                         a,
-                        (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jc - 1) * (a.get_shape()[0] as i32),
                         w2_n,
                         &w2_,
                         &w2_o,
@@ -542,12 +534,12 @@ pub fn slatme(
             }
         }
     }
-    if (isim != 0) {
+    if isim != 0 {
         {
             slatm1(modes, conds, 0, 0, iseed, ds, n)?;
             iinfo = 0;
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
@@ -561,7 +553,7 @@ pub fn slatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
@@ -572,15 +564,15 @@ pub fn slatme(
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 {
-                    let ow2_ = (j - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = j - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     sscal(n, ds[j], &mut wview(a.get_data_mut(), ow2_), lda);
                 }
-                if (ds[j] != zero) {
+                if ds[j] != zero {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                        sscal(n, (one / ds[j]), &mut wview(a.get_data_mut(), ow2_), 1);
+                        sscal(n, one / ds[j], &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     info = 5;
@@ -600,23 +592,23 @@ pub fn slatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (kl < (n - 1)) {
+    if kl < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((kl + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ic = (jcr - kl);
-                irows = ((n + 1) - jcr);
-                icols = ((n + kl) - jcr);
+                ic = jcr - kl;
+                irows = (n + 1) - jcr;
+                icols = (n + kl) - jcr;
                 {
-                    let ow2_ = (jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32);
 
                     scopy(irows, &rview(a.get_data(), ow2_), 1, work, 1);
                 }
@@ -625,14 +617,14 @@ pub fn slatme(
                     let w2_n = (1 + (((irows) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     slarfg(irows, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -643,7 +635,7 @@ pub fn slatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -652,13 +644,13 @@ pub fn slatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -677,7 +669,7 @@ pub fn slatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -686,7 +678,7 @@ pub fn slatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((icols) - 1) * i32::abs(1)),
@@ -704,17 +696,17 @@ pub fn slatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     sger(irows, icols, -(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -723,7 +715,7 @@ pub fn slatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)))
@@ -731,13 +723,13 @@ pub fn slatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (irows)),
+                            i32::max(1, irows),
                         ),
                     );
-                    let w4_n = (1 + ((imax((n), (irows)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(n, irows) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -756,7 +748,7 @@ pub fn slatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -765,7 +757,7 @@ pub fn slatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -782,17 +774,17 @@ pub fn slatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                     );
                     let w4_o = w4_.clone();
                     sger(n, irows, -(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                         &w4_,
                         &w4_o,
                     );
@@ -816,11 +808,11 @@ pub fn slatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, 1))) as usize,
                         );
                         slaset(
                             None,
-                            (irows - 1),
+                            irows - 1,
                             1,
                             zero,
                             zero,
@@ -833,16 +825,16 @@ pub fn slatme(
                 jcr += st_;
             }
         }
-    } else if (ku < (n - 1)) {
+    } else if ku < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((ku + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ir = (jcr - ku);
-                irows = ((n + ku) - jcr);
-                icols = ((n + 1) - jcr);
+                ir = jcr - ku;
+                irows = (n + ku) - jcr;
+                icols = (n + 1) - jcr;
                 {
-                    let ow2_ = (ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
                     scopy(icols, &rview(a.get_data(), ow2_), lda, work, 1);
                 }
@@ -851,14 +843,14 @@ pub fn slatme(
                     let w2_n = (1 + (((icols) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     slarfg(icols, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -869,7 +861,7 @@ pub fn slatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -878,13 +870,13 @@ pub fn slatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -903,7 +895,7 @@ pub fn slatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -912,7 +904,7 @@ pub fn slatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((irows) - 1) * i32::abs(1)),
@@ -930,17 +922,17 @@ pub fn slatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     sger(irows, icols, -(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -949,7 +941,7 @@ pub fn slatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -957,13 +949,13 @@ pub fn slatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
-                    let w4_n = (1 + ((imax((icols), (n)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(icols, n) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -982,7 +974,7 @@ pub fn slatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -991,7 +983,7 @@ pub fn slatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -1008,17 +1000,17 @@ pub fn slatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                     );
                     let w4_o = w4_.clone();
                     sger(icols, n, -(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                         &w4_,
                         &w4_o,
                     );
@@ -1042,12 +1034,12 @@ pub fn slatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (icols - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, icols - 1))) as usize,
                         );
                         slaset(
                             None,
                             1,
-                            (icols - 1),
+                            icols - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1060,7 +1052,7 @@ pub fn slatme(
             }
         }
     }
-    if (anorm >= zero) {
+    if anorm >= zero {
         temp = {
             let ow2_ = 0;
 
@@ -1073,14 +1065,14 @@ pub fn slatme(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-        if (temp > zero) {
-            alpha = (anorm / temp);
+        if temp > zero {
+            alpha = anorm / temp;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                         sscal(n, alpha, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
@@ -1090,10 +1082,6 @@ pub fn slatme(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1102,12 +1090,11 @@ pub fn slatme(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatme(
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
-    mut d: &mut Fa<f64>,
+    iseed: &mut Fa<i32>,
+    d: &mut Fa<f64>,
     mode: i32,
     cond: f64,
     dmax: f64,
@@ -1115,75 +1102,72 @@ pub fn dlatme(
     rsign: char,
     upper: char,
     sim: char,
-    mut ds: &mut Fa<f64>,
+    ds: &mut Fa<f64>,
     modes: i32,
     conds: f64,
     kl: i32,
     ku: i32,
     anorm: f64,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut work: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<i32> {
     let ei_codes: Vec<i32> = ei.iter().map(|&c| c as i32).collect();
     let ei = &FortranArray::new(&ei_codes, &[ei_codes.len()]);
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut badei: bool = false;
-    let mut bads: bool = false;
-    let mut useei: bool = false;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
-    let mut icols: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut irows: i32 = 0;
-    let mut irsign: i32 = 0;
-    let mut isim: i32 = 0;
-    let mut iupper: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jcr: i32 = 0;
-    let mut jr: i32 = 0;
-    let mut alpha: f64 = zero;
+    let mut info: i32;
+    let mut badei: bool;
+    let mut bads: bool;
+    let mut useei: bool;
+    let mut i: i32;
+    let mut ic: i32;
+    let mut icols: i32;
+
+    let mut iinfo: i32;
+    let mut ir: i32;
+    let mut irows: i32;
+
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jcr: i32;
+    let mut jr: i32;
+    let mut alpha: f64;
     let mut tau: f64 = zero;
-    let mut temp: f64 = zero;
-    let mut xnorms: f64 = zero;
+    let mut temp: f64;
+    let mut xnorms: f64;
     let mut tempa_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
+        -(1)
+    };
     useei = true;
     badei = false;
-    if ((ei[1_i32] == 32) || (mode != 0)) {
+    if (ei[1_i32] == 32) || (mode != 0) {
         useei = false;
     } else {
-        if ((ei[1_i32] == 82) || (ei[1_i32] == 114)) {
+        if (ei[1_i32] == 82) || (ei[1_i32] == 114) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if ((ei[j] == 73) || (ei[j] == 105)) {
-                        if ((ei[(j - 1)] == 73) || (ei[(j - 1)] == 105)) {
+                    if (ei[j] == 73) || (ei[j] == 105) {
+                        if (ei[j - 1] == 73) || (ei[j - 1] == 105) {
                             badei = true;
                         }
                     } else {
@@ -1199,34 +1183,34 @@ pub fn dlatme(
             badei = true;
         }
     }
-    if lsame(rsign, 'T') {
-        irsign = 1;
+    let irsign: i32 = if lsame(rsign, 'T') {
+        1
     } else if lsame(rsign, 'F') {
-        irsign = 0;
+        0
     } else {
-        irsign = -(1);
-    }
-    if lsame(upper, 'T') {
-        iupper = 1;
+        -(1)
+    };
+    let iupper: i32 = if lsame(upper, 'T') {
+        1
     } else if lsame(upper, 'F') {
-        iupper = 0;
+        0
     } else {
-        iupper = -(1);
-    }
-    if lsame(sim, 'T') {
-        isim = 1;
+        -(1)
+    };
+    let isim: i32 = if lsame(sim, 'T') {
+        1
     } else if lsame(sim, 'F') {
-        isim = 0;
+        0
     } else {
-        isim = -(1);
-    }
+        -(1)
+    };
     bads = false;
-    if ((modes == 0) && (isim == 1)) {
+    if (modes == 0) && (isim == 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (ds[j] == zero) {
+                if ds[j] == zero {
                     bads = true;
                 }
 
@@ -1234,64 +1218,61 @@ pub fn dlatme(
             }
         }
     }
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(2);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(5);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(6);
     } else if badei {
         info = -(8);
-    } else if (irsign == -(1)) {
+    } else if irsign == -(1) {
         info = -(9);
-    } else if (iupper == -(1)) {
+    } else if iupper == -(1) {
         info = -(10);
-    } else if (isim == -(1)) {
+    } else if isim == -(1) {
         info = -(11);
     } else if bads {
         info = -(12);
-    } else if ((isim == 1) && (i32::abs(modes) > 5)) {
+    } else if (isim == 1) && (i32::abs(modes) > 5) {
         info = -(13);
-    } else if (((isim == 1) && (modes != 0)) && (conds < one)) {
+    } else if ((isim == 1) && (modes != 0)) && (conds < one) {
         info = -(14);
-    } else if (kl < 1) {
+    } else if kl < 1 {
         info = -(15);
-    } else if ((ku < 1) || ((ku < (n - 1)) && (kl < (n - 1)))) {
+    } else if (ku < 1) || ((ku < (n - 1)) && (kl < (n - 1))) {
         info = -(16);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(19);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         dlatm1(mode, cond, irsign, idist, iseed, d, n)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
@@ -1302,9 +1283,9 @@ pub fn dlatme(
                 i += st_;
             }
         }
-        if (temp > zero) {
-            alpha = (dmax / temp);
-        } else if (dmax != zero) {
+        if temp > zero {
+            alpha = dmax / temp;
+        } else if dmax != zero {
             info = 2;
             {
                 return Ok(info);
@@ -1322,15 +1303,15 @@ pub fn dlatme(
     {
         let ow2_ = 0;
 
-        dcopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), (lda + 1));
+        dcopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), lda + 1);
     }
-    if (mode == 0) {
+    if mode == 0 {
         if useei {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                    if ((ei[j] == 73) || (ei[j] == 105)) {
+                    if (ei[j] == 73) || (ei[j] == 105) {
                         a[((j - 1), j)] = a[(j, j)];
                         a[(j, (j - 1))] = -(a[(j, j)]);
                         a[(j, j)] = a[((j - 1), (j - 1))];
@@ -1340,7 +1321,7 @@ pub fn dlatme(
                 }
             }
         }
-    } else if (i32::abs(mode) == 5) {
+    } else if i32::abs(mode) == 5 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 2);
             j = lo_;
@@ -1355,24 +1336,24 @@ pub fn dlatme(
             }
         }
     }
-    if (iupper != 0) {
+    if iupper != 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
             jc = lo_;
             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                if (a[((jc - 1), jc)] != zero) {
-                    jr = (jc - 2);
+                if a[((jc - 1), jc)] != zero {
+                    jr = jc - 2;
                 } else {
-                    jr = (jc - 1);
+                    jr = jc - 1;
                 }
                 {
                     let w2_n = (jr).max(1);
-                    let mut w2_ = vwin(a, (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(a, 1 - 1 + (jc - 1) * (a.get_shape()[0] as i32), w2_n);
                     let w2_o = w2_.clone();
                     larnv_seed(dlarnv, idist, iseed, jr, &mut w2_);
                     vput_(
                         a,
-                        (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jc - 1) * (a.get_shape()[0] as i32),
                         w2_n,
                         &w2_,
                         &w2_o,
@@ -1383,12 +1364,12 @@ pub fn dlatme(
             }
         }
     }
-    if (isim != 0) {
+    if isim != 0 {
         {
             dlatm1(modes, conds, 0, 0, iseed, ds, n)?;
             iinfo = 0;
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
@@ -1402,7 +1383,7 @@ pub fn dlatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
@@ -1413,15 +1394,15 @@ pub fn dlatme(
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 {
-                    let ow2_ = (j - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = j - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     dscal(n, ds[j], &mut wview(a.get_data_mut(), ow2_), lda);
                 }
-                if (ds[j] != zero) {
+                if ds[j] != zero {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                        dscal(n, (one / ds[j]), &mut wview(a.get_data_mut(), ow2_), 1);
+                        dscal(n, one / ds[j], &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     info = 5;
@@ -1441,23 +1422,23 @@ pub fn dlatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (kl < (n - 1)) {
+    if kl < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((kl + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ic = (jcr - kl);
-                irows = ((n + 1) - jcr);
-                icols = ((n + kl) - jcr);
+                ic = jcr - kl;
+                irows = (n + 1) - jcr;
+                icols = (n + kl) - jcr;
                 {
-                    let ow2_ = (jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32);
 
                     dcopy(irows, &rview(a.get_data(), ow2_), 1, work, 1);
                 }
@@ -1466,14 +1447,14 @@ pub fn dlatme(
                     let w2_n = (1 + (((irows) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     dlarfg(irows, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -1484,7 +1465,7 @@ pub fn dlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -1493,13 +1474,13 @@ pub fn dlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1518,7 +1499,7 @@ pub fn dlatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1527,7 +1508,7 @@ pub fn dlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((icols) - 1) * i32::abs(1)),
@@ -1545,17 +1526,17 @@ pub fn dlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     dger(irows, icols, -(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -1564,7 +1545,7 @@ pub fn dlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)))
@@ -1572,13 +1553,13 @@ pub fn dlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (irows)),
+                            i32::max(1, irows),
                         ),
                     );
-                    let w4_n = (1 + ((imax((n), (irows)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(n, irows) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1597,7 +1578,7 @@ pub fn dlatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1606,7 +1587,7 @@ pub fn dlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -1623,17 +1604,17 @@ pub fn dlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                     );
                     let w4_o = w4_.clone();
                     dger(n, irows, -(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                         &w4_,
                         &w4_o,
                     );
@@ -1657,11 +1638,11 @@ pub fn dlatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, 1))) as usize,
                         );
                         dlaset(
                             None,
-                            (irows - 1),
+                            irows - 1,
                             1,
                             zero,
                             zero,
@@ -1674,16 +1655,16 @@ pub fn dlatme(
                 jcr += st_;
             }
         }
-    } else if (ku < (n - 1)) {
+    } else if ku < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((ku + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ir = (jcr - ku);
-                irows = ((n + ku) - jcr);
-                icols = ((n + 1) - jcr);
+                ir = jcr - ku;
+                irows = (n + ku) - jcr;
+                icols = (n + 1) - jcr;
                 {
-                    let ow2_ = (ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
                     dcopy(icols, &rview(a.get_data(), ow2_), lda, work, 1);
                 }
@@ -1692,14 +1673,14 @@ pub fn dlatme(
                     let w2_n = (1 + (((icols) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     dlarfg(icols, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -1710,7 +1691,7 @@ pub fn dlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -1719,13 +1700,13 @@ pub fn dlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1744,7 +1725,7 @@ pub fn dlatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1753,7 +1734,7 @@ pub fn dlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((irows) - 1) * i32::abs(1)),
@@ -1771,17 +1752,17 @@ pub fn dlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     dger(irows, icols, -(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -1790,7 +1771,7 @@ pub fn dlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -1798,13 +1779,13 @@ pub fn dlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
-                    let w4_n = (1 + ((imax((icols), (n)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(icols, n) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -1823,7 +1804,7 @@ pub fn dlatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -1832,7 +1813,7 @@ pub fn dlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -1849,17 +1830,17 @@ pub fn dlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                     );
                     let w4_o = w4_.clone();
                     dger(icols, n, -(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                         &w4_,
                         &w4_o,
                     );
@@ -1883,12 +1864,12 @@ pub fn dlatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (icols - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, icols - 1))) as usize,
                         );
                         dlaset(
                             None,
                             1,
-                            (icols - 1),
+                            icols - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1901,7 +1882,7 @@ pub fn dlatme(
             }
         }
     }
-    if (anorm >= zero) {
+    if anorm >= zero {
         temp = {
             let ow2_ = 0;
 
@@ -1914,14 +1895,14 @@ pub fn dlatme(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-        if (temp > zero) {
-            alpha = (anorm / temp);
+        if temp > zero {
+            alpha = anorm / temp;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                         dscal(n, alpha, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
@@ -1931,10 +1912,6 @@ pub fn dlatme(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1943,101 +1920,96 @@ pub fn dlatme(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatme(
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
-    mut d: &mut Fa<Complex<f32>>,
+    iseed: &mut Fa<i32>,
+    d: &mut Fa<Complex<f32>>,
     mode: i32,
     cond: f32,
-    mut dmax: Complex<f32>,
+    dmax: Complex<f32>,
     rsign: char,
     upper: char,
     sim: char,
-    mut ds: &mut Fa<f32>,
+    ds: &mut Fa<f32>,
     modes: i32,
     conds: f32,
     kl: i32,
     ku: i32,
     anorm: f32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut work: &mut Fa<Complex<f32>>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<i32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut bads: bool = false;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
-    let mut icols: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut irows: i32 = 0;
-    let mut irsign: i32 = 0;
-    let mut isim: i32 = 0;
-    let mut iupper: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jcr: i32 = 0;
-    let mut ralpha: f32 = zero;
-    let mut temp: f32 = zero;
-    let mut alpha: Complex<f32> = czero;
+    let mut info: i32;
+    let mut bads: bool;
+    let mut i: i32;
+    let mut ic: i32;
+    let mut icols: i32;
+
+    let mut iinfo: i32;
+    let mut ir: i32;
+    let mut irows: i32;
+
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jcr: i32;
+    let ralpha: f32;
+    let mut temp: f32;
+    let mut alpha: Complex<f32>;
     let mut tau: Complex<f32> = czero;
-    let mut xnorms: Complex<f32> = czero;
+    let mut xnorms: Complex<f32>;
     let mut tempa_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else if lsame(dist, 'D') {
-        idist = 4;
+        4
     } else {
-        idist = -(1);
-    }
-    if lsame(rsign, 'T') {
-        irsign = 1;
+        -(1)
+    };
+    let irsign: i32 = if lsame(rsign, 'T') {
+        1
     } else if lsame(rsign, 'F') {
-        irsign = 0;
+        0
     } else {
-        irsign = -(1);
-    }
-    if lsame(upper, 'T') {
-        iupper = 1;
+        -(1)
+    };
+    let iupper: i32 = if lsame(upper, 'T') {
+        1
     } else if lsame(upper, 'F') {
-        iupper = 0;
+        0
     } else {
-        iupper = -(1);
-    }
-    if lsame(sim, 'T') {
-        isim = 1;
+        -(1)
+    };
+    let isim: i32 = if lsame(sim, 'T') {
+        1
     } else if lsame(sim, 'F') {
-        isim = 0;
+        0
     } else {
-        isim = -(1);
-    }
+        -(1)
+    };
     bads = false;
-    if ((modes == 0) && (isim == 1)) {
+    if (modes == 0) && (isim == 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (ds[j] == zero) {
+                if ds[j] == zero {
                     bads = true;
                 }
 
@@ -2045,62 +2017,59 @@ pub fn clatme(
             }
         }
     }
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(2);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(5);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(6);
-    } else if (irsign == -(1)) {
+    } else if irsign == -(1) {
         info = -(9);
-    } else if (iupper == -(1)) {
+    } else if iupper == -(1) {
         info = -(10);
-    } else if (isim == -(1)) {
+    } else if isim == -(1) {
         info = -(11);
     } else if bads {
         info = -(12);
-    } else if ((isim == 1) && (i32::abs(modes) > 5)) {
+    } else if (isim == 1) && (i32::abs(modes) > 5) {
         info = -(13);
-    } else if (((isim == 1) && (modes != 0)) && (conds < one)) {
+    } else if ((isim == 1) && (modes != 0)) && (conds < one) {
         info = -(14);
-    } else if (kl < 1) {
+    } else if kl < 1 {
         info = -(15);
-    } else if ((ku < 1) || ((ku < (n - 1)) && (kl < (n - 1)))) {
+    } else if (ku < 1) || ((ku < (n - 1)) && (kl < (n - 1))) {
         info = -(16);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(19);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         clatm1(mode, cond, irsign, idist, iseed, d, n)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = d[1_i32].modulus();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
@@ -2111,7 +2080,7 @@ pub fn clatme(
                 i += st_;
             }
         }
-        if (temp > zero) {
+        if temp > zero {
             alpha = dmax.fortran_div(T::from_real(temp));
         } else {
             info = 2;
@@ -2129,21 +2098,21 @@ pub fn clatme(
     {
         let ow2_ = 0;
 
-        ccopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), (lda + 1));
+        ccopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), lda + 1);
     }
-    if (iupper != 0) {
+    if iupper != 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
             jc = lo_;
             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                 {
                     let w2_n = (jc - 1).max(1);
-                    let mut w2_ = vwin(a, (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(a, 1 - 1 + (jc - 1) * (a.get_shape()[0] as i32), w2_n);
                     let w2_o = w2_.clone();
-                    larnv_seed(clarnv, idist, iseed, (jc - 1), &mut w2_);
+                    larnv_seed(clarnv, idist, iseed, jc - 1, &mut w2_);
                     vput_(
                         a,
-                        (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jc - 1) * (a.get_shape()[0] as i32),
                         w2_n,
                         &w2_,
                         &w2_o,
@@ -2154,12 +2123,12 @@ pub fn clatme(
             }
         }
     }
-    if (isim != 0) {
+    if isim != 0 {
         {
             slatm1(modes, conds, 0, 0, iseed, ds, n)?;
             iinfo = 0;
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
@@ -2173,7 +2142,7 @@ pub fn clatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
@@ -2184,15 +2153,15 @@ pub fn clatme(
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 {
-                    let ow2_ = (j - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = j - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     csscal(n, ds[j], &mut wview(a.get_data_mut(), ow2_), lda);
                 }
-                if (ds[j] != zero) {
+                if ds[j] != zero {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                        csscal(n, (one / ds[j]), &mut wview(a.get_data_mut(), ow2_), 1);
+                        csscal(n, one / ds[j], &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     info = 5;
@@ -2212,23 +2181,23 @@ pub fn clatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (kl < (n - 1)) {
+    if kl < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((kl + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ic = (jcr - kl);
-                irows = ((n + 1) - jcr);
-                icols = ((n + kl) - jcr);
+                ic = jcr - kl;
+                irows = (n + 1) - jcr;
+                icols = (n + kl) - jcr;
                 {
-                    let ow2_ = (jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32);
 
                     ccopy(irows, &rview(a.get_data(), ow2_), 1, work, 1);
                 }
@@ -2237,14 +2206,14 @@ pub fn clatme(
                     let w2_n = (1 + (((irows) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     clarfg(irows, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -2257,7 +2226,7 @@ pub fn clatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -2266,13 +2235,13 @@ pub fn clatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -2291,7 +2260,7 @@ pub fn clatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -2300,7 +2269,7 @@ pub fn clatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((icols) - 1) * i32::abs(1)),
@@ -2318,17 +2287,17 @@ pub fn clatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     cgerc(irows, icols, neg(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -2337,7 +2306,7 @@ pub fn clatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)))
@@ -2345,13 +2314,13 @@ pub fn clatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (irows)),
+                            i32::max(1, irows),
                         ),
                     );
-                    let w4_n = (1 + ((imax((n), (irows)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(n, irows) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -2370,7 +2339,7 @@ pub fn clatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -2379,7 +2348,7 @@ pub fn clatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -2396,9 +2365,9 @@ pub fn clatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                     );
                     let w4_o = w4_.clone();
                     cgerc(
@@ -2414,9 +2383,9 @@ pub fn clatme(
                     )?;
                     mput_(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                         &w4_,
                         &w4_o,
                     );
@@ -2440,11 +2409,11 @@ pub fn clatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, 1))) as usize,
                         );
                         claset(
                             None,
-                            (irows - 1),
+                            irows - 1,
                             1,
                             czero,
                             czero,
@@ -2454,12 +2423,12 @@ pub fn clatme(
                     }
                 }
                 {
-                    let ow2_ = (jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32);
 
-                    cscal((icols + 1), alpha, &mut wview(a.get_data_mut(), ow2_), lda);
+                    cscal(icols + 1, alpha, &mut wview(a.get_data_mut(), ow2_), lda);
                 }
                 {
-                    let ow2_ = (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
                     cscal(
                         n,
@@ -2472,16 +2441,16 @@ pub fn clatme(
                 jcr += st_;
             }
         }
-    } else if (ku < (n - 1)) {
+    } else if ku < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((ku + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ir = (jcr - ku);
-                irows = ((n + ku) - jcr);
-                icols = ((n + 1) - jcr);
+                ir = jcr - ku;
+                irows = (n + ku) - jcr;
+                icols = (n + 1) - jcr;
                 {
-                    let ow2_ = (ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
                     ccopy(icols, &rview(a.get_data(), ow2_), lda, work, 1);
                 }
@@ -2490,14 +2459,14 @@ pub fn clatme(
                     let w2_n = (1 + (((icols) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     clarfg(icols, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -2506,16 +2475,16 @@ pub fn clatme(
                 tau = (tau).conjugate();
                 work[1_i32] = cone;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
-                    clacgv((icols - 1), &mut wview(work.get_data_mut(), ow2_), 1);
+                    clacgv(icols - 1, &mut wview(work.get_data_mut(), ow2_), 1);
                 }
                 alpha = clarnd(5, iseed);
                 {
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -2524,13 +2493,13 @@ pub fn clatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -2549,7 +2518,7 @@ pub fn clatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -2558,7 +2527,7 @@ pub fn clatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((irows) - 1) * i32::abs(1)),
@@ -2576,17 +2545,17 @@ pub fn clatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     cgerc(irows, icols, neg(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -2595,7 +2564,7 @@ pub fn clatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -2603,13 +2572,13 @@ pub fn clatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
-                    let w4_n = (1 + ((imax((icols), (n)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(icols, n) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -2628,7 +2597,7 @@ pub fn clatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -2637,7 +2606,7 @@ pub fn clatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -2654,9 +2623,9 @@ pub fn clatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                     );
                     let w4_o = w4_.clone();
                     cgerc(
@@ -2672,9 +2641,9 @@ pub fn clatme(
                     )?;
                     mput_(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                         &w4_,
                         &w4_o,
                     );
@@ -2698,12 +2667,12 @@ pub fn clatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (icols - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, icols - 1))) as usize,
                         );
                         claset(
                             None,
                             1,
-                            (icols - 1),
+                            icols - 1,
                             czero,
                             czero,
                             &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2712,12 +2681,12 @@ pub fn clatme(
                     }
                 }
                 {
-                    let ow2_ = (ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
-                    cscal((irows + 1), alpha, &mut wview(a.get_data_mut(), ow2_), 1);
+                    cscal(irows + 1, alpha, &mut wview(a.get_data_mut(), ow2_), 1);
                 }
                 {
-                    let ow2_ = (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     cscal(
                         n,
@@ -2731,7 +2700,7 @@ pub fn clatme(
             }
         }
     }
-    if (anorm >= zero) {
+    if anorm >= zero {
         temp = {
             let ow2_ = 0;
 
@@ -2744,14 +2713,14 @@ pub fn clatme(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-        if (temp > zero) {
-            ralpha = (anorm / temp);
+        if temp > zero {
+            ralpha = anorm / temp;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                         csscal(n, ralpha, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
@@ -2761,10 +2730,6 @@ pub fn clatme(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -2773,101 +2738,96 @@ pub fn clatme(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatme(
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
-    mut d: &mut Fa<Complex<f64>>,
+    iseed: &mut Fa<i32>,
+    d: &mut Fa<Complex<f64>>,
     mode: i32,
     cond: f64,
-    mut dmax: Complex<f64>,
+    dmax: Complex<f64>,
     rsign: char,
     upper: char,
     sim: char,
-    mut ds: &mut Fa<f64>,
+    ds: &mut Fa<f64>,
     modes: i32,
     conds: f64,
     kl: i32,
     ku: i32,
     anorm: f64,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut work: &mut Fa<Complex<f64>>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<i32> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut bads: bool = false;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
-    let mut icols: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut irows: i32 = 0;
-    let mut irsign: i32 = 0;
-    let mut isim: i32 = 0;
-    let mut iupper: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jcr: i32 = 0;
-    let mut ralpha: f64 = zero;
-    let mut temp: f64 = zero;
-    let mut alpha: Complex<f64> = czero;
+    let mut info: i32;
+    let mut bads: bool;
+    let mut i: i32;
+    let mut ic: i32;
+    let mut icols: i32;
+
+    let mut iinfo: i32;
+    let mut ir: i32;
+    let mut irows: i32;
+
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jcr: i32;
+    let ralpha: f64;
+    let mut temp: f64;
+    let mut alpha: Complex<f64>;
     let mut tau: Complex<f64> = czero;
-    let mut xnorms: Complex<f64> = czero;
+    let mut xnorms: Complex<f64>;
     let mut tempa_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let tempa = &mut tempa_s;
     info = 0;
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else if lsame(dist, 'D') {
-        idist = 4;
+        4
     } else {
-        idist = -(1);
-    }
-    if lsame(rsign, 'T') {
-        irsign = 1;
+        -(1)
+    };
+    let irsign: i32 = if lsame(rsign, 'T') {
+        1
     } else if lsame(rsign, 'F') {
-        irsign = 0;
+        0
     } else {
-        irsign = -(1);
-    }
-    if lsame(upper, 'T') {
-        iupper = 1;
+        -(1)
+    };
+    let iupper: i32 = if lsame(upper, 'T') {
+        1
     } else if lsame(upper, 'F') {
-        iupper = 0;
+        0
     } else {
-        iupper = -(1);
-    }
-    if lsame(sim, 'T') {
-        isim = 1;
+        -(1)
+    };
+    let isim: i32 = if lsame(sim, 'T') {
+        1
     } else if lsame(sim, 'F') {
-        isim = 0;
+        0
     } else {
-        isim = -(1);
-    }
+        -(1)
+    };
     bads = false;
-    if ((modes == 0) && (isim == 1)) {
+    if (modes == 0) && (isim == 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-                if (ds[j] == zero) {
+                if ds[j] == zero {
                     bads = true;
                 }
 
@@ -2875,62 +2835,59 @@ pub fn zlatme(
             }
         }
     }
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(2);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(5);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(6);
-    } else if (irsign == -(1)) {
+    } else if irsign == -(1) {
         info = -(9);
-    } else if (iupper == -(1)) {
+    } else if iupper == -(1) {
         info = -(10);
-    } else if (isim == -(1)) {
+    } else if isim == -(1) {
         info = -(11);
     } else if bads {
         info = -(12);
-    } else if ((isim == 1) && (i32::abs(modes) > 5)) {
+    } else if (isim == 1) && (i32::abs(modes) > 5) {
         info = -(13);
-    } else if (((isim == 1) && (modes != 0)) && (conds < one)) {
+    } else if ((isim == 1) && (modes != 0)) && (conds < one) {
         info = -(14);
-    } else if (kl < 1) {
+    } else if kl < 1 {
         info = -(15);
-    } else if ((ku < 1) || ((ku < (n - 1)) && (kl < (n - 1)))) {
+    } else if (ku < 1) || ((ku < (n - 1)) && (kl < (n - 1))) {
         info = -(16);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(19);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         zlatm1(mode, cond, irsign, idist, iseed, d, n)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = d[1_i32].modulus();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
@@ -2941,7 +2898,7 @@ pub fn zlatme(
                 i += st_;
             }
         }
-        if (temp > zero) {
+        if temp > zero {
             alpha = dmax.fortran_div(T::from_real(temp));
         } else {
             info = 2;
@@ -2959,21 +2916,21 @@ pub fn zlatme(
     {
         let ow2_ = 0;
 
-        zcopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), (lda + 1));
+        zcopy(n, d, 1, &mut wview(a.get_data_mut(), ow2_), lda + 1);
     }
-    if (iupper != 0) {
+    if iupper != 0 {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
             jc = lo_;
             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                 {
                     let w2_n = (jc - 1).max(1);
-                    let mut w2_ = vwin(a, (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(a, 1 - 1 + (jc - 1) * (a.get_shape()[0] as i32), w2_n);
                     let w2_o = w2_.clone();
-                    larnv_seed(zlarnv, idist, iseed, (jc - 1), &mut w2_);
+                    larnv_seed(zlarnv, idist, iseed, jc - 1, &mut w2_);
                     vput_(
                         a,
-                        (1 - 1 + (jc - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jc - 1) * (a.get_shape()[0] as i32),
                         w2_n,
                         &w2_,
                         &w2_o,
@@ -2984,12 +2941,12 @@ pub fn zlatme(
             }
         }
     }
-    if (isim != 0) {
+    if isim != 0 {
         {
             dlatm1(modes, conds, 0, 0, iseed, ds, n)?;
             iinfo = 0;
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
@@ -3003,7 +2960,7 @@ pub fn zlatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
@@ -3014,15 +2971,15 @@ pub fn zlatme(
             j = lo_;
             while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                 {
-                    let ow2_ = (j - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = j - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     zdscal(n, ds[j], &mut wview(a.get_data_mut(), ow2_), lda);
                 }
-                if (ds[j] != zero) {
+                if ds[j] != zero {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
-                        zdscal(n, (one / ds[j]), &mut wview(a.get_data_mut(), ow2_), 1);
+                        zdscal(n, one / ds[j], &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     info = 5;
@@ -3042,23 +2999,23 @@ pub fn zlatme(
             iinfo = 0;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 4;
             {
                 return Ok(info);
             }
         }
     }
-    if (kl < (n - 1)) {
+    if kl < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((kl + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ic = (jcr - kl);
-                irows = ((n + 1) - jcr);
-                icols = ((n + kl) - jcr);
+                ic = jcr - kl;
+                irows = (n + 1) - jcr;
+                icols = (n + kl) - jcr;
                 {
-                    let ow2_ = (jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32);
 
                     zcopy(irows, &rview(a.get_data(), ow2_), 1, work, 1);
                 }
@@ -3067,14 +3024,14 @@ pub fn zlatme(
                     let w2_n = (1 + (((irows) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     zlarfg(irows, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -3087,7 +3044,7 @@ pub fn zlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -3096,13 +3053,13 @@ pub fn zlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -3121,7 +3078,7 @@ pub fn zlatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -3130,7 +3087,7 @@ pub fn zlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((icols) - 1) * i32::abs(1)),
@@ -3148,17 +3105,17 @@ pub fn zlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     zgerc(irows, icols, neg(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        (jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + ((ic + 1) - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -3167,7 +3124,7 @@ pub fn zlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)))
@@ -3175,13 +3132,13 @@ pub fn zlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (irows)),
+                            i32::max(1, irows),
                         ),
                     );
-                    let w4_n = (1 + ((imax((n), (irows)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(n, irows) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -3200,7 +3157,7 @@ pub fn zlatme(
                     )?;
                     vput_(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -3209,7 +3166,7 @@ pub fn zlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((irows + 1) - 1),
+                        (irows + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((irows + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -3226,9 +3183,9 @@ pub fn zlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                     );
                     let w4_o = w4_.clone();
                     zgerc(
@@ -3244,9 +3201,9 @@ pub fn zlatme(
                     )?;
                     mput_(
                         a,
-                        (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (irows))),
+                        i32::min(w4_c, i32::max(1, irows)),
                         &w4_,
                         &w4_o,
                     );
@@ -3270,11 +3227,11 @@ pub fn zlatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, 1))) as usize,
                         );
                         zlaset(
                             None,
-                            (irows - 1),
+                            irows - 1,
                             1,
                             czero,
                             czero,
@@ -3284,12 +3241,12 @@ pub fn zlatme(
                     }
                 }
                 {
-                    let ow2_ = (jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (ic - 1) * (a.get_shape()[0] as i32);
 
-                    zscal((icols + 1), alpha, &mut wview(a.get_data_mut(), ow2_), lda);
+                    zscal(icols + 1, alpha, &mut wview(a.get_data_mut(), ow2_), lda);
                 }
                 {
-                    let ow2_ = (1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = 1 - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
                     zscal(
                         n,
@@ -3302,16 +3259,16 @@ pub fn zlatme(
                 jcr += st_;
             }
         }
-    } else if (ku < (n - 1)) {
+    } else if ku < (n - 1) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = ((ku + 1), (n - 1), 1);
             jcr = lo_;
             while (st_ > 0 && jcr <= hi_) || (st_ < 0 && jcr >= hi_) {
-                ir = (jcr - ku);
-                irows = ((n + ku) - jcr);
-                icols = ((n + 1) - jcr);
+                ir = jcr - ku;
+                irows = (n + ku) - jcr;
+                icols = (n + 1) - jcr;
                 {
-                    let ow2_ = (ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
                     zcopy(icols, &rview(a.get_data(), ow2_), lda, work, 1);
                 }
@@ -3320,14 +3277,14 @@ pub fn zlatme(
                     let w2_n = (1 + (((icols) - 2) * i32::abs(1))).max(1);
                     let mut w2_ = vwin(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                     );
                     let w2_o = w2_.clone();
                     zlarfg(icols, &mut xnorms, &mut w2_, 1, &mut tau);
                     vput_(
                         work,
-                        (2 - 1),
+                        2 - 1,
                         i32::min(w2_n, i32::max(1, 1 + ((icols) - 1) * i32::abs(1))),
                         &w2_,
                         &w2_o,
@@ -3336,16 +3293,16 @@ pub fn zlatme(
                 tau = (tau).conjugate();
                 work[1_i32] = cone;
                 {
-                    let ow2_ = (2 - 1);
+                    let ow2_ = 2 - 1;
 
-                    zlacgv((icols - 1), &mut wview(work.get_data_mut(), ow2_), 1);
+                    zlacgv(icols - 1, &mut wview(work.get_data_mut(), ow2_), 1);
                 }
                 alpha = zlarnd(5, iseed);
                 {
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32
@@ -3354,13 +3311,13 @@ pub fn zlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (icols)),
+                            i32::max(1, icols),
                         ),
                     );
-                    let w4_n = (1 + ((imax((irows), (icols)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(irows, icols) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -3379,7 +3336,7 @@ pub fn zlatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((irows) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -3388,7 +3345,7 @@ pub fn zlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((irows) - 1) * i32::abs(1)),
@@ -3406,17 +3363,17 @@ pub fn zlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                     );
                     let w4_o = w4_.clone();
                     zgerc(irows, icols, neg(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
                     mput_(
                         a,
-                        ((ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32)),
+                        (ir + 1) - 1 + (jcr - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (icols))),
+                        i32::min(w4_c, i32::max(1, icols)),
                         &w4_,
                         &w4_o,
                     );
@@ -3425,7 +3382,7 @@ pub fn zlatme(
                     let w2_ld = (lda).max(1);
                     let w2_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w2_ld,
                         i32::min(
                             ((a.len() as i32 - (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
@@ -3433,13 +3390,13 @@ pub fn zlatme(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
-                    let w4_n = (1 + ((imax((icols), (n)) - 1) * i32::abs(1))).max(1);
+                    let w4_n = (1 + ((imax(icols, n) - 1) * i32::abs(1))).max(1);
                     let mut w4_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                     );
                     let w4_o = w4_.clone();
@@ -3458,7 +3415,7 @@ pub fn zlatme(
                     )?;
                     vput_(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs(1))),
                         &w4_,
                         &w4_o,
@@ -3467,7 +3424,7 @@ pub fn zlatme(
                 {
                     let w2_ = vwin(
                         work,
-                        ((icols + 1) - 1),
+                        (icols + 1) - 1,
                         i32::min(
                             work.len() as i32 - ((icols + 1) - 1),
                             i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -3484,9 +3441,9 @@ pub fn zlatme(
                     );
                     let mut w4_ = mwin(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                     );
                     let w4_o = w4_.clone();
                     zgerc(
@@ -3502,9 +3459,9 @@ pub fn zlatme(
                     )?;
                     mput_(
                         a,
-                        (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                        jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32),
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (n))),
+                        i32::min(w4_c, i32::max(1, n)),
                         &w4_,
                         &w4_o,
                     );
@@ -3528,12 +3485,12 @@ pub fn zlatme(
                                 as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (icols - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, icols - 1))) as usize,
                         );
                         zlaset(
                             None,
                             1,
-                            (icols - 1),
+                            icols - 1,
                             czero,
                             czero,
                             &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -3542,12 +3499,12 @@ pub fn zlatme(
                     }
                 }
                 {
-                    let ow2_ = (ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ir - 1 + (jcr - 1) * (a.get_shape()[0] as i32);
 
-                    zscal((irows + 1), alpha, &mut wview(a.get_data_mut(), ow2_), 1);
+                    zscal(irows + 1, alpha, &mut wview(a.get_data_mut(), ow2_), 1);
                 }
                 {
-                    let ow2_ = (jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = jcr - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
                     zscal(
                         n,
@@ -3561,7 +3518,7 @@ pub fn zlatme(
             }
         }
     }
-    if (anorm >= zero) {
+    if anorm >= zero {
         temp = {
             let ow2_ = 0;
 
@@ -3574,14 +3531,14 @@ pub fn zlatme(
                 &mut wview(tempa.get_data_mut(), ow2_),
             )
         };
-        if (temp > zero) {
-            ralpha = (anorm / temp);
+        if temp > zero {
+            ralpha = anorm / temp;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (j - 1) * (a.get_shape()[0] as i32);
 
                         zdscal(n, ralpha, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
@@ -3591,9 +3548,5 @@ pub fn zlatme(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }

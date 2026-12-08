@@ -169,7 +169,6 @@ pub(crate) struct Ws {
     pub mnthr1: i32,
     pub mnthr2: i32,
     pub bdspac: i32,
-    pub wrkbl: i32,
 }
 
 /// Argument checks in the reference's order; the first failing position

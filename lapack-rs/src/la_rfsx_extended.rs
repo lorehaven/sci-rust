@@ -23,8 +23,7 @@
     clippy::eq_op,
     clippy::float_cmp,
     clippy::identity_op,
-    clippy::if_not_else,
-    unreachable_code
+    clippy::if_not_else
 )]
 
 use fortran_array::prelude::*;
@@ -74,9 +73,8 @@ const fn imax(a: i32, b: i32) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -88,17 +86,17 @@ pub fn sla_gerfsx_extended(
     colequ: bool,
     c: &Fa<f32>,
     b: &Fa<f32>,
-    ldb: i32,
-    mut y: &mut Fa<f32>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    _ldb: i32,
+    y: &mut Fa<f32>,
+    _ldy: i32,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut errs_n: &mut Fa<f32>,
-    mut errs_c: &mut Fa<f32>,
-    mut res: &mut Fa<f32>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<f32>,
-    mut y_tail: &mut Fa<f32>,
+    errs_n: &mut Fa<f32>,
+    errs_c: &mut Fa<f32>,
+    res: &mut Fa<f32>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<f32>,
+    y_tail: &mut Fa<f32>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -108,53 +106,52 @@ pub fn sla_gerfsx_extended(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = slamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -164,9 +161,7 @@ pub fn sla_gerfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -183,13 +178,13 @@ pub fn sla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 sgemv(
                                     trans,
@@ -205,7 +200,7 @@ pub fn sla_gerfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gemv_x::<f32>(
                                     blas_trans_(trans_type),
@@ -250,11 +245,11 @@ pub fn sla_gerfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             sgetrs(trans, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -267,16 +262,16 @@ pub fn sla_gerfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -284,77 +279,77 @@ pub fn sla_gerfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -372,9 +367,9 @@ pub fn sla_gerfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -383,15 +378,15 @@ pub fn sla_gerfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 sla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -402,25 +397,25 @@ pub fn sla_gerfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                errs_n[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                errs_n[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                errs_c[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                 sgemv(
                     trans,
@@ -453,7 +448,7 @@ pub fn sla_gerfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -482,7 +477,7 @@ pub fn sla_gerfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -492,28 +487,18 @@ pub fn sla_gerfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -522,9 +507,8 @@ pub fn sla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -536,17 +520,17 @@ pub fn dla_gerfsx_extended(
     colequ: bool,
     c: &Fa<f64>,
     b: &Fa<f64>,
-    ldb: i32,
-    mut y: &mut Fa<f64>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    _ldb: i32,
+    y: &mut Fa<f64>,
+    _ldy: i32,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut errs_n: &mut Fa<f64>,
-    mut errs_c: &mut Fa<f64>,
-    mut res: &mut Fa<f64>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<f64>,
-    mut y_tail: &mut Fa<f64>,
+    errs_n: &mut Fa<f64>,
+    errs_c: &mut Fa<f64>,
+    res: &mut Fa<f64>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<f64>,
+    y_tail: &mut Fa<f64>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -556,53 +540,52 @@ pub fn dla_gerfsx_extended(
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = dlamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -612,9 +595,7 @@ pub fn dla_gerfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -631,13 +612,13 @@ pub fn dla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 dgemv(
                                     trans,
@@ -653,7 +634,7 @@ pub fn dla_gerfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gemv_x::<f64>(
                                     blas_trans_(trans_type),
@@ -698,11 +679,11 @@ pub fn dla_gerfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             dgetrs(trans, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -715,16 +696,16 @@ pub fn dla_gerfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -732,77 +713,77 @@ pub fn dla_gerfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -820,9 +801,9 @@ pub fn dla_gerfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -831,15 +812,15 @@ pub fn dla_gerfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 dla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -850,25 +831,25 @@ pub fn dla_gerfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                errs_n[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                errs_n[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                errs_c[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                 dgemv(
                     trans,
@@ -901,7 +882,7 @@ pub fn dla_gerfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -930,7 +911,7 @@ pub fn dla_gerfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -940,28 +921,18 @@ pub fn dla_gerfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -970,9 +941,8 @@ pub fn dla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -984,17 +954,17 @@ pub fn cla_gerfsx_extended(
     colequ: bool,
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
-    ldb: i32,
-    mut y: &mut Fa<Complex<f32>>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    _ldb: i32,
+    y: &mut Fa<Complex<f32>>,
+    _ldy: i32,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut errs_n: &mut Fa<f32>,
-    mut errs_c: &mut Fa<f32>,
-    mut res: &mut Fa<Complex<f32>>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<Complex<f32>>,
-    mut y_tail: &mut Fa<Complex<f32>>,
+    errs_n: &mut Fa<f32>,
+    errs_c: &mut Fa<f32>,
+    res: &mut Fa<Complex<f32>>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<Complex<f32>>,
+    y_tail: &mut Fa<Complex<f32>>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -1004,55 +974,52 @@ pub fn cla_gerfsx_extended(
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = slamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -1062,9 +1029,7 @@ pub fn cla_gerfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -1081,13 +1046,13 @@ pub fn cla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 cgemv(
                                     trans,
@@ -1103,7 +1068,7 @@ pub fn cla_gerfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gemv_x::<Complex<f32>>(
                                     blas_trans_(trans_type),
@@ -1148,11 +1113,11 @@ pub fn cla_gerfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             cgetrs(trans, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -1165,16 +1130,16 @@ pub fn cla_gerfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -1182,77 +1147,77 @@ pub fn cla_gerfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -1270,9 +1235,9 @@ pub fn cla_gerfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 caxpy(
                                     n,
@@ -1288,15 +1253,15 @@ pub fn cla_gerfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 cla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -1307,25 +1272,25 @@ pub fn cla_gerfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                errs_n[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                errs_n[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                errs_c[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                 cgemv(
                     trans,
@@ -1358,7 +1323,7 @@ pub fn cla_gerfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -1387,7 +1352,7 @@ pub fn cla_gerfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -1397,28 +1362,18 @@ pub fn cla_gerfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1427,9 +1382,8 @@ pub fn cla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -1441,17 +1395,17 @@ pub fn zla_gerfsx_extended(
     colequ: bool,
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
-    ldb: i32,
-    mut y: &mut Fa<Complex<f64>>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    _ldb: i32,
+    y: &mut Fa<Complex<f64>>,
+    _ldy: i32,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut errs_n: &mut Fa<f64>,
-    mut errs_c: &mut Fa<f64>,
-    mut res: &mut Fa<Complex<f64>>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<Complex<f64>>,
-    mut y_tail: &mut Fa<Complex<f64>>,
+    errs_n: &mut Fa<f64>,
+    errs_c: &mut Fa<f64>,
+    res: &mut Fa<Complex<f64>>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<Complex<f64>>,
+    y_tail: &mut Fa<Complex<f64>>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -1461,55 +1415,52 @@ pub fn zla_gerfsx_extended(
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = dlamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -1519,9 +1470,7 @@ pub fn zla_gerfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -1538,13 +1487,13 @@ pub fn zla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 zgemv(
                                     trans,
@@ -1560,7 +1509,7 @@ pub fn zla_gerfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gemv_x::<Complex<f64>>(
                                     blas_trans_(trans_type),
@@ -1605,11 +1554,11 @@ pub fn zla_gerfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             zgetrs(trans, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -1622,16 +1571,16 @@ pub fn zla_gerfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -1639,77 +1588,77 @@ pub fn zla_gerfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -1727,9 +1676,9 @@ pub fn zla_gerfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 zaxpy(
                                     n,
@@ -1745,15 +1694,15 @@ pub fn zla_gerfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 zla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -1764,25 +1713,25 @@ pub fn zla_gerfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                errs_n[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                errs_n[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                errs_c[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                 zgemv(
                     trans,
@@ -1815,7 +1764,7 @@ pub fn zla_gerfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -1844,7 +1793,7 @@ pub fn zla_gerfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -1854,28 +1803,18 @@ pub fn zla_gerfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1884,9 +1823,8 @@ pub fn zla_gerfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -1900,17 +1838,17 @@ pub fn sla_gbrfsx_extended(
     colequ: bool,
     c: &Fa<f32>,
     b: &Fa<f32>,
-    ldb: i32,
-    mut y: &mut Fa<f32>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    _ldb: i32,
+    y: &mut Fa<f32>,
+    _ldy: i32,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<f32>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<f32>,
-    mut y_tail: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<f32>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<f32>,
+    y_tail: &mut Fa<f32>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -1920,55 +1858,54 @@ pub fn sla_gbrfsx_extended(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut m: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = slamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    m = ((kl + ku) + 1);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let m: i32 = (kl + ku) + 1;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -1978,9 +1915,7 @@ pub fn sla_gbrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -1997,20 +1932,20 @@ pub fn sla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                                 );
                                 sgbmv(trans, m, n, kl, ku, -(one), ab, ldab, &w2_, 1, one, res, 1)?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gbmv_x::<f32>(
                                     blas_trans_(trans_type),
@@ -2059,11 +1994,11 @@ pub fn sla_gbrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             sgbtrs(trans, n, kl, ku, 1, afb, ldafb, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -2076,16 +2011,16 @@ pub fn sla_gbrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -2093,77 +2028,77 @@ pub fn sla_gbrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -2181,9 +2116,9 @@ pub fn sla_gbrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -2192,15 +2127,15 @@ pub fn sla_gbrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 sla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2211,27 +2146,27 @@ pub fn sla_gbrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                 );
                 sgbmv(trans, n, n, kl, ku, -(one), ab, ldab, &w2_, 1, one, res, 1)?;
@@ -2253,7 +2188,7 @@ pub fn sla_gbrfsx_extended(
                     ldw_,
                     ((ab.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -2284,7 +2219,7 @@ pub fn sla_gbrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -2294,28 +2229,18 @@ pub fn sla_gbrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -2324,9 +2249,8 @@ pub fn sla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -2340,17 +2264,17 @@ pub fn dla_gbrfsx_extended(
     colequ: bool,
     c: &Fa<f64>,
     b: &Fa<f64>,
-    ldb: i32,
-    mut y: &mut Fa<f64>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    _ldb: i32,
+    y: &mut Fa<f64>,
+    _ldy: i32,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<f64>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<f64>,
-    mut y_tail: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<f64>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<f64>,
+    y_tail: &mut Fa<f64>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -2360,55 +2284,54 @@ pub fn dla_gbrfsx_extended(
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut m: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = dlamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    m = ((kl + ku) + 1);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let m: i32 = (kl + ku) + 1;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -2418,9 +2341,7 @@ pub fn dla_gbrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -2437,20 +2358,20 @@ pub fn dla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                                 );
                                 dgbmv(trans, m, n, kl, ku, -(one), ab, ldab, &w2_, 1, one, res, 1)?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gbmv_x::<f64>(
                                     blas_trans_(trans_type),
@@ -2499,11 +2420,11 @@ pub fn dla_gbrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             dgbtrs(trans, n, kl, ku, 1, afb, ldafb, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -2516,16 +2437,16 @@ pub fn dla_gbrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -2533,77 +2454,77 @@ pub fn dla_gbrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -2621,9 +2542,9 @@ pub fn dla_gbrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -2632,15 +2553,15 @@ pub fn dla_gbrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 dla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2651,27 +2572,27 @@ pub fn dla_gbrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                 );
                 dgbmv(trans, n, n, kl, ku, -(one), ab, ldab, &w2_, 1, one, res, 1)?;
@@ -2693,7 +2614,7 @@ pub fn dla_gbrfsx_extended(
                     ldw_,
                     ((ab.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -2724,7 +2645,7 @@ pub fn dla_gbrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -2734,28 +2655,18 @@ pub fn dla_gbrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -2764,9 +2675,8 @@ pub fn dla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -2780,17 +2690,17 @@ pub fn cla_gbrfsx_extended(
     colequ: bool,
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
-    ldb: i32,
-    mut y: &mut Fa<Complex<f32>>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    _ldb: i32,
+    y: &mut Fa<Complex<f32>>,
+    _ldy: i32,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<Complex<f32>>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<Complex<f32>>,
-    mut y_tail: &mut Fa<Complex<f32>>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<Complex<f32>>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<Complex<f32>>,
+    y_tail: &mut Fa<Complex<f32>>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -2800,57 +2710,54 @@ pub fn cla_gbrfsx_extended(
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut m: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = slamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    m = ((kl + ku) + 1);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let m: i32 = (kl + ku) + 1;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -2860,9 +2767,7 @@ pub fn cla_gbrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -2879,15 +2784,15 @@ pub fn cla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                                 );
                                 cgbmv(
@@ -2906,7 +2811,7 @@ pub fn cla_gbrfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gbmv_x::<Complex<f32>>(
                                     blas_trans_(trans_type),
@@ -2955,11 +2860,11 @@ pub fn cla_gbrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             cgbtrs(trans, n, kl, ku, 1, afb, ldafb, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -2972,16 +2877,16 @@ pub fn cla_gbrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -2989,77 +2894,77 @@ pub fn cla_gbrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -3077,9 +2982,9 @@ pub fn cla_gbrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 caxpy(
                                     n,
@@ -3095,15 +3000,15 @@ pub fn cla_gbrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 cla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -3114,27 +3019,27 @@ pub fn cla_gbrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                 );
                 cgbmv(
@@ -3170,7 +3075,7 @@ pub fn cla_gbrfsx_extended(
                     ldw_,
                     ((ab.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -3201,7 +3106,7 @@ pub fn cla_gbrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -3211,28 +3116,18 @@ pub fn cla_gbrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -3241,9 +3136,8 @@ pub fn cla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -3257,17 +3151,17 @@ pub fn zla_gbrfsx_extended(
     colequ: bool,
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
-    ldb: i32,
-    mut y: &mut Fa<Complex<f64>>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    _ldb: i32,
+    y: &mut Fa<Complex<f64>>,
+    _ldy: i32,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<Complex<f64>>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<Complex<f64>>,
-    mut y_tail: &mut Fa<Complex<f64>>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<Complex<f64>>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<Complex<f64>>,
+    y_tail: &mut Fa<Complex<f64>>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -3277,57 +3171,54 @@ pub fn zla_gbrfsx_extended(
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut trans: Trans = Trans::NoTranspose;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut m: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    trans = blas_trans_(trans_type);
-    eps = dlamch(MachineParam::Eps);
+    let trans: Trans = blas_trans_(trans_type);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    m = ((kl + ku) + 1);
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let m: i32 = (kl + ku) + 1;
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -3337,9 +3228,7 @@ pub fn zla_gbrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -3356,15 +3245,15 @@ pub fn zla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                                 );
                                 zgbmv(
@@ -3383,7 +3272,7 @@ pub fn zla_gbrfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::gbmv_x::<Complex<f64>>(
                                     blas_trans_(trans_type),
@@ -3432,11 +3321,11 @@ pub fn zla_gbrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             zgbtrs(trans, n, kl, ku, 1, afb, ldafb, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -3449,16 +3338,16 @@ pub fn zla_gbrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -3466,77 +3355,77 @@ pub fn zla_gbrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if ((!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
-                            && (y_prec_state < 2))
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if (!(ignore_cwise) && ((ymin * rcond) < (incr_thresh * normy)))
+                            && (y_prec_state < 2)
                         {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if (x_state != 1) {
+                        if x_state != 1 {
                             if ignore_cwise {
                                 break 'l666;
                             }
-                            if ((z_state == 3) || (z_state == 2)) {
+                            if (z_state == 3) || (z_state == 2) {
                                 break 'l666;
                             }
-                            if ((z_state == 0) && (cnt > 1)) {
+                            if (z_state == 0) && (cnt > 1) {
                                 break 'l666;
                             }
                         }
@@ -3554,9 +3443,9 @@ pub fn zla_gbrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 zaxpy(
                                     n,
@@ -3572,15 +3461,15 @@ pub fn zla_gbrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 zla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -3591,27 +3480,27 @@ pub fn zla_gbrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                 );
                 zgbmv(
@@ -3647,7 +3536,7 @@ pub fn zla_gbrfsx_extended(
                     ldw_,
                     ((ab.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -3678,7 +3567,7 @@ pub fn zla_gbrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -3688,28 +3577,18 @@ pub fn zla_gbrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -3718,9 +3597,8 @@ pub fn zla_gbrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -3731,17 +3609,17 @@ pub fn sla_porfsx_extended(
     colequ: bool,
     c: &Fa<f32>,
     b: &Fa<f32>,
-    ldb: i32,
-    mut y: &mut Fa<f32>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    _ldb: i32,
+    y: &mut Fa<f32>,
+    _ldy: i32,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<f32>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<f32>,
-    mut y_tail: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<f32>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<f32>,
+    y_tail: &mut Fa<f32>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -3751,57 +3629,56 @@ pub fn sla_porfsx_extended(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut y_prec_state: i32 = 0;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+    let mut y_prec_state: i32;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    eps = slamch(MachineParam::Eps);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -3811,9 +3688,7 @@ pub fn sla_porfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -3830,15 +3705,15 @@ pub fn sla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -3847,7 +3722,7 @@ pub fn sla_porfsx_extended(
                                 );
                                 ssymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::symv_x::<f32>(
                                     blas_uplo_(uplo2),
@@ -3890,11 +3765,11 @@ pub fn sla_porfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             spotrs(uplo, n, 1, af, ldaf, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -3907,16 +3782,16 @@ pub fn sla_porfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -3924,68 +3799,68 @@ pub fn sla_porfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -4002,9 +3877,9 @@ pub fn sla_porfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -4013,15 +3888,15 @@ pub fn sla_porfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 sla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4032,27 +3907,27 @@ pub fn sla_porfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -4077,7 +3952,7 @@ pub fn sla_porfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -4105,7 +3980,7 @@ pub fn sla_porfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -4115,28 +3990,18 @@ pub fn sla_porfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -4145,9 +4010,8 @@ pub fn sla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -4158,17 +4022,17 @@ pub fn dla_porfsx_extended(
     colequ: bool,
     c: &Fa<f64>,
     b: &Fa<f64>,
-    ldb: i32,
-    mut y: &mut Fa<f64>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    _ldb: i32,
+    y: &mut Fa<f64>,
+    _ldy: i32,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<f64>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<f64>,
-    mut y_tail: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<f64>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<f64>,
+    y_tail: &mut Fa<f64>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -4178,57 +4042,56 @@ pub fn dla_porfsx_extended(
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut y_prec_state: i32 = 0;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+    let mut y_prec_state: i32;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    eps = dlamch(MachineParam::Eps);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4238,9 +4101,7 @@ pub fn dla_porfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -4257,15 +4118,15 @@ pub fn dla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -4274,7 +4135,7 @@ pub fn dla_porfsx_extended(
                                 );
                                 dsymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::symv_x::<f64>(
                                     blas_uplo_(uplo2),
@@ -4317,11 +4178,11 @@ pub fn dla_porfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             dpotrs(uplo, n, 1, af, ldaf, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -4334,16 +4195,16 @@ pub fn dla_porfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -4351,68 +4212,68 @@ pub fn dla_porfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -4429,9 +4290,9 @@ pub fn dla_porfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -4440,15 +4301,15 @@ pub fn dla_porfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 dla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4459,27 +4320,27 @@ pub fn dla_porfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -4504,7 +4365,7 @@ pub fn dla_porfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -4532,7 +4393,7 @@ pub fn dla_porfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -4542,28 +4403,18 @@ pub fn dla_porfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -4572,9 +4423,8 @@ pub fn dla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -4585,17 +4435,17 @@ pub fn cla_porfsx_extended(
     colequ: bool,
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
-    ldb: i32,
-    mut y: &mut Fa<Complex<f32>>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    _ldb: i32,
+    y: &mut Fa<Complex<f32>>,
+    _ldy: i32,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<Complex<f32>>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<Complex<f32>>,
-    mut y_tail: &mut Fa<Complex<f32>>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<Complex<f32>>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<Complex<f32>>,
+    y_tail: &mut Fa<Complex<f32>>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -4605,59 +4455,56 @@ pub fn cla_porfsx_extended(
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    eps = slamch(MachineParam::Eps);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -4667,9 +4514,7 @@ pub fn cla_porfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -4686,15 +4531,15 @@ pub fn cla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -4714,7 +4559,7 @@ pub fn cla_porfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::hemv_x::<Complex<f32>>(
                                     blas_uplo_(uplo2),
@@ -4757,11 +4602,11 @@ pub fn cla_porfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             cpotrs(uplo, n, 1, af, ldaf, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -4774,16 +4619,16 @@ pub fn cla_porfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -4791,68 +4636,68 @@ pub fn cla_porfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -4869,9 +4714,9 @@ pub fn cla_porfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 caxpy(
                                     n,
@@ -4887,15 +4732,15 @@ pub fn cla_porfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 cla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4906,27 +4751,27 @@ pub fn cla_porfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -4962,7 +4807,7 @@ pub fn cla_porfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -4990,7 +4835,7 @@ pub fn cla_porfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -5000,28 +4845,18 @@ pub fn cla_porfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -5030,9 +4865,8 @@ pub fn cla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -5043,17 +4877,17 @@ pub fn zla_porfsx_extended(
     colequ: bool,
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
-    ldb: i32,
-    mut y: &mut Fa<Complex<f64>>,
-    ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    _ldb: i32,
+    y: &mut Fa<Complex<f64>>,
+    _ldy: i32,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<Complex<f64>>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<Complex<f64>>,
-    mut y_tail: &mut Fa<Complex<f64>>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<Complex<f64>>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<Complex<f64>>,
+    y_tail: &mut Fa<Complex<f64>>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -5063,59 +4897,56 @@ pub fn zla_porfsx_extended(
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
-    if (info != 0) {
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+    if info != 0 {
         {
             return Ok(info);
         }
     }
-    eps = dlamch(MachineParam::Eps);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -5125,9 +4956,7 @@ pub fn zla_porfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -5144,15 +4973,15 @@ pub fn zla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -5172,7 +5001,7 @@ pub fn zla_porfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::hemv_x::<Complex<f64>>(
                                     blas_uplo_(uplo2),
@@ -5215,11 +5044,11 @@ pub fn zla_porfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             zpotrs(uplo, n, 1, af, ldaf, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -5232,16 +5061,16 @@ pub fn zla_porfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -5249,68 +5078,68 @@ pub fn zla_porfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -5327,9 +5156,9 @@ pub fn zla_porfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 zaxpy(
                                     n,
@@ -5345,15 +5174,15 @@ pub fn zla_porfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 zla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -5364,27 +5193,27 @@ pub fn zla_porfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -5420,7 +5249,7 @@ pub fn zla_porfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -5448,7 +5277,7 @@ pub fn zla_porfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -5458,28 +5287,18 @@ pub fn zla_porfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -5488,9 +5307,8 @@ pub fn zla_porfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -5503,16 +5321,16 @@ pub fn sla_syrfsx_extended(
     c: &Fa<f32>,
     b: &Fa<f32>,
     ldb: i32,
-    mut y: &mut Fa<f32>,
+    y: &mut Fa<f32>,
     ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<f32>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<f32>,
-    mut y_tail: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<f32>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<f32>,
+    y_tail: &mut Fa<f32>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -5522,76 +5340,72 @@ pub fn sla_syrfsx_extended(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut upper: bool = false;
-    let mut y_prec_state: i32 = 0;
+    let mut info: i32;
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+
+    let mut y_prec_state: i32;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldy < imax(1, n)) {
+    } else if ldy < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    eps = slamch(MachineParam::Eps);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -5601,9 +5415,7 @@ pub fn sla_syrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -5620,15 +5432,15 @@ pub fn sla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -5637,7 +5449,7 @@ pub fn sla_syrfsx_extended(
                                 );
                                 ssymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::symv_x::<f32>(
                                     blas_uplo_(uplo2),
@@ -5680,11 +5492,11 @@ pub fn sla_syrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             ssytrs(uplo, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -5697,16 +5509,16 @@ pub fn sla_syrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -5714,68 +5526,68 @@ pub fn sla_syrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -5792,9 +5604,9 @@ pub fn sla_syrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -5803,15 +5615,15 @@ pub fn sla_syrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 sla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -5822,27 +5634,27 @@ pub fn sla_syrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -5867,7 +5679,7 @@ pub fn sla_syrfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -5895,7 +5707,7 @@ pub fn sla_syrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -5905,28 +5717,18 @@ pub fn sla_syrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 sla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -5935,9 +5737,8 @@ pub fn sla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -5950,16 +5751,16 @@ pub fn dla_syrfsx_extended(
     c: &Fa<f64>,
     b: &Fa<f64>,
     ldb: i32,
-    mut y: &mut Fa<f64>,
+    y: &mut Fa<f64>,
     ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<f64>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<f64>,
-    mut y_tail: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<f64>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<f64>,
+    y_tail: &mut Fa<f64>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -5969,76 +5770,72 @@ pub fn dla_syrfsx_extended(
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut upper: bool = false;
-    let mut y_prec_state: i32 = 0;
+    let mut info: i32;
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+
+    let mut y_prec_state: i32;
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldy < imax(1, n)) {
+    } else if ldy < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    eps = dlamch(MachineParam::Eps);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6048,9 +5845,7 @@ pub fn dla_syrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -6067,15 +5862,15 @@ pub fn dla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -6084,7 +5879,7 @@ pub fn dla_syrfsx_extended(
                                 );
                                 dsymv(uplo, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::symv_x::<f64>(
                                     blas_uplo_(uplo2),
@@ -6127,11 +5922,11 @@ pub fn dla_syrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             dsytrs(uplo, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -6144,16 +5939,16 @@ pub fn dla_syrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs();
                                 dyk = (dy[i]).abs();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -6161,68 +5956,68 @@ pub fn dla_syrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -6239,9 +6034,9 @@ pub fn dla_syrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
@@ -6250,15 +6045,15 @@ pub fn dla_syrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 dla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -6269,27 +6064,27 @@ pub fn dla_syrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -6314,7 +6109,7 @@ pub fn dla_syrfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -6342,7 +6137,7 @@ pub fn dla_syrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -6352,28 +6147,18 @@ pub fn dla_syrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 dla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -6382,9 +6167,8 @@ pub fn dla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -6397,16 +6181,16 @@ pub fn cla_syrfsx_extended(
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut y: &mut Fa<Complex<f32>>,
+    y: &mut Fa<Complex<f32>>,
     ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<Complex<f32>>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<Complex<f32>>,
-    mut y_tail: &mut Fa<Complex<f32>>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<Complex<f32>>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<Complex<f32>>,
+    y_tail: &mut Fa<Complex<f32>>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -6416,78 +6200,72 @@ pub fn cla_syrfsx_extended(
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let mut info: i32;
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldy < imax(1, n)) {
+    } else if ldy < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    eps = slamch(MachineParam::Eps);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6497,9 +6275,7 @@ pub fn cla_syrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -6516,15 +6292,15 @@ pub fn cla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -6544,7 +6320,7 @@ pub fn cla_syrfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::symv_x::<Complex<f32>>(
                                     blas_uplo_(uplo2),
@@ -6587,11 +6363,11 @@ pub fn cla_syrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             csytrs(uplo, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -6604,16 +6380,16 @@ pub fn cla_syrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -6621,68 +6397,68 @@ pub fn cla_syrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -6699,9 +6475,9 @@ pub fn cla_syrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 caxpy(
                                     n,
@@ -6717,15 +6493,15 @@ pub fn cla_syrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 cla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -6736,27 +6512,27 @@ pub fn cla_syrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -6792,7 +6568,7 @@ pub fn cla_syrfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -6820,7 +6596,7 @@ pub fn cla_syrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -6830,28 +6606,18 @@ pub fn cla_syrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -6860,9 +6626,8 @@ pub fn cla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -6875,16 +6640,16 @@ pub fn zla_syrfsx_extended(
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut y: &mut Fa<Complex<f64>>,
+    y: &mut Fa<Complex<f64>>,
     ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<Complex<f64>>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<Complex<f64>>,
-    mut y_tail: &mut Fa<Complex<f64>>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<Complex<f64>>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<Complex<f64>>,
+    y_tail: &mut Fa<Complex<f64>>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -6894,78 +6659,72 @@ pub fn zla_syrfsx_extended(
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let mut info: i32;
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldy < imax(1, n)) {
+    } else if ldy < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    eps = dlamch(MachineParam::Eps);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -6975,9 +6734,7 @@ pub fn zla_syrfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -6994,15 +6751,15 @@ pub fn zla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -7022,7 +6779,7 @@ pub fn zla_syrfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::symv_x::<Complex<f64>>(
                                     blas_uplo_(uplo2),
@@ -7065,11 +6822,11 @@ pub fn zla_syrfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             zsytrs(uplo, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -7082,16 +6839,16 @@ pub fn zla_syrfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -7099,68 +6856,68 @@ pub fn zla_syrfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -7177,9 +6934,9 @@ pub fn zla_syrfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 zaxpy(
                                     n,
@@ -7195,15 +6952,15 @@ pub fn zla_syrfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 zla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -7214,27 +6971,27 @@ pub fn zla_syrfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -7270,7 +7027,7 @@ pub fn zla_syrfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -7298,7 +7055,7 @@ pub fn zla_syrfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -7308,28 +7065,18 @@ pub fn zla_syrfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -7338,9 +7085,8 @@ pub fn zla_syrfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cla_herfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -7353,16 +7099,16 @@ pub fn cla_herfsx_extended(
     c: &Fa<f32>,
     b: &Fa<Complex<f32>>,
     ldb: i32,
-    mut y: &mut Fa<Complex<f32>>,
+    y: &mut Fa<Complex<f32>>,
     ldy: i32,
-    mut berr_out: &mut Fa<f32>,
+    berr_out: &mut Fa<f32>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
-    mut res: &mut Fa<Complex<f32>>,
-    mut ayb: &mut Fa<f32>,
-    mut dy: &mut Fa<Complex<f32>>,
-    mut y_tail: &mut Fa<Complex<f32>>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
+    res: &mut Fa<Complex<f32>>,
+    ayb: &mut Fa<f32>,
+    dy: &mut Fa<Complex<f32>>,
+    y_tail: &mut Fa<Complex<f32>>,
     rcond: f32,
     ithresh: i32,
     rthresh: f32,
@@ -7372,78 +7118,72 @@ pub fn cla_herfsx_extended(
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f32 = zero;
-    let mut dyk: f32 = zero;
-    let mut ymin: f32 = zero;
-    let mut normy: f32 = zero;
-    let mut normx: f32 = zero;
-    let mut normdx: f32 = zero;
-    let mut dxrat: f32 = zero;
-    let mut dzrat: f32 = zero;
-    let mut prevnormdx: f32 = zero;
-    let mut prev_dz_z: f32 = zero;
-    let mut dxratmax: f32 = zero;
-    let mut dzratmax: f32 = zero;
-    let mut dx_x: f32 = zero;
-    let mut dz_z: f32 = zero;
-    let mut final_dx_x: f32 = zero;
-    let mut final_dz_z: f32 = zero;
-    let mut eps: f32 = zero;
-    let mut hugeval: f32 = zero;
-    let mut incr_thresh: f32 = zero;
-    let mut incr_prec: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f32> = czero;
-    let mut cabs1: f32 = zero;
+    let mut info: i32;
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f32;
+    let mut dyk: f32;
+    let mut ymin: f32;
+    let mut normy: f32;
+    let mut normx: f32;
+    let mut normdx: f32;
+    let mut dxrat: f32;
+    let mut dzrat: f32;
+    let mut prevnormdx: f32;
+    let mut prev_dz_z: f32;
+    let mut dxratmax: f32;
+    let mut dzratmax: f32;
+    let mut dx_x: f32;
+    let mut dz_z: f32;
+    let mut final_dx_x: f32;
+    let mut final_dz_z: f32;
+
+    let mut hugeval: f32;
+
+    let mut incr_prec: bool;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldy < imax(1, n)) {
+    } else if ldy < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    eps = slamch(MachineParam::Eps);
+    let eps: f32 = slamch(MachineParam::Eps);
     hugeval = slamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f32 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -7453,9 +7193,7 @@ pub fn cla_herfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -7472,15 +7210,15 @@ pub fn cla_herfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -7500,7 +7238,7 @@ pub fn cla_herfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::hemv_x::<Complex<f32>>(
                                     blas_uplo_(uplo2),
@@ -7543,11 +7281,11 @@ pub fn cla_herfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             chetrs(uplo, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -7560,16 +7298,16 @@ pub fn cla_herfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -7577,68 +7315,68 @@ pub fn cla_herfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -7655,9 +7393,9 @@ pub fn cla_herfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 caxpy(
                                     n,
@@ -7673,15 +7411,15 @@ pub fn cla_herfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 cla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -7692,27 +7430,27 @@ pub fn cla_herfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -7748,7 +7486,7 @@ pub fn cla_herfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -7776,7 +7514,7 @@ pub fn cla_herfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -7786,28 +7524,18 @@ pub fn cla_herfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 cla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -7816,9 +7544,8 @@ pub fn cla_herfsx_extended(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zla_herfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -7831,16 +7558,16 @@ pub fn zla_herfsx_extended(
     c: &Fa<f64>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut y: &mut Fa<Complex<f64>>,
+    y: &mut Fa<Complex<f64>>,
     ldy: i32,
-    mut berr_out: &mut Fa<f64>,
+    berr_out: &mut Fa<f64>,
     n_norms: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
-    mut res: &mut Fa<Complex<f64>>,
-    mut ayb: &mut Fa<f64>,
-    mut dy: &mut Fa<Complex<f64>>,
-    mut y_tail: &mut Fa<Complex<f64>>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
+    res: &mut Fa<Complex<f64>>,
+    ayb: &mut Fa<f64>,
+    dy: &mut Fa<Complex<f64>>,
+    y_tail: &mut Fa<Complex<f64>>,
     rcond: f64,
     ithresh: i32,
     rthresh: f64,
@@ -7850,78 +7577,72 @@ pub fn zla_herfsx_extended(
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut uplo2: i32 = 0;
-    let mut cnt: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut x_state: i32 = 0;
-    let mut z_state: i32 = 0;
-    let mut y_prec_state: i32 = 0;
-    let mut yk: f64 = zero;
-    let mut dyk: f64 = zero;
-    let mut ymin: f64 = zero;
-    let mut normy: f64 = zero;
-    let mut normx: f64 = zero;
-    let mut normdx: f64 = zero;
-    let mut dxrat: f64 = zero;
-    let mut dzrat: f64 = zero;
-    let mut prevnormdx: f64 = zero;
-    let mut prev_dz_z: f64 = zero;
-    let mut dxratmax: f64 = zero;
-    let mut dzratmax: f64 = zero;
-    let mut dx_x: f64 = zero;
-    let mut dz_z: f64 = zero;
-    let mut final_dx_x: f64 = zero;
-    let mut final_dz_z: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut hugeval: f64 = zero;
-    let mut incr_thresh: f64 = zero;
-    let mut incr_prec: bool = false;
-    let mut upper: bool = false;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let mut info: i32;
+
+    let mut cnt: i32;
+    let mut i: i32;
+    let mut j: i32;
+    let mut x_state: i32;
+    let mut z_state: i32;
+    let mut y_prec_state: i32;
+    let mut yk: f64;
+    let mut dyk: f64;
+    let mut ymin: f64;
+    let mut normy: f64;
+    let mut normx: f64;
+    let mut normdx: f64;
+    let mut dxrat: f64;
+    let mut dzrat: f64;
+    let mut prevnormdx: f64;
+    let mut prev_dz_z: f64;
+    let mut dxratmax: f64;
+    let mut dzratmax: f64;
+    let mut dx_x: f64;
+    let mut dz_z: f64;
+    let mut final_dx_x: f64;
+    let mut final_dz_z: f64;
+
+    let mut hugeval: f64;
+
+    let mut incr_prec: bool;
+
     info = 0;
-    upper = (uplo == Uplo::Upper);
-    if (!(upper) && !(uplo == Uplo::Lower)) {
+    let upper: bool = uplo == Uplo::Upper;
+    if !(upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(13);
-    } else if (ldy < imax(1, n)) {
+    } else if ldy < imax(1, n) {
         info = -(15);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
-    eps = dlamch(MachineParam::Eps);
+    let eps: f64 = dlamch(MachineParam::Eps);
     hugeval = dlamch(MachineParam::OverflowThreshold);
-    hugeval = (hugeval * hugeval);
-    incr_thresh = (fr(n) * eps);
-    if (uplo == Uplo::Lower) {
-        uplo2 = ilauplo('L');
+    hugeval = hugeval * hugeval;
+    let incr_thresh: f64 = fr(n) * eps;
+    let uplo2: i32 = if uplo == Uplo::Lower {
+        ilauplo('L')
     } else {
-        uplo2 = ilauplo('U');
-    }
+        ilauplo('U')
+    };
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, nrhs, 1);
         j = lo_;
         while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
             y_prec_state = 1;
-            if (y_prec_state == 2) {
+            if y_prec_state == 2 {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     i = lo_;
@@ -7931,9 +7652,7 @@ pub fn zla_herfsx_extended(
                     }
                 }
             }
-            dxrat = zero;
             dxratmax = zero;
-            dzrat = zero;
             dzratmax = zero;
             final_dx_x = hugeval;
             final_dz_z = hugeval;
@@ -7950,15 +7669,15 @@ pub fn zla_herfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                             zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
-                        if (y_prec_state == 0) {
+                        if y_prec_state == 0 {
                             {
                                 let w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                                     i32::min(
                                         y.len() as i32
                                             - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
@@ -7978,7 +7697,7 @@ pub fn zla_herfsx_extended(
                                     1,
                                 )?;
                             }
-                        } else if (y_prec_state == 1) {
+                        } else if y_prec_state == 1 {
                             {
                                 crate::xblas::hemv_x::<Complex<f64>>(
                                     blas_uplo_(uplo2),
@@ -8021,11 +7740,11 @@ pub fn zla_herfsx_extended(
                                 (((dy.len() as i32 - 0).max(1) + (n).max(1) - 1) / (n).max(1))
                                     .max(1),
                             );
-                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
+                            let mut w2_ = mwin(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)));
                             let w2_o = w2_.clone();
                             zhetrs(uplo, n, 1, af, ldaf, ipiv, &mut w2_, n)?;
                             info = 0;
-                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+                            mput_(dy, 0, w2_ld, i32::min(w2_c, i32::max(1, 1)), &w2_, &w2_o);
                         }
                         normx = zero;
                         normy = zero;
@@ -8038,16 +7757,16 @@ pub fn zla_herfsx_extended(
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 yk = (y[(i, j)]).abs1();
                                 dyk = (dy[i]).abs1();
-                                if (yk != zero) {
-                                    dz_z = fmax(dz_z, (dyk / yk));
-                                } else if (dyk != zero) {
+                                if yk != zero {
+                                    dz_z = fmax(dz_z, dyk / yk);
+                                } else if dyk != zero {
                                     dz_z = hugeval;
                                 }
                                 ymin = fmin(ymin, yk);
                                 normy = fmax(normy, yk);
                                 if colequ {
-                                    normx = fmax(normx, (yk * c[i]));
-                                    normdx = fmax(normdx, (dyk * c[i]));
+                                    normx = fmax(normx, yk * c[i]);
+                                    normdx = fmax(normdx, dyk * c[i]);
                                 } else {
                                     normx = normy;
                                     normdx = fmax(normdx, dyk);
@@ -8055,68 +7774,68 @@ pub fn zla_herfsx_extended(
                                 i += st_;
                             }
                         }
-                        if (normx != zero) {
-                            dx_x = (normdx / normx);
-                        } else if (normdx == zero) {
+                        if normx != zero {
+                            dx_x = normdx / normx;
+                        } else if normdx == zero {
                             dx_x = zero;
                         } else {
                             dx_x = hugeval;
                         }
-                        dxrat = (normdx / prevnormdx);
-                        dzrat = (dz_z / prev_dz_z);
-                        if (((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2)) {
+                        dxrat = normdx / prevnormdx;
+                        dzrat = dz_z / prev_dz_z;
+                        if ((ymin * rcond) < (incr_thresh * normy)) && (y_prec_state < 2) {
                             incr_prec = true;
                         }
-                        if ((x_state == 3) && (dxrat <= rthresh)) {
+                        if (x_state == 3) && (dxrat <= rthresh) {
                             x_state = 1;
                         }
-                        if (x_state == 1) {
-                            if (dx_x <= eps) {
+                        if x_state == 1 {
+                            if dx_x <= eps {
                                 x_state = 2;
-                            } else if (dxrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dxrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     x_state = 3;
                                 }
                             } else {
-                                if (dxrat > dxratmax) {
+                                if dxrat > dxratmax {
                                     dxratmax = dxrat;
                                 }
                             }
-                            if (x_state > 1) {
+                            if x_state > 1 {
                                 final_dx_x = dx_x;
                             }
                         }
-                        if ((z_state == 0) && (dz_z <= dz_ub)) {
+                        if (z_state == 0) && (dz_z <= dz_ub) {
                             z_state = 1;
                         }
-                        if ((z_state == 3) && (dzrat <= rthresh)) {
+                        if (z_state == 3) && (dzrat <= rthresh) {
                             z_state = 1;
                         }
-                        if (z_state == 1) {
-                            if (dz_z <= eps) {
+                        if z_state == 1 {
+                            if dz_z <= eps {
                                 z_state = 2;
-                            } else if (dz_z > dz_ub) {
+                            } else if dz_z > dz_ub {
                                 z_state = 0;
                                 dzratmax = zero;
                                 final_dz_z = hugeval;
-                            } else if (dzrat > rthresh) {
-                                if (y_prec_state != 2) {
+                            } else if dzrat > rthresh {
+                                if y_prec_state != 2 {
                                     incr_prec = true;
                                 } else {
                                     z_state = 3;
                                 }
                             } else {
-                                if (dzrat > dzratmax) {
+                                if dzrat > dzratmax {
                                     dzratmax = dzrat;
                                 }
                             }
-                            if (z_state > 1) {
+                            if z_state > 1 {
                                 final_dz_z = dz_z;
                             }
                         }
-                        if ((x_state != 1) && (ignore_cwise || (z_state != 1))) {
+                        if (x_state != 1) && (ignore_cwise || (z_state != 1)) {
                             break 'l666;
                         }
                         if incr_prec {
@@ -8133,9 +7852,9 @@ pub fn zla_herfsx_extended(
                         }
                         prevnormdx = normdx;
                         prev_dz_z = dz_z;
-                        if (y_prec_state < 2) {
+                        if y_prec_state < 2 {
                             {
-                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                                let ow2_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
 
                                 zaxpy(
                                     n,
@@ -8151,15 +7870,15 @@ pub fn zla_herfsx_extended(
                                 let w2_n = (n).max(1);
                                 let mut w2_ = vwin(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                 );
                                 let w2_o = w2_.clone();
                                 zla_wwaddw(n, &mut w2_, y_tail, dy);
                                 vput_(
                                     y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, (n))),
+                                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
+                                    i32::min(w2_n, i32::max(1, n)),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -8170,27 +7889,27 @@ pub fn zla_herfsx_extended(
                 }
             }
 
-            if (x_state == 1) {
+            if x_state == 1 {
                 final_dx_x = dx_x;
             }
-            if (z_state == 1) {
+            if z_state == 1 {
                 final_dz_z = dz_z;
             }
-            if (n_norms >= 1) {
-                err_bnds_norm[(j, 2_i32)] = (final_dx_x / (fr(1) - dxratmax));
+            if n_norms >= 1 {
+                err_bnds_norm[(j, 2_i32)] = final_dx_x / (fr(1) - dxratmax);
             }
-            if (n_norms >= 2) {
-                err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
+            if n_norms >= 2 {
+                err_bnds_comp[(j, 2_i32)] = final_dz_z / (fr(1) - dzratmax);
             }
             {
-                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+                let ow2_ = 1 - 1 + (j - 1) * (b.get_shape()[0] as i32);
 
                 zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
                     y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
+                    1 - 1 + (j - 1) * (y.get_shape()[0] as i32),
                     i32::min(
                         y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((n) - 1) * i32::abs(1)),
@@ -8226,7 +7945,7 @@ pub fn zla_herfsx_extended(
                     ldw_,
                     ((a.len() as i32 - oa_).max(1) + ldw_ - 1) / ldw_,
                 );
-                let ox_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+                let ox_ = 1 - 1 + (j - 1) * (y.get_shape()[0] as i32);
                 let wx_ = vwin(y, ox_, y.len() as i32 - ox_);
                 let oy_ = 0;
                 let ny_ = ayb.len() as i32 - oy_;
@@ -8254,7 +7973,7 @@ pub fn zla_herfsx_extended(
                     w2_ld,
                     i32::min(
                         ((res.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w4_ld = (n).max(1);
@@ -8264,27 +7983,17 @@ pub fn zla_herfsx_extended(
                     w4_ld,
                     i32::min(
                         ((ayb.len() as i32 - 0).max(1) + w4_ld - 1) / w4_ld,
-                        i32::max(1, (1)),
+                        i32::max(1, 1),
                     ),
                 );
                 let w6_n = 1;
-                let mut w6_ = vwin(berr_out, (j - 1), i32::min(w6_n, i32::max(1, (1))));
+                let mut w6_ = vwin(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)));
                 let w6_o = w6_.clone();
                 zla_lin_berr(n, n, 1, &w2_, &w4_, &mut w6_);
-                vput_(
-                    berr_out,
-                    (j - 1),
-                    i32::min(w6_n, i32::max(1, (1))),
-                    &w6_,
-                    &w6_o,
-                );
+                vput_(berr_out, j - 1, i32::min(w6_n, i32::max(1, 1)), &w6_, &w6_o);
             }
             j += st_;
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }

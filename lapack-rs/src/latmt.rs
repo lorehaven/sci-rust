@@ -231,8 +231,7 @@
     clippy::identity_op,
     clippy::if_same_then_else,
     clippy::needless_bool_assign,
-    clippy::unreadable_literal,
-    unreachable_code
+    clippy::unreadable_literal
 )]
 
 use crate::helpers::cells::cells_of;
@@ -277,14 +276,13 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slatmt(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<f32>,
+    d: &mut Fa<f32>,
     mode: i32,
     cond: f32,
     dmax: f32,
@@ -292,76 +290,73 @@ pub fn slatmt(
     kl: i32,
     ku: i32,
     pack: char,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut work: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<i32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut alpha: f32 = zero;
-    let mut angle: f32 = zero;
-    let mut c: f32 = zero;
+    let mut info: i32;
+    let alpha: f32;
+    let mut angle: f32;
+    let mut c: f32;
     let mut dummy: f32 = zero;
-    let mut extra: f32 = zero;
-    let mut s: f32 = zero;
-    let mut temp: f32 = zero;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
+    let mut extra: f32;
+    let mut s: f32;
+    let mut temp: f32;
+    let mut i: i32;
+    let mut ic: i32;
     let mut icol: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iendch: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut il: i32 = 0;
-    let mut ilda: i32 = 0;
-    let mut ioffg: i32 = 0;
-    let mut ioffst: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipackg: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut ir1: i32 = 0;
-    let mut ir2: i32 = 0;
+
+    let mut iendch: i32;
+    let mut iinfo: i32;
+    let mut il: i32;
+    let ilda: i32;
+    let mut ioffg: i32;
+    let ioffst: i32;
+    let ipack: i32;
+    let mut ipackg: i32;
+    let mut ir: i32;
+    let ir1: i32;
+    let ir2: i32;
     let mut irow: i32 = 0;
     let mut irsign: i32 = 0;
-    let mut iskew: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut isympk: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jch: i32 = 0;
-    let mut jkl: i32 = 0;
-    let mut jku: i32 = 0;
-    let mut jr: i32 = 0;
-    let mut k: i32 = 0;
-    let mut llb: i32 = 0;
-    let mut minlda: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mr: i32 = 0;
-    let mut nc: i32 = 0;
-    let mut uub: i32 = 0;
-    let mut givens: bool = false;
-    let mut ilextr: bool = false;
-    let mut iltemp: bool = false;
-    let mut topdwn: bool = false;
+    let iskew: i32;
+    let isym: i32;
+    let mut isympk: i32;
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jch: i32;
+    let mut jkl: i32;
+    let mut jku: i32;
+    let mut jr: i32;
+    let mut k: i32;
+    let mut llb: i32;
+
+    let mut uub: i32;
+    let mut givens: bool;
+    let mut ilextr: bool;
+    let mut iltemp: bool;
+
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
+        -(1)
+    };
     if lsame(sym, 'N') {
         isym = 1;
         irsign = 0;
@@ -403,92 +398,85 @@ pub fn slatmt(
     } else {
         ipack = -(1);
     }
-    mnmin = imin(m, n);
-    llb = imin(kl, (m - 1));
-    uub = imin(ku, (n - 1));
-    mr = imin(m, (n + llb));
-    nc = imin(n, (m + uub));
-    if ((ipack == 5) || (ipack == 6)) {
-        minlda = (uub + 1);
-    } else if (ipack == 7) {
-        minlda = ((llb + uub) + 1);
+    let mnmin: i32 = imin(m, n);
+    llb = imin(kl, m - 1);
+    uub = imin(ku, n - 1);
+    let mr: i32 = imin(m, n + llb);
+    let nc: i32 = imin(n, m + uub);
+    let minlda: i32 = if (ipack == 5) || (ipack == 6) {
+        uub + 1
+    } else if ipack == 7 {
+        (llb + uub) + 1
     } else {
-        minlda = m;
-    }
+        m
+    };
     givens = false;
-    if (isym == 1) {
-        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+    if isym == 1 {
+        if fr(llb + uub) < (lit(0.3) * fr(imax(1, mr + nc))) {
             givens = true;
         }
     } else {
-        if ((2 * llb) < m) {
+        if (2 * llb) < m {
             givens = true;
         }
     }
-    if ((lda < m) && (lda >= minlda)) {
+    if (lda < m) && (lda >= minlda) {
         givens = true;
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && (isym != 1)) {
+    } else if (m != n) && (isym != 1) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(7);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(8);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(10);
-    } else if ((ku < 0) || ((isym != 1) && (kl != ku))) {
+    } else if (ku < 0) || ((isym != 1) && (kl != ku)) {
         info = -(11);
-    } else if (((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
+    } else if ((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
         || (((isympk == 2) && (isym == 1)) && (kl > 0)))
         || (((isympk == 3) && (isym == 1)) && (ku > 0)))
-        || ((isympk != 0) && (m != n)))
+        || ((isympk != 0) && (m != n))
     {
         info = -(12);
-    } else if (lda < imax(1, minlda)) {
+    } else if lda < imax(1, minlda) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         slatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((d[1_i32]).abs() <= (d[rank]).abs()) {
-        topdwn = true;
-    } else {
-        topdwn = false;
-    }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    let topdwn: bool = (d[1_i32]).abs() <= (d[rank]).abs();
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
@@ -499,8 +487,8 @@ pub fn slatmt(
                 i += st_;
             }
         }
-        if (temp > zero) {
-            alpha = (dmax / temp);
+        if temp > zero {
+            alpha = dmax / temp;
         } else {
             info = 2;
             {
@@ -511,11 +499,11 @@ pub fn slatmt(
             sscal(rank, alpha, d, 1);
         }
     }
-    if (ipack > 4) {
-        ilda = (lda - 1);
+    if ipack > 4 {
+        ilda = lda - 1;
         iskew = 1;
-        if (ipack > 5) {
-            ioffst = (uub + 1);
+        if ipack > 5 {
+            ioffst = uub + 1;
         } else {
             ioffst = 1;
         }
@@ -528,26 +516,26 @@ pub fn slatmt(
     {
         slaset(None, lda, n, zero, zero, a, lda);
     }
-    if ((llb == 0) && (uub == 0)) {
+    if (llb == 0) && (uub == 0) {
         {
-            let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+            let ow2_ = ((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-            scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+            scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
         }
-        if ((ipack <= 2) || (ipack >= 5)) {
+        if (ipack <= 2) || (ipack >= 5) {
             ipackg = ipack;
         }
     } else if givens {
-        if (isym == 1) {
-            if (ipack > 4) {
+        if isym == 1 {
+            if ipack > 4 {
                 ipackg = ipack;
             } else {
                 ipackg = 0;
             }
             {
-                let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = ((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+                scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
             }
             if topdwn {
                 jkl = 0;
@@ -557,28 +545,28 @@ pub fn slatmt(
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((m + jku), n) + jkl) - 1), 1);
+                                (1, ((imin(m + jku, n) + jkl) - 1), 1);
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                icol = imax(1, (jr - jkl));
-                                if (jr < m) {
-                                    il = ((imin(n, (jr + jku)) + 1) - icol);
+                                icol = imax(1, jr - jkl);
+                                if jr < m {
+                                    il = (imin(n, jr + jku) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
-                                                (jr > jkl),
+                                                jr > jkl,
                                                 false,
                                                 il,
                                                 c,
@@ -599,7 +587,7 @@ pub fn slatmt(
                                         ((jr - jkl), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ir < m) {
+                                        if ir < m {
                                             {
                                                 slartg(
                                                     a[(
@@ -613,18 +601,18 @@ pub fn slatmt(
                                                 );
                                             }
                                         }
-                                        irow = imax(1, (jch - jku));
-                                        il = ((ir + 2) - irow);
+                                        irow = imax(1, jch - jku);
+                                        il = (ir + 2) - irow;
                                         temp = zero;
-                                        iltemp = (jch > jku);
+                                        iltemp = jch > jku;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
@@ -655,22 +643,22 @@ pub fn slatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            icol = imax(1, ((jch - jku) - jkl));
-                                            il = ((ic + 2) - icol);
+                                            icol = imax(1, (jch - jku) - jkl);
+                                            il = (ic + 2) - icol;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
-                                                        (jch > (jku + jkl)),
+                                                        jch > (jku + jkl),
                                                         true,
                                                         il,
                                                         c,
@@ -705,28 +693,28 @@ pub fn slatmt(
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((n + jkl), m) + jku) - 1), 1);
+                                (1, ((imin(n + jkl, m) + jku) - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                irow = imax(1, (jc - jku));
-                                if (jc < n) {
-                                    il = ((imin(m, (jc + jkl)) + 1) - irow);
+                                irow = imax(1, jc - jku);
+                                if jc < n {
+                                    il = (imin(m, jc + jkl) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
-                                                (jc > jku),
+                                                jc > jku,
                                                 false,
                                                 il,
                                                 c,
@@ -747,7 +735,7 @@ pub fn slatmt(
                                         ((jc - jku), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ic < n) {
+                                        if ic < n {
                                             {
                                                 slartg(
                                                     a[(
@@ -761,18 +749,18 @@ pub fn slatmt(
                                                 );
                                             }
                                         }
-                                        icol = imax(1, (jch - jkl));
-                                        il = ((ic + 2) - icol);
+                                        icol = imax(1, jch - jkl);
+                                        il = (ic + 2) - icol;
                                         temp = zero;
-                                        iltemp = (jch > jkl);
+                                        iltemp = jch > jkl;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
@@ -803,22 +791,22 @@ pub fn slatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            irow = imax(1, ((jch - jkl) - jku));
-                                            il = ((ir + 2) - irow);
+                                            irow = imax(1, (jch - jkl) - jku);
+                                            il = (ir + 2) - irow;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
-                                                        (jch > (jkl + jku)),
+                                                        jch > (jkl + jku),
                                                         true,
                                                         il,
                                                         c,
@@ -852,32 +840,32 @@ pub fn slatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                     jku = lo_;
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
-                        iendch = (imin(m, (n + jkl)) - 1);
+                        iendch = imin(m, n + jkl) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((m + jku), n) - 1), (1 - jkl), -(1));
+                                ((imin(m + jku, n) - 1), (1 - jkl), -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                irow = imax(1, ((jc - jku) + 1));
-                                if (jc > 0) {
-                                    il = ((imin(m, ((jc + jkl) + 1)) + 1) - irow);
+                                irow = imax(1, (jc - jku) + 1);
+                                if jc > 0 {
+                                    il = (imin(m, (jc + jkl) + 1) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
                                                 false,
-                                                ((jc + jkl) < m),
+                                                (jc + jkl) < m,
                                                 il,
                                                 c,
                                                 s,
@@ -896,7 +884,7 @@ pub fn slatmt(
                                         ((jc + jkl), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ic > 0);
+                                        ilextr = ic > 0;
                                         if ilextr {
                                             {
                                                 slartg(
@@ -909,23 +897,23 @@ pub fn slatmt(
                                             }
                                         }
                                         ic = imax(1, ic);
-                                        icol = imin((n - 1), (jch + jku));
-                                        iltemp = ((jch + jku) < n);
+                                        icol = imin(n - 1, jch + jku);
+                                        iltemp = (jch + jku) < n;
                                         temp = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     ilextr,
                                                     iltemp,
-                                                    ((icol + 2) - ic),
+                                                    (icol + 2) - ic,
                                                     c,
                                                     s,
                                                     a_c,
@@ -946,22 +934,22 @@ pub fn slatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((jch - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -992,32 +980,32 @@ pub fn slatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, llb, 1);
                     jkl = lo_;
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
-                        iendch = (imin(n, (m + jku)) - 1);
+                        iendch = imin(n, m + jku) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((n + jkl), m) - 1), (1 - jku), -(1));
+                                ((imin(n + jkl, m) - 1), (1 - jku), -(1));
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                icol = imax(1, ((jr - jkl) + 1));
-                                if (jr > 0) {
-                                    il = ((imin(n, ((jr + jku) + 1)) + 1) - icol);
+                                icol = imax(1, (jr - jkl) + 1);
+                                if jr > 0 {
+                                    il = (imin(n, (jr + jku) + 1) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
                                                 false,
-                                                ((jr + jku) < n),
+                                                (jr + jku) < n,
                                                 il,
                                                 c,
                                                 s,
@@ -1036,7 +1024,7 @@ pub fn slatmt(
                                         ((jr + jku), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ir > 0);
+                                        ilextr = ir > 0;
                                         if ilextr {
                                             {
                                                 slartg(
@@ -1049,23 +1037,23 @@ pub fn slatmt(
                                             }
                                         }
                                         ir = imax(1, ir);
-                                        irow = imin((m - 1), (jch + jkl));
-                                        iltemp = ((jch + jkl) < m);
+                                        irow = imin(m - 1, jch + jkl);
+                                        iltemp = (jch + jkl) < m;
                                         temp = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     ilextr,
                                                     iltemp,
-                                                    ((irow + 2) - ir),
+                                                    (irow + 2) - ir,
                                                     c,
                                                     s,
                                                     a_c,
@@ -1086,22 +1074,22 @@ pub fn slatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * jch)) + ioffst)
                                                         - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                        + (jch - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -1129,19 +1117,18 @@ pub fn slatmt(
                 }
             }
         } else {
-            ipackg = ipack;
             ioffg = ioffst;
             if topdwn {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 6;
-                    ioffg = (uub + 1);
+                    ioffg = uub + 1;
                 } else {
                     ipackg = 1;
                 }
                 {
-                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                    scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+                    scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -1151,25 +1138,25 @@ pub fn slatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                irow = imax(1, (jc - k));
-                                il = imin((jc + 1), (k + 2));
+                                irow = imax(1, jc - k);
+                                il = imin(jc + 1, k + 2);
                                 extra = zero;
                                 temp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
-                                            (jc > k),
+                                            jc > k,
                                             true,
                                             il,
                                             c,
@@ -1183,19 +1170,19 @@ pub fn slatmt(
                                     }
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             true,
                                             false,
-                                            (imin(k, (n - jc)) + 1),
+                                            imin(k, n - jc) + 1,
                                             c,
                                             s,
                                             a_c,
@@ -1226,19 +1213,19 @@ pub fn slatmt(
                                         temp =
                                             a[(((jch - (iskew * (jch + 1))) + ioffg), (jch + 1))];
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     -(s),
                                                     a_c,
@@ -1249,21 +1236,21 @@ pub fn slatmt(
                                                 )?;
                                             }
                                         }
-                                        irow = imax(1, (jch - k));
-                                        il = imin((jch + 1), (k + 2));
+                                        irow = imax(1, jch - k);
+                                        il = imin(jch + 1, k + 2);
                                         extra = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
-                                                    (jch > k),
+                                                    jch > k,
                                                     true,
                                                     il,
                                                     c,
@@ -1289,14 +1276,14 @@ pub fn slatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 3)) {
+                if (ipack != ipackg) && (ipack != 3) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             {
-                                let (lo_, hi_, st_): (i32, i32, i32) = (jc, imin(n, (jc + uub)), 1);
+                                let (lo_, hi_, st_): (i32, i32, i32) = (jc, imin(n, jc + uub), 1);
                                 jr = lo_;
                                 while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                     a[((jr + irow), jc)] = a[(((jc - (iskew * jr)) + ioffg), jr)];
@@ -1308,7 +1295,7 @@ pub fn slatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 5) {
+                    if ipack == 5 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (((n - uub) + 1), n, 1);
                             jc = lo_;
@@ -1328,25 +1315,25 @@ pub fn slatmt(
                             }
                         }
                     }
-                    if (ipackg == 6) {
+                    if ipackg == 6 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
                     }
                 }
             } else {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 5;
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         ioffg = 1;
                     }
                 } else {
                     ipackg = 2;
                 }
                 {
-                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                    scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+                    scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -1356,25 +1343,25 @@ pub fn slatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((n - 1), 1, -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                il = imin(((n + 1) - jc), (k + 2));
+                                il = imin((n + 1) - jc, k + 2);
                                 extra = zero;
                                 temp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = -((angle).sin());
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
                                             true,
-                                            ((n - jc) > k),
+                                            (n - jc) > k,
                                             il,
                                             c,
                                             s,
@@ -1386,21 +1373,21 @@ pub fn slatmt(
                                         )?;
                                     }
                                 }
-                                icol = imax(1, ((jc - k) + 1));
+                                icol = imax(1, (jc - k) + 1);
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             false,
                                             true,
-                                            ((jc + 2) - icol),
+                                            (jc + 2) - icol,
                                             c,
                                             s,
                                             a_c,
@@ -1427,19 +1414,19 @@ pub fn slatmt(
                                         }
                                         temp = a[(((1 + ((1 - iskew) * jch)) + ioffg), jch)];
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     s,
                                                     a_c,
@@ -1450,21 +1437,21 @@ pub fn slatmt(
                                                 )?;
                                             }
                                         }
-                                        il = imin(((n + 1) - jch), (k + 2));
+                                        il = imin((n + 1) - jch, k + 2);
                                         extra = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     true,
-                                                    ((n - jch) > k),
+                                                    (n - jch) > k,
                                                     il,
                                                     c,
                                                     s,
@@ -1489,15 +1476,15 @@ pub fn slatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 4)) {
+                if (ipack != ipackg) && (ipack != 4) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (jc, imax(1, (jc - uub)), -(1));
+                                    (jc, imax(1, jc - uub), -(1));
                                 jr = lo_;
                                 while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                     a[((jr + irow), jc)] = a[(((jc - (iskew * jr)) + ioffg), jr)];
@@ -1509,7 +1496,7 @@ pub fn slatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                             jc = lo_;
@@ -1528,7 +1515,7 @@ pub fn slatmt(
                             }
                         }
                     }
-                    if (ipackg == 5) {
+                    if ipackg == 5 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
@@ -1537,7 +1524,7 @@ pub fn slatmt(
             }
         }
     } else {
-        if (isym == 1) {
+        if isym == 1 {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
@@ -1562,15 +1549,15 @@ pub fn slatmt(
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
             }
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipack != ipackg) {
-        if (ipack == 1) {
+    if ipack != ipackg {
+        if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                 j = lo_;
@@ -1588,7 +1575,7 @@ pub fn slatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, m, 1);
                 j = lo_;
@@ -1606,7 +1593,7 @@ pub fn slatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             icol = 1;
             irow = 0;
             {
@@ -1618,7 +1605,7 @@ pub fn slatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -1631,7 +1618,7 @@ pub fn slatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             icol = 1;
             irow = 0;
             {
@@ -1643,7 +1630,7 @@ pub fn slatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -1656,11 +1643,11 @@ pub fn slatmt(
                     j += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            if (ipack == 5) {
+        } else if ipack >= 5 {
+            if ipack == 5 {
                 uub = 0;
             }
-            if (ipack == 6) {
+            if ipack == 6 {
                 llb = 0;
             }
             {
@@ -1668,7 +1655,7 @@ pub fn slatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imin((j + llb), m), 1, -(1));
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imin(j + llb, m), 1, -(1));
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -1685,7 +1672,7 @@ pub fn slatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin((j + llb), m), 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin(j + llb, m), 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -1698,7 +1685,7 @@ pub fn slatmt(
                 }
             }
         }
-        if ((ipack == 3) || (ipack == 4)) {
+        if (ipack == 3) || (ipack == 4) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (icol, m, 1);
                 jc = lo_;
@@ -1717,9 +1704,9 @@ pub fn slatmt(
                     jc += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            ir1 = ((uub + llb) + 2);
-            ir2 = ((uub + m) + 2);
+        } else if ipack >= 5 {
+            ir1 = (uub + llb) + 2;
+            ir2 = (uub + m) + 2;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 jc = lo_;
@@ -1735,7 +1722,7 @@ pub fn slatmt(
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax(1, imin(ir1, (ir2 - jc))), lda, 1);
+                            (imax(1, imin(ir1, ir2 - jc)), lda, 1);
                         jr = lo_;
                         while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                             a[(jr, jc)] = zero;
@@ -1749,10 +1736,6 @@ pub fn slatmt(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1761,14 +1744,13 @@ pub fn slatmt(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlatmt(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<f64>,
+    d: &mut Fa<f64>,
     mode: i32,
     cond: f64,
     dmax: f64,
@@ -1776,76 +1758,73 @@ pub fn dlatmt(
     kl: i32,
     ku: i32,
     pack: char,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut work: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<i32> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut alpha: f64 = zero;
-    let mut angle: f64 = zero;
-    let mut c: f64 = zero;
+    let mut info: i32;
+    let alpha: f64;
+    let mut angle: f64;
+    let mut c: f64;
     let mut dummy: f64 = zero;
-    let mut extra: f64 = zero;
-    let mut s: f64 = zero;
-    let mut temp: f64 = zero;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
+    let mut extra: f64;
+    let mut s: f64;
+    let mut temp: f64;
+    let mut i: i32;
+    let mut ic: i32;
     let mut icol: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iendch: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut il: i32 = 0;
-    let mut ilda: i32 = 0;
-    let mut ioffg: i32 = 0;
-    let mut ioffst: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipackg: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut ir1: i32 = 0;
-    let mut ir2: i32 = 0;
+
+    let mut iendch: i32;
+    let mut iinfo: i32;
+    let mut il: i32;
+    let ilda: i32;
+    let mut ioffg: i32;
+    let ioffst: i32;
+    let ipack: i32;
+    let mut ipackg: i32;
+    let mut ir: i32;
+    let ir1: i32;
+    let ir2: i32;
     let mut irow: i32 = 0;
     let mut irsign: i32 = 0;
-    let mut iskew: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut isympk: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jch: i32 = 0;
-    let mut jkl: i32 = 0;
-    let mut jku: i32 = 0;
-    let mut jr: i32 = 0;
-    let mut k: i32 = 0;
-    let mut llb: i32 = 0;
-    let mut minlda: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mr: i32 = 0;
-    let mut nc: i32 = 0;
-    let mut uub: i32 = 0;
-    let mut givens: bool = false;
-    let mut ilextr: bool = false;
-    let mut iltemp: bool = false;
-    let mut topdwn: bool = false;
+    let iskew: i32;
+    let isym: i32;
+    let mut isympk: i32;
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jch: i32;
+    let mut jkl: i32;
+    let mut jku: i32;
+    let mut jr: i32;
+    let mut k: i32;
+    let mut llb: i32;
+
+    let mut uub: i32;
+    let mut givens: bool;
+    let mut ilextr: bool;
+    let mut iltemp: bool;
+
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
+        -(1)
+    };
     if lsame(sym, 'N') {
         isym = 1;
         irsign = 0;
@@ -1887,92 +1866,85 @@ pub fn dlatmt(
     } else {
         ipack = -(1);
     }
-    mnmin = imin(m, n);
-    llb = imin(kl, (m - 1));
-    uub = imin(ku, (n - 1));
-    mr = imin(m, (n + llb));
-    nc = imin(n, (m + uub));
-    if ((ipack == 5) || (ipack == 6)) {
-        minlda = (uub + 1);
-    } else if (ipack == 7) {
-        minlda = ((llb + uub) + 1);
+    let mnmin: i32 = imin(m, n);
+    llb = imin(kl, m - 1);
+    uub = imin(ku, n - 1);
+    let mr: i32 = imin(m, n + llb);
+    let nc: i32 = imin(n, m + uub);
+    let minlda: i32 = if (ipack == 5) || (ipack == 6) {
+        uub + 1
+    } else if ipack == 7 {
+        (llb + uub) + 1
     } else {
-        minlda = m;
-    }
+        m
+    };
     givens = false;
-    if (isym == 1) {
-        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+    if isym == 1 {
+        if fr(llb + uub) < (lit(0.3) * fr(imax(1, mr + nc))) {
             givens = true;
         }
     } else {
-        if ((2 * llb) < m) {
+        if (2 * llb) < m {
             givens = true;
         }
     }
-    if ((lda < m) && (lda >= minlda)) {
+    if (lda < m) && (lda >= minlda) {
         givens = true;
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && (isym != 1)) {
+    } else if (m != n) && (isym != 1) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(7);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(8);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(10);
-    } else if ((ku < 0) || ((isym != 1) && (kl != ku))) {
+    } else if (ku < 0) || ((isym != 1) && (kl != ku)) {
         info = -(11);
-    } else if (((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
+    } else if ((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
         || (((isympk == 2) && (isym == 1)) && (kl > 0)))
         || (((isympk == 3) && (isym == 1)) && (ku > 0)))
-        || ((isympk != 0) && (m != n)))
+        || ((isympk != 0) && (m != n))
     {
         info = -(12);
-    } else if (lda < imax(1, minlda)) {
+    } else if lda < imax(1, minlda) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         dlatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((d[1_i32]).abs() <= (d[rank]).abs()) {
-        topdwn = true;
-    } else {
-        topdwn = false;
-    }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    let topdwn: bool = (d[1_i32]).abs() <= (d[rank]).abs();
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
@@ -1983,8 +1955,8 @@ pub fn dlatmt(
                 i += st_;
             }
         }
-        if (temp > zero) {
-            alpha = (dmax / temp);
+        if temp > zero {
+            alpha = dmax / temp;
         } else {
             info = 2;
             {
@@ -1995,11 +1967,11 @@ pub fn dlatmt(
             dscal(rank, alpha, d, 1);
         }
     }
-    if (ipack > 4) {
-        ilda = (lda - 1);
+    if ipack > 4 {
+        ilda = lda - 1;
         iskew = 1;
-        if (ipack > 5) {
-            ioffst = (uub + 1);
+        if ipack > 5 {
+            ioffst = uub + 1;
         } else {
             ioffst = 1;
         }
@@ -2012,26 +1984,26 @@ pub fn dlatmt(
     {
         dlaset(None, lda, n, zero, zero, a, lda);
     }
-    if ((llb == 0) && (uub == 0)) {
+    if (llb == 0) && (uub == 0) {
         {
-            let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+            let ow2_ = ((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-            dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+            dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
         }
-        if ((ipack <= 2) || (ipack >= 5)) {
+        if (ipack <= 2) || (ipack >= 5) {
             ipackg = ipack;
         }
     } else if givens {
-        if (isym == 1) {
-            if (ipack > 4) {
+        if isym == 1 {
+            if ipack > 4 {
                 ipackg = ipack;
             } else {
                 ipackg = 0;
             }
             {
-                let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                let ow2_ = ((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+                dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
             }
             if topdwn {
                 jkl = 0;
@@ -2041,28 +2013,28 @@ pub fn dlatmt(
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((m + jku), n) + jkl) - 1), 1);
+                                (1, ((imin(m + jku, n) + jkl) - 1), 1);
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                icol = imax(1, (jr - jkl));
-                                if (jr < m) {
-                                    il = ((imin(n, (jr + jku)) + 1) - icol);
+                                icol = imax(1, jr - jkl);
+                                if jr < m {
+                                    il = (imin(n, jr + jku) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
-                                                (jr > jkl),
+                                                jr > jkl,
                                                 false,
                                                 il,
                                                 c,
@@ -2083,7 +2055,7 @@ pub fn dlatmt(
                                         ((jr - jkl), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ir < m) {
+                                        if ir < m {
                                             {
                                                 dlartg(
                                                     a[(
@@ -2097,18 +2069,18 @@ pub fn dlatmt(
                                                 );
                                             }
                                         }
-                                        irow = imax(1, (jch - jku));
-                                        il = ((ir + 2) - irow);
+                                        irow = imax(1, jch - jku);
+                                        il = (ir + 2) - irow;
                                         temp = zero;
-                                        iltemp = (jch > jku);
+                                        iltemp = jch > jku;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
@@ -2139,22 +2111,22 @@ pub fn dlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            icol = imax(1, ((jch - jku) - jkl));
-                                            il = ((ic + 2) - icol);
+                                            icol = imax(1, (jch - jku) - jkl);
+                                            il = (ic + 2) - icol;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
-                                                        (jch > (jku + jkl)),
+                                                        jch > (jku + jkl),
                                                         true,
                                                         il,
                                                         c,
@@ -2189,28 +2161,28 @@ pub fn dlatmt(
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((n + jkl), m) + jku) - 1), 1);
+                                (1, ((imin(n + jkl, m) + jku) - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                irow = imax(1, (jc - jku));
-                                if (jc < n) {
-                                    il = ((imin(m, (jc + jkl)) + 1) - irow);
+                                irow = imax(1, jc - jku);
+                                if jc < n {
+                                    il = (imin(m, jc + jkl) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
-                                                (jc > jku),
+                                                jc > jku,
                                                 false,
                                                 il,
                                                 c,
@@ -2231,7 +2203,7 @@ pub fn dlatmt(
                                         ((jc - jku), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ic < n) {
+                                        if ic < n {
                                             {
                                                 dlartg(
                                                     a[(
@@ -2245,18 +2217,18 @@ pub fn dlatmt(
                                                 );
                                             }
                                         }
-                                        icol = imax(1, (jch - jkl));
-                                        il = ((ic + 2) - icol);
+                                        icol = imax(1, jch - jkl);
+                                        il = (ic + 2) - icol;
                                         temp = zero;
-                                        iltemp = (jch > jkl);
+                                        iltemp = jch > jkl;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
@@ -2287,22 +2259,22 @@ pub fn dlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            irow = imax(1, ((jch - jkl) - jku));
-                                            il = ((ir + 2) - irow);
+                                            irow = imax(1, (jch - jkl) - jku);
+                                            il = (ir + 2) - irow;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
-                                                        (jch > (jkl + jku)),
+                                                        jch > (jkl + jku),
                                                         true,
                                                         il,
                                                         c,
@@ -2336,32 +2308,32 @@ pub fn dlatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                     jku = lo_;
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
-                        iendch = (imin(m, (n + jkl)) - 1);
+                        iendch = imin(m, n + jkl) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((m + jku), n) - 1), (1 - jkl), -(1));
+                                ((imin(m + jku, n) - 1), (1 - jkl), -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                irow = imax(1, ((jc - jku) + 1));
-                                if (jc > 0) {
-                                    il = ((imin(m, ((jc + jkl) + 1)) + 1) - irow);
+                                irow = imax(1, (jc - jku) + 1);
+                                if jc > 0 {
+                                    il = (imin(m, (jc + jkl) + 1) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
                                                 false,
-                                                ((jc + jkl) < m),
+                                                (jc + jkl) < m,
                                                 il,
                                                 c,
                                                 s,
@@ -2380,7 +2352,7 @@ pub fn dlatmt(
                                         ((jc + jkl), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ic > 0);
+                                        ilextr = ic > 0;
                                         if ilextr {
                                             {
                                                 dlartg(
@@ -2393,23 +2365,23 @@ pub fn dlatmt(
                                             }
                                         }
                                         ic = imax(1, ic);
-                                        icol = imin((n - 1), (jch + jku));
-                                        iltemp = ((jch + jku) < n);
+                                        icol = imin(n - 1, jch + jku);
+                                        iltemp = (jch + jku) < n;
                                         temp = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     ilextr,
                                                     iltemp,
-                                                    ((icol + 2) - ic),
+                                                    (icol + 2) - ic,
                                                     c,
                                                     s,
                                                     a_c,
@@ -2430,22 +2402,22 @@ pub fn dlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((jch - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -2476,32 +2448,32 @@ pub fn dlatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, llb, 1);
                     jkl = lo_;
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
-                        iendch = (imin(n, (m + jku)) - 1);
+                        iendch = imin(n, m + jku) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((n + jkl), m) - 1), (1 - jku), -(1));
+                                ((imin(n + jkl, m) - 1), (1 - jku), -(1));
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = zero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
-                                icol = imax(1, ((jr - jkl) + 1));
-                                if (jr > 0) {
-                                    il = ((imin(n, ((jr + jku) + 1)) + 1) - icol);
+                                icol = imax(1, (jr - jkl) + 1);
+                                if jr > 0 {
+                                    il = (imin(n, (jr + jku) + 1) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
                                                 false,
-                                                ((jr + jku) < n),
+                                                (jr + jku) < n,
                                                 il,
                                                 c,
                                                 s,
@@ -2520,7 +2492,7 @@ pub fn dlatmt(
                                         ((jr + jku), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ir > 0);
+                                        ilextr = ir > 0;
                                         if ilextr {
                                             {
                                                 dlartg(
@@ -2533,23 +2505,23 @@ pub fn dlatmt(
                                             }
                                         }
                                         ir = imax(1, ir);
-                                        irow = imin((m - 1), (jch + jkl));
-                                        iltemp = ((jch + jkl) < m);
+                                        irow = imin(m - 1, jch + jkl);
+                                        iltemp = (jch + jkl) < m;
                                         temp = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     ilextr,
                                                     iltemp,
-                                                    ((irow + 2) - ir),
+                                                    (irow + 2) - ir,
                                                     c,
                                                     s,
                                                     a_c,
@@ -2570,22 +2542,22 @@ pub fn dlatmt(
                                                     &mut dummy,
                                                 );
                                             }
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = zero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * jch)) + ioffst)
                                                         - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                        + (jch - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -2613,19 +2585,18 @@ pub fn dlatmt(
                 }
             }
         } else {
-            ipackg = ipack;
             ioffg = ioffst;
             if topdwn {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 6;
-                    ioffg = (uub + 1);
+                    ioffg = uub + 1;
                 } else {
                     ipackg = 1;
                 }
                 {
-                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                    dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+                    dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -2635,25 +2606,25 @@ pub fn dlatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                irow = imax(1, (jc - k));
-                                il = imin((jc + 1), (k + 2));
+                                irow = imax(1, jc - k);
+                                il = imin(jc + 1, k + 2);
                                 extra = zero;
                                 temp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = (angle).sin();
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
-                                            (jc > k),
+                                            jc > k,
                                             true,
                                             il,
                                             c,
@@ -2667,19 +2638,19 @@ pub fn dlatmt(
                                     }
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             true,
                                             false,
-                                            (imin(k, (n - jc)) + 1),
+                                            imin(k, n - jc) + 1,
                                             c,
                                             s,
                                             a_c,
@@ -2710,19 +2681,19 @@ pub fn dlatmt(
                                         temp =
                                             a[(((jch - (iskew * (jch + 1))) + ioffg), (jch + 1))];
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     -(s),
                                                     a_c,
@@ -2733,21 +2704,21 @@ pub fn dlatmt(
                                                 )?;
                                             }
                                         }
-                                        irow = imax(1, (jch - k));
-                                        il = imin((jch + 1), (k + 2));
+                                        irow = imax(1, jch - k);
+                                        il = imin(jch + 1, k + 2);
                                         extra = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
-                                                    (jch > k),
+                                                    jch > k,
                                                     true,
                                                     il,
                                                     c,
@@ -2773,14 +2744,14 @@ pub fn dlatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 3)) {
+                if (ipack != ipackg) && (ipack != 3) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             {
-                                let (lo_, hi_, st_): (i32, i32, i32) = (jc, imin(n, (jc + uub)), 1);
+                                let (lo_, hi_, st_): (i32, i32, i32) = (jc, imin(n, jc + uub), 1);
                                 jr = lo_;
                                 while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                     a[((jr + irow), jc)] = a[(((jc - (iskew * jr)) + ioffg), jr)];
@@ -2792,7 +2763,7 @@ pub fn dlatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 5) {
+                    if ipack == 5 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (((n - uub) + 1), n, 1);
                             jc = lo_;
@@ -2812,25 +2783,25 @@ pub fn dlatmt(
                             }
                         }
                     }
-                    if (ipackg == 6) {
+                    if ipackg == 6 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
                     }
                 }
             } else {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 5;
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         ioffg = 1;
                     }
                 } else {
                     ipackg = 2;
                 }
                 {
-                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = ((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32);
 
-                    dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
+                    dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), ilda + 1);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -2840,25 +2811,25 @@ pub fn dlatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((n - 1), 1, -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                il = imin(((n + 1) - jc), (k + 2));
+                                il = imin((n + 1) - jc, k + 2);
                                 extra = zero;
                                 temp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
                                 c = (angle).cos();
                                 s = -((angle).sin());
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
                                             true,
-                                            ((n - jc) > k),
+                                            (n - jc) > k,
                                             il,
                                             c,
                                             s,
@@ -2870,21 +2841,21 @@ pub fn dlatmt(
                                         )?;
                                     }
                                 }
-                                icol = imax(1, ((jc - k) + 1));
+                                icol = imax(1, (jc - k) + 1);
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             false,
                                             true,
-                                            ((jc + 2) - icol),
+                                            (jc + 2) - icol,
                                             c,
                                             s,
                                             a_c,
@@ -2911,19 +2882,19 @@ pub fn dlatmt(
                                         }
                                         temp = a[(((1 + ((1 - iskew) * jch)) + ioffg), jch)];
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     s,
                                                     a_c,
@@ -2934,21 +2905,21 @@ pub fn dlatmt(
                                                 )?;
                                             }
                                         }
-                                        il = imin(((n + 1) - jch), (k + 2));
+                                        il = imin((n + 1) - jch, k + 2);
                                         extra = zero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     true,
-                                                    ((n - jch) > k),
+                                                    (n - jch) > k,
                                                     il,
                                                     c,
                                                     s,
@@ -2973,15 +2944,15 @@ pub fn dlatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 4)) {
+                if (ipack != ipackg) && (ipack != 4) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             {
                                 let (lo_, hi_, st_): (i32, i32, i32) =
-                                    (jc, imax(1, (jc - uub)), -(1));
+                                    (jc, imax(1, jc - uub), -(1));
                                 jr = lo_;
                                 while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                     a[((jr + irow), jc)] = a[(((jc - (iskew * jr)) + ioffg), jr)];
@@ -2993,7 +2964,7 @@ pub fn dlatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                             jc = lo_;
@@ -3012,7 +2983,7 @@ pub fn dlatmt(
                             }
                         }
                     }
-                    if (ipackg == 5) {
+                    if ipackg == 5 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
@@ -3021,7 +2992,7 @@ pub fn dlatmt(
             }
         }
     } else {
-        if (isym == 1) {
+        if isym == 1 {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
@@ -3046,15 +3017,15 @@ pub fn dlatmt(
                 vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
             }
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipack != ipackg) {
-        if (ipack == 1) {
+    if ipack != ipackg {
+        if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                 j = lo_;
@@ -3072,7 +3043,7 @@ pub fn dlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, m, 1);
                 j = lo_;
@@ -3090,7 +3061,7 @@ pub fn dlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             icol = 1;
             irow = 0;
             {
@@ -3102,7 +3073,7 @@ pub fn dlatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -3115,7 +3086,7 @@ pub fn dlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             icol = 1;
             irow = 0;
             {
@@ -3127,7 +3098,7 @@ pub fn dlatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -3140,11 +3111,11 @@ pub fn dlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            if (ipack == 5) {
+        } else if ipack >= 5 {
+            if ipack == 5 {
                 uub = 0;
             }
-            if (ipack == 6) {
+            if ipack == 6 {
                 llb = 0;
             }
             {
@@ -3152,7 +3123,7 @@ pub fn dlatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imin((j + llb), m), 1, -(1));
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imin(j + llb, m), 1, -(1));
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -3169,7 +3140,7 @@ pub fn dlatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin((j + llb), m), 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin(j + llb, m), 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -3182,7 +3153,7 @@ pub fn dlatmt(
                 }
             }
         }
-        if ((ipack == 3) || (ipack == 4)) {
+        if (ipack == 3) || (ipack == 4) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (icol, m, 1);
                 jc = lo_;
@@ -3201,9 +3172,9 @@ pub fn dlatmt(
                     jc += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            ir1 = ((uub + llb) + 2);
-            ir2 = ((uub + m) + 2);
+        } else if ipack >= 5 {
+            ir1 = (uub + llb) + 2;
+            ir2 = (uub + m) + 2;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 jc = lo_;
@@ -3219,7 +3190,7 @@ pub fn dlatmt(
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax(1, imin(ir1, (ir2 - jc))), lda, 1);
+                            (imax(1, imin(ir1, ir2 - jc)), lda, 1);
                         jr = lo_;
                         while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                             a[(jr, jc)] = zero;
@@ -3233,10 +3204,6 @@ pub fn dlatmt(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -3245,14 +3212,13 @@ pub fn dlatmt(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clatmt(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<f32>,
+    d: &mut Fa<f32>,
     mode: i32,
     cond: f32,
     dmax: f32,
@@ -3260,81 +3226,78 @@ pub fn clatmt(
     kl: i32,
     ku: i32,
     pack: char,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut work: &mut Fa<Complex<f32>>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<i32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut c: Complex<f32> = czero;
-    let mut ct: Complex<f32> = czero;
-    let mut ctemp: Complex<f32> = czero;
+    let mut info: i32;
+    let mut c: Complex<f32>;
+    let mut ct: Complex<f32>;
+    let mut ctemp: Complex<f32>;
     let mut dummy: Complex<f32> = czero;
-    let mut extra: Complex<f32> = czero;
-    let mut s: Complex<f32> = czero;
-    let mut st: Complex<f32> = czero;
-    let mut alpha: f32 = zero;
-    let mut angle: f32 = zero;
+    let mut extra: Complex<f32>;
+    let mut s: Complex<f32>;
+    let mut st: Complex<f32>;
+    let alpha: f32;
+    let mut angle: f32;
     let mut realc: f32 = zero;
-    let mut temp: f32 = zero;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
+    let mut temp: f32;
+    let mut i: i32;
+    let mut ic: i32;
     let mut icol: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iendch: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut il: i32 = 0;
-    let mut ilda: i32 = 0;
-    let mut ioffg: i32 = 0;
-    let mut ioffst: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipackg: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut ir1: i32 = 0;
-    let mut ir2: i32 = 0;
+
+    let mut iendch: i32;
+    let mut iinfo: i32;
+    let mut il: i32;
+    let ilda: i32;
+    let mut ioffg: i32;
+    let ioffst: i32;
+    let ipack: i32;
+    let mut ipackg: i32;
+    let mut ir: i32;
+    let ir1: i32;
+    let ir2: i32;
     let mut irow: i32 = 0;
     let mut irsign: i32 = 0;
-    let mut iskew: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut isympk: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jch: i32 = 0;
-    let mut jkl: i32 = 0;
-    let mut jku: i32 = 0;
-    let mut jr: i32 = 0;
-    let mut k: i32 = 0;
-    let mut llb: i32 = 0;
-    let mut minlda: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mr: i32 = 0;
-    let mut nc: i32 = 0;
-    let mut uub: i32 = 0;
+    let iskew: i32;
+    let isym: i32;
+    let mut isympk: i32;
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jch: i32;
+    let mut jkl: i32;
+    let mut jku: i32;
+    let mut jr: i32;
+    let mut k: i32;
+    let mut llb: i32;
+
+    let mut uub: i32;
     let mut csym: bool = false;
-    let mut givens: bool = false;
-    let mut ilextr: bool = false;
-    let mut iltemp: bool = false;
-    let mut topdwn: bool = false;
+    let mut givens: bool;
+    let mut ilextr: bool;
+    let mut iltemp: bool;
+
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
+        -(1)
+    };
     if lsame(sym, 'N') {
         isym = 1;
         irsign = 0;
@@ -3380,92 +3343,85 @@ pub fn clatmt(
     } else {
         ipack = -(1);
     }
-    mnmin = imin(m, n);
-    llb = imin(kl, (m - 1));
-    uub = imin(ku, (n - 1));
-    mr = imin(m, (n + llb));
-    nc = imin(n, (m + uub));
-    if ((ipack == 5) || (ipack == 6)) {
-        minlda = (uub + 1);
-    } else if (ipack == 7) {
-        minlda = ((llb + uub) + 1);
+    let mnmin: i32 = imin(m, n);
+    llb = imin(kl, m - 1);
+    uub = imin(ku, n - 1);
+    let mr: i32 = imin(m, n + llb);
+    let nc: i32 = imin(n, m + uub);
+    let minlda: i32 = if (ipack == 5) || (ipack == 6) {
+        uub + 1
+    } else if ipack == 7 {
+        (llb + uub) + 1
     } else {
-        minlda = m;
-    }
+        m
+    };
     givens = false;
-    if (isym == 1) {
-        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+    if isym == 1 {
+        if fr(llb + uub) < (lit(0.3) * fr(imax(1, mr + nc))) {
             givens = true;
         }
     } else {
-        if ((2 * llb) < m) {
+        if (2 * llb) < m {
             givens = true;
         }
     }
-    if ((lda < m) && (lda >= minlda)) {
+    if (lda < m) && (lda >= minlda) {
         givens = true;
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && (isym != 1)) {
+    } else if (m != n) && (isym != 1) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(7);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(8);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(10);
-    } else if ((ku < 0) || ((isym != 1) && (kl != ku))) {
+    } else if (ku < 0) || ((isym != 1) && (kl != ku)) {
         info = -(11);
-    } else if (((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
+    } else if ((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
         || (((isympk == 2) && (isym == 1)) && (kl > 0)))
         || (((isympk == 3) && (isym == 1)) && (ku > 0)))
-        || ((isympk != 0) && (m != n)))
+        || ((isympk != 0) && (m != n))
     {
         info = -(12);
-    } else if (lda < imax(1, minlda)) {
+    } else if lda < imax(1, minlda) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         slatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((d[1_i32]).abs() <= (d[rank]).abs()) {
-        topdwn = true;
-    } else {
-        topdwn = false;
-    }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    let topdwn: bool = (d[1_i32]).abs() <= (d[rank]).abs();
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
@@ -3476,8 +3432,8 @@ pub fn clatmt(
                 i += st_;
             }
         }
-        if (temp > zero) {
-            alpha = (dmax / temp);
+        if temp > zero {
+            alpha = dmax / temp;
         } else {
             info = 2;
             {
@@ -3491,11 +3447,11 @@ pub fn clatmt(
     {
         claset(None, lda, n, czero, czero, a, lda);
     }
-    if (ipack > 4) {
-        ilda = (lda - 1);
+    if ipack > 4 {
+        ilda = lda - 1;
         iskew = 1;
-        if (ipack > 5) {
-            ioffst = (uub + 1);
+        if ipack > 5 {
+            ioffst = uub + 1;
         } else {
             ioffst = 1;
         }
@@ -3505,7 +3461,7 @@ pub fn clatmt(
         ioffst = 0;
     }
     ipackg = 0;
-    if ((llb == 0) && (uub == 0)) {
+    if (llb == 0) && (uub == 0) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             j = lo_;
@@ -3515,12 +3471,12 @@ pub fn clatmt(
                 j += st_;
             }
         }
-        if ((ipack <= 2) || (ipack >= 5)) {
+        if (ipack <= 2) || (ipack >= 5) {
             ipackg = ipack;
         }
     } else if givens {
-        if (isym == 1) {
-            if (ipack > 4) {
+        if isym == 1 {
+            if ipack > 4 {
                 ipackg = ipack;
             } else {
                 ipackg = 0;
@@ -3542,28 +3498,28 @@ pub fn clatmt(
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((m + jku), n) + jkl) - 1), 1);
+                                (1, ((imin(m + jku, n) + jkl) - 1), 1);
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
-                                icol = imax(1, (jr - jkl));
-                                if (jr < m) {
-                                    il = ((imin(n, (jr + jku)) + 1) - icol);
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { clarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { clarnd(5, iseed) };
+                                icol = imax(1, jr - jkl);
+                                if jr < m {
+                                    il = (imin(n, jr + jku) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
-                                                (jr > jkl),
+                                                jr > jkl,
                                                 false,
                                                 il,
                                                 c,
@@ -3584,7 +3540,7 @@ pub fn clatmt(
                                         ((jr - jkl), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ir < m) {
+                                        if ir < m {
                                             {
                                                 clartg(
                                                     a[(
@@ -3601,18 +3557,18 @@ pub fn clatmt(
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
                                         }
-                                        irow = imax(1, (jch - jku));
-                                        il = ((ir + 2) - irow);
+                                        irow = imax(1, jch - jku);
+                                        il = (ir + 2) - irow;
                                         ctemp = czero;
-                                        iltemp = (jch > jku);
+                                        iltemp = jch > jku;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false, iltemp, true, il, c, s, a_c, w2_o, ilda,
@@ -3637,22 +3593,22 @@ pub fn clatmt(
                                             dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
-                                            icol = imax(1, ((jch - jku) - jkl));
-                                            il = ((ic + 2) - icol);
+                                            icol = imax(1, (jch - jku) - jkl);
+                                            il = (ic + 2) - icol;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
-                                                        (jch > (jku + jkl)),
+                                                        jch > (jku + jkl),
                                                         true,
                                                         il,
                                                         c,
@@ -3687,28 +3643,28 @@ pub fn clatmt(
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((n + jkl), m) + jku) - 1), 1);
+                                (1, ((imin(n + jkl, m) + jku) - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
-                                irow = imax(1, (jc - jku));
-                                if (jc < n) {
-                                    il = ((imin(m, (jc + jkl)) + 1) - irow);
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { clarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { clarnd(5, iseed) };
+                                irow = imax(1, jc - jku);
+                                if jc < n {
+                                    il = (imin(m, jc + jkl) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
-                                                (jc > jku),
+                                                jc > jku,
                                                 false,
                                                 il,
                                                 c,
@@ -3729,7 +3685,7 @@ pub fn clatmt(
                                         ((jc - jku), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ic < n) {
+                                        if ic < n {
                                             {
                                                 clartg(
                                                     a[(
@@ -3746,18 +3702,18 @@ pub fn clatmt(
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
                                         }
-                                        icol = imax(1, (jch - jkl));
-                                        il = ((ic + 2) - icol);
+                                        icol = imax(1, jch - jkl);
+                                        il = (ic + 2) - icol;
                                         ctemp = czero;
-                                        iltemp = (jch > jkl);
+                                        iltemp = jch > jkl;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true, iltemp, true, il, c, s, a_c, w2_o, ilda,
@@ -3782,22 +3738,22 @@ pub fn clatmt(
                                             dummy = clarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
-                                            irow = imax(1, ((jch - jkl) - jku));
-                                            il = ((ir + 2) - irow);
+                                            irow = imax(1, (jch - jkl) - jku);
+                                            il = (ir + 2) - irow;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
-                                                        (jch > (jkl + jku)),
+                                                        jch > (jkl + jku),
                                                         true,
                                                         il,
                                                         c,
@@ -3831,32 +3787,32 @@ pub fn clatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                     jku = lo_;
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
-                        iendch = (imin(m, (n + jkl)) - 1);
+                        iendch = imin(m, n + jkl) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((m + jku), n) - 1), (1 - jkl), -(1));
+                                ((imin(m + jku, n) - 1), (1 - jkl), -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
-                                irow = imax(1, ((jc - jku) + 1));
-                                if (jc > 0) {
-                                    il = ((imin(m, ((jc + jkl) + 1)) + 1) - irow);
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { clarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { clarnd(5, iseed) };
+                                irow = imax(1, (jc - jku) + 1);
+                                if jc > 0 {
+                                    il = (imin(m, (jc + jkl) + 1) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
                                                 false,
-                                                ((jc + jkl) < m),
+                                                (jc + jkl) < m,
                                                 il,
                                                 c,
                                                 s,
@@ -3875,7 +3831,7 @@ pub fn clatmt(
                                         ((jc + jkl), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ic > 0);
+                                        ilextr = ic > 0;
                                         if ilextr {
                                             {
                                                 clartg(
@@ -3887,27 +3843,27 @@ pub fn clatmt(
                                                 );
                                             }
                                             dummy = clarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
                                         }
                                         ic = imax(1, ic);
-                                        icol = imin((n - 1), (jch + jku));
-                                        iltemp = ((jch + jku) < n);
+                                        icol = imin(n - 1, jch + jku);
+                                        iltemp = (jch + jku) < n;
                                         ctemp = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     ilextr,
                                                     iltemp,
-                                                    ((icol + 2) - ic),
+                                                    (icol + 2) - ic,
                                                     c,
                                                     s,
                                                     a_c,
@@ -3929,24 +3885,24 @@ pub fn clatmt(
                                                 );
                                             }
                                             dummy = clarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((jch - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -3977,32 +3933,32 @@ pub fn clatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, llb, 1);
                     jkl = lo_;
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
-                        iendch = (imin(n, (m + jku)) - 1);
+                        iendch = imin(n, m + jku) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((n + jkl), m) - 1), (1 - jku), -(1));
+                                ((imin(n + jkl, m) - 1), (1 - jku), -(1));
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
-                                icol = imax(1, ((jr - jkl) + 1));
-                                if (jr > 0) {
-                                    il = ((imin(n, ((jr + jku) + 1)) + 1) - icol);
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { clarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { clarnd(5, iseed) };
+                                icol = imax(1, (jr - jkl) + 1);
+                                if jr > 0 {
+                                    il = (imin(n, (jr + jku) + 1) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
                                                 false,
-                                                ((jr + jku) < n),
+                                                (jr + jku) < n,
                                                 il,
                                                 c,
                                                 s,
@@ -4021,7 +3977,7 @@ pub fn clatmt(
                                         ((jr + jku), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ir > 0);
+                                        ilextr = ir > 0;
                                         if ilextr {
                                             {
                                                 clartg(
@@ -4033,27 +3989,27 @@ pub fn clatmt(
                                                 );
                                             }
                                             dummy = clarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
                                         }
                                         ir = imax(1, ir);
-                                        irow = imin((m - 1), (jch + jkl));
-                                        iltemp = ((jch + jkl) < m);
+                                        irow = imin(m - 1, jch + jkl);
+                                        iltemp = (jch + jkl) < m;
                                         ctemp = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     ilextr,
                                                     iltemp,
-                                                    ((irow + 2) - ir),
+                                                    (irow + 2) - ir,
                                                     c,
                                                     s,
                                                     a_c,
@@ -4075,24 +4031,24 @@ pub fn clatmt(
                                                 );
                                             }
                                             dummy = clarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * jch)) + ioffst)
                                                         - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                        + (jch - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -4120,12 +4076,11 @@ pub fn clatmt(
                 }
             }
         } else {
-            ipackg = ipack;
             ioffg = ioffst;
             if topdwn {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 6;
-                    ioffg = (uub + 1);
+                    ioffg = uub + 1;
                 } else {
                     ipackg = 1;
                 }
@@ -4146,13 +4101,13 @@ pub fn clatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                irow = imax(1, (jc - k));
-                                il = imin((jc + 1), (k + 2));
+                                irow = imax(1, jc - k);
+                                il = imin(jc + 1, k + 2);
                                 extra = czero;
                                 ctemp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { clarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { clarnd(5, iseed) };
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -4162,17 +4117,17 @@ pub fn clatmt(
                                     st = (s).conjugate();
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
-                                            (jc > k),
+                                            jc > k,
                                             true,
                                             il,
                                             c,
@@ -4186,19 +4141,19 @@ pub fn clatmt(
                                     }
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             true,
                                             false,
-                                            (imin(k, (n - jc)) + 1),
+                                            imin(k, n - jc) + 1,
                                             ct,
                                             st,
                                             a_c,
@@ -4240,19 +4195,19 @@ pub fn clatmt(
                                             st = (s).conjugate();
                                         }
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     s,
                                                     a_c,
@@ -4263,21 +4218,21 @@ pub fn clatmt(
                                                 )?;
                                             }
                                         }
-                                        irow = imax(1, (jch - k));
-                                        il = imin((jch + 1), (k + 2));
+                                        irow = imax(1, jch - k);
+                                        il = imin(jch + 1, k + 2);
                                         extra = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
-                                                    (jch > k),
+                                                    jch > k,
                                                     true,
                                                     il,
                                                     ct,
@@ -4303,16 +4258,16 @@ pub fn clatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 3)) {
+                if (ipack != ipackg) && (ipack != 3) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             if csym {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imin(n, (jc + uub)), 1);
+                                        (jc, imin(n, jc + uub), 1);
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -4324,7 +4279,7 @@ pub fn clatmt(
                             } else {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imin(n, (jc + uub)), 1);
+                                        (jc, imin(n, jc + uub), 1);
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -4338,7 +4293,7 @@ pub fn clatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 5) {
+                    if ipack == 5 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (((n - uub) + 1), n, 1);
                             jc = lo_;
@@ -4358,16 +4313,16 @@ pub fn clatmt(
                             }
                         }
                     }
-                    if (ipackg == 6) {
+                    if ipackg == 6 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
                     }
                 }
             } else {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 5;
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         ioffg = 1;
                     }
                 } else {
@@ -4390,12 +4345,12 @@ pub fn clatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((n - 1), 1, -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                il = imin(((n + 1) - jc), (k + 2));
+                                il = imin((n + 1) - jc, k + 2);
                                 extra = czero;
                                 ctemp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * { slarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { clarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { clarnd(5, iseed) });
+                                angle = lit(6.283185307179586) * { slarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { clarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { clarnd(5, iseed) };
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -4405,18 +4360,18 @@ pub fn clatmt(
                                     st = (s).conjugate();
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
                                             true,
-                                            ((n - jc) > k),
+                                            (n - jc) > k,
                                             il,
                                             c,
                                             s,
@@ -4428,21 +4383,21 @@ pub fn clatmt(
                                         )?;
                                     }
                                 }
-                                icol = imax(1, ((jc - k) + 1));
+                                icol = imax(1, (jc - k) + 1);
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             false,
                                             true,
-                                            ((jc + 2) - icol),
+                                            (jc + 2) - icol,
                                             ct,
                                             st,
                                             a_c,
@@ -4468,7 +4423,7 @@ pub fn clatmt(
                                             );
                                         }
                                         dummy = clarnd(5, iseed);
-                                        c = (T::from_real(realc) * dummy);
+                                        c = T::from_real(realc) * dummy;
                                         s *= dummy;
                                         ctemp = a[(((1 + ((1 - iskew) * jch)) + ioffg), jch)];
                                         if csym {
@@ -4480,19 +4435,19 @@ pub fn clatmt(
                                             st = (s).conjugate();
                                         }
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     s,
                                                     a_c,
@@ -4503,21 +4458,21 @@ pub fn clatmt(
                                                 )?;
                                             }
                                         }
-                                        il = imin(((n + 1) - jch), (k + 2));
+                                        il = imin((n + 1) - jch, k + 2);
                                         extra = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     true,
-                                                    ((n - jch) > k),
+                                                    (n - jch) > k,
                                                     il,
                                                     ct,
                                                     st,
@@ -4542,16 +4497,16 @@ pub fn clatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 4)) {
+                if (ipack != ipackg) && (ipack != 4) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             if csym {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imax(1, (jc - uub)), -(1));
+                                        (jc, imax(1, jc - uub), -(1));
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -4563,7 +4518,7 @@ pub fn clatmt(
                             } else {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imax(1, (jc - uub)), -(1));
+                                        (jc, imax(1, jc - uub), -(1));
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -4577,7 +4532,7 @@ pub fn clatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                             jc = lo_;
@@ -4596,7 +4551,7 @@ pub fn clatmt(
                             }
                         }
                     }
-                    if (ipackg == 5) {
+                    if ipackg == 5 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
@@ -4608,7 +4563,7 @@ pub fn clatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jc = lo_;
                     while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                        irow = (ioffst + ((1 - iskew) * jc));
+                        irow = ioffst + ((1 - iskew) * jc);
                         a[(irow, jc)] = T::new((a[(irow, jc)]).real_part(), zero);
 
                         jc += st_;
@@ -4617,7 +4572,7 @@ pub fn clatmt(
             }
         }
     } else {
-        if (isym == 1) {
+        if isym == 1 {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
@@ -4653,15 +4608,15 @@ pub fn clatmt(
                 }
             }
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipack != ipackg) {
-        if (ipack == 1) {
+    if ipack != ipackg {
+        if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                 j = lo_;
@@ -4679,7 +4634,7 @@ pub fn clatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, m, 1);
                 j = lo_;
@@ -4697,7 +4652,7 @@ pub fn clatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             icol = 1;
             irow = 0;
             {
@@ -4709,7 +4664,7 @@ pub fn clatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -4722,7 +4677,7 @@ pub fn clatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             icol = 1;
             irow = 0;
             {
@@ -4734,7 +4689,7 @@ pub fn clatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -4747,11 +4702,11 @@ pub fn clatmt(
                     j += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            if (ipack == 5) {
+        } else if ipack >= 5 {
+            if ipack == 5 {
                 uub = 0;
             }
-            if (ipack == 6) {
+            if ipack == 6 {
                 llb = 0;
             }
             {
@@ -4759,7 +4714,7 @@ pub fn clatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imin((j + llb), m), 1, -(1));
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imin(j + llb, m), 1, -(1));
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -4776,7 +4731,7 @@ pub fn clatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin((j + llb), m), 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin(j + llb, m), 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -4789,7 +4744,7 @@ pub fn clatmt(
                 }
             }
         }
-        if ((ipack == 3) || (ipack == 4)) {
+        if (ipack == 3) || (ipack == 4) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (icol, m, 1);
                 jc = lo_;
@@ -4808,9 +4763,9 @@ pub fn clatmt(
                     jc += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            ir1 = ((uub + llb) + 2);
-            ir2 = ((uub + m) + 2);
+        } else if ipack >= 5 {
+            ir1 = (uub + llb) + 2;
+            ir2 = (uub + m) + 2;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 jc = lo_;
@@ -4826,7 +4781,7 @@ pub fn clatmt(
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax(1, imin(ir1, (ir2 - jc))), lda, 1);
+                            (imax(1, imin(ir1, ir2 - jc)), lda, 1);
                         jr = lo_;
                         while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                             a[(jr, jc)] = czero;
@@ -4840,10 +4795,6 @@ pub fn clatmt(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -4852,14 +4803,13 @@ pub fn clatmt(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlatmt(
     m: i32,
     n: i32,
     dist: char,
-    mut iseed: &mut Fa<i32>,
+    iseed: &mut Fa<i32>,
     sym: char,
-    mut d: &mut Fa<f64>,
+    d: &mut Fa<f64>,
     mode: i32,
     cond: f64,
     dmax: f64,
@@ -4867,81 +4817,78 @@ pub fn zlatmt(
     kl: i32,
     ku: i32,
     pack: char,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut work: &mut Fa<Complex<f64>>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<i32> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut c: Complex<f64> = czero;
-    let mut ct: Complex<f64> = czero;
+    let mut info: i32;
+    let mut c: Complex<f64>;
+    let mut ct: Complex<f64>;
     let mut dummy: Complex<f64> = czero;
-    let mut extra: Complex<f64> = czero;
-    let mut s: Complex<f64> = czero;
-    let mut st: Complex<f64> = czero;
-    let mut ztemp: Complex<f64> = czero;
-    let mut alpha: f64 = zero;
-    let mut angle: f64 = zero;
+    let mut extra: Complex<f64>;
+    let mut s: Complex<f64>;
+    let mut st: Complex<f64>;
+    let mut ztemp: Complex<f64>;
+    let alpha: f64;
+    let mut angle: f64;
     let mut realc: f64 = zero;
-    let mut temp: f64 = zero;
-    let mut i: i32 = 0;
-    let mut ic: i32 = 0;
+    let mut temp: f64;
+    let mut i: i32;
+    let mut ic: i32;
     let mut icol: i32 = 0;
-    let mut idist: i32 = 0;
-    let mut iendch: i32 = 0;
-    let mut iinfo: i32 = 0;
-    let mut il: i32 = 0;
-    let mut ilda: i32 = 0;
-    let mut ioffg: i32 = 0;
-    let mut ioffst: i32 = 0;
-    let mut ipack: i32 = 0;
-    let mut ipackg: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut ir1: i32 = 0;
-    let mut ir2: i32 = 0;
+
+    let mut iendch: i32;
+    let mut iinfo: i32;
+    let mut il: i32;
+    let ilda: i32;
+    let mut ioffg: i32;
+    let ioffst: i32;
+    let ipack: i32;
+    let mut ipackg: i32;
+    let mut ir: i32;
+    let ir1: i32;
+    let ir2: i32;
     let mut irow: i32 = 0;
     let mut irsign: i32 = 0;
-    let mut iskew: i32 = 0;
-    let mut isym: i32 = 0;
-    let mut isympk: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jc: i32 = 0;
-    let mut jch: i32 = 0;
-    let mut jkl: i32 = 0;
-    let mut jku: i32 = 0;
-    let mut jr: i32 = 0;
-    let mut k: i32 = 0;
-    let mut llb: i32 = 0;
-    let mut minlda: i32 = 0;
-    let mut mnmin: i32 = 0;
-    let mut mr: i32 = 0;
-    let mut nc: i32 = 0;
-    let mut uub: i32 = 0;
+    let iskew: i32;
+    let isym: i32;
+    let mut isympk: i32;
+    let mut j: i32;
+    let mut jc: i32;
+    let mut jch: i32;
+    let mut jkl: i32;
+    let mut jku: i32;
+    let mut jr: i32;
+    let mut k: i32;
+    let mut llb: i32;
+
+    let mut uub: i32;
     let mut csym: bool = false;
-    let mut givens: bool = false;
-    let mut ilextr: bool = false;
-    let mut iltemp: bool = false;
-    let mut topdwn: bool = false;
+    let mut givens: bool;
+    let mut ilextr: bool;
+    let mut iltemp: bool;
+
     info = 0;
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok(info);
         }
     }
-    if lsame(dist, 'U') {
-        idist = 1;
+    let idist: i32 = if lsame(dist, 'U') {
+        1
     } else if lsame(dist, 'S') {
-        idist = 2;
+        2
     } else if lsame(dist, 'N') {
-        idist = 3;
+        3
     } else {
-        idist = -(1);
-    }
+        -(1)
+    };
     if lsame(sym, 'N') {
         isym = 1;
         irsign = 0;
@@ -4987,92 +4934,85 @@ pub fn zlatmt(
     } else {
         ipack = -(1);
     }
-    mnmin = imin(m, n);
-    llb = imin(kl, (m - 1));
-    uub = imin(ku, (n - 1));
-    mr = imin(m, (n + llb));
-    nc = imin(n, (m + uub));
-    if ((ipack == 5) || (ipack == 6)) {
-        minlda = (uub + 1);
-    } else if (ipack == 7) {
-        minlda = ((llb + uub) + 1);
+    let mnmin: i32 = imin(m, n);
+    llb = imin(kl, m - 1);
+    uub = imin(ku, n - 1);
+    let mr: i32 = imin(m, n + llb);
+    let nc: i32 = imin(n, m + uub);
+    let minlda: i32 = if (ipack == 5) || (ipack == 6) {
+        uub + 1
+    } else if ipack == 7 {
+        (llb + uub) + 1
     } else {
-        minlda = m;
-    }
+        m
+    };
     givens = false;
-    if (isym == 1) {
-        if (fr(llb + uub) < (lit(0.3) * fr(imax(1, (mr + nc))))) {
+    if isym == 1 {
+        if fr(llb + uub) < (lit(0.3) * fr(imax(1, mr + nc))) {
             givens = true;
         }
     } else {
-        if ((2 * llb) < m) {
+        if (2 * llb) < m {
             givens = true;
         }
     }
-    if ((lda < m) && (lda >= minlda)) {
+    if (lda < m) && (lda >= minlda) {
         givens = true;
     }
-    if (m < 0) {
+    if m < 0 {
         info = -(1);
-    } else if ((m != n) && (isym != 1)) {
+    } else if (m != n) && (isym != 1) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (idist == -(1)) {
+    } else if idist == -(1) {
         info = -(3);
-    } else if (isym == -(1)) {
+    } else if isym == -(1) {
         info = -(5);
-    } else if (i32::abs(mode) > 6) {
+    } else if i32::abs(mode) > 6 {
         info = -(7);
-    } else if (((mode != 0) && (i32::abs(mode) != 6)) && (cond < one)) {
+    } else if ((mode != 0) && (i32::abs(mode) != 6)) && (cond < one) {
         info = -(8);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(10);
-    } else if ((ku < 0) || ((isym != 1) && (kl != ku))) {
+    } else if (ku < 0) || ((isym != 1) && (kl != ku)) {
         info = -(11);
-    } else if (((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
+    } else if ((((ipack == -(1)) || ((isympk == 1) && (isym == 1)))
         || (((isympk == 2) && (isym == 1)) && (kl > 0)))
         || (((isympk == 3) && (isym == 1)) && (ku > 0)))
-        || ((isympk != 0) && (m != n)))
+        || ((isympk != 0) && (m != n))
     {
         info = -(12);
-    } else if (lda < imax(1, minlda)) {
+    } else if lda < imax(1, minlda) {
         info = -(14);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     }
     {
         let (lo_, hi_, st_): (i32, i32, i32) = (1, 4, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            iseed[i] = (i32::abs(iseed[i]) % 4096);
+            iseed[i] = i32::abs(iseed[i]) % 4096;
 
             i += st_;
         }
     }
-    if ((iseed[4_i32] % 2) != 1) {
+    if (iseed[4_i32] % 2) != 1 {
         iseed[4_i32] += 1;
     }
     {
         dlatm7(mode, cond, irsign, idist, iseed, d, mnmin, rank)?;
         iinfo = 0;
     }
-    if (iinfo != 0) {
+    if iinfo != 0 {
         info = 1;
         {
             return Ok(info);
         }
     }
-    if ((d[1_i32]).abs() <= (d[rank]).abs()) {
-        topdwn = true;
-    } else {
-        topdwn = false;
-    }
-    if ((mode != 0) && (i32::abs(mode) != 6)) {
+    let topdwn: bool = (d[1_i32]).abs() <= (d[rank]).abs();
+    if (mode != 0) && (i32::abs(mode) != 6) {
         temp = (d[1_i32]).abs();
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (2, rank, 1);
@@ -5083,8 +5023,8 @@ pub fn zlatmt(
                 i += st_;
             }
         }
-        if (temp > zero) {
-            alpha = (dmax / temp);
+        if temp > zero {
+            alpha = dmax / temp;
         } else {
             info = 2;
             {
@@ -5098,11 +5038,11 @@ pub fn zlatmt(
     {
         zlaset(None, lda, n, czero, czero, a, lda);
     }
-    if (ipack > 4) {
-        ilda = (lda - 1);
+    if ipack > 4 {
+        ilda = lda - 1;
         iskew = 1;
-        if (ipack > 5) {
-            ioffst = (uub + 1);
+        if ipack > 5 {
+            ioffst = uub + 1;
         } else {
             ioffst = 1;
         }
@@ -5112,7 +5052,7 @@ pub fn zlatmt(
         ioffst = 0;
     }
     ipackg = 0;
-    if ((llb == 0) && (uub == 0)) {
+    if (llb == 0) && (uub == 0) {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, mnmin, 1);
             j = lo_;
@@ -5122,12 +5062,12 @@ pub fn zlatmt(
                 j += st_;
             }
         }
-        if ((ipack <= 2) || (ipack >= 5)) {
+        if (ipack <= 2) || (ipack >= 5) {
             ipackg = ipack;
         }
     } else if givens {
-        if (isym == 1) {
-            if (ipack > 4) {
+        if isym == 1 {
+            if ipack > 4 {
                 ipackg = ipack;
             } else {
                 ipackg = 0;
@@ -5149,28 +5089,28 @@ pub fn zlatmt(
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((m + jku), n) + jkl) - 1), 1);
+                                (1, ((imin(m + jku, n) + jkl) - 1), 1);
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
-                                icol = imax(1, (jr - jkl));
-                                if (jr < m) {
-                                    il = ((imin(n, (jr + jku)) + 1) - icol);
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { zlarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { zlarnd(5, iseed) };
+                                icol = imax(1, jr - jkl);
+                                if jr < m {
+                                    il = (imin(n, jr + jku) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
-                                                (jr > jkl),
+                                                jr > jkl,
                                                 false,
                                                 il,
                                                 c,
@@ -5191,7 +5131,7 @@ pub fn zlatmt(
                                         ((jr - jkl), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ir < m) {
+                                        if ir < m {
                                             {
                                                 zlartg(
                                                     a[(
@@ -5208,18 +5148,18 @@ pub fn zlatmt(
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
                                         }
-                                        irow = imax(1, (jch - jku));
-                                        il = ((ir + 2) - irow);
+                                        irow = imax(1, jch - jku);
+                                        il = (ir + 2) - irow;
                                         ztemp = czero;
-                                        iltemp = (jch > jku);
+                                        iltemp = jch > jku;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false, iltemp, true, il, c, s, a_c, w2_o, ilda,
@@ -5244,22 +5184,22 @@ pub fn zlatmt(
                                             dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
-                                            icol = imax(1, ((jch - jku) - jkl));
-                                            il = ((ic + 2) - icol);
+                                            icol = imax(1, (jch - jku) - jkl);
+                                            il = (ic + 2) - icol;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
-                                                        (jch > (jku + jkl)),
+                                                        jch > (jku + jkl),
                                                         true,
                                                         il,
                                                         c,
@@ -5294,28 +5234,28 @@ pub fn zlatmt(
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                (1, ((imin((n + jkl), m) + jku) - 1), 1);
+                                (1, ((imin(n + jkl, m) + jku) - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
-                                irow = imax(1, (jc - jku));
-                                if (jc < n) {
-                                    il = ((imin(m, (jc + jkl)) + 1) - irow);
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { zlarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { zlarnd(5, iseed) };
+                                irow = imax(1, jc - jku);
+                                if jc < n {
+                                    il = (imin(m, jc + jkl) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
-                                                (jc > jku),
+                                                jc > jku,
                                                 false,
                                                 il,
                                                 c,
@@ -5336,7 +5276,7 @@ pub fn zlatmt(
                                         ((jc - jku), 1, (-(jkl) - jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        if (ic < n) {
+                                        if ic < n {
                                             {
                                                 zlartg(
                                                     a[(
@@ -5353,18 +5293,18 @@ pub fn zlatmt(
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
                                         }
-                                        icol = imax(1, (jch - jkl));
-                                        il = ((ic + 2) - icol);
+                                        icol = imax(1, jch - jkl);
+                                        il = (ic + 2) - icol;
                                         ztemp = czero;
-                                        iltemp = (jch > jkl);
+                                        iltemp = jch > jkl;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true, iltemp, true, il, c, s, a_c, w2_o, ilda,
@@ -5389,22 +5329,22 @@ pub fn zlatmt(
                                             dummy = zlarnd(5, iseed);
                                             c = (T::from_real(realc) * dummy).conjugate();
                                             s = (neg(s * dummy)).conjugate();
-                                            irow = imax(1, ((jch - jkl) - jku));
-                                            il = ((ir + 2) - irow);
+                                            irow = imax(1, (jch - jkl) - jku);
+                                            il = (ir + 2) - irow;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
-                                                        (jch > (jkl + jku)),
+                                                        jch > (jkl + jku),
                                                         true,
                                                         il,
                                                         c,
@@ -5438,32 +5378,32 @@ pub fn zlatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                     jku = lo_;
                     while (st_ > 0 && jku <= hi_) || (st_ < 0 && jku >= hi_) {
-                        iendch = (imin(m, (n + jkl)) - 1);
+                        iendch = imin(m, n + jkl) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((m + jku), n) - 1), (1 - jkl), -(1));
+                                ((imin(m + jku, n) - 1), (1 - jkl), -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
-                                irow = imax(1, ((jc - jku) + 1));
-                                if (jc > 0) {
-                                    il = ((imin(m, ((jc + jkl) + 1)) + 1) - irow);
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { zlarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { zlarnd(5, iseed) };
+                                irow = imax(1, (jc - jku) + 1);
+                                if jc > 0 {
+                                    il = (imin(m, (jc + jkl) + 1) + 1) - irow;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 false,
                                                 false,
-                                                ((jc + jkl) < m),
+                                                (jc + jkl) < m,
                                                 il,
                                                 c,
                                                 s,
@@ -5482,7 +5422,7 @@ pub fn zlatmt(
                                         ((jc + jkl), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ic > 0);
+                                        ilextr = ic > 0;
                                         if ilextr {
                                             {
                                                 zlartg(
@@ -5494,27 +5434,27 @@ pub fn zlatmt(
                                                 );
                                             }
                                             dummy = zlarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
                                         }
                                         ic = imax(1, ic);
-                                        icol = imin((n - 1), (jch + jku));
-                                        iltemp = ((jch + jku) < n);
+                                        icol = imin(n - 1, jch + jku);
+                                        iltemp = (jch + jku) < n;
                                         ztemp = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     ilextr,
                                                     iltemp,
-                                                    ((icol + 2) - ic),
+                                                    (icol + 2) - ic,
                                                     c,
                                                     s,
                                                     a_c,
@@ -5536,24 +5476,24 @@ pub fn zlatmt(
                                                 );
                                             }
                                             dummy = zlarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                    let w2_o = ((jch - (iskew * icol)) + ioffst)
                                                         - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                        + (icol - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         false,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -5584,32 +5524,32 @@ pub fn zlatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, llb, 1);
                     jkl = lo_;
                     while (st_ > 0 && jkl <= hi_) || (st_ < 0 && jkl >= hi_) {
-                        iendch = (imin(n, (m + jku)) - 1);
+                        iendch = imin(n, m + jku) - 1;
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) =
-                                ((imin((n + jkl), m) - 1), (1 - jku), -(1));
+                                ((imin(n + jkl, m) - 1), (1 - jku), -(1));
                             jr = lo_;
                             while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                 extra = czero;
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
-                                icol = imax(1, ((jr - jkl) + 1));
-                                if (jr > 0) {
-                                    il = ((imin(n, ((jr + jku) + 1)) + 1) - icol);
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { zlarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { zlarnd(5, iseed) };
+                                icol = imax(1, (jr - jkl) + 1);
+                                if jr > 0 {
+                                    il = (imin(n, (jr + jku) + 1) + 1) - icol;
                                     {
-                                        let w2_n = (a.len() as i32
+                                        let _w2_n = (a.len() as i32
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
                                         {
-                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let w2_o = ((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32);
                                             let a_c = cells_of(a.get_data_mut());
                                             crate::larot::larot_k(
                                                 true,
                                                 false,
-                                                ((jr + jku) < n),
+                                                (jr + jku) < n,
                                                 il,
                                                 c,
                                                 s,
@@ -5628,7 +5568,7 @@ pub fn zlatmt(
                                         ((jr + jku), iendch, (jkl + jku));
                                     jch = lo_;
                                     while (st_ > 0 && jch <= hi_) || (st_ < 0 && jch >= hi_) {
-                                        ilextr = (ir > 0);
+                                        ilextr = ir > 0;
                                         if ilextr {
                                             {
                                                 zlartg(
@@ -5640,27 +5580,27 @@ pub fn zlatmt(
                                                 );
                                             }
                                             dummy = zlarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
                                         }
                                         ir = imax(1, ir);
-                                        irow = imin((m - 1), (jch + jkl));
-                                        iltemp = ((jch + jkl) < m);
+                                        irow = imin(m - 1, jch + jkl);
+                                        iltemp = (jch + jkl) < m;
                                         ztemp = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     ilextr,
                                                     iltemp,
-                                                    ((irow + 2) - ir),
+                                                    (irow + 2) - ir,
                                                     c,
                                                     s,
                                                     a_c,
@@ -5682,24 +5622,24 @@ pub fn zlatmt(
                                                 );
                                             }
                                             dummy = zlarnd(5, iseed);
-                                            c = (T::from_real(realc) * dummy);
+                                            c = T::from_real(realc) * dummy;
                                             s *= dummy;
-                                            il = ((imin(iendch, ((jch + jkl) + jku)) + 2) - jch);
+                                            il = (imin(iendch, (jch + jkl) + jku) + 2) - jch;
                                             extra = czero;
                                             {
-                                                let w2_n = (a.len() as i32
+                                                let _w2_n = (a.len() as i32
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
                                                 {
-                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                    let w2_o = ((irow - (iskew * jch)) + ioffst)
                                                         - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                        + (jch - 1) * (a.get_shape()[0] as i32);
                                                     let a_c = cells_of(a.get_data_mut());
                                                     crate::larot::larot_k(
                                                         true,
                                                         true,
-                                                        (((jch + jkl) + jku) <= iendch),
+                                                        ((jch + jkl) + jku) <= iendch,
                                                         il,
                                                         c,
                                                         s,
@@ -5727,12 +5667,11 @@ pub fn zlatmt(
                 }
             }
         } else {
-            ipackg = ipack;
             ioffg = ioffst;
             if topdwn {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 6;
-                    ioffg = (uub + 1);
+                    ioffg = uub + 1;
                 } else {
                     ipackg = 1;
                 }
@@ -5753,13 +5692,13 @@ pub fn zlatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n - 1), 1);
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                irow = imax(1, (jc - k));
-                                il = imin((jc + 1), (k + 2));
+                                irow = imax(1, jc - k);
+                                il = imin(jc + 1, k + 2);
                                 extra = czero;
                                 ztemp = a[(((jc - (iskew * (jc + 1))) + ioffg), (jc + 1))];
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { zlarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { zlarnd(5, iseed) };
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -5769,17 +5708,17 @@ pub fn zlatmt(
                                     st = (s).conjugate();
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
-                                            (jc > k),
+                                            jc > k,
                                             true,
                                             il,
                                             c,
@@ -5793,19 +5732,19 @@ pub fn zlatmt(
                                     }
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             true,
                                             false,
-                                            (imin(k, (n - jc)) + 1),
+                                            imin(k, n - jc) + 1,
                                             ct,
                                             st,
                                             a_c,
@@ -5847,19 +5786,19 @@ pub fn zlatmt(
                                             st = (s).conjugate();
                                         }
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     s,
                                                     a_c,
@@ -5870,21 +5809,21 @@ pub fn zlatmt(
                                                 )?;
                                             }
                                         }
-                                        irow = imax(1, (jch - k));
-                                        il = imin((jch + 1), (k + 2));
+                                        irow = imax(1, jch - k);
+                                        il = imin(jch + 1, k + 2);
                                         extra = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
-                                                    (jch > k),
+                                                    jch > k,
                                                     true,
                                                     il,
                                                     ct,
@@ -5910,16 +5849,16 @@ pub fn zlatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 3)) {
+                if (ipack != ipackg) && (ipack != 3) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             if csym {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imin(n, (jc + uub)), 1);
+                                        (jc, imin(n, jc + uub), 1);
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -5931,7 +5870,7 @@ pub fn zlatmt(
                             } else {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imin(n, (jc + uub)), 1);
+                                        (jc, imin(n, jc + uub), 1);
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -5945,7 +5884,7 @@ pub fn zlatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 5) {
+                    if ipack == 5 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (((n - uub) + 1), n, 1);
                             jc = lo_;
@@ -5965,16 +5904,16 @@ pub fn zlatmt(
                             }
                         }
                     }
-                    if (ipackg == 6) {
+                    if ipackg == 6 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
                     }
                 }
             } else {
-                if (ipack >= 5) {
+                if ipack >= 5 {
                     ipackg = 5;
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         ioffg = 1;
                     }
                 } else {
@@ -5997,12 +5936,12 @@ pub fn zlatmt(
                             let (lo_, hi_, st_): (i32, i32, i32) = ((n - 1), 1, -(1));
                             jc = lo_;
                             while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                                il = imin(((n + 1) - jc), (k + 2));
+                                il = imin((n + 1) - jc, k + 2);
                                 extra = czero;
                                 ztemp = a[(((1 + ((1 - iskew) * jc)) + ioffg), jc)];
-                                angle = (lit(6.283185307179586) * { dlarnd(1, iseed) });
-                                c = (T::from_real((angle).cos()) * { zlarnd(5, iseed) });
-                                s = (T::from_real((angle).sin()) * { zlarnd(5, iseed) });
+                                angle = lit(6.283185307179586) * { dlarnd(1, iseed) };
+                                c = T::from_real((angle).cos()) * { zlarnd(5, iseed) };
+                                s = T::from_real((angle).sin()) * { zlarnd(5, iseed) };
                                 if csym {
                                     ct = c;
                                     st = s;
@@ -6012,18 +5951,18 @@ pub fn zlatmt(
                                     st = (s).conjugate();
                                 }
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = (((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             false,
                                             true,
-                                            ((n - jc) > k),
+                                            (n - jc) > k,
                                             il,
                                             c,
                                             s,
@@ -6035,21 +5974,21 @@ pub fn zlatmt(
                                         )?;
                                     }
                                 }
-                                icol = imax(1, ((jc - k) + 1));
+                                icol = imax(1, (jc - k) + 1);
                                 {
-                                    let w2_n = (a.len() as i32
+                                    let _w2_n = (a.len() as i32
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
                                     {
-                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let w2_o = ((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32);
                                         let a_c = cells_of(a.get_data_mut());
                                         crate::larot::larot_k(
                                             true,
                                             false,
                                             true,
-                                            ((jc + 2) - icol),
+                                            (jc + 2) - icol,
                                             ct,
                                             st,
                                             a_c,
@@ -6075,7 +6014,7 @@ pub fn zlatmt(
                                             );
                                         }
                                         dummy = zlarnd(5, iseed);
-                                        c = (T::from_real(realc) * dummy);
+                                        c = T::from_real(realc) * dummy;
                                         s *= dummy;
                                         ztemp = a[(((1 + ((1 - iskew) * jch)) + ioffg), jch)];
                                         if csym {
@@ -6087,19 +6026,19 @@ pub fn zlatmt(
                                             st = (s).conjugate();
                                         }
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = ((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     true,
                                                     true,
                                                     true,
-                                                    (k + 2),
+                                                    k + 2,
                                                     c,
                                                     s,
                                                     a_c,
@@ -6110,21 +6049,21 @@ pub fn zlatmt(
                                                 )?;
                                             }
                                         }
-                                        il = imin(((n + 1) - jch), (k + 2));
+                                        il = imin((n + 1) - jch, k + 2);
                                         extra = czero;
                                         {
-                                            let w2_n = (a.len() as i32
+                                            let _w2_n = (a.len() as i32
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
                                             {
-                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let w2_o = (((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32);
                                                 let a_c = cells_of(a.get_data_mut());
                                                 crate::larot::larot_k(
                                                     false,
                                                     true,
-                                                    ((n - jch) > k),
+                                                    (n - jch) > k,
                                                     il,
                                                     ct,
                                                     st,
@@ -6149,16 +6088,16 @@ pub fn zlatmt(
                         k += st_;
                     }
                 }
-                if ((ipack != ipackg) && (ipack != 4)) {
+                if (ipack != ipackg) && (ipack != 4) {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (n, 1, -(1));
                         jc = lo_;
                         while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                            irow = (ioffst - (iskew * jc));
+                            irow = ioffst - (iskew * jc);
                             if csym {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imax(1, (jc - uub)), -(1));
+                                        (jc, imax(1, jc - uub), -(1));
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -6170,7 +6109,7 @@ pub fn zlatmt(
                             } else {
                                 {
                                     let (lo_, hi_, st_): (i32, i32, i32) =
-                                        (jc, imax(1, (jc - uub)), -(1));
+                                        (jc, imax(1, jc - uub), -(1));
                                     jr = lo_;
                                     while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                                         a[((jr + irow), jc)] =
@@ -6184,7 +6123,7 @@ pub fn zlatmt(
                             jc += st_;
                         }
                     }
-                    if (ipack == 6) {
+                    if ipack == 6 {
                         {
                             let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
                             jc = lo_;
@@ -6203,7 +6142,7 @@ pub fn zlatmt(
                             }
                         }
                     }
-                    if (ipackg == 5) {
+                    if ipackg == 5 {
                         ipackg = ipack;
                     } else {
                         ipackg = 0;
@@ -6215,7 +6154,7 @@ pub fn zlatmt(
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                     jc = lo_;
                     while (st_ > 0 && jc <= hi_) || (st_ < 0 && jc >= hi_) {
-                        irow = (ioffst + ((1 - iskew) * jc));
+                        irow = ioffst + ((1 - iskew) * jc);
                         a[(irow, jc)] = T::new((a[(irow, jc)]).real_part(), zero);
 
                         jc += st_;
@@ -6224,7 +6163,7 @@ pub fn zlatmt(
             }
         }
     } else {
-        if (isym == 1) {
+        if isym == 1 {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
                 let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
@@ -6260,15 +6199,15 @@ pub fn zlatmt(
                 }
             }
         }
-        if (iinfo != 0) {
+        if iinfo != 0 {
             info = 3;
             {
                 return Ok(info);
             }
         }
     }
-    if (ipack != ipackg) {
-        if (ipack == 1) {
+    if ipack != ipackg {
+        if ipack == 1 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, m, 1);
                 j = lo_;
@@ -6286,7 +6225,7 @@ pub fn zlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 2) {
+        } else if ipack == 2 {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, m, 1);
                 j = lo_;
@@ -6304,7 +6243,7 @@ pub fn zlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 3) {
+        } else if ipack == 3 {
             icol = 1;
             irow = 0;
             {
@@ -6316,7 +6255,7 @@ pub fn zlatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -6329,7 +6268,7 @@ pub fn zlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack == 4) {
+        } else if ipack == 4 {
             icol = 1;
             irow = 0;
             {
@@ -6341,7 +6280,7 @@ pub fn zlatmt(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             irow += 1;
-                            if (irow > lda) {
+                            if irow > lda {
                                 irow = 1;
                                 icol += 1;
                             }
@@ -6354,11 +6293,11 @@ pub fn zlatmt(
                     j += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            if (ipack == 5) {
+        } else if ipack >= 5 {
+            if ipack == 5 {
                 uub = 0;
             }
-            if (ipack == 6) {
+            if ipack == 6 {
                 llb = 0;
             }
             {
@@ -6366,7 +6305,7 @@ pub fn zlatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = (imin((j + llb), m), 1, -(1));
+                        let (lo_, hi_, st_): (i32, i32, i32) = (imin(j + llb, m), 1, -(1));
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -6383,7 +6322,7 @@ pub fn zlatmt(
                 j = lo_;
                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                     {
-                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin((j + llb), m), 1);
+                        let (lo_, hi_, st_): (i32, i32, i32) = ((j - uub), imin(j + llb, m), 1);
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + uub) + 1), j)] = a[(i, j)];
@@ -6396,7 +6335,7 @@ pub fn zlatmt(
                 }
             }
         }
-        if ((ipack == 3) || (ipack == 4)) {
+        if (ipack == 3) || (ipack == 4) {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (icol, m, 1);
                 jc = lo_;
@@ -6415,9 +6354,9 @@ pub fn zlatmt(
                     jc += st_;
                 }
             }
-        } else if (ipack >= 5) {
-            ir1 = ((uub + llb) + 2);
-            ir2 = ((uub + m) + 2);
+        } else if ipack >= 5 {
+            ir1 = (uub + llb) + 2;
+            ir2 = (uub + m) + 2;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 jc = lo_;
@@ -6433,7 +6372,7 @@ pub fn zlatmt(
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) =
-                            (imax(1, imin(ir1, (ir2 - jc))), lda, 1);
+                            (imax(1, imin(ir1, ir2 - jc)), lda, 1);
                         jr = lo_;
                         while (st_ > 0 && jr <= hi_) || (st_ < 0 && jr >= hi_) {
                             a[(jr, jc)] = czero;
@@ -6447,9 +6386,5 @@ pub fn zlatmt(
             }
         }
     }
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }

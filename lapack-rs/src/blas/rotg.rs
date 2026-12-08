@@ -8,7 +8,6 @@
     clippy::imprecise_flops,
     clippy::suboptimal_flops,
     clippy::unreadable_literal,
-    unused_assignments,
     clippy::assign_op_pattern
 )]
 

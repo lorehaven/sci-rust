@@ -18,8 +18,7 @@
     clippy::items_after_statements,
     clippy::suboptimal_flops,
     clippy::unreadable_literal,
-    clippy::while_float,
-    unreachable_code
+    clippy::while_float
 )]
 
 use fortran_array::prelude::*;
@@ -54,12 +53,11 @@ use super::bdb5::{cunbdb5, dorbdb5, sorbdb5, zunbdb5};
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
@@ -78,50 +76,46 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     let tauq1 = &mut tauq1_s;
     let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f32 = zero;
     let mut s: f32 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = -1;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = -1;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = fr(lworkopt);
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     } else if lquery {
         {
             return Ok(toi(work[1_i32].real_part()));
@@ -131,26 +125,26 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
-                    let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
+                    let _w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = swin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
+                    let _w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = swin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                     );
                     let w4_o = w4_.clone();
                     srot(
-                        ((q - i) + 1),
+                        (q - i) + 1,
                         &mut w2_,
                         i32::signum(ldx11),
                         &mut w4_,
@@ -160,16 +154,16 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     );
                     sput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                         &w2_,
                         &w2_o,
                     );
                     sput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                         &w4_,
                         &w4_o,
@@ -179,10 +173,10 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 slarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -195,11 +189,11 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -209,15 +203,15 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -231,8 +225,8 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -240,11 +234,11 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -253,19 +247,19 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -279,28 +273,28 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                snrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                snrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                snrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                snrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                snrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                snrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                snrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                snrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -308,21 +302,21 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -331,13 +325,13 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -346,16 +340,16 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 sorbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -366,41 +360,40 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                sscal((p - i), lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
+                sscal(p - i, lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
             }
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 slarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -409,14 +402,14 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     slarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -431,14 +424,14 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -449,16 +442,16 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -472,8 +465,8 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -482,13 +475,13 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -498,15 +491,15 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -520,8 +513,8 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -536,10 +529,10 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 slarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -551,13 +544,13 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -567,15 +560,15 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -589,8 +582,8 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -598,10 +591,6 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -610,72 +599,67 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sorbdb2(
     m: i32,
     p: i32,
     q: i32,
-    mut x11: &mut Fa<f32>,
+    x11: &mut Fa<f32>,
     ldx11: i32,
-    mut x21: &mut Fa<f32>,
+    x21: &mut Fa<f32>,
     ldx21: i32,
-    mut theta: &mut Fa<f32>,
-    mut phi: &mut Fa<f32>,
-    mut taup1: &mut Fa<f32>,
-    mut taup2: &mut Fa<f32>,
-    mut tauq1: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
+    theta: &mut Fa<f32>,
+    phi: &mut Fa<f32>,
+    taup1: &mut Fa<f32>,
+    taup2: &mut Fa<f32>,
+    tauq1: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f32 = zero;
     let mut s: f32 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = work.len() as i32;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = fr(lworkopt);
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     } else if lquery {
         {
             return Ok(());
@@ -685,26 +669,26 @@ pub fn sorbdb2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
-                    let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
+                    let _w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = swin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
+                    let _w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = swin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                     );
                     let w4_o = w4_.clone();
                     srot(
-                        ((q - i) + 1),
+                        (q - i) + 1,
                         &mut w2_,
                         i32::signum(ldx11),
                         &mut w4_,
@@ -714,16 +698,16 @@ pub fn sorbdb2(
                     );
                     sput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                         &w2_,
                         &w2_o,
                     );
                     sput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                         &w4_,
                         &w4_o,
@@ -733,10 +717,10 @@ pub fn sorbdb2(
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 slarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -749,11 +733,11 @@ pub fn sorbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -763,15 +747,15 @@ pub fn sorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -785,8 +769,8 @@ pub fn sorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -794,11 +778,11 @@ pub fn sorbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -807,19 +791,19 @@ pub fn sorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -833,28 +817,28 @@ pub fn sorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                snrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                snrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                snrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                snrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                snrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                snrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                snrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                snrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -862,21 +846,21 @@ pub fn sorbdb2(
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -885,13 +869,13 @@ pub fn sorbdb2(
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -900,16 +884,16 @@ pub fn sorbdb2(
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 sorbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -920,41 +904,40 @@ pub fn sorbdb2(
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                sscal((p - i), lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
+                sscal(p - i, lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
             }
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 slarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -963,14 +946,14 @@ pub fn sorbdb2(
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     slarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -985,14 +968,14 @@ pub fn sorbdb2(
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -1003,16 +986,16 @@ pub fn sorbdb2(
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -1026,8 +1009,8 @@ pub fn sorbdb2(
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -1036,13 +1019,13 @@ pub fn sorbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -1052,15 +1035,15 @@ pub fn sorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -1074,8 +1057,8 @@ pub fn sorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -1090,10 +1073,10 @@ pub fn sorbdb2(
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 slarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -1105,13 +1088,13 @@ pub fn sorbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -1121,15 +1104,15 @@ pub fn sorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -1143,8 +1126,8 @@ pub fn sorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -1152,10 +1135,6 @@ pub fn sorbdb2(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -1164,12 +1143,11 @@ pub fn sorbdb2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1, 1]);
@@ -1188,50 +1166,46 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     let tauq1 = &mut tauq1_s;
     let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f64 = zero;
     let mut s: f64 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = -1;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = -1;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = fr(lworkopt);
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     } else if lquery {
         {
             return Ok(toi(work[1_i32].real_part()));
@@ -1241,26 +1215,26 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
-                    let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
+                    let _w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = swin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
+                    let _w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = swin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                     );
                     let w4_o = w4_.clone();
                     drot(
-                        ((q - i) + 1),
+                        (q - i) + 1,
                         &mut w2_,
                         i32::signum(ldx11),
                         &mut w4_,
@@ -1270,16 +1244,16 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     );
                     sput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                         &w2_,
                         &w2_o,
                     );
                     sput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                         &w4_,
                         &w4_o,
@@ -1289,10 +1263,10 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 dlarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -1305,11 +1279,11 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -1319,15 +1293,15 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -1341,8 +1315,8 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -1350,11 +1324,11 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -1363,19 +1337,19 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -1389,28 +1363,28 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -1418,21 +1392,21 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -1441,13 +1415,13 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -1456,16 +1430,16 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 dorbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -1476,41 +1450,40 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dscal((p - i), lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
+                dscal(p - i, lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
             }
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 dlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -1519,14 +1492,14 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     dlarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -1541,14 +1514,14 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -1559,16 +1532,16 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -1582,8 +1555,8 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -1592,13 +1565,13 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -1608,15 +1581,15 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -1630,8 +1603,8 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -1646,10 +1619,10 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 dlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -1661,13 +1634,13 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -1677,15 +1650,15 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -1699,8 +1672,8 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -1708,10 +1681,6 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -1720,72 +1689,67 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dorbdb2(
     m: i32,
     p: i32,
     q: i32,
-    mut x11: &mut Fa<f64>,
+    x11: &mut Fa<f64>,
     ldx11: i32,
-    mut x21: &mut Fa<f64>,
+    x21: &mut Fa<f64>,
     ldx21: i32,
-    mut theta: &mut Fa<f64>,
-    mut phi: &mut Fa<f64>,
-    mut taup1: &mut Fa<f64>,
-    mut taup2: &mut Fa<f64>,
-    mut tauq1: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
+    theta: &mut Fa<f64>,
+    phi: &mut Fa<f64>,
+    taup1: &mut Fa<f64>,
+    taup2: &mut Fa<f64>,
+    tauq1: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f64 = zero;
     let mut s: f64 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = work.len() as i32;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = fr(lworkopt);
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     } else if lquery {
         {
             return Ok(());
@@ -1795,26 +1759,26 @@ pub fn dorbdb2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
-                    let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
+                    let _w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = swin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
+                    let _w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = swin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                     );
                     let w4_o = w4_.clone();
                     drot(
-                        ((q - i) + 1),
+                        (q - i) + 1,
                         &mut w2_,
                         i32::signum(ldx11),
                         &mut w4_,
@@ -1824,16 +1788,16 @@ pub fn dorbdb2(
                     );
                     sput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx11,
                         &w2_,
                         &w2_o,
                     );
                     sput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        ((q - i) + 1),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                        (q - i) + 1,
                         ldx21,
                         &w4_,
                         &w4_o,
@@ -1843,10 +1807,10 @@ pub fn dorbdb2(
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 dlarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -1859,11 +1823,11 @@ pub fn dorbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -1873,15 +1837,15 @@ pub fn dorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -1895,8 +1859,8 @@ pub fn dorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -1904,11 +1868,11 @@ pub fn dorbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -1917,19 +1881,19 @@ pub fn dorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -1943,28 +1907,28 @@ pub fn dorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -1972,21 +1936,21 @@ pub fn dorbdb2(
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -1995,13 +1959,13 @@ pub fn dorbdb2(
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -2010,16 +1974,16 @@ pub fn dorbdb2(
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 dorbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -2030,41 +1994,40 @@ pub fn dorbdb2(
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dscal((p - i), lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
+                dscal(p - i, lit(-1.0), &mut wview(x11.get_data_mut(), ow2_), 1);
             }
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 dlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -2073,14 +2036,14 @@ pub fn dorbdb2(
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     dlarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -2095,14 +2058,14 @@ pub fn dorbdb2(
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -2113,16 +2076,16 @@ pub fn dorbdb2(
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -2136,8 +2099,8 @@ pub fn dorbdb2(
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -2146,13 +2109,13 @@ pub fn dorbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -2162,15 +2125,15 @@ pub fn dorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -2184,8 +2147,8 @@ pub fn dorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -2200,10 +2163,10 @@ pub fn dorbdb2(
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 dlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -2215,13 +2178,13 @@ pub fn dorbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -2231,15 +2194,15 @@ pub fn dorbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -2253,8 +2216,8 @@ pub fn dorbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -2262,10 +2225,6 @@ pub fn dorbdb2(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -2274,13 +2233,11 @@ pub fn dorbdb2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (zero, _one) = (R::zero(), R::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
@@ -2298,50 +2255,46 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     let tauq1 = &mut tauq1_s;
     let mut work_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f32 = zero;
     let mut s: f32 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = -1;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = -1;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = T::from_real(sroundup_lwork(lworkopt));
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     } else if lquery {
         {
             return Ok(toi(work[1_i32].real_part()));
@@ -2351,33 +2304,33 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
                     let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = vwin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                     );
                     let w2_o = w2_.clone();
                     let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = vwin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                     );
                     let w4_o = w4_.clone();
-                    csrot(((q - i) + 1), &mut w2_, ldx11, &mut w4_, ldx21, c, s);
+                    csrot((q - i) + 1, &mut w2_, ldx11, &mut w4_, ldx21, c, s);
                     vput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                         &w4_,
                         &w4_o,
@@ -2385,17 +2338,17 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                clacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 clarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -2408,11 +2361,11 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -2422,15 +2375,15 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -2444,8 +2397,8 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -2453,11 +2406,11 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -2466,19 +2419,19 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -2492,33 +2445,33 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                clacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                scnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                scnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                scnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                scnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                scnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                scnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                scnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                scnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -2526,21 +2479,21 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -2549,13 +2502,13 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -2564,16 +2517,16 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 cunbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -2584,34 +2537,33 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                 cscal(
-                    (p - i),
+                    p - i,
                     T::new(lit(-1.0), lit(0.0)),
                     &mut wview(x11.get_data_mut(), ow2_),
                     1,
@@ -2620,10 +2572,10 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 clarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -2632,14 +2584,14 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     clarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -2654,14 +2606,14 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -2672,16 +2624,16 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -2695,8 +2647,8 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -2705,13 +2657,13 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -2721,15 +2673,15 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -2743,8 +2695,8 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -2759,10 +2711,10 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 clarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -2774,13 +2726,13 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -2790,15 +2742,15 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -2812,8 +2764,8 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -2821,10 +2773,6 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -2833,72 +2781,66 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cunbdb2(
     m: i32,
     p: i32,
     q: i32,
-    mut x11: &mut Fa<Complex<f32>>,
+    x11: &mut Fa<Complex<f32>>,
     ldx11: i32,
-    mut x21: &mut Fa<Complex<f32>>,
+    x21: &mut Fa<Complex<f32>>,
     ldx21: i32,
-    mut theta: &mut Fa<f32>,
-    mut phi: &mut Fa<f32>,
-    mut taup1: &mut Fa<Complex<f32>>,
-    mut taup2: &mut Fa<Complex<f32>>,
-    mut tauq1: &mut Fa<Complex<f32>>,
-    mut work: &mut Fa<Complex<f32>>,
+    theta: &mut Fa<f32>,
+    phi: &mut Fa<f32>,
+    taup1: &mut Fa<Complex<f32>>,
+    taup2: &mut Fa<Complex<f32>>,
+    tauq1: &mut Fa<Complex<f32>>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f32 = zero;
     let mut s: f32 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = work.len() as i32;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = T::from_real(sroundup_lwork(lworkopt));
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     } else if lquery {
         {
             return Ok(());
@@ -2908,33 +2850,33 @@ pub fn cunbdb2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
                     let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = vwin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                     );
                     let w2_o = w2_.clone();
                     let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = vwin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                     );
                     let w4_o = w4_.clone();
-                    csrot(((q - i) + 1), &mut w2_, ldx11, &mut w4_, ldx21, c, s);
+                    csrot((q - i) + 1, &mut w2_, ldx11, &mut w4_, ldx21, c, s);
                     vput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                         &w4_,
                         &w4_o,
@@ -2942,17 +2884,17 @@ pub fn cunbdb2(
                 }
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                clacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 clarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -2965,11 +2907,11 @@ pub fn cunbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -2979,15 +2921,15 @@ pub fn cunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -3001,8 +2943,8 @@ pub fn cunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -3010,11 +2952,11 @@ pub fn cunbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -3023,19 +2965,19 @@ pub fn cunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -3049,33 +2991,33 @@ pub fn cunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                clacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                scnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                scnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                scnrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                scnrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                scnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                scnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                scnrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                scnrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -3083,21 +3025,21 @@ pub fn cunbdb2(
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -3106,13 +3048,13 @@ pub fn cunbdb2(
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -3121,16 +3063,16 @@ pub fn cunbdb2(
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 cunbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -3141,34 +3083,33 @@ pub fn cunbdb2(
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                 cscal(
-                    (p - i),
+                    p - i,
                     T::new(lit(-1.0), lit(0.0)),
                     &mut wview(x11.get_data_mut(), ow2_),
                     1,
@@ -3177,10 +3118,10 @@ pub fn cunbdb2(
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 clarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -3189,14 +3130,14 @@ pub fn cunbdb2(
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     clarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -3211,14 +3152,14 @@ pub fn cunbdb2(
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -3229,16 +3170,16 @@ pub fn cunbdb2(
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -3252,8 +3193,8 @@ pub fn cunbdb2(
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -3262,13 +3203,13 @@ pub fn cunbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -3278,15 +3219,15 @@ pub fn cunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -3300,8 +3241,8 @@ pub fn cunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -3316,10 +3257,10 @@ pub fn cunbdb2(
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 clarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -3331,13 +3272,13 @@ pub fn cunbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -3347,15 +3288,15 @@ pub fn cunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -3369,8 +3310,8 @@ pub fn cunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -3378,10 +3319,6 @@ pub fn cunbdb2(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -3390,12 +3327,11 @@ pub fn cunbdb2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1, 1]);
@@ -3414,50 +3350,46 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     let tauq1 = &mut tauq1_s;
     let mut work_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f64 = zero;
     let mut s: f64 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = -1;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = -1;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = T::from_real(fr(lworkopt));
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     } else if lquery {
         {
             return Ok(toi(work[1_i32].real_part()));
@@ -3467,33 +3399,33 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
                     let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = vwin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                     );
                     let w2_o = w2_.clone();
                     let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = vwin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                     );
                     let w4_o = w4_.clone();
-                    zdrot(((q - i) + 1), &mut w2_, ldx11, &mut w4_, ldx21, c, s);
+                    zdrot((q - i) + 1, &mut w2_, ldx11, &mut w4_, ldx21, c, s);
                     vput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                         &w4_,
                         &w4_o,
@@ -3501,17 +3433,17 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                zlacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 zlarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -3524,11 +3456,11 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -3538,15 +3470,15 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -3560,8 +3492,8 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -3569,11 +3501,11 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -3582,19 +3514,19 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -3608,33 +3540,33 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                zlacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dznrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dznrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dznrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dznrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dznrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dznrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dznrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dznrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -3642,21 +3574,21 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -3665,13 +3597,13 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -3680,16 +3612,16 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 zunbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -3700,34 +3632,33 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                 zscal(
-                    (p - i),
+                    p - i,
                     T::new(lit(-1.0), lit(0.0)),
                     &mut wview(x11.get_data_mut(), ow2_),
                     1,
@@ -3736,10 +3667,10 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 zlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -3748,14 +3679,14 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     zlarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -3770,14 +3701,14 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -3788,16 +3719,16 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -3811,8 +3742,8 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -3821,13 +3752,13 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -3837,15 +3768,15 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -3859,8 +3790,8 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -3875,10 +3806,10 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 zlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -3890,13 +3821,13 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -3906,15 +3837,15 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -3928,8 +3859,8 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -3937,10 +3868,6 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -3949,72 +3876,67 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zunbdb2(
     m: i32,
     p: i32,
     q: i32,
-    mut x11: &mut Fa<Complex<f64>>,
+    x11: &mut Fa<Complex<f64>>,
     ldx11: i32,
-    mut x21: &mut Fa<Complex<f64>>,
+    x21: &mut Fa<Complex<f64>>,
     ldx21: i32,
-    mut theta: &mut Fa<f64>,
-    mut phi: &mut Fa<f64>,
-    mut taup1: &mut Fa<Complex<f64>>,
-    mut taup2: &mut Fa<Complex<f64>>,
-    mut tauq1: &mut Fa<Complex<f64>>,
-    mut work: &mut Fa<Complex<f64>>,
+    theta: &mut Fa<f64>,
+    phi: &mut Fa<f64>,
+    taup1: &mut Fa<Complex<f64>>,
+    taup2: &mut Fa<Complex<f64>>,
+    tauq1: &mut Fa<Complex<f64>>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
+    let mut info: i32;
+
     let mut c: f64 = zero;
     let mut s: f64 = zero;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ilarf: i32 = 0;
     let mut iorbdb5: i32 = 0;
-    let mut llarf: i32 = 0;
+    let llarf: i32;
     let mut lorbdb5: i32 = 0;
-    let mut lworkmin: i32 = 0;
-    let mut lworkopt: i32 = 0;
-    let mut lquery: bool = false;
-    lwork = work.len() as i32;
+    let lworkmin: i32;
+    let lworkopt: i32;
+
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    lquery = (lwork == -(1));
-    if (m < 0) {
+    let lquery: bool = lwork == -(1);
+    if m < 0 {
         info = -(1);
-    } else if ((p < 0) || (p > (m - p))) {
+    } else if (p < 0) || (p > (m - p)) {
         info = -(2);
-    } else if (((q < 0) || (q < p)) || ((m - q) < p)) {
+    } else if ((q < 0) || (q < p)) || ((m - q) < p) {
         info = -(3);
-    } else if (ldx11 < imax(1, p)) {
+    } else if ldx11 < imax(1, p) {
         info = -(5);
-    } else if (ldx21 < imax(1, (m - p))) {
+    } else if ldx21 < imax(1, m - p) {
         info = -(7);
     }
-    if (info == 0) {
+    if info == 0 {
         ilarf = 2;
-        llarf = imax(imax((p - 1), (m - p)), (q - 1));
+        llarf = imax(imax(p - 1, m - p), q - 1);
         iorbdb5 = 2;
-        lorbdb5 = (q - 1);
-        lworkopt = imax(((ilarf + llarf) - 1), ((iorbdb5 + lorbdb5) - 1));
+        lorbdb5 = q - 1;
+        lworkopt = imax((ilarf + llarf) - 1, (iorbdb5 + lorbdb5) - 1);
         lworkmin = lworkopt;
         work[1_i32] = T::from_real(fr(lworkopt));
-        if ((lwork < lworkmin) && !(lquery)) {
+        if (lwork < lworkmin) && !(lquery) {
             info = -(14);
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     } else if lquery {
         {
             return Ok(());
@@ -4024,33 +3946,33 @@ pub fn zunbdb2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, p, 1);
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
-            if (i > 1) {
+            if i > 1 {
                 {
                     let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx11))).max(1);
                     let mut w2_ = vwin(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                     );
                     let w2_o = w2_.clone();
                     let w4_n = (1 + ((((q - i) + 1) - 1) * i32::abs(ldx21))).max(1);
                     let mut w4_ = vwin(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                     );
                     let w4_o = w4_.clone();
-                    zdrot(((q - i) + 1), &mut w2_, ldx11, &mut w4_, ldx21, c, s);
+                    zdrot((q - i) + 1, &mut w2_, ldx11, &mut w4_, ldx21, c, s);
                     vput_(
                         x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(w2_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx11))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         x21,
-                        ((i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                        (i - 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                         i32::min(w4_n, i32::max(1, 1 + (((q - i) + 1) - 1) * i32::abs(ldx21))),
                         &w4_,
                         &w4_o,
@@ -4058,17 +3980,17 @@ pub fn zunbdb2(
                 }
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                zlacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
                 let mut t4_ = tauq1[i];
-                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+                let ow3_ = i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32);
 
                 zlarfgp(
-                    ((q - i) + 1),
+                    (q - i) + 1,
                     &mut t1_,
                     &mut wview(x11.get_data_mut(), ow3_),
                     ldx11,
@@ -4081,11 +4003,11 @@ pub fn zunbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx11).max(1),
                     (((x11.len() as i32 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)))
                         .max(1)
@@ -4095,15 +4017,15 @@ pub fn zunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((p - i), ((q - i) + 1))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (p - i))));
+                let w6_n = (imax(p - i, (q - i) + 1)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, p - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (p - i),
-                        ((q - i) + 1),
+                        p - i,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -4117,8 +4039,8 @@ pub fn zunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (p - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, p - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -4126,11 +4048,11 @@ pub fn zunbdb2(
             {
                 let w2_ = swin(
                     x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
+                    i - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    (q - i) + 1,
                     ldx11,
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32))).max(1)
                         + (ldx21).max(1)
@@ -4139,19 +4061,19 @@ pub fn zunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), ((q - i) + 1))).max(1);
+                let w6_n = (imax(((m - p) - i) + 1, (q - i) + 1)).max(1);
                 let mut w6_ = vwin(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Right,
-                        (((m - p) - i) + 1),
-                        ((q - i) + 1),
+                        ((m - p) - i) + 1,
+                        (q - i) + 1,
                         w2_.get_data(),
                         0,
                         i32::signum(ldx11),
@@ -4165,33 +4087,33 @@ pub fn zunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (((m - p) - i) + 1))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, ((m - p) - i) + 1)),
                     &w6_,
                     &w6_o,
                 );
             }
             {
-                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
+                zlacgv((q - i) + 1, &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dznrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dznrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             } * {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
-                dznrm2((p - i), &rview(x11.get_data(), ow2_), 1)
+                dznrm2(p - i, &rview(x11.get_data(), ow2_), 1)
             }) + ({
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dznrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dznrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             } * {
-                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow2_ = i - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
-                dznrm2((((m - p) - i) + 1), &rview(x21.get_data(), ow2_), 1)
+                dznrm2(((m - p) - i) + 1, &rview(x21.get_data(), ow2_), 1)
             }))
             .sqrt();
             theta[i] = (s).atan2(c);
@@ -4199,21 +4121,21 @@ pub fn zunbdb2(
                 let w2_n = (p - i).max(1);
                 let mut w2_ = vwin(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                 );
                 let w2_o = w2_.clone();
                 let w4_n = (((m - p) - i) + 1).max(1);
                 let mut w4_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                 );
                 let w4_o = w4_.clone();
                 let w6_ld = (ldx11).max(1);
                 let w6_ = mwin(
                     x11,
-                    ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
+                    (i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32),
                     w6_ld,
                     i32::min(
                         ((x11.len() as i32
@@ -4222,13 +4144,13 @@ pub fn zunbdb2(
                             + w6_ld
                             - 1)
                             / w6_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w8_ld = (ldx21).max(1);
                 let w8_ = mwin(
                     x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32),
                     w8_ld,
                     i32::min(
                         ((x21.len() as i32
@@ -4237,16 +4159,16 @@ pub fn zunbdb2(
                             + w8_ld
                             - 1)
                             / w8_ld,
-                        i32::max(1, (q - i)),
+                        i32::max(1, q - i),
                     ),
                 );
                 let w10_n = (lorbdb5).max(1);
-                let mut w10_ = vwin(work, (iorbdb5 - 1), i32::min(w10_n, i32::max(1, (q - i))));
+                let mut w10_ = vwin(work, iorbdb5 - 1, i32::min(w10_n, i32::max(1, q - i)));
                 let w10_o = w10_.clone();
                 zunbdb5(
-                    (p - i),
-                    (((m - p) - i) + 1),
-                    (q - i),
+                    p - i,
+                    ((m - p) - i) + 1,
+                    q - i,
                     &mut w2_,
                     1,
                     &mut w4_,
@@ -4257,34 +4179,33 @@ pub fn zunbdb2(
                     ldx21,
                     &mut w10_,
                 )?;
-                childinfo = 0;
                 vput_(
                     x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w2_n, i32::max(1, (p - i))),
+                    (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
+                    i32::min(w2_n, i32::max(1, p - i)),
                     &w2_,
                     &w2_o,
                 );
                 vput_(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(w4_n, i32::max(1, (((m - p) - i) + 1))),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
+                    i32::min(w4_n, i32::max(1, ((m - p) - i) + 1)),
                     &w4_,
                     &w4_o,
                 );
                 vput_(
                     work,
-                    (iorbdb5 - 1),
-                    i32::min(w10_n, i32::max(1, (q - i))),
+                    iorbdb5 - 1,
+                    i32::min(w10_n, i32::max(1, q - i)),
                     &w10_,
                     &w10_o,
                 );
             }
             {
-                let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                let ow2_ = (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                 zscal(
-                    (p - i),
+                    p - i,
                     T::new(lit(-1.0), lit(0.0)),
                     &mut wview(x11.get_data_mut(), ow2_),
                     1,
@@ -4293,10 +4214,10 @@ pub fn zunbdb2(
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 zlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -4305,14 +4226,14 @@ pub fn zunbdb2(
                 x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
-            if (i < p) {
+            if i < p {
                 {
                     let mut t1_ = x11[((i + 1), i)];
                     let mut t4_ = taup1[i];
-                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+                    let ow3_ = (i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32);
 
                     zlarfgp(
-                        (p - i),
+                        p - i,
                         &mut t1_,
                         &mut wview(x11.get_data_mut(), ow3_),
                         1,
@@ -4327,14 +4248,14 @@ pub fn zunbdb2(
                 {
                     let w2_ = vwin(
                         x11,
-                        ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
+                        (i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32),
                         i32::min(
                             x11.len() as i32
                                 - ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
                             i32::max(1, 1 + ((p - i) - 1) * i32::abs(1)),
                         ),
                     );
-                    let (w4_ld, w4_c) = (
+                    let (_w4_ld, _w4_c) = (
                         (ldx11).max(1),
                         (((x11.len() as i32
                             - ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)))
@@ -4345,16 +4266,16 @@ pub fn zunbdb2(
                         .max(1),
                     );
 
-                    let w6_n = (imax((p - i), (q - i))).max(1);
-                    let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                    let w6_n = (imax(p - i, q - i)).max(1);
+                    let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                     let w6_o = w6_.clone();
                     {
                         let co_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)).max(0)
                             as usize;
                         larf1f_s(
                             Side::Left,
-                            (p - i),
-                            (q - i),
+                            p - i,
+                            q - i,
                             w2_.get_data(),
                             0,
                             1,
@@ -4368,8 +4289,8 @@ pub fn zunbdb2(
                     }
                     vput_(
                         work,
-                        (ilarf - 1),
-                        i32::min(w6_n, i32::max(1, (q - i))),
+                        ilarf - 1,
+                        i32::min(w6_n, i32::max(1, q - i)),
                         &w6_,
                         &w6_o,
                     );
@@ -4378,13 +4299,13 @@ pub fn zunbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -4394,15 +4315,15 @@ pub fn zunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -4416,8 +4337,8 @@ pub fn zunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -4432,10 +4353,10 @@ pub fn zunbdb2(
             {
                 let mut t1_ = x21[(i, i)];
                 let mut t4_ = taup2[i];
-                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+                let ow3_ = (i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32);
 
                 zlarfgp(
-                    (((m - p) - i) + 1),
+                    ((m - p) - i) + 1,
                     &mut t1_,
                     &mut wview(x21.get_data_mut(), ow3_),
                     1,
@@ -4447,13 +4368,13 @@ pub fn zunbdb2(
             {
                 let w2_ = vwin(
                     x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    i - 1 + (i - 1) * (x21.get_shape()[0] as i32),
                     i32::min(
                         x21.len() as i32 - (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
                         i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs(1)),
                     ),
                 );
-                let (w4_ld, w4_c) = (
+                let (_w4_ld, _w4_c) = (
                     (ldx21).max(1),
                     (((x21.len() as i32 - (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)))
                         .max(1)
@@ -4463,15 +4384,15 @@ pub fn zunbdb2(
                     .max(1),
                 );
 
-                let w6_n = (imax((((m - p) - i) + 1), (q - i))).max(1);
-                let mut w6_ = vwin(work, (ilarf - 1), i32::min(w6_n, i32::max(1, (q - i))));
+                let w6_n = (imax(((m - p) - i) + 1, q - i)).max(1);
+                let mut w6_ = vwin(work, ilarf - 1, i32::min(w6_n, i32::max(1, q - i)));
                 let w6_o = w6_.clone();
                 {
                     let co_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)).max(0) as usize;
                     larf1f_s(
                         Side::Left,
-                        (((m - p) - i) + 1),
-                        (q - i),
+                        ((m - p) - i) + 1,
+                        q - i,
                         w2_.get_data(),
                         0,
                         1,
@@ -4485,8 +4406,8 @@ pub fn zunbdb2(
                 }
                 vput_(
                     work,
-                    (ilarf - 1),
-                    i32::min(w6_n, i32::max(1, (q - i))),
+                    ilarf - 1,
+                    i32::min(w6_n, i32::max(1, q - i)),
                     &w6_,
                     &w6_o,
                 );
@@ -4494,9 +4415,5 @@ pub fn zunbdb2(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

@@ -34,7 +34,6 @@
     clippy::cast_possible_wrap,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::float_cmp,
     clippy::items_after_statements,
     clippy::many_single_char_names,
@@ -45,8 +44,7 @@
     clippy::too_many_lines,
     clippy::type_complexity,
     clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq,
-    unused_assignments
+    clippy::useless_let_if_seq
 )]
 
 use fortran_array::prelude::*;
@@ -392,7 +390,10 @@ pub(crate) fn stemr<T: Scalar<Real = R> + Number, R: RealScalar>(
     }
     let mut info = 0;
     if n == 2 {
-        let (mut r1, mut r2, mut cs, mut sn) = (zero, zero, zero, zero);
+        let mut r1;
+        let mut r2;
+        let mut cs = zero;
+        let mut sn = zero;
         if !wantz {
             let (a, b) = lae2(d[1_i32], e[1_i32], d[2_i32]);
             r1 = a;

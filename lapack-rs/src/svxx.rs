@@ -23,8 +23,7 @@
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     clippy::identity_op,
-    clippy::nonminimal_bool,
-    unreachable_code
+    clippy::nonminimal_bool
 )]
 
 use fortran_array::prelude::*;
@@ -83,86 +82,79 @@ const fn imax(a: i32, b: i32) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgesvxx(
     fact: Fact,
     trans: Trans,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut af: &mut Fa<f32>,
+    af: &mut Fa<f32>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f32>,
-    mut c: &mut Fa<f32>,
-    mut b: &mut Fa<f32>,
+    r_: &mut Fa<f32>,
+    c: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f32;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
+
     let mut colcnd: f32 = zero;
-    let mut rcmax: f32 = zero;
-    let mut rcmin: f32 = zero;
+    let mut rcmax: f32;
+    let mut rcmin: f32;
     let mut rowcnd: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(10);
     } else {
         if rowequ {
@@ -178,15 +170,15 @@ pub fn sgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -199,40 +191,36 @@ pub fn sgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(12);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(14);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = sgeequb(n, n, a, lda, r_, c, &mut rowcnd, &mut colcnd, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = slaqge(n, n, a, lda, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -272,7 +260,7 @@ pub fn sgesvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             slacpy(None, n, n, a, lda, af, ldaf);
         }
@@ -280,7 +268,7 @@ pub fn sgesvxx(
             let r_ = sgetrf(n, n, af, ldaf, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = sla_gerpvgrw(n, info, a, lda, af, ldaf);
             {
                 *equed_out = equed;
@@ -294,7 +282,6 @@ pub fn sgesvxx(
     }
     {
         sgetrs(trans, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -304,7 +291,7 @@ pub fn sgesvxx(
         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
         let w6_o = w6_.clone();
         let t_ = sgerfsx(
             trans,
@@ -335,15 +322,15 @@ pub fn sgesvxx(
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
         vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
-        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             slascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -352,11 +339,8 @@ pub fn sgesvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Double Precision implementation of `dgesvxx`
@@ -364,86 +348,79 @@ pub fn sgesvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgesvxx(
     fact: Fact,
     trans: Trans,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut af: &mut Fa<f64>,
+    af: &mut Fa<f64>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f64>,
-    mut c: &mut Fa<f64>,
-    mut b: &mut Fa<f64>,
+    r_: &mut Fa<f64>,
+    c: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f64;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
+
     let mut colcnd: f64 = zero;
-    let mut rcmax: f64 = zero;
-    let mut rcmin: f64 = zero;
+    let mut rcmax: f64;
+    let mut rcmin: f64;
     let mut rowcnd: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(10);
     } else {
         if rowequ {
@@ -459,15 +436,15 @@ pub fn dgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -480,40 +457,36 @@ pub fn dgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(12);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(14);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = dgeequb(n, n, a, lda, r_, c, &mut rowcnd, &mut colcnd, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = dlaqge(n, n, a, lda, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -553,7 +526,7 @@ pub fn dgesvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             dlacpy(None, n, n, a, lda, af, ldaf);
         }
@@ -561,7 +534,7 @@ pub fn dgesvxx(
             let r_ = dgetrf(n, n, af, ldaf, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = dla_gerpvgrw(n, info, a, lda, af, ldaf);
             {
                 *equed_out = equed;
@@ -575,14 +548,13 @@ pub fn dgesvxx(
     }
     {
         dgetrs(trans, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dgerfsx(
             trans,
@@ -612,15 +584,15 @@ pub fn dgesvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             dlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -629,11 +601,8 @@ pub fn dgesvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Single Precision implementation of `cgesvxx`
@@ -641,86 +610,79 @@ pub fn dgesvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgesvxx(
     fact: Fact,
     trans: Trans,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f32>>,
+    af: &mut Fa<Complex<f32>>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f32>,
-    mut c: &mut Fa<f32>,
-    mut b: &mut Fa<Complex<f32>>,
+    r_: &mut Fa<f32>,
+    c: &mut Fa<f32>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f32;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
+
     let mut colcnd: f32 = zero;
-    let mut rcmax: f32 = zero;
-    let mut rcmin: f32 = zero;
+    let mut rcmax: f32;
+    let mut rcmin: f32;
     let mut rowcnd: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(10);
     } else {
         if rowequ {
@@ -736,15 +698,15 @@ pub fn cgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -757,40 +719,36 @@ pub fn cgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(12);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(14);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = cgeequb(n, n, a, lda, r_, c, &mut rowcnd, &mut colcnd, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = claqge(n, n, a, lda, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -830,7 +788,7 @@ pub fn cgesvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             clacpy(None, n, n, a, lda, af, ldaf);
         }
@@ -838,7 +796,7 @@ pub fn cgesvxx(
             let r_ = cgetrf(n, n, af, ldaf, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = cla_gerpvgrw(n, info, a, lda, af, ldaf);
             {
                 *equed_out = equed;
@@ -852,7 +810,6 @@ pub fn cgesvxx(
     }
     {
         cgetrs(trans, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -895,13 +852,13 @@ pub fn cgesvxx(
         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
         vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             clascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -910,11 +867,8 @@ pub fn cgesvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Double Precision implementation of `zgesvxx`
@@ -922,86 +876,79 @@ pub fn cgesvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgesvxx(
     fact: Fact,
     trans: Trans,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f64>>,
+    af: &mut Fa<Complex<f64>>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f64>,
-    mut c: &mut Fa<f64>,
-    mut b: &mut Fa<Complex<f64>>,
+    r_: &mut Fa<f64>,
+    c: &mut Fa<f64>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f64;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
+
     let mut colcnd: f64 = zero;
-    let mut rcmax: f64 = zero;
-    let mut rcmin: f64 = zero;
+    let mut rcmax: f64;
+    let mut rcmin: f64;
     let mut rowcnd: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(10);
     } else {
         if rowequ {
@@ -1017,15 +964,15 @@ pub fn zgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -1038,40 +985,36 @@ pub fn zgesvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(12);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(14);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = zgeequb(n, n, a, lda, r_, c, &mut rowcnd, &mut colcnd, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = zlaqge(n, n, a, lda, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -1111,7 +1054,7 @@ pub fn zgesvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             zlacpy(None, n, n, a, lda, af, ldaf);
         }
@@ -1119,7 +1062,7 @@ pub fn zgesvxx(
             let r_ = zgetrf(n, n, af, ldaf, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = zla_gerpvgrw(n, info, a, lda, af, ldaf);
             {
                 *equed_out = equed;
@@ -1133,7 +1076,6 @@ pub fn zgesvxx(
     }
     {
         zgetrs(trans, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -1176,13 +1118,13 @@ pub fn zgesvxx(
         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
         vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             zlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -1191,11 +1133,8 @@ pub fn zgesvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Single Precision implementation of `sgbsvxx`
@@ -1203,7 +1142,6 @@ pub fn zgesvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgbsvxx(
     fact: Fact,
     trans: Trans,
@@ -1211,85 +1149,79 @@ pub fn sgbsvxx(
     kl: i32,
     ku: i32,
     nrhs: i32,
-    mut ab: &mut Fa<f32>,
+    ab: &mut Fa<f32>,
     ldab: i32,
-    mut afb: &mut Fa<f32>,
+    afb: &mut Fa<f32>,
     ldafb: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f32>,
-    mut c: &mut Fa<f32>,
-    mut b: &mut Fa<f32>,
+    r_: &mut Fa<f32>,
+    c: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f32;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut i: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
+
     let mut colcnd: f32 = zero;
-    let mut rcmax: f32 = zero;
-    let mut rcmin: f32 = zero;
+    let mut rcmax: f32;
+    let mut rcmin: f32;
     let mut rowcnd: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(12);
     } else {
         if rowequ {
@@ -1305,15 +1237,15 @@ pub fn sgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(13);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -1326,28 +1258,24 @@ pub fn sgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(14);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(15);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
@@ -1366,12 +1294,12 @@ pub fn sgbsvxx(
             )?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = slaqgb(n, n, kl, ku, ab, ldab, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -1411,7 +1339,7 @@ pub fn sgbsvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
@@ -1433,7 +1361,7 @@ pub fn sgbsvxx(
             let r_ = sgbtrf(n, n, kl, ku, afb, ldafb, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = sla_gbrpvgrw(n, kl, ku, info, ab, ldab, afb, ldafb);
             {
                 *equed_out = equed;
@@ -1447,7 +1375,6 @@ pub fn sgbsvxx(
     }
     {
         sgbtrs(trans, n, kl, ku, nrhs, afb, ldafb, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -1457,7 +1384,7 @@ pub fn sgbsvxx(
         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
         let w6_o = w6_.clone();
         let t_ = sgbrfsx(
             trans,
@@ -1490,15 +1417,15 @@ pub fn sgbsvxx(
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
         vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
-        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             slascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -1507,11 +1434,8 @@ pub fn sgbsvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Double Precision implementation of `dgbsvxx`
@@ -1519,7 +1443,6 @@ pub fn sgbsvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgbsvxx(
     fact: Fact,
     trans: Trans,
@@ -1527,85 +1450,79 @@ pub fn dgbsvxx(
     kl: i32,
     ku: i32,
     nrhs: i32,
-    mut ab: &mut Fa<f64>,
+    ab: &mut Fa<f64>,
     ldab: i32,
-    mut afb: &mut Fa<f64>,
+    afb: &mut Fa<f64>,
     ldafb: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f64>,
-    mut c: &mut Fa<f64>,
-    mut b: &mut Fa<f64>,
+    r_: &mut Fa<f64>,
+    c: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f64;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut i: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
+
     let mut colcnd: f64 = zero;
-    let mut rcmax: f64 = zero;
-    let mut rcmin: f64 = zero;
+    let mut rcmax: f64;
+    let mut rcmin: f64;
     let mut rowcnd: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(12);
     } else {
         if rowequ {
@@ -1621,15 +1538,15 @@ pub fn dgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(13);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -1642,28 +1559,24 @@ pub fn dgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(14);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(15);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
@@ -1682,12 +1595,12 @@ pub fn dgbsvxx(
             )?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = dlaqgb(n, n, kl, ku, ab, ldab, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -1727,7 +1640,7 @@ pub fn dgbsvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
@@ -1749,7 +1662,7 @@ pub fn dgbsvxx(
             let r_ = dgbtrf(n, n, kl, ku, afb, ldafb, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = dla_gbrpvgrw(n, kl, ku, info, ab, ldab, afb, ldafb);
             {
                 *equed_out = equed;
@@ -1763,14 +1676,13 @@ pub fn dgbsvxx(
     }
     {
         dgbtrs(trans, n, kl, ku, nrhs, afb, ldafb, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dgbrfsx(
             trans,
@@ -1802,15 +1714,15 @@ pub fn dgbsvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             dlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -1819,11 +1731,8 @@ pub fn dgbsvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Single Precision implementation of `cgbsvxx`
@@ -1831,7 +1740,6 @@ pub fn dgbsvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgbsvxx(
     fact: Fact,
     trans: Trans,
@@ -1839,85 +1747,79 @@ pub fn cgbsvxx(
     kl: i32,
     ku: i32,
     nrhs: i32,
-    mut ab: &mut Fa<Complex<f32>>,
+    ab: &mut Fa<Complex<f32>>,
     ldab: i32,
-    mut afb: &mut Fa<Complex<f32>>,
+    afb: &mut Fa<Complex<f32>>,
     ldafb: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f32>,
-    mut c: &mut Fa<f32>,
-    mut b: &mut Fa<Complex<f32>>,
+    r_: &mut Fa<f32>,
+    c: &mut Fa<f32>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f32;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut i: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
+
     let mut colcnd: f32 = zero;
-    let mut rcmax: f32 = zero;
-    let mut rcmin: f32 = zero;
+    let mut rcmax: f32;
+    let mut rcmin: f32;
     let mut rowcnd: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(12);
     } else {
         if rowequ {
@@ -1933,15 +1835,15 @@ pub fn cgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(13);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -1954,28 +1856,24 @@ pub fn cgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(14);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(15);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
@@ -1994,12 +1892,12 @@ pub fn cgbsvxx(
             )?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = claqgb(n, n, kl, ku, ab, ldab, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -2039,7 +1937,7 @@ pub fn cgbsvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
@@ -2061,7 +1959,7 @@ pub fn cgbsvxx(
             let r_ = cgbtrf(n, n, kl, ku, afb, ldafb, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = cla_gbrpvgrw(n, kl, ku, info, ab, ldab, afb, ldafb);
             {
                 *equed_out = equed;
@@ -2075,7 +1973,6 @@ pub fn cgbsvxx(
     }
     {
         cgbtrs(trans, n, kl, ku, nrhs, afb, ldafb, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -2120,13 +2017,13 @@ pub fn cgbsvxx(
         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
         vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             clascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -2135,11 +2032,8 @@ pub fn cgbsvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Double Precision implementation of `zgbsvxx`
@@ -2147,7 +2041,6 @@ pub fn cgbsvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgbsvxx(
     fact: Fact,
     trans: Trans,
@@ -2155,85 +2048,79 @@ pub fn zgbsvxx(
     kl: i32,
     ku: i32,
     nrhs: i32,
-    mut ab: &mut Fa<Complex<f64>>,
+    ab: &mut Fa<Complex<f64>>,
     ldab: i32,
-    mut afb: &mut Fa<Complex<f64>>,
+    afb: &mut Fa<Complex<f64>>,
     ldafb: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut Equed,
-    mut r_: &mut Fa<f64>,
-    mut c: &mut Fa<f64>,
-    mut b: &mut Fa<Complex<f64>>,
+    r_: &mut Fa<f64>,
+    c: &mut Fa<f64>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut colequ: bool = false;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut notran: bool = false;
-    let mut rowequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f64;
+    let mut colequ: bool;
+
+    let mut rowequ: bool;
+    let infequ: i32;
+    let mut i: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
+
     let mut colcnd: f64 = zero;
-    let mut rcmax: f64 = zero;
-    let mut rcmin: f64 = zero;
+    let mut rcmax: f64;
+    let mut rcmin: f64;
     let mut rowcnd: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    notran = (trans == Trans::NoTranspose);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let notran: bool = trans == Trans::NoTranspose;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = Equed::None;
         rowequ = false;
         colequ = false;
     } else {
-        rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-        colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+        rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+        colequ = (equed == Equed::Column) || (equed == Equed::Both);
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if ((!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose))
-    {
+    } else if (!(notran) && !(trans == Trans::Transpose)) && !(trans == Trans::ConjugateTranspose) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (kl < 0) {
+    } else if kl < 0 {
         info = -(4);
-    } else if (ku < 0) {
+    } else if ku < 0 {
         info = -(5);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(6);
-    } else if (ldab < ((kl + ku) + 1)) {
+    } else if ldab < ((kl + ku) + 1) {
         info = -(8);
-    } else if (ldafb < (((2 * kl) + ku) + 1)) {
+    } else if ldafb < (((2 * kl) + ku) + 1) {
         info = -(10);
-    } else if ((fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None))) {
+    } else if (fact == Fact::Factored) && !((rowequ || colequ) || (equed == Equed::None)) {
         info = -(12);
     } else {
         if rowequ {
@@ -2249,15 +2136,15 @@ pub fn zgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(13);
-            } else if (n > 0) {
-                rowcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                rowcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 rowcnd = one;
             }
         }
-        if (colequ && (info == 0)) {
+        if colequ && (info == 0) {
             rcmin = bignum;
             rcmax = zero;
             {
@@ -2270,28 +2157,24 @@ pub fn zgbsvxx(
                     j += st_;
                 }
             }
-            if (rcmin <= zero) {
+            if rcmin <= zero {
                 info = -(14);
-            } else if (n > 0) {
-                colcnd = (fmax(rcmin, smlnum) / fmin(rcmax, bignum));
+            } else if n > 0 {
+                colcnd = fmax(rcmin, smlnum) / fmin(rcmax, bignum);
             } else {
                 colcnd = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(15);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(16);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
@@ -2310,12 +2193,12 @@ pub fn zgbsvxx(
             )?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = zlaqgb(n, n, kl, ku, ab, ldab, r_, c, rowcnd, colcnd, amax);
             }
-            rowequ = ((equed == Equed::Row) || (equed == Equed::Both));
-            colequ = ((equed == Equed::Column) || (equed == Equed::Both));
+            rowequ = (equed == Equed::Row) || (equed == Equed::Both);
+            colequ = (equed == Equed::Column) || (equed == Equed::Both);
         }
         if !(rowequ) {
             {
@@ -2355,7 +2238,7 @@ pub fn zgbsvxx(
             }
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
             j = lo_;
@@ -2377,7 +2260,7 @@ pub fn zgbsvxx(
             let r_ = zgbtrf(n, n, kl, ku, afb, ldafb, ipiv)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = zla_gbrpvgrw(n, kl, ku, info, ab, ldab, afb, ldafb);
             {
                 *equed_out = equed;
@@ -2391,7 +2274,6 @@ pub fn zgbsvxx(
     }
     {
         zgbtrs(trans, n, kl, ku, nrhs, afb, ldafb, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -2436,13 +2318,13 @@ pub fn zgbsvxx(
         vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
         vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
-    if (colequ && notran) {
+    if colequ && notran {
         {
             let ow2_ = 0;
 
             zlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
-    } else if (rowequ && !(notran)) {
+    } else if rowequ && !(notran) {
         {
             let ow2_ = 0;
 
@@ -2451,11 +2333,8 @@ pub fn zgbsvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Single Precision implementation of `sposvxx`
@@ -2463,77 +2342,72 @@ pub fn zgbsvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sposvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut af: &mut Fa<f32>,
+    af: &mut Fa<f32>,
     ldaf: i32,
     equed_out: &mut bool,
-    mut s: &mut Fa<f32>,
-    mut b: &mut Fa<f32>,
+    s: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f32;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut smin: f32 = zero;
-    let mut smax: f32 = zero;
+
+    let mut smin: f32;
+    let mut smax: f32;
     let mut scond: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(9);
     } else {
         if rcequ {
@@ -2549,35 +2423,31 @@ pub fn sposvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(10);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(12);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(14);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = spoequb(n, a, lda, s, &mut scond, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = slaqsy(uplo, n, a, lda, s, scond, amax);
             }
@@ -2591,7 +2461,7 @@ pub fn sposvxx(
             slascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             slacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -2599,7 +2469,7 @@ pub fn sposvxx(
             let r_ = spotrf(uplo, n, af, ldaf)?;
             info = r_;
         }
-        if (info != 0) {
+        if info != 0 {
             rpvgrw = {
                 let w2_n = (work.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
@@ -2627,7 +2497,6 @@ pub fn sposvxx(
     }
     {
         spotrs(uplo, n, nrhs, af, ldaf, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -2637,7 +2506,7 @@ pub fn sposvxx(
         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
         let w6_o = w6_.clone();
         let t_ = sporfsx(
             uplo,
@@ -2666,7 +2535,7 @@ pub fn sposvxx(
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
         vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
-        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -2677,11 +2546,8 @@ pub fn sposvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Double Precision implementation of `dposvxx`
@@ -2689,77 +2555,72 @@ pub fn sposvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dposvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut af: &mut Fa<f64>,
+    af: &mut Fa<f64>,
     ldaf: i32,
     equed_out: &mut bool,
-    mut s: &mut Fa<f64>,
-    mut b: &mut Fa<f64>,
+    s: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f64;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut smin: f64 = zero;
-    let mut smax: f64 = zero;
+
+    let mut smin: f64;
+    let mut smax: f64;
     let mut scond: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(9);
     } else {
         if rcequ {
@@ -2775,35 +2636,31 @@ pub fn dposvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(10);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(12);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(14);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = dpoequb(n, a, lda, s, &mut scond, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = dlaqsy(uplo, n, a, lda, s, scond, amax);
             }
@@ -2817,7 +2674,7 @@ pub fn dposvxx(
             dlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             dlacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -2825,7 +2682,7 @@ pub fn dposvxx(
             let r_ = dpotrf(uplo, n, af, ldaf)?;
             info = r_;
         }
-        if (info != 0) {
+        if info != 0 {
             rpvgrw = {
                 let w2_n = (work.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
@@ -2853,14 +2710,13 @@ pub fn dposvxx(
     }
     {
         dpotrs(uplo, n, nrhs, af, ldaf, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dporfsx(
             uplo,
@@ -2888,7 +2744,7 @@ pub fn dposvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
     if rcequ {
         {
@@ -2899,11 +2755,8 @@ pub fn dposvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Single Precision implementation of `cposvxx`
@@ -2911,77 +2764,72 @@ pub fn dposvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cposvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f32>>,
+    af: &mut Fa<Complex<f32>>,
     ldaf: i32,
     equed_out: &mut bool,
-    mut s: &mut Fa<f32>,
-    mut b: &mut Fa<Complex<f32>>,
+    s: &mut Fa<f32>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f32;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut smin: f32 = zero;
-    let mut smax: f32 = zero;
+
+    let mut smin: f32;
+    let mut smax: f32;
     let mut scond: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(9);
     } else {
         if rcequ {
@@ -2997,35 +2845,31 @@ pub fn cposvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(10);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(12);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(14);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = cpoequb(n, a, lda, s, &mut scond, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = claqhe(uplo, n, a, lda, s, scond, amax);
             }
@@ -3039,7 +2883,7 @@ pub fn cposvxx(
             clascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             clacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -3047,7 +2891,7 @@ pub fn cposvxx(
             let r_ = cpotrf(uplo, n, af, ldaf)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = {
                 let w2_n = (rwork.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(rwork, 0, w2_n);
@@ -3075,7 +2919,6 @@ pub fn cposvxx(
     }
     {
         cpotrs(uplo, n, nrhs, af, ldaf, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -3125,11 +2968,8 @@ pub fn cposvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Double Precision implementation of `zposvxx`
@@ -3137,77 +2977,72 @@ pub fn cposvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zposvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f64>>,
+    af: &mut Fa<Complex<f64>>,
     ldaf: i32,
     equed_out: &mut bool,
-    mut s: &mut Fa<f64>,
-    mut b: &mut Fa<Complex<f64>>,
+    s: &mut Fa<f64>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let rpvgrw: f64;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut smin: f64 = zero;
-    let mut smax: f64 = zero;
+
+    let mut smin: f64;
+    let mut smax: f64;
     let mut scond: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
-    rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(9);
     } else {
         if rcequ {
@@ -3223,35 +3058,31 @@ pub fn zposvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(10);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(12);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(14);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let r_ = zpoequb(n, a, lda, s, &mut scond, &mut amax)?;
             infequ = r_;
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = zlaqhe(uplo, n, a, lda, s, scond, amax);
             }
@@ -3265,7 +3096,7 @@ pub fn zposvxx(
             zlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             zlacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -3273,7 +3104,7 @@ pub fn zposvxx(
             let r_ = zpotrf(uplo, n, af, ldaf)?;
             info = r_;
         }
-        if (info > 0) {
+        if info > 0 {
             rpvgrw = {
                 let w2_n = (rwork.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(rwork, 0, w2_n);
@@ -3301,7 +3132,6 @@ pub fn zposvxx(
     }
     {
         zpotrs(uplo, n, nrhs, af, ldaf, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -3351,11 +3181,8 @@ pub fn zposvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Single Precision implementation of `ssysvxx`
@@ -3363,78 +3190,74 @@ pub fn zposvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn ssysvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut af: &mut Fa<f32>,
+    af: &mut Fa<f32>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut bool,
-    mut s: &mut Fa<f32>,
-    mut b: &mut Fa<f32>,
+    s: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut x: &mut Fa<f32>,
+    x: &mut Fa<f32>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<f32>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let mut rpvgrw: f32;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut smin: f32 = zero;
-    let mut smax: f32 = zero;
+
+    let mut smin: f32;
+    let mut smax: f32;
     let mut scond: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
     rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(10);
     } else {
         if rcequ {
@@ -3450,28 +3273,24 @@ pub fn ssysvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(13);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(15);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
@@ -3482,7 +3301,7 @@ pub fn ssysvxx(
             infequ = r_;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = slaqsy(uplo, n, a, lda, s, scond, amax);
             }
@@ -3496,7 +3315,7 @@ pub fn ssysvxx(
             slascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             slacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -3508,8 +3327,8 @@ pub fn ssysvxx(
             info = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (info > 0) {
-            if (n > 0) {
+        if info > 0 {
+            if n > 0 {
                 rpvgrw = {
                     let w2_n = (work.len() as i32 - 0).max(1);
                     let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -3525,7 +3344,7 @@ pub fn ssysvxx(
             }
         }
     }
-    if (n > 0) {
+    if n > 0 {
         rpvgrw = {
             let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -3540,7 +3359,6 @@ pub fn ssysvxx(
     }
     {
         ssytrs(uplo, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -3550,7 +3368,7 @@ pub fn ssysvxx(
         let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, n)));
         let w6_o = w6_.clone();
         let t_ = ssyrfsx(
             uplo,
@@ -3580,7 +3398,7 @@ pub fn ssysvxx(
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
         vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
-        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, n)), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -3591,11 +3409,8 @@ pub fn ssysvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Real Double Precision implementation of `dsysvxx`
@@ -3603,78 +3418,74 @@ pub fn ssysvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsysvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut af: &mut Fa<f64>,
+    af: &mut Fa<f64>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut bool,
-    mut s: &mut Fa<f64>,
-    mut b: &mut Fa<f64>,
+    s: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<f64>,
-    mut iwork: &mut Fa<i32>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<f64>,
+    iwork: &mut Fa<i32>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let mut rpvgrw: f64;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut smin: f64 = zero;
-    let mut smax: f64 = zero;
+
+    let mut smin: f64;
+    let mut smax: f64;
     let mut scond: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
     rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(10);
     } else {
         if rcequ {
@@ -3690,28 +3501,24 @@ pub fn dsysvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(13);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(15);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
@@ -3722,7 +3529,7 @@ pub fn dsysvxx(
             infequ = r_;
             vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = dlaqsy(uplo, n, a, lda, s, scond, amax);
             }
@@ -3736,7 +3543,7 @@ pub fn dsysvxx(
             dlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             dlacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -3748,8 +3555,8 @@ pub fn dsysvxx(
             info = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (info > 0) {
-            if (n > 0) {
+        if info > 0 {
+            if n > 0 {
                 rpvgrw = {
                     let w2_n = (work.len() as i32 - 0).max(1);
                     let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -3765,7 +3572,7 @@ pub fn dsysvxx(
             }
         }
     }
-    if (n > 0) {
+    if n > 0 {
         rpvgrw = {
             let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -3780,14 +3587,13 @@ pub fn dsysvxx(
     }
     {
         dsytrs(uplo, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, n)));
         let w4_o = w4_.clone();
         let t_ = dsyrfsx(
             uplo,
@@ -3816,7 +3622,7 @@ pub fn dsysvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
-        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, n)), &w4_, &w4_o);
     }
     if rcequ {
         {
@@ -3827,11 +3633,8 @@ pub fn dsysvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Single Precision implementation of `csysvxx`
@@ -3839,78 +3642,74 @@ pub fn dsysvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn csysvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f32>>,
+    af: &mut Fa<Complex<f32>>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut bool,
-    mut s: &mut Fa<f32>,
-    mut b: &mut Fa<Complex<f32>>,
+    s: &mut Fa<f32>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let mut rpvgrw: f32;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut smin: f32 = zero;
-    let mut smax: f32 = zero;
+
+    let mut smin: f32;
+    let mut smax: f32;
     let mut scond: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
     rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(10);
     } else {
         if rcequ {
@@ -3926,33 +3725,29 @@ pub fn csysvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(13);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(15);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = csyequb(
                 uplo,
@@ -3970,7 +3765,7 @@ pub fn csysvxx(
             infequ = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = claqsy(uplo, n, a, lda, s, scond, amax);
             }
@@ -3984,7 +3779,7 @@ pub fn csysvxx(
             clascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             clacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -3996,8 +3791,8 @@ pub fn csysvxx(
             info = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (info > 0) {
-            if (n > 0) {
+        if info > 0 {
+            if n > 0 {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
                     let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4013,7 +3808,7 @@ pub fn csysvxx(
             }
         }
     }
-    if (n > 0) {
+    if n > 0 {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4028,7 +3823,6 @@ pub fn csysvxx(
     }
     {
         csytrs(uplo, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -4079,11 +3873,8 @@ pub fn csysvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Double Precision implementation of `zsysvxx`
@@ -4091,78 +3882,74 @@ pub fn csysvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zsysvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f64>>,
+    af: &mut Fa<Complex<f64>>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut bool,
-    mut s: &mut Fa<f64>,
-    mut b: &mut Fa<Complex<f64>>,
+    s: &mut Fa<f64>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let mut rpvgrw: f64;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut smin: f64 = zero;
-    let mut smax: f64 = zero;
+
+    let mut smin: f64;
+    let mut smax: f64;
     let mut scond: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
     rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(10);
     } else {
         if rcequ {
@@ -4178,33 +3965,29 @@ pub fn zsysvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(11);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(13);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(15);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = zsyequb(
                 uplo,
@@ -4222,7 +4005,7 @@ pub fn zsysvxx(
             infequ = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = zlaqsy(uplo, n, a, lda, s, scond, amax);
             }
@@ -4236,7 +4019,7 @@ pub fn zsysvxx(
             zlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             zlacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -4248,8 +4031,8 @@ pub fn zsysvxx(
             info = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (info > 0) {
-            if (n > 0) {
+        if info > 0 {
+            if n > 0 {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
                     let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4265,7 +4048,7 @@ pub fn zsysvxx(
             }
         }
     }
-    if (n > 0) {
+    if n > 0 {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4280,7 +4063,6 @@ pub fn zsysvxx(
     }
     {
         zsytrs(uplo, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -4331,11 +4113,8 @@ pub fn zsysvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Single Precision implementation of `chesvxx`
@@ -4343,78 +4122,74 @@ pub fn zsysvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn chesvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f32>>,
+    af: &mut Fa<Complex<f32>>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut bool,
-    mut s: &mut Fa<f32>,
-    mut b: &mut Fa<Complex<f32>>,
+    s: &mut Fa<f32>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f32>>,
+    x: &mut Fa<Complex<f32>>,
     ldx: i32,
-    mut berr: &mut Fa<f32>,
+    berr: &mut Fa<f32>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f32>,
-    mut err_bnds_comp: &mut Fa<f32>,
+    err_bnds_norm: &mut Fa<f32>,
+    err_bnds_comp: &mut Fa<f32>,
     nparams: i32,
-    mut params: &mut Fa<f32>,
-    mut work: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f32>,
+    params: &mut Fa<f32>,
+    work: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(f32, f32, i32)> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f32 = zero;
-    let mut rpvgrw: f32 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let mut rpvgrw: f32;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut smin: f32 = zero;
-    let mut smax: f32 = zero;
+
+    let mut smin: f32;
+    let mut smax: f32;
     let mut scond: f32 = zero;
-    let mut smlnum: f32 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = slamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f32 = slamch(MachineParam::SafeMin);
+    let bignum: f32 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
     rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(9);
     } else {
         if rcequ {
@@ -4430,33 +4205,29 @@ pub fn chesvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(10);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(12);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(14);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = cheequb(
                 uplo,
@@ -4474,7 +4245,7 @@ pub fn chesvxx(
             infequ = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = claqhe(uplo, n, a, lda, s, scond, amax);
             }
@@ -4488,7 +4259,7 @@ pub fn chesvxx(
             clascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             clacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -4500,8 +4271,8 @@ pub fn chesvxx(
             info = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (info > 0) {
-            if (n > 0) {
+        if info > 0 {
+            if n > 0 {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
                     let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4517,7 +4288,7 @@ pub fn chesvxx(
             }
         }
     }
-    if (n > 0) {
+    if n > 0 {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4532,7 +4303,6 @@ pub fn chesvxx(
     }
     {
         chetrs(uplo, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -4583,11 +4353,8 @@ pub fn chesvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }
 
 /// Complex Double Precision implementation of `zhesvxx`
@@ -4595,78 +4362,74 @@ pub fn chesvxx(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zhesvxx(
     fact: Fact,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut af: &mut Fa<Complex<f64>>,
+    af: &mut Fa<Complex<f64>>,
     ldaf: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     equed_out: &mut bool,
-    mut s: &mut Fa<f64>,
-    mut b: &mut Fa<Complex<f64>>,
+    s: &mut Fa<f64>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut berr: &mut Fa<f64>,
+    berr: &mut Fa<f64>,
     n_err_bnds: i32,
-    mut err_bnds_norm: &mut Fa<f64>,
-    mut err_bnds_comp: &mut Fa<f64>,
+    err_bnds_norm: &mut Fa<f64>,
+    err_bnds_comp: &mut Fa<f64>,
     nparams: i32,
-    mut params: &mut Fa<f64>,
-    mut work: &mut Fa<Complex<f64>>,
-    mut rwork: &mut Fa<f64>,
+    params: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(f64, f64, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let (_czero, _cone) = (T::zero(), T::one());
     let mut equed = *equed_out;
-    let mut info: i32 = 0;
+    let mut info: i32;
     let mut rcond: f64 = zero;
-    let mut rpvgrw: f64 = zero;
-    let mut equil: bool = false;
-    let mut nofact: bool = false;
-    let mut rcequ: bool = false;
-    let mut infequ: i32 = 0;
-    let mut j: i32 = 0;
+    let mut rpvgrw: f64;
+
+    let mut rcequ: bool;
+    let infequ: i32;
+    let mut j: i32;
     let mut amax: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut smin: f64 = zero;
-    let mut smax: f64 = zero;
+
+    let mut smin: f64;
+    let mut smax: f64;
     let mut scond: f64 = zero;
-    let mut smlnum: f64 = zero;
+
     info = 0;
-    nofact = (fact == Fact::NotFactored);
-    equil = (fact == Fact::Equilibrate);
-    smlnum = dlamch(MachineParam::SafeMin);
-    bignum = (one / smlnum);
-    if (nofact || equil) {
+    let nofact: bool = fact == Fact::NotFactored;
+    let equil: bool = fact == Fact::Equilibrate;
+    let smlnum: f64 = dlamch(MachineParam::SafeMin);
+    let bignum: f64 = one / smlnum;
+    if nofact || equil {
         equed = false;
         rcequ = false;
     } else {
         rcequ = equed;
     }
     rpvgrw = zero;
-    if ((!(nofact) && !(equil)) && !(fact == Fact::Factored)) {
+    if (!(nofact) && !(equil)) && !(fact == Fact::Factored) {
         info = -(1);
-    } else if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    } else if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(6);
-    } else if (ldaf < imax(1, n)) {
+    } else if ldaf < imax(1, n) {
         info = -(8);
-    } else if ((fact == Fact::Factored) && !(rcequ || !equed)) {
+    } else if (fact == Fact::Factored) && !(rcequ || !equed) {
         info = -(9);
     } else {
         if rcequ {
@@ -4682,33 +4445,29 @@ pub fn zhesvxx(
                     j += st_;
                 }
             }
-            if (smin <= zero) {
+            if smin <= zero {
                 info = -(10);
-            } else if (n > 0) {
-                scond = (fmax(smin, smlnum) / fmin(smax, bignum));
+            } else if n > 0 {
+                scond = fmax(smin, smlnum) / fmin(smax, bignum);
             } else {
                 scond = one;
             }
         }
-        if (info == 0) {
-            if (ldb < imax(1, n)) {
+        if info == 0 {
+            if ldb < imax(1, n) {
                 info = -(12);
-            } else if (ldx < imax(1, n)) {
+            } else if ldx < imax(1, n) {
                 info = -(14);
             }
         }
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            *equed_out = equed;
-            return Ok((rcond, rpvgrw, info));
-        }
     }
     if equil {
         {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = zheequb(
                 uplo,
@@ -4726,7 +4485,7 @@ pub fn zhesvxx(
             infequ = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (infequ == 0) {
+        if infequ == 0 {
             {
                 equed = zlaqhe(uplo, n, a, lda, s, scond, amax);
             }
@@ -4740,7 +4499,7 @@ pub fn zhesvxx(
             zlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
-    if (nofact || equil) {
+    if nofact || equil {
         {
             zlacpy(Some(uplo), n, n, a, lda, af, ldaf);
         }
@@ -4752,8 +4511,8 @@ pub fn zhesvxx(
             info = r_;
             vput_(work, 0, w2_n, &w2_, &w2_o);
         }
-        if (info > 0) {
-            if (n > 0) {
+        if info > 0 {
+            if n > 0 {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
                     let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4769,7 +4528,7 @@ pub fn zhesvxx(
             }
         }
     }
-    if (n > 0) {
+    if n > 0 {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
@@ -4784,7 +4543,6 @@ pub fn zhesvxx(
     }
     {
         zhetrs(uplo, n, nrhs, af, ldaf, ipiv, x, ldx)?;
-        info = 0;
     }
     {
         let w2_n = (params.len() as i32 - 0).max(1);
@@ -4835,9 +4593,6 @@ pub fn zhesvxx(
     }
     {
         *equed_out = equed;
-        return Ok((rcond, rpvgrw, info));
+        Ok((rcond, rpvgrw, info))
     }
-
-    *equed_out = equed;
-    Ok((rcond, rpvgrw, info))
 }

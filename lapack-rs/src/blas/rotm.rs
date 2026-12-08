@@ -7,8 +7,7 @@
     clippy::similar_names,
     clippy::imprecise_flops,
     clippy::suboptimal_flops,
-    clippy::unreadable_literal,
-    unused_assignments
+    clippy::unreadable_literal
 )]
 
 use fortran_array::prelude::*;
@@ -85,7 +84,11 @@ macro_rules! rotmg_impl {
             let gam = 4096.0 as $t;
             let gamsq = $gamsq as $t;
             let rgamsq = $rgamsq as $t;
-            let (mut dflag, mut dh11, mut dh12, mut dh21, mut dh22) = (zero, zero, zero, zero, zero);
+            let mut dflag;
+            let mut dh11 = zero;
+            let mut dh12 = zero;
+            let mut dh21 = zero;
+            let mut dh22 = zero;
             if *dd1 < zero {
                 dflag = -one;
                 dh11 = zero;

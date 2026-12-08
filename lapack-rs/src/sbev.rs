@@ -35,7 +35,6 @@
     clippy::float_cmp,
     clippy::similar_names,
     clippy::type_complexity,
-    clippy::cognitive_complexity,
     clippy::needless_range_loop,
     clippy::range_plus_one,
     clippy::branches_sharing_code,

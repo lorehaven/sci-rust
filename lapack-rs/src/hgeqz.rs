@@ -30,7 +30,6 @@
     clippy::branches_sharing_code,
     clippy::range_minus_one,
     clippy::manual_swap,
-    unused_assignments,
     clippy::cast_lossless,
     clippy::cast_precision_loss,
     clippy::type_complexity,
@@ -38,7 +37,6 @@
     clippy::useless_let_if_seq,
     clippy::similar_names,
     clippy::many_single_char_names,
-    clippy::while_let_loop,
     clippy::needless_late_init,
     clippy::assign_op_pattern,
     clippy::suboptimal_flops,
@@ -644,7 +642,6 @@ fn hgeqz_real<R: RealScalar + Ops>(
                             wr = eshift;
                             s2 = zero;
                             wr2 = zero;
-                            wi = zero;
                         } else {
                             let ha = FortranArray::new(
                                 &[

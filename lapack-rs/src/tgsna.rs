@@ -37,12 +37,9 @@
     clippy::too_many_lines,
     clippy::needless_range_loop,
     clippy::float_cmp,
-    clippy::cognitive_complexity,
     clippy::cast_possible_truncation,
     clippy::suboptimal_flops,
     clippy::collapsible_if,
-    unused_variables,
-    unused_mut,
     clippy::assign_op_pattern,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
@@ -351,6 +348,7 @@ macro_rules! tgsna_cplx {
         /// # Errors
         ///
         /// See the module docs.
+        #[allow(unused_variables)] // wrapper macro: some arguments are unused for the real/complex variants
         pub fn $name(
             job: Sense, howmny: Howmny, select: &[bool], n: i32, a: &FortranArray<Complex<$r>>, lda: i32,
             b: &FortranArray<Complex<$r>>, ldb: i32, vl: &FortranArray<Complex<$r>>, ldvl: i32,

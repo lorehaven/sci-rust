@@ -46,7 +46,6 @@
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(unreachable_code)]
 
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
@@ -66,33 +65,29 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn slakf2(
     m: i32,
     n: i32,
     a: &Fa<f32>,
-    lda: i32,
+    _lda: i32,
     b: &Fa<f32>,
     d: &Fa<f32>,
     e: &Fa<f32>,
-    mut z: &mut Fa<f32>,
+    z: &mut Fa<f32>,
     ldz: i32,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut ik: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jk: i32 = 0;
-    let mut l: i32 = 0;
-    let mut mn: i32 = 0;
-    let mut mn2: i32 = 0;
-    mn = (m * n);
-    mn2 = (2 * mn);
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut i: i32;
+    let mut ik: i32;
+    let mut j: i32;
+    let mut jk: i32;
+    let mut l: i32;
+
+    let mn: i32 = m * n;
+    let mn2: i32 = 2 * mn;
     {
         slaset(None, mn2, mn2, zero, zero, z, ldz);
     }
@@ -145,7 +140,7 @@ pub fn slakf2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         l = lo_;
         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-            jk = (mn + 1);
+            jk = mn + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -178,10 +173,6 @@ pub fn slakf2(
             l += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -190,33 +181,29 @@ pub fn slakf2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dlakf2(
     m: i32,
     n: i32,
     a: &Fa<f64>,
-    lda: i32,
+    _lda: i32,
     b: &Fa<f64>,
     d: &Fa<f64>,
     e: &Fa<f64>,
-    mut z: &mut Fa<f64>,
+    z: &mut Fa<f64>,
     ldz: i32,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut ik: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jk: i32 = 0;
-    let mut l: i32 = 0;
-    let mut mn: i32 = 0;
-    let mut mn2: i32 = 0;
-    mn = (m * n);
-    mn2 = (2 * mn);
+    let (zero, _one) = (R::zero(), R::one());
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut i: i32;
+    let mut ik: i32;
+    let mut j: i32;
+    let mut jk: i32;
+    let mut l: i32;
+
+    let mn: i32 = m * n;
+    let mn2: i32 = 2 * mn;
     {
         dlaset(None, mn2, mn2, zero, zero, z, ldz);
     }
@@ -269,7 +256,7 @@ pub fn dlakf2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         l = lo_;
         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-            jk = (mn + 1);
+            jk = mn + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -302,10 +289,6 @@ pub fn dlakf2(
             l += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -314,33 +297,29 @@ pub fn dlakf2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn clakf2(
     m: i32,
     n: i32,
     a: &Fa<Complex<f32>>,
-    lda: i32,
+    _lda: i32,
     b: &Fa<Complex<f32>>,
     d: &Fa<Complex<f32>>,
     e: &Fa<Complex<f32>>,
-    mut z: &mut Fa<Complex<f32>>,
+    z: &mut Fa<Complex<f32>>,
     ldz: i32,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut ik: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jk: i32 = 0;
-    let mut l: i32 = 0;
-    let mut mn: i32 = 0;
-    let mut mn2: i32 = 0;
-    mn = (m * n);
-    mn2 = (2 * mn);
+    let (_zero, _one) = (R::zero(), R::one());
+    let (czero, _cone) = (T::zero(), T::one());
+    let mut i: i32;
+    let mut ik: i32;
+    let mut j: i32;
+    let mut jk: i32;
+    let mut l: i32;
+
+    let mn: i32 = m * n;
+    let mn2: i32 = 2 * mn;
     {
         claset(None, mn2, mn2, czero, czero, z, ldz);
     }
@@ -393,7 +372,7 @@ pub fn clakf2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         l = lo_;
         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-            jk = (mn + 1);
+            jk = mn + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -426,10 +405,6 @@ pub fn clakf2(
             l += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -438,33 +413,29 @@ pub fn clakf2(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zlakf2(
     m: i32,
     n: i32,
     a: &Fa<Complex<f64>>,
-    lda: i32,
+    _lda: i32,
     b: &Fa<Complex<f64>>,
     d: &Fa<Complex<f64>>,
     e: &Fa<Complex<f64>>,
-    mut z: &mut Fa<Complex<f64>>,
+    z: &mut Fa<Complex<f64>>,
     ldz: i32,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut i: i32 = 0;
-    let mut ik: i32 = 0;
-    let mut j: i32 = 0;
-    let mut jk: i32 = 0;
-    let mut l: i32 = 0;
-    let mut mn: i32 = 0;
-    let mut mn2: i32 = 0;
-    mn = (m * n);
-    mn2 = (2 * mn);
+    let (_zero, _one) = (R::zero(), R::one());
+    let (czero, _cone) = (T::zero(), T::one());
+    let mut i: i32;
+    let mut ik: i32;
+    let mut j: i32;
+    let mut jk: i32;
+    let mut l: i32;
+
+    let mn: i32 = m * n;
+    let mn2: i32 = 2 * mn;
     {
         zlaset(None, mn2, mn2, czero, czero, z, ldz);
     }
@@ -517,7 +488,7 @@ pub fn zlakf2(
         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
         l = lo_;
         while (st_ > 0 && l <= hi_) || (st_ < 0 && l >= hi_) {
-            jk = (mn + 1);
+            jk = mn + 1;
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
                 j = lo_;
@@ -550,9 +521,5 @@ pub fn zlakf2(
             l += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

@@ -24,8 +24,7 @@
     clippy::eq_op,
     clippy::float_cmp,
     clippy::identity_op,
-    clippy::if_not_else,
-    unreachable_code
+    clippy::if_not_else
 )]
 
 use fortran_array::prelude::*;
@@ -63,85 +62,75 @@ const fn imin(a: i32, b: i32) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgelst(
     trans: Trans,
     m: i32,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut b: &mut Fa<f32>,
+    b: &mut Fa<f32>,
     ldb: i32,
-    mut work: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<i32> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut lquery: bool = false;
+    let (_czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     let mut tpsd: bool = false;
-    let mut brow: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iascl: i32 = 0;
-    let mut ibscl: i32 = 0;
-    let mut j: i32 = 0;
+    let mut brow: i32;
+    let mut i: i32;
+    let mut iascl: i32;
+    let mut ibscl: i32;
+    let mut j: i32;
     let mut lwopt: i32 = 0;
-    let mut mn: i32 = 0;
+
     let mut mnnrhs: i32 = 0;
     let mut nb: i32 = 0;
-    let mut nbmin: i32 = 0;
-    let mut scllen: i32 = 0;
-    let mut anrm: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut bnrm: f32 = zero;
-    let mut smlnum: f32 = zero;
+
+    let scllen: i32;
+
     let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
-    lwork = work.len() as i32;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    mn = imin(m, n);
-    lquery = (lwork == -(1));
+    let mn: i32 = imin(m, n);
+    let lquery: bool = lwork == -(1);
     if !((trans == Trans::NoTranspose) || (trans == Trans::Transpose)) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(6);
-    } else if (ldb < imax(imax(1, m), n)) {
+    } else if ldb < imax(imax(1, m), n) {
         info = -(8);
-    } else if ((lwork < imax(1, (mn + imax(mn, nrhs)))) && !(lquery)) {
+    } else if (lwork < imax(1, mn + imax(mn, nrhs))) && !(lquery) {
         info = -(10);
     }
-    if ((info == 0) || (info == -(10))) {
+    if (info == 0) || (info == -(10)) {
         tpsd = true;
-        if (trans == Trans::NoTranspose) {
+        if trans == Trans::NoTranspose {
             tpsd = false;
         }
         nb = ilaenv(1, "SGELST", " ", m, n, -(1), -(1));
         mnnrhs = imax(mn, nrhs);
-        lwopt = imax(1, ((mn + mnnrhs) * nb));
+        lwopt = imax(1, (mn + mnnrhs) * nb);
         work[1_i32] = sroundup_lwork(lwopt);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     } else if lquery {
         {
             return Ok(info);
         }
     }
-    if (imin(imin(m, n), nrhs) == 0) {
+    if imin(imin(m, n), nrhs) == 0 {
         {
             slaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
         }
@@ -150,17 +139,17 @@ pub fn sgelst(
             return Ok(info);
         }
     }
-    if (nb > mn) {
+    if nb > mn {
         nb = mn;
     }
-    nb = imin(nb, (lwork / (mn + mnnrhs)));
-    nbmin = imax(2, ilaenv(2, "SGELST", " ", m, n, -(1), -(1)));
-    if (nb < nbmin) {
+    nb = imin(nb, lwork / (mn + mnnrhs));
+    let nbmin: i32 = imax(2, ilaenv(2, "SGELST", " ", m, n, -(1), -(1)));
+    if nb < nbmin {
         nb = 1;
     }
-    smlnum = (slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision));
-    bignum = (one / smlnum);
-    anrm = {
+    let smlnum: f32 = slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision);
+    let bignum: f32 = one / smlnum;
+    let anrm: f32 = {
         let ow2_ = 0;
 
         slange(
@@ -173,19 +162,17 @@ pub fn sgelst(
         )
     };
     iascl = 0;
-    if ((anrm > zero) && (anrm < smlnum)) {
+    if (anrm > zero) && (anrm < smlnum) {
         {
             slascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 1;
-    } else if (anrm > bignum) {
+    } else if anrm > bignum {
         {
             slascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 2;
-    } else if (anrm == zero) {
+    } else if anrm == zero {
         {
             slaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
         }
@@ -198,7 +185,7 @@ pub fn sgelst(
     if tpsd {
         brow = n;
     }
-    bnrm = {
+    let bnrm: f32 = {
         let ow2_ = 0;
 
         slange(
@@ -211,20 +198,18 @@ pub fn sgelst(
         )
     };
     ibscl = 0;
-    if ((bnrm > zero) && (bnrm < smlnum)) {
+    if (bnrm > zero) && (bnrm < smlnum) {
         {
             slascl(MatrixType::General, 0, 0, bnrm, smlnum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 1;
-    } else if (bnrm > bignum) {
+    } else if bnrm > bignum {
         {
             slascl(MatrixType::General, 0, 0, bnrm, bignum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 2;
     }
-    if (m >= n) {
+    if m >= n {
         {
             let (w2_ld, w2_c) = (
                 (nb).max(1),
@@ -232,31 +217,30 @@ pub fn sgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
             );
             let w4_o = w4_.clone();
             sgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
                 &w4_,
                 &w4_o,
@@ -267,11 +251,11 @@ pub fn sgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -293,7 +277,6 @@ pub fn sgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
             }
             {
                 let r_ = strtrs(
@@ -309,7 +292,7 @@ pub fn sgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -330,7 +313,7 @@ pub fn sgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -354,11 +337,11 @@ pub fn sgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -392,31 +375,30 @@ pub fn sgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
             );
             let w4_o = w4_.clone();
             sgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
                 &w4_,
                 &w4_o,
@@ -437,7 +419,7 @@ pub fn sgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -461,15 +443,15 @@ pub fn sgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 sgemlqt(
                     Side::Left,
@@ -487,7 +469,7 @@ pub fn sgelst(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             scllen = n;
         } else {
@@ -495,15 +477,15 @@ pub fn sgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 sgemlqt(
                     Side::Left,
@@ -520,8 +502,7 @@ pub fn sgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             {
                 let r_ = strtrs(
@@ -537,7 +518,7 @@ pub fn sgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -545,13 +526,13 @@ pub fn sgelst(
             scllen = m;
         }
     }
-    if ((iascl == ibscl) && (iascl != 0)) {
+    if (iascl == ibscl) && (iascl != 0) {
         {
             slascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
     } else {
-        if (iascl == 1) {
+        if iascl == 1 {
             {
                 slascl(
                     MatrixType::General,
@@ -566,7 +547,7 @@ pub fn sgelst(
                 )?;
                 info = 0;
             }
-        } else if (iascl == 2) {
+        } else if iascl == 2 {
             {
                 slascl(
                     MatrixType::General,
@@ -582,7 +563,7 @@ pub fn sgelst(
                 info = 0;
             }
         }
-        if (ibscl == 1) {
+        if ibscl == 1 {
             {
                 slascl(
                     MatrixType::General,
@@ -597,7 +578,7 @@ pub fn sgelst(
                 )?;
                 info = 0;
             }
-        } else if (ibscl == 2) {
+        } else if ibscl == 2 {
             {
                 slascl(
                     MatrixType::General,
@@ -615,10 +596,6 @@ pub fn sgelst(
         }
     }
     work[1_i32] = sroundup_lwork(lwopt);
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -627,85 +604,76 @@ pub fn sgelst(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dgelst(
     trans: Trans,
     m: i32,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut b: &mut Fa<f64>,
+    b: &mut Fa<f64>,
     ldb: i32,
-    mut work: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<i32> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut lquery: bool = false;
+    let mut info: i32;
+
     let mut tpsd: bool = false;
-    let mut brow: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iascl: i32 = 0;
-    let mut ibscl: i32 = 0;
-    let mut j: i32 = 0;
+    let mut brow: i32;
+    let mut i: i32;
+    let mut iascl: i32;
+    let mut ibscl: i32;
+    let mut j: i32;
     let mut lwopt: i32 = 0;
-    let mut mn: i32 = 0;
+
     let mut mnnrhs: i32 = 0;
     let mut nb: i32 = 0;
-    let mut nbmin: i32 = 0;
-    let mut scllen: i32 = 0;
-    let mut anrm: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut bnrm: f64 = zero;
-    let mut smlnum: f64 = zero;
+
+    let scllen: i32;
+
     let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
-    lwork = work.len() as i32;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    mn = imin(m, n);
-    lquery = (lwork == -(1));
+    let mn: i32 = imin(m, n);
+    let lquery: bool = lwork == -(1);
     if !((trans == Trans::NoTranspose) || (trans == Trans::Transpose)) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(6);
-    } else if (ldb < imax(imax(1, m), n)) {
+    } else if ldb < imax(imax(1, m), n) {
         info = -(8);
-    } else if ((lwork < imax(1, (mn + imax(mn, nrhs)))) && !(lquery)) {
+    } else if (lwork < imax(1, mn + imax(mn, nrhs))) && !(lquery) {
         info = -(10);
     }
-    if ((info == 0) || (info == -(10))) {
+    if (info == 0) || (info == -(10)) {
         tpsd = true;
-        if (trans == Trans::NoTranspose) {
+        if trans == Trans::NoTranspose {
             tpsd = false;
         }
         nb = ilaenv(1, "DGELST", " ", m, n, -(1), -(1));
         mnnrhs = imax(mn, nrhs);
-        lwopt = imax(1, ((mn + mnnrhs) * nb));
+        lwopt = imax(1, (mn + mnnrhs) * nb);
         work[1_i32] = fr(lwopt);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     } else if lquery {
         {
             return Ok(info);
         }
     }
-    if (imin(imin(m, n), nrhs) == 0) {
+    if imin(imin(m, n), nrhs) == 0 {
         {
             dlaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
         }
@@ -714,17 +682,17 @@ pub fn dgelst(
             return Ok(info);
         }
     }
-    if (nb > mn) {
+    if nb > mn {
         nb = mn;
     }
-    nb = imin(nb, (lwork / (mn + mnnrhs)));
-    nbmin = imax(2, ilaenv(2, "DGELST", " ", m, n, -(1), -(1)));
-    if (nb < nbmin) {
+    nb = imin(nb, lwork / (mn + mnnrhs));
+    let nbmin: i32 = imax(2, ilaenv(2, "DGELST", " ", m, n, -(1), -(1)));
+    if nb < nbmin {
         nb = 1;
     }
-    smlnum = (dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision));
-    bignum = (one / smlnum);
-    anrm = {
+    let smlnum: f64 = dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision);
+    let bignum: f64 = one / smlnum;
+    let anrm: f64 = {
         let ow2_ = 0;
 
         dlange(
@@ -737,19 +705,17 @@ pub fn dgelst(
         )
     };
     iascl = 0;
-    if ((anrm > zero) && (anrm < smlnum)) {
+    if (anrm > zero) && (anrm < smlnum) {
         {
             dlascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 1;
-    } else if (anrm > bignum) {
+    } else if anrm > bignum {
         {
             dlascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 2;
-    } else if (anrm == zero) {
+    } else if anrm == zero {
         {
             dlaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
         }
@@ -762,7 +728,7 @@ pub fn dgelst(
     if tpsd {
         brow = n;
     }
-    bnrm = {
+    let bnrm: f64 = {
         let ow2_ = 0;
 
         dlange(
@@ -775,20 +741,18 @@ pub fn dgelst(
         )
     };
     ibscl = 0;
-    if ((bnrm > zero) && (bnrm < smlnum)) {
+    if (bnrm > zero) && (bnrm < smlnum) {
         {
             dlascl(MatrixType::General, 0, 0, bnrm, smlnum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 1;
-    } else if (bnrm > bignum) {
+    } else if bnrm > bignum {
         {
             dlascl(MatrixType::General, 0, 0, bnrm, bignum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 2;
     }
-    if (m >= n) {
+    if m >= n {
         {
             let (w2_ld, w2_c) = (
                 (nb).max(1),
@@ -796,31 +760,30 @@ pub fn dgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
             );
             let w4_o = w4_.clone();
             dgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
                 &w4_,
                 &w4_o,
@@ -831,11 +794,11 @@ pub fn dgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -857,7 +820,6 @@ pub fn dgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
             }
             {
                 let r_ = dtrtrs(
@@ -873,7 +835,7 @@ pub fn dgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -894,7 +856,7 @@ pub fn dgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -918,11 +880,11 @@ pub fn dgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -956,31 +918,30 @@ pub fn dgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
             );
             let w4_o = w4_.clone();
             dgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
                 &w4_,
                 &w4_o,
@@ -1001,7 +962,7 @@ pub fn dgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -1025,15 +986,15 @@ pub fn dgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 dgemlqt(
                     Side::Left,
@@ -1051,7 +1012,7 @@ pub fn dgelst(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             scllen = n;
         } else {
@@ -1059,15 +1020,15 @@ pub fn dgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 dgemlqt(
                     Side::Left,
@@ -1084,8 +1045,7 @@ pub fn dgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             {
                 let r_ = dtrtrs(
@@ -1101,7 +1061,7 @@ pub fn dgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -1109,13 +1069,13 @@ pub fn dgelst(
             scllen = m;
         }
     }
-    if ((iascl == ibscl) && (iascl != 0)) {
+    if (iascl == ibscl) && (iascl != 0) {
         {
             dlascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
     } else {
-        if (iascl == 1) {
+        if iascl == 1 {
             {
                 dlascl(
                     MatrixType::General,
@@ -1130,7 +1090,7 @@ pub fn dgelst(
                 )?;
                 info = 0;
             }
-        } else if (iascl == 2) {
+        } else if iascl == 2 {
             {
                 dlascl(
                     MatrixType::General,
@@ -1146,7 +1106,7 @@ pub fn dgelst(
                 info = 0;
             }
         }
-        if (ibscl == 1) {
+        if ibscl == 1 {
             {
                 dlascl(
                     MatrixType::General,
@@ -1161,7 +1121,7 @@ pub fn dgelst(
                 )?;
                 info = 0;
             }
-        } else if (ibscl == 2) {
+        } else if ibscl == 2 {
             {
                 dlascl(
                     MatrixType::General,
@@ -1179,10 +1139,6 @@ pub fn dgelst(
         }
     }
     work[1_i32] = fr(lwopt);
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1191,85 +1147,75 @@ pub fn dgelst(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cgelst(
     trans: Trans,
     m: i32,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f32>>,
+    a: &mut Fa<Complex<f32>>,
     lda: i32,
-    mut b: &mut Fa<Complex<f32>>,
+    b: &mut Fa<Complex<f32>>,
     ldb: i32,
-    mut work: &mut Fa<Complex<f32>>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<i32> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut lquery: bool = false;
+    let (czero, _cone) = (T::zero(), T::one());
+    let mut info: i32;
+
     let mut tpsd: bool = false;
-    let mut brow: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iascl: i32 = 0;
-    let mut ibscl: i32 = 0;
-    let mut j: i32 = 0;
+    let mut brow: i32;
+    let mut i: i32;
+    let mut iascl: i32;
+    let mut ibscl: i32;
+    let mut j: i32;
     let mut lwopt: i32 = 0;
-    let mut mn: i32 = 0;
+
     let mut mnnrhs: i32 = 0;
     let mut nb: i32 = 0;
-    let mut nbmin: i32 = 0;
-    let mut scllen: i32 = 0;
-    let mut anrm: f32 = zero;
-    let mut bignum: f32 = zero;
-    let mut bnrm: f32 = zero;
-    let mut smlnum: f32 = zero;
+
+    let scllen: i32;
+
     let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
-    lwork = work.len() as i32;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    mn = imin(m, n);
-    lquery = (lwork == -(1));
+    let mn: i32 = imin(m, n);
+    let lquery: bool = lwork == -(1);
     if !((trans == Trans::NoTranspose) || (trans == Trans::ConjugateTranspose)) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(6);
-    } else if (ldb < imax(imax(1, m), n)) {
+    } else if ldb < imax(imax(1, m), n) {
         info = -(8);
-    } else if ((lwork < imax(1, (mn + imax(mn, nrhs)))) && !(lquery)) {
+    } else if (lwork < imax(1, mn + imax(mn, nrhs))) && !(lquery) {
         info = -(10);
     }
-    if ((info == 0) || (info == -(10))) {
+    if (info == 0) || (info == -(10)) {
         tpsd = true;
-        if (trans == Trans::NoTranspose) {
+        if trans == Trans::NoTranspose {
             tpsd = false;
         }
         nb = ilaenv(1, "CGELST", " ", m, n, -(1), -(1));
         mnnrhs = imax(mn, nrhs);
-        lwopt = imax(1, ((mn + mnnrhs) * nb));
+        lwopt = imax(1, (mn + mnnrhs) * nb);
         work[1_i32] = T::from_real(sroundup_lwork(lwopt));
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     } else if lquery {
         {
             return Ok(info);
         }
     }
-    if (imin(imin(m, n), nrhs) == 0) {
+    if imin(imin(m, n), nrhs) == 0 {
         {
             claset(None, imax(m, n), nrhs, czero, czero, b, ldb);
         }
@@ -1278,17 +1224,17 @@ pub fn cgelst(
             return Ok(info);
         }
     }
-    if (nb > mn) {
+    if nb > mn {
         nb = mn;
     }
-    nb = imin(nb, (lwork / (mn + mnnrhs)));
-    nbmin = imax(2, ilaenv(2, "CGELST", " ", m, n, -(1), -(1)));
-    if (nb < nbmin) {
+    nb = imin(nb, lwork / (mn + mnnrhs));
+    let nbmin: i32 = imax(2, ilaenv(2, "CGELST", " ", m, n, -(1), -(1)));
+    if nb < nbmin {
         nb = 1;
     }
-    smlnum = (slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision));
-    bignum = (one / smlnum);
-    anrm = {
+    let smlnum: f32 = slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision);
+    let bignum: f32 = one / smlnum;
+    let anrm: f32 = {
         let ow2_ = 0;
 
         clange(
@@ -1301,19 +1247,17 @@ pub fn cgelst(
         )
     };
     iascl = 0;
-    if ((anrm > zero) && (anrm < smlnum)) {
+    if (anrm > zero) && (anrm < smlnum) {
         {
             clascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 1;
-    } else if (anrm > bignum) {
+    } else if anrm > bignum {
         {
             clascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 2;
-    } else if (anrm == zero) {
+    } else if anrm == zero {
         {
             claset(None, imax(m, n), nrhs, czero, czero, b, ldb);
         }
@@ -1326,7 +1270,7 @@ pub fn cgelst(
     if tpsd {
         brow = n;
     }
-    bnrm = {
+    let bnrm: f32 = {
         let ow2_ = 0;
 
         clange(
@@ -1339,20 +1283,18 @@ pub fn cgelst(
         )
     };
     ibscl = 0;
-    if ((bnrm > zero) && (bnrm < smlnum)) {
+    if (bnrm > zero) && (bnrm < smlnum) {
         {
             clascl(MatrixType::General, 0, 0, bnrm, smlnum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 1;
-    } else if (bnrm > bignum) {
+    } else if bnrm > bignum {
         {
             clascl(MatrixType::General, 0, 0, bnrm, bignum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 2;
     }
-    if (m >= n) {
+    if m >= n {
         {
             let (w2_ld, w2_c) = (
                 (nb).max(1),
@@ -1360,31 +1302,30 @@ pub fn cgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
             );
             let w4_o = w4_.clone();
             cgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
                 &w4_,
                 &w4_o,
@@ -1395,11 +1336,11 @@ pub fn cgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -1421,7 +1362,6 @@ pub fn cgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
             }
             {
                 let r_ = ctrtrs(
@@ -1437,7 +1377,7 @@ pub fn cgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -1458,7 +1398,7 @@ pub fn cgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -1482,11 +1422,11 @@ pub fn cgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -1520,31 +1460,30 @@ pub fn cgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
             );
             let w4_o = w4_.clone();
             cgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
                 &w4_,
                 &w4_o,
@@ -1565,7 +1504,7 @@ pub fn cgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -1589,15 +1528,15 @@ pub fn cgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 cgemlqt(
                     Side::Left,
@@ -1615,7 +1554,7 @@ pub fn cgelst(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             scllen = n;
         } else {
@@ -1623,15 +1562,15 @@ pub fn cgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 cgemlqt(
                     Side::Left,
@@ -1648,8 +1587,7 @@ pub fn cgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             {
                 let r_ = ctrtrs(
@@ -1665,7 +1603,7 @@ pub fn cgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -1673,13 +1611,13 @@ pub fn cgelst(
             scllen = m;
         }
     }
-    if ((iascl == ibscl) && (iascl != 0)) {
+    if (iascl == ibscl) && (iascl != 0) {
         {
             clascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
     } else {
-        if (iascl == 1) {
+        if iascl == 1 {
             {
                 clascl(
                     MatrixType::General,
@@ -1694,7 +1632,7 @@ pub fn cgelst(
                 )?;
                 info = 0;
             }
-        } else if (iascl == 2) {
+        } else if iascl == 2 {
             {
                 clascl(
                     MatrixType::General,
@@ -1710,7 +1648,7 @@ pub fn cgelst(
                 info = 0;
             }
         }
-        if (ibscl == 1) {
+        if ibscl == 1 {
             {
                 clascl(
                     MatrixType::General,
@@ -1725,7 +1663,7 @@ pub fn cgelst(
                 )?;
                 info = 0;
             }
-        } else if (ibscl == 2) {
+        } else if ibscl == 2 {
             {
                 clascl(
                     MatrixType::General,
@@ -1743,10 +1681,6 @@ pub fn cgelst(
         }
     }
     work[1_i32] = T::from_real(sroundup_lwork(lwopt));
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }
 
@@ -1755,85 +1689,76 @@ pub fn cgelst(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zgelst(
     trans: Trans,
     m: i32,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut b: &mut Fa<Complex<f64>>,
+    b: &mut Fa<Complex<f64>>,
     ldb: i32,
-    mut work: &mut Fa<Complex<f64>>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<i32> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut lquery: bool = false;
+    let mut info: i32;
+
     let mut tpsd: bool = false;
-    let mut brow: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iascl: i32 = 0;
-    let mut ibscl: i32 = 0;
-    let mut j: i32 = 0;
+    let mut brow: i32;
+    let mut i: i32;
+    let mut iascl: i32;
+    let mut ibscl: i32;
+    let mut j: i32;
     let mut lwopt: i32 = 0;
-    let mut mn: i32 = 0;
+
     let mut mnnrhs: i32 = 0;
     let mut nb: i32 = 0;
-    let mut nbmin: i32 = 0;
-    let mut scllen: i32 = 0;
-    let mut anrm: f64 = zero;
-    let mut bignum: f64 = zero;
-    let mut bnrm: f64 = zero;
-    let mut smlnum: f64 = zero;
+
+    let scllen: i32;
+
     let mut rwork_s: Fa<f64> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rwork = &mut rwork_s;
-    lwork = work.len() as i32;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    mn = imin(m, n);
-    lquery = (lwork == -(1));
+    let mn: i32 = imin(m, n);
+    let lquery: bool = lwork == -(1);
     if !((trans == Trans::NoTranspose) || (trans == Trans::ConjugateTranspose)) {
         info = -(1);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(4);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(6);
-    } else if (ldb < imax(imax(1, m), n)) {
+    } else if ldb < imax(imax(1, m), n) {
         info = -(8);
-    } else if ((lwork < imax(1, (mn + imax(mn, nrhs)))) && !(lquery)) {
+    } else if (lwork < imax(1, mn + imax(mn, nrhs))) && !(lquery) {
         info = -(10);
     }
-    if ((info == 0) || (info == -(10))) {
+    if (info == 0) || (info == -(10)) {
         tpsd = true;
-        if (trans == Trans::NoTranspose) {
+        if trans == Trans::NoTranspose {
             tpsd = false;
         }
         nb = ilaenv(1, "ZGELST", " ", m, n, -(1), -(1));
         mnnrhs = imax(mn, nrhs);
-        lwopt = imax(1, ((mn + mnnrhs) * nb));
+        lwopt = imax(1, (mn + mnnrhs) * nb);
         work[1_i32] = T::from_real(fr(lwopt));
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(info);
-        }
     } else if lquery {
         {
             return Ok(info);
         }
     }
-    if (imin(imin(m, n), nrhs) == 0) {
+    if imin(imin(m, n), nrhs) == 0 {
         {
             zlaset(None, imax(m, n), nrhs, czero, czero, b, ldb);
         }
@@ -1842,17 +1767,17 @@ pub fn zgelst(
             return Ok(info);
         }
     }
-    if (nb > mn) {
+    if nb > mn {
         nb = mn;
     }
-    nb = imin(nb, (lwork / (mn + mnnrhs)));
-    nbmin = imax(2, ilaenv(2, "ZGELST", " ", m, n, -(1), -(1)));
-    if (nb < nbmin) {
+    nb = imin(nb, lwork / (mn + mnnrhs));
+    let nbmin: i32 = imax(2, ilaenv(2, "ZGELST", " ", m, n, -(1), -(1)));
+    if nb < nbmin {
         nb = 1;
     }
-    smlnum = (dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision));
-    bignum = (one / smlnum);
-    anrm = {
+    let smlnum: f64 = dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision);
+    let bignum: f64 = one / smlnum;
+    let anrm: f64 = {
         let ow2_ = 0;
 
         zlange(
@@ -1865,19 +1790,17 @@ pub fn zgelst(
         )
     };
     iascl = 0;
-    if ((anrm > zero) && (anrm < smlnum)) {
+    if (anrm > zero) && (anrm < smlnum) {
         {
             zlascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 1;
-    } else if (anrm > bignum) {
+    } else if anrm > bignum {
         {
             zlascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
-            info = 0;
         }
         iascl = 2;
-    } else if (anrm == zero) {
+    } else if anrm == zero {
         {
             zlaset(None, imax(m, n), nrhs, czero, czero, b, ldb);
         }
@@ -1890,7 +1813,7 @@ pub fn zgelst(
     if tpsd {
         brow = n;
     }
-    bnrm = {
+    let bnrm: f64 = {
         let ow2_ = 0;
 
         zlange(
@@ -1903,20 +1826,18 @@ pub fn zgelst(
         )
     };
     ibscl = 0;
-    if ((bnrm > zero) && (bnrm < smlnum)) {
+    if (bnrm > zero) && (bnrm < smlnum) {
         {
             zlascl(MatrixType::General, 0, 0, bnrm, smlnum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 1;
-    } else if (bnrm > bignum) {
+    } else if bnrm > bignum {
         {
             zlascl(MatrixType::General, 0, 0, bnrm, bignum, brow, nrhs, b, ldb)?;
-            info = 0;
         }
         ibscl = 2;
     }
-    if (m >= n) {
+    if m >= n {
         {
             let (w2_ld, w2_c) = (
                 (nb).max(1),
@@ -1924,31 +1845,30 @@ pub fn zgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
             );
             let w4_o = w4_.clone();
             zgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (n))),
                 &w4_,
                 &w4_o,
@@ -1959,11 +1879,11 @@ pub fn zgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -1985,7 +1905,6 @@ pub fn zgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
             }
             {
                 let r_ = ztrtrs(
@@ -2001,7 +1920,7 @@ pub fn zgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -2022,7 +1941,7 @@ pub fn zgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -2046,11 +1965,11 @@ pub fn zgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (n)),
+                        i32::max(1, n),
                     ),
                 );
                 let w4_n = ((work.len() as i32 - (((mn * nb) + 1) - 1)).max(1))
@@ -2084,31 +2003,30 @@ pub fn zgelst(
             );
             let mut w2_ = mwin(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
             );
             let w2_o = w2_.clone();
             let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
             );
             let w4_o = w4_.clone();
             zgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
-            info = 0;
             mput_(
                 work,
-                (1 - 1),
+                1 - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, i32::min((m), (n)))),
+                i32::min(w2_c, i32::max(1, i32::min(m, n))),
                 &w2_,
                 &w2_o,
             );
             vput_(
                 work,
-                (((mn * nb) + 1) - 1),
+                ((mn * nb) + 1) - 1,
                 i32::min(w4_n, i32::max(1, (nb) * (m))),
                 &w4_,
                 &w4_o,
@@ -2129,7 +2047,7 @@ pub fn zgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -2153,15 +2071,15 @@ pub fn zgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 zgemlqt(
                     Side::Left,
@@ -2179,7 +2097,7 @@ pub fn zgelst(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             scllen = n;
         } else {
@@ -2187,15 +2105,15 @@ pub fn zgelst(
                 let w2_ld = (nb).max(1);
                 let w2_ = mwin(
                     work,
-                    (1 - 1),
+                    1 - 1,
                     w2_ld,
                     i32::min(
                         ((work.len() as i32 - (1 - 1)).max(1) + w2_ld - 1) / w2_ld,
-                        i32::max(1, (m)),
+                        i32::max(1, m),
                     ),
                 );
                 let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
-                let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, ((mn * nb) + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 zgemlqt(
                     Side::Left,
@@ -2212,8 +2130,7 @@ pub fn zgelst(
                     ldb,
                     &mut w4_,
                 )?;
-                info = 0;
-                vput_(work, (((mn * nb) + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, ((mn * nb) + 1) - 1, w4_n, &w4_, &w4_o);
             }
             {
                 let r_ = ztrtrs(
@@ -2229,7 +2146,7 @@ pub fn zgelst(
                 )?;
                 info = r_;
             }
-            if (info > 0) {
+            if info > 0 {
                 {
                     return Ok(info);
                 }
@@ -2237,13 +2154,13 @@ pub fn zgelst(
             scllen = m;
         }
     }
-    if ((iascl == ibscl) && (iascl != 0)) {
+    if (iascl == ibscl) && (iascl != 0) {
         {
             zlascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
     } else {
-        if (iascl == 1) {
+        if iascl == 1 {
             {
                 zlascl(
                     MatrixType::General,
@@ -2258,7 +2175,7 @@ pub fn zgelst(
                 )?;
                 info = 0;
             }
-        } else if (iascl == 2) {
+        } else if iascl == 2 {
             {
                 zlascl(
                     MatrixType::General,
@@ -2274,7 +2191,7 @@ pub fn zgelst(
                 info = 0;
             }
         }
-        if (ibscl == 1) {
+        if ibscl == 1 {
             {
                 zlascl(
                     MatrixType::General,
@@ -2289,7 +2206,7 @@ pub fn zgelst(
                 )?;
                 info = 0;
             }
-        } else if (ibscl == 2) {
+        } else if ibscl == 2 {
             {
                 zlascl(
                     MatrixType::General,
@@ -2307,9 +2224,5 @@ pub fn zgelst(
         }
     }
     work[1_i32] = T::from_real(fr(lwopt));
-    {
-        return Ok(info);
-    }
-
     Ok(info)
 }

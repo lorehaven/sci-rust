@@ -26,7 +26,6 @@
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::many_single_char_names,
-    clippy::cognitive_complexity,
     clippy::similar_names,
     clippy::range_plus_one,
     clippy::assign_op_pattern,

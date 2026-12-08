@@ -32,7 +32,6 @@
 #![allow(
     clippy::assign_op_pattern,
     clippy::branches_sharing_code,
-    clippy::cognitive_complexity,
     clippy::explicit_counter_loop,
     clippy::float_cmp,
     clippy::if_not_else,

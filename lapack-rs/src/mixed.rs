@@ -21,8 +21,7 @@
     clippy::cast_possible_wrap,
     clippy::eq_op,
     clippy::identity_op,
-    clippy::nonminimal_bool,
-    unreachable_code
+    clippy::nonminimal_bool
 )]
 
 use fortran_array::prelude::*;
@@ -59,57 +58,53 @@ const fn imax(a: i32, b: i32) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsgesv(
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     b: &Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut work: &mut Fa<f64>,
-    mut swork: &mut Fa<f32>,
+    work: &mut Fa<f64>,
+    swork: &mut Fa<f32>,
 ) -> Result<(i32, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut iter: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iiter: i32 = 0;
-    let mut ptsa: i32 = 0;
-    let mut ptsx: i32 = 0;
-    let mut anrm: f64 = zero;
-    let mut cte: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut rnrm: f64 = zero;
-    let mut xnrm: f64 = zero;
+    let mut info: i32;
+    let mut iter: i32;
+    let mut i: i32;
+    let mut iiter: i32;
+    let ptsa: i32;
+    let ptsx: i32;
+    let anrm: f64;
+    let cte: f64;
+    let eps: f64;
+    let mut rnrm: f64;
+    let mut xnrm: f64;
     info = 0;
     iter = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(7);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(9);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iter, info));
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok((iter, info));
         }
@@ -132,33 +127,28 @@ pub fn dsgesv(
             )
         };
         eps = dlamch(MachineParam::Eps);
-        cte = (((anrm * eps) * (fr(n)).sqrt()) * one);
+        cte = ((anrm * eps) * (fr(n)).sqrt()) * one;
         ptsa = 1;
-        ptsx = (ptsa + (n * n));
+        ptsx = ptsa + (n * n);
         {
             let (w2_ld, w2_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(
-                swork,
-                (ptsx - 1),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
-            );
+            let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
             let w2_o = w2_.clone();
             dlag2s(n, nrhs, b, ldb, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
+                i32::min(w2_c, i32::max(1, nrhs)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -167,20 +157,20 @@ pub fn dsgesv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             dlag2s(n, n, a, lda, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -189,20 +179,20 @@ pub fn dsgesv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = sgetrf(n, n, &mut w2_, n, ipiv)?;
             info = r_;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(3);
             break 'l40;
         }
@@ -210,31 +200,25 @@ pub fn dsgesv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (n)),
+                    i32::max(1, n),
                 ),
             );
             let (w4_ld, w4_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w4_ = mwin(
-                swork,
-                (ptsx - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-            );
+            let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
             let w4_o = w4_.clone();
             sgetrs(Trans::NoTranspose, n, nrhs, &w2_, n, ipiv, &mut w4_, n)?;
-            info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
+                i32::min(w4_c, i32::max(1, nrhs)),
                 &w4_,
                 &w4_o,
             );
@@ -243,11 +227,11 @@ pub fn dsgesv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (nrhs)),
+                    i32::max(1, nrhs),
                 ),
             );
             slag2d(n, nrhs, &w2_, n, x, ldx);
@@ -280,7 +264,7 @@ pub fn dsgesv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             idamax(n, &rview(x.get_data(), ow2_), 1)
                         },
@@ -289,14 +273,14 @@ pub fn dsgesv(
                         .abs();
                     rnrm = (work[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                             idamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
                         .abs();
-                    if (rnrm > (xnrm * cte)) {
+                    if rnrm > (xnrm * cte) {
                         break 'l10;
                     }
                     i += st_;
@@ -318,25 +302,20 @@ pub fn dsgesv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w2_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
                     let w2_o = w2_.clone();
                     dlag2s(n, nrhs, work, n, &mut w2_, n);
                     info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
+                        i32::min(w2_c, i32::max(1, nrhs)),
                         &w2_,
                         &w2_o,
                     );
                 }
-                if (info != 0) {
+                if info != 0 {
                     iter = -(2);
                     break 'l40;
                 }
@@ -344,11 +323,11 @@ pub fn dsgesv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsa - 1),
+                        ptsa - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -356,20 +335,14 @@ pub fn dsgesv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w4_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
                     let w4_o = w4_.clone();
                     sgetrs(Trans::NoTranspose, n, nrhs, &w2_, n, ipiv, &mut w4_, n)?;
-                    info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
+                        i32::min(w4_c, i32::max(1, nrhs)),
                         &w4_,
                         &w4_o,
                     );
@@ -378,11 +351,11 @@ pub fn dsgesv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (nrhs)),
+                            i32::max(1, nrhs),
                         ),
                     );
                     slag2d(n, nrhs, &w2_, n, work, n);
@@ -393,8 +366,8 @@ pub fn dsgesv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
-                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
+                            let ow4_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             daxpy(
                                 n,
@@ -435,7 +408,7 @@ pub fn dsgesv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                                     idamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
@@ -444,14 +417,14 @@ pub fn dsgesv(
                                 .abs();
                             rnrm = (work[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                                     idamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
                                 .abs();
-                            if (rnrm > (xnrm * cte)) {
+                            if rnrm > (xnrm * cte) {
                                 break 'l20;
                             }
                             i += st_;
@@ -466,14 +439,14 @@ pub fn dsgesv(
                 iiter += st_;
             }
         }
-        iter = (-(30) - 1);
+        iter = -(30) - 1;
     }
 
     {
         let r_ = dgetrf(n, n, a, lda, ipiv)?;
         info = r_;
     }
-    if (info != 0) {
+    if info != 0 {
         {
             return Ok((iter, info));
         }
@@ -485,10 +458,6 @@ pub fn dsgesv(
         dgetrs(Trans::NoTranspose, n, nrhs, a, lda, ipiv, x, ldx)?;
         info = 0;
     }
-    {
-        return Ok((iter, info));
-    }
-
     Ok((iter, info))
 }
 
@@ -497,59 +466,55 @@ pub fn dsgesv(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dsposv(
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<f64>,
+    a: &mut Fa<f64>,
     lda: i32,
     b: &Fa<f64>,
     ldb: i32,
-    mut x: &mut Fa<f64>,
+    x: &mut Fa<f64>,
     ldx: i32,
-    mut work: &mut Fa<f64>,
-    mut swork: &mut Fa<f32>,
+    work: &mut Fa<f64>,
+    swork: &mut Fa<f32>,
 ) -> Result<(i32, i32)> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut iter: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iiter: i32 = 0;
-    let mut ptsa: i32 = 0;
-    let mut ptsx: i32 = 0;
-    let mut anrm: f64 = zero;
-    let mut cte: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut rnrm: f64 = zero;
-    let mut xnrm: f64 = zero;
+    let mut info: i32;
+    let mut iter: i32;
+    let mut i: i32;
+    let mut iiter: i32;
+    let ptsa: i32;
+    let ptsx: i32;
+    let anrm: f64;
+    let cte: f64;
+    let eps: f64;
+    let mut rnrm: f64;
+    let mut xnrm: f64;
     info = 0;
     iter = 0;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(3);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(5);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(7);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(9);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iter, info));
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok((iter, info));
         }
@@ -561,40 +526,35 @@ pub fn dsposv(
         }
         anrm = {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = dlansy(Norm::Inf, uplo, n, a, lda, &mut w2_);
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
         eps = dlamch(MachineParam::Eps);
-        cte = (((anrm * eps) * (fr(n)).sqrt()) * one);
+        cte = ((anrm * eps) * (fr(n)).sqrt()) * one;
         ptsa = 1;
-        ptsx = (ptsa + (n * n));
+        ptsx = ptsa + (n * n);
         {
             let (w2_ld, w2_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(
-                swork,
-                (ptsx - 1),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
-            );
+            let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
             let w2_o = w2_.clone();
             dlag2s(n, nrhs, b, ldb, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
+                i32::min(w2_c, i32::max(1, nrhs)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -603,20 +563,20 @@ pub fn dsposv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             dlat2s(uplo, n, a, lda, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -625,20 +585,20 @@ pub fn dsposv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = spotrf(uplo, n, &mut w2_, n)?;
             info = r_;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(3);
             break 'l40;
         }
@@ -646,31 +606,25 @@ pub fn dsposv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (n)),
+                    i32::max(1, n),
                 ),
             );
             let (w4_ld, w4_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w4_ = mwin(
-                swork,
-                (ptsx - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-            );
+            let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
             let w4_o = w4_.clone();
             spotrs(uplo, n, nrhs, &w2_, n, &mut w4_, n)?;
-            info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
+                i32::min(w4_c, i32::max(1, nrhs)),
                 &w4_,
                 &w4_o,
             );
@@ -679,11 +633,11 @@ pub fn dsposv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (nrhs)),
+                    i32::max(1, nrhs),
                 ),
             );
             slag2d(n, nrhs, &w2_, n, x, ldx);
@@ -715,7 +669,7 @@ pub fn dsposv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             idamax(n, &rview(x.get_data(), ow2_), 1)
                         },
@@ -724,14 +678,14 @@ pub fn dsposv(
                         .abs();
                     rnrm = (work[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                             idamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
                         .abs();
-                    if (rnrm > (xnrm * cte)) {
+                    if rnrm > (xnrm * cte) {
                         break 'l10;
                     }
                     i += st_;
@@ -753,25 +707,20 @@ pub fn dsposv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w2_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
                     let w2_o = w2_.clone();
                     dlag2s(n, nrhs, work, n, &mut w2_, n);
                     info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
+                        i32::min(w2_c, i32::max(1, nrhs)),
                         &w2_,
                         &w2_o,
                     );
                 }
-                if (info != 0) {
+                if info != 0 {
                     iter = -(2);
                     break 'l40;
                 }
@@ -779,11 +728,11 @@ pub fn dsposv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsa - 1),
+                        ptsa - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -791,20 +740,14 @@ pub fn dsposv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w4_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
                     let w4_o = w4_.clone();
                     spotrs(uplo, n, nrhs, &w2_, n, &mut w4_, n)?;
-                    info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
+                        i32::min(w4_c, i32::max(1, nrhs)),
                         &w4_,
                         &w4_o,
                     );
@@ -813,11 +756,11 @@ pub fn dsposv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (nrhs)),
+                            i32::max(1, nrhs),
                         ),
                     );
                     slag2d(n, nrhs, &w2_, n, work, n);
@@ -828,8 +771,8 @@ pub fn dsposv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
-                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
+                            let ow4_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             daxpy(
                                 n,
@@ -869,7 +812,7 @@ pub fn dsposv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                                     idamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
@@ -878,14 +821,14 @@ pub fn dsposv(
                                 .abs();
                             rnrm = (work[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                                     idamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
                                 .abs();
-                            if (rnrm > (xnrm * cte)) {
+                            if rnrm > (xnrm * cte) {
                                 break 'l20;
                             }
                             i += st_;
@@ -900,14 +843,14 @@ pub fn dsposv(
                 iiter += st_;
             }
         }
-        iter = (-(30) - 1);
+        iter = -(30) - 1;
     }
 
     {
         let r_ = dpotrf(uplo, n, a, lda)?;
         info = r_;
     }
-    if (info != 0) {
+    if info != 0 {
         {
             return Ok((iter, info));
         }
@@ -919,10 +862,6 @@ pub fn dsposv(
         dpotrs(uplo, n, nrhs, a, lda, x, ldx)?;
         info = 0;
     }
-    {
-        return Ok((iter, info));
-    }
-
     Ok((iter, info))
 }
 
@@ -931,60 +870,54 @@ pub fn dsposv(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zcgesv(
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
-    mut ipiv: &mut Fa<i32>,
+    ipiv: &mut Fa<i32>,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut work: &mut Fa<Complex<f64>>,
-    mut swork: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    swork: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(i32, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut iter: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iiter: i32 = 0;
-    let mut ptsa: i32 = 0;
-    let mut ptsx: i32 = 0;
-    let mut anrm: f64 = zero;
-    let mut cte: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut rnrm: f64 = zero;
-    let mut xnrm: f64 = zero;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let mut info: i32;
+    let mut iter: i32;
+    let mut i: i32;
+    let mut iiter: i32;
+    let ptsa: i32;
+    let ptsx: i32;
+    let anrm: f64;
+    let cte: f64;
+    let eps: f64;
+    let mut rnrm: f64;
+    let mut xnrm: f64;
     info = 0;
     iter = 0;
-    if (n < 0) {
+    if n < 0 {
         info = -(1);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(2);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(4);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(7);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(9);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iter, info));
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok((iter, info));
         }
@@ -1007,33 +940,28 @@ pub fn zcgesv(
             )
         };
         eps = dlamch(MachineParam::Eps);
-        cte = (((anrm * eps) * (fr(n)).sqrt()) * one);
+        cte = ((anrm * eps) * (fr(n)).sqrt()) * one;
         ptsa = 1;
-        ptsx = (ptsa + (n * n));
+        ptsx = ptsa + (n * n);
         {
             let (w2_ld, w2_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(
-                swork,
-                (ptsx - 1),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
-            );
+            let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
             let w2_o = w2_.clone();
             zlag2c(n, nrhs, b, ldb, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
+                i32::min(w2_c, i32::max(1, nrhs)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -1042,20 +970,20 @@ pub fn zcgesv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             zlag2c(n, n, a, lda, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -1064,20 +992,20 @@ pub fn zcgesv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = cgetrf(n, n, &mut w2_, n, ipiv)?;
             info = r_;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(3);
             break 'l40;
         }
@@ -1085,31 +1013,25 @@ pub fn zcgesv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (n)),
+                    i32::max(1, n),
                 ),
             );
             let (w4_ld, w4_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w4_ = mwin(
-                swork,
-                (ptsx - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-            );
+            let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
             let w4_o = w4_.clone();
             cgetrs(Trans::NoTranspose, n, nrhs, &w2_, n, ipiv, &mut w4_, n)?;
-            info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
+                i32::min(w4_c, i32::max(1, nrhs)),
                 &w4_,
                 &w4_o,
             );
@@ -1118,11 +1040,11 @@ pub fn zcgesv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (nrhs)),
+                    i32::max(1, nrhs),
                 ),
             );
             clag2z(n, nrhs, &w2_, n, x, ldx);
@@ -1155,7 +1077,7 @@ pub fn zcgesv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             izamax(n, &rview(x.get_data(), ow2_), 1)
                         },
@@ -1164,14 +1086,14 @@ pub fn zcgesv(
                         .abs1();
                     rnrm = (work[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                             izamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
                         .abs1();
-                    if (rnrm > (xnrm * cte)) {
+                    if rnrm > (xnrm * cte) {
                         break 'l10;
                     }
                     i += st_;
@@ -1193,25 +1115,20 @@ pub fn zcgesv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w2_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
                     let w2_o = w2_.clone();
                     zlag2c(n, nrhs, work, n, &mut w2_, n);
                     info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
+                        i32::min(w2_c, i32::max(1, nrhs)),
                         &w2_,
                         &w2_o,
                     );
                 }
-                if (info != 0) {
+                if info != 0 {
                     iter = -(2);
                     break 'l40;
                 }
@@ -1219,11 +1136,11 @@ pub fn zcgesv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsa - 1),
+                        ptsa - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1231,20 +1148,14 @@ pub fn zcgesv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w4_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
                     let w4_o = w4_.clone();
                     cgetrs(Trans::NoTranspose, n, nrhs, &w2_, n, ipiv, &mut w4_, n)?;
-                    info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
+                        i32::min(w4_c, i32::max(1, nrhs)),
                         &w4_,
                         &w4_o,
                     );
@@ -1253,11 +1164,11 @@ pub fn zcgesv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (nrhs)),
+                            i32::max(1, nrhs),
                         ),
                     );
                     clag2z(n, nrhs, &w2_, n, work, n);
@@ -1268,8 +1179,8 @@ pub fn zcgesv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
-                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
+                            let ow4_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             zaxpy(
                                 n,
@@ -1310,7 +1221,7 @@ pub fn zcgesv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                                     izamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
@@ -1319,14 +1230,14 @@ pub fn zcgesv(
                                 .abs1();
                             rnrm = (work[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                                     izamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
                                 .abs1();
-                            if (rnrm > (xnrm * cte)) {
+                            if rnrm > (xnrm * cte) {
                                 break 'l20;
                             }
                             i += st_;
@@ -1341,14 +1252,14 @@ pub fn zcgesv(
                 iiter += st_;
             }
         }
-        iter = (-(30) - 1);
+        iter = -(30) - 1;
     }
 
     {
         let r_ = zgetrf(n, n, a, lda, ipiv)?;
         info = r_;
     }
-    if (info != 0) {
+    if info != 0 {
         {
             return Ok((iter, info));
         }
@@ -1360,10 +1271,6 @@ pub fn zcgesv(
         zgetrs(Trans::NoTranspose, n, nrhs, a, lda, ipiv, x, ldx)?;
         info = 0;
     }
-    {
-        return Ok((iter, info));
-    }
-
     Ok((iter, info))
 }
 
@@ -1372,62 +1279,56 @@ pub fn zcgesv(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zcposv(
     uplo: Uplo,
     n: i32,
     nrhs: i32,
-    mut a: &mut Fa<Complex<f64>>,
+    a: &mut Fa<Complex<f64>>,
     lda: i32,
     b: &Fa<Complex<f64>>,
     ldb: i32,
-    mut x: &mut Fa<Complex<f64>>,
+    x: &mut Fa<Complex<f64>>,
     ldx: i32,
-    mut work: &mut Fa<Complex<f64>>,
-    mut swork: &mut Fa<Complex<f32>>,
-    mut rwork: &mut Fa<f64>,
+    work: &mut Fa<Complex<f64>>,
+    swork: &mut Fa<Complex<f32>>,
+    rwork: &mut Fa<f64>,
 ) -> Result<(i32, i32)> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut iter: i32 = 0;
-    let mut i: i32 = 0;
-    let mut iiter: i32 = 0;
-    let mut ptsa: i32 = 0;
-    let mut ptsx: i32 = 0;
-    let mut anrm: f64 = zero;
-    let mut cte: f64 = zero;
-    let mut eps: f64 = zero;
-    let mut rnrm: f64 = zero;
-    let mut xnrm: f64 = zero;
-    let mut zdum: Complex<f64> = czero;
-    let mut cabs1: f64 = zero;
+    let mut info: i32;
+    let mut iter: i32;
+    let mut i: i32;
+    let mut iiter: i32;
+    let ptsa: i32;
+    let ptsx: i32;
+    let anrm: f64;
+    let cte: f64;
+    let eps: f64;
+    let mut rnrm: f64;
+    let mut xnrm: f64;
     info = 0;
     iter = 0;
-    if (!(uplo == Uplo::Upper) && !(uplo == Uplo::Lower)) {
+    if !(uplo == Uplo::Upper) && !(uplo == Uplo::Lower) {
         info = -(1);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(2);
-    } else if (nrhs < 0) {
+    } else if nrhs < 0 {
         info = -(3);
-    } else if (lda < imax(1, n)) {
+    } else if lda < imax(1, n) {
         info = -(5);
-    } else if (ldb < imax(1, n)) {
+    } else if ldb < imax(1, n) {
         info = -(7);
-    } else if (ldx < imax(1, n)) {
+    } else if ldx < imax(1, n) {
         info = -(9);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iter, info));
-        }
     }
-    if (n == 0) {
+    if n == 0 {
         {
             return Ok((iter, info));
         }
@@ -1439,40 +1340,35 @@ pub fn zcposv(
         }
         anrm = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = zlanhe(Norm::Inf, uplo, n, a, lda, &mut w2_);
-            vput_(rwork, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(rwork, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             r_
         };
         eps = dlamch(MachineParam::Eps);
-        cte = (((anrm * eps) * (fr(n)).sqrt()) * one);
+        cte = ((anrm * eps) * (fr(n)).sqrt()) * one;
         ptsa = 1;
-        ptsx = (ptsa + (n * n));
+        ptsx = ptsa + (n * n);
         {
             let (w2_ld, w2_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(
-                swork,
-                (ptsx - 1),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
-            );
+            let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
             let w2_o = w2_.clone();
             zlag2c(n, nrhs, b, ldb, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (nrhs))),
+                i32::min(w2_c, i32::max(1, nrhs)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -1481,20 +1377,20 @@ pub fn zcposv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             zlat2c(uplo, n, a, lda, &mut w2_, n);
             info = 0;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(2);
             break 'l40;
         }
@@ -1503,20 +1399,20 @@ pub fn zcposv(
                 (n).max(1),
                 (((swork.len() as i32 - (ptsa - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w2_ = mwin(swork, (ptsa - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
+            let mut w2_ = mwin(swork, ptsa - 1, w2_ld, i32::min(w2_c, i32::max(1, n)));
             let w2_o = w2_.clone();
             let r_ = cpotrf(uplo, n, &mut w2_, n)?;
             info = r_;
             mput_(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
-                i32::min(w2_c, i32::max(1, (n))),
+                i32::min(w2_c, i32::max(1, n)),
                 &w2_,
                 &w2_o,
             );
         }
-        if (info != 0) {
+        if info != 0 {
             iter = -(3);
             break 'l40;
         }
@@ -1524,31 +1420,25 @@ pub fn zcposv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsa - 1),
+                ptsa - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (n)),
+                    i32::max(1, n),
                 ),
             );
             let (w4_ld, w4_c) = (
                 (n).max(1),
                 (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w4_ = mwin(
-                swork,
-                (ptsx - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-            );
+            let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
             let w4_o = w4_.clone();
             cpotrs(uplo, n, nrhs, &w2_, n, &mut w4_, n)?;
-            info = 0;
             mput_(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
+                i32::min(w4_c, i32::max(1, nrhs)),
                 &w4_,
                 &w4_o,
             );
@@ -1557,11 +1447,11 @@ pub fn zcposv(
             let w2_ld = (n).max(1);
             let w2_ = mwin(
                 swork,
-                (ptsx - 1),
+                ptsx - 1,
                 w2_ld,
                 i32::min(
                     ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (nrhs)),
+                    i32::max(1, nrhs),
                 ),
             );
             clag2z(n, nrhs, &w2_, n, x, ldx);
@@ -1593,7 +1483,7 @@ pub fn zcposv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             izamax(n, &rview(x.get_data(), ow2_), 1)
                         },
@@ -1602,14 +1492,14 @@ pub fn zcposv(
                         .abs1();
                     rnrm = (work[(
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                             izamax(n, &rview(work.get_data(), ow2_), 1)
                         },
                         i,
                     )])
                         .abs1();
-                    if (rnrm > (xnrm * cte)) {
+                    if rnrm > (xnrm * cte) {
                         break 'l10;
                     }
                     i += st_;
@@ -1631,25 +1521,20 @@ pub fn zcposv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w2_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w2_ = mwin(swork, ptsx - 1, w2_ld, i32::min(w2_c, i32::max(1, nrhs)));
                     let w2_o = w2_.clone();
                     zlag2c(n, nrhs, work, n, &mut w2_, n);
                     info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
-                        i32::min(w2_c, i32::max(1, (nrhs))),
+                        i32::min(w2_c, i32::max(1, nrhs)),
                         &w2_,
                         &w2_o,
                     );
                 }
-                if (info != 0) {
+                if info != 0 {
                     iter = -(2);
                     break 'l40;
                 }
@@ -1657,11 +1542,11 @@ pub fn zcposv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsa - 1),
+                        ptsa - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsa - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (n)),
+                            i32::max(1, n),
                         ),
                     );
                     let (w4_ld, w4_c) = (
@@ -1669,20 +1554,14 @@ pub fn zcposv(
                         (((swork.len() as i32 - (ptsx - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                             .max(1),
                     );
-                    let mut w4_ = mwin(
-                        swork,
-                        (ptsx - 1),
-                        w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
-                    );
+                    let mut w4_ = mwin(swork, ptsx - 1, w4_ld, i32::min(w4_c, i32::max(1, nrhs)));
                     let w4_o = w4_.clone();
                     cpotrs(uplo, n, nrhs, &w2_, n, &mut w4_, n)?;
-                    info = 0;
                     mput_(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w4_ld,
-                        i32::min(w4_c, i32::max(1, (nrhs))),
+                        i32::min(w4_c, i32::max(1, nrhs)),
                         &w4_,
                         &w4_o,
                     );
@@ -1691,11 +1570,11 @@ pub fn zcposv(
                     let w2_ld = (n).max(1);
                     let w2_ = mwin(
                         swork,
-                        (ptsx - 1),
+                        ptsx - 1,
                         w2_ld,
                         i32::min(
                             ((swork.len() as i32 - (ptsx - 1)).max(1) + w2_ld - 1) / w2_ld,
-                            i32::max(1, (nrhs)),
+                            i32::max(1, nrhs),
                         ),
                     );
                     clag2z(n, nrhs, &w2_, n, work, n);
@@ -1706,8 +1585,8 @@ pub fn zcposv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
-                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                            let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
+                            let ow4_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                             zaxpy(
                                 n,
@@ -1747,7 +1626,7 @@ pub fn zcposv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (x.get_shape()[0] as i32);
 
                                     izamax(n, &rview(x.get_data(), ow2_), 1)
                                 },
@@ -1756,14 +1635,14 @@ pub fn zcposv(
                                 .abs1();
                             rnrm = (work[(
                                 {
-                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                                    let ow2_ = 1 - 1 + (i - 1) * (work.get_shape()[0] as i32);
 
                                     izamax(n, &rview(work.get_data(), ow2_), 1)
                                 },
                                 i,
                             )])
                                 .abs1();
-                            if (rnrm > (xnrm * cte)) {
+                            if rnrm > (xnrm * cte) {
                                 break 'l20;
                             }
                             i += st_;
@@ -1778,14 +1657,14 @@ pub fn zcposv(
                 iiter += st_;
             }
         }
-        iter = (-(30) - 1);
+        iter = -(30) - 1;
     }
 
     {
         let r_ = zpotrf(uplo, n, a, lda)?;
         info = r_;
     }
-    if (info != 0) {
+    if info != 0 {
         {
             return Ok((iter, info));
         }
@@ -1797,9 +1676,5 @@ pub fn zcposv(
         zpotrs(uplo, n, nrhs, a, lda, x, ldx)?;
         info = 0;
     }
-    {
-        return Ok((iter, info));
-    }
-
     Ok((iter, info))
 }

@@ -277,7 +277,6 @@ fn maxwrk(name: &str, side: EigSide, howmny: Howmny, n: i32) -> i32 {
 }
 
 #[allow(
-    unused_assignments,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation
@@ -426,7 +425,7 @@ fn trevc3<R: RealScalar>(
     let mut x = FortranArray::new(&[zero; 4], &[2, 2]);
     let (mut scale, mut xnorm, mut ierr) = (zero, zero, 0);
     let mut remax = zero;
-    let mut emax = zero;
+    let mut emax;
 
     // `DAXPY( cnt, a, X, 1, Y, 1 )` with x in `t` and y in `work`.
     let axpy_tw = |wd: &mut [R], cnt: i32, a: R, xo: usize, yo: usize| {
@@ -1040,7 +1039,6 @@ fn trevc3<R: RealScalar>(
                             let rec = one / vmax;
                             scal_w(work.get_data_mut(), n - ki + 1, rec, wi_(ki, iv));
                             vmax = one;
-                            vcrit = bignum;
                         }
                         let tv_o = it(ki + 1, j);
                         let tv_n = (j - ki - 1).max(0) as usize;
@@ -1087,7 +1085,6 @@ fn trevc3<R: RealScalar>(
                             let rec = one / vmax;
                             scal_w(work.get_data_mut(), n - ki + 1, rec, wi_(ki, iv));
                             vmax = one;
-                            vcrit = bignum;
                         }
                         let cnt = (j - ki - 1).max(0) as usize;
                         let tv_o = it(ki + 1, j);
@@ -1242,7 +1239,6 @@ fn trevc3<R: RealScalar>(
                             scal_w(work.get_data_mut(), n - ki + 1, rec, wi_(ki, iv));
                             scal_w(work.get_data_mut(), n - ki + 1, rec, wi_(ki, iv + 1));
                             vmax = one;
-                            vcrit = bignum;
                         }
                         let tv_o = it(ki + 2, j);
                         let tv_n = cnt;
@@ -1302,7 +1298,6 @@ fn trevc3<R: RealScalar>(
                             scal_w(work.get_data_mut(), n - ki + 1, rec, wi_(ki, iv));
                             scal_w(work.get_data_mut(), n - ki + 1, rec, wi_(ki, iv + 1));
                             vmax = one;
-                            vcrit = bignum;
                         }
                         let tv_o = it(ki + 2, j);
                         let tv_n = cnt;
@@ -1629,7 +1624,6 @@ ctrevc3_api!(
 );
 
 #[allow(
-    unused_assignments,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation

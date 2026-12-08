@@ -32,7 +32,6 @@
     clippy::type_complexity,
     clippy::manual_memcpy,
     clippy::cast_lossless,
-    clippy::redundant_clone,
     clippy::branches_sharing_code
 )]
 

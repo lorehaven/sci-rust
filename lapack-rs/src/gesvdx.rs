@@ -40,7 +40,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::float_cmp,
     clippy::if_not_else,
     clippy::many_single_char_names,
@@ -49,8 +48,7 @@
     clippy::similar_names,
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    clippy::type_complexity,
-    unused_assignments
+    clippy::type_complexity
 )]
 
 use fortran_array::prelude::*;
@@ -549,7 +547,7 @@ fn gesvdx<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
     let mut dum = FortranArray::new(&[zero], &[1]);
     let anrm = (kit.lange)(Norm::Max, m, n, a, lda, &mut dum);
     let mut iscl = false;
-    let mut info = 0;
+    let mut info;
     if anrm > zero && anrm < smlnum {
         iscl = true;
         (kit.lascl)(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;

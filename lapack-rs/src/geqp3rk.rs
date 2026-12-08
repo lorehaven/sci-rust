@@ -44,8 +44,7 @@
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::many_single_char_names,
-    clippy::float_cmp,
-    clippy::cognitive_complexity
+    clippy::float_cmp
 )]
 
 use fortran_array::prelude::*;

@@ -28,7 +28,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::type_complexity,
@@ -198,7 +197,6 @@ macro_rules! syev_2stage_fn {
         /// # Errors
         ///
         /// See the module docs.
-        #[allow(unused_variables, unused_mut, unused_assignments)]
         pub fn $name(
             jobz: EigJob,
             uplo: Uplo,
@@ -401,7 +399,7 @@ macro_rules! syevd_2stage_fn {
         /// # Errors
         ///
         /// See the module docs.
-        #[allow(unused_variables, unused_mut, unused_assignments)]
+        #[allow(unused_variables)] // wrapper macro: some arguments are unused for the real/complex variants
         pub fn $name(
             jobz: EigJob,
             uplo: Uplo,
@@ -644,7 +642,7 @@ macro_rules! syevxr_2stage_fn {
         /// # Errors
         ///
         /// See the module docs.
-        #[allow(unused_variables, unused_mut, unused_assignments)]
+        #[allow(unused_variables)] // wrapper macro: some arguments are unused for the real/complex variants
         pub fn $name(
             jobz: EigJob,
             range: EigRange,

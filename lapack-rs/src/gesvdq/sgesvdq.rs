@@ -12,8 +12,7 @@
     clippy::identity_op,
     clippy::if_not_else,
     clippy::if_same_then_else,
-    clippy::unnecessary_min_or_max,
-    unreachable_code
+    clippy::unnecessary_min_or_max
 )]
 
 use fortran_array::prelude::*;
@@ -63,7 +62,6 @@ fn toi<R: RealScalar>(x: R) -> i32 {
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgesvdq_work_size(
     joba: char,
     jobp: char,
@@ -79,9 +77,8 @@ pub fn sgesvdq_work_size(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut a_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1, 1]);
     let a = &mut a_s;
     let mut s_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
@@ -96,103 +93,80 @@ pub fn sgesvdq_work_size(
     let work = &mut work_s;
     let mut rwork_s: Fa<f32> = FortranArray::new(&[zero; 2], &[2]);
     let rwork = &mut rwork_s;
-    let mut numrank: i32 = 0;
-    let mut liwork: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut lrwork: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ierr: i32 = 0;
-    let mut iwoff: i32 = 0;
-    let mut nr: i32 = 0;
+
+    let mut info: i32;
+    let mut iwoff: i32;
+    let mut nr: i32;
     let mut n1: i32 = 0;
-    let mut optratio: i32 = 0;
-    let mut p: i32 = 0;
-    let mut q: i32 = 0;
-    let mut lwcon: i32 = 0;
-    let mut lwqp3: i32 = 0;
-    let mut lwrk_sgelqf: i32 = 0;
-    let mut lwrk_sgesvd: i32 = 0;
-    let mut lwrk_sgesvd2: i32 = 0;
+    let optratio: i32;
+    let mut p: i32;
+    let mut q: i32;
+    let lwcon: i32;
+    let lwqp3: i32;
+    let lwrk_sgelqf: i32;
+    let lwrk_sgesvd: i32;
+    let lwrk_sgesvd2: i32;
     let mut lwrk_sgeqp3: i32 = 0;
-    let mut lwrk_sgeqrf: i32 = 0;
-    let mut lwrk_sormlq: i32 = 0;
+    let lwrk_sgeqrf: i32;
+    let lwrk_sormlq: i32;
     let mut lwrk_sormqr: i32 = 0;
-    let mut lwrk_sormqr2: i32 = 0;
-    let mut lwlqf: i32 = 0;
-    let mut lwqrf: i32 = 0;
-    let mut lwsvd: i32 = 0;
-    let mut lwsvd2: i32 = 0;
+    let lwrk_sormqr2: i32;
+    let lwlqf: i32;
+    let lwqrf: i32;
+    let lwsvd: i32;
+    let lwsvd2: i32;
     let mut lworq: i32 = 0;
-    let mut lworq2: i32 = 0;
-    let mut lwunlq: i32 = 0;
+    let lworq2: i32;
+    let lwunlq: i32;
     let mut minwrk: i32 = 0;
-    let mut minwrk2: i32 = 0;
+    let mut minwrk2: i32;
     let mut optwrk: i32 = 0;
-    let mut optwrk2: i32 = 0;
-    let mut iminwrk: i32 = 0;
-    let mut rminwrk: i32 = 0;
-    let mut accla: bool = false;
-    let mut acclm: bool = false;
-    let mut acclh: bool = false;
-    let mut ascaled: bool = false;
-    let mut conda: bool = false;
-    let mut dntwu: bool = false;
-    let mut dntwv: bool = false;
-    let mut lquery: bool = false;
-    let mut lsvc0: bool = false;
-    let mut lsvec: bool = false;
-    let mut rowprm: bool = false;
-    let mut rsvec: bool = false;
-    let mut rtrans: bool = false;
-    let mut wntua: bool = false;
-    let mut wntuf: bool = false;
-    let mut wntur: bool = false;
-    let mut wntus: bool = false;
-    let mut wntva: bool = false;
-    let mut wntvr: bool = false;
-    let mut big: f32 = zero;
-    let mut epsln: f32 = zero;
-    let mut rtmp: f32 = zero;
+    let mut optwrk2: i32;
+    let iminwrk: i32;
+
+    let mut ascaled: bool;
+
+    let mut rtmp: f32;
     let mut sconda: f32 = zero;
-    let mut sfmin: f32 = zero;
+
     let mut rdummy_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rdummy = &mut rdummy_s;
-    lwork = -1;
-    liwork = -1;
-    lrwork = -1;
-    wntus = (lsame(jobu, 'S') || lsame(jobu, 'U'));
-    wntur = lsame(jobu, 'R');
-    wntua = lsame(jobu, 'A');
-    wntuf = lsame(jobu, 'F');
-    lsvc0 = ((wntus || wntur) || wntua);
-    lsvec = (lsvc0 || wntuf);
-    dntwu = lsame(jobu, 'N');
-    wntvr = lsame(jobv, 'R');
-    wntva = (lsame(jobv, 'A') || lsame(jobv, 'V'));
-    rsvec = (wntvr || wntva);
-    dntwv = lsame(jobv, 'N');
-    accla = lsame(joba, 'A');
-    acclm = lsame(joba, 'M');
-    conda = lsame(joba, 'E');
-    acclh = (lsame(joba, 'H') || conda);
-    rowprm = lsame(jobp, 'P');
-    rtrans = lsame(jobr, 'T');
-    if rowprm {
+    let lwork: i32 = -1;
+    let liwork: i32 = -1;
+    let lrwork: i32 = -1;
+    let wntus: bool = lsame(jobu, 'S') || lsame(jobu, 'U');
+    let wntur: bool = lsame(jobu, 'R');
+    let wntua: bool = lsame(jobu, 'A');
+    let wntuf: bool = lsame(jobu, 'F');
+    let lsvc0: bool = (wntus || wntur) || wntua;
+    let lsvec: bool = lsvc0 || wntuf;
+    let dntwu: bool = lsame(jobu, 'N');
+    let wntvr: bool = lsame(jobv, 'R');
+    let wntva: bool = lsame(jobv, 'A') || lsame(jobv, 'V');
+    let rsvec: bool = wntvr || wntva;
+    let dntwv: bool = lsame(jobv, 'N');
+    let accla: bool = lsame(joba, 'A');
+    let acclm: bool = lsame(joba, 'M');
+    let conda: bool = lsame(joba, 'E');
+    let acclh: bool = lsame(joba, 'H') || conda;
+    let rowprm: bool = lsame(jobp, 'P');
+    let rtrans: bool = lsame(jobr, 'T');
+    let rminwrk: i32 = if rowprm {
         if conda {
-            iminwrk = imax(1, (((n + m) - 1) + n));
+            iminwrk = imax(1, ((n + m) - 1) + n);
         } else {
-            iminwrk = imax(1, ((n + m) - 1));
+            iminwrk = imax(1, (n + m) - 1);
         }
-        rminwrk = imax(2, m);
+        imax(2, m)
     } else {
         if conda {
-            iminwrk = imax(1, (n + n));
+            iminwrk = imax(1, n + n);
         } else {
             iminwrk = imax(1, n);
         }
-        rminwrk = 2;
-    }
-    lquery = (((liwork == -(1)) || (lwork == -(1))) || (lrwork == -(1)));
+        2
+    };
+    let lquery: bool = ((liwork == -(1)) || (lwork == -(1))) || (lrwork == -(1));
     info = 0;
     if !((accla || acclm) || acclh) {
         info = -(1);
@@ -202,130 +176,121 @@ pub fn sgesvdq_work_size(
         info = -(3);
     } else if !(lsvec || dntwu) {
         info = -(4);
-    } else if (wntur && wntva) {
+    } else if wntur && wntva {
         info = -(5);
     } else if !(rsvec || dntwv) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(9);
-    } else if (((ldu < 1) || (lsvc0 && (ldu < m))) || (wntuf && (ldu < n))) {
+    } else if ((ldu < 1) || (lsvc0 && (ldu < m))) || (wntuf && (ldu < n)) {
         info = -(12);
-    } else if (((ldv < 1) || (rsvec && (ldv < n))) || (conda && (ldv < n))) {
+    } else if ((ldv < 1) || (rsvec && (ldv < n))) || (conda && (ldv < n)) {
         info = -(14);
-    } else if ((liwork < iminwrk) && !(lquery)) {
+    } else if (liwork < iminwrk) && !(lquery) {
         info = -(17);
     }
-    if (info == 0) {
-        lwqp3 = ((3 * n) + 1);
-        if (wntus || wntur) {
+    if info == 0 {
+        lwqp3 = (3 * n) + 1;
+        if wntus || wntur {
             lworq = imax(n, 1);
         } else if wntua {
             lworq = imax(m, 1);
         }
-        lwcon = (3 * n);
-        lwsvd = imax((5 * n), 1);
+        lwcon = 3 * n;
+        lwsvd = imax(5 * n, 1);
         if lquery {
             {
                 let q_ = sgeqp3_work_size(m, n);
                 rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                ierr = 0;
             }
             lwrk_sgeqp3 = toi(rdummy[1_i32]);
-            if (wntus || wntur) {
+            if wntus || wntur {
                 {
                     let q_ = orm_query("SORMQR", Side::Left, Trans::NoTranspose, m, n, n);
                     rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                    ierr = 0;
                 }
                 lwrk_sormqr = toi(rdummy[1_i32]);
             } else if wntua {
                 {
                     let q_ = orm_query("SORMQR", Side::Left, Trans::NoTranspose, m, m, n);
                     rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                    ierr = 0;
                 }
                 lwrk_sormqr = toi(rdummy[1_i32]);
             } else {
                 lwrk_sormqr = 0;
             }
         }
-        minwrk = 2;
         optwrk = 2;
         if !(lsvec || rsvec) {
             if conda {
-                minwrk = imax(imax((n + lwqp3), lwcon), lwsvd);
+                minwrk = imax(imax(n + lwqp3, lwcon), lwsvd);
             } else {
-                minwrk = imax((n + lwqp3), lwsvd);
+                minwrk = imax(n + lwqp3, lwsvd);
             }
             if lquery {
                 {
                     let q_ = sgesvd_work_size(SvdJob::NoVectors, SvdJob::NoVectors, n, n);
                     rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                    ierr = 0;
                 }
                 lwrk_sgesvd = toi(rdummy[1_i32]);
                 if conda {
-                    optwrk = imax(imax((n + lwrk_sgeqp3), (n + lwcon)), lwrk_sgesvd);
+                    optwrk = imax(imax(n + lwrk_sgeqp3, n + lwcon), lwrk_sgesvd);
                 } else {
-                    optwrk = imax((n + lwrk_sgeqp3), lwrk_sgesvd);
+                    optwrk = imax(n + lwrk_sgeqp3, lwrk_sgesvd);
                 }
             }
-        } else if (lsvec && (!(rsvec))) {
+        } else if lsvec && (!(rsvec)) {
             if conda {
-                minwrk = (n + imax(imax(imax(lwqp3, lwcon), lwsvd), lworq));
+                minwrk = n + imax(imax(imax(lwqp3, lwcon), lwsvd), lworq);
             } else {
-                minwrk = (n + imax(imax(lwqp3, lwsvd), lworq));
+                minwrk = n + imax(imax(lwqp3, lwsvd), lworq);
             }
             if lquery {
                 if rtrans {
                     {
                         let q_ = sgesvd_work_size(SvdJob::NoVectors, SvdJob::Overwrite, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 } else {
                     {
                         let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::NoVectors, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 }
                 lwrk_sgesvd = toi(rdummy[1_i32]);
                 if conda {
-                    optwrk = (n + imax(imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd), lwrk_sormqr));
+                    optwrk = n + imax(imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd), lwrk_sormqr);
                 } else {
-                    optwrk = (n + imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr));
+                    optwrk = n + imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr);
                 }
             }
-        } else if (rsvec && (!(lsvec))) {
+        } else if rsvec && (!(lsvec)) {
             if conda {
-                minwrk = (n + imax(imax(lwqp3, lwcon), lwsvd));
+                minwrk = n + imax(imax(lwqp3, lwcon), lwsvd);
             } else {
-                minwrk = (n + imax(lwqp3, lwsvd));
+                minwrk = n + imax(lwqp3, lwsvd);
             }
             if lquery {
                 if rtrans {
                     {
                         let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::NoVectors, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 } else {
                     {
                         let q_ = sgesvd_work_size(SvdJob::NoVectors, SvdJob::Overwrite, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 }
                 lwrk_sgesvd = toi(rdummy[1_i32]);
                 if conda {
-                    optwrk = (n + imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd));
+                    optwrk = n + imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd);
                 } else {
-                    optwrk = (n + imax(lwrk_sgeqp3, lwrk_sgesvd));
+                    optwrk = n + imax(lwrk_sgeqp3, lwrk_sgesvd);
                 }
             }
         } else {
@@ -336,13 +301,13 @@ pub fn sgesvdq_work_size(
                 }
                 minwrk += n;
                 if wntva {
-                    lwqrf = imax((n / 2), 1);
-                    lwsvd2 = imax((5 * (n / 2)), 1);
+                    lwqrf = imax(n / 2, 1);
+                    lwsvd2 = imax(5 * (n / 2), 1);
                     lworq2 = imax(n, 1);
                     minwrk2 = imax(
                         imax(
-                            imax(imax(lwqp3, ((n / 2) + lwqrf)), ((n / 2) + lwsvd2)),
-                            ((n / 2) + lworq2),
+                            imax(imax(lwqp3, (n / 2) + lwqrf), (n / 2) + lwsvd2),
+                            (n / 2) + lworq2,
                         ),
                         lworq,
                     );
@@ -359,13 +324,13 @@ pub fn sgesvdq_work_size(
                 }
                 minwrk += n;
                 if wntva {
-                    lwlqf = imax((n / 2), 1);
-                    lwsvd2 = imax((5 * (n / 2)), 1);
+                    lwlqf = imax(n / 2, 1);
+                    lwsvd2 = imax(5 * (n / 2), 1);
                     lwunlq = imax(n, 1);
                     minwrk2 = imax(
                         imax(
-                            imax(imax(lwqp3, ((n / 2) + lwlqf)), ((n / 2) + lwsvd2)),
-                            ((n / 2) + lwunlq),
+                            imax(imax(lwqp3, (n / 2) + lwlqf), (n / 2) + lwsvd2),
+                            (n / 2) + lwunlq,
                         ),
                         lworq,
                     );
@@ -381,7 +346,6 @@ pub fn sgesvdq_work_size(
                     {
                         let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::All, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                     lwrk_sgesvd = toi(rdummy[1_i32]);
                     optwrk = imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr);
@@ -391,20 +355,14 @@ pub fn sgesvdq_work_size(
                     optwrk += n;
                     if wntva {
                         {
-                            let q_ = sgeqrf_work_size(n, (n / 2));
+                            let q_ = sgeqrf_work_size(n, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgeqrf = toi(rdummy[1_i32]);
                         {
-                            let q_ = sgesvd_work_size(
-                                SvdJob::Leading,
-                                SvdJob::Overwrite,
-                                (n / 2),
-                                (n / 2),
-                            );
+                            let q_ =
+                                sgesvd_work_size(SvdJob::Leading, SvdJob::Overwrite, n / 2, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgesvd2 = toi(rdummy[1_i32]);
                         {
@@ -414,18 +372,17 @@ pub fn sgesvdq_work_size(
                                 Trans::ConjugateTranspose,
                                 n,
                                 n,
-                                (n / 2),
+                                n / 2,
                             );
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sormqr2 = toi(rdummy[1_i32]);
                         optwrk2 = imax(
                             imax(
-                                imax(lwrk_sgeqp3, ((n / 2) + lwrk_sgeqrf)),
-                                ((n / 2) + lwrk_sgesvd2),
+                                imax(lwrk_sgeqp3, (n / 2) + lwrk_sgeqrf),
+                                (n / 2) + lwrk_sgesvd2,
                             ),
-                            ((n / 2) + lwrk_sormqr2),
+                            (n / 2) + lwrk_sormqr2,
                         );
                         if conda {
                             optwrk2 = imax(optwrk2, lwcon);
@@ -437,7 +394,6 @@ pub fn sgesvdq_work_size(
                     {
                         let q_ = sgesvd_work_size(SvdJob::Leading, SvdJob::Overwrite, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                     lwrk_sgesvd = toi(rdummy[1_i32]);
                     optwrk = imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr);
@@ -447,35 +403,28 @@ pub fn sgesvdq_work_size(
                     optwrk += n;
                     if wntva {
                         {
-                            let q_ = sgelqf_work_size((n / 2), n);
+                            let q_ = sgelqf_work_size(n / 2, n);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgelqf = toi(rdummy[1_i32]);
                         {
-                            let q_ = sgesvd_work_size(
-                                SvdJob::Leading,
-                                SvdJob::Overwrite,
-                                (n / 2),
-                                (n / 2),
-                            );
+                            let q_ =
+                                sgesvd_work_size(SvdJob::Leading, SvdJob::Overwrite, n / 2, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgesvd2 = toi(rdummy[1_i32]);
                         {
                             let q_ =
-                                orm_query("SORMLQ", Side::Right, Trans::NoTranspose, n, n, (n / 2));
+                                orm_query("SORMLQ", Side::Right, Trans::NoTranspose, n, n, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sormlq = toi(rdummy[1_i32]);
                         optwrk2 = imax(
                             imax(
-                                imax(lwrk_sgeqp3, ((n / 2) + lwrk_sgelqf)),
-                                ((n / 2) + lwrk_sgesvd2),
+                                imax(lwrk_sgeqp3, (n / 2) + lwrk_sgelqf),
+                                (n / 2) + lwrk_sgesvd2,
                             ),
-                            ((n / 2) + lwrk_sormlq),
+                            (n / 2) + lwrk_sormlq,
                         );
                         if conda {
                             optwrk2 = imax(optwrk2, lwcon);
@@ -488,18 +437,15 @@ pub fn sgesvdq_work_size(
         }
         minwrk = imax(2, minwrk);
         optwrk = imax(2, optwrk);
-        if ((lwork < minwrk) && (!(lquery))) {
+        if (lwork < minwrk) && (!(lquery)) {
             info = -(19);
         }
     }
-    if (((info == 0) && (lrwork < rminwrk)) && !(lquery)) {
+    if ((info == 0) && (lrwork < rminwrk)) && !(lquery) {
         info = -(21);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
-        }
     } else if lquery {
         iwork[1_i32] = iminwrk;
         work[1_i32] = fr(optwrk);
@@ -509,12 +455,12 @@ pub fn sgesvdq_work_size(
             return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
         }
     }
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
         }
     }
-    big = slamch(MachineParam::OverflowThreshold);
+    let big: f32 = slamch(MachineParam::OverflowThreshold);
     ascaled = false;
     iwoff = 1;
     if rowprm {
@@ -525,7 +471,7 @@ pub fn sgesvdq_work_size(
             while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
                 rwork[p] = {
                     let w2_ld = (lda).max(1);
-                    let ow2_ = (p - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = p - 1 + (1 - 1) * (a.get_shape()[0] as i32);
                     let ow4_ = 0;
 
                     slange(
@@ -542,19 +488,16 @@ pub fn sgesvdq_work_size(
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         ),
                         lda,
                         &mut wview(rdummy.get_data_mut(), ow4_),
                     )
                 };
-                if ((rwork[p] != rwork[p]) || ((rwork[p] * zero) != zero)) {
+                if (rwork[p] != rwork[p]) || ((rwork[p] * zero) != zero) {
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-                    {
-                        return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
-                    }
                 }
 
                 p += st_;
@@ -564,14 +507,14 @@ pub fn sgesvdq_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (m - 1), 1);
             p = lo_;
             while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                q = (({
-                    let ow2_ = (p - 1);
+                q = ({
+                    let ow2_ = p - 1;
 
-                    isamax(((m - p) + 1), &rview(rwork.get_data(), ow2_), 1)
+                    isamax((m - p) + 1, &rview(rwork.get_data(), ow2_), 1)
                 } + p)
-                    - 1);
-                iwork[(n + p)] = q;
-                if (p != q) {
+                    - 1;
+                iwork[n + p] = q;
+                if p != q {
                     rtmp = rwork[p];
                     rwork[p] = rwork[q];
                     rwork[q] = rtmp;
@@ -580,8 +523,7 @@ pub fn sgesvdq_work_size(
                 p += st_;
             }
         }
-        if (rwork[1_i32] == zero) {
-            numrank = 0;
+        if rwork[1_i32] == zero {
             {
                 let (w2_ld, w2_c) = (
                     (n).max(1),
@@ -592,7 +534,7 @@ pub fn sgesvdq_work_size(
                     let (o0_, l0_, c0_) = (
                         0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
-                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                        (i32::min(w2_c, i32::max(1, 1))) as usize,
                     );
                     slaset(
                         None,
@@ -631,7 +573,7 @@ pub fn sgesvdq_work_size(
                         let (o0_, l0_, c0_) = (
                             0_usize.min(work.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, 1))) as usize,
                         );
                         slaset(
                             None,
@@ -662,7 +604,7 @@ pub fn sgesvdq_work_size(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((n + 1), ((n + m) - 1), 1);
                     p = lo_;
                     while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                        iwork[p] = (p - n);
+                        iwork[p] = p - n;
 
                         p += st_;
                     }
@@ -676,23 +618,22 @@ pub fn sgesvdq_work_size(
                 return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
             }
         }
-        if (rwork[1_i32] > (big / (fr(m)).sqrt())) {
+        if rwork[1_i32] > (big / (fr(m)).sqrt()) {
             {
                 slascl(MatrixType::General, 0, 0, (fr(m)).sqrt(), one, m, n, a, lda)?;
-                ierr = 0;
             }
             ascaled = true;
         }
         {
             let w2_ = vwin(
                 iwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(
                     iwork.len() as i32 - ((n + 1) - 1),
                     i32::max(1, (1) + ((m - 1) - (1)) * i32::abs(1)),
                 ),
             );
-            slaswp(n, a, lda, 1, (m - 1), &w2_, 1);
+            slaswp(n, a, lda, 1, m - 1, &w2_, 1);
         }
     }
     if !(rowprm) {
@@ -708,17 +649,13 @@ pub fn sgesvdq_work_size(
                 &mut wview(rdummy.get_data_mut(), ow2_),
             )
         };
-        if ((rtmp != rtmp) || ((rtmp * zero) != zero)) {
+        if (rtmp != rtmp) || ((rtmp * zero) != zero) {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
-            }
         }
-        if (rtmp > (big / (fr(m)).sqrt())) {
+        if rtmp > (big / (fr(m)).sqrt()) {
             {
                 slascl(MatrixType::General, 0, 0, (fr(m)).sqrt(), one, m, n, a, lda)?;
-                ierr = 0;
             }
             ascaled = true;
         }
@@ -734,24 +671,22 @@ pub fn sgesvdq_work_size(
     }
     {
         let w2_n = (lwork - n).max(1);
-        let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+        let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
         let w2_o = w2_.clone();
         sgeqp3(m, n, a, lda, iwork, work, &mut w2_)?;
-        ierr = 0;
-        vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+        vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
     }
-    epsln = slamch(MachineParam::Eps);
-    sfmin = slamch(MachineParam::SafeMin);
-    nr = n;
+    let epsln: f32 = slamch(MachineParam::Eps);
+    let sfmin: f32 = slamch(MachineParam::SafeMin);
     if accla {
         nr = 1;
-        rtmp = ((fr(n)).sqrt() * epsln);
+        rtmp = (fr(n)).sqrt() * epsln;
         'l3002: {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                    if ((a[(p, p)]).abs() < (rtmp * (a[(1_i32, 1_i32)]).abs())) {
+                    if (a[(p, p)]).abs() < (rtmp * (a[(1_i32, 1_i32)]).abs()) {
                         break 'l3002;
                     }
                     nr += 1;
@@ -767,8 +702,8 @@ pub fn sgesvdq_work_size(
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                    if (((a[(p, p)]).abs() < (epsln * (a[((p - 1), (p - 1))]).abs()))
-                        || ((a[(p, p)]).abs() < sfmin))
+                    if ((a[(p, p)]).abs() < (epsln * (a[((p - 1), (p - 1))]).abs()))
+                        || ((a[(p, p)]).abs() < sfmin)
                     {
                         break 'l3402;
                     }
@@ -785,7 +720,7 @@ pub fn sgesvdq_work_size(
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                    if ((a[(p, p)]).abs() == zero) {
+                    if (a[(p, p)]).abs() == zero {
                         break 'l3502;
                     }
                     nr += 1;
@@ -804,14 +739,14 @@ pub fn sgesvdq_work_size(
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
                     rtmp = {
-                        let ow2_ = (1 - 1 + (p - 1) * (v.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (p - 1) * (v.get_shape()[0] as i32);
 
                         snrm2(p, &rview(v.get_data(), ow2_), 1)
                     };
                     {
-                        let ow2_ = (1 - 1 + (p - 1) * (v.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (p - 1) * (v.get_shape()[0] as i32);
 
-                        sscal(p, (one / rtmp), &mut wview(v.get_data_mut(), ow2_), 1);
+                        sscal(p, one / rtmp, &mut wview(v.get_data_mut(), ow2_), 1);
                     }
 
                     p += st_;
@@ -823,16 +758,15 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (nr))));
                     let w2_o = w2_.clone();
                     let w4_n = (iwork.len() as i32 - ((n + iwoff) - 1)).max(1);
-                    let mut w4_ = vwin(iwork, ((n + iwoff) - 1), i32::min(w4_n, i32::max(1, (nr))));
+                    let mut w4_ = vwin(iwork, (n + iwoff) - 1, i32::min(w4_n, i32::max(1, nr)));
                     let w4_o = w4_.clone();
                     let r_ = spocon(Uplo::Upper, nr, v, ldv, one, &mut w2_, &mut w4_)?;
                     rtmp = r_;
-                    ierr = 0;
                     vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (nr))), &w2_, &w2_o);
                     vput_(
                         iwork,
-                        ((n + iwoff) - 1),
-                        i32::min(w4_n, i32::max(1, (nr))),
+                        (n + iwoff) - 1,
+                        i32::min(w4_n, i32::max(1, nr)),
                         &w4_,
                         &w4_o,
                     );
@@ -840,36 +774,35 @@ pub fn sgesvdq_work_size(
             } else {
                 {
                     let w2_n = (work.len() as i32 - ((n + 1) - 1)).max(1);
-                    let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, 3 * (nr))));
+                    let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, 3 * (nr))));
                     let w2_o = w2_.clone();
                     let w4_n = (iwork.len() as i32 - ((n + iwoff) - 1)).max(1);
-                    let mut w4_ = vwin(iwork, ((n + iwoff) - 1), i32::min(w4_n, i32::max(1, (nr))));
+                    let mut w4_ = vwin(iwork, (n + iwoff) - 1, i32::min(w4_n, i32::max(1, nr)));
                     let w4_o = w4_.clone();
                     let r_ = spocon(Uplo::Upper, nr, v, ldv, one, &mut w2_, &mut w4_)?;
                     rtmp = r_;
-                    ierr = 0;
                     vput_(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w2_n, i32::max(1, 3 * (nr))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         iwork,
-                        ((n + iwoff) - 1),
-                        i32::min(w4_n, i32::max(1, (nr))),
+                        (n + iwoff) - 1,
+                        i32::min(w4_n, i32::max(1, nr)),
                         &w4_,
                         &w4_o,
                     );
                 }
             }
-            sconda = (one / (rtmp).sqrt());
+            sconda = one / (rtmp).sqrt();
         }
     }
     if wntur {
         n1 = nr;
-    } else if (wntus || wntuf) {
+    } else if wntus || wntuf {
         n1 = n;
     } else if wntua {
         n1 = m;
@@ -885,7 +818,7 @@ pub fn sgesvdq_work_size(
                         q = lo_;
                         while (st_ > 0 && q <= hi_) || (st_ < 0 && q >= hi_) {
                             a[(q, p)] = a[(p, q)];
-                            if (q <= nr) {
+                            if q <= nr {
                                 a[(p, q)] = zero;
                             }
 
@@ -900,7 +833,7 @@ pub fn sgesvdq_work_size(
                 let w2_n = (lwork).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
-                let r_ = sgesvd(
+                let _r_ = sgesvd(
                     SvdJob::NoVectors,
                     SvdJob::NoVectors,
                     n,
@@ -914,11 +847,10 @@ pub fn sgesvdq_work_size(
                     ldv,
                     &mut w2_,
                 )?;
-                info = r_;
                 vput_(work, 0, w2_n, &w2_, &w2_o);
             }
         } else {
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (lda).max(1),
@@ -934,12 +866,12 @@ pub fn sgesvdq_work_size(
                             ((2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)).max(0) as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Lower),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -952,7 +884,7 @@ pub fn sgesvdq_work_size(
                 let w2_n = (lwork).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
-                let r_ = sgesvd(
+                let _r_ = sgesvd(
                     SvdJob::NoVectors,
                     SvdJob::NoVectors,
                     nr,
@@ -966,11 +898,10 @@ pub fn sgesvdq_work_size(
                     ldv,
                     &mut w2_,
                 )?;
-                info = r_;
                 vput_(work, 0, w2_n, &w2_, &w2_o);
             }
         }
-    } else if (lsvec && (!(rsvec))) {
+    } else if lsvec && (!(rsvec)) {
         if rtrans {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -989,7 +920,7 @@ pub fn sgesvdq_work_size(
                     p += st_;
                 }
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -1005,12 +936,12 @@ pub fn sgesvdq_work_size(
                             ((1 - 1 + (2 - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Upper),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1033,9 +964,9 @@ pub fn sgesvdq_work_size(
                 let mut w4_ = mwin(u, 0, w4_ld, w4_c);
                 let w4_o = w4_.clone();
                 let w6_n = (lwork - n).max(1);
-                let mut w6_ = vwin(work, ((n + 1) - 1), w6_n);
+                let mut w6_ = vwin(work, (n + 1) - 1, w6_n);
                 let w6_o = w6_.clone();
-                let r_ = sgesvd(
+                let _r_ = sgesvd(
                     SvdJob::NoVectors,
                     SvdJob::Overwrite,
                     n,
@@ -1049,10 +980,9 @@ pub fn sgesvdq_work_size(
                     ldu,
                     &mut w6_,
                 )?;
-                info = r_;
                 mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
                 mput_(u, 0, w4_ld, w4_c, &w4_, &w4_o);
-                vput_(work, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (n + 1) - 1, w6_n, &w6_, &w6_o);
             }
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -1077,7 +1007,7 @@ pub fn sgesvdq_work_size(
             {
                 slacpy(Some(Uplo::Upper), nr, n, a, lda, u, ldu);
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -1093,12 +1023,12 @@ pub fn sgesvdq_work_size(
                             ((2 - 1 + (1 - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Lower),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1115,9 +1045,9 @@ pub fn sgesvdq_work_size(
                 let mut w2_ = mwin(u, 0, w2_ld, w2_c);
                 let w2_o = w2_.clone();
                 let w4_n = (lwork - n).max(1);
-                let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
-                let r_ = sgesvd(
+                let _r_ = sgesvd(
                     SvdJob::Overwrite,
                     SvdJob::NoVectors,
                     nr,
@@ -1131,12 +1061,11 @@ pub fn sgesvdq_work_size(
                     ldv,
                     &mut w4_,
                 )?;
-                info = r_;
                 mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
-                vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
             }
         }
-        if ((nr < m) && (!(wntuf))) {
+        if (nr < m) && (!(wntuf)) {
             {
                 let (w2_ld, w2_c) = (
                     (ldu).max(1),
@@ -1153,11 +1082,11 @@ pub fn sgesvdq_work_size(
                         (((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                             .min(u.get_data().len()),
                         (w2_ld) as usize,
-                        (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                        (i32::min(w2_c, i32::max(1, nr))) as usize,
                     );
                     slaset(
                         None,
-                        (m - nr),
+                        m - nr,
                         nr,
                         zero,
                         zero,
@@ -1166,7 +1095,7 @@ pub fn sgesvdq_work_size(
                     );
                 }
             }
-            if (nr < n1) {
+            if nr < n1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -1183,12 +1112,12 @@ pub fn sgesvdq_work_size(
                             ((1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                         );
                         slaset(
                             None,
                             nr,
-                            (n1 - nr),
+                            n1 - nr,
                             zero,
                             zero,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1214,12 +1143,12 @@ pub fn sgesvdq_work_size(
                                 as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                         );
                         slaset(
                             None,
-                            (m - nr),
-                            (n1 - nr),
+                            m - nr,
+                            n1 - nr,
                             zero,
                             one,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1232,7 +1161,7 @@ pub fn sgesvdq_work_size(
         if !(wntuf) {
             {
                 let w2_n = (lwork - n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
                 let w2_o = w2_.clone();
                 sormqr(
                     Side::Left,
@@ -1247,24 +1176,23 @@ pub fn sgesvdq_work_size(
                     ldu,
                     &mut w2_,
                 )?;
-                ierr = 0;
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             }
         }
-        if (rowprm && !(wntuf)) {
+        if rowprm && !(wntuf) {
             {
                 let w2_ = vwin(
                     iwork,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         iwork.len() as i32 - ((n + 1) - 1),
                         i32::max(1, (1) + ((m - 1) - (1)) * i32::abs(-(1))),
                     ),
                 );
-                slaswp(n1, u, ldu, 1, (m - 1), &w2_, -(1));
+                slaswp(n1, u, ldu, 1, m - 1, &w2_, -(1));
             }
         }
-    } else if (rsvec && (!(lsvec))) {
+    } else if rsvec && (!(lsvec)) {
         if rtrans {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -1274,7 +1202,7 @@ pub fn sgesvdq_work_size(
                         let (lo_, hi_, st_): (i32, i32, i32) = (p, n, 1);
                         q = lo_;
                         while (st_ > 0 && q <= hi_) || (st_ < 0 && q >= hi_) {
-                            v[(q, p)] = (a[(p, q)]);
+                            v[(q, p)] = a[(p, q)];
 
                             q += st_;
                         }
@@ -1283,7 +1211,7 @@ pub fn sgesvdq_work_size(
                     p += st_;
                 }
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldv).max(1),
@@ -1299,12 +1227,12 @@ pub fn sgesvdq_work_size(
                             ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Upper),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1313,7 +1241,7 @@ pub fn sgesvdq_work_size(
                     }
                 }
             }
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -1322,9 +1250,9 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = mwin(u, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
-                    let r_ = sgesvd(
+                    let _r_ = sgesvd(
                         SvdJob::Overwrite,
                         SvdJob::NoVectors,
                         n,
@@ -1338,9 +1266,8 @@ pub fn sgesvdq_work_size(
                         ldu,
                         &mut w4_,
                     )?;
-                    info = r_;
                     mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -1361,7 +1288,7 @@ pub fn sgesvdq_work_size(
                         p += st_;
                     }
                 }
-                if (nr < n) {
+                if nr < n {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                         p = lo_;
@@ -1400,12 +1327,12 @@ pub fn sgesvdq_work_size(
                             ((1 - 1 + ((nr + 1) - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                         );
                         slaset(
                             None,
                             n,
-                            (n - nr),
+                            n - nr,
                             zero,
                             zero,
                             &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1421,9 +1348,9 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = mwin(u, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
-                    let r_ = sgesvd(
+                    let _r_ = sgesvd(
                         SvdJob::Overwrite,
                         SvdJob::NoVectors,
                         n,
@@ -1437,9 +1364,8 @@ pub fn sgesvdq_work_size(
                         ldu,
                         &mut w4_,
                     )?;
-                    info = r_;
                     mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -1468,7 +1394,7 @@ pub fn sgesvdq_work_size(
             {
                 slacpy(Some(Uplo::Upper), nr, n, a, lda, v, ldv);
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldv).max(1),
@@ -1484,12 +1410,12 @@ pub fn sgesvdq_work_size(
                             ((2 - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Lower),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1498,7 +1424,7 @@ pub fn sgesvdq_work_size(
                     }
                 }
             }
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     let (w2_ld, w2_c) = (
                         (ldv).max(1),
@@ -1507,9 +1433,9 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
-                    let r_ = sgesvd(
+                    let _r_ = sgesvd(
                         SvdJob::NoVectors,
                         SvdJob::Overwrite,
                         nr,
@@ -1523,9 +1449,8 @@ pub fn sgesvdq_work_size(
                         ldv,
                         &mut w4_,
                     )?;
-                    info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     slapmt(false, nr, n, v, ldv, iwork);
@@ -1547,11 +1472,11 @@ pub fn sgesvdq_work_size(
                             (((nr + 1) - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n))) as usize,
                         );
                         slaset(
                             None,
-                            (n - nr),
+                            n - nr,
                             n,
                             zero,
                             zero,
@@ -1568,9 +1493,9 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
-                    let r_ = sgesvd(
+                    let _r_ = sgesvd(
                         SvdJob::NoVectors,
                         SvdJob::Overwrite,
                         n,
@@ -1584,9 +1509,8 @@ pub fn sgesvdq_work_size(
                         ldv,
                         &mut w4_,
                     )?;
-                    info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     slapmt(false, n, n, v, ldv, iwork);
@@ -1595,7 +1519,7 @@ pub fn sgesvdq_work_size(
         }
     } else {
         if rtrans {
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                     p = lo_;
@@ -1613,7 +1537,7 @@ pub fn sgesvdq_work_size(
                         p += st_;
                     }
                 }
-                if (nr > 1) {
+                if nr > 1 {
                     {
                         let (w2_ld, w2_c) = (
                             (ldv).max(1),
@@ -1630,12 +1554,12 @@ pub fn sgesvdq_work_size(
                                 ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                             );
                             slaset(
                                 Some(Uplo::Upper),
-                                (nr - 1),
-                                (nr - 1),
+                                nr - 1,
+                                nr - 1,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1652,9 +1576,9 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
-                    let r_ = sgesvd(
+                    let _r_ = sgesvd(
                         SvdJob::Overwrite,
                         SvdJob::All,
                         n,
@@ -1668,9 +1592,8 @@ pub fn sgesvdq_work_size(
                         ldu,
                         &mut w4_,
                     )?;
-                    info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -1691,7 +1614,7 @@ pub fn sgesvdq_work_size(
                         p += st_;
                     }
                 }
-                if (nr < n) {
+                if nr < n {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                         p = lo_;
@@ -1732,7 +1655,7 @@ pub fn sgesvdq_work_size(
                         p += st_;
                     }
                 }
-                if ((nr < m) && !(wntuf)) {
+                if (nr < m) && !(wntuf) {
                     {
                         let (w2_ld, w2_c) = (
                             (ldu).max(1),
@@ -1751,11 +1674,11 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(u.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (m - nr),
+                                m - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -1764,7 +1687,7 @@ pub fn sgesvdq_work_size(
                             );
                         }
                     }
-                    if (nr < n1) {
+                    if nr < n1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -1783,12 +1706,12 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
                                     nr,
-                                    (n1 - nr),
+                                    n1 - nr,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1815,12 +1738,12 @@ pub fn sgesvdq_work_size(
                                         .max(0) as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
-                                    (n1 - nr),
+                                    m - nr,
+                                    n1 - nr,
                                     zero,
                                     one,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1832,7 +1755,7 @@ pub fn sgesvdq_work_size(
                 }
             } else {
                 optratio = 2;
-                if ((optratio * nr) > n) {
+                if (optratio * nr) > n {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                         p = lo_;
@@ -1850,7 +1773,7 @@ pub fn sgesvdq_work_size(
                             p += st_;
                         }
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldv).max(1),
@@ -1868,12 +1791,12 @@ pub fn sgesvdq_work_size(
                                     ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                         .min(v.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Upper),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1900,12 +1823,12 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
                                 n,
-                                (n - nr),
+                                n - nr,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -1922,9 +1845,9 @@ pub fn sgesvdq_work_size(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = (lwork - n).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
-                        let r_ = sgesvd(
+                        let _r_ = sgesvd(
                             SvdJob::Overwrite,
                             SvdJob::All,
                             n,
@@ -1938,9 +1861,8 @@ pub fn sgesvdq_work_size(
                             ldu,
                             &mut w4_,
                         )?;
-                        info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -1983,7 +1905,7 @@ pub fn sgesvdq_work_size(
                             p += st_;
                         }
                     }
-                    if ((n < m) && !(wntuf)) {
+                    if (n < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -2002,11 +1924,11 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - n),
+                                    m - n,
                                     n,
                                     zero,
                                     zero,
@@ -2015,7 +1937,7 @@ pub fn sgesvdq_work_size(
                                 );
                             }
                         }
-                        if (n < n1) {
+                        if n < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -2034,12 +1956,12 @@ pub fn sgesvdq_work_size(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
                                         n,
-                                        (n1 - n),
+                                        n1 - n,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -2072,12 +1994,12 @@ pub fn sgesvdq_work_size(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
-                                        (m - n),
-                                        (n1 - n),
+                                        m - n,
+                                        n1 - n,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -2110,7 +2032,7 @@ pub fn sgesvdq_work_size(
                             p += st_;
                         }
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -2129,12 +2051,12 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Upper),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2156,39 +2078,38 @@ pub fn sgesvdq_work_size(
                         );
                         let mut w2_ = mwin(
                             u,
-                            (1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)),
+                            1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (nr))),
+                            i32::min(w2_c, i32::max(1, nr)),
                         );
                         let w2_o = w2_.clone();
-                        let w4_n = (imin((n), (nr))).max(1);
+                        let w4_n = (imin(n, nr)).max(1);
                         let mut w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((n), (nr)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(n, nr))),
                         );
                         let w4_o = w4_.clone();
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sgeqrf(n, nr, &mut w2_, ldu, &mut w4_, &mut w6_)?;
-                        ierr = 0;
                         mput_(
                             u,
-                            (1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)),
+                            1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (nr))),
+                            i32::min(w2_c, i32::max(1, nr)),
                             &w2_,
                             &w2_o,
                         );
                         vput_(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((n), (nr)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(n, nr))),
                             &w4_,
                             &w4_o,
                         );
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -2223,12 +2144,12 @@ pub fn sgesvdq_work_size(
                                 ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                             );
                             slaset(
                                 Some(Uplo::Upper),
-                                (nr - 1),
-                                (nr - 1),
+                                nr - 1,
+                                nr - 1,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2245,9 +2166,9 @@ pub fn sgesvdq_work_size(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = ((lwork - n) - nr).max(1);
-                        let mut w4_ = vwin(work, (((n + nr) + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, ((n + nr) + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
-                        let r_ = sgesvd(
+                        let _r_ = sgesvd(
                             SvdJob::Leading,
                             SvdJob::Overwrite,
                             nr,
@@ -2261,9 +2182,8 @@ pub fn sgesvdq_work_size(
                             ldv,
                             &mut w4_,
                         )?;
-                        info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, (((n + nr) + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, ((n + nr) + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -2283,11 +2203,11 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
+                                n - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -2314,12 +2234,12 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
                                 nr,
-                                (n - nr),
+                                n - nr,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2345,12 +2265,12 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
-                                (n - nr),
+                                n - nr,
+                                n - nr,
                                 zero,
                                 one,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2362,7 +2282,7 @@ pub fn sgesvdq_work_size(
                         let w2_ld = (ldu).max(1);
                         let w2_ = mwin(
                             u,
-                            (1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)),
+                            1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((u.len() as i32
@@ -2371,16 +2291,16 @@ pub fn sgesvdq_work_size(
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, (nr)),
+                                i32::max(1, nr),
                             ),
                         );
                         let w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, (nr))),
+                            (n + 1) - 1,
+                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, nr)),
                         );
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sormqr(
                             Side::Right,
@@ -2395,13 +2315,12 @@ pub fn sgesvdq_work_size(
                             ldv,
                             &mut w6_,
                         )?;
-                        ierr = 0;
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         slapmt(false, n, n, v, ldv, iwork);
                     }
-                    if ((nr < m) && !(wntuf)) {
+                    if (nr < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -2420,11 +2339,11 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
+                                    m - nr,
                                     nr,
                                     zero,
                                     zero,
@@ -2433,7 +2352,7 @@ pub fn sgesvdq_work_size(
                                 );
                             }
                         }
-                        if (nr < n1) {
+                        if nr < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -2454,12 +2373,12 @@ pub fn sgesvdq_work_size(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
                                         nr,
-                                        (n1 - nr),
+                                        n1 - nr,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -2494,12 +2413,12 @@ pub fn sgesvdq_work_size(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
-                                        (m - nr),
-                                        (n1 - nr),
+                                        m - nr,
+                                        n1 - nr,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -2517,11 +2436,11 @@ pub fn sgesvdq_work_size(
                 }
             }
         } else {
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     slacpy(Some(Uplo::Upper), nr, n, a, lda, v, ldv);
                 }
-                if (nr > 1) {
+                if nr > 1 {
                     {
                         let (w2_ld, w2_c) = (
                             (ldv).max(1),
@@ -2538,12 +2457,12 @@ pub fn sgesvdq_work_size(
                                 ((2 - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                             );
                             slaset(
                                 Some(Uplo::Lower),
-                                (nr - 1),
-                                (nr - 1),
+                                nr - 1,
+                                nr - 1,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2560,9 +2479,9 @@ pub fn sgesvdq_work_size(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
-                    let r_ = sgesvd(
+                    let _r_ = sgesvd(
                         SvdJob::Leading,
                         SvdJob::Overwrite,
                         nr,
@@ -2576,14 +2495,13 @@ pub fn sgesvdq_work_size(
                         ldv,
                         &mut w4_,
                     )?;
-                    info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     slapmt(false, nr, n, v, ldv, iwork);
                 }
-                if ((nr < m) && !(wntuf)) {
+                if (nr < m) && !(wntuf) {
                     {
                         let (w2_ld, w2_c) = (
                             (ldu).max(1),
@@ -2602,11 +2520,11 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(u.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (m - nr),
+                                m - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -2615,7 +2533,7 @@ pub fn sgesvdq_work_size(
                             );
                         }
                     }
-                    if (nr < n1) {
+                    if nr < n1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -2634,12 +2552,12 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
                                     nr,
-                                    (n1 - nr),
+                                    n1 - nr,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2666,12 +2584,12 @@ pub fn sgesvdq_work_size(
                                         .max(0) as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
-                                    (n1 - nr),
+                                    m - nr,
+                                    n1 - nr,
                                     zero,
                                     one,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2683,11 +2601,11 @@ pub fn sgesvdq_work_size(
                 }
             } else {
                 optratio = 2;
-                if ((optratio * nr) > n) {
+                if (optratio * nr) > n {
                     {
                         slacpy(Some(Uplo::Upper), nr, n, a, lda, v, ldv);
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldv).max(1),
@@ -2705,12 +2623,12 @@ pub fn sgesvdq_work_size(
                                     ((2 - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                         .min(v.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Lower),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2737,11 +2655,11 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
+                                n - nr,
                                 n,
                                 zero,
                                 zero,
@@ -2759,9 +2677,9 @@ pub fn sgesvdq_work_size(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = (lwork - n).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
-                        let r_ = sgesvd(
+                        let _r_ = sgesvd(
                             SvdJob::Leading,
                             SvdJob::Overwrite,
                             n,
@@ -2775,14 +2693,13 @@ pub fn sgesvdq_work_size(
                             ldv,
                             &mut w4_,
                         )?;
-                        info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         slapmt(false, n, n, v, ldv, iwork);
                     }
-                    if ((n < m) && !(wntuf)) {
+                    if (n < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -2801,11 +2718,11 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - n),
+                                    m - n,
                                     n,
                                     zero,
                                     zero,
@@ -2814,7 +2731,7 @@ pub fn sgesvdq_work_size(
                                 );
                             }
                         }
-                        if (n < n1) {
+                        if n < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -2833,12 +2750,12 @@ pub fn sgesvdq_work_size(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
                                         n,
-                                        (n1 - n),
+                                        n1 - n,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -2871,12 +2788,12 @@ pub fn sgesvdq_work_size(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
-                                        (m - n),
-                                        (n1 - n),
+                                        m - n,
+                                        n1 - n,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -2903,9 +2820,9 @@ pub fn sgesvdq_work_size(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let ow2_ = (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
-                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+                        let cw2_ = i32::min(w2_c, i32::max(1, n));
 
                         slacpy(
                             Some(Uplo::Upper),
@@ -2917,7 +2834,7 @@ pub fn sgesvdq_work_size(
                             ldu,
                         );
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -2936,12 +2853,12 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Lower),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -2963,43 +2880,42 @@ pub fn sgesvdq_work_size(
                         );
                         let mut w2_ = mwin(
                             u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
+                            (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
+                            i32::min(w2_c, i32::max(1, n)),
                         );
                         let w2_o = w2_.clone();
-                        let w4_n = (imin((nr), (n))).max(1);
+                        let w4_n = (imin(nr, n)).max(1);
                         let mut w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((nr), (n)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(nr, n))),
                         );
                         let w4_o = w4_.clone();
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sgelqf(nr, n, &mut w2_, ldu, &mut w4_, &mut w6_)?;
-                        ierr = 0;
                         mput_(
                             u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
+                            (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
+                            i32::min(w2_c, i32::max(1, n)),
                             &w2_,
                             &w2_o,
                         );
                         vput_(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((nr), (n)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(nr, n))),
                             &w4_,
                             &w4_o,
                         );
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let ow2_ = (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
                         let cw2_ = i32::min(
                             ((u.len() as i32
@@ -3008,7 +2924,7 @@ pub fn sgesvdq_work_size(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (nr)),
+                            i32::max(1, nr),
                         );
 
                         slacpy(
@@ -3021,7 +2937,7 @@ pub fn sgesvdq_work_size(
                             ldv,
                         );
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldv).max(1),
@@ -3039,12 +2955,12 @@ pub fn sgesvdq_work_size(
                                     ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                         .min(v.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Upper),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -3062,9 +2978,9 @@ pub fn sgesvdq_work_size(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = ((lwork - n) - nr).max(1);
-                        let mut w4_ = vwin(work, (((n + nr) + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, ((n + nr) + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
-                        let r_ = sgesvd(
+                        let _r_ = sgesvd(
                             SvdJob::Leading,
                             SvdJob::Overwrite,
                             nr,
@@ -3078,9 +2994,8 @@ pub fn sgesvdq_work_size(
                             ldv,
                             &mut w4_,
                         )?;
-                        info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, (((n + nr) + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, ((n + nr) + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -3100,11 +3015,11 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
+                                n - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -3131,12 +3046,12 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
                                 nr,
-                                (n - nr),
+                                n - nr,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -3162,12 +3077,12 @@ pub fn sgesvdq_work_size(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
-                                (n - nr),
+                                n - nr,
+                                n - nr,
                                 zero,
                                 one,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -3179,7 +3094,7 @@ pub fn sgesvdq_work_size(
                         let w2_ld = (ldu).max(1);
                         let w2_ = mwin(
                             u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
+                            (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
                             ((u.len() as i32
                                 - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
@@ -3190,11 +3105,11 @@ pub fn sgesvdq_work_size(
                         );
                         let w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, (nr))),
+                            (n + 1) - 1,
+                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, nr)),
                         );
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sormlq(
                             Side::Right,
@@ -3209,13 +3124,12 @@ pub fn sgesvdq_work_size(
                             ldv,
                             &mut w6_,
                         )?;
-                        ierr = 0;
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         slapmt(false, n, n, v, ldv, iwork);
                     }
-                    if ((nr < m) && !(wntuf)) {
+                    if (nr < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -3234,11 +3148,11 @@ pub fn sgesvdq_work_size(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
+                                    m - nr,
                                     nr,
                                     zero,
                                     zero,
@@ -3247,7 +3161,7 @@ pub fn sgesvdq_work_size(
                                 );
                             }
                         }
-                        if (nr < n1) {
+                        if nr < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -3268,12 +3182,12 @@ pub fn sgesvdq_work_size(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
                                         nr,
-                                        (n1 - nr),
+                                        n1 - nr,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -3308,12 +3222,12 @@ pub fn sgesvdq_work_size(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
-                                        (m - nr),
-                                        (n1 - nr),
+                                        m - nr,
+                                        n1 - nr,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -3334,7 +3248,7 @@ pub fn sgesvdq_work_size(
         if !(wntuf) {
             {
                 let w2_n = (lwork - n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
                 let w2_o = w2_.clone();
                 sormqr(
                     Side::Left,
@@ -3349,21 +3263,20 @@ pub fn sgesvdq_work_size(
                     ldu,
                     &mut w2_,
                 )?;
-                ierr = 0;
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             }
         }
-        if (rowprm && !(wntuf)) {
+        if rowprm && !(wntuf) {
             {
                 let w2_ = vwin(
                     iwork,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         iwork.len() as i32 - ((n + 1) - 1),
                         i32::max(1, (1) + ((m - 1) - (1)) * i32::abs(-(1))),
                     ),
                 );
-                slaswp(n1, u, ldu, 1, (m - 1), &w2_, -(1));
+                slaswp(n1, u, ldu, 1, m - 1, &w2_, -(1));
             }
         }
     }
@@ -3373,7 +3286,7 @@ pub fn sgesvdq_work_size(
             let (lo_, hi_, st_): (i32, i32, i32) = (p, 1, -(1));
             q = lo_;
             while (st_ > 0 && q <= hi_) || (st_ < 0 && q >= hi_) {
-                if (s[q] > zero) {
+                if s[q] > zero {
                     break 'l4002;
                 }
                 nr -= 1;
@@ -3383,7 +3296,7 @@ pub fn sgesvdq_work_size(
         }
     }
 
-    if (nr < n) {
+    if nr < n {
         {
             let (w2_ld, w2_c) = (
                 (n).max(1),
@@ -3394,11 +3307,11 @@ pub fn sgesvdq_work_size(
                 let (o0_, l0_, c0_) = (
                     (((nr + 1) - 1).max(0) as usize).min(s.get_data().len()),
                     (w2_ld) as usize,
-                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                 );
                 slaset(
                     None,
-                    (n - nr),
+                    n - nr,
                     1,
                     zero,
                     zero,
@@ -3419,7 +3332,7 @@ pub fn sgesvdq_work_size(
                 let (o0_, l0_, c0_) = (
                     0_usize.min(s.get_data().len()),
                     (w2_ld) as usize,
-                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                 );
                 slascl(
                     MatrixType::General,
@@ -3433,18 +3346,12 @@ pub fn sgesvdq_work_size(
                     n,
                 )?;
             }
-            ierr = 0;
         }
     }
     if conda {
         rwork[1_i32] = sconda;
     }
     rwork[2_i32] = fr(p - nr);
-    numrank = nr;
-    {
-        return Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]));
-    }
-
     Ok((iwork[1_i32], work[1_i32], work[2_i32], rwork[1_i32]))
 }
 
@@ -3453,7 +3360,6 @@ pub fn sgesvdq_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sgesvdq(
     joba: char,
     jobp: char,
@@ -3462,120 +3368,97 @@ pub fn sgesvdq(
     jobv: char,
     m: i32,
     n: i32,
-    mut a: &mut Fa<f32>,
+    a: &mut Fa<f32>,
     lda: i32,
-    mut s: &mut Fa<f32>,
-    mut u: &mut Fa<f32>,
+    s: &mut Fa<f32>,
+    u: &mut Fa<f32>,
     ldu: i32,
-    mut v: &mut Fa<f32>,
+    v: &mut Fa<f32>,
     ldv: i32,
-    mut iwork: &mut Fa<i32>,
-    mut work: &mut Fa<f32>,
-    mut rwork: &mut Fa<f32>,
+    iwork: &mut Fa<i32>,
+    work: &mut Fa<f32>,
+    rwork: &mut Fa<f32>,
 ) -> Result<(i32, i32)> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut numrank: i32 = 0;
-    let mut liwork: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut lrwork: i32 = 0;
-    let mut info: i32 = 0;
-    let mut ierr: i32 = 0;
-    let mut iwoff: i32 = 0;
-    let mut nr: i32 = 0;
+
+    let mut info: i32;
+    let mut iwoff: i32;
+    let mut nr: i32;
     let mut n1: i32 = 0;
-    let mut optratio: i32 = 0;
-    let mut p: i32 = 0;
-    let mut q: i32 = 0;
-    let mut lwcon: i32 = 0;
-    let mut lwqp3: i32 = 0;
-    let mut lwrk_sgelqf: i32 = 0;
-    let mut lwrk_sgesvd: i32 = 0;
-    let mut lwrk_sgesvd2: i32 = 0;
+    let optratio: i32;
+    let mut p: i32;
+    let mut q: i32;
+    let lwcon: i32;
+    let lwqp3: i32;
+    let lwrk_sgelqf: i32;
+    let lwrk_sgesvd: i32;
+    let lwrk_sgesvd2: i32;
     let mut lwrk_sgeqp3: i32 = 0;
-    let mut lwrk_sgeqrf: i32 = 0;
-    let mut lwrk_sormlq: i32 = 0;
+    let lwrk_sgeqrf: i32;
+    let lwrk_sormlq: i32;
     let mut lwrk_sormqr: i32 = 0;
-    let mut lwrk_sormqr2: i32 = 0;
-    let mut lwlqf: i32 = 0;
-    let mut lwqrf: i32 = 0;
-    let mut lwsvd: i32 = 0;
-    let mut lwsvd2: i32 = 0;
+    let lwrk_sormqr2: i32;
+    let lwlqf: i32;
+    let lwqrf: i32;
+    let lwsvd: i32;
+    let lwsvd2: i32;
     let mut lworq: i32 = 0;
-    let mut lworq2: i32 = 0;
-    let mut lwunlq: i32 = 0;
+    let lworq2: i32;
+    let lwunlq: i32;
     let mut minwrk: i32 = 0;
-    let mut minwrk2: i32 = 0;
+    let mut minwrk2: i32;
     let mut optwrk: i32 = 0;
-    let mut optwrk2: i32 = 0;
-    let mut iminwrk: i32 = 0;
-    let mut rminwrk: i32 = 0;
-    let mut accla: bool = false;
-    let mut acclm: bool = false;
-    let mut acclh: bool = false;
-    let mut ascaled: bool = false;
-    let mut conda: bool = false;
-    let mut dntwu: bool = false;
-    let mut dntwv: bool = false;
-    let mut lquery: bool = false;
-    let mut lsvc0: bool = false;
-    let mut lsvec: bool = false;
-    let mut rowprm: bool = false;
-    let mut rsvec: bool = false;
-    let mut rtrans: bool = false;
-    let mut wntua: bool = false;
-    let mut wntuf: bool = false;
-    let mut wntur: bool = false;
-    let mut wntus: bool = false;
-    let mut wntva: bool = false;
-    let mut wntvr: bool = false;
-    let mut big: f32 = zero;
-    let mut epsln: f32 = zero;
-    let mut rtmp: f32 = zero;
+    let mut optwrk2: i32;
+    let iminwrk: i32;
+
+    let mut ascaled: bool;
+
+    let mut rtmp: f32;
     let mut sconda: f32 = zero;
-    let mut sfmin: f32 = zero;
+
     let mut rdummy_s: Fa<f32> = FortranArray::new(&[zero; 1_usize], &[1_usize]);
     let rdummy = &mut rdummy_s;
-    liwork = iwork.len() as i32;
-    lwork = work.len() as i32;
-    lrwork = rwork.len() as i32;
-    wntus = (lsame(jobu, 'S') || lsame(jobu, 'U'));
-    wntur = lsame(jobu, 'R');
-    wntua = lsame(jobu, 'A');
-    wntuf = lsame(jobu, 'F');
-    lsvc0 = ((wntus || wntur) || wntua);
-    lsvec = (lsvc0 || wntuf);
-    dntwu = lsame(jobu, 'N');
-    wntvr = lsame(jobv, 'R');
-    wntva = (lsame(jobv, 'A') || lsame(jobv, 'V'));
-    rsvec = (wntvr || wntva);
-    dntwv = lsame(jobv, 'N');
-    accla = lsame(joba, 'A');
-    acclm = lsame(joba, 'M');
-    conda = lsame(joba, 'E');
-    acclh = (lsame(joba, 'H') || conda);
-    rowprm = lsame(jobp, 'P');
-    rtrans = lsame(jobr, 'T');
-    if rowprm {
+    let liwork: i32 = iwork.len() as i32;
+    let lwork: i32 = work.len() as i32;
+    let lrwork: i32 = rwork.len() as i32;
+    let wntus: bool = lsame(jobu, 'S') || lsame(jobu, 'U');
+    let wntur: bool = lsame(jobu, 'R');
+    let wntua: bool = lsame(jobu, 'A');
+    let wntuf: bool = lsame(jobu, 'F');
+    let lsvc0: bool = (wntus || wntur) || wntua;
+    let lsvec: bool = lsvc0 || wntuf;
+    let dntwu: bool = lsame(jobu, 'N');
+    let wntvr: bool = lsame(jobv, 'R');
+    let wntva: bool = lsame(jobv, 'A') || lsame(jobv, 'V');
+    let rsvec: bool = wntvr || wntva;
+    let dntwv: bool = lsame(jobv, 'N');
+    let accla: bool = lsame(joba, 'A');
+    let acclm: bool = lsame(joba, 'M');
+    let conda: bool = lsame(joba, 'E');
+    let acclh: bool = lsame(joba, 'H') || conda;
+    let rowprm: bool = lsame(jobp, 'P');
+    let rtrans: bool = lsame(jobr, 'T');
+    let rminwrk: i32 = if rowprm {
         if conda {
-            iminwrk = imax(1, (((n + m) - 1) + n));
+            iminwrk = imax(1, ((n + m) - 1) + n);
         } else {
-            iminwrk = imax(1, ((n + m) - 1));
+            iminwrk = imax(1, (n + m) - 1);
         }
-        rminwrk = imax(2, m);
+        imax(2, m)
     } else {
         if conda {
-            iminwrk = imax(1, (n + n));
+            iminwrk = imax(1, n + n);
         } else {
             iminwrk = imax(1, n);
         }
-        rminwrk = 2;
-    }
-    lquery = (((liwork == -(1)) || (lwork == -(1))) || (lrwork == -(1)));
+        2
+    };
+    let lquery: bool = ((liwork == -(1)) || (lwork == -(1))) || (lrwork == -(1));
     info = 0;
     if !((accla || acclm) || acclh) {
         info = -(1);
@@ -3585,130 +3468,121 @@ pub fn sgesvdq(
         info = -(3);
     } else if !(lsvec || dntwu) {
         info = -(4);
-    } else if (wntur && wntva) {
+    } else if wntur && wntva {
         info = -(5);
     } else if !(rsvec || dntwv) {
         info = -(5);
-    } else if (m < 0) {
+    } else if m < 0 {
         info = -(6);
-    } else if ((n < 0) || (n > m)) {
+    } else if (n < 0) || (n > m) {
         info = -(7);
-    } else if (lda < imax(1, m)) {
+    } else if lda < imax(1, m) {
         info = -(9);
-    } else if (((ldu < 1) || (lsvc0 && (ldu < m))) || (wntuf && (ldu < n))) {
+    } else if ((ldu < 1) || (lsvc0 && (ldu < m))) || (wntuf && (ldu < n)) {
         info = -(12);
-    } else if (((ldv < 1) || (rsvec && (ldv < n))) || (conda && (ldv < n))) {
+    } else if ((ldv < 1) || (rsvec && (ldv < n))) || (conda && (ldv < n)) {
         info = -(14);
-    } else if ((liwork < iminwrk) && !(lquery)) {
+    } else if (liwork < iminwrk) && !(lquery) {
         info = -(17);
     }
-    if (info == 0) {
-        lwqp3 = ((3 * n) + 1);
-        if (wntus || wntur) {
+    if info == 0 {
+        lwqp3 = (3 * n) + 1;
+        if wntus || wntur {
             lworq = imax(n, 1);
         } else if wntua {
             lworq = imax(m, 1);
         }
-        lwcon = (3 * n);
-        lwsvd = imax((5 * n), 1);
+        lwcon = 3 * n;
+        lwsvd = imax(5 * n, 1);
         if lquery {
             {
                 let q_ = sgeqp3_work_size(m, n);
                 rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                ierr = 0;
             }
             lwrk_sgeqp3 = toi(rdummy[1_i32]);
-            if (wntus || wntur) {
+            if wntus || wntur {
                 {
                     let q_ = orm_query("SORMQR", Side::Left, Trans::NoTranspose, m, n, n);
                     rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                    ierr = 0;
                 }
                 lwrk_sormqr = toi(rdummy[1_i32]);
             } else if wntua {
                 {
                     let q_ = orm_query("SORMQR", Side::Left, Trans::NoTranspose, m, m, n);
                     rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                    ierr = 0;
                 }
                 lwrk_sormqr = toi(rdummy[1_i32]);
             } else {
                 lwrk_sormqr = 0;
             }
         }
-        minwrk = 2;
         optwrk = 2;
         if !(lsvec || rsvec) {
             if conda {
-                minwrk = imax(imax((n + lwqp3), lwcon), lwsvd);
+                minwrk = imax(imax(n + lwqp3, lwcon), lwsvd);
             } else {
-                minwrk = imax((n + lwqp3), lwsvd);
+                minwrk = imax(n + lwqp3, lwsvd);
             }
             if lquery {
                 {
                     let q_ = sgesvd_work_size(SvdJob::NoVectors, SvdJob::NoVectors, n, n);
                     rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                    ierr = 0;
                 }
                 lwrk_sgesvd = toi(rdummy[1_i32]);
                 if conda {
-                    optwrk = imax(imax((n + lwrk_sgeqp3), (n + lwcon)), lwrk_sgesvd);
+                    optwrk = imax(imax(n + lwrk_sgeqp3, n + lwcon), lwrk_sgesvd);
                 } else {
-                    optwrk = imax((n + lwrk_sgeqp3), lwrk_sgesvd);
+                    optwrk = imax(n + lwrk_sgeqp3, lwrk_sgesvd);
                 }
             }
-        } else if (lsvec && (!(rsvec))) {
+        } else if lsvec && (!(rsvec)) {
             if conda {
-                minwrk = (n + imax(imax(imax(lwqp3, lwcon), lwsvd), lworq));
+                minwrk = n + imax(imax(imax(lwqp3, lwcon), lwsvd), lworq);
             } else {
-                minwrk = (n + imax(imax(lwqp3, lwsvd), lworq));
+                minwrk = n + imax(imax(lwqp3, lwsvd), lworq);
             }
             if lquery {
                 if rtrans {
                     {
                         let q_ = sgesvd_work_size(SvdJob::NoVectors, SvdJob::Overwrite, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 } else {
                     {
                         let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::NoVectors, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 }
                 lwrk_sgesvd = toi(rdummy[1_i32]);
                 if conda {
-                    optwrk = (n + imax(imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd), lwrk_sormqr));
+                    optwrk = n + imax(imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd), lwrk_sormqr);
                 } else {
-                    optwrk = (n + imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr));
+                    optwrk = n + imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr);
                 }
             }
-        } else if (rsvec && (!(lsvec))) {
+        } else if rsvec && (!(lsvec)) {
             if conda {
-                minwrk = (n + imax(imax(lwqp3, lwcon), lwsvd));
+                minwrk = n + imax(imax(lwqp3, lwcon), lwsvd);
             } else {
-                minwrk = (n + imax(lwqp3, lwsvd));
+                minwrk = n + imax(lwqp3, lwsvd);
             }
             if lquery {
                 if rtrans {
                     {
                         let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::NoVectors, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 } else {
                     {
                         let q_ = sgesvd_work_size(SvdJob::NoVectors, SvdJob::Overwrite, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                 }
                 lwrk_sgesvd = toi(rdummy[1_i32]);
                 if conda {
-                    optwrk = (n + imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd));
+                    optwrk = n + imax(imax(lwrk_sgeqp3, lwcon), lwrk_sgesvd);
                 } else {
-                    optwrk = (n + imax(lwrk_sgeqp3, lwrk_sgesvd));
+                    optwrk = n + imax(lwrk_sgeqp3, lwrk_sgesvd);
                 }
             }
         } else {
@@ -3719,13 +3593,13 @@ pub fn sgesvdq(
                 }
                 minwrk += n;
                 if wntva {
-                    lwqrf = imax((n / 2), 1);
-                    lwsvd2 = imax((5 * (n / 2)), 1);
+                    lwqrf = imax(n / 2, 1);
+                    lwsvd2 = imax(5 * (n / 2), 1);
                     lworq2 = imax(n, 1);
                     minwrk2 = imax(
                         imax(
-                            imax(imax(lwqp3, ((n / 2) + lwqrf)), ((n / 2) + lwsvd2)),
-                            ((n / 2) + lworq2),
+                            imax(imax(lwqp3, (n / 2) + lwqrf), (n / 2) + lwsvd2),
+                            (n / 2) + lworq2,
                         ),
                         lworq,
                     );
@@ -3742,13 +3616,13 @@ pub fn sgesvdq(
                 }
                 minwrk += n;
                 if wntva {
-                    lwlqf = imax((n / 2), 1);
-                    lwsvd2 = imax((5 * (n / 2)), 1);
+                    lwlqf = imax(n / 2, 1);
+                    lwsvd2 = imax(5 * (n / 2), 1);
                     lwunlq = imax(n, 1);
                     minwrk2 = imax(
                         imax(
-                            imax(imax(lwqp3, ((n / 2) + lwlqf)), ((n / 2) + lwsvd2)),
-                            ((n / 2) + lwunlq),
+                            imax(imax(lwqp3, (n / 2) + lwlqf), (n / 2) + lwsvd2),
+                            (n / 2) + lwunlq,
                         ),
                         lworq,
                     );
@@ -3764,7 +3638,6 @@ pub fn sgesvdq(
                     {
                         let q_ = sgesvd_work_size(SvdJob::Overwrite, SvdJob::All, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                     lwrk_sgesvd = toi(rdummy[1_i32]);
                     optwrk = imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr);
@@ -3774,20 +3647,14 @@ pub fn sgesvdq(
                     optwrk += n;
                     if wntva {
                         {
-                            let q_ = sgeqrf_work_size(n, (n / 2));
+                            let q_ = sgeqrf_work_size(n, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgeqrf = toi(rdummy[1_i32]);
                         {
-                            let q_ = sgesvd_work_size(
-                                SvdJob::Leading,
-                                SvdJob::Overwrite,
-                                (n / 2),
-                                (n / 2),
-                            );
+                            let q_ =
+                                sgesvd_work_size(SvdJob::Leading, SvdJob::Overwrite, n / 2, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgesvd2 = toi(rdummy[1_i32]);
                         {
@@ -3797,18 +3664,17 @@ pub fn sgesvdq(
                                 Trans::ConjugateTranspose,
                                 n,
                                 n,
-                                (n / 2),
+                                n / 2,
                             );
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sormqr2 = toi(rdummy[1_i32]);
                         optwrk2 = imax(
                             imax(
-                                imax(lwrk_sgeqp3, ((n / 2) + lwrk_sgeqrf)),
-                                ((n / 2) + lwrk_sgesvd2),
+                                imax(lwrk_sgeqp3, (n / 2) + lwrk_sgeqrf),
+                                (n / 2) + lwrk_sgesvd2,
                             ),
-                            ((n / 2) + lwrk_sormqr2),
+                            (n / 2) + lwrk_sormqr2,
                         );
                         if conda {
                             optwrk2 = imax(optwrk2, lwcon);
@@ -3820,7 +3686,6 @@ pub fn sgesvdq(
                     {
                         let q_ = sgesvd_work_size(SvdJob::Leading, SvdJob::Overwrite, n, n);
                         rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                        ierr = 0;
                     }
                     lwrk_sgesvd = toi(rdummy[1_i32]);
                     optwrk = imax(imax(lwrk_sgeqp3, lwrk_sgesvd), lwrk_sormqr);
@@ -3830,35 +3695,28 @@ pub fn sgesvdq(
                     optwrk += n;
                     if wntva {
                         {
-                            let q_ = sgelqf_work_size((n / 2), n);
+                            let q_ = sgelqf_work_size(n / 2, n);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgelqf = toi(rdummy[1_i32]);
                         {
-                            let q_ = sgesvd_work_size(
-                                SvdJob::Leading,
-                                SvdJob::Overwrite,
-                                (n / 2),
-                                (n / 2),
-                            );
+                            let q_ =
+                                sgesvd_work_size(SvdJob::Leading, SvdJob::Overwrite, n / 2, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sgesvd2 = toi(rdummy[1_i32]);
                         {
                             let q_ =
-                                orm_query("SORMLQ", Side::Right, Trans::NoTranspose, n, n, (n / 2));
+                                orm_query("SORMLQ", Side::Right, Trans::NoTranspose, n, n, n / 2);
                             rdummy.get_data_mut()[0] = T::from_real(sroundup_lwork(q_));
-                            ierr = 0;
                         }
                         lwrk_sormlq = toi(rdummy[1_i32]);
                         optwrk2 = imax(
                             imax(
-                                imax(lwrk_sgeqp3, ((n / 2) + lwrk_sgelqf)),
-                                ((n / 2) + lwrk_sgesvd2),
+                                imax(lwrk_sgeqp3, (n / 2) + lwrk_sgelqf),
+                                (n / 2) + lwrk_sgesvd2,
                             ),
-                            ((n / 2) + lwrk_sormlq),
+                            (n / 2) + lwrk_sormlq,
                         );
                         if conda {
                             optwrk2 = imax(optwrk2, lwcon);
@@ -3871,18 +3729,15 @@ pub fn sgesvdq(
         }
         minwrk = imax(2, minwrk);
         optwrk = imax(2, optwrk);
-        if ((lwork < minwrk) && (!(lquery))) {
+        if (lwork < minwrk) && (!(lquery)) {
             info = -(19);
         }
     }
-    if (((info == 0) && (lrwork < rminwrk)) && !(lquery)) {
+    if ((info == 0) && (lrwork < rminwrk)) && !(lquery) {
         info = -(21);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok((numrank, info));
-        }
     } else if lquery {
         iwork[1_i32] = iminwrk;
         work[1_i32] = fr(optwrk);
@@ -3892,12 +3747,12 @@ pub fn sgesvdq(
             return Ok((numrank, info));
         }
     }
-    if ((m == 0) || (n == 0)) {
+    if (m == 0) || (n == 0) {
         {
             return Ok((numrank, info));
         }
     }
-    big = slamch(MachineParam::OverflowThreshold);
+    let big: f32 = slamch(MachineParam::OverflowThreshold);
     ascaled = false;
     iwoff = 1;
     if rowprm {
@@ -3908,7 +3763,7 @@ pub fn sgesvdq(
             while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
                 rwork[p] = {
                     let w2_ld = (lda).max(1);
-                    let ow2_ = (p - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+                    let ow2_ = p - 1 + (1 - 1) * (a.get_shape()[0] as i32);
                     let ow4_ = 0;
 
                     slange(
@@ -3925,19 +3780,16 @@ pub fn sgesvdq(
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, (n)),
+                                i32::max(1, n),
                             ),
                         ),
                         lda,
                         &mut wview(rdummy.get_data_mut(), ow4_),
                     )
                 };
-                if ((rwork[p] != rwork[p]) || ((rwork[p] * zero) != zero)) {
+                if (rwork[p] != rwork[p]) || ((rwork[p] * zero) != zero) {
                     info = -(8);
                     return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-                    {
-                        return Ok((numrank, info));
-                    }
                 }
 
                 p += st_;
@@ -3947,14 +3799,14 @@ pub fn sgesvdq(
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (m - 1), 1);
             p = lo_;
             while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                q = (({
-                    let ow2_ = (p - 1);
+                q = ({
+                    let ow2_ = p - 1;
 
-                    isamax(((m - p) + 1), &rview(rwork.get_data(), ow2_), 1)
+                    isamax((m - p) + 1, &rview(rwork.get_data(), ow2_), 1)
                 } + p)
-                    - 1);
-                iwork[(n + p)] = q;
-                if (p != q) {
+                    - 1;
+                iwork[n + p] = q;
+                if p != q {
                     rtmp = rwork[p];
                     rwork[p] = rwork[q];
                     rwork[q] = rtmp;
@@ -3963,7 +3815,7 @@ pub fn sgesvdq(
                 p += st_;
             }
         }
-        if (rwork[1_i32] == zero) {
+        if rwork[1_i32] == zero {
             numrank = 0;
             {
                 let (w2_ld, w2_c) = (
@@ -3975,7 +3827,7 @@ pub fn sgesvdq(
                     let (o0_, l0_, c0_) = (
                         0_usize.min(s.get_data().len()),
                         (w2_ld) as usize,
-                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                        (i32::min(w2_c, i32::max(1, 1))) as usize,
                     );
                     slaset(
                         None,
@@ -4014,7 +3866,7 @@ pub fn sgesvdq(
                         let (o0_, l0_, c0_) = (
                             0_usize.min(work.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, 1))) as usize,
                         );
                         slaset(
                             None,
@@ -4045,7 +3897,7 @@ pub fn sgesvdq(
                     let (lo_, hi_, st_): (i32, i32, i32) = ((n + 1), ((n + m) - 1), 1);
                     p = lo_;
                     while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                        iwork[p] = (p - n);
+                        iwork[p] = p - n;
 
                         p += st_;
                     }
@@ -4059,23 +3911,22 @@ pub fn sgesvdq(
                 return Ok((numrank, info));
             }
         }
-        if (rwork[1_i32] > (big / (fr(m)).sqrt())) {
+        if rwork[1_i32] > (big / (fr(m)).sqrt()) {
             {
                 slascl(MatrixType::General, 0, 0, (fr(m)).sqrt(), one, m, n, a, lda)?;
-                ierr = 0;
             }
             ascaled = true;
         }
         {
             let w2_ = vwin(
                 iwork,
-                ((n + 1) - 1),
+                (n + 1) - 1,
                 i32::min(
                     iwork.len() as i32 - ((n + 1) - 1),
                     i32::max(1, (1) + ((m - 1) - (1)) * i32::abs(1)),
                 ),
             );
-            slaswp(n, a, lda, 1, (m - 1), &w2_, 1);
+            slaswp(n, a, lda, 1, m - 1, &w2_, 1);
         }
     }
     if !(rowprm) {
@@ -4091,17 +3942,13 @@ pub fn sgesvdq(
                 &mut wview(rdummy.get_data_mut(), ow2_),
             )
         };
-        if ((rtmp != rtmp) || ((rtmp * zero) != zero)) {
+        if (rtmp != rtmp) || ((rtmp * zero) != zero) {
             info = -(8);
             return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-            {
-                return Ok((numrank, info));
-            }
         }
-        if (rtmp > (big / (fr(m)).sqrt())) {
+        if rtmp > (big / (fr(m)).sqrt()) {
             {
                 slascl(MatrixType::General, 0, 0, (fr(m)).sqrt(), one, m, n, a, lda)?;
-                ierr = 0;
             }
             ascaled = true;
         }
@@ -4117,24 +3964,22 @@ pub fn sgesvdq(
     }
     {
         let w2_n = (lwork - n).max(1);
-        let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+        let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
         let w2_o = w2_.clone();
         sgeqp3(m, n, a, lda, iwork, work, &mut w2_)?;
-        ierr = 0;
-        vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+        vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
     }
-    epsln = slamch(MachineParam::Eps);
-    sfmin = slamch(MachineParam::SafeMin);
-    nr = n;
+    let epsln: f32 = slamch(MachineParam::Eps);
+    let sfmin: f32 = slamch(MachineParam::SafeMin);
     if accla {
         nr = 1;
-        rtmp = ((fr(n)).sqrt() * epsln);
+        rtmp = (fr(n)).sqrt() * epsln;
         'l3002: {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                    if ((a[(p, p)]).abs() < (rtmp * (a[(1_i32, 1_i32)]).abs())) {
+                    if (a[(p, p)]).abs() < (rtmp * (a[(1_i32, 1_i32)]).abs()) {
                         break 'l3002;
                     }
                     nr += 1;
@@ -4150,8 +3995,8 @@ pub fn sgesvdq(
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                    if (((a[(p, p)]).abs() < (epsln * (a[((p - 1), (p - 1))]).abs()))
-                        || ((a[(p, p)]).abs() < sfmin))
+                    if ((a[(p, p)]).abs() < (epsln * (a[((p - 1), (p - 1))]).abs()))
+                        || ((a[(p, p)]).abs() < sfmin)
                     {
                         break 'l3402;
                     }
@@ -4168,7 +4013,7 @@ pub fn sgesvdq(
                 let (lo_, hi_, st_): (i32, i32, i32) = (2, n, 1);
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
-                    if ((a[(p, p)]).abs() == zero) {
+                    if (a[(p, p)]).abs() == zero {
                         break 'l3502;
                     }
                     nr += 1;
@@ -4187,14 +4032,14 @@ pub fn sgesvdq(
                 p = lo_;
                 while (st_ > 0 && p <= hi_) || (st_ < 0 && p >= hi_) {
                     rtmp = {
-                        let ow2_ = (1 - 1 + (p - 1) * (v.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (p - 1) * (v.get_shape()[0] as i32);
 
                         snrm2(p, &rview(v.get_data(), ow2_), 1)
                     };
                     {
-                        let ow2_ = (1 - 1 + (p - 1) * (v.get_shape()[0] as i32));
+                        let ow2_ = 1 - 1 + (p - 1) * (v.get_shape()[0] as i32);
 
-                        sscal(p, (one / rtmp), &mut wview(v.get_data_mut(), ow2_), 1);
+                        sscal(p, one / rtmp, &mut wview(v.get_data_mut(), ow2_), 1);
                     }
 
                     p += st_;
@@ -4206,16 +4051,15 @@ pub fn sgesvdq(
                     let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 3 * (nr))));
                     let w2_o = w2_.clone();
                     let w4_n = (iwork.len() as i32 - ((n + iwoff) - 1)).max(1);
-                    let mut w4_ = vwin(iwork, ((n + iwoff) - 1), i32::min(w4_n, i32::max(1, (nr))));
+                    let mut w4_ = vwin(iwork, (n + iwoff) - 1, i32::min(w4_n, i32::max(1, nr)));
                     let w4_o = w4_.clone();
                     let r_ = spocon(Uplo::Upper, nr, v, ldv, one, &mut w2_, &mut w4_)?;
                     rtmp = r_;
-                    ierr = 0;
                     vput_(work, 0, i32::min(w2_n, i32::max(1, 3 * (nr))), &w2_, &w2_o);
                     vput_(
                         iwork,
-                        ((n + iwoff) - 1),
-                        i32::min(w4_n, i32::max(1, (nr))),
+                        (n + iwoff) - 1,
+                        i32::min(w4_n, i32::max(1, nr)),
                         &w4_,
                         &w4_o,
                     );
@@ -4223,36 +4067,35 @@ pub fn sgesvdq(
             } else {
                 {
                     let w2_n = (work.len() as i32 - ((n + 1) - 1)).max(1);
-                    let mut w2_ = vwin(work, ((n + 1) - 1), i32::min(w2_n, i32::max(1, 3 * (nr))));
+                    let mut w2_ = vwin(work, (n + 1) - 1, i32::min(w2_n, i32::max(1, 3 * (nr))));
                     let w2_o = w2_.clone();
                     let w4_n = (iwork.len() as i32 - ((n + iwoff) - 1)).max(1);
-                    let mut w4_ = vwin(iwork, ((n + iwoff) - 1), i32::min(w4_n, i32::max(1, (nr))));
+                    let mut w4_ = vwin(iwork, (n + iwoff) - 1, i32::min(w4_n, i32::max(1, nr)));
                     let w4_o = w4_.clone();
                     let r_ = spocon(Uplo::Upper, nr, v, ldv, one, &mut w2_, &mut w4_)?;
                     rtmp = r_;
-                    ierr = 0;
                     vput_(
                         work,
-                        ((n + 1) - 1),
+                        (n + 1) - 1,
                         i32::min(w2_n, i32::max(1, 3 * (nr))),
                         &w2_,
                         &w2_o,
                     );
                     vput_(
                         iwork,
-                        ((n + iwoff) - 1),
-                        i32::min(w4_n, i32::max(1, (nr))),
+                        (n + iwoff) - 1,
+                        i32::min(w4_n, i32::max(1, nr)),
                         &w4_,
                         &w4_o,
                     );
                 }
             }
-            sconda = (one / (rtmp).sqrt());
+            sconda = one / (rtmp).sqrt();
         }
     }
     if wntur {
         n1 = nr;
-    } else if (wntus || wntuf) {
+    } else if wntus || wntuf {
         n1 = n;
     } else if wntua {
         n1 = m;
@@ -4268,7 +4111,7 @@ pub fn sgesvdq(
                         q = lo_;
                         while (st_ > 0 && q <= hi_) || (st_ < 0 && q >= hi_) {
                             a[(q, p)] = a[(p, q)];
-                            if (q <= nr) {
+                            if q <= nr {
                                 a[(p, q)] = zero;
                             }
 
@@ -4301,7 +4144,7 @@ pub fn sgesvdq(
                 vput_(work, 0, w2_n, &w2_, &w2_o);
             }
         } else {
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (lda).max(1),
@@ -4317,12 +4160,12 @@ pub fn sgesvdq(
                             ((2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)).max(0) as usize)
                                 .min(a.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Lower),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4353,7 +4196,7 @@ pub fn sgesvdq(
                 vput_(work, 0, w2_n, &w2_, &w2_o);
             }
         }
-    } else if (lsvec && (!(rsvec))) {
+    } else if lsvec && (!(rsvec)) {
         if rtrans {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -4372,7 +4215,7 @@ pub fn sgesvdq(
                     p += st_;
                 }
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -4388,12 +4231,12 @@ pub fn sgesvdq(
                             ((1 - 1 + (2 - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Upper),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4416,7 +4259,7 @@ pub fn sgesvdq(
                 let mut w4_ = mwin(u, 0, w4_ld, w4_c);
                 let w4_o = w4_.clone();
                 let w6_n = (lwork - n).max(1);
-                let mut w6_ = vwin(work, ((n + 1) - 1), w6_n);
+                let mut w6_ = vwin(work, (n + 1) - 1, w6_n);
                 let w6_o = w6_.clone();
                 let r_ = sgesvd(
                     SvdJob::NoVectors,
@@ -4435,7 +4278,7 @@ pub fn sgesvdq(
                 info = r_;
                 mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
                 mput_(u, 0, w4_ld, w4_c, &w4_, &w4_o);
-                vput_(work, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (n + 1) - 1, w6_n, &w6_, &w6_o);
             }
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -4460,7 +4303,7 @@ pub fn sgesvdq(
             {
                 slacpy(Some(Uplo::Upper), nr, n, a, lda, u, ldu);
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -4476,12 +4319,12 @@ pub fn sgesvdq(
                             ((2 - 1 + (1 - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Lower),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4498,7 +4341,7 @@ pub fn sgesvdq(
                 let mut w2_ = mwin(u, 0, w2_ld, w2_c);
                 let w2_o = w2_.clone();
                 let w4_n = (lwork - n).max(1);
-                let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                 let w4_o = w4_.clone();
                 let r_ = sgesvd(
                     SvdJob::Overwrite,
@@ -4516,10 +4359,10 @@ pub fn sgesvdq(
                 )?;
                 info = r_;
                 mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
-                vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
             }
         }
-        if ((nr < m) && (!(wntuf))) {
+        if (nr < m) && (!(wntuf)) {
             {
                 let (w2_ld, w2_c) = (
                     (ldu).max(1),
@@ -4536,11 +4379,11 @@ pub fn sgesvdq(
                         (((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                             .min(u.get_data().len()),
                         (w2_ld) as usize,
-                        (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                        (i32::min(w2_c, i32::max(1, nr))) as usize,
                     );
                     slaset(
                         None,
-                        (m - nr),
+                        m - nr,
                         nr,
                         zero,
                         zero,
@@ -4549,7 +4392,7 @@ pub fn sgesvdq(
                     );
                 }
             }
-            if (nr < n1) {
+            if nr < n1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -4566,12 +4409,12 @@ pub fn sgesvdq(
                             ((1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)).max(0) as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                         );
                         slaset(
                             None,
                             nr,
-                            (n1 - nr),
+                            n1 - nr,
                             zero,
                             zero,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4597,12 +4440,12 @@ pub fn sgesvdq(
                                 as usize)
                                 .min(u.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                         );
                         slaset(
                             None,
-                            (m - nr),
-                            (n1 - nr),
+                            m - nr,
+                            n1 - nr,
                             zero,
                             one,
                             &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4615,7 +4458,7 @@ pub fn sgesvdq(
         if !(wntuf) {
             {
                 let w2_n = (lwork - n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
                 let w2_o = w2_.clone();
                 sormqr(
                     Side::Left,
@@ -4630,24 +4473,23 @@ pub fn sgesvdq(
                     ldu,
                     &mut w2_,
                 )?;
-                ierr = 0;
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             }
         }
-        if (rowprm && !(wntuf)) {
+        if rowprm && !(wntuf) {
             {
                 let w2_ = vwin(
                     iwork,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         iwork.len() as i32 - ((n + 1) - 1),
                         i32::max(1, (1) + ((m - 1) - (1)) * i32::abs(-(1))),
                     ),
                 );
-                slaswp(n1, u, ldu, 1, (m - 1), &w2_, -(1));
+                slaswp(n1, u, ldu, 1, m - 1, &w2_, -(1));
             }
         }
-    } else if (rsvec && (!(lsvec))) {
+    } else if rsvec && (!(lsvec)) {
         if rtrans {
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -4657,7 +4499,7 @@ pub fn sgesvdq(
                         let (lo_, hi_, st_): (i32, i32, i32) = (p, n, 1);
                         q = lo_;
                         while (st_ > 0 && q <= hi_) || (st_ < 0 && q >= hi_) {
-                            v[(q, p)] = (a[(p, q)]);
+                            v[(q, p)] = a[(p, q)];
 
                             q += st_;
                         }
@@ -4666,7 +4508,7 @@ pub fn sgesvdq(
                     p += st_;
                 }
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldv).max(1),
@@ -4682,12 +4524,12 @@ pub fn sgesvdq(
                             ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Upper),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4696,7 +4538,7 @@ pub fn sgesvdq(
                     }
                 }
             }
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     let (w2_ld, w2_c) = (
                         (ldu).max(1),
@@ -4705,7 +4547,7 @@ pub fn sgesvdq(
                     let mut w2_ = mwin(u, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
                     let r_ = sgesvd(
                         SvdJob::Overwrite,
@@ -4723,7 +4565,7 @@ pub fn sgesvdq(
                     )?;
                     info = r_;
                     mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -4744,7 +4586,7 @@ pub fn sgesvdq(
                         p += st_;
                     }
                 }
-                if (nr < n) {
+                if nr < n {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                         p = lo_;
@@ -4783,12 +4625,12 @@ pub fn sgesvdq(
                             ((1 - 1 + ((nr + 1) - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                         );
                         slaset(
                             None,
                             n,
-                            (n - nr),
+                            n - nr,
                             zero,
                             zero,
                             &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4804,7 +4646,7 @@ pub fn sgesvdq(
                     let mut w2_ = mwin(u, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
                     let r_ = sgesvd(
                         SvdJob::Overwrite,
@@ -4822,7 +4664,7 @@ pub fn sgesvdq(
                     )?;
                     info = r_;
                     mput_(u, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -4851,7 +4693,7 @@ pub fn sgesvdq(
             {
                 slacpy(Some(Uplo::Upper), nr, n, a, lda, v, ldv);
             }
-            if (nr > 1) {
+            if nr > 1 {
                 {
                     let (w2_ld, w2_c) = (
                         (ldv).max(1),
@@ -4867,12 +4709,12 @@ pub fn sgesvdq(
                             ((2 - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                            (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                         );
                         slaset(
                             Some(Uplo::Lower),
-                            (nr - 1),
-                            (nr - 1),
+                            nr - 1,
+                            nr - 1,
                             zero,
                             zero,
                             &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -4881,7 +4723,7 @@ pub fn sgesvdq(
                     }
                 }
             }
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     let (w2_ld, w2_c) = (
                         (ldv).max(1),
@@ -4890,7 +4732,7 @@ pub fn sgesvdq(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
                     let r_ = sgesvd(
                         SvdJob::NoVectors,
@@ -4908,7 +4750,7 @@ pub fn sgesvdq(
                     )?;
                     info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     slapmt(false, nr, n, v, ldv, iwork);
@@ -4930,11 +4772,11 @@ pub fn sgesvdq(
                             (((nr + 1) - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                 .min(v.get_data().len()),
                             (w2_ld) as usize,
-                            (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                            (i32::min(w2_c, i32::max(1, n))) as usize,
                         );
                         slaset(
                             None,
-                            (n - nr),
+                            n - nr,
                             n,
                             zero,
                             zero,
@@ -4951,7 +4793,7 @@ pub fn sgesvdq(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
                     let r_ = sgesvd(
                         SvdJob::NoVectors,
@@ -4969,7 +4811,7 @@ pub fn sgesvdq(
                     )?;
                     info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     slapmt(false, n, n, v, ldv, iwork);
@@ -4978,7 +4820,7 @@ pub fn sgesvdq(
         }
     } else {
         if rtrans {
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                     p = lo_;
@@ -4996,7 +4838,7 @@ pub fn sgesvdq(
                         p += st_;
                     }
                 }
-                if (nr > 1) {
+                if nr > 1 {
                     {
                         let (w2_ld, w2_c) = (
                             (ldv).max(1),
@@ -5013,12 +4855,12 @@ pub fn sgesvdq(
                                 ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                             );
                             slaset(
                                 Some(Uplo::Upper),
-                                (nr - 1),
-                                (nr - 1),
+                                nr - 1,
+                                nr - 1,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5035,7 +4877,7 @@ pub fn sgesvdq(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
                     let r_ = sgesvd(
                         SvdJob::Overwrite,
@@ -5053,7 +4895,7 @@ pub fn sgesvdq(
                     )?;
                     info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -5074,7 +4916,7 @@ pub fn sgesvdq(
                         p += st_;
                     }
                 }
-                if (nr < n) {
+                if nr < n {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                         p = lo_;
@@ -5115,7 +4957,7 @@ pub fn sgesvdq(
                         p += st_;
                     }
                 }
-                if ((nr < m) && !(wntuf)) {
+                if (nr < m) && !(wntuf) {
                     {
                         let (w2_ld, w2_c) = (
                             (ldu).max(1),
@@ -5134,11 +4976,11 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(u.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (m - nr),
+                                m - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -5147,7 +4989,7 @@ pub fn sgesvdq(
                             );
                         }
                     }
-                    if (nr < n1) {
+                    if nr < n1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -5166,12 +5008,12 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
                                     nr,
-                                    (n1 - nr),
+                                    n1 - nr,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5198,12 +5040,12 @@ pub fn sgesvdq(
                                         .max(0) as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
-                                    (n1 - nr),
+                                    m - nr,
+                                    n1 - nr,
                                     zero,
                                     one,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5215,7 +5057,7 @@ pub fn sgesvdq(
                 }
             } else {
                 optratio = 2;
-                if ((optratio * nr) > n) {
+                if (optratio * nr) > n {
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
                         p = lo_;
@@ -5233,7 +5075,7 @@ pub fn sgesvdq(
                             p += st_;
                         }
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldv).max(1),
@@ -5251,12 +5093,12 @@ pub fn sgesvdq(
                                     ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                         .min(v.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Upper),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5283,12 +5125,12 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
                                 n,
-                                (n - nr),
+                                n - nr,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5305,7 +5147,7 @@ pub fn sgesvdq(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = (lwork - n).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
                         let r_ = sgesvd(
                             SvdJob::Overwrite,
@@ -5323,7 +5165,7 @@ pub fn sgesvdq(
                         )?;
                         info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -5366,7 +5208,7 @@ pub fn sgesvdq(
                             p += st_;
                         }
                     }
-                    if ((n < m) && !(wntuf)) {
+                    if (n < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -5385,11 +5227,11 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - n),
+                                    m - n,
                                     n,
                                     zero,
                                     zero,
@@ -5398,7 +5240,7 @@ pub fn sgesvdq(
                                 );
                             }
                         }
-                        if (n < n1) {
+                        if n < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -5417,12 +5259,12 @@ pub fn sgesvdq(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
                                         n,
-                                        (n1 - n),
+                                        n1 - n,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -5455,12 +5297,12 @@ pub fn sgesvdq(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
-                                        (m - n),
-                                        (n1 - n),
+                                        m - n,
+                                        n1 - n,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -5493,7 +5335,7 @@ pub fn sgesvdq(
                             p += st_;
                         }
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -5512,12 +5354,12 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Upper),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5539,39 +5381,38 @@ pub fn sgesvdq(
                         );
                         let mut w2_ = mwin(
                             u,
-                            (1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)),
+                            1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (nr))),
+                            i32::min(w2_c, i32::max(1, nr)),
                         );
                         let w2_o = w2_.clone();
-                        let w4_n = (imin((n), (nr))).max(1);
+                        let w4_n = (imin(n, nr)).max(1);
                         let mut w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((n), (nr)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(n, nr))),
                         );
                         let w4_o = w4_.clone();
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sgeqrf(n, nr, &mut w2_, ldu, &mut w4_, &mut w6_)?;
-                        ierr = 0;
                         mput_(
                             u,
-                            (1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)),
+                            1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (nr))),
+                            i32::min(w2_c, i32::max(1, nr)),
                             &w2_,
                             &w2_o,
                         );
                         vput_(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((n), (nr)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(n, nr))),
                             &w4_,
                             &w4_o,
                         );
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         let (lo_, hi_, st_): (i32, i32, i32) = (1, nr, 1);
@@ -5606,12 +5447,12 @@ pub fn sgesvdq(
                                 ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                             );
                             slaset(
                                 Some(Uplo::Upper),
-                                (nr - 1),
-                                (nr - 1),
+                                nr - 1,
+                                nr - 1,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5628,7 +5469,7 @@ pub fn sgesvdq(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = ((lwork - n) - nr).max(1);
-                        let mut w4_ = vwin(work, (((n + nr) + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, ((n + nr) + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
                         let r_ = sgesvd(
                             SvdJob::Leading,
@@ -5646,7 +5487,7 @@ pub fn sgesvdq(
                         )?;
                         info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, (((n + nr) + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, ((n + nr) + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -5666,11 +5507,11 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
+                                n - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -5697,12 +5538,12 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
                                 nr,
-                                (n - nr),
+                                n - nr,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5728,12 +5569,12 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
-                                (n - nr),
+                                n - nr,
+                                n - nr,
                                 zero,
                                 one,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5745,7 +5586,7 @@ pub fn sgesvdq(
                         let w2_ld = (ldu).max(1);
                         let w2_ = mwin(
                             u,
-                            (1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32)),
+                            1 - 1 + ((nr + 1) - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
                             i32::min(
                                 ((u.len() as i32
@@ -5754,16 +5595,16 @@ pub fn sgesvdq(
                                     + w2_ld
                                     - 1)
                                     / w2_ld,
-                                i32::max(1, (nr)),
+                                i32::max(1, nr),
                             ),
                         );
                         let w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, (nr))),
+                            (n + 1) - 1,
+                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, nr)),
                         );
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sormqr(
                             Side::Right,
@@ -5778,13 +5619,12 @@ pub fn sgesvdq(
                             ldv,
                             &mut w6_,
                         )?;
-                        ierr = 0;
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         slapmt(false, n, n, v, ldv, iwork);
                     }
-                    if ((nr < m) && !(wntuf)) {
+                    if (nr < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -5803,11 +5643,11 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
+                                    m - nr,
                                     nr,
                                     zero,
                                     zero,
@@ -5816,7 +5656,7 @@ pub fn sgesvdq(
                                 );
                             }
                         }
-                        if (nr < n1) {
+                        if nr < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -5837,12 +5677,12 @@ pub fn sgesvdq(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
                                         nr,
-                                        (n1 - nr),
+                                        n1 - nr,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -5877,12 +5717,12 @@ pub fn sgesvdq(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
-                                        (m - nr),
-                                        (n1 - nr),
+                                        m - nr,
+                                        n1 - nr,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -5900,11 +5740,11 @@ pub fn sgesvdq(
                 }
             }
         } else {
-            if (wntvr || (nr == n)) {
+            if wntvr || (nr == n) {
                 {
                     slacpy(Some(Uplo::Upper), nr, n, a, lda, v, ldv);
                 }
-                if (nr > 1) {
+                if nr > 1 {
                     {
                         let (w2_ld, w2_c) = (
                             (ldv).max(1),
@@ -5921,12 +5761,12 @@ pub fn sgesvdq(
                                 ((2 - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                             );
                             slaset(
                                 Some(Uplo::Lower),
-                                (nr - 1),
-                                (nr - 1),
+                                nr - 1,
+                                nr - 1,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -5943,7 +5783,7 @@ pub fn sgesvdq(
                     let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                     let w2_o = w2_.clone();
                     let w4_n = (lwork - n).max(1);
-                    let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                    let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                     let w4_o = w4_.clone();
                     let r_ = sgesvd(
                         SvdJob::Leading,
@@ -5961,12 +5801,12 @@ pub fn sgesvdq(
                     )?;
                     info = r_;
                     mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                    vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                    vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                 }
                 {
                     slapmt(false, nr, n, v, ldv, iwork);
                 }
-                if ((nr < m) && !(wntuf)) {
+                if (nr < m) && !(wntuf) {
                     {
                         let (w2_ld, w2_c) = (
                             (ldu).max(1),
@@ -5985,11 +5825,11 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(u.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (m - nr),
+                                m - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -5998,7 +5838,7 @@ pub fn sgesvdq(
                             );
                         }
                     }
-                    if (nr < n1) {
+                    if nr < n1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -6017,12 +5857,12 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
                                     nr,
-                                    (n1 - nr),
+                                    n1 - nr,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6049,12 +5889,12 @@ pub fn sgesvdq(
                                         .max(0) as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
-                                    (n1 - nr),
+                                    m - nr,
+                                    n1 - nr,
                                     zero,
                                     one,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6066,11 +5906,11 @@ pub fn sgesvdq(
                 }
             } else {
                 optratio = 2;
-                if ((optratio * nr) > n) {
+                if (optratio * nr) > n {
                     {
                         slacpy(Some(Uplo::Upper), nr, n, a, lda, v, ldv);
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldv).max(1),
@@ -6088,12 +5928,12 @@ pub fn sgesvdq(
                                     ((2 - 1 + (1 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                         .min(v.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Lower),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6120,11 +5960,11 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
+                                n - nr,
                                 n,
                                 zero,
                                 zero,
@@ -6142,7 +5982,7 @@ pub fn sgesvdq(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = (lwork - n).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, (n + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
                         let r_ = sgesvd(
                             SvdJob::Leading,
@@ -6160,12 +6000,12 @@ pub fn sgesvdq(
                         )?;
                         info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, (n + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         slapmt(false, n, n, v, ldv, iwork);
                     }
-                    if ((n < m) && !(wntuf)) {
+                    if (n < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -6184,11 +6024,11 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (n)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, n))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - n),
+                                    m - n,
                                     n,
                                     zero,
                                     zero,
@@ -6197,7 +6037,7 @@ pub fn sgesvdq(
                                 );
                             }
                         }
-                        if (n < n1) {
+                        if n < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -6216,12 +6056,12 @@ pub fn sgesvdq(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
                                         n,
-                                        (n1 - n),
+                                        n1 - n,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -6254,12 +6094,12 @@ pub fn sgesvdq(
                                             as usize)
                                             .min(u.get_data().len()),
                                         (w2_ld) as usize,
-                                        (i32::min(w2_c, i32::max(1, (n1 - n)))) as usize,
+                                        (i32::min(w2_c, i32::max(1, n1 - n))) as usize,
                                     );
                                     slaset(
                                         None,
-                                        (m - n),
-                                        (n1 - n),
+                                        m - n,
+                                        n1 - n,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -6286,9 +6126,9 @@ pub fn sgesvdq(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let ow2_ = (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
-                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+                        let cw2_ = i32::min(w2_c, i32::max(1, n));
 
                         slacpy(
                             Some(Uplo::Upper),
@@ -6300,7 +6140,7 @@ pub fn sgesvdq(
                             ldu,
                         );
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -6319,12 +6159,12 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Lower),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut u.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6346,43 +6186,42 @@ pub fn sgesvdq(
                         );
                         let mut w2_ = mwin(
                             u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
+                            (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
+                            i32::min(w2_c, i32::max(1, n)),
                         );
                         let w2_o = w2_.clone();
-                        let w4_n = (imin((nr), (n))).max(1);
+                        let w4_n = (imin(nr, n)).max(1);
                         let mut w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((nr), (n)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(nr, n))),
                         );
                         let w4_o = w4_.clone();
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sgelqf(nr, n, &mut w2_, ldu, &mut w4_, &mut w6_)?;
-                        ierr = 0;
                         mput_(
                             u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
+                            (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
+                            i32::min(w2_c, i32::max(1, n)),
                             &w2_,
                             &w2_o,
                         );
                         vput_(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(w4_n, i32::max(1, i32::min((nr), (n)))),
+                            (n + 1) - 1,
+                            i32::min(w4_n, i32::max(1, i32::min(nr, n))),
                             &w4_,
                             &w4_o,
                         );
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let ow2_ = (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32);
                         let lw2_ = w2_ld;
                         let cw2_ = i32::min(
                             ((u.len() as i32
@@ -6391,7 +6230,7 @@ pub fn sgesvdq(
                                 + w2_ld
                                 - 1)
                                 / w2_ld,
-                            i32::max(1, (nr)),
+                            i32::max(1, nr),
                         );
 
                         slacpy(
@@ -6404,7 +6243,7 @@ pub fn sgesvdq(
                             ldv,
                         );
                     }
-                    if (nr > 1) {
+                    if nr > 1 {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldv).max(1),
@@ -6422,12 +6261,12 @@ pub fn sgesvdq(
                                     ((1 - 1 + (2 - 1) * (v.get_shape()[0] as i32)).max(0) as usize)
                                         .min(v.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr - 1)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr - 1))) as usize,
                                 );
                                 slaset(
                                     Some(Uplo::Upper),
-                                    (nr - 1),
-                                    (nr - 1),
+                                    nr - 1,
+                                    nr - 1,
                                     zero,
                                     zero,
                                     &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6445,7 +6284,7 @@ pub fn sgesvdq(
                         let mut w2_ = mwin(v, 0, w2_ld, w2_c);
                         let w2_o = w2_.clone();
                         let w4_n = ((lwork - n) - nr).max(1);
-                        let mut w4_ = vwin(work, (((n + nr) + 1) - 1), w4_n);
+                        let mut w4_ = vwin(work, ((n + nr) + 1) - 1, w4_n);
                         let w4_o = w4_.clone();
                         let r_ = sgesvd(
                             SvdJob::Leading,
@@ -6463,7 +6302,7 @@ pub fn sgesvdq(
                         )?;
                         info = r_;
                         mput_(v, 0, w2_ld, w2_c, &w2_, &w2_o);
-                        vput_(work, (((n + nr) + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(work, ((n + nr) + 1) - 1, w4_n, &w4_, &w4_o);
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -6483,11 +6322,11 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
+                                n - nr,
                                 nr,
                                 zero,
                                 zero,
@@ -6514,12 +6353,12 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
                                 nr,
-                                (n - nr),
+                                n - nr,
                                 zero,
                                 zero,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6545,12 +6384,12 @@ pub fn sgesvdq(
                                     as usize)
                                     .min(v.get_data().len()),
                                 (w2_ld) as usize,
-                                (i32::min(w2_c, i32::max(1, (n - nr)))) as usize,
+                                (i32::min(w2_c, i32::max(1, n - nr))) as usize,
                             );
                             slaset(
                                 None,
-                                (n - nr),
-                                (n - nr),
+                                n - nr,
+                                n - nr,
                                 zero,
                                 one,
                                 &mut MatMut::new(&mut v.get_data_mut()[o0_..], l0_, l0_, c0_),
@@ -6562,7 +6401,7 @@ pub fn sgesvdq(
                         let w2_ld = (ldu).max(1);
                         let w2_ = mwin(
                             u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
+                            (nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32),
                             w2_ld,
                             ((u.len() as i32
                                 - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
@@ -6573,11 +6412,11 @@ pub fn sgesvdq(
                         );
                         let w4_ = vwin(
                             work,
-                            ((n + 1) - 1),
-                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, (nr))),
+                            (n + 1) - 1,
+                            i32::min(work.len() as i32 - ((n + 1) - 1), i32::max(1, nr)),
                         );
                         let w6_n = ((lwork - n) - nr).max(1);
-                        let mut w6_ = vwin(work, (((n + nr) + 1) - 1), w6_n);
+                        let mut w6_ = vwin(work, ((n + nr) + 1) - 1, w6_n);
                         let w6_o = w6_.clone();
                         sormlq(
                             Side::Right,
@@ -6592,13 +6431,12 @@ pub fn sgesvdq(
                             ldv,
                             &mut w6_,
                         )?;
-                        ierr = 0;
-                        vput_(work, (((n + nr) + 1) - 1), w6_n, &w6_, &w6_o);
+                        vput_(work, ((n + nr) + 1) - 1, w6_n, &w6_, &w6_o);
                     }
                     {
                         slapmt(false, n, n, v, ldv, iwork);
                     }
-                    if ((nr < m) && !(wntuf)) {
+                    if (nr < m) && !(wntuf) {
                         {
                             let (w2_ld, w2_c) = (
                                 (ldu).max(1),
@@ -6617,11 +6455,11 @@ pub fn sgesvdq(
                                         as usize)
                                         .min(u.get_data().len()),
                                     (w2_ld) as usize,
-                                    (i32::min(w2_c, i32::max(1, (nr)))) as usize,
+                                    (i32::min(w2_c, i32::max(1, nr))) as usize,
                                 );
                                 slaset(
                                     None,
-                                    (m - nr),
+                                    m - nr,
                                     nr,
                                     zero,
                                     zero,
@@ -6630,7 +6468,7 @@ pub fn sgesvdq(
                                 );
                             }
                         }
-                        if (nr < n1) {
+                        if nr < n1 {
                             {
                                 let (w2_ld, w2_c) = (
                                     (ldu).max(1),
@@ -6651,12 +6489,12 @@ pub fn sgesvdq(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
                                         nr,
-                                        (n1 - nr),
+                                        n1 - nr,
                                         zero,
                                         zero,
                                         &mut MatMut::new(
@@ -6691,12 +6529,12 @@ pub fn sgesvdq(
                                                 as usize)
                                                 .min(u.get_data().len()),
                                             (w2_ld) as usize,
-                                            (i32::min(w2_c, i32::max(1, (n1 - nr)))) as usize,
+                                            (i32::min(w2_c, i32::max(1, n1 - nr))) as usize,
                                         );
                                     slaset(
                                         None,
-                                        (m - nr),
-                                        (n1 - nr),
+                                        m - nr,
+                                        n1 - nr,
                                         zero,
                                         one,
                                         &mut MatMut::new(
@@ -6717,7 +6555,7 @@ pub fn sgesvdq(
         if !(wntuf) {
             {
                 let w2_n = (lwork - n).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(work, (n + 1) - 1, w2_n);
                 let w2_o = w2_.clone();
                 sormqr(
                     Side::Left,
@@ -6732,21 +6570,20 @@ pub fn sgesvdq(
                     ldu,
                     &mut w2_,
                 )?;
-                ierr = 0;
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (n + 1) - 1, w2_n, &w2_, &w2_o);
             }
         }
-        if (rowprm && !(wntuf)) {
+        if rowprm && !(wntuf) {
             {
                 let w2_ = vwin(
                     iwork,
-                    ((n + 1) - 1),
+                    (n + 1) - 1,
                     i32::min(
                         iwork.len() as i32 - ((n + 1) - 1),
                         i32::max(1, (1) + ((m - 1) - (1)) * i32::abs(-(1))),
                     ),
                 );
-                slaswp(n1, u, ldu, 1, (m - 1), &w2_, -(1));
+                slaswp(n1, u, ldu, 1, m - 1, &w2_, -(1));
             }
         }
     }
@@ -6756,7 +6593,7 @@ pub fn sgesvdq(
             let (lo_, hi_, st_): (i32, i32, i32) = (p, 1, -(1));
             q = lo_;
             while (st_ > 0 && q <= hi_) || (st_ < 0 && q >= hi_) {
-                if (s[q] > zero) {
+                if s[q] > zero {
                     break 'l4002;
                 }
                 nr -= 1;
@@ -6766,7 +6603,7 @@ pub fn sgesvdq(
         }
     }
 
-    if (nr < n) {
+    if nr < n {
         {
             let (w2_ld, w2_c) = (
                 (n).max(1),
@@ -6777,11 +6614,11 @@ pub fn sgesvdq(
                 let (o0_, l0_, c0_) = (
                     (((nr + 1) - 1).max(0) as usize).min(s.get_data().len()),
                     (w2_ld) as usize,
-                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                 );
                 slaset(
                     None,
-                    (n - nr),
+                    n - nr,
                     1,
                     zero,
                     zero,
@@ -6802,7 +6639,7 @@ pub fn sgesvdq(
                 let (o0_, l0_, c0_) = (
                     0_usize.min(s.get_data().len()),
                     (w2_ld) as usize,
-                    (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    (i32::min(w2_c, i32::max(1, 1))) as usize,
                 );
                 slascl(
                     MatrixType::General,
@@ -6816,7 +6653,6 @@ pub fn sgesvdq(
                     n,
                 )?;
             }
-            ierr = 0;
         }
     }
     if conda {
@@ -6824,9 +6660,5 @@ pub fn sgesvdq(
     }
     rwork[2_i32] = fr(p - nr);
     numrank = nr;
-    {
-        return Ok((numrank, info));
-    }
-
     Ok((numrank, info))
 }

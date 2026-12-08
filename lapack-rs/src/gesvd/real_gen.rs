@@ -5,12 +5,7 @@
 //! run-time wrappers in `runtime.rs`; see that module for how the reference's
 //! sub-array addressing is mapped onto them.
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(
-    unused_assignments,
-    unused_mut,
-    unused_variables,
-    clippy::suspicious_operation_groupings
-)]
+#![allow(clippy::suspicious_operation_groupings)]
 
 use super::runtime::{H, SvdCtx, at, imax, imin, off};
 use super::{Jobs, Ws, WsFns};
@@ -37,17 +32,17 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns, name: &str, opts: &str) -> Ws {
         ..
     } = *j;
     let mut bdspac: i32 = 0;
-    let mut lwork_dgebrd: i32 = 0;
-    let mut lwork_dgelqf: i32 = 0;
-    let mut lwork_dgeqrf: i32 = 0;
-    let mut lwork_dorgbr_p: i32 = 0;
-    let mut lwork_dorgbr_q: i32 = 0;
-    let mut lwork_dorglq_m: i32 = 0;
-    let mut lwork_dorglq_n: i32 = 0;
-    let mut lwork_dorgqr_m: i32 = 0;
-    let mut lwork_dorgqr_n: i32 = 0;
-    let mut maxwrk: i32 = 0;
-    let mut minwrk: i32 = 0;
+    let mut lwork_dgebrd: i32;
+    let lwork_dgelqf: i32;
+    let lwork_dgeqrf: i32;
+    let mut lwork_dorgbr_p: i32;
+    let mut lwork_dorgbr_q: i32;
+    let lwork_dorglq_m: i32;
+    let lwork_dorglq_n: i32;
+    let lwork_dorgqr_m: i32;
+    let lwork_dorgqr_n: i32;
+    let mut maxwrk: i32;
+    let mut minwrk: i32;
     let mut mnthr: i32 = 0;
     let mut wrkbl: i32 = 0;
     {
@@ -296,7 +291,7 @@ pub(super) fn paths<C: SvdCtx>(
         wntvn,
         m,
         n,
-        minmn,
+        minmn: _,
         lda,
         ldu,
         ldvt,
@@ -309,18 +304,18 @@ pub(super) fn paths<C: SvdCtx>(
         ..
     } = *ws;
     let mut info: i32 = 0;
-    let mut blk: i32 = 0;
-    let mut chunk: i32 = 0;
-    let mut i: i32 = 0;
+    let mut blk: i32;
+    let mut chunk: i32;
+    let mut i: i32;
     let mut ie: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut itau: i32 = 0;
-    let mut itaup: i32 = 0;
-    let mut itauq: i32 = 0;
-    let mut iu: i32 = 0;
-    let mut iwork: i32 = 0;
-    let mut ldwrkr: i32 = 0;
-    let mut ldwrku: i32 = 0;
+    let ir: i32;
+    let itau: i32;
+    let itaup: i32;
+    let itauq: i32;
+    let iu: i32;
+    let mut iwork: i32;
+    let ldwrkr: i32;
+    let ldwrku: i32;
     let mut ncu: i32 = 0;
     let mut ncvt: i32 = 0;
     let mut nru: i32 = 0;
@@ -372,7 +367,6 @@ pub(super) fn paths<C: SvdCtx>(
                         )?;
                         ncvt = n;
                     }
-                    iwork = ie + n;
                     info = c.bdsqr(
                         Uplo::Upper,
                         n,
@@ -443,7 +437,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itauq)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + n;
                         info = c.bdsqr(
                             Uplo::Upper,
                             n,
@@ -519,7 +512,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itauq)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + n;
                         info = c.bdsqr(
                             Uplo::Upper,
                             n,
@@ -609,7 +601,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itaup)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + n;
                         info = c.bdsqr(
                             Uplo::Upper,
                             n,
@@ -715,7 +706,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itaup)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + n;
                         info = c.bdsqr(
                             Uplo::Upper,
                             n,
@@ -780,7 +770,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -857,7 +846,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 ldu,
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -948,7 +936,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1036,7 +1023,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1119,7 +1105,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1207,7 +1192,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1274,7 +1258,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1352,7 +1335,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 ldu,
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1444,7 +1426,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1533,7 +1514,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1617,7 +1597,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1706,7 +1685,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + n;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 n,
@@ -1797,7 +1775,6 @@ pub(super) fn paths<C: SvdCtx>(
                         lwork - iwork + 1,
                     )?;
                 }
-                iwork = ie + n;
                 if wntuas || wntuo {
                     nru = m;
                 }
@@ -1902,7 +1879,6 @@ pub(super) fn paths<C: SvdCtx>(
                             lwork - iwork + 1,
                         )?;
                     }
-                    iwork = ie + m;
                     nru = 0;
                     if wntuo || wntuas {
                         nru = m;
@@ -1980,7 +1956,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itaup)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + m;
                         info = c.bdsqr(
                             Uplo::Upper,
                             m,
@@ -2056,7 +2031,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itaup)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + m;
                         info = c.bdsqr(
                             Uplo::Lower,
                             m,
@@ -2139,7 +2113,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itauq)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + m;
                         info = c.bdsqr(
                             Uplo::Upper,
                             m,
@@ -2243,7 +2216,6 @@ pub(super) fn paths<C: SvdCtx>(
                             H::w(at(itauq)),
                             lwork - iwork + 1,
                         )?;
-                        iwork = ie + m;
                         info = c.bdsqr(
                             Uplo::Upper,
                             m,
@@ -2308,7 +2280,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2383,7 +2354,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 ldvt,
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2474,7 +2444,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2560,7 +2529,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2635,7 +2603,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2721,7 +2688,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2788,7 +2754,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itaup)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2864,7 +2829,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 ldvt,
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -2956,7 +2920,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -3043,7 +3006,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -3119,7 +3081,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -3206,7 +3167,6 @@ pub(super) fn paths<C: SvdCtx>(
                                 H::w(at(itauq)),
                                 lwork - iwork + 1,
                             )?;
-                            iwork = ie + m;
                             info = c.bdsqr(
                                 Uplo::Upper,
                                 m,
@@ -3297,7 +3257,6 @@ pub(super) fn paths<C: SvdCtx>(
                         lwork - iwork + 1,
                     )?;
                 }
-                iwork = ie + m;
                 if wntuas || wntuo {
                     nru = m;
                 }

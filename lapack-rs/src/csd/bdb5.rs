@@ -18,8 +18,7 @@
     clippy::items_after_statements,
     clippy::suboptimal_flops,
     clippy::unreadable_literal,
-    clippy::while_float,
-    unreachable_code
+    clippy::while_float
 )]
 
 use fortran_array::prelude::*;
@@ -51,7 +50,6 @@ use super::bdb6::{cunbdb6, dorbdb6, sorbdb6, zunbdb6};
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sorbdb5_work_size(
     m1: i32,
     m2: i32,
@@ -64,9 +62,8 @@ pub fn sorbdb5_work_size(
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
@@ -77,41 +74,36 @@ pub fn sorbdb5_work_size(
     let q2 = &mut q2_s;
     let mut work_s: Fa<f32> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f32 = zero;
-    let mut norm: f32 = zero;
-    let mut scl: f32 = zero;
-    let mut ssq: f32 = zero;
-    lwork = -1;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f32;
+    let mut ssq: f32;
+    let lwork: i32 = -1;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     }
-    eps = slamch(MachineParam::Precision);
+    let eps: f32 = slamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -124,25 +116,24 @@ pub fn sorbdb5_work_size(
 
         slassq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f32 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
-            sscal(m1, (one / norm), x1, incx1);
+            sscal(m1, one / norm, x1, incx1);
         }
         {
-            sscal(m2, (one / norm), x2, incx2);
+            sscal(m2, one / norm, x2, incx2);
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             sorbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             snrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -151,7 +142,7 @@ pub fn sorbdb5_work_size(
                 let ow2_ = 0;
 
                 snrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(toi(work[1_i32].real_part()));
@@ -181,15 +172,14 @@ pub fn sorbdb5_work_size(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 sorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 snrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -198,7 +188,7 @@ pub fn sorbdb5_work_size(
                     let ow2_ = 0;
 
                     snrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -230,15 +220,14 @@ pub fn sorbdb5_work_size(
             x2[i] = one;
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 sorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 snrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -247,7 +236,7 @@ pub fn sorbdb5_work_size(
                     let ow2_ = 0;
 
                     snrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -256,10 +245,6 @@ pub fn sorbdb5_work_size(
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -268,62 +253,55 @@ pub fn sorbdb5_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn sorbdb5(
     m1: i32,
     m2: i32,
     n: i32,
-    mut x1: &mut Fa<f32>,
+    x1: &mut Fa<f32>,
     incx1: i32,
-    mut x2: &mut Fa<f32>,
+    x2: &mut Fa<f32>,
     incx2: i32,
     q1: &Fa<f32>,
     ldq1: i32,
     q2: &Fa<f32>,
     ldq2: i32,
-    mut work: &mut Fa<f32>,
+    work: &mut Fa<f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f32 = zero;
-    let mut norm: f32 = zero;
-    let mut scl: f32 = zero;
-    let mut ssq: f32 = zero;
-    lwork = work.len() as i32;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f32;
+    let mut ssq: f32;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    eps = slamch(MachineParam::Precision);
+    let eps: f32 = slamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -336,25 +314,24 @@ pub fn sorbdb5(
 
         slassq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f32 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
-            sscal(m1, (one / norm), x1, incx1);
+            sscal(m1, one / norm, x1, incx1);
         }
         {
-            sscal(m2, (one / norm), x2, incx2);
+            sscal(m2, one / norm, x2, incx2);
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             sorbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             snrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -363,7 +340,7 @@ pub fn sorbdb5(
                 let ow2_ = 0;
 
                 snrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(());
@@ -393,15 +370,14 @@ pub fn sorbdb5(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 sorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 snrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -410,7 +386,7 @@ pub fn sorbdb5(
                     let ow2_ = 0;
 
                     snrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -442,15 +418,14 @@ pub fn sorbdb5(
             x2[i] = one;
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 sorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 snrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -459,7 +434,7 @@ pub fn sorbdb5(
                     let ow2_ = 0;
 
                     snrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -468,10 +443,6 @@ pub fn sorbdb5(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -480,7 +451,6 @@ pub fn sorbdb5(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dorbdb5_work_size(
     m1: i32,
     m2: i32,
@@ -493,9 +463,8 @@ pub fn dorbdb5_work_size(
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
@@ -506,41 +475,36 @@ pub fn dorbdb5_work_size(
     let q2 = &mut q2_s;
     let mut work_s: Fa<f64> = FortranArray::new(&[zero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f64 = zero;
-    let mut norm: f64 = zero;
-    let mut scl: f64 = zero;
-    let mut ssq: f64 = zero;
-    lwork = -1;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f64;
+    let mut ssq: f64;
+    let lwork: i32 = -1;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     }
-    eps = dlamch(MachineParam::Precision);
+    let eps: f64 = dlamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -553,25 +517,24 @@ pub fn dorbdb5_work_size(
 
         dlassq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f64 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
-            dscal(m1, (one / norm), x1, incx1);
+            dscal(m1, one / norm, x1, incx1);
         }
         {
-            dscal(m2, (one / norm), x2, incx2);
+            dscal(m2, one / norm, x2, incx2);
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             dorbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             dnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -580,7 +543,7 @@ pub fn dorbdb5_work_size(
                 let ow2_ = 0;
 
                 dnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(toi(work[1_i32].real_part()));
@@ -610,15 +573,14 @@ pub fn dorbdb5_work_size(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 dorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -627,7 +589,7 @@ pub fn dorbdb5_work_size(
                     let ow2_ = 0;
 
                     dnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -659,15 +621,14 @@ pub fn dorbdb5_work_size(
             x2[i] = one;
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 dorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -676,7 +637,7 @@ pub fn dorbdb5_work_size(
                     let ow2_ = 0;
 
                     dnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -685,10 +646,6 @@ pub fn dorbdb5_work_size(
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -697,62 +654,55 @@ pub fn dorbdb5_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn dorbdb5(
     m1: i32,
     m2: i32,
     n: i32,
-    mut x1: &mut Fa<f64>,
+    x1: &mut Fa<f64>,
     incx1: i32,
-    mut x2: &mut Fa<f64>,
+    x2: &mut Fa<f64>,
     incx2: i32,
     q1: &Fa<f64>,
     ldq1: i32,
     q2: &Fa<f64>,
     ldq2: i32,
-    mut work: &mut Fa<f64>,
+    work: &mut Fa<f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f64 = zero;
-    let mut norm: f64 = zero;
-    let mut scl: f64 = zero;
-    let mut ssq: f64 = zero;
-    lwork = work.len() as i32;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f64;
+    let mut ssq: f64;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    eps = dlamch(MachineParam::Precision);
+    let eps: f64 = dlamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -765,25 +715,24 @@ pub fn dorbdb5(
 
         dlassq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f64 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
-            dscal(m1, (one / norm), x1, incx1);
+            dscal(m1, one / norm, x1, incx1);
         }
         {
-            dscal(m2, (one / norm), x2, incx2);
+            dscal(m2, one / norm, x2, incx2);
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             dorbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             dnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -792,7 +741,7 @@ pub fn dorbdb5(
                 let ow2_ = 0;
 
                 dnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(());
@@ -822,15 +771,14 @@ pub fn dorbdb5(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 dorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -839,7 +787,7 @@ pub fn dorbdb5(
                     let ow2_ = 0;
 
                     dnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -871,15 +819,14 @@ pub fn dorbdb5(
             x2[i] = one;
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 dorbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -888,7 +835,7 @@ pub fn dorbdb5(
                     let ow2_ = 0;
 
                     dnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -897,10 +844,6 @@ pub fn dorbdb5(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -909,7 +852,6 @@ pub fn dorbdb5(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cunbdb5_work_size(
     m1: i32,
     m2: i32,
@@ -922,9 +864,8 @@ pub fn cunbdb5_work_size(
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
@@ -935,41 +876,36 @@ pub fn cunbdb5_work_size(
     let q2 = &mut q2_s;
     let mut work_s: Fa<Complex<f32>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f32 = zero;
-    let mut norm: f32 = zero;
-    let mut scl: f32 = zero;
-    let mut ssq: f32 = zero;
-    lwork = -1;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f32;
+    let mut ssq: f32;
+    let lwork: i32 = -1;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     }
-    eps = slamch(MachineParam::Precision);
+    let eps: f32 = slamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -982,8 +918,8 @@ pub fn cunbdb5_work_size(
 
         classq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f32 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
             cscal(m1, T::from_real(one / norm), x1, incx1);
         }
@@ -992,15 +928,14 @@ pub fn cunbdb5_work_size(
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             cunbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             scnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1009,7 +944,7 @@ pub fn cunbdb5_work_size(
                 let ow2_ = 0;
 
                 scnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(toi(work[1_i32].real_part()));
@@ -1039,15 +974,14 @@ pub fn cunbdb5_work_size(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 cunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 scnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1056,7 +990,7 @@ pub fn cunbdb5_work_size(
                     let ow2_ = 0;
 
                     scnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -1088,15 +1022,14 @@ pub fn cunbdb5_work_size(
             x2[i] = T::from_real(one);
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 cunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 scnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1105,7 +1038,7 @@ pub fn cunbdb5_work_size(
                     let ow2_ = 0;
 
                     scnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -1114,10 +1047,6 @@ pub fn cunbdb5_work_size(
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -1126,62 +1055,55 @@ pub fn cunbdb5_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn cunbdb5(
     m1: i32,
     m2: i32,
     n: i32,
-    mut x1: &mut Fa<Complex<f32>>,
+    x1: &mut Fa<Complex<f32>>,
     incx1: i32,
-    mut x2: &mut Fa<Complex<f32>>,
+    x2: &mut Fa<Complex<f32>>,
     incx2: i32,
     q1: &Fa<Complex<f32>>,
     ldq1: i32,
     q2: &Fa<Complex<f32>>,
     ldq2: i32,
-    mut work: &mut Fa<Complex<f32>>,
+    work: &mut Fa<Complex<f32>>,
 ) -> Result<()> {
     type R = f32;
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f32 = zero;
-    let mut norm: f32 = zero;
-    let mut scl: f32 = zero;
-    let mut ssq: f32 = zero;
-    lwork = work.len() as i32;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f32;
+    let mut ssq: f32;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    eps = slamch(MachineParam::Precision);
+    let eps: f32 = slamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -1194,8 +1116,8 @@ pub fn cunbdb5(
 
         classq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f32 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
             cscal(m1, T::from_real(one / norm), x1, incx1);
         }
@@ -1204,15 +1126,14 @@ pub fn cunbdb5(
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             cunbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             scnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1221,7 +1142,7 @@ pub fn cunbdb5(
                 let ow2_ = 0;
 
                 scnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(());
@@ -1251,15 +1172,14 @@ pub fn cunbdb5(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 cunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 scnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1268,7 +1188,7 @@ pub fn cunbdb5(
                     let ow2_ = 0;
 
                     scnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -1300,15 +1220,14 @@ pub fn cunbdb5(
             x2[i] = T::from_real(one);
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 cunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 scnrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1317,7 +1236,7 @@ pub fn cunbdb5(
                     let ow2_ = 0;
 
                     scnrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -1326,10 +1245,6 @@ pub fn cunbdb5(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -1338,7 +1253,6 @@ pub fn cunbdb5(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zunbdb5_work_size(
     m1: i32,
     m2: i32,
@@ -1351,9 +1265,8 @@ pub fn zunbdb5_work_size(
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
@@ -1364,41 +1277,36 @@ pub fn zunbdb5_work_size(
     let q2 = &mut q2_s;
     let mut work_s: Fa<Complex<f64>> = FortranArray::new(&[czero; 1], &[1]);
     let work = &mut work_s;
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f64 = zero;
-    let mut norm: f64 = zero;
-    let mut scl: f64 = zero;
-    let mut ssq: f64 = zero;
-    lwork = -1;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f64;
+    let mut ssq: f64;
+    let lwork: i32 = -1;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(toi(work[1_i32].real_part()));
-        }
     }
-    eps = dlamch(MachineParam::Precision);
+    let eps: f64 = dlamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -1411,8 +1319,8 @@ pub fn zunbdb5_work_size(
 
         zlassq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f64 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
             zscal(m1, T::from_real(one / norm), x1, incx1);
         }
@@ -1421,15 +1329,14 @@ pub fn zunbdb5_work_size(
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             zunbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             dznrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1438,7 +1345,7 @@ pub fn zunbdb5_work_size(
                 let ow2_ = 0;
 
                 dznrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(toi(work[1_i32].real_part()));
@@ -1468,15 +1375,14 @@ pub fn zunbdb5_work_size(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 zunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dznrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1485,7 +1391,7 @@ pub fn zunbdb5_work_size(
                     let ow2_ = 0;
 
                     dznrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -1517,15 +1423,14 @@ pub fn zunbdb5_work_size(
             x2[i] = T::from_real(one);
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 zunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dznrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1534,7 +1439,7 @@ pub fn zunbdb5_work_size(
                     let ow2_ = 0;
 
                     dznrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(toi(work[1_i32].real_part()));
@@ -1543,10 +1448,6 @@ pub fn zunbdb5_work_size(
             i += st_;
         }
     }
-    {
-        return Ok(toi(work[1_i32].real_part()));
-    }
-
     Ok(toi(work[1_i32].real_part()))
 }
 
@@ -1555,62 +1456,55 @@ pub fn zunbdb5_work_size(
 /// # Errors
 ///
 /// Returns an error when an argument is invalid.
-#[allow(unused_variables, unused_assignments, unused_mut, unused_parens)]
 pub fn zunbdb5(
     m1: i32,
     m2: i32,
     n: i32,
-    mut x1: &mut Fa<Complex<f64>>,
+    x1: &mut Fa<Complex<f64>>,
     incx1: i32,
-    mut x2: &mut Fa<Complex<f64>>,
+    x2: &mut Fa<Complex<f64>>,
     incx2: i32,
     q1: &Fa<Complex<f64>>,
     ldq1: i32,
     q2: &Fa<Complex<f64>>,
     ldq2: i32,
-    mut work: &mut Fa<Complex<f64>>,
+    work: &mut Fa<Complex<f64>>,
 ) -> Result<()> {
     type R = f64;
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
+    let (_czero, _cone) = (T::zero(), T::one());
     let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
-    let mut info: i32 = 0;
-    let mut lwork: i32 = 0;
-    let mut childinfo: i32 = 0;
-    let mut i: i32 = 0;
-    let mut j: i32 = 0;
-    let mut eps: f64 = zero;
-    let mut norm: f64 = zero;
-    let mut scl: f64 = zero;
-    let mut ssq: f64 = zero;
-    lwork = work.len() as i32;
+    let mut info: i32;
+
+    let mut i: i32;
+    let mut j: i32;
+
+    let mut scl: f64;
+    let mut ssq: f64;
+    let lwork: i32 = work.len() as i32;
     info = 0;
-    if (m1 < 0) {
+    if m1 < 0 {
         info = -(1);
-    } else if (m2 < 0) {
+    } else if m2 < 0 {
         info = -(2);
-    } else if (n < 0) {
+    } else if n < 0 {
         info = -(3);
-    } else if (incx1 < 1) {
+    } else if incx1 < 1 {
         info = -(5);
-    } else if (incx2 < 1) {
+    } else if incx2 < 1 {
         info = -(7);
-    } else if (ldq1 < imax(1, m1)) {
+    } else if ldq1 < imax(1, m1) {
         info = -(9);
-    } else if (ldq2 < imax(1, m2)) {
+    } else if ldq2 < imax(1, m2) {
         info = -(11);
-    } else if (lwork < n) {
+    } else if lwork < n {
         info = -(13);
     }
-    if (info != 0) {
+    if info != 0 {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));
-        {
-            return Ok(());
-        }
     }
-    eps = dlamch(MachineParam::Precision);
+    let eps: f64 = dlamch(MachineParam::Precision);
     scl = zero;
     ssq = zero;
     {
@@ -1623,8 +1517,8 @@ pub fn zunbdb5(
 
         zlassq(m2, &rview(x2.get_data(), ow2_), incx2, &mut scl, &mut ssq);
     }
-    norm = (scl * (ssq).sqrt());
-    if (norm > (fr(n) * eps)) {
+    let norm: f64 = scl * (ssq).sqrt();
+    if norm > (fr(n) * eps) {
         {
             zscal(m1, T::from_real(one / norm), x1, incx1);
         }
@@ -1633,15 +1527,14 @@ pub fn zunbdb5(
         }
         {
             let w2_n = (lwork).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
             let w2_o = w2_.clone();
             zunbdb6(
                 m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
             )?;
-            childinfo = 0;
-            vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
         }
-        if (({
+        if ({
             let ow2_ = 0;
 
             dznrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1650,7 +1543,7 @@ pub fn zunbdb5(
                 let ow2_ = 0;
 
                 dznrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-            } != zero))
+            } != zero)
         {
             {
                 return Ok(());
@@ -1680,15 +1573,14 @@ pub fn zunbdb5(
             }
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 zunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dznrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1697,7 +1589,7 @@ pub fn zunbdb5(
                     let ow2_ = 0;
 
                     dznrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -1729,15 +1621,14 @@ pub fn zunbdb5(
             x2[i] = T::from_real(one);
             {
                 let w2_n = (lwork).max(1);
-                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (n))));
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, n)));
                 let w2_o = w2_.clone();
                 zunbdb6(
                     m1, m2, n, x1, incx1, x2, incx2, q1, ldq1, q2, ldq2, &mut w2_,
                 )?;
-                childinfo = 0;
-                vput_(work, 0, i32::min(w2_n, i32::max(1, (n))), &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, n)), &w2_, &w2_o);
             }
-            if (({
+            if ({
                 let ow2_ = 0;
 
                 dznrm2(m1, &rview(x1.get_data(), ow2_), incx1)
@@ -1746,7 +1637,7 @@ pub fn zunbdb5(
                     let ow2_ = 0;
 
                     dznrm2(m2, &rview(x2.get_data(), ow2_), incx2)
-                } != zero))
+                } != zero)
             {
                 {
                     return Ok(());
@@ -1755,9 +1646,5 @@ pub fn zunbdb5(
             i += st_;
         }
     }
-    {
-        return Ok(());
-    }
-
     Ok(())
 }

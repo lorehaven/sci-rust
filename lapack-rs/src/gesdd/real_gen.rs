@@ -5,13 +5,7 @@
 //! run-time wrappers in `runtime.rs` (or, for the building blocks shared
 //! with `gesvd`, in `crate::gesvd::runtime`).
 // Literal translation of the Fortran reference: integer casts, float comparisons and constant expressions mirror it and must stay bit-identical.
-#![allow(
-    unused_assignments,
-    unused_mut,
-    unused_variables,
-    clippy::branches_sharing_code,
-    clippy::suspicious_operation_groupings
-)]
+#![allow(clippy::branches_sharing_code, clippy::suspicious_operation_groupings)]
 
 use super::runtime::DdCtx;
 use super::{Jobs, Ws, WsFns};
@@ -24,7 +18,7 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
     let Jobs {
         wntqa,
         wntqs,
-        wntqas,
+        wntqas: _,
         wntqo,
         wntqn,
         m,
@@ -32,30 +26,28 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
         minmn,
         ..
     } = *j;
-    let mut bdspac: i32 = 0;
-    let mut lwork_dgebrd_mm: i32 = 0;
-    let mut lwork_dgebrd_mn: i32 = 0;
-    let mut lwork_dgebrd_nn: i32 = 0;
-    let mut lwork_dgelqf_mn: i32 = 0;
-    let mut lwork_dgeqrf_mn: i32 = 0;
-    let mut lwork_dorgbr_p_mm: i32 = 0;
-    let mut lwork_dorgbr_q_nn: i32 = 0;
-    let mut lwork_dorglq_mn: i32 = 0;
-    let mut lwork_dorglq_nn: i32 = 0;
-    let mut lwork_dorgqr_mm: i32 = 0;
-    let mut lwork_dorgqr_mn: i32 = 0;
-    let mut lwork_dormbr_prt_mm: i32 = 0;
-    let mut lwork_dormbr_prt_mn: i32 = 0;
-    let mut lwork_dormbr_prt_nn: i32 = 0;
-    let mut lwork_dormbr_qln_mm: i32 = 0;
-    let mut lwork_dormbr_qln_mn: i32 = 0;
-    let mut lwork_dormbr_qln_nn: i32 = 0;
-    let mut maxwrk: i32 = 0;
-    let mut minwrk: i32 = 0;
-    let mut mnthr: i32 = 0;
-    let mut mnthr1: i32 = 0;
-    let mut mnthr2: i32 = 0;
-    let mut wrkbl: i32 = 0;
+    let mut bdspac: i32;
+    let lwork_dgebrd_mm: i32;
+    let lwork_dgebrd_mn: i32;
+    let lwork_dgebrd_nn: i32;
+    let lwork_dgelqf_mn: i32;
+    let lwork_dgeqrf_mn: i32;
+    let lwork_dorglq_mn: i32;
+    let lwork_dorglq_nn: i32;
+    let lwork_dorgqr_mm: i32;
+    let lwork_dorgqr_mn: i32;
+    let lwork_dormbr_prt_mm: i32;
+    let lwork_dormbr_prt_mn: i32;
+    let lwork_dormbr_prt_nn: i32;
+    let lwork_dormbr_qln_mm: i32;
+    let lwork_dormbr_qln_mn: i32;
+    let lwork_dormbr_qln_nn: i32;
+    let mut maxwrk: i32;
+    let mut minwrk: i32;
+    let mnthr: i32;
+    let mnthr1: i32 = 0;
+    let mnthr2: i32 = 0;
+    let mut wrkbl: i32;
     {
         minwrk = 1;
         maxwrk = 1;
@@ -70,7 +62,6 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
             lwork_dgebrd_mn = (f.gebrd)(m, n);
             lwork_dgebrd_nn = (f.gebrd)(n, n);
             lwork_dgeqrf_mn = (f.geqrf)(m, n);
-            lwork_dorgbr_q_nn = (f.orgbr)(Vect::Q, n, n, n);
             lwork_dorgqr_mm = (f.orgqr)(m, m, n);
             lwork_dorgqr_mn = (f.orgqr)(m, n, n);
             lwork_dormbr_prt_nn = (f.ormbr)(Vect::P, Side::Right, Trans::Transpose, n, n);
@@ -145,7 +136,6 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
             lwork_dgelqf_mn = (f.gelqf)(m, n);
             lwork_dorglq_nn = (f.orglq)(n, n, m);
             lwork_dorglq_mn = (f.orglq)(m, n, m);
-            lwork_dorgbr_p_mm = (f.orgbr)(Vect::P, m, m, m);
             lwork_dormbr_prt_mm = (f.ormbr)(Vect::P, Side::Right, Trans::Transpose, m, m);
             lwork_dormbr_prt_mn = (f.ormbr)(Vect::P, Side::Right, Trans::Transpose, m, n);
             lwork_dormbr_prt_nn = (f.ormbr)(Vect::P, Side::Right, Trans::Transpose, n, n);
@@ -217,7 +207,6 @@ pub(super) fn workspace(j: &Jobs, f: &WsFns) -> Ws {
         mnthr1,
         mnthr2,
         bdspac,
-        wrkbl,
     }
 }
 
@@ -232,12 +221,12 @@ pub(super) fn paths<C: DdCtx>(
     let Jobs {
         wntqa,
         wntqs,
-        wntqas,
+        wntqas: _,
         wntqo,
         wntqn,
         m,
         n,
-        minmn,
+        minmn: _,
         lda,
         ldu,
         ldvt,
@@ -246,29 +235,28 @@ pub(super) fn paths<C: DdCtx>(
     } = *j;
     let Ws {
         mnthr,
-        mnthr1,
-        mnthr2,
+        mnthr1: _,
+        mnthr2: _,
         bdspac,
-        wrkbl,
         ..
     } = *ws;
     let mut info: i32 = 0;
-    let mut blk: i32 = 0;
+    let mut blk: i32;
     let mut chunk: i32 = 0;
-    let mut i: i32 = 0;
+    let mut i: i32;
     let mut ie: i32 = 0;
-    let mut il: i32 = 0;
-    let mut ir: i32 = 0;
-    let mut itau: i32 = 0;
-    let mut itaup: i32 = 0;
-    let mut itauq: i32 = 0;
-    let mut iu: i32 = 0;
-    let mut ivt: i32 = 0;
-    let mut ldwkvt: i32 = 0;
-    let mut ldwrkl: i32 = 0;
+    let il: i32;
+    let ir: i32;
+    let itau: i32;
+    let itaup: i32;
+    let itauq: i32;
+    let iu: i32;
+    let ivt: i32;
+    let ldwkvt: i32;
+    let ldwrkl: i32;
     let mut ldwrkr: i32 = 0;
-    let mut ldwrku: i32 = 0;
-    let mut nwork: i32 = 0;
+    let ldwrku: i32;
+    let mut nwork: i32;
     {
         if m >= n {
             if m >= mnthr {
@@ -300,7 +288,6 @@ pub(super) fn paths<C: DdCtx>(
                         H::w(at(itaup)),
                         lwork - nwork + 1,
                     )?;
-                    nwork = ie + n;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::NoVectors,
@@ -629,7 +616,6 @@ pub(super) fn paths<C: DdCtx>(
                     iu = nwork;
                     if lwork >= m * n + 3 * n + bdspac {
                         ldwrku = m;
-                        nwork = iu + ldwrku * n;
                         c.laset(None, m, n, zero, zero, H::w(at(iu)), ldwrku)?;
                         ir = -1;
                     } else {
@@ -850,7 +836,6 @@ pub(super) fn paths<C: DdCtx>(
                         H::w(at(itaup)),
                         lwork - nwork + 1,
                     )?;
-                    nwork = ie + m;
                     info = c.bdsdc(
                         Uplo::Upper,
                         Compz::NoVectors,

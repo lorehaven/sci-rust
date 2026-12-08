@@ -28,7 +28,6 @@
     clippy::float_cmp,
     clippy::suboptimal_flops,
     clippy::assign_op_pattern,
-    clippy::needless_else,
     clippy::imprecise_flops,
     clippy::needless_late_init,
     clippy::useless_let_if_seq,

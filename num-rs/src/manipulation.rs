@@ -283,6 +283,34 @@ pub fn dstack<T: Clone>(arrays: &[&NdArray<T>]) -> Result<NdArray<T>> {
 /// # Errors
 /// See [`concatenate`].
 pub fn column_stack<T: Clone>(arrays: &[&NdArray<T>]) -> Result<NdArray<T>> {
+    // one-dimensional arrays of one length (the usual case): the columns are written into the result directly
+    if let Some(first) = arrays.first() {
+        let n = first.size();
+        if first.ndim() == 1 && arrays.iter().all(|a| a.ndim() == 1 && a.size() == n) && n > 0 {
+            let k = arrays.len();
+            let cols: Vec<_> = arrays.iter().map(|a| a.c_data()).collect();
+            let mut out = vec![cols[0][0].clone(); n * k];
+            if let [a, b] = &cols[..] {
+                for ((o, x), y) in out
+                    .as_chunks_mut::<2>()
+                    .0
+                    .iter_mut()
+                    .zip(a.iter())
+                    .zip(b.iter())
+                {
+                    o[0] = x.clone();
+                    o[1] = y.clone();
+                }
+            } else {
+                for (j, col) in cols.iter().enumerate() {
+                    for (o, x) in out[j..].iter_mut().step_by(k).zip(col.iter()) {
+                        *o = x.clone();
+                    }
+                }
+            }
+            return NdArray::from_vec(out, &[n, k]);
+        }
+    }
     let parts: Vec<NdArray<T>> = arrays
         .iter()
         .map(|a| {
@@ -1128,4 +1156,47 @@ impl MaybeIterable for String {
 #[must_use]
 pub fn iterable<T: MaybeIterable>(y: &T) -> bool {
     y.is_iterable()
+}
+
+#[cfg(test)]
+mod column_stack_tests {
+    use super::*;
+
+    /// What the general route (the arrays as columns, concatenated) gives.
+    fn general<T: Clone>(arrays: &[&NdArray<T>]) -> NdArray<T> {
+        let parts: Vec<NdArray<T>> = arrays.iter().map(|a| atleast_2d(a).t()).collect();
+        concatenate(&parts.iter().collect::<Vec<_>>(), 1).unwrap()
+    }
+
+    #[test]
+    fn column_stack_of_vectors() {
+        let a = NdArray::from_values(vec![1.0, f64::NAN, -0.0, f64::INFINITY]);
+        let b = NdArray::from_values(vec![5.0, 6.0, 7.0, 8.0]);
+        let c = NdArray::from_values(vec![9.0, 10.0, 11.0, 12.0]);
+        for set in [
+            vec![&a],
+            vec![&a, &b],
+            vec![&a, &b, &c],
+            vec![&c, &a, &b, &a],
+        ] {
+            let (x, y) = (column_stack(&set).unwrap(), general(&set));
+            assert_eq!(x.shape(), y.shape());
+            let (xv, yv) = (x.to_vec(), y.to_vec());
+            assert!(xv.iter().zip(&yv).all(|(p, q)| p.to_bits() == q.to_bits()));
+        }
+        // strings (not Copy), a single element, empty vectors, a mismatch, and a matrix among them
+        let s = NdArray::from_values(vec!["a".to_string(), "b".to_string()]);
+        let t = NdArray::from_values(vec!["c".to_string(), "d".to_string()]);
+        assert_eq!(
+            column_stack(&[&s, &t]).unwrap().to_vec(),
+            ["a", "c", "b", "d"]
+        );
+        let one = NdArray::from_values(vec![1.0]);
+        assert_eq!(column_stack(&[&one, &one]).unwrap().shape(), [1, 2]);
+        let none: NdArray<f64> = NdArray::from_values(vec![]);
+        assert_eq!(column_stack(&[&none, &none]).unwrap().shape(), [0, 2]);
+        assert!(column_stack(&[&a, &one]).is_err());
+        let m = NdArray::from_vec(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], &[4, 2]).unwrap();
+        assert_eq!(column_stack(&[&a, &m]).unwrap().shape(), [4, 3]);
+    }
 }

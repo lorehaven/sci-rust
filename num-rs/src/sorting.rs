@@ -232,18 +232,24 @@ pub struct Unique<T> {
 /// Never: the arrays built here have the sizes they are given.
 #[must_use]
 pub fn unique<T: Clone + PartialOrd>(ar: &NdArray<T>) -> Unique<T> {
-    let data = ar.to_vec();
-    let mut order: Vec<usize> = (0..data.len()).collect();
-    order.sort_by(|&i, &j| data[i].partial_cmp(&data[j]).unwrap_or(Ordering::Equal));
+    // the values travel with their positions, so that the sort reads memory in order (a stable sort keeps equal values in
+    // the order of their positions, which makes the first of each the first occurrence)
+    let mut pairs: Vec<(T, usize)> = ar
+        .to_vec()
+        .into_iter()
+        .enumerate()
+        .map(|(i, v)| (v, i))
+        .collect();
+    pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(Ordering::Equal));
     let (mut values, mut index, mut counts) = (Vec::new(), Vec::new(), Vec::new());
-    let mut inverse = vec![0; data.len()];
-    for &i in &order {
-        if values.last().is_some_and(|v: &T| *v == data[i]) {
+    let mut inverse = vec![0; pairs.len()];
+    for (v, i) in pairs {
+        if values.last().is_some_and(|last: &T| *last == v) {
             *counts
                 .last_mut()
                 .unwrap_or_else(|| unreachable!("a value was pushed")) += 1;
         } else {
-            values.push(data[i].clone());
+            values.push(v);
             index.push(i);
             counts.push(1);
         }
@@ -273,4 +279,45 @@ pub fn sort_complex(a: &NdArray<Complex<f64>>) -> Result<NdArray<Complex<f64>>> 
         });
         v
     })
+}
+
+#[cfg(test)]
+mod unique_tests {
+    use super::*;
+
+    #[test]
+    fn unique_first_occurrence_counts_and_inverse() {
+        let x = NdArray::from_values(vec![3, 1, 3, 2, 1, 3, 0, 2]);
+        let u = unique(&x);
+        assert_eq!(u.values.to_vec(), [0, 1, 2, 3]);
+        assert_eq!(u.index.to_vec(), [6, 1, 3, 0]);
+        assert_eq!(u.counts.to_vec(), [1, 2, 2, 3]);
+        assert_eq!(u.inverse.to_vec(), [3, 1, 3, 2, 1, 3, 0, 2]);
+        let empty: NdArray<f64> = NdArray::from_values(vec![]);
+        assert!(unique(&empty).values.to_vec().is_empty());
+        let one = NdArray::from_values(vec![-0.0, 0.0, 5.0]);
+        let u = unique(&one);
+        assert_eq!(u.counts.to_vec(), [2, 1]);
+        assert_eq!(u.index.to_vec(), [0, 2]);
+        // a matrix keeps its shape in the inverse
+        let m = NdArray::from_vec(vec![2, 2, 1, 1, 2, 3], &[2, 3]).unwrap();
+        let u = unique(&m);
+        assert_eq!(u.inverse.shape(), [2, 3]);
+        assert_eq!(u.inverse.to_vec(), [1, 1, 0, 0, 1, 2]);
+        // many values, few distinct: positions and counts agree with a direct count
+        let big = NdArray::from_values((0..5000_i64).map(|i| (i * 7919) % 37).collect());
+        let u = unique(&big);
+        assert_eq!(u.values.size(), 37);
+        let data = big.to_vec();
+        for (k, v) in u.values.to_vec().iter().enumerate() {
+            assert_eq!(
+                u.counts.to_vec()[k],
+                data.iter().filter(|x| *x == v).count()
+            );
+            assert_eq!(
+                u.index.to_vec()[k],
+                data.iter().position(|x| x == v).unwrap()
+            );
+        }
+    }
 }

@@ -612,6 +612,27 @@ impl<T: Clone> NdArray<T> {
                 }
             };
         }
+        // f64 to i64 of values below 2^51 in size: the truncated value plus 1.5 * 2^52 holds the integer in its low bits, which
+        // vectorises (a conversion to a 64 bit integer does not, before AVX-512)
+        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f64>()
+            && std::any::TypeId::of::<U>() == std::any::TypeId::of::<i64>()
+        {
+            const MAGIC: f64 = 6_755_399_441_055_744.0;
+            let typed = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+            let src = typed.c_data();
+            let mut small = true;
+            for &x in src.iter() {
+                small &= x.abs() < 2_251_799_813_685_248.0; // false for NaN
+            }
+            if small {
+                let out: Vec<i64> = src
+                    .iter()
+                    .map(|&x| (x.trunc() + MAGIC).to_bits().wrapping_sub(MAGIC.to_bits()) as i64)
+                    .collect();
+                let out: Box<dyn Any> = Box::new(out);
+                return out.downcast::<Vec<U>>().ok().map(|b| *b);
+            }
+        }
         checked!(
             f64,
             i64,
@@ -663,5 +684,62 @@ impl<T: PartialEq> PartialEq for NdArray<T> {
             .into_iter()
             .zip(other.offsets())
             .all(|(i, j)| a[i] == b[j])
+    }
+}
+
+#[cfg(test)]
+mod astype_tests {
+    use super::*;
+
+    #[test]
+    fn f64_to_i64_by_the_fast_loop_matches_as() {
+        let vals = [
+            0.0,
+            -0.0,
+            0.5,
+            -0.5,
+            1.9999999999999998,
+            -1.9999999999999998,
+            2.5,
+            -2.5,
+            123_456_789.987,
+            -123_456_789.987,
+            2_251_799_813_685_247.0,
+            -2_251_799_813_685_247.0,
+            2_251_799_813_685_248.0, // the first value that the slower loop takes
+            -2_251_799_813_685_248.0,
+            4.5e15,
+            -9.0e18,
+            9.0e18,
+            1e-300,
+            5e-324,
+        ];
+        for v in vals {
+            let a = NdArray::from_values(vec![v, 1.0, -3.7]);
+            let got = a.astype::<i64>().unwrap().to_vec();
+            assert_eq!(got, [v as i64, 1, -3], "{v}");
+        }
+        let many: Vec<f64> = (0..1000).map(|i| (f64::from(i) - 500.0) * 1.37).collect();
+        let a = NdArray::from_values(many.clone());
+        assert_eq!(
+            a.astype::<i64>().unwrap().to_vec(),
+            many.iter().map(|&x| x as i64).collect::<Vec<_>>()
+        );
+        // not contiguous, empty, and the values that do not fit
+        let m = NdArray::from_vec(vec![1.5, -2.5, 3.5, -4.5], &[2, 2]).unwrap();
+        assert_eq!(m.t().astype::<i64>().unwrap().to_vec(), [1, 3, -2, -4]);
+        let e: NdArray<f64> = NdArray::from_values(vec![]);
+        assert!(e.astype::<i64>().unwrap().to_vec().is_empty());
+        assert!(
+            NdArray::from_values(vec![1.0, f64::NAN])
+                .astype::<i64>()
+                .is_err()
+        );
+        assert!(
+            NdArray::from_values(vec![f64::INFINITY])
+                .astype::<i64>()
+                .is_err()
+        );
+        assert!(NdArray::from_values(vec![1e19]).astype::<i64>().is_err());
     }
 }

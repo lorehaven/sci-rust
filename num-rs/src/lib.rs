@@ -56,6 +56,7 @@ mod nanfuncs;
 pub mod ndarray;
 mod npyio;
 mod parallel;
+mod vecmath;
 pub use parallel::{num_threads, set_num_threads};
 mod poly;
 pub mod polynomial;

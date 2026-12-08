@@ -129,13 +129,13 @@ where
         ));
     }
     let count = ((b - a) / s).ceil().max(0.0) as usize;
-    let data = (0..count)
-        .map(|i| {
-            num_core::cast::<usize, T>(i)
-                .map(|i| start + i * step)
-                .ok_or_else(|| NumError::value("value cannot be represented"))
-        })
-        .collect::<Result<Vec<T>>>()?;
+    // an index that does not fit the type shows at the last one (the casts are monotonic): one check, then a plain loop
+    if count > 0 && num_core::cast::<usize, T>(count - 1).is_none() {
+        return Err(NumError::value("value cannot be represented"));
+    }
+    let data: Vec<T> = (0..count)
+        .map(|i| start + num_core::cast::<usize, T>(i).unwrap_or(start) * step)
+        .collect();
     Ok(NdArray::from_values(data))
 }
 
@@ -399,4 +399,34 @@ pub fn fromiter<T>(iter: impl IntoIterator<Item = T>, count: Option<usize>) -> R
         return Err(NumError::value("iterator too short"));
     }
     Ok(NdArray::from_values(data))
+}
+
+#[cfg(test)]
+mod arange_tests {
+    use super::*;
+
+    #[test]
+    fn arange_values_and_errors() {
+        assert_eq!(arange(0_i64, 5, 2).unwrap().to_vec(), [0, 2, 4]);
+        assert_eq!(
+            arange(0.5_f64, 3.0, 0.5).unwrap().to_vec(),
+            [0.5, 1.0, 1.5, 2.0, 2.5]
+        );
+        assert_eq!(arange(5_i32, 0, -2).unwrap().to_vec(), [5, 3, 1]);
+        assert!(arange(3_i32, 3, 1).unwrap().to_vec().is_empty());
+        assert!(arange(3_i32, 0, 1).unwrap().to_vec().is_empty());
+        assert_eq!(arange(0_u8, 255, 1).unwrap().size(), 255);
+        assert!(
+            arange(0_u8, 255, 1)
+                .unwrap()
+                .to_vec()
+                .iter()
+                .enumerate()
+                .all(|(i, &v)| v as usize == i)
+        );
+        assert!(arange(-100_i8, 100, 1).is_err()); // the index 199 does not fit
+        assert!(arange(0_i32, 5, 0).is_err());
+        let big = arange(0.0_f64, 1e6, 1.0).unwrap().to_vec();
+        assert!(big.iter().enumerate().all(|(i, &v)| v == i as f64));
+    }
 }

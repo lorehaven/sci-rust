@@ -1,30 +1,20 @@
-//! `sin` and `cos` in straight-line code: range reduction, then a polynomial, with no table lookups, so that the
-//! compiler can vectorise the loop over an array. They are accurate to about one unit in the last place (the C library's
-//! are, too, within a unit); they are not bit for bit the C library's, and so NumPy's `sin` and `cos` are compared to
-//! twelve digits.
+//! Pieces that the block kernels of `vecmath` share, in straight-line code without branches: the polynomials of `sin` and
+//! `cos` on `[-pi/4, pi/4]`, the table and series of `exp`, the pieces of `log` and `pow`. The compiler vectorises the loops
+//! over arrays that call them.
 
 #![allow(clippy::excessive_precision)] // the constants are fdlibm's, written as it writes them
 
-use num_core::Float;
-
-/// The nearest integer (ties to even) of a value below 2^51 in size, by the add-and-subtract trick: no call to the C
-/// library's `round`, which the baseline x86-64 instruction set has no instruction for.
-#[inline(always)]
-fn round_nearest(v: f64) -> f64 {
-    const MAGIC: f64 = 6_755_399_441_055_744.0; // 1.5 * 2^52
-    (v + MAGIC) - MAGIC
-}
-
-const PIO2_1: f64 = 1.570_796_326_734_125_614_17;
-const PIO2_2: f64 = 6.077_100_506_303_965_976_60e-11;
-const PIO2_3: f64 = 2.022_266_248_711_166_455_80e-21;
-const PIO2_3T: f64 = 8.478_427_660_368_899_569_97e-32;
-const TWO_OVER_PI: f64 = std::f64::consts::FRAC_2_PI;
+pub(crate) const PIO2_1: f64 = 1.570_796_326_734_125_614_17;
+pub(crate) const PIO2_2: f64 = 6.077_100_506_303_965_976_60e-11;
+pub(crate) const PIO2_3: f64 = 2.022_266_248_711_166_455_80e-21;
+pub(crate) const PIO2_3T: f64 = 8.478_427_660_368_899_569_97e-32;
+pub(crate) const TWO_OVER_PI: f64 = std::f64::consts::FRAC_2_PI;
 /// Beyond this the reduction below loses its exactness and the C library does the work.
-const LIMIT: f64 = 1.0e5;
+pub(crate) const LIMIT: f64 = 1.0e5;
 
+/// `sin r - r` for `|r| <= pi/4`.
 #[inline(always)]
-fn sin_poly(r: f64) -> f64 {
+pub(crate) fn sin_tail(r: f64) -> f64 {
     const S: [f64; 6] = [
         -1.666_666_666_666_663_243_48e-1,
         8.333_333_333_322_489_461_24e-3,
@@ -35,11 +25,18 @@ fn sin_poly(r: f64) -> f64 {
     ];
     let z = r * r;
     let poly = S[0] + z * (S[1] + z * (S[2] + z * (S[3] + z * (S[4] + z * S[5]))));
-    r + r * z * poly
+    r * z * poly
 }
 
+/// `sin r`.
 #[inline(always)]
-fn cos_poly(r: f64) -> f64 {
+pub(crate) fn sin_poly(r: f64) -> f64 {
+    r + sin_tail(r)
+}
+
+/// `cos r` for `|r| <= pi/4` as the two doubles `(w, q)`, `w = 1 - r^2 / 2` rounded and `q` the rest, which is small.
+#[inline(always)]
+pub(crate) fn cos_parts(r: f64) -> (f64, f64) {
     const C: [f64; 6] = [
         4.166_666_666_666_660_190_37e-2,
         -1.388_888_888_887_410_957_49e-3,
@@ -50,103 +47,17 @@ fn cos_poly(r: f64) -> f64 {
     ];
     let z = r * r;
     let poly = C[0] + z * (C[1] + z * (C[2] + z * (C[3] + z * (C[4] + z * C[5]))));
-    1.0 - 0.5 * z + z * z * poly
+    // 1 - z/2 with its rounding error kept, as fdlibm's `__kernel_cos` does
+    let hz = 0.5 * z;
+    let w = 1.0 - hz;
+    (w, ((1.0 - w) - hz) + z * z * poly)
 }
 
-/// `x` reduced to `r` in `[-pi/4, pi/4]` and the quadrant, for `|x| <= LIMIT`.
-fn reduce(x: f64) -> (f64, i64) {
-    let n = round_nearest(x * TWO_OVER_PI);
-    let r = (((x - n * PIO2_1) - n * PIO2_2) - n * PIO2_3) - n * PIO2_3T;
-    (r, n as i64)
-}
-
-/// `sin x`.
-#[inline]
-pub(crate) fn sin(x: f64) -> f64 {
-    if x == 0.0 {
-        return x; // keeps the sign of zero
-    }
-    if x.is_nan() || x.abs() > LIMIT {
-        return x.sin();
-    }
-    let (r, n) = reduce(x);
-    quadrant(r, n, true)
-}
-
-/// The value in quadrant `n` of `sin` (`want_sin`) or `cos`: both polynomials are evaluated and one chosen, with the sign
-/// set by flipping the sign bit, so that the loop over an array has no branches.
+/// `cos r`.
 #[inline(always)]
-fn quadrant(r: f64, n: i64, want_sin: bool) -> f64 {
-    let (s, c) = (sin_poly(r), cos_poly(r));
-    // sin: q=0 s, 1 c, 2 -s, 3 -c; cos: q=0 c, 1 -s, 2 -c, 3 s
-    let m = if want_sin { n } else { n + 1 };
-    let v = if m & 1 == 0 { s } else { c };
-    let negative = if want_sin {
-        n & 2 != 0
-    } else {
-        (n + 1) & 2 != 0
-    };
-    f64::from_bits(v.to_bits() ^ (u64::from(negative) << 63))
-}
-
-/// `cos x`.
-#[inline]
-pub(crate) fn cos(x: f64) -> f64 {
-    if x.is_nan() || x.abs() > LIMIT {
-        return x.cos();
-    }
-    let (r, n) = reduce(x);
-    quadrant(r, n, false)
-}
-
-/// A function of `f64` applied to any float type through `f64`.
-#[inline(always)]
-pub(crate) fn through_f64<F: Float>(x: F, f: impl Fn(f64) -> f64) -> F {
-    F::from(f(x.to_f64().unwrap_or(f64::NAN))).unwrap_or_else(F::nan)
-}
-
-/// `cbrt x`: a bit-trick first guess for the inverse cube root refined by four Newton steps and a correction, in branch-free code that the compiler
-/// vectorises (the C library's `cbrt` is a scalar call). Subnormal and huge arguments are scaled by a power of eight into the
-/// range the steps cover; zero, infinities and NaN come back as they are.
-#[inline]
-pub(crate) fn cbrt(x: f64) -> f64 {
-    const UP: f64 = 18_014_398_509_481_984.0; // 2^54, whose cube root is 2^18
-    let a = x.abs();
-    let small = a < f64::MIN_POSITIVE;
-    let big = a > 1e300;
-    let scaled = if small {
-        a * UP
-    } else if big {
-        a * (1.0 / 2.0_f64.powi(300))
-    } else {
-        a
-    };
-    let undo = if small {
-        1.0 / 262_144.0 // 2^-18
-    } else if big {
-        2.0_f64.powi(100)
-    } else {
-        1.0
-    };
-    let a = if x == 0.0 || !x.is_finite() {
-        1.0
-    } else {
-        scaled
-    };
-    // z = a^(-1/3) by Newton steps that need no division, then y = a z^2 and one correction from the residual
-    let mut z = f64::from_bits(0x553E_F0FF_289D_D796 - a.to_bits() / 3);
-    for _ in 0..4 {
-        let u = a * z * z * z;
-        z *= (4.0 - u) * (1.0 / 3.0);
-    }
-    let mut y = a * z * z;
-    y += (a - y * y * y) * (z * z * (1.0 / 3.0));
-    let y = y * undo;
-    if x == 0.0 || !x.is_finite() {
-        x
-    } else {
-        f64::from_bits(y.to_bits() | (x.to_bits() & (1 << 63)))
-    }
+pub(crate) fn cos_poly(r: f64) -> f64 {
+    let (w, q) = cos_parts(r);
+    w + q
 }
 
 // ---- pow ---------------------------------------------------------------------------------------------------------------
@@ -173,7 +84,7 @@ pub(crate) const ATANH_TAIL: [f64; 13] = [
 
 /// `a + b` as the rounded sum and its exact error (Knuth's two-sum).
 #[inline(always)]
-fn two_sum(a: f64, b: f64) -> (f64, f64) {
+pub(crate) fn two_sum(a: f64, b: f64) -> (f64, f64) {
     let s = a + b;
     let bb = s - a;
     (s, (a - (s - bb)) + (b - bb))
@@ -243,7 +154,7 @@ fn pow_finish(y: f64, hi: f64, lo: f64) -> f64 {
 /// `a * b + c`: one fused instruction where the build has them (x86-64-v3), the two operations where it has not (where
 /// `mul_add` would be a call into the C library).
 #[inline(always)]
-fn fma(a: f64, b: f64, c: f64) -> f64 {
+pub(crate) fn fma(a: f64, b: f64, c: f64) -> f64 {
     if cfg!(target_feature = "fma") {
         a.mul_add(b, c)
     } else {
@@ -252,7 +163,7 @@ fn fma(a: f64, b: f64, c: f64) -> f64 {
 }
 
 /// `2^(j/32)` for `j` in `0..32`, each rounded to the nearest double.
-const EXP_TABLE: [f64; 32] = [
+pub(crate) const EXP_TABLE: [f64; 32] = [
     1.0,
     1.0218971486541166,
     1.0442737824274138,
@@ -288,7 +199,7 @@ const EXP_TABLE: [f64; 32] = [
 ];
 
 /// `2^(j/32)` minus [`EXP_TABLE`]`[j]`: the part of the value that the double does not hold.
-const EXP_TABLE_LO: [f64; 32] = [
+pub(crate) const EXP_TABLE_LO: [f64; 32] = [
     0.0,
     5.109225028973444e-17,
     8.551889705537965e-17,
@@ -323,13 +234,10 @@ const EXP_TABLE_LO: [f64; 32] = [
     8.960767791036668e-17,
 ];
 
-/// `e^x` for `|x| <= 700` by a table (`PRECISE`: the table's value as two doubles, which `pow` needs to give exact results
-/// where the answer is exact; about 1.5 ulp without): `x = (32 m + j) ln2 / 32 + r` with `|r| <= ln2 / 64`, so that `e^x = 2^m 2^(j/32) e^r` and
-/// `e^r` needs only a polynomial of degree six (the truncated term is below 4e-18).  the
-/// lookup is a gather where the build has one (AVX2). `ln2 / 32` is carried as two doubles, the first with 27 significant bits,
-/// so that the product with the integer is exact.
+/// `x = (n ln2) / 32 + r` with `|r| <= ln2 / 64`, for `|x| <= 700`: `r` and the integer `n`. `ln2 / 32` is carried as two
+/// doubles, the first with 27 significant bits, so that the product with the integer is exact.
 #[inline(always)]
-fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
+pub(crate) fn exp_reduce(x: f64) -> (f64, i64) {
     const LN2_32_HI: f64 = 0.021_660_849_219_188_094;
     const LN2_32_LO: f64 = 1.733_101_967_801_894e-10;
     const MAGIC: f64 = 6_755_399_441_055_744.0; // 1.5 * 2^52
@@ -337,7 +245,13 @@ fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
     let k = t - MAGIC;
     let n = t.to_bits().wrapping_sub(MAGIC.to_bits()) as i64;
     let r = fma(-k, LN2_32_LO, fma(-k, LN2_32_HI, x));
-    let p = r + r
+    (r, n)
+}
+
+/// `e^r - 1` for `|r| <= ln2 / 64`: the polynomial of degree six of [`exp_core_table`].
+#[inline(always)]
+pub(crate) fn exp_poly(r: f64) -> f64 {
+    r + r
         * r
         * fma(
             r,
@@ -347,10 +261,27 @@ fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
                 1.0 / 6.0,
             ),
             0.5,
-        );
+        )
+}
+
+/// `2^(n >> 5)` as a double, `j` being `n & 31`: with no arithmetic shift (which 64-bit lanes lack before AVX-512),
+/// `(n - j) << 47` is `(n >> 5) << 52`.
+#[inline(always)]
+pub(crate) fn exp_scale(n: i64, j: usize) -> f64 {
+    f64::from_bits((((n - (j as i64)) << 47) + (1023_i64 << 52)) as u64)
+}
+
+/// `e^x` for `|x| <= 700` by a table (`PRECISE`: the table's value as two doubles, which `pow` needs to give exact results
+/// where the answer is exact; about 1.5 ulp without): `x = (32 m + j) ln2 / 32 + r` with `|r| <= ln2 / 64`, so that `e^x = 2^m 2^(j/32) e^r` and
+/// `e^r` needs only a polynomial of degree six (the truncated term is below 4e-18).  the
+/// lookup is a gather where the build has one (AVX2). `ln2 / 32` is carried as two doubles, the first with 27 significant bits,
+/// so that the product with the integer is exact.
+#[inline(always)]
+pub(crate) fn exp_core_table<const PRECISE: bool>(x: f64) -> f64 {
+    let (r, n) = exp_reduce(x);
+    let p = exp_poly(r);
     let j = (n & 31) as usize;
-    // 2^(n >> 5) as bits, with no arithmetic shift (which 64-bit lanes lack before AVX-512): (n - j) << 47 is (n >> 5) << 52
-    let scale = f64::from_bits((((n - (j as i64)) << 47) + (1023_i64 << 52)) as u64);
+    let scale = exp_scale(n, j);
     let table = EXP_TABLE[j];
     if PRECISE {
         // one rounding: the table's two parts and the polynomial are summed before they are (the cost is a second gather)
@@ -495,46 +426,6 @@ mod tests {
     }
 
     #[test]
-    fn cbrt_matches_the_library() {
-        let mut worst = 0.0_f64;
-        let mut x = 1e-300_f64;
-        while x < 1e300 {
-            for v in [x, -x, x * 1.37, x * 2.9999] {
-                worst = worst.max(ulps(cbrt(v), v.cbrt()));
-            }
-            x *= 1.0123;
-        }
-        for v in [
-            0.0,
-            -0.0,
-            8.0,
-            -27.0,
-            1.0,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::NAN,
-        ] {
-            assert!(
-                ulps(cbrt(v), v.cbrt()) == 0.0
-                    && cbrt(v).is_sign_negative() == v.cbrt().is_sign_negative()
-            );
-        }
-        for v in [
-            5e-324,
-            -5e-324,
-            1e-310,
-            1e305,
-            -1.7e308,
-            f64::MAX,
-            f64::MIN_POSITIVE,
-        ] {
-            let (g, w) = (cbrt(v), v.cbrt());
-            assert!(((g - w) / w).abs() <= 2.0 * f64::EPSILON, "{v}: {g} {w}");
-        }
-        assert!(worst <= 1.0, "worst {worst} ulps");
-    }
-
-    #[test]
     fn pow_matches_the_library() {
         let mut worst = 0.0_f64;
         let xs: Vec<f64> = (1..4000).map(|i| f64::from(i) * 0.0731 + 1e-3).collect();
@@ -560,36 +451,5 @@ mod tests {
         assert!(pow_slices(&[f64::NAN], &[3.0]).is_none());
         assert!(pow_slices(&[10.0], &[500.0]).is_none());
         assert!(pow_slices(&[2.0, 3.0], &[1.0, 2.0, 3.0]).is_none());
-    }
-
-    #[test]
-    fn sin_and_cos_match_the_library() {
-        let (mut ws, mut wc) = (0.0_f64, 0.0_f64);
-        for i in -20_000..20_000 {
-            let x = f64::from(i) * 0.4999;
-            ws = ws.max(ulps(sin(x), x.sin()));
-            wc = wc.max(ulps(cos(x), x.cos()));
-        }
-        assert!(ws <= 2.0 && wc <= 2.0, "worst {ws} {wc} ulps");
-        for x in [
-            0.0,
-            -0.0,
-            1e-300,
-            std::f64::consts::PI,
-            std::f64::consts::FRAC_PI_2,
-            99_999.0,
-            1e5,
-            1e7,
-            1e300,
-        ] {
-            assert!(ulps(sin(x), x.sin()) < 1e3, "sin {x}");
-            assert!(ulps(cos(x), x.cos()) < 1e3, "cos {x}");
-        }
-        assert!(
-            sin(f64::NAN).is_nan()
-                && sin(f64::INFINITY).is_nan()
-                && cos(f64::NEG_INFINITY).is_nan()
-        );
-        assert_eq!(sin(-0.0).to_bits(), (-0.0_f64).to_bits());
     }
 }

@@ -73,7 +73,7 @@ CASES = [
     ("gap_ma_mask_property", "y=np.ma.masked_array([4.0,5.0,6.0],mask=[True,False,False]); r=(np.ma.masked_array.mask.__get__(y).tolist(), np.ma.MaskedArray.recordmask.__get__(y).tolist())"),
     ("gap_ma_array_attributes", MA2 + "r=(np.ma.MaskedArray.ndim.__get__(x), np.ma.MaskedArray.size.__get__(x), np.ma.MaskedArray.itemsize.__get__(x), np.ma.MaskedArray.data.__get__(x).tolist(), np.ma.MaskedArray.flags.__get__(x).c_contiguous, np.ma.MaskedArray.real.__get__(x).filled(-1.0).tolist())"),
     ("gap_ma_base", MA2 + "o=np.ma.MaskedArray(np.array([1.0,2.0,3.0,4.0]),mask=[0,1,0,0]); s=o[1:]; t=o[::2]; e=np.ma.array(np.arange(6.0).reshape(2,3)); r=[[b.shape, b.tolist()] for b in (x.base, o.base, s.base, t.base, e.T.base, np.ma.array([1,2,3]).base)]"),
-    ("gap_ma_resize_method_raises", MA2 + "\ntry:\n    x.resize((2,2))\n    r='no error'\nexcept Exception as e:\n    r=(type(e).__name__, str(e))"),
+    ("gap_ma_resize_method_raises", MA2 + "\ntry:\n    np.ma.MaskedArray.resize(x,(2,2))\n    r='no error'\nexcept Exception as e:\n    r=(type(e).__name__, str(e))"),
     ("gap_ma_resize_function", MA2 + "g=np.ma.resize(x,(3,4)); h=np.ma.resize(x,(2,2)); r=[[v.filled(-1.0).tolist(), np.ma.getmaskarray(v).tolist()] for v in (g,h)]"),
     ("gap_ma_product", MA2 + "r=(np.ma.MaskedArray.product(x).item(), np.ma.MaskedArray.product(x,axis=0).filled(-1.0).tolist(), np.ma.MaskedArray.product(x,axis=1).filled(-1.0).tolist())"),
     ("gap_ma_contains", MA2 + "r=(np.ma.MaskedArray.__contains__(x,2.0), np.ma.MaskedArray.__contains__(x,3.0), np.ma.MaskedArray.__contains__(x,9.0), np.ma.MaskedArray.__contains__(x,6.0))"),
@@ -85,6 +85,7 @@ CASES = [
     ("gap_ma_indices", "r=[np.ma.indices((2,3),dtype=float).filled(-1.0).tolist(), np.ma.indices((2,),dtype=float).filled(-1.0).tolist()]"),
     # --- numpy.dtypes (the parametric classes)
     ("gap_dtypes_flexible_classes", "D=np.dtypes; ds=[np.dtype('U3'),np.dtype('S4'),np.dtype('V8'),D.StringDType(),np.dtype('M8[s]'),np.dtype('m8[ms]')]; cs=[D.StrDType,D.BytesDType,D.VoidDType,D.StringDType,D.DateTime64DType,D.TimeDelta64DType]; r=[(d.kind, d.name.split('[')[0].rstrip('0123456789') if d.kind in 'USVT' else d.name.split('[')[0]) for d,c in zip(ds,cs)]"),
+    ("gap_dtypes_abstract_classes", "T=['?','i1','i8','u1','u8','f2','f4','f8','c8','c16']\ndef find(n):\n    for t in T:\n        for c in type(np.dtype(t)).__mro__:\n            if c.__name__ == n:\n                return c\nI=np.dtypes.IntegerAbstractDType if hasattr(np.dtypes,'IntegerAbstractDType') else find('_IntegerAbstractDType')\nF=np.dtypes.FloatingAbstractDType if hasattr(np.dtypes,'FloatingAbstractDType') else find('_FloatAbstractDType')\nC=np.dtypes.ComplexFloatingAbstractDType if hasattr(np.dtypes,'ComplexFloatingAbstractDType') else find('_ComplexAbstractDType')\nr=[[issubclass(type(np.dtype(t)), k) for t in T] for k in (I,F,C)]"),
     # --- numpy.random
     ("gap_rand_state_normal_rand", "s=np.random.RandomState(11); r=[s.standard_normal(3).tolist(), s.rand(2,2).tolist()]"),
     ("approx_gap_rand_state_gamma_mvn", "s=np.random.RandomState(11); r=[s.standard_gamma(2.0,3).tolist(), s.multivariate_normal([0.0,1.0],[[1.0,0.5],[0.5,2.0]],2).tolist()]"),

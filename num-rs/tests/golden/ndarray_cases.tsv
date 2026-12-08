@@ -2882,6 +2882,7 @@ gap_ma_squeeze	[(3,), [0.0, -1.0, 2.0], (3, 1), [[False], [True], [False]]]
 gap_ma_ids	(2, True, 2, True)
 gap_ma_indices	[[[[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], [[0.0, 1.0, 2.0], [0.0, 1.0, 2.0]]], [[0.0, 1.0]]]
 gap_dtypes_flexible_classes	[('U', 'str'), ('S', 'bytes'), ('V', 'void'), ('T', 'StringDType'), ('M', 'datetime64'), ('m', 'timedelta64')]
+gap_dtypes_abstract_classes	[[False, True, True, True, True, False, False, False, False, False], [False, False, False, False, False, True, True, True, False, False], [False, False, False, False, False, False, False, False, True, True]]
 gap_rand_state_normal_rand	[[1.7494547413051793, -0.28607299681629417, -0.4845651322211443], [[0.012780814590608647, 0.4873716073198716], [0.9418066523433661, 0.8507950893767787]]]
 approx_gap_rand_state_gamma_mvn	[[5.09901050261, 1.32395561988, 1.65599411818], [[0.196342146254, 0.404693018553], [0.235527416227, 2.02971309773]]]
 gap_rand_global_rand	[[0.22199317108973948, 0.8707323061773764, 0.20671915533942642], [0.9186109079379216, 0.48841118879482914, 0.6117438629026457]]

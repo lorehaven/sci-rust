@@ -627,6 +627,17 @@ pub fn cases() -> Vec<Case> {
                 (TimeDelta64DType::KIND, TimeDelta64DType::NAME),
             ].map(|(k, n)| format!("('{k}', '{n}')"))
         ),
+        "gap_dtypes_abstract_classes" => {
+            let names = ["bool", "int8", "int64", "uint8", "uint64", "float16", "float32", "float64", "complex64", "complex128"];
+            let row = |f: &dyn Fn(&DType) -> bool| {
+                list(&names.map(|n| py(f(&DType::from_name(n).unwrap())).to_string()))
+            };
+            list(&[
+                row(&|d| IntegerAbstractDType::contains(d)),
+                row(&|d| FloatingAbstractDType::contains(d)),
+                row(&|d| ComplexFloatingAbstractDType::contains(d)),
+            ])
+        },
         // --- numpy.random
         "gap_rand_state_normal_rand" => {
             let mut s = RandomState::new(11).unwrap();

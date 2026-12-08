@@ -48,34 +48,63 @@ macro_rules! float_alias {
 }
 
 float_unary! {
-    tan => tan;
-    arcsin => asin; arccos => acos; arctan => atan;
-    sinh => sinh; cosh => cosh; tanh => tanh;
+    arcsin => asin; arccos => acos;
     arcsinh => asinh; arccosh => acosh; arctanh => atanh;
-    exp2 => exp2; expm1 => exp_m1;
-    log => ln; log2 => log2; log10 => log10; log1p => ln_1p;
     sqrt => sqrt; fabs => abs;
     degrees => to_degrees; radians => to_radians;
 }
 
-/// `numpy.sin(x)`: elementwise; integers become floats (see [`Promote`]). Computed to about one ulp in straight-line code,
-/// which the compiler vectorises.
-#[must_use]
-pub fn sin<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
-    x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::sin))
+/// `f` applied to every element, `BLOCK` at a time: the elements become `f64` in a block, the kernel fills a block of results
+/// (straight-line code that the compiler vectorises, see [`crate::vecmath`]) and these are converted to the result type.
+/// Only the result array is allocated.
+fn block_map<T: Promote>(x: &NdArray<T>, kernel: fn(&[f64], &mut [f64])) -> NdArray<T::Float> {
+    use crate::vecmath::BLOCK;
+    use num_core::{NumCast, ToPrimitive};
+    let source = x.c_data();
+    let src: &[T] = &source;
+    let mut out: Vec<T::Float> = Vec::with_capacity(src.len());
+    let mut input = [0.0_f64; BLOCK];
+    let mut res = [0.0_f64; BLOCK];
+    for block in src.chunks(BLOCK) {
+        let n = block.len();
+        for (t, &v) in input[..n].iter_mut().zip(block) {
+            *t = v.promote().to_f64().unwrap_or(f64::NAN);
+        }
+        kernel(&input[..n], &mut res[..n]);
+        out.extend(
+            res[..n]
+                .iter()
+                .map(|&f| <T::Float as NumCast>::from(f).unwrap_or_else(<T::Float as Float>::nan)),
+        );
+    }
+    NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"))
 }
 
-/// `numpy.cos(x)`: elementwise; integers become floats (see [`Promote`]).
-#[must_use]
-pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
-    x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cos))
+macro_rules! block_unary {
+    ($($name:ident => $kernel:ident, $what:literal;)*) => {$(
+        #[doc = concat!("`numpy.", stringify!($name), "(x)`: elementwise; integers become floats (see [`Promote`]). ", $what)]
+        #[must_use]
+        pub fn $name<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+            block_map(x, crate::vecmath::$kernel)
+        }
+    )*};
 }
 
-/// `numpy.cbrt(x)`: elementwise; integers become floats (see [`Promote`]). Computed to about one ulp in straight-line code,
-/// which the compiler vectorises.
-#[must_use]
-pub fn cbrt<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
-    x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cbrt))
+block_unary! {
+    sin => sin_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    cos => cos_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    tan => tan_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    arctan => atan_block, "Computed as the C library does, in straight-line code, which the compiler vectorises.";
+    sinh => sinh_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    cosh => cosh_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    tanh => tanh_block, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    exp2 => exp2_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    expm1 => expm1_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log => log_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log2 => log2_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log10 => log10_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    log1p => log1p_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    cbrt => cbrt_block, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
 }
 
 /// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). The values are computed in `f64` by
@@ -949,7 +978,31 @@ pub fn arctan2<T: ResultType<U>, U: Copy>(
 where
     T::Out: Promote,
 {
-    mixed(x1, x2, |a, b| Float::atan2(a.promote(), b.promote()))
+    if x1.shape() != x2.shape() {
+        return mixed(x1, x2, |a, b| Float::atan2(a.promote(), b.promote()));
+    }
+    // arrays of one shape: a block at a time through the kernel (see `block_map`)
+    use crate::vecmath::{BLOCK, atan2_block};
+    use num_core::{NumCast, ToPrimitive};
+    let (sa, sb) = (x1.c_data(), x2.c_data());
+    let (a, b): (&[T], &[U]) = (&sa, &sb);
+    let mut out: Vec<<T::Out as Promote>::Float> = Vec::with_capacity(a.len());
+    let (mut ys, mut xs, mut res) = ([0.0_f64; BLOCK], [0.0_f64; BLOCK], [0.0_f64; BLOCK]);
+    for (ab, bb) in a.chunks(BLOCK).zip(b.chunks(BLOCK)) {
+        let n = ab.len();
+        for (t, &v) in ys[..n].iter_mut().zip(ab) {
+            *t = T::left(v).promote().to_f64().unwrap_or(f64::NAN);
+        }
+        for (t, &v) in xs[..n].iter_mut().zip(bb) {
+            *t = T::right(v).promote().to_f64().unwrap_or(f64::NAN);
+        }
+        atan2_block(&ys[..n], &xs[..n], &mut res[..n]);
+        out.extend(res[..n].iter().map(|&f| {
+            <<T::Out as Promote>::Float as NumCast>::from(f)
+                .unwrap_or_else(<<T::Out as Promote>::Float as Float>::nan)
+        }));
+    }
+    NdArray::from_vec(out, x1.shape())
 }
 
 /// `numpy.atan2(x1, x2)`: the same as [`arctan2`].

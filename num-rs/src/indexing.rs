@@ -26,12 +26,37 @@ pub fn nonzero<T: Zero + Clone>(a: &NdArray<T>) -> Result<Vec<NdArray<usize>>> {
             "Calling nonzero on 0d arrays is not allowed. Use np.atleast_1d(scalar).nonzero() instead.",
         ));
     }
-    let hits = argwhere(a);
-    let n = hits.shape()[0];
-    let data = hits.to_vec();
-    Ok((0..a.ndim())
-        .map(|d| NdArray::from_values((0..n).map(|k| data[k * a.ndim() + d]).collect()))
-        .collect())
+    let data = a.c_data();
+    let nd = a.ndim();
+    if nd == 1 {
+        let hits = data.iter().filter(|x| !x.is_zero()).count();
+        let mut out = Vec::with_capacity(hits);
+        for (k, x) in data.iter().enumerate() {
+            if !x.is_zero() {
+                out.push(k);
+            }
+        }
+        return Ok(vec![NdArray::from_values(out)]);
+    }
+    // one pass with a counter for the index, appending to one vector per axis
+    let shape = a.shape().to_vec();
+    let mut axes: Vec<Vec<usize>> = vec![Vec::new(); nd];
+    let mut index = vec![0_usize; nd];
+    for x in data.iter() {
+        if !x.is_zero() {
+            for (axis, &i) in axes.iter_mut().zip(&index) {
+                axis.push(i);
+            }
+        }
+        for d in (0..nd).rev() {
+            index[d] += 1;
+            if index[d] < shape[d] {
+                break;
+            }
+            index[d] = 0;
+        }
+    }
+    Ok(axes.into_iter().map(NdArray::from_values).collect())
 }
 
 /// `numpy.argwhere(a)`: the positions of the non-zero elements, one row each.
@@ -537,5 +562,42 @@ pub fn may_share_memory<T, U>(a: &NdArray<T>, b: &NdArray<U>) -> bool {
     ) {
         (Some((alo, ahi)), Some((blo, bhi))) => alo <= bhi && blo <= ahi,
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The positions by the slow route: every element's multi-index from its flat position.
+    fn reference<T: Zero + Clone>(a: &NdArray<T>) -> Vec<Vec<usize>> {
+        let hits = argwhere(a);
+        let n = hits.shape()[0];
+        let data = hits.to_vec();
+        (0..a.ndim())
+            .map(|d| (0..n).map(|k| data[k * a.ndim() + d]).collect())
+            .collect()
+    }
+
+    fn got<T: Zero + Clone>(a: &NdArray<T>) -> Vec<Vec<usize>> {
+        nonzero(a).unwrap().iter().map(NdArray::to_vec).collect()
+    }
+
+    #[test]
+    fn nonzero_matches_the_index_arithmetic() {
+        let empty: NdArray<f64> = NdArray::from_values(vec![]);
+        assert_eq!(got(&empty), vec![Vec::<usize>::new()]);
+        let one = NdArray::from_values(vec![0.0]);
+        assert_eq!(got(&one), vec![Vec::<usize>::new()]);
+        let one = NdArray::from_values(vec![-0.0, f64::NAN, f64::INFINITY, 5e-324, 0.0, 2.0]);
+        assert_eq!(got(&one), vec![vec![1, 2, 3, 5]]);
+        let m = NdArray::from_vec((0..60).map(|i| f64::from(i % 3)).collect(), &[3, 4, 5]).unwrap();
+        assert_eq!(got(&m), reference(&m));
+        // a transposed view (not contiguous) and an array with a zero length axis
+        assert_eq!(got(&m.t()), reference(&m.t()));
+        let z: NdArray<i32> = NdArray::from_vec(vec![], &[0, 3]).unwrap();
+        assert_eq!(got(&z), vec![Vec::<usize>::new(), Vec::new()]);
+        let zero_d = NdArray::from_vec(vec![1], &[]).unwrap();
+        assert!(nonzero(&zero_d).is_err());
     }
 }

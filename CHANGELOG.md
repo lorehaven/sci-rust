@@ -65,7 +65,8 @@ compare against.
   centroid): 5.8 -> 3.5-4.1 ms.
 - **Behaviour changes**
   - Rank, median and percentile filters order NaN and signed zeros by the IEEE total order (NaN above everything,
-    `-0.0` below `+0.0`); before, a NaN gave an arbitrary tie-break.
+    `-0.0` below `+0.0`); before, a NaN gave an arbitrary tie-break. The minimum and maximum shortcut of
+    `rank_filter` now also steps aside for a `-0.0` in the data or the constant, so those ranks agree too.
   - `stats` functions that sort (`trim_mean`, medians, quantiles, ...) use a radix sort for samples of 1024 or more
     without NaN or `-0.0`; the order of equal values is unchanged.
   - `eigsh` / `svds` reorthogonalise with eight partial sums, which changes rounding at the ulp level; the other

@@ -725,10 +725,10 @@ pub fn rank_filter(
     let data = input.to_vec();
     let st = strides(&shape);
     let origins = vec![0_isize; shape.len()];
-    if (rank == 0 || rank == count as isize - 1)
-        && !data.iter().any(|v| v.is_nan())
-        && !cval.is_nan()
-    {
+    // `f64::min`/`max` do not order -0.0 below +0.0 as the total order of the other ranks does, so a -0.0 anywhere
+    // (data or constant) keeps the extremes on the selection path, as NaN does
+    let plain = |v: f64| !(v.is_nan() || (v == 0.0 && v.is_sign_negative()));
+    if (rank == 0 || rank == count as isize - 1) && data.iter().all(|&v| plain(v)) && plain(cval) {
         // the extreme of a rectangle is the extreme of the extremes along each axis in turn
         return extreme_filter(&shape, &st, data, size, mode, cval, rank == 0);
     }

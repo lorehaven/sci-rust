@@ -6,6 +6,7 @@ mod constants_parity;
 mod differentiate_parity;
 mod fft_parity;
 mod fft_realtransforms_exact;
+mod gaps_parity;
 mod golden;
 mod integrate_parity;
 mod interpolate_griddata_exact;

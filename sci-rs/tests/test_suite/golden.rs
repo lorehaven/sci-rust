@@ -131,6 +131,23 @@ pub fn check_by(mine: impl Fn(&str) -> bool, cases: &[Case]) {
                 close(want, &got, 1e-9, 1e-13)
             } else if name.starts_with("sp.") {
                 close(want, &got, 1e-11, 0.0)
+            } else if name == "gap.st_rv_continuous" {
+                // SciPy integrates the density (quad) for the distribution function and moments and solves for the quantiles
+                close(want, &got, 1e-7, 1e-9)
+            } else if name == "gap.st_abs" {
+                // SciPy integrates the moments and entropy of a transformed variable numerically
+                close(want, &got, 1e-6, 1e-8)
+            } else if name == "gap.sm_numinvpoly" || name == "gap.sm_fgi" {
+                // numerical inversion good to the u-resolution (1e-12 in the distribution function), at the tails about 1e-10 in x
+                close(want, &got, 1e-8, 1e-8)
+            } else if name == "gap.op_broyden_krylov" {
+                // the same root, reached by iterations that stop at `f_tol`
+                close(want, &got, 1e-8, 1e-10)
+            } else if name == "gap.it_ode_classes" {
+                // the same steps; the values agree to the tolerances of the solver
+                close(want, &got, 1e-6, 1e-8)
+            } else if name.starts_with("gap.") {
+                close(want, &got, 1e-9, 1e-12)
             } else if name.starts_with("st.t_boxcox") || name.starts_with("st.t_yeojohnson") {
                 // the maximiser of a flat likelihood: the last digits of `lmbda` depend on the rounding of the objective
                 close(want, &got, 1e-6, 1e-9)

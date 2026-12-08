@@ -270,11 +270,10 @@ fn the_extreme_ranks_without_nan_agree_as_numbers() {
     }
 }
 
-/// KNOWN DEVIATION: the extreme path uses `f64::min`/`f64::max`, which do not order `-0.0` below `+0.0`, so the minimum of a window
-/// of both zeros may come out as `+0.0` (and the maximum as `-0.0`) where every other rank follows the total order. Repro:
-/// `rank_filter([0, -0, 0, -0, 1, -0], 0, [3], reflect)` gives `+0.0` at index 1.
+/// The extreme ranks (the minimum and the maximum of the window) follow the total order for the zeros as every other rank does:
+/// `f64::min`/`f64::max` do not order `-0.0` below `+0.0`, so a `-0.0` in the data keeps `rank_filter` off its min/max shortcut.
+/// Repro of the old behaviour: `rank_filter([0, -0, 0, -0, 1, -0], 0, [3], reflect)` gave `+0.0` at index 1.
 #[test]
-#[ignore = "the min/max fast path of rank_filter does not order -0.0 below +0.0"]
 fn extreme_ranks_order_the_zeros_by_sign() {
     let data = vec![0.0, -0.0, 0.0, -0.0, 1.0, -0.0];
     let a = NdArray::from_vec(data.clone(), &[6]).expect("shape");

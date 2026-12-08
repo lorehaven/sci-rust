@@ -5,9 +5,6 @@
 //! discrete minimax solution, to rounding. The exchange is done with a direct solve of the reference system instead of
 //! the barycentric formulae of the C code.
 
-use num_rs::ndarray::NdArray;
-
-use crate::linalg::{AssumeA, solve};
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(m: impl Into<String>) -> NumError {
@@ -20,6 +17,62 @@ fn accumulate(acc: &mut [f64], column: &[f64], q: f64) {
     for (a, &c) in acc.iter_mut().zip(column) {
         *a += c * q;
     }
+}
+
+/// `col[i] = 2 c[i] prev[i] - prev2[i]`: the next Chebyshev row, for all the grid points at once.
+#[inline(never)]
+fn chebyshev_next(col: &mut [f64], c: &[f64], prev: &[f64], prev2: &[f64]) {
+    for (((o, &ci), &p), &p2) in col.iter_mut().zip(c).zip(prev).zip(prev2) {
+        *o = 2.0 * ci * p - p2;
+    }
+}
+
+/// Solves the `n x n` system `a x = b` (row-major `a`, overwritten, and `b`, overwritten by `x`) by Gaussian elimination with
+/// partial pivoting. `false` for a singular matrix.
+#[inline(never)]
+fn solve_dense(a: &mut [f64], b: &mut [f64], n: usize) -> bool {
+    for k in 0..n {
+        let mut piv = k;
+        let mut best = a[k * n + k].abs();
+        for i in k + 1..n {
+            let v = a[i * n + k].abs();
+            if v > best {
+                best = v;
+                piv = i;
+            }
+        }
+        if best == 0.0 || best.is_nan() {
+            return false;
+        }
+        if piv != k {
+            for j in 0..n {
+                a.swap(k * n + j, piv * n + j);
+            }
+            b.swap(k, piv);
+        }
+        let (top, rest) = a.split_at_mut((k + 1) * n);
+        let pivot_row = &top[k * n + k..k * n + n];
+        let inv = 1.0 / pivot_row[0];
+        let bk = b[k];
+        for (r, row) in rest.chunks_exact_mut(n).enumerate() {
+            let f = row[k] * inv;
+            if f != 0.0 {
+                for (x, &p) in row[k + 1..].iter_mut().zip(&pivot_row[1..]) {
+                    *x -= f * p;
+                }
+                b[k + 1 + r] -= f * bk;
+            }
+        }
+    }
+    for i in (0..n).rev() {
+        let row = &a[i * n..(i + 1) * n];
+        let mut acc = b[i];
+        for (&r, &x) in row[i + 1..].iter().zip(&b[i + 1..]) {
+            acc -= r * x;
+        }
+        b[i] = acc / row[i];
+    }
+    true
 }
 
 /// The type of filter of [`remez`].
@@ -131,27 +184,25 @@ pub fn remez(
             "The grid has fewer points than the filter has free coefficients.",
         ));
     }
-    // the rows cos(2 pi f k), k < n, by the Chebyshev recurrence from the one cosine cos(2 pi f)
-    let basis: Vec<Vec<f64>> = g
+    // the rows cos(2 pi f k), k < n, by the Chebyshev recurrence from the one cosine cos(2 pi f), the grid point as the fast
+    // index: `basis_t[k * m + i]`
+    let c1: Vec<f64> = g
         .iter()
-        .map(|&f| {
-            let c1 = (2.0 * std::f64::consts::PI * f).cos();
-            let mut row = Vec::with_capacity(n);
-            for k in 0..n {
-                row.push(match k {
-                    0 => 1.0,
-                    1 => c1,
-                    _ => 2.0 * c1 * row[k - 1] - row[k - 2],
-                });
-            }
-            row
-        })
+        .map(|&f| (2.0 * std::f64::consts::PI * f).cos())
         .collect();
-    // the same, with the grid point as the fast index: `basis_t[k * m + i]`
     let mut basis_t = vec![0.0; n * m];
-    for (i, row) in basis.iter().enumerate() {
-        for (k, &v) in row.iter().enumerate() {
-            basis_t[k * m + i] = v;
+    for k in 0..n {
+        let (done, cur) = basis_t.split_at_mut(k * m);
+        let col = &mut cur[..m];
+        match k {
+            0 => col.fill(1.0),
+            1 => col.copy_from_slice(&c1),
+            _ => chebyshev_next(
+                col,
+                &c1,
+                &done[(k - 1) * m..],
+                &done[(k - 2) * m..(k - 1) * m],
+            ),
         }
     }
     let mut reference: Vec<usize> = (0..n)
@@ -162,18 +213,16 @@ pub fn remez(
     for _ in 0..maxiter.max(300) {
         let mut mat = Vec::with_capacity((n + 1) * (n + 1));
         for (row, &r) in reference.iter().enumerate() {
-            mat.extend_from_slice(&basis[r]);
+            mat.extend((0..n).map(|k| basis_t[k * m + r]));
             mat.push(if row % 2 == 0 { 1.0 } else { -1.0 } / w[r]);
         }
-        let rhs: Vec<f64> = reference.iter().map(|&r| d[r]).collect();
-        let sol = solve(
-            &NdArray::from_vec(mat, &[n + 1, n + 1])?,
-            &NdArray::from_vec(rhs, &[n + 1])?,
-            AssumeA::General,
-            false,
-            false,
-        )?
-        .to_vec();
+        let mut sol: Vec<f64> = reference.iter().map(|&r| d[r]).collect();
+        if !solve_dense(&mut mat, &mut sol, n + 1) {
+            return Err(NumError::new(
+                ErrorKind::LinAlg,
+                "Singular matrix in the exchange step.",
+            ));
+        }
         q.copy_from_slice(&sol[..n]);
         // the fit at every grid point: each sum runs over k in order as before, the points side by side
         let mut fit = vec![0.0; m];
@@ -281,4 +330,58 @@ pub fn remez(
         }
     }
     Ok(h)
+}
+
+#[cfg(test)]
+mod dense_tests {
+    use super::*;
+
+    #[test]
+    fn solve_dense_solves_pivots_and_flags_singular() {
+        // needs a row swap
+        let mut a = vec![0.0, 2.0, 1.0, 1.0];
+        let mut b = vec![4.0, 3.0];
+        assert!(solve_dense(&mut a, &mut b, 2));
+        assert!((b[0] - 1.0).abs() < 1e-15 && (b[1] - 2.0).abs() < 1e-15);
+        let mut a = vec![1.0, 2.0, 2.0, 4.0];
+        let mut b = vec![1.0, 2.0];
+        assert!(!solve_dense(&mut a, &mut b, 2));
+        let mut a = vec![f64::NAN];
+        let mut b = vec![1.0];
+        assert!(!solve_dense(&mut a, &mut b, 1));
+        let mut a = vec![4.0];
+        let mut b = vec![2.0];
+        assert!(solve_dense(&mut a, &mut b, 1) && b[0] == 0.5);
+    }
+
+    #[test]
+    fn lowpass_is_symmetric() {
+        let h = remez(
+            31,
+            &[0.0, 0.2, 0.3, 0.5],
+            &[1.0, 0.0],
+            None,
+            RemezType::Bandpass,
+            25,
+            16,
+            None,
+        )
+        .unwrap();
+        for i in 0..15 {
+            assert!((h[i] - h[30 - i]).abs() < 1e-12);
+        }
+        assert!(
+            remez(
+                0,
+                &[0.0, 0.5],
+                &[1.0],
+                None,
+                RemezType::Bandpass,
+                25,
+                16,
+                None
+            )
+            .is_err()
+        );
+    }
 }

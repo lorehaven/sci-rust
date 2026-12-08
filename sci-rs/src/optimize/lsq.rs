@@ -20,6 +20,34 @@ fn norm(a: &[f64]) -> f64 {
     dot(a, a).sqrt()
 }
 
+/// `a . b` with four independent partial sums (the sum of a long vector is otherwise limited by the latency of one chain of
+/// additions); rounds differently from [`dot`] in the last bits.
+#[inline(never)]
+fn dot_fast(a: &[f64], b: &[f64]) -> f64 {
+    let n = a.len().min(b.len());
+    let (a, b) = (&a[..n], &b[..n]);
+    let mut acc = [0.0_f64; 4];
+    let ((ca, ra), (cb, rb)) = (a.as_chunks::<4>(), b.as_chunks::<4>());
+    for (x, y) in ca.iter().zip(cb) {
+        for ((s, p), q) in acc.iter_mut().zip(x).zip(y) {
+            *s += p * q;
+        }
+    }
+    let mut tail = 0.0;
+    for (x, y) in ra.iter().zip(rb) {
+        tail += x * y;
+    }
+    ((acc[0] + acc[1]) + (acc[2] + acc[3])) + tail
+}
+
+/// `y += a * x`.
+#[inline(never)]
+fn axpy(y: &mut [f64], a: f64, x: &[f64]) {
+    for (yi, &xi) in y.iter_mut().zip(x) {
+        *yi += a * xi;
+    }
+}
+
 /// Solves `a x = b` by Gaussian elimination with partial pivoting; `None` if singular.
 pub(super) fn solve_dense(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
     let n = b.len();
@@ -60,21 +88,23 @@ pub type Residual<'a> = &'a mut dyn FnMut(&[f64]) -> Vec<f64>;
 /// An analytic Jacobian: rows are residuals, columns are variables.
 pub type JacobianFn<'a> = Option<&'a mut dyn FnMut(&[f64]) -> Vec<Vec<f64>>>;
 
-fn fd_jacobian(f: Residual<'_>, x: &[f64], f0: &[f64], nfev: &mut usize) -> Vec<Vec<f64>> {
+/// The finite-difference Jacobian by columns: column `j` (the `m` derivatives with respect to `x[j]`) is `jac[j * m..(j + 1) * m]`.
+fn fd_jacobian(f: Residual<'_>, x: &[f64], f0: &[f64], nfev: &mut usize) -> Vec<f64> {
     let m = f0.len();
     let n = x.len();
     let rel = f64::EPSILON.sqrt();
-    let mut jac = vec![vec![0.0; n]; m];
+    let mut jac = vec![0.0; n * m];
+    let mut xh = x.to_vec();
     for j in 0..n {
         let sign = if x[j] >= 0.0 { 1.0 } else { -1.0 };
         let h = rel * sign * x[j].abs().max(1.0);
-        let mut xh = x.to_vec();
         xh[j] = x[j] + h;
         let dx = xh[j] - x[j];
         let fh = f(&xh);
+        xh[j] = x[j];
         *nfev += 1;
-        for i in 0..m {
-            jac[i][j] = (fh[i] - f0[i]) / dx;
+        for ((o, &a), &b) in jac[j * m..(j + 1) * m].iter_mut().zip(&fh).zip(f0) {
+            *o = (a - b) / dx;
         }
     }
     jac
@@ -163,15 +193,25 @@ pub fn least_squares(
     let mut x = x0.to_vec();
     let mut r = fun(&x);
     nfev += 1;
-    let mut cost = 0.5 * dot(&r, &r);
+    let mut cost = 0.5 * dot_fast(&r, &r);
     let eval_jac = |fun: Residual<'_>,
                     jac: &mut JacobianFn<'_>,
                     x: &[f64],
                     r: &[f64],
                     nfev: &mut usize|
-     -> Vec<Vec<f64>> {
+     -> Vec<f64> {
         match jac.as_mut() {
-            Some(j) => j(x),
+            Some(j) => {
+                // the rows of the user's Jacobian to columns
+                let rows = j(x);
+                let mut cols = vec![0.0; rows.len() * x.len()];
+                for (i, row) in rows.iter().enumerate() {
+                    for (k, &v) in row.iter().enumerate().take(x.len()) {
+                        cols[k * rows.len() + i] = v;
+                    }
+                }
+                cols
+            }
             None => fd_jacobian(fun, x, r, nfev),
         }
     };
@@ -182,8 +222,9 @@ pub fn least_squares(
     let mut status = 0;
     'outer: while nfev < max_nfev {
         // J'J and J'r on the free variables
+        let m = r.len();
         let g_full: Vec<f64> = (0..n)
-            .map(|k| (0..r.len()).map(|i| j[i][k] * r[i]).sum())
+            .map(|k| dot_fast(&j[k * m..(k + 1) * m], &r))
             .collect();
         let free: Vec<usize> = (0..n)
             .filter(|&k| match &options.bounds {
@@ -198,14 +239,14 @@ pub fn least_squares(
             status = 1;
             break;
         }
-        let jtj: Vec<Vec<f64>> = free
-            .iter()
-            .map(|&a| {
-                free.iter()
-                    .map(|&b| (0..r.len()).map(|i| j[i][a] * j[i][b]).sum())
-                    .collect()
-            })
-            .collect();
+        let mut jtj = vec![vec![0.0; free.len()]; free.len()];
+        for (ia, &a) in free.iter().enumerate() {
+            for (ib, &b) in free.iter().enumerate().skip(ia) {
+                let v = dot_fast(&j[a * m..(a + 1) * m], &j[b * m..(b + 1) * m]);
+                jtj[ia][ib] = v;
+                jtj[ib][ia] = v;
+            }
+        }
         if first {
             mu = 1e-3
                 * (0..free.len())
@@ -240,12 +281,13 @@ pub fn least_squares(
             let step: Vec<f64> = (0..n).map(|k| xn[k] - x[k]).collect();
             let rn = fun(&xn);
             nfev += 1;
-            let cost_new = 0.5 * dot(&rn, &rn);
+            let cost_new = 0.5 * dot_fast(&rn, &rn);
             // predicted reduction for the actual (possibly clipped) step
-            let jstep: Vec<f64> = (0..r.len())
-                .map(|i| (0..n).map(|k| j[i][k] * step[k]).sum())
-                .collect();
-            let predicted = -(dot(&jstep, &r)) - 0.5 * dot(&jstep, &jstep);
+            let mut jstep = vec![0.0; m];
+            for (k, &sk) in step.iter().enumerate() {
+                axpy(&mut jstep, sk, &j[k * m..(k + 1) * m]);
+            }
+            let predicted = -(dot_fast(&jstep, &r)) - 0.5 * dot_fast(&jstep, &jstep);
             let actual = cost - cost_new;
             let rho = if predicted > 0.0 {
                 actual / predicted
@@ -280,11 +322,15 @@ pub fn least_squares(
             }
         }
     }
+    let m = r.len();
+    let jac_rows: Vec<Vec<f64>> = (0..m)
+        .map(|i| (0..n).map(|k| j[k * m + i]).collect())
+        .collect();
     Ok(LsqResult {
         x,
         cost,
         fun: r,
-        jac: j,
+        jac: jac_rows,
         nfev,
         status,
         success: status > 0,
@@ -603,4 +649,62 @@ pub fn lsq_linear(
         cost: res.cost,
         fun: res.fun,
     })
+}
+
+#[cfg(test)]
+mod fast_kernel_tests {
+    use super::*;
+
+    #[test]
+    fn dot_fast_and_axpy() {
+        for n in [0_usize, 1, 3, 4, 5, 8, 1001] {
+            let a: Vec<f64> = (0..n).map(|i| (i % 7) as f64 - 2.5).collect();
+            let b: Vec<f64> = (0..n).map(|i| (i % 5) as f64 * 0.5).collect();
+            assert!((dot_fast(&a, &b) - dot(&a, &b)).abs() <= 1e-9 * (1.0 + dot(&a, &b).abs()));
+            let mut y = vec![1.0; n];
+            axpy(&mut y, 2.0, &a);
+            for (yi, ai) in y.iter().zip(&a) {
+                assert_eq!(*yi, 1.0 + 2.0 * ai);
+            }
+        }
+        assert!(dot_fast(&[f64::NAN, 1.0], &[1.0, 1.0]).is_nan());
+        assert_eq!(dot_fast(&[f64::INFINITY], &[2.0]), f64::INFINITY);
+    }
+
+    #[test]
+    fn least_squares_fits_a_line_and_returns_row_jacobian() {
+        let xs: Vec<f64> = (0..20).map(f64::from).collect();
+        let ys: Vec<f64> = xs.iter().map(|x| 3.0 * x - 1.0).collect();
+        let res = least_squares(
+            |p: &[f64]| {
+                xs.iter()
+                    .zip(&ys)
+                    .map(|(x, y)| p[0] * x + p[1] - y)
+                    .collect()
+            },
+            None,
+            &[0.0, 0.0],
+            &LsqOptions::default(),
+        )
+        .unwrap();
+        assert!((res.x[0] - 3.0).abs() < 1e-8 && (res.x[1] + 1.0).abs() < 1e-7);
+        assert_eq!(res.jac.len(), 20);
+        assert!((res.jac[5][0] - 5.0).abs() < 1e-5 && (res.jac[5][1] - 1.0).abs() < 1e-5);
+        // an analytic Jacobian in rows gives the same fit
+        let mut jac = |_: &[f64]| xs.iter().map(|x| vec![*x, 1.0]).collect::<Vec<_>>();
+        let res2 = least_squares(
+            |p: &[f64]| {
+                xs.iter()
+                    .zip(&ys)
+                    .map(|(x, y)| p[0] * x + p[1] - y)
+                    .collect()
+            },
+            Some(&mut jac),
+            &[0.0, 0.0],
+            &LsqOptions::default(),
+        )
+        .unwrap();
+        assert!((res2.x[0] - 3.0).abs() < 1e-8);
+        assert_eq!(res2.jac[7], vec![7.0, 1.0]);
+    }
 }

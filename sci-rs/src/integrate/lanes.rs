@@ -29,7 +29,8 @@ pub(super) fn map_lanes(
 ) -> Result<NdArray<f64>> {
     let nd = y.ndim();
     let ax = axis_index(axis, nd)?;
-    let moved = y.moveaxis(&[ax as isize], &[-1])?.copy();
+    // the lanes of the last axis are contiguous already; any other axis is gathered by the one copy of `to_vec`
+    let moved = y.moveaxis(&[ax as isize], &[-1])?;
     let len = moved.shape()[nd - 1];
     let flat = moved.to_vec();
     let mut out = Vec::new();
@@ -45,6 +46,9 @@ pub(super) fn map_lanes(
         None => NdArray::from_vec(out, &shape),
         Some(m) => {
             shape.push(m);
+            if ax == nd - 1 {
+                return NdArray::from_vec(out, &shape);
+            }
             NdArray::from_vec(out, &shape)?
                 .moveaxis(&[-1], &[ax as isize])
                 .map(|v| v.copy())

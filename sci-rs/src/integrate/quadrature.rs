@@ -38,6 +38,11 @@ impl Spacing<'_> {
 /// `ValueError` if `x` does not match `y`; `AxisError`.
 pub fn trapezoid(y: &NdArray<f64>, spacing: Spacing<'_>, axis: isize) -> Result<NdArray<f64>> {
     map_lanes(y, axis, None, |l| {
+        if let Spacing::Dx(dx) = spacing
+            && l.len() >= 2
+        {
+            return Ok(vec![trapezoid_uniform(l, dx)]);
+        }
         let d = spacing.gaps(l.len())?;
         Ok(vec![
             d.iter()
@@ -46,6 +51,48 @@ pub fn trapezoid(y: &NdArray<f64>, spacing: Spacing<'_>, axis: isize) -> Result<
                 .sum(),
         ])
     })
+}
+
+/// The trapezoidal rule with the spacing `dx` for two or more samples: the terms `dx (l[i] + l[i + 1]) / 2`, added in four
+/// interleaved partial sums (a single chain of additions is limited by the latency of the adder). The sum is rounded differently
+/// from a left-to-right one in the last bits.
+#[inline(never)]
+fn trapezoid_uniform(l: &[f64], dx: f64) -> f64 {
+    let (lo, hi) = (&l[..l.len() - 1], &l[1..]);
+    let ((clo, rlo), (chi, rhi)) = (lo.as_chunks::<4>(), hi.as_chunks::<4>());
+    let mut acc = [0.0_f64; 4];
+    for (a, b) in clo.iter().zip(chi) {
+        for ((s, x), y) in acc.iter_mut().zip(a).zip(b) {
+            *s += dx * (x + y) / 2.0;
+        }
+    }
+    let mut tail = 0.0;
+    for (a, b) in rlo.iter().zip(rhi) {
+        tail += dx * (a + b) / 2.0;
+    }
+    ((acc[0] + acc[1]) + (acc[2] + acc[3])) + tail
+}
+
+/// The sum of `l[i] + 4 l[i + 1] + l[i + 2]` for `i = start, start + 2, ..` below `stop`, in four interleaved partial sums.
+#[inline(never)]
+fn simpson_uniform_sum(l: &[f64], start: usize, stop: usize) -> f64 {
+    let pairs = stop.saturating_sub(start).div_ceil(2);
+    let l = &l[start..start + 2 * pairs + 1];
+    let term = |p: usize| l[2 * p] + 4.0 * l[2 * p + 1] + l[2 * p + 2];
+    let mut acc = [0.0_f64; 4];
+    let mut p = 0;
+    while p + 4 <= pairs {
+        for (k, a) in acc.iter_mut().enumerate() {
+            *a += term(p + k);
+        }
+        p += 4;
+    }
+    let mut tail = 0.0;
+    while p < pairs {
+        tail += term(p);
+        p += 1;
+    }
+    ((acc[0] + acc[1]) + (acc[2] + acc[3])) + tail
 }
 
 /// `scipy.integrate.cumulative_trapezoid(y, x, dx, axis, initial)`: the running integral; `initial_zero` puts a leading zero.
@@ -66,13 +113,27 @@ pub fn cumulative_trapezoid(
     }
     let out_len = if initial_zero { n } else { n - 1 };
     map_lanes(y, axis, Some(out_len), |l| {
-        let d = spacing.gaps(l.len())?;
         let mut out = vec![0.0; out_len];
         let skip = usize::from(initial_zero);
+        if let Spacing::Dx(dx) = spacing {
+            cumulative_uniform(&mut out[skip..], dx, l);
+            return Ok(out);
+        }
+        let d = spacing.gaps(l.len())?;
         trapezoid_terms(&mut out[skip..], &d, l);
         running_sum(&mut out[skip..]);
         Ok(out)
     })
+}
+
+/// The running sum of the trapezoids of spacing `dx`, in one pass (`out.len() == l.len() - 1`, or empty).
+#[inline(never)]
+fn cumulative_uniform(out: &mut [f64], dx: f64, l: &[f64]) {
+    let mut acc = 0.0;
+    for (o, w) in out.iter_mut().zip(l.windows(2)) {
+        acc += dx * (w[0] + w[1]) / 2.0;
+        *o = acc;
+    }
 }
 
 /// `out[i] = d[i] * (l[i] + l[i + 1]) / 2`: the areas of the trapezoids (a vectorisable pass).
@@ -126,29 +187,29 @@ fn basic_simpson(l: &[f64], h: &[f64], start: usize, stop: usize) -> f64 {
 pub fn simpson(y: &NdArray<f64>, spacing: Spacing<'_>, axis: isize) -> Result<NdArray<f64>> {
     map_lanes(y, axis, None, |l| {
         let n = l.len();
-        let h = spacing.gaps(n)?;
         let uniform = matches!(spacing, Spacing::Dx(_));
         let dx = if let Spacing::Dx(d) = spacing { d } else { 0.0 };
+        // a uniform spacing needs no vector of gaps
+        let h = if uniform {
+            Vec::new()
+        } else {
+            spacing.gaps(n)?
+        };
+        let gap = |i: usize| if uniform { dx } else { h[i] };
         let simple = |start: usize, stop: usize| -> f64 {
             if uniform {
-                let mut s = 0.0;
-                let mut i = start;
-                while i < stop {
-                    s += l[i] + 4.0 * l[i + 1] + l[i + 2];
-                    i += 2;
-                }
-                dx / 3.0 * s
+                dx / 3.0 * simpson_uniform_sum(l, start, stop)
             } else {
                 basic_simpson(l, &h, start, stop)
             }
         };
         if n % 2 == 0 {
             if n == 2 {
-                let last = h[0];
+                let last = gap(0);
                 return Ok(vec![0.5 * last * (l[1] + l[0])]);
             }
             let mut result = simple(0, n - 3);
-            let (h0, h1) = (h[n - 3], h[n - 2]);
+            let (h0, h1) = (gap(n - 3), gap(n - 2));
             let alpha = div_or_zero(2.0 * h1 * h1 + 3.0 * h0 * h1, 6.0 * (h1 + h0));
             let beta = div_or_zero(h1 * h1 + 3.0 * h0 * h1, 6.0 * h0);
             let eta = div_or_zero(h1.powi(3), 6.0 * h0 * (h0 + h1));
@@ -338,6 +399,66 @@ pub fn fixed_quad(func: impl Fn(f64) -> f64, a: f64, b: f64, n: usize) -> Result
         .map(|(x, w)| w * func(half * (x + 1.0) + a))
         .sum::<f64>()
         * half)
+}
+
+#[cfg(test)]
+mod uniform_sum_tests {
+    use super::*;
+
+    fn data(n: usize) -> Vec<f64> {
+        (0..n)
+            .map(|i| ((i * 37 % 101) as f64) * 0.1 - 3.0)
+            .collect()
+    }
+
+    #[test]
+    fn uniform_trapezoid_and_simpson_match_a_plain_loop() {
+        for n in [0_usize, 1, 2, 3, 4, 5, 6, 7, 8, 9, 100, 101, 1001] {
+            let y = data(n);
+            let arr = NdArray::from_values(y.clone());
+            let dx = 0.37;
+            let got = trapezoid(&arr, Spacing::Dx(dx), -1).unwrap().to_vec()[0];
+            let want: f64 = y.windows(2).map(|w| dx * (w[0] + w[1]) / 2.0).sum();
+            assert!(
+                (got - want).abs() <= 1e-12 * (1.0 + want.abs()),
+                "trapezoid n={n}"
+            );
+            if n >= 2 {
+                let s = simpson(&arr, Spacing::Dx(dx), -1).unwrap().to_vec()[0];
+                // the same with an explicit x of equal gaps (which takes the general path)
+                let x: Vec<f64> = (0..n).map(|i| i as f64 * dx).collect();
+                let s2 = simpson(&arr, Spacing::X(&x), -1).unwrap().to_vec()[0];
+                assert!(
+                    (s - s2).abs() <= 1e-10 * (1.0 + s.abs()),
+                    "simpson n={n}: {s} {s2}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn nan_and_inf_propagate() {
+        let a = NdArray::from_values(vec![1.0, f64::NAN, 2.0, 3.0, 4.0]);
+        assert!(trapezoid(&a, Spacing::Dx(1.0), -1).unwrap().to_vec()[0].is_nan());
+        assert!(simpson(&a, Spacing::Dx(1.0), -1).unwrap().to_vec()[0].is_nan());
+        let b = NdArray::from_values(vec![1.0, f64::INFINITY, 2.0, 3.0, 4.0]);
+        assert_eq!(
+            trapezoid(&b, Spacing::Dx(1.0), -1).unwrap().to_vec()[0],
+            f64::INFINITY
+        );
+    }
+
+    #[test]
+    fn non_contiguous_axis() {
+        let v = data(12);
+        let m = NdArray::from_vec(v.clone(), &[3, 4]).unwrap();
+        let got = trapezoid(&m, Spacing::Dx(1.0), 0).unwrap().to_vec();
+        for c in 0..4 {
+            let col: Vec<f64> = (0..3).map(|r| v[r * 4 + c]).collect();
+            let want: f64 = col.windows(2).map(|w| (w[0] + w[1]) / 2.0).sum();
+            assert!((got[c] - want).abs() < 1e-12);
+        }
+    }
 }
 
 #[cfg(test)]

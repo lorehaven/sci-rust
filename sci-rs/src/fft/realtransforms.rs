@@ -510,12 +510,54 @@ fn along(
         let out = f(&x.to_vec(), len.max(1))?;
         return NdArray::from_vec(out, x.shape());
     }
-    let moved = x.moveaxis(&[ax as isize], &[-1])?.copy();
-    let out = f(&moved.to_vec(), len.max(1))?;
-    let shape = moved.shape().to_vec();
-    NdArray::from_vec(out, &shape)?
-        .moveaxis(&[-1], &[ax as isize])
-        .map(|v| v.copy())
+    // the array as (outer, len, inner): each outer slice is transposed to (inner, len) and back, in blocks
+    let data = x.to_vec();
+    let inner: usize = x.shape()[ax + 1..].iter().product();
+    let outer: usize = x.shape()[..ax].iter().product();
+    let slab = len * inner;
+    if slab == 0 {
+        return NdArray::from_vec(f(&data, len.max(1))?, x.shape());
+    }
+    let mut moved = vec![0.0; data.len()];
+    for (s, d) in data.chunks_exact(slab).zip(moved.chunks_exact_mut(slab)) {
+        transpose_blocked(s, d, len, inner);
+    }
+    debug_assert_eq!(data.len(), outer * slab);
+    let out = f(&moved, len)?;
+    for (s, d) in out.chunks_exact(slab).zip(moved.chunks_exact_mut(slab)) {
+        transpose_blocked(s, d, inner, len);
+    }
+    NdArray::from_vec(moved, x.shape())
+}
+
+/// `dst` (`cols x rows`) = the transpose of `src` (`rows x cols`). Tiles of 8 x 8 go through a small local array so that the reads
+/// and the writes are whole cache lines (a power-of-two row length would otherwise map a tile's lines onto the same cache sets).
+#[inline(never)]
+fn transpose_blocked(src: &[f64], dst: &mut [f64], rows: usize, cols: usize) {
+    const B: usize = 8;
+    let (src, dst) = (&src[..rows * cols], &mut dst[..rows * cols]);
+    let (full_r, full_c) = (rows - rows % B, cols - cols % B);
+    for r0 in (0..full_r).step_by(B) {
+        for c0 in (0..full_c).step_by(B) {
+            let mut tile = [[0.0_f64; B]; B];
+            for (i, t) in tile.iter_mut().enumerate() {
+                t.copy_from_slice(&src[(r0 + i) * cols + c0..(r0 + i) * cols + c0 + B]);
+            }
+            for j in 0..B {
+                let out = &mut dst[(c0 + j) * rows + r0..(c0 + j) * rows + r0 + B];
+                for (o, t) in out.iter_mut().zip(&tile) {
+                    *o = t[j];
+                }
+            }
+        }
+    }
+    // the right and bottom edges
+    for r in 0..rows {
+        let c_start = if r < full_r { full_c } else { 0 };
+        for cc in c_start..cols {
+            dst[cc * rows + r] = src[r * cols + cc];
+        }
+    }
 }
 
 macro_rules! real_transform {
@@ -617,4 +659,69 @@ pub fn idstn(
     norm: Norm,
 ) -> Result<NdArray<f64>> {
     over_axes(x, axes, |a, ax| idst(a, ty, ax, norm))
+}
+
+#[cfg(test)]
+mod axis_tests {
+    use super::*;
+
+    #[test]
+    fn blocked_transpose_matches_indexing() {
+        for (r, cc) in [(1, 1), (1, 70), (70, 1), (33, 65), (64, 64)] {
+            let src: Vec<f64> = (0..r * cc).map(|i| i as f64).collect();
+            let mut dst = vec![0.0; r * cc];
+            transpose_blocked(&src, &mut dst, r, cc);
+            for i in 0..r {
+                for j in 0..cc {
+                    assert_eq!(dst[j * r + i], src[i * cc + j]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn dct_along_inner_axes_matches_the_last_axis() {
+        let (a, b, c) = (3_usize, 5_usize, 4_usize);
+        let v: Vec<f64> = (0..a * b * c)
+            .map(|i| ((i * 7) % 11) as f64 - 3.0)
+            .collect();
+        let x = NdArray::from_vec(v.clone(), &[a, b, c]).unwrap();
+        for ty in 1..=4 {
+            for ax in [0_isize, 1] {
+                let got = dct(&x, ty, ax, Norm::Backward).unwrap().to_vec();
+                // reference: each lane along `ax` on its own
+                let n = x.shape()[ax as usize];
+                let mut want = vec![0.0; v.len()];
+                let stride = if ax == 0 { b * c } else { c };
+                for start in 0..v.len() {
+                    let pos = (start / stride) % n;
+                    if pos != 0 {
+                        continue;
+                    }
+                    let lane: Vec<f64> = (0..n).map(|k| v[start + k * stride]).collect();
+                    let lane_arr = NdArray::from_vec(lane, &[n]).unwrap();
+                    let y = dct(&lane_arr, ty, 0, Norm::Backward).unwrap().to_vec();
+                    for (k, yk) in y.iter().enumerate() {
+                        want[start + k * stride] = *yk;
+                    }
+                }
+                for (g, w) in got.iter().zip(&want) {
+                    assert!((g - w).abs() < 1e-12, "type {ty} axis {ax}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn size_one_lane_and_empty() {
+        let x = NdArray::from_vec(vec![2.0, 3.0], &[2, 1]).unwrap();
+        let y = dct(&x, 2, 0, Norm::Backward).unwrap().to_vec();
+        assert_eq!(y.len(), 2);
+        assert!(
+            (y[0] - 10.0).abs() < 1e-12
+                && (y[1] - 2.0 * (2.0 - 3.0) * (PI / 4.0).cos()).abs() < 1e-12
+        );
+        let e = NdArray::from_vec(Vec::<f64>::new(), &[0]).unwrap();
+        assert!(dct(&e, 2, 0, Norm::Backward).unwrap().to_vec().is_empty());
+    }
 }

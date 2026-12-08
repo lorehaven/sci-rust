@@ -89,8 +89,78 @@ pub(crate) fn betaln_cached(a: f64, b: f64) -> f64 {
     })
 }
 
-/// Lentz's continued fraction for the incomplete beta function.
+/// The continued fraction of the incomplete beta function by the forward recurrence of its convergents, with the partial
+/// numerators and denominators kept as fractions `N/D` so that the loop holds no division (the recurrence is scaled by the product
+/// of the `D`, which leaves the ratio of the convergents unchanged). Falls back to Lentz's algorithm if the result is not finite
+/// or the loop does not settle, and for parameters above 1e4.
 fn beta_cf(a: f64, b: f64, x: f64) -> f64 {
+    // for very large parameters the convergents change too slowly for the test below (a Student `t` with 1e8 degrees of freedom
+    // lands here): Lentz's algorithm keeps its accuracy there
+    if a.max(b) > 1e4 {
+        return beta_cf_lentz(a, b, x);
+    }
+    let (qab, qap, qam) = (a + b, a + 1.0, a - 1.0);
+    // convergents A/B of 1/(1 + a1/(1 + a2/(1 + ...))): A0 = 0, B0 = 1; first term c1 = 1; second term c2 = a1
+    let (mut a_prev, mut a_cur) = (0.0_f64, 1.0_f64);
+    let (mut b_prev, mut b_cur) = (1.0_f64, 1.0_f64);
+    let mut d_prev = 1.0_f64;
+    {
+        let (n, d) = (-qab * x, qap);
+        let (an, bn) = (
+            d * a_cur + n * d_prev * a_prev,
+            d * b_cur + n * d_prev * b_prev,
+        );
+        a_prev = a_cur;
+        b_prev = b_cur;
+        a_cur = an;
+        b_cur = bn;
+        d_prev = d;
+    }
+    for m in 1..10_000 {
+        let m = m as f64;
+        let m2 = 2.0 * m;
+        let (a_old, b_old) = (a_cur, b_cur);
+        let (n, d) = (m * (b - m) * x, (qam + m2) * (a + m2));
+        let (an, bn) = (
+            d * a_cur + n * d_prev * a_prev,
+            d * b_cur + n * d_prev * b_prev,
+        );
+        a_prev = a_cur;
+        b_prev = b_cur;
+        a_cur = an;
+        b_cur = bn;
+        d_prev = d;
+        let (n, d) = (-(a + m) * (qab + m) * x, (a + m2) * (qap + m2));
+        let (an, bn) = (
+            d * a_cur + n * d_prev * a_prev,
+            d * b_cur + n * d_prev * b_prev,
+        );
+        a_prev = a_cur;
+        b_prev = b_cur;
+        a_cur = an;
+        b_cur = bn;
+        d_prev = d;
+        // converged when the last two terms left the ratio unchanged: A B_old - A_old B within rounding of A B_old
+        let (p, q) = (a_cur * b_old, a_old * b_cur);
+        if (p - q).abs() <= 4e-16 * p.abs() {
+            let h = a_cur / b_cur;
+            return if h.is_finite() {
+                h
+            } else {
+                beta_cf_lentz(a, b, x)
+            };
+        }
+        if b_cur.abs() > 1e120 || a_cur.abs() > 1e120 {
+            for v in [&mut a_cur, &mut a_prev, &mut b_cur, &mut b_prev] {
+                *v *= 1e-120;
+            }
+        }
+    }
+    beta_cf_lentz(a, b, x)
+}
+
+/// Lentz's continued fraction for the incomplete beta function.
+fn beta_cf_lentz(a: f64, b: f64, x: f64) -> f64 {
     let tiny = 1e-300;
     let (qab, qap, qam) = (a + b, a + 1.0, a - 1.0);
     let mut c = 1.0;
@@ -306,4 +376,36 @@ pub fn betainccinv(a: f64, b: f64, y: f64) -> f64 {
         0.0,
         1.0,
     )
+}
+
+#[cfg(test)]
+mod beta_cf_tests {
+    use super::*;
+
+    #[test]
+    fn division_free_fraction_matches_lentz() {
+        for &a in &[0.01, 0.5, 1.0, 2.0, 3.5, 10.0, 100.0, 1e3, 1e4, 5e7] {
+            for &b in &[0.01, 0.5, 1.0, 3.0, 7.5, 50.0, 1e3, 1e4] {
+                let turn = (a + 1.0) / (a + b + 2.0);
+                for k in 1..=19 {
+                    let x = turn * f64::from(k) / 20.0;
+                    let (f, g) = (beta_cf(a, b, x), beta_cf_lentz(a, b, x));
+                    assert!(
+                        (f - g).abs() <= 1e-13 * g.abs(),
+                        "a={a} b={b} x={x}: {f} vs {g}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn betainc_special_values() {
+        assert!(betainc(2.0, 3.0, f64::NAN).is_nan());
+        assert_eq!(betainc(2.0, 3.0, 0.0), 0.0);
+        assert_eq!(betainc(2.0, 3.0, 1.0), 1.0);
+        assert!((betainc(2.0, 3.0, 0.5) - 0.6875).abs() < 1e-15);
+        assert!((betainc(1.0, 1.0, 0.3) - 0.3).abs() < 1e-15);
+        assert!(betainc(f64::INFINITY, 2.0, 0.5) == 0.0);
+    }
 }

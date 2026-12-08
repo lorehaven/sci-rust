@@ -384,27 +384,26 @@ pub fn cut_tree(z: &[[f64; 4]], n_clusters: usize) -> Vec<usize> {
 #[must_use]
 pub fn cophenet(z: &[[f64; 4]]) -> Vec<f64> {
     let n = z.len() + 1;
+    // written straight into the condensed vector: the pair `i < j` is at `n i - i (i + 1) / 2 + j - i - 1`
+    let mut out = vec![0.0; n * (n - 1) / 2];
     let mut members: Vec<Vec<usize>> = (0..n).map(|i| vec![i]).collect();
-    let mut dist = vec![vec![0.0; n]; n];
     for row in z {
+        // each cluster is merged once, so its members can be moved out
         let (a, b) = (
-            members[row[0] as usize].clone(),
-            members[row[1] as usize].clone(),
+            std::mem::take(&mut members[row[0] as usize]),
+            std::mem::take(&mut members[row[1] as usize]),
         );
         for &i in &a {
             for &j in &b {
-                dist[i][j] = row[2];
-                dist[j][i] = row[2];
+                let (lo, hi) = if i < j { (i, j) } else { (j, i) };
+                out[n * lo - lo * (lo + 1) / 2 + hi - lo - 1] = row[2];
             }
         }
         let mut merged = a;
         merged.extend(b);
         members.push(merged);
     }
-    (0..n)
-        .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
-        .map(|(i, j)| dist[i][j])
-        .collect()
+    out
 }
 
 /// `scipy.cluster.hierarchy.single(y)`.
@@ -1196,4 +1195,26 @@ pub fn optimal_leaf_ordering(z: &[[f64; 4]], y: &[f64]) -> Result<Vec<[f64; 4]>>
         place(root, best.1, best.2, n, z, &mut out, &nodes, &dist);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod cophenet_tests {
+    use super::*;
+
+    #[test]
+    fn cophenetic_distances_of_a_small_tree() {
+        // ((0, 1) at 1, 2 at 2), 3 at 5
+        let z = [
+            [0.0, 1.0, 1.0, 2.0],
+            [2.0, 4.0, 2.0, 3.0],
+            [3.0, 5.0, 5.0, 4.0],
+        ];
+        // pairs (0,1) (0,2) (0,3) (1,2) (1,3) (2,3)
+        assert_eq!(cophenet(&z), vec![1.0, 2.0, 5.0, 2.0, 5.0, 5.0]);
+        assert!(cophenet(&[]).is_empty());
+        assert_eq!(
+            cophenet(&[[0.0, 1.0, f64::INFINITY, 2.0]]),
+            vec![f64::INFINITY]
+        );
+    }
 }

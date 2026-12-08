@@ -909,6 +909,23 @@ impl WeibullMin {
     fn raw_moment(&self, n: f64) -> f64 {
         sp::gamma(1.0 + n / self.c)
     }
+
+    /// `x^c`: the common shapes 1/2, 1, 3/2 and 2 without the general `powf` (a square root and a product differ from it by at most
+    /// about an ulp).
+    #[inline]
+    fn xc(&self, x: f64) -> f64 {
+        if self.c == 1.0 {
+            x
+        } else if self.c == 2.0 {
+            x * x
+        } else if self.c == 0.5 {
+            x.sqrt()
+        } else if self.c == 1.5 {
+            x * x.sqrt()
+        } else {
+            x.powf(self.c)
+        }
+    }
 }
 
 impl ContinuousDist for WeibullMin {
@@ -919,19 +936,19 @@ impl ContinuousDist for WeibullMin {
         (0.0, f64::INFINITY)
     }
     fn pdf0(&self, x: f64) -> f64 {
-        self.c * x.powf(self.c - 1.0) * (-x.powf(self.c)).exp()
+        self.c * x.powf(self.c - 1.0) * (-self.xc(x)).exp()
     }
     fn logpdf0(&self, x: f64) -> f64 {
-        self.c.ln() + sp::xlogy(self.c - 1.0, x) - x.powf(self.c)
+        self.c.ln() + sp::xlogy(self.c - 1.0, x) - self.xc(x)
     }
     fn cdf0(&self, x: f64) -> f64 {
-        -(-x.powf(self.c)).exp_m1()
+        -(-self.xc(x)).exp_m1()
     }
     fn sf0(&self, x: f64) -> f64 {
-        (-x.powf(self.c)).exp()
+        (-self.xc(x)).exp()
     }
     fn logsf0(&self, x: f64) -> f64 {
-        -x.powf(self.c)
+        -self.xc(x)
     }
     fn ppf0(&self, q: f64) -> f64 {
         (-(-q).ln_1p()).powf(1.0 / self.c)
@@ -1456,5 +1473,34 @@ impl ContinuousDist for Arcsine {
     }
     fn entropy0(&self) -> f64 {
         (PI / 4.0).ln()
+    }
+}
+
+#[cfg(test)]
+mod weibull_shape_tests {
+    use super::*;
+
+    #[test]
+    fn common_shapes_agree_with_powf() {
+        for c in [0.5, 1.0, 1.5, 2.0, 2.5] {
+            let d = WeibullMin { c };
+            for x in [0.0, 1e-300, 1e-8, 0.3, 1.0, 2.5, 40.0, f64::INFINITY] {
+                let want_sf = (-x.powf(c)).exp();
+                let got = d.sf0(x);
+                assert!(
+                    (got - want_sf).abs()
+                        <= 1e-15 * (1.0 + x.powf(c).min(1e3)) * want_sf.abs().max(1e-300),
+                    "c={c} x={x}"
+                );
+                let want_cdf = -(-x.powf(c)).exp_m1();
+                let got = d.cdf0(x);
+                assert!(
+                    (got - want_cdf).abs()
+                        <= 1e-15 * (1.0 + x.powf(c).min(1e3)) * want_cdf.abs().max(1e-300),
+                    "c={c} x={x}"
+                );
+            }
+            assert!(d.cdf0(f64::NAN).is_nan());
+        }
     }
 }

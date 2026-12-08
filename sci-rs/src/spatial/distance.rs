@@ -628,6 +628,7 @@ pub fn cdist(xa: &[Vec<f64>], xb: &[Vec<f64>], metric: &Metric) -> Result<Vec<Ve
 ///
 /// # Errors
 /// `ValueError` if the length is not a triangular number.
+#[allow(clippy::needless_range_loop)]
 pub fn squareform(condensed: &[f64]) -> Result<Vec<Vec<f64>>> {
     let len = condensed.len();
     let d = ((1.0 + (1.0 + 8.0 * len as f64).sqrt()) / 2.0).ceil() as usize;
@@ -636,16 +637,28 @@ pub fn squareform(condensed: &[f64]) -> Result<Vec<Vec<f64>>> {
             "Incompatible vector size. It must be a binomial coefficient n choose 2 for some integer n >= 2.",
         ));
     }
-    let mut flat = vec![0.0; d * d];
+    // the upper triangle row by row (whole slices of the condensed vector), then mirrored in blocks of 8 columns so that the strided
+    // writes of the lower triangle reuse the same few cache lines
+    let mut m: Vec<Vec<f64>> = vec![vec![0.0; d]; d];
     let mut k = 0;
-    for i in 0..d {
-        for j in i + 1..d {
-            flat[i * d + j] = condensed[k];
-            flat[j * d + i] = condensed[k];
-            k += 1;
+    for (i, row) in m.iter_mut().enumerate() {
+        let w = d - i - 1;
+        row[i + 1..].copy_from_slice(&condensed[k..k + w]);
+        k += w;
+    }
+    const B: usize = 8;
+    for bi in (0..d).step_by(B) {
+        let ie = (bi + B).min(d);
+        for bj in (bi..d).step_by(B) {
+            let je = (bj + B).min(d);
+            for i in bi..ie {
+                for j in bj.max(i + 1)..je {
+                    let v = m[i][j];
+                    m[j][i] = v;
+                }
+            }
         }
     }
-    let m: Vec<Vec<f64>> = flat.chunks(d).map(<[f64]>::to_vec).collect();
     Ok(m)
 }
 
@@ -678,4 +691,33 @@ pub fn distance_matrix(x: &[Vec<f64>], y: &[Vec<f64>], p: f64) -> Result<Vec<Vec
     x.iter()
         .map(|a| y.iter().map(|b| minkowski(a, b, p, None)).collect())
         .collect()
+}
+
+#[cfg(test)]
+mod squareform_tests {
+    use super::*;
+
+    #[test]
+    #[allow(clippy::needless_range_loop)]
+    fn square_matrix_is_symmetric_with_the_condensed_values() {
+        for d in [1_usize, 2, 3, 8, 9, 17, 50] {
+            let len = d * (d - 1) / 2;
+            let c: Vec<f64> = (0..len).map(|k| k as f64 + 1.0).collect();
+            let m = squareform(&c).unwrap();
+            assert_eq!(m.len(), d);
+            let mut k = 0;
+            for i in 0..d {
+                assert_eq!(m[i][i], 0.0);
+                for j in i + 1..d {
+                    assert_eq!(m[i][j], c[k]);
+                    assert_eq!(m[j][i], c[k]);
+                    k += 1;
+                }
+            }
+            assert_eq!(squareform_to_condensed(&m).unwrap(), c);
+        }
+        assert!(squareform(&[1.0, 2.0]).is_err());
+        let nan = squareform(&[f64::NAN]).unwrap();
+        assert!(nan[0][1].is_nan() && nan[1][0].is_nan());
+    }
 }

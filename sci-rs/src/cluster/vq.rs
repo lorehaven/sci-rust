@@ -27,12 +27,13 @@ pub fn whiten(obs: &[Vec<f64>]) -> Vec<Vec<f64>> {
         .collect()
 }
 
+fn dist_sq(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f64>()
+}
+
+#[cfg(test)]
 fn dist(a: &[f64], b: &[f64]) -> f64 {
-    a.iter()
-        .zip(b)
-        .map(|(x, y)| (x - y) * (x - y))
-        .sum::<f64>()
-        .sqrt()
+    dist_sq(a, b).sqrt()
 }
 
 /// `scipy.cluster.vq.vq(obs, code_book)`: the index of the nearest code and its distance for every observation.
@@ -49,10 +50,17 @@ pub fn vq(obs: &[Vec<f64>], code_book: &[Vec<f64>]) -> Result<(Vec<usize>, Vec<f
     let mut dists = Vec::with_capacity(obs.len());
     for o in obs {
         let mut best = (f64::INFINITY, 0usize);
+        // the square root is taken only for a code whose squared distance is below the best one so far (the root is monotone, so any
+        // other code cannot be accepted); the codes accepted are those of comparing the roots
+        let mut best_sq = f64::INFINITY;
         for (i, c) in code_book.iter().enumerate() {
-            let d = dist(o, c);
-            if d < best.0 {
-                best = (d, i);
+            let sq = dist_sq(o, c);
+            if sq < best_sq {
+                let d = sq.sqrt();
+                if d < best.0 {
+                    best = (d, i);
+                    best_sq = sq;
+                }
             }
         }
         codes.push(best.1);
@@ -132,4 +140,36 @@ pub fn kmeans2(
         code = new_code;
     }
     Ok((code, label))
+}
+
+#[cfg(test)]
+mod vq_tests {
+    use super::*;
+
+    #[test]
+    fn nearest_code_matches_a_plain_scan() {
+        let obs: Vec<Vec<f64>> = (0..200)
+            .map(|i| vec![(i * 7 % 13) as f64 * 0.3, (i * 5 % 11) as f64 * 0.7])
+            .collect();
+        let book: Vec<Vec<f64>> = (0..6)
+            .map(|i| vec![i as f64 * 0.9, (i * i % 5) as f64])
+            .collect();
+        let (codes, dists) = vq(&obs, &book).unwrap();
+        for (o, (&c, &d)) in obs.iter().zip(codes.iter().zip(&dists)) {
+            let mut best = (f64::INFINITY, 0);
+            for (i, b) in book.iter().enumerate() {
+                let x = dist(o, b);
+                if x < best.0 {
+                    best = (x, i);
+                }
+            }
+            assert_eq!((c, d), (best.1, best.0));
+        }
+        // ties go to the first code; NaN and infinity give code 0
+        let (c, d) = vq(&[vec![0.0]], &[vec![1.0], vec![-1.0]]).unwrap();
+        assert_eq!((c[0], d[0]), (0, 1.0));
+        let (c, d) = vq(&[vec![f64::NAN]], &[vec![1.0]]).unwrap();
+        assert_eq!(c[0], 0);
+        assert!(d[0].is_infinite());
+    }
 }

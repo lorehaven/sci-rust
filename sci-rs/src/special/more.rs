@@ -703,16 +703,41 @@ pub fn logsumexp(a: &[f64]) -> f64 {
             m
         };
     }
-    m + exp_shifted(a, m).iter().sum::<f64>().ln()
+    m + exp_shifted_sum(a, m).ln()
 }
 
 /// `scipy.special.softmax(x)`.
 #[must_use]
 pub fn softmax(x: &[f64]) -> Vec<f64> {
     let m = x.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let e = exp_shifted(x, m);
-    let s: f64 = e.iter().sum();
-    e.iter().map(|v| v / s).collect()
+    if x.len() <= CACHE_FIT {
+        let mut e = exp_shifted(x, m);
+        let s: f64 = e.iter().sum();
+        scale_down(&mut e, s);
+        return e;
+    }
+    // a long array in blocks that stay in the cache, rather than a pass over the whole array for each step
+    let mut out = vec![0.0; x.len()];
+    let mut sum = 0.0;
+    for (xs, os) in x.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
+        let e = exp_shifted(xs, m);
+        os.copy_from_slice(&e);
+        sum += e.iter().sum::<f64>();
+    }
+    scale_down(&mut out, sum);
+    out
+}
+
+/// Arrays up to this many values are handled whole; longer ones in blocks of [`BLOCK`].
+const CACHE_FIT: usize = 1 << 18;
+const BLOCK: usize = 4096;
+
+/// `v /= s` for every element.
+#[inline(never)]
+fn scale_down(v: &mut [f64], s: f64) {
+    for e in v {
+        *e /= s;
+    }
 }
 
 /// `exp(x_i - m)` for every element, through the vectorised `exp` of `num-rs` (the C library's `exp` is several times slower
@@ -722,9 +747,50 @@ fn exp_shifted(x: &[f64], m: f64) -> Vec<f64> {
     num_rs::exp(&shifted).to_vec()
 }
 
+/// The sum of `exp(x_i - m)`, added in order (the block sums of a long array are carried on, so the order is the same).
+fn exp_shifted_sum(x: &[f64], m: f64) -> f64 {
+    if x.len() <= CACHE_FIT {
+        return exp_shifted(x, m).iter().sum();
+    }
+    let mut sum = 0.0;
+    for xs in x.chunks(BLOCK) {
+        for v in exp_shifted(xs, m) {
+            sum += v;
+        }
+    }
+    sum
+}
+
 /// `scipy.special.log_softmax(x)`.
 #[must_use]
 pub fn log_softmax(x: &[f64]) -> Vec<f64> {
     let l = logsumexp(x);
     x.iter().map(|v| v - l).collect()
+}
+
+#[cfg(test)]
+mod softmax_block_tests {
+    use super::*;
+
+    #[test]
+    fn softmax_sums_to_one_across_blocks() {
+        for n in [0_usize, 1, 2, 4095, 4096, 4097, 10_000, 262_145, 300_000] {
+            let x: Vec<f64> = (0..n).map(|i| ((i * 31 % 17) as f64) * 0.3 - 2.0).collect();
+            let s = softmax(&x);
+            assert_eq!(s.len(), n);
+            if n > 0 {
+                assert!((s.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+                let m = x.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                let denom: f64 = x.iter().map(|v| (v - m).exp()).sum();
+                for (v, sv) in x.iter().zip(&s) {
+                    assert!((sv - (v - m).exp() / denom).abs() <= 1e-14);
+                }
+            }
+        }
+        assert!(softmax(&[1.0, f64::NAN]).iter().all(|v| v.is_nan()));
+        let big = softmax(&[1000.0, 1000.0]);
+        assert!((big[0] - 0.5).abs() < 1e-15);
+        let inf = softmax(&[f64::NEG_INFINITY, 0.0]);
+        assert_eq!(inf, vec![0.0, 1.0]);
+    }
 }

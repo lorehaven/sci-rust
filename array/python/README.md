@@ -1,5 +1,7 @@
 # python-array
 
+On crates.io: `scirust-python-array` (`cargo add scirust-python-array`), imported as `python_array`. Part of [sci-rust](https://github.com/lorehaven/sci-rust); documentation: <https://lorehaven.github.io/sci-rust/>.
+
 `PythonArray<T>`: Python's `list` in Rust. A `Vec<T>` that answers to the list's rules: signed indexes (`a[-1]`), Python's
 slices (`Slice::all().by(-1)` is `a[::-1]`), `append`/`extend`/`insert`/`remove`/`pop`/`index`/`count`/`sort`, `+` and `*`,
 and `IndexError` / `ValueError` as `Result`s with CPython's messages. Elements can be anything (numbers, strings, bools,

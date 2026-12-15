@@ -17,7 +17,7 @@ The surface follows the `num`, `num-traits` and `num-complex` crates closely eno
 
 | | |
 |---|---|
-| Version | 0.1.0, edition 2024, MIT |
+| Version | 0.1.0, edition 2024, BSD-3-Clause |
 | Features | none |
 | Dependencies | none |
 | Unsafe | forbidden (`#![forbid(unsafe_code)]`) |

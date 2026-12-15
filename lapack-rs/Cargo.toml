@@ -1,5 +1,5 @@
 [package]
-name = "lapack-rs"
+name = "scirust-lapack"
 version = "0.1.0"
 edition.workspace = true
 authors.workspace = true
@@ -9,15 +9,15 @@ categories = ["science", "mathematics", "algorithms"]
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
-readme.workspace = true
+readme = "README.md"
 
 [lib]
 name = "lapack_rs"
 path = "src/lib.rs"
 
 [dependencies]
-fortran-array = { path = "../array/fortran" }
-num-core = { path = "../num-core" }
+fortran-array = { package = "scirust-fortran-array", version = "0.1.0", path = "../array/fortran" }
+num-core = { package = "scirust-core", version = "0.1.0", path = "../num-core" }
 
 [dev-dependencies]
 rstest.workspace = true

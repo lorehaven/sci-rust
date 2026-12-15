@@ -1,6 +1,6 @@
 //! Timings of the operations that matter most for speed: products, solves, decompositions, sums.
 //!
-//! `cargo bench -p num-rs`; `benches/numpy_baseline.py` times the same operations in NumPy on the same inputs.
+//! `cargo bench -p scirust-num`; `benches/numpy_baseline.py` times the same operations in NumPy on the same inputs.
 
 use criterion::{Criterion, black_box, criterion_group, criterion_main};
 use num_rs::linalg;

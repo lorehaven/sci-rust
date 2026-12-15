@@ -17,7 +17,7 @@ The layout is NumPy's: `numpy.zeros` is `num_rs::zeros`, `numpy.ndarray` is `num
 
 | | |
 |---|---|
-| Version | 0.1.0, edition 2024, MIT |
+| Version | 0.1.0, edition 2024, BSD-3-Clause |
 | Features | none |
 | Dependencies | `fortran-array`, `lapack-rs`, `num-core` (dev: `python-array`) |
 | Unsafe | forbidden |

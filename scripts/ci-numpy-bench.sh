@@ -40,7 +40,7 @@ cat "$out/machine.txt"
 filter=""
 [ -n "${CATALOG_FILTER:-}" ] && filter="--filter ${CATALOG_FILTER}"
 # shellcheck disable=SC2086
-cargo bench -p num-rs --bench catalog -- $filter --out "$out/catalog_rust.tsv"
+cargo bench -p scirust-num --bench catalog -- $filter --out "$out/catalog_rust.tsv"
 # shellcheck disable=SC2086
 python3 num-rs/benches/catalog.py $filter --out "$out/catalog_numpy.tsv"
 

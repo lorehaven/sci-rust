@@ -29,6 +29,6 @@ mkdir -p "$out"
 cat "$out/machine.txt"
 
 filter="${CATALOG_FILTER:-}"
-cargo bench -p sci-rs --bench catalog -- $filter >"$out/catalog_rust.tsv"
+cargo bench -p scirust-sci --bench catalog -- $filter >"$out/catalog_rust.tsv"
 python3 sci-rs/benches/catalog.py $filter >"$out/catalog_scipy.tsv"
 python3 sci-rs/tools/bench_report.py "$out/catalog_rust.tsv" "$out/catalog_scipy.tsv" --csv "$out/results.csv" | tee "$out/report.md"

@@ -12,7 +12,7 @@
 //! set `LAPACK_BENCH=1` to rebuild it at `-O3` first:
 //!
 //! ```sh
-//! LAPACK_BENCH=1 cargo bench -p lapack-rs
+//! LAPACK_BENCH=1 cargo bench -p scirust-lapack
 //! ```
 //!
 //! Without gfortran / the reference tree the Fortran side is absent and only

@@ -15,7 +15,7 @@ mkdir -p target/ci
 rc=0
 # Release mode is for lapack-rs only: some tests of the array crates check what a debug build checks (an index below a
 # lower bound panics only with debug assertions on), and the plain `test` stage of the pipeline runs those.
-cargo test -p lapack-rs --release --no-fail-fast >target/ci/lapack-parity.log 2>&1 || rc=1
+cargo test -p scirust-lapack --release --no-fail-fast >target/ci/lapack-parity.log 2>&1 || rc=1
 
 # A panic's message is on the line after it: that is what says which element, case and value.
 grep -E -A2 '^test result|^test .* FAILED|panicked at' target/ci/lapack-parity.log | grep -v '^--$' >target/ci/lapack-parity-summary.txt || true

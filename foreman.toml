@@ -1,0 +1,28 @@
+# Foreman - the release tasks of sci-rust. There is no estate to run (no services or containers): `foreman run <task>`
+# runs one of the steps that publish the crates to crates.io, in this order:
+#
+#   foreman run names     are the crate names still free on crates.io? (read-only, asks the public API)
+#   foreman run check     fmt, clippy, tests, `cargo package` and a publish dry run of all seven crates (publishes nothing)
+#   foreman run publish   publishes the crates in dependency order (needs `cargo login`, a clean tree and CONFIRM=yes in your shell:
+#                         CONFIRM=yes foreman run publish)
+#
+#   foreman list          what this file defines
+
+[project]
+name = "sci-rust"
+description = "release tasks for the scirust-* crates"
+
+[tasks.names]
+description = "checking the crate names on crates.io"
+command = ["sh", "scripts/crates-io-names.sh"]
+
+[tasks.check]
+description = "checking the workspace before a release (publishes nothing)"
+command = ["sh", "scripts/crates-io-check.sh"]
+done = "ready to publish"
+
+[tasks.publish]
+description = "publishing the crates to crates.io"
+warn = "this publishes scirust-core ... scirust-sci to crates.io; versions cannot be deleted, only yanked"
+command = ["sh", "scripts/crates-io-publish.sh"]
+done = "published"

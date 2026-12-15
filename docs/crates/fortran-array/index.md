@@ -17,7 +17,7 @@ LAPACK's documentation, and the Fortran source `lapack-rs` is ported from, descr
 
 | | |
 |---|---|
-| Version | 0.1.0, edition 2024, MIT |
+| Version | 0.1.0, edition 2024, BSD-3-Clause |
 | Features | none |
 | Dependencies | `base-array` (dev: `rstest`) |
 | Unsafe | forbidden |

@@ -1,5 +1,7 @@
 # sci-rs
 
+On crates.io: `scirust-sci` (`cargo add scirust-sci`), imported as `sci_rs`. Part of [sci-rust](https://github.com/lorehaven/sci-rust); documentation: <https://lorehaven.github.io/sci-rust/>.
+
 SciPy in Rust, on [num-rs](../num-rs) (NumPy) and [lapack-rs](../lapack-rs) (LAPACK). The layout is SciPy's:
 `scipy.constants.c` is `sci_rs::constants::c`, `scipy.linalg.toeplitz` is `sci_rs::linalg::toeplitz`, so a SciPy name is found under
 the same name (the [scipy-tracker](../external/scipy-tracker) reads it that way and says what is still missing).
@@ -42,7 +44,7 @@ No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.
 
 ## Speed
 
-`benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
+`benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p scirust-sci --bench catalog`,
 `python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`, `perf/results.csv`) has a
 geometric mean of 0.39 against SciPy (sci-rs's time over SciPy's, below 1 is faster): well ahead for the optimisers (0.04), numerical
 integration (0.06) and differentiation (0.07) and the signal functions (0.24), ahead on `ndimage` (0.32), statistics (0.33), `spatial` (0.44),

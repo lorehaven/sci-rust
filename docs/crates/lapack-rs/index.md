@@ -17,7 +17,7 @@ Every routine of reference LAPACK (`SRC/`, `BLAS/SRC/`, `INSTALL/`) plus the tes
 
 | | |
 |---|---|
-| Version | 0.1.0, edition 2024, MIT |
+| Version | 0.1.0, edition 2024, BSD-3-Clause |
 | Features | none |
 | Dependencies | `fortran-array`, `num-core` (dev: `rstest`, `criterion`) |
 | Unsafe | forbidden |

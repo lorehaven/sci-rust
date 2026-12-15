@@ -1,5 +1,5 @@
 //! The benchmark catalog of sci-rs: the same cases as `catalog.py`, on the same inputs, timed the same way (the best of several
-//! runs). Prints `name<TAB>seconds` lines. `cargo bench -p sci-rs --bench catalog [-- filter]`.
+//! runs). Prints `name<TAB>seconds` lines. `cargo bench -p scirust-sci --bench catalog [-- filter]`.
 
 use std::hint::black_box;
 use std::time::Instant;

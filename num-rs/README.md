@@ -1,5 +1,7 @@
 # num-rs
 
+On crates.io: `scirust-num` (`cargo add scirust-num`), imported as `num_rs`. Part of [sci-rust](https://github.com/lorehaven/sci-rust); documentation: <https://lorehaven.github.io/sci-rust/>.
+
 NumPy in Rust. The layout is NumPy's: `numpy.zeros` is `num_rs::zeros`, `numpy.ndarray` is `num_rs::ndarray::NdArray`,
 `numpy.concatenate` is `num_rs::concatenate`, so a NumPy name is found under the same name (the
 [numpy-tracker](../external/numpy-tracker) reads it that way and says what is still missing).
@@ -75,7 +77,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 ## Speed
 
-`cargo bench -p num-rs` times the hot operations; `benches/numpy_baseline.py` times the same inputs in NumPy. The figures
+`cargo bench -p scirust-num` times the hot operations; `benches/numpy_baseline.py` times the same inputs in NumPy. The figures
 below are from the committed run of the catalog (see below; `perf/results.csv`, NumPy 2.5.5, Ryzen 9 9950X). Microseconds,
 median; num-rs over NumPy is the time ratio (below 1: num-rs is faster):
 

@@ -5,7 +5,7 @@ Reads the raw estimates criterion writes under ``target/criterion`` and injects
 them into ``bench_report_template.html`` (next to this script), producing a
 single self-contained HTML file. Re-run it after any
 
-    LAPACK_BENCH=1 cargo bench -p lapack-rs --bench fortran_vs_rust
+    LAPACK_BENCH=1 cargo bench -p scirust-lapack --bench fortran_vs_rust
 
 and the report reflects that run — the numbers are never hand-copied.
 
@@ -116,7 +116,7 @@ def main() -> int:
 
     if not os.path.isdir(args.criterion):
         print(f"error: no criterion data at {args.criterion}\n"
-              f"run:  LAPACK_BENCH=1 cargo bench -p lapack-rs --bench fortran_vs_rust",
+              f"run:  LAPACK_BENCH=1 cargo bench -p scirust-lapack --bench fortran_vs_rust",
               file=sys.stderr)
         return 1
 

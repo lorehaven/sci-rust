@@ -3,7 +3,7 @@
 signed zeros, the boundaries between the branches of the algorithms), and reports for every function the worst relative error and
 the number of inputs that differ by more than 1e-13.
 
-    cargo build --release -p sci-rs --example special_check
+    cargo build --release -p scirust-sci --example special_check
     python3 sci-rs/tools/compare_special.py [function ...]
 
 The functions are those of `sci-rs/examples/special_check.rs`. The golden tests of the crate fix a few dozen values per function;
@@ -122,7 +122,7 @@ for name in names:
     else:
         f = sp.zeta if name == 'hurwitz' else getattr(sp, name)
     if len(out) != len(xs):
-        sys.exit(f"{name}: the binary printed {len(out)} values for {len(xs)} inputs (is it built? cargo build --release -p sci-rs --example special_check)")
+        sys.exit(f"{name}: the binary printed {len(out)} values for {len(xs)} inputs (is it built? cargo build --release -p scirust-sci --example special_check)")
     worst = (0.0, None, None, None); nbad = 0
     with np.errstate(all='ignore'):
         for x, g in zip(xs, out):

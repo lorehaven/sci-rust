@@ -40,13 +40,13 @@ mkdir -p "$out"
 } >"$out/machine.txt"
 cat "$out/machine.txt"
 
-# `-p lapack-rs`: num-rs has a bench of the same name, which would run too and overwrite this file with its own format.
+# `-p scirust-lapack`: num-rs has a bench of the same name, which would run too and overwrite this file with its own format.
 # The benchmark binary runs in lapack-rs/, so the output path has to be absolute. LAPACK_BENCH=1 makes build.rs build the
 # reference optimised (-O3 -funroll-loops, no -march=native) instead of bit-exact.
 filter=""
 [ -n "${CATALOG_FILTER:-}" ] && filter="--filter ${CATALOG_FILTER}"
 # shellcheck disable=SC2086
-LAPACK_BENCH=1 cargo bench -p lapack-rs --bench catalog -- $filter --out "$out/catalog.tsv"
+LAPACK_BENCH=1 cargo bench -p scirust-lapack --bench catalog -- $filter --out "$out/catalog.tsv"
 
 python3 lapack-rs/tools/catalog_report.py "$out/catalog.tsv" --out-dir "$out/report" | tee "$out/report.log"
 

@@ -6,7 +6,7 @@
 //! anything, so run it with
 //!
 //! ```sh
-//! LAPACK_BENCH=1 cargo bench -p lapack-rs --bench catalog -- --out target/catalog.tsv
+//! LAPACK_BENCH=1 cargo bench -p scirust-lapack --bench catalog -- --out target/catalog.tsv
 //! python3 lapack-rs/tools/catalog_report.py target/catalog.tsv
 //! ```
 //!

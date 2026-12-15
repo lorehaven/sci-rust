@@ -17,4 +17,4 @@ if ! cmp -s "$work/committed.tsv" "$work/fresh.tsv"; then
   echo "ci-python-parity: python3 $(python3 -V) gives other results than tests/golden/list_cases.tsv" >&2
   exit 1
 fi
-cargo test -p python-array --no-fail-fast 2>&1 | tee target/ci/python-parity.log
+cargo test -p scirust-python-array --no-fail-fast 2>&1 | tee target/ci/python-parity.log

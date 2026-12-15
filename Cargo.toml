@@ -20,7 +20,7 @@ keywords = ["scientific-computing", "arrays", "linear-algebra"]
 categories = ["science", "mathematics"]
 homepage = "https://github.com/lorehaven"
 repository = "https://github.com/lorehaven/sci-rust"
-license = "MIT"
+license = "BSD-3-Clause"
 readme = "README.md"
 
 [workspace.dependencies]

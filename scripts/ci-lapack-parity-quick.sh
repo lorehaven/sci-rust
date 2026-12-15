@@ -69,7 +69,7 @@ log=target/ci/lapack-parity-quick.log
 run_filters() {
   rc_run=0
   # shellcheck disable=SC2086
-  cargo test -p lapack-rs --release --no-fail-fast --test fortran_parity --test matgen_parity -- $1 >"$log" 2>&1 || rc_run=1
+  cargo test -p scirust-lapack --release --no-fail-fast --test fortran_parity --test matgen_parity -- $1 >"$log" 2>&1 || rc_run=1
   grep -E -A2 '^test result|^test .* FAILED|panicked at' "$log" | grep -v '^--$' || true
   ran=$(grep -E '^test result' "$log" | sed -E 's/.* ([0-9]+) passed.*/\1/' | awk '{ n += $1 } END { print n + 0 }')
 }

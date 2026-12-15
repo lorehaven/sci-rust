@@ -23,4 +23,4 @@ if ! python3 scripts/golden_compare.py "$work/committed.tsv" "$work/fresh.tsv"; 
   echo "ci-numpy-parity: NumPy $(python3 -c 'import numpy; print(numpy.__version__)') gives other results than tests/golden/ndarray_cases.tsv" >&2
   exit 1
 fi
-cargo test -p num-rs --no-fail-fast 2>&1 | tee target/ci/numpy-parity.log
+cargo test -p scirust-num --no-fail-fast 2>&1 | tee target/ci/numpy-parity.log

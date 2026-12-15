@@ -35,9 +35,14 @@ CRATES = [
 ]
 
 
+# the name each crate has on crates.io (the book keeps the project names)
+PACKAGE = {"num-core": "scirust-core", "base-array": "scirust-base-array", "fortran-array": "scirust-fortran-array",
+           "python-array": "scirust-python-array", "lapack-rs": "scirust-lapack", "num-rs": "scirust-num", "sci-rs": "scirust-sci"}
+
+
 def run_rustdoc():
     for _, pkg, _, _ in CRATES:
-        subprocess.run(["cargo", "+nightly", "rustdoc", "-p", pkg, "--lib", "--", "-Z", "unstable-options", "--output-format", "json"],
+        subprocess.run(["cargo", "+nightly", "rustdoc", "-p", PACKAGE[pkg], "--lib", "--", "-Z", "unstable-options", "--output-format", "json"],
                        cwd=ROOT, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

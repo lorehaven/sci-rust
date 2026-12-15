@@ -15,7 +15,7 @@ The scripts expect
   or symlink it; it is hard-coded in a handful of scripts),
 - a scratch directory `/tmp/lapack-rs-translate` — run `./setup.sh` to create
   it (it also copies `split/`, see below),
-- `python3` and, for `sigs.py`, a built `cargo doc --no-deps -p lapack-rs`.
+- `python3` and, for `sigs.py`, a built `cargo doc --no-deps -p scirust-lapack`.
 
 ## Pipeline
 

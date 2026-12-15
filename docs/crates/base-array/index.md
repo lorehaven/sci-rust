@@ -17,7 +17,7 @@ The trait the array crates implement, and the pieces they share.
 
 | | |
 |---|---|
-| Version | 0.1.0, edition 2024, MIT |
+| Version | 0.1.0, edition 2024, BSD-3-Clause |
 | Features | none |
 | Dependencies | `num-core` |
 | Unsafe | forbidden |

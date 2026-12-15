@@ -1,5 +1,7 @@
 # fortran-array
 
+On crates.io: `scirust-fortran-array` (`cargo add scirust-fortran-array`), imported as `fortran_array`. Part of [sci-rust](https://github.com/lorehaven/sci-rust); documentation: <https://lorehaven.github.io/sci-rust/>.
+
 Fortran-style arrays for code translated from Fortran, so the translation can keep the original's
 subscripts and storage rules.
 

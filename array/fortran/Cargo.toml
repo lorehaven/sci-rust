@@ -1,5 +1,5 @@
 [package]
-name = "fortran-array"
+name = "scirust-fortran-array"
 version = "0.1.0"
 edition.workspace = true
 authors.workspace = true
@@ -9,14 +9,14 @@ categories = ["data-structures", "science"]
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
-readme.workspace = true
+readme = "README.md"
 
 [lib]
 name = "fortran_array"
 path = "src/lib.rs"
 
 [dependencies]
-base-array = { path = "../base" }
+base-array = { package = "scirust-base-array", version = "0.1.0", path = "../base" }
 
 [dev-dependencies]
 rstest.workspace = true

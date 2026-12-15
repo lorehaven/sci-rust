@@ -19,6 +19,12 @@ compare against.
 
 ## Unreleased
 
+- **Release preparation (crates.io)**: the packages are named `scirust-core`, `scirust-base-array`, `scirust-fortran-array`,
+  `scirust-python-array`, `scirust-lapack`, `scirust-num` and `scirust-sci` (`num-rs` and `sci-rs` are taken on crates.io);
+  directories and library names (`num_rs`, `sci_rs`, ...) are unchanged. License is `BSD-3-Clause`, matching the LICENSE files
+  (it said `MIT` in the manifests). Path dependencies carry versions, every crate has its own README and LICENSE, and
+  `cargo package --workspace` verifies all seven.
+
 - **Removed** the opt-in `unsafe` feature again (AVX-512 copies, worker pool, uninitialised transposed copy, prefetch): the
   gain was 1.11 times for num-rs, 1.01 for sci-rs and 0.99 for lapack-rs on the catalogs, for four `unsafe` surfaces. All
   four crates are `#![forbid(unsafe_code)]` with no cargo features.

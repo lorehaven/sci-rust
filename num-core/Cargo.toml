@@ -1,5 +1,5 @@
 [package]
-name = "num-core"
+name = "scirust-core"
 version = "0.1.0"
 edition.workspace = true
 authors.workspace = true
@@ -9,7 +9,7 @@ categories = ["mathematics", "science"]
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
-readme.workspace = true
+readme = "README.md"
 
 [lib]
 name = "num_core"

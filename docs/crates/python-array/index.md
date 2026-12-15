@@ -19,7 +19,7 @@ It is the list, not a NumPy array: one dimension, any element type, no shape. A 
 
 | | |
 |---|---|
-| Version | 0.1.0, edition 2024, MIT |
+| Version | 0.1.0, edition 2024, BSD-3-Clause |
 | Features | none |
 | Dependencies | none (dev: `rstest`) |
 | Unsafe | forbidden |

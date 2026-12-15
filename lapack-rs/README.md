@@ -1,5 +1,7 @@
 # lapack-rs
 
+On crates.io: `scirust-lapack` (`cargo add scirust-lapack`), imported as `lapack_rs`. Part of [sci-rust](https://github.com/lorehaven/sci-rust); documentation: <https://lorehaven.github.io/sci-rust/>.
+
 LAPACK reimplementation in Rust
 
 ## Reference version
@@ -91,9 +93,9 @@ routines of more than a microsecond are about 2-3.2x slower: `slatm6`, `sgbcon`,
 Reproduce:
 
 ```sh
-python3 lapack-rs/tools/translate/sigs.py --build      # after `cargo doc --no-deps -p lapack-rs`
+python3 lapack-rs/tools/translate/sigs.py --build      # after `cargo doc --no-deps -p scirust-lapack`
 python3 lapack-rs/tools/prune_bench_catalog.py         # regenerate benches/catalog/generated.rs
-LAPACK_BENCH=1 cargo bench -p lapack-rs --bench catalog -- --out target/catalog.tsv
+LAPACK_BENCH=1 cargo bench -p scirust-lapack --bench catalog -- --out target/catalog.tsv
 python3 lapack-rs/tools/catalog_report.py target/catalog.tsv
 ```
 

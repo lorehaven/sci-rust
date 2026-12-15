@@ -24,7 +24,7 @@ python-array  (standalone)
 | `lapack-rs` | `fortran-array`, `num-core` |
 | `num-rs` | `fortran-array`, `lapack-rs`, `num-core` |
 
-All six are version 0.1.0, edition 2024, MIT. The only external dependencies are dev-only: `rstest` for tests and `criterion` for the `lapack-rs` benchmarks. The libraries themselves have none, which is what "pure Rust" means here: `cargo build` needs only `rustc`.
+All six are version 0.1.0, edition 2024, BSD-3-Clause. The only external dependencies are dev-only: `rstest` for tests and `criterion` for the `lapack-rs` benchmarks. The libraries themselves have none, which is what "pure Rust" means here: `cargo build` needs only `rustc`.
 
 ## Features
 
@@ -50,7 +50,7 @@ To build for another machine set `RUSTFLAGS` (it replaces the config's setting).
 ```sh
 cargo build --workspace
 cargo test --workspace
-cargo +nightly fmt -p num-rs -p python-array
+cargo +nightly fmt -p scirust-num -p scirust-python-array
 cargo clippy --workspace --all-targets -- -D warnings
 anvil lint --all-targets --deny-warnings
 anvil docs check

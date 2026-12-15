@@ -22,4 +22,4 @@ if ! python3 scripts/golden_compare.py "$work/committed.tsv" "$work/fresh.tsv"; 
   echo "ci-scipy-parity: SciPy $(python3 -c 'import scipy; print(scipy.__version__)') gives other results than tests/golden/scipy_cases.tsv" >&2
   exit 1
 fi
-cargo test -p sci-rs --no-fail-fast 2>&1 | tee target/ci/scipy-parity.log
+cargo test -p scirust-sci --no-fail-fast 2>&1 | tee target/ci/scipy-parity.log

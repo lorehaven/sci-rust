@@ -40,7 +40,7 @@ compare against.
   - `softmax`, `logsumexp`, `log_softmax` sum pairwise as NumPy does, and `spectrogram`, `csd`, `coherence`, `stft`
     use the batched real transform: last bits differ from before.
 - **Benchmarks** (idle Ryzen 9 9950X, committed in `*/perf`, against the run of the commit before): lapack-rs 0.95 to 0.93
-  Rust over Fortran, num-rs 1.52 to 1.76 over NumPy (624 cases faster, from 567), sci-rs 2.29 to 2.57 over SciPy (362
+  Rust over Fortran, num-rs 1.52 to 1.78 over NumPy (640 cases faster, from 567), sci-rs 2.29 to 2.59 over SciPy (371
   cases faster, from 339).
   Several single-precision complex routines of lapack-rs time 30 to 45% slower than in the last run with the same
   instruction counts (code and data layout; checked with callgrind on `clauu2`). Aligning loops (`-C llvm-args=-align-loops=32`)
@@ -48,7 +48,7 @@ compare against.
 - **Faster** (num-rs): `rfft` 1.2 to 1.3 times and `irfft` 6 to 7% on a single vector (the two halves of the symmetric
   post-processing are made in one pass, bit for bit the same values: `rfft 1024` 3.2 to 2.5 µs, `rfft 65536` 236 to 188 µs,
   `rfft 1e6` 4.85 to 4.17 ms, all now ahead of NumPy), and `rfft` along an inner axis of a large array goes through
-  the batched row kernel (a transposed copy first). These two figures are not yet in the committed `perf` results.
+  the batched row kernel (a transposed copy first).
 - **Faster** (num-rs, sci-rs): `mean` along the last axis of `f64` data 3 to 4 times (no conversion buffer), `cumsum`/`cumprod`
   of a one-dimensional array 15 to 40% (no copy first), `find_peaks` with `distance` 20% (branch-free selection, integer sort
   keys).

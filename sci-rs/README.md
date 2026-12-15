@@ -44,7 +44,7 @@ No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.
 
 `benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
 `python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`, `perf/results.csv`) has a
-geometric mean of 2.57 against SciPy: well ahead for the optimisers (26), numerical integration (16) and differentiation (14)
+geometric mean of 2.59 against SciPy: well ahead for the optimisers (26), numerical integration (16) and differentiation (14)
 and the signal functions (4.2), ahead on `ndimage` (3.1), statistics (3.0), `spatial` (2.3), `interpolate` (2.0), linear algebra (1.9),
 `cluster` (1.5), `sparse` (1.4) and `special` (1.33), behind for `fft` (0.90) and `fftpack` (0.81). The Bessel, error, gamma, incomplete
 gamma, elliptic, zeta, Airy, Fresnel and hypergeometric functions of `special`, and the Gauss-Hermite rules for large orders, are ports

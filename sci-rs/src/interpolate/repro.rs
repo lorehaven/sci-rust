@@ -56,51 +56,92 @@ struct Lsq {
     fp: f64,
 }
 
-fn dense(rows: &[Vec<f64>], cols: usize) -> Result<NdArray<f64>> {
-    let flat: Vec<f64> = rows.iter().flat_map(|r| r.iter().copied()).collect();
-    NdArray::from_vec(flat, &[rows.len(), cols])
+/// The rows of a banded system, one after the other in `vals`: row `n` has its values from column `lo[n]`, up to `end[n]`.
+#[derive(Clone, Default)]
+struct BandRows {
+    lo: Vec<usize>,
+    end: Vec<usize>,
+    vals: Vec<f64>,
 }
 
-/// The upper triangular band `r` (`r[i][l]` is `R[i][i + l]`, `w` wide) and the transformed right-hand sides `z` of the banded
-/// system whose row `r` has the values `rows[r].1` from column `rows[r].0` (the other entries are zero) and the right-hand side
-/// `rhs[r]`, by Givens rotations as FITPACK does. `w` is the length of the longest row.
+impl BandRows {
+    fn len(&self) -> usize {
+        self.lo.len()
+    }
+
+    fn row(&self, n: usize) -> &[f64] {
+        let start = if n == 0 { 0 } else { self.end[n - 1] };
+        &self.vals[start..self.end[n]]
+    }
+
+    fn push(&mut self, lo: usize, vals: impl IntoIterator<Item = f64>) {
+        self.lo.push(lo);
+        self.vals.extend(vals);
+        self.end.push(self.vals.len());
+    }
+
+    /// The rows with their first columns.
+    fn iter(&self) -> impl Iterator<Item = (usize, &[f64])> {
+        (0..self.len()).map(|n| (self.lo[n], self.row(n)))
+    }
+
+    /// The length of the longest row.
+    fn width(&self) -> usize {
+        (0..self.len())
+            .map(|n| self.row(n).len())
+            .max()
+            .unwrap_or(1)
+    }
+}
+
+/// The upper triangular band `r` (`r[i * w + l]` is `R[i][i + l]`, `w` wide) and the transformed right-hand sides `z` (`d` per
+/// row) of the banded system `rows` (the other entries are zero) with the right-hand sides `rhs` (`d` per row), by Givens
+/// rotations as FITPACK does. `w` is the length of the longest row.
 fn band_triangularize(
-    rows: &[(usize, Vec<f64>)],
-    rhs: &[Vec<f64>],
+    rows: &BandRows,
+    rhs: &[f64],
     nc: usize,
     w: usize,
     d: usize,
-) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
-    let mut r = vec![vec![0.0_f64; w]; nc];
-    let mut z = vec![vec![0.0_f64; d]; nc];
+) -> (Vec<f64>, Vec<f64>) {
+    let mut r = vec![0.0_f64; nc * w];
+    let mut z = vec![0.0_f64; nc * d];
     // in order of the first column, so that the fill-in of a row stays near the row
     let mut order: Vec<usize> = (0..rows.len()).collect();
-    order.sort_by_key(|&n| rows[n].0);
+    order.sort_by_key(|&n| rows.lo[n]);
+    let (mut h, mut yr) = (Vec::with_capacity(2 * w), vec![0.0; d]);
     for n in order {
-        let (lo, vals) = (&rows[n].0, &rows[n].1);
-        let mut h = vals.clone();
-        let mut yr = if d > 0 { rhs[n].clone() } else { Vec::new() };
+        let lo = rows.lo[n];
+        h.clear();
+        h.extend_from_slice(rows.row(n));
+        if d > 0 {
+            yr.copy_from_slice(&rhs[n * d..(n + 1) * d]);
+        }
         let mut j = 0;
         while j < h.len() {
             if h[j] != 0.0 {
                 let i = lo + j;
-                let (a, b) = (r[i][0], h[j]);
+                let ri = &mut r[i * w..(i + 1) * w];
+                let (a, b) = (ri[0], h[j]);
                 let rr = a.hypot(b);
                 let (c, sn) = (a / rr, b / rr);
-                r[i][0] = rr;
+                ri[0] = rr;
                 // the triangular row may reach past the end of the working row, which then grows
-                for l in 1..w.min(nc - i) {
-                    if j + l >= h.len() {
-                        h.push(0.0);
-                    }
-                    let (ra, hb) = (r[i][l], h[j + l]);
-                    r[i][l] = c * ra + sn * hb;
-                    h[j + l] = c * hb - sn * ra;
+                let reach = w.min(nc - i);
+                if reach > 1 && h.len() < j + reach {
+                    h.resize(j + reach, 0.0);
                 }
-                for dd in 0..d {
-                    let (za, yb) = (z[i][dd], yr[dd]);
-                    z[i][dd] = c * za + sn * yb;
-                    yr[dd] = c * yb - sn * za;
+                if reach > 1 {
+                    for (ra, hb) in ri[1..reach].iter_mut().zip(&mut h[j + 1..j + reach]) {
+                        let (x, y) = (*ra, *hb);
+                        *ra = c * x + sn * y;
+                        *hb = c * y - sn * x;
+                    }
+                }
+                for (za, yb) in z[i * d..(i + 1) * d].iter_mut().zip(&mut yr) {
+                    let (x, y) = (*za, *yb);
+                    *za = c * x + sn * y;
+                    *yb = c * y - sn * x;
                 }
             }
             j += 1;
@@ -109,32 +150,55 @@ fn band_triangularize(
     (r, z)
 }
 
-/// The least-squares solution of a banded system (see [`band_triangularize`]) by back substitution. `None` when a diagonal of
-/// the triangular factor is zero to rounding (the rank is deficient: the minimum-norm solution of the dense solver is wanted).
-fn band_lsq(rows: &[(usize, Vec<f64>)], rhs: &[Vec<f64>], nc: usize) -> Option<Vec<Vec<f64>>> {
-    let w = rows.iter().map(|r| r.1.len()).max().unwrap_or(1);
-    let d = rhs.first().map_or(0, Vec::len);
+/// The least-squares solution (`d` values per column) of a banded system (see [`band_triangularize`]) by back substitution.
+/// `None` when a diagonal of the triangular factor is zero to rounding (the rank is deficient: the minimum-norm solution of the
+/// dense solver is wanted).
+fn band_lsq(rows: &BandRows, rhs: &[f64], nc: usize, d: usize) -> Option<Vec<f64>> {
+    let w = rows.width();
     let (r, z) = band_triangularize(rows, rhs, nc, w, d);
-    let big = r.iter().map(|row| row[0].abs()).fold(0.0_f64, f64::max);
-    if r.iter().any(|row| row[0].abs() <= big * 1e-12) {
+    let big = r
+        .chunks_exact(w)
+        .map(|row| row[0].abs())
+        .fold(0.0_f64, f64::max);
+    if r.chunks_exact(w).any(|row| row[0].abs() <= big * 1e-12) {
         return None;
     }
-    let mut c = vec![vec![0.0; d]; nc];
+    let mut c = vec![0.0; nc * d];
     for i in (0..nc).rev() {
+        let row = &r[i * w..(i + 1) * w];
         for dd in 0..d {
-            let mut acc = z[i][dd];
+            let mut acc = z[i * d + dd];
             for l in 1..w.min(nc - i) {
-                acc -= r[i][l] * c[i + l][dd];
+                acc -= row[l] * c[(i + l) * d + dd];
             }
-            c[i][dd] = acc / r[i][0];
+            c[i * d + dd] = acc / row[0];
         }
     }
     Some(c)
 }
 
+/// The least-squares solution of `rows` by [`band_lsq`], or by the dense solver when the rank is deficient.
+fn solve_rows(rows: &BandRows, rhs: &[f64], nc: usize, d: usize) -> Result<Vec<f64>> {
+    if let Some(c) = band_lsq(rows, rhs, nc, d) {
+        return Ok(c);
+    }
+    let a = NdArray::from_vec(dense_rows(rows, nc), &[rows.len(), nc])?;
+    let b = NdArray::from_vec(rhs.to_vec(), &[rows.len(), d])?;
+    Ok(lstsq(&a, &b, None)?.solution.to_vec())
+}
+
+/// `sum_i vals[i] * c[lo + i][j]`: the fit of one data row in column `j` of `d`.
+#[inline]
+fn fit_of(vals: &[f64], c: &[f64], lo: usize, d: usize, j: usize) -> f64 {
+    vals.iter()
+        .enumerate()
+        .map(|(i, a)| a * c[(lo + i) * d + j])
+        .sum()
+}
+
 /// The rows of the weighted data matrix: for each point the k + 1 basis functions that are not zero there (the first of them
 /// and the values), times the weight.
-fn weighted_rows(x: &[f64], w: &[f64], t: &[f64], k: usize) -> Result<Vec<(usize, Vec<f64>)>> {
+fn weighted_rows(x: &[f64], w: &[f64], t: &[f64], k: usize) -> Result<BandRows> {
     let nc = t.len() - k - 1;
     if x.iter().any(|&v| v < t[k] || v > t[nc]) {
         return Err(value_error("Out of bounds w/ extrapolate=False"));
@@ -145,22 +209,37 @@ fn weighted_rows(x: &[f64], w: &[f64], t: &[f64], k: usize) -> Result<Vec<(usize
         k,
         extrapolate: Extrapolate::Yes,
     };
-    Ok(x.iter()
-        .zip(w)
-        .map(|(&xi, &wi)| {
-            let (lo, v) = unit.basis_row(xi, 0);
-            (lo, v.into_iter().map(|a| a * wi).collect())
-        })
-        .collect())
+    let m = x.len().min(w.len());
+    let mut rows = BandRows {
+        lo: Vec::with_capacity(m),
+        end: (1..=m).map(|n| n * (k + 1)).collect(),
+        vals: vec![0.0; m * (k + 1)],
+    };
+    let mut hint = 0;
+    for ((&xi, &wi), out) in x.iter().zip(w).zip(rows.vals.chunks_exact_mut(k + 1)) {
+        rows.lo.push(unit.basis_into(xi, &mut hint, out));
+        for v in out {
+            *v *= wi;
+        }
+    }
+    Ok(rows)
 }
 
-/// The rows as a dense matrix.
-fn dense_rows(rows: &[(usize, Vec<f64>)], nc: usize) -> Vec<Vec<f64>> {
-    let mut out = vec![vec![0.0; nc]; rows.len()];
-    for (row, (lo, vals)) in out.iter_mut().zip(rows) {
-        row[*lo..lo + vals.len()].copy_from_slice(vals);
+/// The rows as a dense row-major matrix.
+fn dense_rows(rows: &BandRows, nc: usize) -> Vec<f64> {
+    let mut out = vec![0.0; rows.len() * nc];
+    for (row, (lo, vals)) in out.chunks_exact_mut(nc).zip(rows.iter()) {
+        row[lo..lo + vals.len()].copy_from_slice(vals);
     }
     out
+}
+
+/// The right-hand sides `y` times the weights, one row after the other.
+fn weighted_values(y: &[Vec<f64>], w: &[f64]) -> Vec<f64> {
+    y.iter()
+        .zip(w)
+        .flat_map(|(row, &wi)| row.iter().map(move |v| v * wi))
+        .collect()
 }
 
 /// Least-squares spline coefficients for `x`, `y[i][d]`, weights `w` and knots `t`.
@@ -168,30 +247,18 @@ fn lsq_solve(x: &[f64], y: &[Vec<f64>], t: &[f64], k: usize, w: &[f64]) -> Resul
     let nc = t.len() - k - 1;
     let d = y[0].len();
     let rows = weighted_rows(x, w, t, k)?;
-    let yw: Vec<Vec<f64>> = y
-        .iter()
-        .zip(w)
-        .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
-        .collect();
-    let c = match band_lsq(&rows, &yw, nc) {
-        Some(c) => c,
-        None => {
-            let sol = lstsq(&dense(&dense_rows(&rows, nc), nc)?, &dense(&yw, d)?, None)?
-                .solution
-                .to_vec();
-            (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect()
-        }
-    };
+    let yw = weighted_values(y, w);
+    let c = solve_rows(&rows, &yw, nc, d)?;
     let mut residuals = Vec::with_capacity(x.len());
-    for ((lo, vals), yrow) in rows.iter().zip(&yw) {
+    for (n, (lo, vals)) in rows.iter().enumerate() {
         let mut r = 0.0;
         for j in 0..d {
-            let fit: f64 = vals.iter().enumerate().map(|(i, a)| a * c[lo + i][j]).sum();
-            r += (yrow[j] - fit).powi(2);
+            r += (yw[n * d + j] - fit_of(vals, &c, lo, d, j)).powi(2);
         }
         residuals.push(r);
     }
     let fp = residuals.iter().sum();
+    let c = (0..nc).map(|i| c[i * d..(i + 1) * d].to_vec()).collect();
     Ok(Lsq { c, residuals, fp })
 }
 
@@ -490,7 +557,7 @@ fn make_impl(
     // the initial p: nc over the sum of the diagonal of the triangular factor of the data matrix
     let data_rows = weighted_rows(x, &p.w, &t, k)?;
     let (rfac, _) = band_triangularize(&data_rows, &[], nc, k + 1, 0);
-    let diag_sum: f64 = rfac.iter().map(|row| row[0].abs()).sum();
+    let diag_sum: f64 = rfac.chunks_exact(k + 1).map(|row| row[0].abs()).sum();
     let p0 = nc as f64 / diag_sum;
 
     let fpinf = lsq_solve(x, &p.y, &t, k, &p.w)?.fp - s;
@@ -501,34 +568,21 @@ fn make_impl(
 
     let jumps = disc(&t, k);
     let d = p.y[0].len();
-    let mut last_c: Vec<Vec<f64>> = Vec::new();
-    let yw: Vec<Vec<f64>> =
-        p.y.iter()
-            .zip(&p.w)
-            .map(|(row, &wi)| row.iter().map(|v| v * wi).collect())
-            .collect();
+    let mut last_c: Vec<f64> = Vec::new();
+    let yw = weighted_values(&p.y, &p.w);
     let mut f = |pp: f64| -> Result<f64> {
         // augmented least squares: the rows of the jump matrix scaled by 1/p are appended with zero right-hand side
         let mut rows = data_rows.clone();
-        let mut rhs = yw.clone();
         for (jj, jr) in jumps.iter().enumerate() {
-            rows.push((jj, jr.iter().map(|v| v / pp).collect()));
-            rhs.push(vec![0.0; d]);
+            rows.push(jj, jr.iter().map(|v| v / pp));
         }
-        let c = match band_lsq(&rows, &rhs, nc) {
-            Some(c) => c,
-            None => {
-                let sol = lstsq(&dense(&dense_rows(&rows, nc), nc)?, &dense(&rhs, d)?, None)?
-                    .solution
-                    .to_vec();
-                (0..nc).map(|i| sol[i * d..(i + 1) * d].to_vec()).collect()
-            }
-        };
+        let mut rhs = yw.clone();
+        rhs.resize(rows.len() * d, 0.0);
+        let c = solve_rows(&rows, &rhs, nc, d)?;
         let mut fp = 0.0;
-        for ((lo, vals), yrow) in data_rows.iter().zip(&yw) {
+        for (n, (lo, vals)) in data_rows.iter().enumerate() {
             for j in 0..d {
-                let fit: f64 = vals.iter().enumerate().map(|(i, a)| a * c[lo + i][j]).sum();
-                fp += (yrow[j] - fit).powi(2);
+                fp += (yw[n * d + j] - fit_of(vals, &c, lo, d, j)).powi(2);
             }
         }
         last_c = c;
@@ -583,6 +637,7 @@ fn make_impl(
             f1 = f2;
         }
     }
+    let last_c = last_c.chunks(d.max(1)).map(<[f64]>::to_vec).collect();
     Ok(finish(t, last_c))
 }
 

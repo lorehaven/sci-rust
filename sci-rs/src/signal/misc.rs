@@ -115,6 +115,36 @@ fn polyfit_eval(xs: &[f64], ys: &[f64], deg: usize, at: &[f64], deriv: usize) ->
         .collect())
 }
 
+/// `y[j] = sum_k coeffs[k] * x[j + coeffs.len() - 1 - k]`, sixteen outputs side by side, each added up in the order of the
+/// coefficients from -0.0 (as the sum of an iterator does). `x` holds `y.len() + coeffs.len() - 1` values. Never inlined, so
+/// that the loop is compiled the same way whatever calls it.
+#[inline(never)]
+fn correlate_inside(x: &[f64], coeffs: &[f64], y: &mut [f64]) {
+    const LANES: usize = 16;
+    let wl = coeffs.len();
+    let (chunks, rest) = y.as_chunks_mut::<LANES>();
+    let done = chunks.len() * LANES;
+    for (c, out) in chunks.iter_mut().enumerate() {
+        let w = &x[c * LANES..][..LANES + wl - 1];
+        let mut acc = [-0.0_f64; LANES];
+        for (k, &coeff) in coeffs.iter().enumerate() {
+            let from = &w[wl - 1 - k..][..LANES];
+            for (a, &v) in acc.iter_mut().zip(from) {
+                *a += coeff * v;
+            }
+        }
+        *out = acc;
+    }
+    for (j, out) in rest.iter_mut().enumerate() {
+        let w = &x[done + j..][..wl];
+        let mut acc = -0.0_f64;
+        for (&coeff, &v) in coeffs.iter().zip(w.iter().rev()) {
+            acc += coeff * v;
+        }
+        *out = acc;
+    }
+}
+
 /// `scipy.signal.savgol_filter(x, window_length, polyorder, deriv, delta, mode, cval)`.
 ///
 /// # Errors
@@ -169,36 +199,15 @@ pub fn savgol_filter(
             .sum()
     };
     let wl = window_length;
-    // the outputs whose window lies inside the signal: no boundary mode to apply, and four sums side by side (each added up in the order
-    // of the coefficients, starting from -0.0 as the sum of an iterator does)
+    // the outputs whose window lies inside the signal: no boundary mode to apply (see `correlate_inside`)
     let lo = (wl.saturating_sub(1 + half)).min(n);
     let hi = n.saturating_sub(half).max(lo);
     let mut y = vec![0.0; n];
     for i in (0..lo).chain(hi..n) {
         y[i] = at_edge(i as isize);
     }
-    let mut i = lo;
-    while i + 4 <= hi {
-        let w = &x[i + half + 1 - wl..i + half + 4];
-        let mut acc = [-0.0_f64; 4];
-        for (k, c) in coeffs.iter().enumerate() {
-            let m = wl - 1 - k;
-            acc[0] += c * w[m];
-            acc[1] += c * w[m + 1];
-            acc[2] += c * w[m + 2];
-            acc[3] += c * w[m + 3];
-        }
-        y[i..i + 4].copy_from_slice(&acc);
-        i += 4;
-    }
-    while i < hi {
-        let w = &x[i + half + 1 - wl..i + half + 1];
-        let mut acc = -0.0_f64;
-        for (k, c) in coeffs.iter().enumerate() {
-            acc += c * w[wl - 1 - k];
-        }
-        y[i] = acc;
-        i += 1;
+    if lo < hi {
+        correlate_inside(&x[lo + half + 1 - wl..hi + half], &coeffs, &mut y[lo..hi]);
     }
     if mode == SavgolMode::Interp {
         let wl = window_length;
@@ -385,6 +394,84 @@ fn count_below(w: &[f64], v: f64) -> usize {
     w.iter().map(|&x| usize::from(x < v)).sum()
 }
 
+/// The longest window [`medfilt`] takes through a selection network.
+const NETWORK_MAX: usize = 25;
+
+/// The comparators of Batcher's merge-exchange sort of `n` values, without those that cannot change the middle one.
+fn median_network(n: usize) -> Vec<(usize, usize)> {
+    let mut all = Vec::new();
+    let top = n.next_power_of_two() / 2;
+    let mut p = top;
+    while p > 0 {
+        let (mut q, mut r, mut d) = (top, 0, p);
+        loop {
+            all.extend((0..n - d).filter(|i| i & p == r).map(|i| (i, i + d)));
+            if q == p {
+                break;
+            }
+            d = q - p;
+            q /= 2;
+            r = p;
+        }
+        p /= 2;
+    }
+    let mut needed = vec![false; n];
+    needed[n / 2] = true;
+    let mut kept: Vec<(usize, usize)> = all
+        .into_iter()
+        .rev()
+        .filter(|&(a, b)| {
+            let used = needed[a] || needed[b];
+            if used {
+                needed[a] = true;
+                needed[b] = true;
+            }
+            used
+        })
+        .collect();
+    kept.reverse();
+    kept
+}
+
+/// The medians of the `n` windows of `k` values (odd, at most [`NETWORK_MAX`]) starting at each place of `padded`, which holds
+/// no NaN and no -0.0.
+fn median_by_network(padded: &[f64], k: usize, n: usize) -> Vec<f64> {
+    /// The medians of the `L` windows from `i`: lane `t` of `w[q]` is value `q` of window `i + t`.
+    #[inline(always)]
+    fn block<const L: usize>(
+        padded: &[f64],
+        network: &[(usize, usize)],
+        k: usize,
+        i: usize,
+        out: &mut [f64],
+    ) {
+        let mut w = [[0.0_f64; L]; NETWORK_MAX];
+        for (q, w) in w[..k].iter_mut().enumerate() {
+            w.copy_from_slice(&padded[i + q..i + q + L]);
+        }
+        for &(a, b) in network {
+            let (x, y) = (w[a], w[b]);
+            w[a] = std::array::from_fn(|t| if x[t] < y[t] { x[t] } else { y[t] });
+            w[b] = std::array::from_fn(|t| if y[t] > x[t] { y[t] } else { x[t] });
+        }
+        out.copy_from_slice(&w[k / 2]);
+    }
+    let network = median_network(k);
+    let mut out = vec![0.0; n];
+    // not through `wide`: measured slower with 512-bit registers
+    let (chunks, rest) = out.as_chunks_mut::<16>();
+    let mut i = 0;
+    for o in chunks {
+        block::<16>(padded, &network, k, i, o);
+        i += 16;
+    }
+    for o in rest.chunks_mut(1) {
+        block::<1>(padded, &network, k, i, o);
+        i += 1;
+    }
+    out
+}
+
 /// `scipy.signal.medfilt(volume, kernel_size)`: the median filter with zero padding.
 ///
 /// # Errors
@@ -422,6 +509,11 @@ pub fn medfilt(volume: &[f64], kernel_size: usize) -> Result<Vec<f64>> {
     let mut padded = vec![0.0; half];
     padded.extend_from_slice(volume);
     padded.resize(n + 2 * half, 0.0);
+    // short windows: a selection network over several neighbouring windows at once. Its comparisons take -0.0 and 0.0 as
+    // equal, so it is not used where the signal has a -0.0
+    if kernel_size <= NETWORK_MAX && !volume.iter().any(|v| v.to_bits() == (-0.0_f64).to_bits()) {
+        return Ok(median_by_network(&padded, kernel_size, n));
+    }
     let mut w: Vec<f64> = padded[..kernel_size].to_vec();
     w.sort_by(f64::total_cmp);
     let mut out = Vec::with_capacity(n);
@@ -758,6 +850,32 @@ mod medfilt_tests {
                 for (g, w) in got.iter().zip(&want) {
                     assert_eq!(g, w, "n={n} k={k}");
                 }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod median_network_tests {
+    use super::*;
+
+    #[test]
+    fn the_network_gives_the_median_of_every_short_window() {
+        let x: Vec<f64> = (0..203).map(|i| f64::from(i * i * 31 % 17) - 8.0).collect();
+        for k in (1..=NETWORK_MAX).step_by(2) {
+            let y = medfilt(&x, k).unwrap();
+            let half = (k / 2) as isize;
+            for (i, v) in y.iter().enumerate() {
+                let mut w: Vec<f64> = (i as isize - half..=i as isize + half)
+                    .map(|j| {
+                        usize::try_from(j)
+                            .ok()
+                            .and_then(|j| x.get(j))
+                            .map_or(0.0, |v| *v)
+                    })
+                    .collect();
+                w.sort_by(f64::total_cmp);
+                assert_eq!(v.to_bits(), w[k / 2].to_bits(), "{k} {i}");
             }
         }
     }

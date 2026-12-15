@@ -1,1 +1,1 @@
-{"num-core": [4, 13], "base-array": [7, 20], "fortran-array": [3, 16], "python-array": [6, 40], "lapack-rs": [472, 2861], "num-rs": [46, 1266], "sci-rs": [16, 1984]}
+{"num-core": [5, 16], "base-array": [7, 20], "fortran-array": [3, 16], "python-array": [6, 40], "lapack-rs": [472, 2861], "num-rs": [48, 1292], "sci-rs": [16, 1985]}

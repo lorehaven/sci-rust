@@ -1,6 +1,7 @@
 //! `scipy.ndimage` filters: `correlate`, `convolve`, the 1-D forms, `uniform_filter`, `gaussian_filter`, `sobel`, `prewitt`,
 //! `laplace`, `minimum_filter`, `maximum_filter`, `median_filter`, `percentile_filter`, `rank_filter`.
 
+use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use crate::{ErrorKind, NumError, Result};
@@ -150,6 +151,89 @@ fn axis_index(axis: isize, ndim: usize) -> Result<usize> {
     Ok(a as usize)
 }
 
+/// The `L` outputs of [`correlate1d`] whose windows start at the first `L` places of `win`.
+#[inline(always)]
+fn correlate_block<const L: usize>(win: &[f64], weights: &[f64], out: &mut [f64]) {
+    let mut s = [0.0_f64; L];
+    for (k, w) in weights.iter().enumerate() {
+        let at: &[f64; L] = win[k..]
+            .first_chunk()
+            .expect("the windows lie inside the line");
+        for (s, v) in s.iter_mut().zip(at) {
+            *s += w * v;
+        }
+    }
+    out.copy_from_slice(&s);
+}
+
+/// The lines of [`correlate1d`]: the positions `lo..hi` of every line have their window inside it, the others are `edge`'s.
+/// Not compiled for AVX-512: measured slower on short lines and no faster on long ones.
+fn correlate_lines(
+    data: &[f64],
+    out: &mut [f64],
+    weights: &[f64],
+    shape: [usize; 3],
+    span: [usize; 2],
+    centre: isize,
+    edge: impl Fn(usize, usize) -> f64,
+) {
+    let ([outer, inner, n], [lo, hi]) = (shape, span);
+    let size = weights.len();
+    for o in 0..outer {
+        if inner == 1 {
+            let line = &data[o * n..(o + 1) * n];
+            let dst = &mut out[o * n..(o + 1) * n];
+            for i in (0..lo).chain(hi..n) {
+                dst[i] = edge(o * n, i);
+            }
+            // several outputs per pass: their sums are independent, each added up in the order of the weights
+            let mut i = lo;
+            while i + 32 <= hi {
+                let first = (i as isize - centre) as usize;
+                correlate_block::<32>(
+                    &line[first..first + size + 31],
+                    weights,
+                    &mut dst[i..i + 32],
+                );
+                i += 32;
+            }
+            while i + 4 <= hi {
+                let first = (i as isize - centre) as usize;
+                correlate_block::<4>(&line[first..first + size + 3], weights, &mut dst[i..i + 4]);
+                i += 4;
+            }
+            while i < hi {
+                let first = (i as isize - centre) as usize;
+                let mut acc = 0.0;
+                for (k, w) in weights.iter().enumerate() {
+                    acc += w * line[first + k];
+                }
+                dst[i] = acc;
+                i += 1;
+            }
+        } else {
+            for i in 0..n {
+                let row = o * n * inner + i * inner;
+                if i < lo || i >= hi {
+                    for inn in 0..inner {
+                        out[row + inn] = edge(o * n * inner + inn, i);
+                    }
+                    continue;
+                }
+                // whole rows of the other positions at once, one weight after another
+                let first = (i as isize - centre) as usize;
+                let dst = &mut out[row..row + inner];
+                for (k, w) in weights.iter().enumerate() {
+                    let src = &data[o * n * inner + (first + k) * inner..][..inner];
+                    for (a, v) in dst.iter_mut().zip(src) {
+                        *a += w * v;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// `scipy.ndimage.correlate1d(input, weights, axis, mode, cval, origin)`.
 ///
 /// # Errors
@@ -190,58 +274,15 @@ pub fn correlate1d(
     // the positions whose window lies inside the line
     let lo = (centre.max(0) as usize).min(n);
     let hi = (n as isize + centre - size as isize + 1).clamp(lo as isize, n as isize) as usize;
-    for o in 0..outer {
-        if inner == 1 {
-            let line = &data[o * n..(o + 1) * n];
-            let dst = &mut out[o * n..(o + 1) * n];
-            for i in (0..lo).chain(hi..n) {
-                dst[i] = edge(o * n, i);
-            }
-            // four outputs per pass: their sums are independent, each added up in the order of the weights
-            let mut i = lo;
-            while i + 4 <= hi {
-                let first = (i as isize - centre) as usize;
-                let win = &line[first..first + size + 3];
-                let mut s = [0.0_f64; 4];
-                for (k, w) in weights.iter().enumerate() {
-                    s[0] += w * win[k];
-                    s[1] += w * win[k + 1];
-                    s[2] += w * win[k + 2];
-                    s[3] += w * win[k + 3];
-                }
-                dst[i..i + 4].copy_from_slice(&s);
-                i += 4;
-            }
-            while i < hi {
-                let first = (i as isize - centre) as usize;
-                let mut acc = 0.0;
-                for (k, w) in weights.iter().enumerate() {
-                    acc += w * line[first + k];
-                }
-                dst[i] = acc;
-                i += 1;
-            }
-        } else {
-            for i in 0..n {
-                let row = o * n * inner + i * inner;
-                if i < lo || i >= hi {
-                    for inn in 0..inner {
-                        out[row + inn] = edge(o * n * inner + inn, i);
-                    }
-                    continue;
-                }
-                // whole rows of the other positions at once, one weight after another
-                let first = (i as isize - centre) as usize;
-                let dst = &mut out[row..row + inner];
-                for (k, w) in weights.iter().enumerate() {
-                    let src = &data[o * n * inner + (first + k) * inner..][..inner];
-                    for (a, v) in dst.iter_mut().zip(src) {
-                        *a += w * v;
-                    }
-                }
-            }
-        }
-    }
+    correlate_lines(
+        &data,
+        &mut out,
+        weights,
+        [outer, inner, n],
+        [lo, hi],
+        centre,
+        edge,
+    );
     NdArray::from_vec(out, &shape)
 }
 
@@ -555,31 +596,35 @@ pub fn laplace(input: &NdArray<f64>, mode: BoundaryMode, cval: f64) -> Result<Nd
     NdArray::from_vec(total, input.shape())
 }
 
-/// `out[i] = min(out[i], v[i])` (or the maximum), for values without NaN.
-#[inline(never)]
-fn fold_slice(out: &mut [f64], v: &[f64], min: bool) {
-    let v = &v[..out.len()];
-    if min {
-        for (o, &x) in out.iter_mut().zip(v) {
-            *o = if x < *o { x } else { *o };
-        }
-    } else {
-        for (o, &x) in out.iter_mut().zip(v) {
-            *o = if x > *o { x } else { *o };
+widened! {
+    /// `out[i] = min(out[i], v[i])` (or the maximum), for values without NaN.
+    #[inline(never)]
+    fn fold_slice(out: &mut [f64], v: &[f64], min: bool) {
+        let v = &v[..out.len()];
+        if min {
+            for (o, &x) in out.iter_mut().zip(v) {
+                *o = if x < *o { x } else { *o };
+            }
+        } else {
+            for (o, &x) in out.iter_mut().zip(v) {
+                *o = if x > *o { x } else { *o };
+            }
         }
     }
 }
 
-/// `out[i] = min(out[i], c)` (or the maximum), for values without NaN.
-#[inline(never)]
-fn fold_constant(out: &mut [f64], c: f64, min: bool) {
-    if min {
-        for o in out {
-            *o = if c < *o { c } else { *o };
-        }
-    } else {
-        for o in out {
-            *o = if c > *o { c } else { *o };
+widened! {
+    /// `out[i] = min(out[i], c)` (or the maximum), for values without NaN.
+    #[inline(never)]
+    fn fold_constant(out: &mut [f64], c: f64, min: bool) {
+        if min {
+            for o in out {
+                *o = if c < *o { c } else { *o };
+            }
+        } else {
+            for o in out {
+                *o = if c > *o { c } else { *o };
+            }
         }
     }
 }

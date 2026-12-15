@@ -418,6 +418,68 @@ impl<T: Clone> NdArray<T> {
         out
     }
 
+    /// [`Self::append_to`] for a matrix (not empty) whose rows are far apart in memory, over the buffer `buf`.
+    #[cfg(not(feature = "unsafe"))]
+    fn append_transposed(&self, buf: &[T], out: &mut Vec<T>) {
+        let (start, size) = (out.len(), self.size());
+        out.resize(start + size, buf[self.offset].clone());
+        self.for_each_tile_row(buf, &mut out[start..], |slot, value| slot.clone_from(value));
+    }
+
+    /// [`Self::append_to`] for a matrix (not empty) whose rows are far apart in memory, over the buffer `buf`: written into
+    /// the spare capacity of `out`, with no pass that fills it first.
+    #[cfg(feature = "unsafe")]
+    fn append_transposed(&self, buf: &[T], out: &mut Vec<T>) {
+        let (start, size) = (out.len(), self.size());
+        out.reserve(size);
+        self.for_each_tile_row(buf, &mut out.spare_capacity_mut()[..size], |slot, value| {
+            slot.write(value.clone());
+        });
+        // SAFETY: `reserve` made room for `size` more elements, and `for_each_tile_row` has written every one of them: its
+        // tiles cover each row and column of the `n0` by `n1 = size / n0` matrix, so each of the `size` slots. Should a
+        // `clone` panic the length is unchanged and what was written is only leaked.
+        unsafe { out.set_len(start + size) };
+    }
+
+    /// Calls `put(&mut dst[i * n1 + j], element (i, j))` for every element of the `n0` by `n1` matrix, in tiles of 32 by 32:
+    /// the source lines that one row of a tile reads are read again by the next rows while they are still in the cache.
+    #[inline(always)]
+    fn for_each_tile_row<D>(&self, buf: &[T], dst: &mut [D], put: impl Fn(&mut D, &T)) {
+        const TILE: usize = 32;
+        let (n0, n1) = (self.shape[0], self.shape[1]);
+        let (s0, s1) = (self.strides[0], self.strides[1]);
+        let origin = isize::try_from(self.offset).unwrap_or(0);
+        // the lowest and highest index of the layout, checked once: every element lies between them
+        let reach = |n: usize, s: isize| isize::try_from(n - 1).unwrap_or(isize::MAX) * s;
+        let (r0, r1) = (reach(n0, s0), reach(n1, s1));
+        assert!(
+            origin + r0.min(0) + r1.min(0) >= 0
+                && usize::try_from(origin + r0.max(0) + r1.max(0)).is_ok_and(|hi| hi < buf.len()),
+            "a view reaches outside its buffer"
+        );
+        for i0 in (0..n0).step_by(TILE) {
+            for j0 in (0..n1).step_by(TILE) {
+                let j1 = (j0 + TILE).min(n1);
+                for i in i0..(i0 + TILE).min(n0) {
+                    let mut q = origin
+                        + isize::try_from(i).unwrap_or(0) * s0
+                        + isize::try_from(j0).unwrap_or(0) * s1;
+                    for r in &mut dst[i * n1 + j0..i * n1 + j1] {
+                        #[cfg(not(feature = "unsafe"))]
+                        let value = &buf[q as usize];
+                        // SAFETY: `q` is the index of element `(i, j)` of the matrix for an `i < n0` and a `j < n1`, so it
+                        // lies between the lowest and the highest index of the layout, which the `assert!` above has
+                        // checked to be inside `buf`.
+                        #[cfg(feature = "unsafe")]
+                        let value = unsafe { buf.get_unchecked(q as usize) };
+                        put(r, value);
+                        q = q.wrapping_add(s1);
+                    }
+                }
+            }
+        }
+    }
+
     /// The elements in C order, appended to `out`.
     pub(crate) fn append_to(&self, out: &mut Vec<T>) {
         let buf = self.buf.borrow();
@@ -431,34 +493,13 @@ impl<T: Clone> NdArray<T> {
         }
         let nd = self.ndim();
         // a transposed matrix: the last axis is not the one that is close together in memory, so a row of the result reads one
-        // element from each of many lines of the source. In tiles of 32 by 32 those lines are read again by the next rows of the
-        // tile while they are still in the cache.
+        // element from each of many lines of the source.
         if nd == 2
             && size >= 4096
             && self.strides[1].unsigned_abs() > self.strides[0].unsigned_abs()
             && self.strides[0] != 0
         {
-            const TILE: usize = 32;
-            let (n0, n1) = (self.shape[0], self.shape[1]);
-            let (s0, s1) = (self.strides[0], self.strides[1]);
-            let start = out.len();
-            out.resize(start + size, buf[self.offset].clone());
-            let dst = &mut out[start..];
-            let origin = isize::try_from(self.offset).unwrap_or(0);
-            for i0 in (0..n0).step_by(TILE) {
-                for j0 in (0..n1).step_by(TILE) {
-                    let j1 = (j0 + TILE).min(n1);
-                    for i in i0..(i0 + TILE).min(n0) {
-                        let mut q = origin
-                            + isize::try_from(i).unwrap_or(0) * s0
-                            + isize::try_from(j0).unwrap_or(0) * s1;
-                        for r in &mut dst[i * n1 + j0..i * n1 + j1] {
-                            *r = buf[usize::try_from(q).unwrap_or(0)].clone();
-                            q += s1;
-                        }
-                    }
-                }
-            }
+            self.append_transposed(&buf, out);
             return;
         }
         // walk the outer axes with an odometer and gather each run along the last axis in a tight loop
@@ -741,5 +782,36 @@ mod astype_tests {
                 .is_err()
         );
         assert!(NdArray::from_values(vec![1e19]).astype::<i64>().is_err());
+    }
+}
+
+#[cfg(test)]
+mod transposed_copy_tests {
+    use super::*;
+
+    #[test]
+    fn every_element_of_a_transposed_copy_is_where_it_belongs() {
+        // below and above the size from which the copy is tiled, sides that are not whole tiles, a single row or column
+        for (r, c) in [
+            (0, 5),
+            (1, 1),
+            (64, 64),
+            (63, 66),
+            (1, 5000),
+            (5000, 1),
+            (129, 33),
+        ] {
+            let a =
+                NdArray::from_vec((0..r * c).map(|i| i.to_string()).collect(), &[r, c]).unwrap();
+            let got = a.t().to_vec();
+            assert_eq!(got.len(), r * c);
+            for (p, v) in got.iter().enumerate() {
+                let (i, j) = (p / r.max(1), p % r.max(1));
+                assert_eq!(v, &(j * c + i).to_string(), "{r} {c} {p}");
+            }
+            // a view with negative strides
+            let back = crate::flip(&a, None).unwrap().t().to_vec();
+            assert!(back.iter().eq(got.iter().rev()), "{r} {c}");
+        }
     }
 }

@@ -9,6 +9,7 @@ mod rotation;
 mod rotation_spline;
 mod spherical;
 
+pub(crate) use distance::Columns;
 pub use distance::{
     Metric, braycurtis, canberra, cdist, chebyshev, cityblock, correlation, cosine, dice,
     distance_matrix, euclidean, hamming, jaccard, jensenshannon, kulczynski1, mahalanobis,

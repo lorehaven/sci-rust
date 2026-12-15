@@ -128,10 +128,10 @@ pub fn zgbbrd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbbrd` | 64 | 110204 | 171748 | 0.64 |
-| `dgbbrd` | 64 | 132751 | 183757 | 0.72 |
-| `cgbbrd` | 64 | 274826 | 400796 | 0.69 |
-| `zgbbrd` | 64 | 342714 | 335217 | 1.02 |
+| `sgbbrd` | 64 | 117702 | 174542 | 0.67 |
+| `dgbbrd` | 64 | 130619 | 183455 | 0.71 |
+| `cgbbrd` | 64 | 270326 | 321427 | 0.84 |
+| `zgbbrd` | 64 | 337864 | 329318 | 1.03 |
 
 Function documentation: `sgbbrd`: Real Single Precision implementation of `sgbbrd`
 
@@ -221,10 +221,10 @@ pub fn zgbcon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbcon` | 128 | 14185 | 34161 | 0.42 |
-| `dgbcon` | 128 | 10140 | 16296 | 0.62 |
-| `cgbcon` | 128 | 53935 | 54337 | 0.99 |
-| `zgbcon` | 128 | 18234 | 26587 | 0.69 |
+| `sgbcon` | 128 | 14073 | 31298 | 0.45 |
+| `dgbcon` | 128 | 10033 | 15930 | 0.63 |
+| `cgbcon` | 128 | 55212 | 43468 | 1.27 |
+| `zgbcon` | 128 | 18039 | 27128 | 0.66 |
 
 Function documentation: `sgbcon`: Real Single Precision implementation of gbcon
 
@@ -374,14 +374,14 @@ pub fn zgbequb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbequ` | 128 | 830 | 1076 | 0.77 |
-| `sgbequb` | 128 | 1568 | 2165 | 0.72 |
-| `dgbequ` | 128 | 1614 | 1429 | 1.13 |
-| `dgbequb` | 128 | 2174 | 2592 | 0.84 |
-| `cgbequ` | 128 | 1461 | 1464 | 1.00 |
-| `cgbequb` | 128 | 1981 | 2512 | 0.79 |
-| `zgbequ` | 128 | 2339 | 2046 | 1.14 |
-| `zgbequb` | 128 | 3150 | 3264 | 0.97 |
+| `sgbequ` | 128 | 937 | 931 | 1.01 |
+| `sgbequb` | 128 | 1552 | 2056 | 0.75 |
+| `dgbequ` | 128 | 1596 | 1215 | 1.31 |
+| `dgbequb` | 128 | 2102 | 2394 | 0.88 |
+| `cgbequ` | 128 | 1414 | 1187 | 1.19 |
+| `cgbequb` | 128 | 1724 | 2312 | 0.75 |
+| `zgbequ` | 128 | 2333 | 1879 | 1.24 |
+| `zgbequb` | 128 | 2721 | 2781 | 0.98 |
 
 Function documentation: `sgbequ`: Real Single Precision implementation of gbequ
 
@@ -504,10 +504,10 @@ pub fn zgbrfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbrfs` | 128 | 97570 | 179165 | 0.54 |
-| `dgbrfs` | 128 | 100117 | 182892 | 0.55 |
-| `cgbrfs` | 128 | 196307 | 234931 | 0.84 |
-| `zgbrfs` | 128 | 182454 | 274938 | 0.66 |
+| `sgbrfs` | 128 | 94063 | 167240 | 0.56 |
+| `dgbrfs` | 128 | 98770 | 179003 | 0.55 |
+| `cgbrfs` | 128 | 193718 | 228003 | 0.85 |
+| `zgbrfs` | 128 | 181437 | 296051 | 0.61 |
 
 Function documentation: `sgbrfs`: Real Single Precision implementation of gbrfs
 
@@ -594,10 +594,10 @@ pub fn zgbsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbsv` | 128 | 9345 | 13318 | 0.70 |
-| `dgbsv` | 128 | 10548 | 14099 | 0.75 |
-| `cgbsv` | 128 | 19225 | 20105 | 0.96 |
-| `zgbsv` | 128 | 23898 | 26030 | 0.92 |
+| `sgbsv` | 128 | 9125 | 12728 | 0.72 |
+| `dgbsv` | 128 | 10471 | 14060 | 0.74 |
+| `cgbsv` | 128 | 19165 | 19158 | 1.00 |
+| `zgbsv` | 128 | 23825 | 25858 | 0.92 |
 
 Function documentation: `sgbsv`: Real Single Precision implementation of gbsv
 
@@ -744,10 +744,10 @@ pub fn zgbsvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbsvx` | 128 | 155496 | 262169 | 0.59 |
-| `dgbsvx` | 128 | 163095 | 276046 | 0.59 |
-| `cgbsvx` | 128 | 318452 | 373692 | 0.85 |
-| `zgbsvx` | 128 | 313679 | 456271 | 0.69 |
+| `sgbsvx` | 128 | 155147 | 250250 | 0.62 |
+| `dgbsvx` | 128 | 161675 | 267375 | 0.60 |
+| `cgbsvx` | 128 | 314949 | 364238 | 0.86 |
+| `zgbsvx` | 128 | 315378 | 469393 | 0.67 |
 
 Function documentation: `sgbsvx`: Real Single Precision implementation of gbsvx
 
@@ -824,10 +824,10 @@ pub fn zgbtf2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbtf2` | 128 | 2285 | 3055 | 0.75 |
-| `dgbtf2` | 128 | 2622 | 3229 | 0.81 |
-| `cgbtf2` | 128 | 5576 | 4934 | 1.13 |
-| `zgbtf2` | 128 | 7067 | 7368 | 0.96 |
+| `sgbtf2` | 128 | 2301 | 3351 | 0.69 |
+| `dgbtf2` | 128 | 2607 | 3415 | 0.76 |
+| `cgbtf2` | 128 | 5520 | 4755 | 1.16 |
+| `zgbtf2` | 128 | 7011 | 7755 | 0.90 |
 
 Function documentation: `sgbtf2`: Real Single Precision implementation of gbtf2
 
@@ -903,10 +903,10 @@ pub fn zgbtrf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbtrf` | 128 | 2281 | 3102 | 0.74 |
-| `dgbtrf` | 128 | 2657 | 4033 | 0.66 |
-| `cgbtrf` | 128 | 5848 | 5464 | 1.07 |
-| `zgbtrf` | 128 | 7040 | 8190 | 0.86 |
+| `sgbtrf` | 128 | 2368 | 3372 | 0.70 |
+| `dgbtrf` | 128 | 2572 | 3436 | 0.75 |
+| `cgbtrf` | 128 | 5713 | 4746 | 1.20 |
+| `zgbtrf` | 128 | 7038 | 7830 | 0.90 |
 
 Function documentation: `sgbtrf`: Real Single Precision implementation of gbtrf
 
@@ -991,10 +991,10 @@ pub fn zgbtrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbtrs` | 128 | 6922 | 10503 | 0.66 |
-| `dgbtrs` | 128 | 8041 | 10815 | 0.74 |
-| `cgbtrs` | 128 | 13676 | 14834 | 0.92 |
-| `zgbtrs` | 128 | 16924 | 18212 | 0.93 |
+| `sgbtrs` | 128 | 6895 | 9833 | 0.70 |
+| `dgbtrs` | 128 | 7940 | 10715 | 0.74 |
+| `cgbtrs` | 128 | 13611 | 14361 | 0.95 |
+| `zgbtrs` | 128 | 16847 | 18003 | 0.94 |
 
 Function documentation: `sgbtrs`: Real Single Precision implementation of gbtrs
 

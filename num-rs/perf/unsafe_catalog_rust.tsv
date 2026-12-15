@@ -1,0 +1,806 @@
+add 1000	elementwise	1000	111.1
+multiply 1000	elementwise	1000	110.5
+divide 1000	elementwise	1000	224.7
+sqrt 1000	elementwise	1000	364.6
+exp 1000	elementwise	1000	436.1
+sin 1000	elementwise	1000	787.4
+power 1000	elementwise	1000	2968.1
+absolute 1000	elementwise	1000	67.8
+maximum 1000	elementwise	1000	104.4
+clip 1000	elementwise	1000	78.3
+add 100000	elementwise	100000	10629.3
+multiply 100000	elementwise	100000	10624.9
+divide 100000	elementwise	100000	19593.8
+sqrt 100000	elementwise	100000	33992.2
+exp 100000	elementwise	100000	53538.8
+sin 100000	elementwise	100000	39062.2
+power 100000	elementwise	100000	62780.4
+absolute 100000	elementwise	100000	10280.7
+maximum 100000	elementwise	100000	16709.3
+clip 100000	elementwise	100000	10332.9
+add 1000000	elementwise	1000000	123917.4
+multiply 1000000	elementwise	1000000	123960.2
+divide 1000000	elementwise	1000000	196672.4
+sqrt 1000000	elementwise	1000000	343476.6
+exp 1000000	elementwise	1000000	395872.8
+sin 1000000	elementwise	1000000	191568.6
+power 1000000	elementwise	1000000	397082.5
+absolute 1000000	elementwise	1000000	98847.5
+maximum 1000000	elementwise	1000000	147575.3
+clip 1000000	elementwise	1000000	116955.7
+power arrays 1000000	elementwise	1000000	465366.0
+add astype f32 1000000	elementwise	1000000	83604.9
+isnan 1000000	elementwise	1000000	74504.0
+add (1000,1000)+(1000,) 	broadcast	1000000	120005.9
+multiply (1000,1)*(1,1000)	broadcast	1000000	61390.6
+sum 100000	reductions	100000	4866.7
+mean 100000	reductions	100000	4871.2
+var 100000	reductions	100000	32599.5
+std 100000	reductions	100000	11664.6
+min 100000	reductions	100000	7220.2
+max 100000	reductions	100000	7138.1
+argmax 100000	reductions	100000	7129.4
+cumsum 100000	reductions	100000	46567.4
+any 100000	reductions	100000	10166.9
+sum 1000000	reductions	1000000	57024.0
+mean 1000000	reductions	1000000	52799.4
+var 1000000	reductions	1000000	353305.2
+std 1000000	reductions	1000000	118350.2
+min 1000000	reductions	1000000	72278.3
+max 1000000	reductions	1000000	71101.7
+argmax 1000000	reductions	1000000	69999.3
+cumsum 1000000	reductions	1000000	480614.7
+any 1000000	reductions	1000000	100987.5
+sum axis0 1000x1000	reductions	1000000	72332.1
+sum axis1 1000x1000	reductions	1000000	52235.4
+mean axis0 1000x1000	reductions	1000000	74660.2
+max axis1 1000x1000	reductions	1000000	82181.7
+sort 100000	sorting	100000	74534.2
+argsort 100000	sorting	100000	101225.2
+sort 1000000	sorting	1000000	195549.4
+argsort 1000000	sorting	1000000	331958.3
+sort random 1000000	sorting	1000000	1362545.0
+unique 100000 ints	sorting	100000	105333.3
+searchsorted 100000 in 1000000	sorting	100000	1035068.0
+partition 1000000	sorting	1000000	193396.0
+matmul 64	linalg	64	14628.8
+matmul 256	linalg	256	239874.8
+matmul 512	linalg	512	1847007.0
+dot vectors 1000000	linalg	1000000	185227.6
+solve 128	linalg	128	114991.5
+solve 512	linalg	512	2970642.0
+inv 128	linalg	128	334187.3
+inv 256	linalg	256	1854231.0
+det 256	linalg	256	508741.0
+svd 128	linalg	128	1172267.0
+eig 128	linalg	128	1638374.0
+qr 256	linalg	256	2657082.0
+eigh 256	linalg	256	4223741.0
+cholesky 256	linalg	256	671469.5
+lstsq 200x50	linalg	200	232972.9
+pinv 128	linalg	128	1303634.0
+norm 1000000	linalg	1000000	171252.5
+einsum ij,jk->ik 128	linalg	128	68691.7
+einsum trace ii 1000	linalg	1000	685.1
+fft 1024	fft	1024	3548.7
+fft 65536	fft	65536	263639.1
+fft 1048576	fft	1048576	6791705.0
+rfft 1048576	fft	1048576	4694397.0
+fft2 256x256	fft	65536	158209.6
+fft 1000 (not a power of two)	fft	1000	3656.4
+transpose copy 1000x1000	manipulation	1000000	263416.0
+concatenate 2x1000000	manipulation	2000000	188555.0
+stack 2x1000000	manipulation	2000000	188723.2
+tile 1000 x 100	manipulation	100000	4908.4
+repeat 100000 x 5	manipulation	500000	96246.9
+flip 1000000	manipulation	1000000	116331.0
+roll 1000000	manipulation	1000000	108808.2
+take 100000 of 1000000	manipulation	100000	93909.6
+boolean mask 1000000	manipulation	1000000	327496.6
+where 1000000	manipulation	1000000	220031.3
+reshape copy 1000x1000 -> 500x2000	manipulation	1000000	289780.5
+median 1000000	statistics	1000000	646226.5
+percentile 1000000	statistics	1000000	680485.5
+cov 100x10000	statistics	1000000	5402029.0
+corrcoef 100x10000	statistics	1000000	5540610.0
+histogram 1000000 100 bins	statistics	1000000	2273590.0
+bincount 1000000	statistics	1000000	262681.7
+default_rng random 1000000	random	1000000	1058282.0
+default_rng standard_normal 1000000	random	1000000	4935030.0
+default_rng integers 1000000	random	1000000	1210509.0
+RandomState rand 1000000	random	1000000	2162190.0
+RandomState randn 1000000	random	1000000	8167735.0
+default_rng permutation 100000	random	100000	533374.3
+polyval deg 5, 1000000	polynomial	1000000	1293846.0
+polyfit deg 5, 10000	polynomial	10000	270138.5
+nansum 1000000	nanfuncs	1000000	256643.1
+nanmean 1000000	nanfuncs	1000000	423767.8
+nanmax 1000000	nanfuncs	1000000	53357.0
+sum 1000000 masked	ma	1000000	289561.0
+mean 1000000 masked	ma	1000000	427402.0
+add 1000000 masked	ma	1000000	163023.6
+sqrt 1000000 masked	ma	1000000	1015511.0
+divide 1000000 masked	ma	1000000	1372243.0
+filled 1000000 masked	ma	1000000	231022.4
+strings.upper 100000	strings	100000	453496.2
+strings.find 100000	strings	100000	549635.0
+strings.add 100000	strings	100000	313946.0
+strings.strip 100000	strings	100000	276670.7
+strings.replace 100000	strings	100000	1319945.0
+strings.isalpha 100000	strings	100000	131390.7
+strings.count 100000	strings	100000	387593.6
+strings.center 100000	strings	100000	540457.3
+strings.startswith 100000	strings	100000	156907.1
+log 1000	elementwise	1000	1025.4
+log2 1000	elementwise	1000	1197.7
+log10 1000	elementwise	1000	1211.6
+log1p 1000	elementwise	1000	1133.5
+expm1 1000	elementwise	1000	806.1
+exp2 1000	elementwise	1000	624.3
+cos 1000	elementwise	1000	759.5
+tan 1000	elementwise	1000	1037.6
+arctan 1000	elementwise	1000	605.7
+tanh 1000	elementwise	1000	1091.7
+sinh 1000	elementwise	1000	942.2
+cbrt 1000	elementwise	1000	762.4
+arctan2 1000	elementwise	1000	1252.9
+hypot 1000	elementwise	1000	2489.0
+floor 1000	elementwise	1000	85.5
+ceil 1000	elementwise	1000	85.7
+rint 1000	elementwise	1000	85.2
+sign 1000	elementwise	1000	112.5
+square 1000	elementwise	1000	84.2
+reciprocal 1000	elementwise	1000	217.3
+negative 1000	elementwise	1000	82.4
+mod 1000	elementwise	1000	2633.3
+fmod 1000	elementwise	1000	1680.2
+floor_divide 1000	elementwise	1000	2761.9
+minimum 1000	elementwise	1000	122.5
+copysign 1000	elementwise	1000	116.4
+subtract 1000	elementwise	1000	113.9
+add scalar 1000	elementwise	1000	119.6
+log 100000	elementwise	100000	25773.7
+log2 100000	elementwise	100000	26673.3
+log10 100000	elementwise	100000	26822.5
+log1p 100000	elementwise	100000	26763.6
+expm1 100000	elementwise	100000	22180.2
+exp2 100000	elementwise	100000	28099.2
+cos 100000	elementwise	100000	26656.1
+tan 100000	elementwise	100000	27863.9
+arctan 100000	elementwise	100000	18067.5
+tanh 100000	elementwise	100000	72409.1
+sinh 100000	elementwise	100000	61712.0
+cbrt 100000	elementwise	100000	60024.5
+arctan2 100000	elementwise	100000	62697.7
+hypot 100000	elementwise	100000	247564.9
+floor 100000	elementwise	100000	10226.9
+ceil 100000	elementwise	100000	10180.1
+rint 100000	elementwise	100000	10191.8
+sign 100000	elementwise	100000	11710.6
+square 100000	elementwise	100000	10522.5
+reciprocal 100000	elementwise	100000	18815.2
+negative 100000	elementwise	100000	10254.6
+mod 100000	elementwise	100000	260059.4
+fmod 100000	elementwise	100000	163923.6
+floor_divide 100000	elementwise	100000	272992.4
+minimum 100000	elementwise	100000	16869.4
+copysign 100000	elementwise	100000	16898.4
+subtract 100000	elementwise	100000	16622.6
+add scalar 100000	elementwise	100000	10465.4
+log 1000000	elementwise	1000000	519244.0
+log2 1000000	elementwise	1000000	520773.7
+log10 1000000	elementwise	1000000	513072.7
+log1p 1000000	elementwise	1000000	237136.2
+expm1 1000000	elementwise	1000000	201637.3
+exp2 1000000	elementwise	1000000	183879.2
+cos 1000000	elementwise	1000000	187169.3
+tan 1000000	elementwise	1000000	333578.0
+arctan 1000000	elementwise	1000000	242377.7
+tanh 1000000	elementwise	1000000	279991.4
+sinh 1000000	elementwise	1000000	216895.4
+cbrt 1000000	elementwise	1000000	136794.6
+arctan2 1000000	elementwise	1000000	190681.2
+hypot 1000000	elementwise	1000000	2506398.0
+floor 1000000	elementwise	1000000	95833.5
+ceil 1000000	elementwise	1000000	95990.7
+rint 1000000	elementwise	1000000	95849.9
+sign 1000000	elementwise	1000000	124820.0
+square 1000000	elementwise	1000000	116105.4
+reciprocal 1000000	elementwise	1000000	187686.3
+negative 1000000	elementwise	1000000	117748.6
+mod 1000000	elementwise	1000000	2607930.0
+fmod 1000000	elementwise	1000000	1919664.0
+floor_divide 1000000	elementwise	1000000	2743204.0
+minimum 1000000	elementwise	1000000	152847.7
+copysign 1000000	elementwise	1000000	149464.1
+subtract 1000000	elementwise	1000000	145096.2
+add scalar 1000000	elementwise	1000000	117866.3
+clip int64 1000	elementwise	1000	104.2
+clip int64 100000	elementwise	100000	10628.6
+add f32 100000	elementwise	100000	4581.8
+multiply f32 100000	elementwise	100000	4577.2
+divide f32 100000	elementwise	100000	6967.7
+sqrt f32 100000	elementwise	100000	10470.0
+exp f32 100000	elementwise	100000	11291.1
+sin f32 100000	elementwise	100000	11862.4
+log f32 100000	elementwise	100000	12343.1
+absolute f32 100000	elementwise	100000	2817.4
+maximum f32 100000	elementwise	100000	7012.2
+sum f32 100000	reductions	100000	3430.6
+max f32 100000	reductions	100000	3753.0
+cumsum f32 100000	reductions	100000	41099.4
+add f32 1000000	elementwise	1000000	61878.4
+multiply f32 1000000	elementwise	1000000	61518.3
+divide f32 1000000	elementwise	1000000	95518.7
+sqrt f32 1000000	elementwise	1000000	108000.6
+exp f32 1000000	elementwise	1000000	51514.3
+sin f32 1000000	elementwise	1000000	53786.7
+log f32 1000000	elementwise	1000000	54794.3
+absolute f32 1000000	elementwise	1000000	55727.6
+maximum f32 1000000	elementwise	1000000	80331.2
+sum f32 1000000	reductions	1000000	35514.8
+max f32 1000000	reductions	1000000	38221.4
+cumsum f32 1000000	reductions	1000000	427159.2
+add int64 100000	elementwise	100000	10618.6
+multiply int64 100000	elementwise	100000	11605.9
+floor_divide int64 100000	elementwise	100000	133559.3
+remainder int64 100000	elementwise	100000	112033.8
+true_divide int64 100000	elementwise	100000	74063.3
+maximum int64 100000	elementwise	100000	16308.5
+square int64 100000	elementwise	100000	10709.3
+astype f64 from int64 100000	elementwise	100000	11958.5
+sum int64 100000	reductions	100000	4436.6
+max int64 100000	reductions	100000	5086.7
+cumsum int64 100000	reductions	100000	28526.2
+argmax int64 100000	reductions	100000	5095.3
+astype int64 from f64 100000	elementwise	100000	16448.7
+copy 100000	elementwise	100000	10173.0
+add int64 1000000	elementwise	1000000	105496.7
+multiply int64 1000000	elementwise	1000000	126880.3
+floor_divide int64 1000000	elementwise	1000000	1227511.0
+remainder int64 1000000	elementwise	1000000	1153973.0
+true_divide int64 1000000	elementwise	1000000	748398.5
+maximum int64 1000000	elementwise	1000000	150325.0
+square int64 1000000	elementwise	1000000	111557.9
+astype f64 from int64 1000000	elementwise	1000000	123181.3
+sum int64 1000000	reductions	1000000	51148.7
+max int64 1000000	reductions	1000000	51299.6
+cumsum int64 1000000	reductions	1000000	302207.0
+argmax int64 1000000	reductions	1000000	50821.4
+astype int64 from f64 1000000	elementwise	1000000	177923.9
+copy 1000000	elementwise	1000000	95484.7
+add c128 100000	elementwise	100000	22842.0
+multiply c128 100000	elementwise	100000	30751.8
+conjugate c128 100000	elementwise	100000	23651.7
+angle c128 100000	elementwise	100000	29447.4
+sum c128 100000	reductions	100000	11055.2
+add c128 1000000	elementwise	1000000	286669.5
+multiply c128 1000000	elementwise	1000000	345169.8
+conjugate c128 1000000	elementwise	1000000	268169.8
+angle c128 1000000	elementwise	1000000	204690.5
+sum c128 1000000	reductions	1000000	107267.2
+add (256,256)+(256,)	broadcast	65536	7155.1
+add (1000,1000)+(1000,1)	broadcast	1000000	98389.4
+subtract (1000,1000)-(1000,)	broadcast	1000000	110878.2
+divide (1000,1000)/(1000,)	broadcast	1000000	187086.1
+maximum (1000,1000),(1000,)	broadcast	1000000	112864.9
+multiply scalar 1000000	broadcast	1000000	100496.4
+where (1000,1000) vs scalar	broadcast	1000000	207576.6
+greater 100000	logic	100000	11699.3
+less_equal 100000	logic	100000	11663.7
+equal 100000	logic	100000	11598.7
+not_equal 100000	logic	100000	11569.6
+logical_and 100000	logic	100000	1248.7
+logical_or 100000	logic	100000	1260.7
+logical_xor 100000	logic	100000	1264.1
+logical_not 100000	logic	100000	850.3
+isclose 100000	logic	100000	77617.3
+allclose 100000	logic	100000	94987.7
+array_equal 100000	logic	100000	7075.6
+greater 1000000	logic	1000000	112064.8
+less_equal 1000000	logic	1000000	110663.6
+equal 1000000	logic	1000000	109234.6
+not_equal 1000000	logic	1000000	132368.5
+logical_and 1000000	logic	1000000	20792.3
+logical_or 1000000	logic	1000000	21002.8
+logical_xor 1000000	logic	1000000	21490.6
+logical_not 1000000	logic	1000000	12936.1
+isclose 1000000	logic	1000000	765315.5
+allclose 1000000	logic	1000000	958504.5
+array_equal 1000000	logic	1000000	71995.6
+greater 1000	logic	1000	88.2
+less_equal 1000	logic	1000	88.4
+equal 1000	logic	1000	87.8
+not_equal 1000	logic	1000	88.5
+logical_and 1000	logic	1000	47.1
+logical_or 1000	logic	1000	46.1
+logical_xor 1000	logic	1000	45.9
+logical_not 1000	logic	1000	32.8
+isfinite 1000	logic	1000	119.8
+isinf 1000	logic	1000	112.1
+isnan 1000	logic	1000	64.1
+isfinite 100000	logic	100000	9590.7
+isinf 100000	logic	100000	8723.8
+isnan 100000	logic	100000	4508.7
+isfinite 1000000	logic	1000000	98444.7
+isinf 1000000	logic	1000000	90162.5
+nan_to_num 1000000	logic	1000000	379991.4
+all 1000000	logic	1000000	101769.8
+all 100000	logic	100000	10186.6
+where 1000	manipulation	1000	305.2
+where 100000	manipulation	100000	19605.5
+where 3 arrays 1000000	logic	1000000	237640.8
+bitwise_and 100000	bitwise	100000	16522.4
+bitwise_or 100000	bitwise	100000	16317.9
+bitwise_xor 100000	bitwise	100000	16190.8
+invert 100000	bitwise	100000	10205.9
+left_shift by 3 100000	bitwise	100000	10387.0
+right_shift by 3 100000	bitwise	100000	10468.1
+bitwise_count 100000	bitwise	100000	16739.7
+bitwise_and 1000000	bitwise	1000000	171587.3
+bitwise_or 1000000	bitwise	1000000	148674.5
+bitwise_xor 1000000	bitwise	1000000	147299.0
+invert 1000000	bitwise	1000000	98664.8
+left_shift by 3 1000000	bitwise	1000000	97224.5
+right_shift by 3 1000000	bitwise	1000000	101762.6
+bitwise_count 1000000	bitwise	1000000	167509.9
+packbits 1000000	bitwise	1000000	279168.3
+bitwise_and bool 1000000	bitwise	1000000	20752.6
+sum 1000	reductions	1000	75.0
+mean 1000	reductions	1000	78.1
+var 1000	reductions	1000	319.8
+std 1000	reductions	1000	166.0
+min 1000	reductions	1000	122.0
+max 1000	reductions	1000	121.8
+argmax 1000	reductions	1000	127.8
+cumsum 1000	reductions	1000	476.8
+any 1000	reductions	1000	193.5
+prod 1000	reductions	1000	576.6
+cumprod 1000	reductions	1000	664.3
+argmin 1000	reductions	1000	124.3
+ptp 1000	reductions	1000	392.9
+count_nonzero 1000	reductions	1000	113.6
+diff 1000	reductions	1000	195.3
+average 1000	reductions	1000	102.7
+prod 100000	reductions	100000	53414.4
+cumprod 100000	reductions	100000	63174.4
+argmin 100000	reductions	100000	7103.3
+ptp 100000	reductions	100000	14344.3
+count_nonzero 100000	reductions	100000	13904.0
+diff 100000	reductions	100000	10807.6
+average 100000	reductions	100000	5149.1
+prod 1000000	reductions	1000000	550412.7
+cumprod 1000000	reductions	1000000	661535.5
+argmin 1000000	reductions	1000000	69429.4
+ptp 1000000	reductions	1000000	138502.9
+count_nonzero 1000000	reductions	1000000	148133.0
+diff 1000000	reductions	1000000	106111.5
+average 1000000	reductions	1000000	53690.8
+diff n=2 1000000	reductions	1000000	227587.0
+average weighted 1000000	reductions	1000000	464592.0
+median 1000	reductions	1000	3196.4
+median 100000	reductions	100000	87616.4
+sum axis0 256x256	reductions	65536	4636.8
+sum axis1 256x256	reductions	65536	2795.9
+mean axis0 256x256	reductions	65536	4815.8
+mean axis1 256x256	reductions	65536	11672.1
+min axis0 256x256	reductions	65536	4274.3
+max axis0 256x256	reductions	65536	4252.8
+max axis1 256x256	reductions	65536	6017.9
+var axis0 256x256	reductions	65536	23759.4
+var axis1 256x256	reductions	65536	20612.4
+std axis0 256x256	reductions	65536	11153.8
+std axis1 256x256	reductions	65536	8598.9
+argmax axis1 256x256	reductions	65536	12251.9
+argmin axis0 256x256	reductions	65536	7490.4
+cumsum axis0 256x256	reductions	65536	88531.4
+cumsum axis1 256x256	reductions	65536	43433.1
+median axis1 256x256	reductions	65536	42206.2
+ptp axis0 256x256	reductions	65536	9170.6
+mean axis1 1000x1000	reductions	1000000	177051.4
+min axis0 1000x1000	reductions	1000000	69445.7
+max axis0 1000x1000	reductions	1000000	70073.7
+var axis0 1000x1000	reductions	1000000	361508.0
+var axis1 1000x1000	reductions	1000000	306715.7
+std axis0 1000x1000	reductions	1000000	171633.1
+std axis1 1000x1000	reductions	1000000	117376.6
+argmax axis1 1000x1000	reductions	1000000	161003.1
+argmin axis0 1000x1000	reductions	1000000	115409.6
+cumsum axis0 1000x1000	reductions	1000000	1419201.0
+cumsum axis1 1000x1000	reductions	1000000	677045.0
+median axis1 1000x1000	reductions	1000000	232507.8
+ptp axis0 1000x1000	reductions	1000000	146014.8
+nansum 1000	nanfuncs	1000	265.9
+nanmean 1000	nanfuncs	1000	625.0
+nanmax 1000	nanfuncs	1000	89.1
+nanmin 1000	nanfuncs	1000	89.1
+nanstd 1000	nanfuncs	1000	1336.5
+nanvar 1000	nanfuncs	1000	1306.2
+nanargmax 1000	nanfuncs	1000	514.8
+nanargmin 1000	nanfuncs	1000	517.0
+nanprod 1000	nanfuncs	1000	767.5
+nancumsum 1000	nanfuncs	1000	685.4
+nanmedian 1000	nanfuncs	1000	2953.9
+nansum 100000	nanfuncs	100000	25344.4
+nanmean 100000	nanfuncs	100000	38748.4
+nanmax 100000	nanfuncs	100000	4747.3
+nanmin 100000	nanfuncs	100000	4719.9
+nanstd 100000	nanfuncs	100000	80276.5
+nanvar 100000	nanfuncs	100000	74081.1
+nanargmax 100000	nanfuncs	100000	53033.9
+nanargmin 100000	nanfuncs	100000	51297.3
+nanprod 100000	nanfuncs	100000	73696.8
+nancumsum 100000	nanfuncs	100000	66793.0
+nanmedian 100000	nanfuncs	100000	129989.3
+nanmin 1000000	nanfuncs	1000000	52261.2
+nanstd 1000000	nanfuncs	1000000	1531353.0
+nanvar 1000000	nanfuncs	1000000	1493712.0
+nanargmax 1000000	nanfuncs	1000000	514161.3
+nanargmin 1000000	nanfuncs	1000000	511319.0
+nanprod 1000000	nanfuncs	1000000	728616.5
+nancumsum 1000000	nanfuncs	1000000	718147.0
+nanmedian 1000000	nanfuncs	1000000	1010051.0
+nanpercentile 100000	nanfuncs	100000	120995.7
+nansum axis0 1000x1000	nanfuncs	1000000	270791.6
+nansum axis1 1000x1000	nanfuncs	1000000	257609.3
+nanmean axis0 1000x1000	nanfuncs	1000000	418317.5
+nanmean axis1 1000x1000	nanfuncs	1000000	389551.2
+nanmax axis1 1000x1000	nanfuncs	1000000	180495.8
+nanstd axis0 1000x1000	nanfuncs	1000000	203282.7
+sort 1000	sorting	1000	3406.8
+argsort 1000	sorting	1000	3118.7
+sort int64 100000	sorting	100000	46166.9
+argsort int64 100000	sorting	100000	91646.8
+sort f32 100000	sorting	100000	90413.0
+sort int64 1000000	sorting	1000000	490934.0
+argsort int64 1000000	sorting	1000000	961199.0
+sort f32 1000000	sorting	1000000	495502.7
+sort presorted 1000000	sorting	1000000	185677.0
+sort reversed 1000000	sorting	1000000	188106.1
+argsort presorted 1000000	sorting	1000000	447254.2
+argsort random 1000000	sorting	1000000	2089133.0
+sort axis1 1000x1000	sorting	1000000	601001.0
+sort axis0 1000x1000	sorting	1000000	1176003.0
+argsort axis1 256x256	sorting	65536	252985.0
+partition 100000	sorting	100000	74703.7
+argpartition 1000000	sorting	1000000	872713.0
+lexsort 2 keys 100000	sorting	100000	863160.0
+searchsorted 1000 in 100000	sorting	1000	9007.1
+searchsorted right 100000 in 1000000	sorting	100000	1028145.0
+unique 1000000 ints	sets	1000000	1053904.0
+unique_values 100000 ints	sets	100000	40881.1
+unique_counts 100000 ints	sets	100000	40887.4
+unique_inverse 100000 ints	sets	100000	68582.2
+unique_all 100000 ints	sets	100000	105939.4
+isin 100000 in 1000	sets	100000	65234.2
+isin 1000000 in 1000	sets	1000000	604097.3
+isin invert 100000 in 1000	sets	100000	65691.6
+isin floats 100000 in 1000	sets	100000	77014.2
+union1d 100000	sets	100000	1485576.0
+intersect1d 100000	sets	100000	1527465.0
+setdiff1d 100000	sets	100000	1103006.0
+setxor1d 100000	sets	100000	1421627.0
+concatenate axis0 2x256x256	manipulation	131072	11918.6
+concatenate axis1 2x256x256	manipulation	131072	11110.5
+concatenate 2x1000	manipulation	2000	110.7
+stack 2x100000	manipulation	200000	20860.8
+vstack 2x256x256	manipulation	131072	12133.2
+hstack 2x256x256	manipulation	131072	11442.2
+column_stack 2x100000	manipulation	200000	27490.3
+append 2x1000000	manipulation	2000000	193141.6
+tile 256x256 x (2,2)	manipulation	262144	40922.5
+repeat axis0 256x256 x 3	manipulation	196608	16245.8
+repeat axis1 256x256 x 3	manipulation	196608	50621.1
+resize 100000 -> 300000	manipulation	300000	30575.6
+roll axis1 1000x1000	manipulation	1000000	107855.2
+roll 100000	manipulation	100000	9785.5
+pad constant 100000	manipulation	100200	10452.3
+pad edge 256x256	manipulation	67600	6913.8
+pad reflect 100000	manipulation	100200	11008.9
+take_along_axis 256x256	manipulation	65536	30652.1
+extract 1000000	manipulation	1000000	384438.8
+nonzero 1000000	manipulation	1000000	468972.8
+flatnonzero 1000000	manipulation	1000000	468942.8
+broadcast_to copy 1000 -> 1000x1000	manipulation	1000000	57069.7
+flatten transposed 1000x1000	manipulation	1000000	264137.3
+swapaxes copy 1000x1000	manipulation	1000000	263961.1
+rot90 copy 1000x1000	manipulation	1000000	270160.0
+flipud copy 1000x1000	manipulation	1000000	109869.0
+tril 1000x1000	manipulation	1000000	84856.1
+triu 1000x1000	manipulation	1000000	84958.5
+transpose copy 64x64	manipulation	4096	1032.1
+transpose copy 256x256	manipulation	65536	26017.7
+transpose copy 1024x1024	manipulation	1048576	824462.0
+take 100000 of 1000000 axis0 1000x1000	manipulation	100000	47972797.0
+arange 1000000	creation	1000000	117183.1
+linspace 1000000	creation	1000000	118167.8
+logspace 100000	creation	100000	334926.4
+geomspace 100000	creation	100000	344438.4
+ones 1000000	creation	1000000	52123.3
+full 1000000	creation	1000000	52144.2
+eye 1000	creation	1000000	52498.8
+identity 1000	creation	1000000	52418.7
+tri 1000	creation	1000000	52823.3
+meshgrid 1000x1000	creation	2000000	104655.1
+diag 1000 from vector	creation	1000000	52413.4
+vander 100000 x 5	creation	500000	407104.4
+matmul 128	linalg	128	59580.6
+matmul 1024	linalg	1024	13551139.0
+matmul f32 256	linalg	256	155057.7
+matmul matrix-vector 1000x1000	linalg	1000	445415.0
+dot 256	linalg	256	259783.0
+inner vectors 1000000	linalg	1000000	197077.7
+vdot vectors 1000000	linalg	1000000	192921.2
+outer 1000	linalg	1000	56414.8
+tensordot axes=1 256	linalg	256	299811.0
+kron 32x32	linalg	32	62234.2
+trace 1000x1000	linalg	1000	1442.2
+matrix_power 64 ^8	linalg	64	43569.8
+matrix_power 256 ^5	linalg	256	816141.5
+solve 64	linalg	64	23205.4
+solve 256	linalg	256	538814.3
+solve 1024	linalg	1024	17886921.0
+inv 64	linalg	64	51360.4
+inv 512	linalg	512	11634552.0
+det 64	linalg	64	19805.7
+det 512	linalg	512	2848472.0
+slogdet 256	linalg	256	513633.7
+svd 64	linalg	64	248127.2
+svd 256	linalg	256	7939395.0
+svdvals 256	linalg	256	3626287.0
+svdvals 512	linalg	512	25054284.0
+eig 64	linalg	64	249179.1
+eig 256	linalg	256	7372729.0
+eigvals 128	linalg	128	742848.5
+eigh 64	linalg	64	138181.8
+eigh 128	linalg	128	692994.5
+eigh 512	linalg	512	29036340.0
+eigvalsh 256	linalg	256	2241510.0
+qr 64	linalg	64	57255.3
+qr 512	linalg	512	20917727.0
+cholesky 64	linalg	64	12547.9
+cholesky 512	linalg	512	3681260.0
+lstsq 1000x100	linalg	1000	1873507.0
+pinv 64	linalg	64	260770.9
+pinv 256	linalg	256	8356862.0
+matrix_rank 128	linalg	128	438600.5
+norm 1000	linalg	1000	159.7
+norm 100000	linalg	100000	14977.7
+norm matrix 256x256	linalg	65536	8018.4
+norm matrix 1-norm 1000x1000	linalg	1000000	169699.5
+norm matrix 2-norm 256x256	linalg	256	3589377.0
+einsum i,i-> 1000000	linalg	1000000	207071.0
+einsum ij->j 1000x1000	linalg	1000000	71805.6
+einsum ij,j->i 1000x1000	linalg	1000000	214227.8
+einsum i,j->ij 1000	linalg	1000000	60678.5
+einsum ij,jk->ik 256	linalg	256	259040.2
+fft 100000	fft	100000	468720.0
+fft prime 10007	fft	10007	270852.7
+ifft 1024	fft	1024	3810.9
+ifft 65536	fft	65536	346895.0
+fft c128 1024	fft	1024	3511.3
+fft c128 65536	fft	65536	327813.7
+fft c128 1048576	fft	1048576	9813213.0
+ifft c128 1048576	fft	1048576	9659284.0
+rfft 1024	fft	1024	3069.0
+rfft 65536	fft	65536	225220.1
+rfft 100000	fft	100000	430908.8
+irfft 65536	fft	65536	225530.9
+irfft 1048576	fft	1048576	4787843.0
+fft axis0 256x256	fft	65536	128770.9
+fft axis1 256x256	fft	65536	121442.4
+fft2 64x64	fft	4096	9985.3
+fft2 1000x1000	fft	1000000	3446168.0
+ifft2 256x256	fft	65536	234620.1
+rfft2 256x256	fft	65536	142507.5
+rfft2 1024x1024	fft	1048576	2661820.0
+fftn 32x32x32	fft	32768	120199.4
+fftn 64x64x64	fft	262144	1194548.0
+rfftn 64x64x64	fft	262144	735149.0
+fftfreq 1000000	fft	1000000	148224.5
+rfftfreq 1000000	fft	1000000	51867.1
+fftshift 1000000	fft	1000000	94660.5
+fftshift 1000x1000	fft	1000000	103857.0
+percentile 1000	statistics	1000	2830.7
+percentile 100000	statistics	100000	101263.9
+quantile 3 levels 1000000	statistics	1000000	737012.5
+histogram 1000 100 bins	statistics	1000	2289.1
+histogram 100000 100 bins	statistics	100000	221932.9
+histogram 1000000 1000 bins	statistics	1000000	2257640.0
+histogram weighted 1000000 100 bins	statistics	1000000	3736895.0
+histogram2d 100000 50x50 bins	statistics	100000	1389706.0
+digitize 100000 into 100 bins	statistics	100000	268662.9
+digitize 1000000 into 100 bins	statistics	1000000	2676358.0
+bincount 100000	statistics	100000	25945.8
+bincount weighted 1000000	statistics	1000000	330126.5
+cov 10x10000	statistics	100000	79405.1
+corrcoef 10x10000	statistics	100000	75901.3
+cov two vectors 100000	statistics	100000	127512.9
+corrcoef two vectors 100000	statistics	100000	127425.9
+convolve 100000 x 6 full	numerics	100000	40551.8
+convolve 100000 x 101 same	numerics	100000	347660.4
+convolve 10000 x 10000 full	numerics	10000	3272089.0
+correlate 100000 x 101 same	numerics	100000	351888.4
+correlate 100000 x 101 valid	numerics	100000	350253.4
+interp 100000 in 1000	numerics	100000	901021.0
+trapezoid 1000000	numerics	1000000	254709.5
+hamming 100000	windows	100000	596279.3
+hanning 100000	windows	100000	593093.3
+blackman 100000	windows	100000	1186013.0
+bartlett 100000	windows	100000	30642.8
+kaiser 100000	windows	100000	95817.6
+hamming 1000000	windows	1000000	5984686.0
+hanning 1000000	windows	1000000	5967984.0
+blackman 1000000	windows	1000000	11942000.0
+bartlett 1000000	windows	1000000	306281.5
+kaiser 1000000	windows	1000000	949397.0
+default_rng normal 1000	random	1000	5276.0
+default_rng uniform 1000	random	1000	1208.1
+default_rng standard_exponential 1000	random	1000	2019.6
+default_rng exponential 1000	random	1000	2049.2
+default_rng gamma 1000	random	1000	11014.5
+default_rng beta 1000	random	1000	21303.5
+default_rng lognormal 1000	random	1000	8598.8
+default_rng poisson lam 5 1000	random	1000	22708.4
+default_rng poisson lam 100 1000	random	1000	22788.0
+default_rng binomial n 10 1000	random	1000	19242.0
+default_rng binomial n 1000 1000	random	1000	32736.0
+default_rng integers 1000	random	1000	1274.1
+default_rng standard_normal 1000	random	1000	5078.2
+default_rng random 1000	random	1000	1105.5
+default_rng normal 100000	random	100000	525335.7
+default_rng uniform 100000	random	100000	115360.7
+default_rng standard_exponential 100000	random	100000	201908.1
+default_rng exponential 100000	random	100000	208215.2
+default_rng gamma 100000	random	100000	1080584.0
+default_rng beta 100000	random	100000	2128867.0
+default_rng lognormal 100000	random	100000	855385.0
+default_rng poisson lam 5 100000	random	100000	2257099.0
+default_rng poisson lam 100 100000	random	100000	2274311.0
+default_rng binomial n 10 100000	random	100000	1908542.0
+default_rng binomial n 1000 100000	random	100000	3242574.0
+default_rng integers 100000	random	100000	121493.7
+default_rng standard_normal 100000	random	100000	503404.3
+default_rng random 100000	random	100000	105191.3
+default_rng normal 1000000	random	1000000	5250364.0
+default_rng uniform 1000000	random	1000000	1166776.0
+default_rng standard_exponential 1000000	random	1000000	1973856.0
+default_rng exponential 1000000	random	1000000	2018620.0
+default_rng gamma 1000000	random	1000000	11020736.0
+default_rng beta 1000000	random	1000000	21468233.0
+default_rng lognormal 1000000	random	1000000	8644693.0
+default_rng poisson lam 5 1000000	random	1000000	22529050.0
+default_rng poisson lam 100 1000000	random	1000000	22753112.0
+default_rng binomial n 10 1000000	random	1000000	19438292.0
+default_rng binomial n 1000 1000000	random	1000000	32350188.0
+default_rng chisquare 1000000	random	1000000	10770466.0
+default_rng laplace 1000000	random	1000000	4653790.0
+default_rng gumbel 1000000	random	1000000	7404208.0
+default_rng logistic 1000000	random	1000000	4807630.0
+default_rng weibull 1000000	random	1000000	8681403.0
+default_rng standard_cauchy 1000000	random	1000000	10307334.0
+default_rng standard_t 1000000	random	1000000	16523906.0
+default_rng standard_gamma 1000000	random	1000000	22371314.0
+default_rng geometric 1000000	random	1000000	5517787.0
+default_rng negative_binomial 1000000	random	1000000	34092859.0
+default_rng hypergeometric 1000000	random	1000000	44317636.0
+default_rng rayleigh 1000000	random	1000000	2241640.0
+default_rng pareto 1000000	random	1000000	9641359.0
+default_rng random float32 1000000	random	1000000	705548.5
+default_rng standard_normal float32 1000000	random	1000000	5572681.0
+default_rng choice with replacement 100000 of 1000	random	100000	120805.6
+default_rng choice weighted 100000 of 100	random	100000	432985.0
+default_rng choice without replacement 1000 of 1000000	random	1000	6678.9
+default_rng permutation 1000000	random	1000000	5118466.0
+default_rng shuffle 100000	random	100000	523135.0
+default_rng shuffle 1000000	random	1000000	5051519.0
+RandomState uniform 1000000	random	1000000	2242852.0
+RandomState normal 1000000	random	1000000	8525419.0
+RandomState randint 1000000	random	1000000	1631331.0
+RandomState exponential 1000000	random	1000000	5830055.0
+RandomState gamma 1000000	random	1000000	15409127.0
+RandomState beta 1000000	random	1000000	31638799.0
+RandomState poisson 1000000	random	1000000	39102059.0
+RandomState binomial 1000000	random	1000000	19473789.0
+RandomState rand 1000	random	1000	2143.3
+RandomState permutation 100000	random	100000	555796.0
+RandomState shuffle 100000	random	100000	708574.0
+polyval deg 5, 1000	polynomial	1000	1362.5
+polyval deg 5, 100000	polynomial	100000	128632.9
+polyval deg 20, 100000	polynomial	100000	590732.0
+polyval deg 20, 1000000	polynomial	1000000	5883736.0
+polyfit deg 3, 1000	polynomial	1000	26701.2
+polyfit deg 10, 100000	polynomial	100000	7191378.0
+roots deg 20	polynomial	21	31165.2
+roots deg 50	polynomial	51	175126.7
+roots deg 100	polynomial	101	2058205.0
+polymul deg 100 x deg 100	polynomial	101	920.9
+polydiv deg 100 by deg 20	polynomial	101	858.2
+polyder deg 100	polynomial	101	104.2
+polyint deg 100	polynomial	101	174.4
+Polynomial call deg 5, 100000	polynomial	100000	52259.5
+Chebyshev call deg 5, 100000	polynomial	100000	55836.0
+Polynomial call deg 5, 1000000	polynomial	1000000	465757.0
+Chebyshev call deg 5, 1000000	polynomial	1000000	559379.7
+Legendre call deg 5, 100000	polynomial	100000	56354.4
+Hermite call deg 5, 100000	polynomial	100000	57251.3
+polynomial.polyval deg 20, 100000	polynomial	100000	145387.5
+chebval deg 20, 100000	polynomial	100000	105550.3
+legval deg 20, 100000	polynomial	100000	145076.9
+hermval deg 20, 100000	polynomial	100000	115110.8
+polynomial.polyvander deg 10, 100000	polynomial	100000	334231.2
+chebvander deg 10, 100000	polynomial	100000	361214.0
+polynomial.polyfit deg 5, 10000	polynomial	10000	361434.4
+chebfit deg 5, 10000	polynomial	10000	358516.8
+chebfit deg 10, 1000	polynomial	1000	86403.5
+sum 100000 masked	ma	100000	27797.0
+mean 100000 masked	ma	100000	37402.0
+add 100000 masked	ma	100000	15782.4
+sqrt 100000 masked	ma	100000	99287.4
+var 100000 masked	ma	100000	121555.7
+multiply 1000000 masked	ma	1000000	163456.0
+subtract 1000000 masked	ma	1000000	166449.2
+log 1000000 masked	ma	1000000	2418022.0
+exp 1000000 masked	ma	1000000	651930.7
+sin 1000000 masked	ma	1000000	6193849.0
+absolute 1000000 masked	ma	1000000	296483.2
+floor 1000000 masked	ma	1000000	287760.2
+maximum 1000000 masked	ma	1000000	2016105.0
+greater 1000000 masked	ma	1000000	370152.0
+var 1000000 masked	ma	1000000	1768790.0
+std 1000000 masked	ma	1000000	1383434.0
+min 1000000 masked	ma	1000000	305518.5
+max 1000000 masked	ma	1000000	307535.7
+ptp 1000000 masked	ma	1000000	613441.3
+argmax 1000000 masked	ma	1000000	305069.3
+cumsum 1000000 masked	ma	1000000	745012.0
+count 1000000 masked	ma	1000000	115198.6
+compressed 1000000 masked	ma	1000000	371251.2
+anom 1000000 masked	ma	1000000	955579.0
+median 1000000 masked	ma	1000000	962422.0
+sort 1000000 masked	ma	1000000	2227925.0
+average 1000000 masked	ma	1000000	425080.2
+concatenate 1000000 masked	ma	1000000	323124.2
+masked_greater 1000000	ma	1000000	798097.5
+masked_invalid 1000000	ma	1000000	207930.1
+sum axis0 1000x1000 masked	ma	1000000	563080.0
+mean axis1 1000x1000 masked	ma	1000000	416431.8
+std axis0 1000x1000 masked	ma	1000000	2499756.0
+strings.lower 100000	strings	100000	451279.8
+strings.capitalize 100000	strings	100000	386158.8
+strings.title 100000	strings	100000	6641332.0
+strings.swapcase 100000	strings	100000	386901.0
+strings.lstrip 100000	strings	100000	227182.1
+strings.rstrip 100000	strings	100000	203116.8
+strings.ljust 100000	strings	100000	379053.6
+strings.rjust 100000	strings	100000	394825.8
+strings.zfill 100000	strings	100000	349546.0
+strings.multiply 100000	strings	100000	474185.0
+strings.str_len 100000	strings	100000	25018.9
+strings.isdigit 100000	strings	100000	146800.3
+strings.isalnum 100000	strings	100000	575804.0
+strings.isupper 100000	strings	100000	265806.1
+strings.islower 100000	strings	100000	305712.2
+strings.endswith 100000	strings	100000	176583.3
+strings.rfind 100000	strings	100000	96259.8
+strings.equal 100000	strings	100000	130349.6
+strings.not_equal 100000	strings	100000	147887.6
+strings.less 100000	strings	100000	139202.8
+strings.greater_equal 100000	strings	100000	140501.6
+strings.lower 1000	strings	1000	4565.9
+strings.capitalize 1000	strings	1000	3886.4
+strings.title 1000	strings	1000	68004.6
+strings.find 1000	strings	1000	5454.3
+strings.add 1000	strings	1000	3219.4
+strings.replace 1000	strings	1000	13295.6
+strings.upper 1000	strings	1000	4491.4
+strings.startswith 1000	strings	1000	1587.4
+datetime64 + timedelta64	datetime	73049	23914.3
+datetime64 - datetime64	datetime	73049	27018.7
+datetime64 - timedelta64	datetime	73049	23720.8
+datetime64 less	datetime	73049	23516.2
+datetime64 astype M	datetime	73049	74991.6
+timedelta64 add	datetime	73049	26783.7
+timedelta64 abs	datetime	73049	6447.9
+timedelta64 floor_divide	datetime	73049	38285.2
+is_busday	datetime	73049	75922.1

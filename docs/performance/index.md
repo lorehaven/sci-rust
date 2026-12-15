@@ -10,9 +10,9 @@ Three services, one question each: is the Rust version as fast as the library it
 
 | Service | Baseline | Cases | Geometric mean | Median | Faster by 5%+ | Within 5% | Slower by 5%+ | Slowest case |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| [num-rs](num-rs.md) | NumPy | 806 | 1.20 | 1.17 | 504 | 81 | 221 | einsum i,i-> 1000000 (0.05) |
-| [sci-rs](sci-rs.md) | SciPy | 447 | 2.01 | 1.25 | 280 | 35 | 132 | sparse.csgraph.connected_components 1e4 (0.28) |
-| [lapack-rs](lapack-rs.md) | Fortran LAPACK | 2284 | 1.03 | 0.99 | 924 | 356 | 1004 | slapmt (0.25) |
+| [num-rs](num-rs.md) | NumPy | 806 | 1.79 | 1.45 | 593 | 77 | 136 | log2 100000 (0.30) |
+| [sci-rs](sci-rs.md) | SciPy | 447 | 2.60 | 1.63 | 344 | 45 | 58 | sparse.csgraph.connected_components 1e4 (0.42) |
+| [lapack-rs](lapack-rs.md) | Fortran LAPACK | 2284 | 1.08 | 1.02 | 1027 | 345 | 912 | sorcsd2by1 (0.27) |
 
 ## Pages
 

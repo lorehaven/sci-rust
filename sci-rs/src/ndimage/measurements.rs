@@ -59,15 +59,27 @@ pub fn label(input: &NdArray<f64>, connectivity: usize) -> Result<(NdArray<f64>,
         }
         x
     };
-    let mut coords = vec![0usize; nd];
-    for flat in 0..data.len() {
-        if data[flat] != 0.0 {
-            for (off, delta) in &before {
-                let inside = (0..nd).all(|d| {
-                    let c = coords[d] as isize + off[d];
-                    c >= 0 && (c as usize) < shape[d]
-                });
-                if !inside {
+    // a row along the last axis at a time: which neighbours lie inside along the other axes is the same for all its elements
+    let row = shape.last().copied().unwrap_or(1);
+    let outer = nd.saturating_sub(1);
+    let mut coords = vec![0usize; outer];
+    let mut near: Vec<(isize, isize)> = Vec::with_capacity(before.len());
+    for start in (0..data.len()).step_by(row.max(1)) {
+        near.clear();
+        near.extend(before.iter().filter_map(|(off, delta)| {
+            let inside = (0..outer).all(|d| {
+                let c = coords[d] as isize + off[d];
+                c >= 0 && (c as usize) < shape[d]
+            });
+            inside.then(|| (*delta, off.last().copied().unwrap_or(0)))
+        }));
+        for c in 0..row {
+            let flat = start + c;
+            if data[flat] == 0.0 {
+                continue;
+            }
+            for &(delta, last) in &near {
+                if c.wrapping_add_signed(last) >= row {
                     continue;
                 }
                 let other = (flat as isize + delta) as usize;
@@ -79,7 +91,7 @@ pub fn label(input: &NdArray<f64>, connectivity: usize) -> Result<(NdArray<f64>,
                 }
             }
         }
-        for d in (0..nd).rev() {
+        for d in (0..outer).rev() {
             coords[d] += 1;
             if coords[d] < shape[d] {
                 break;
@@ -87,7 +99,7 @@ pub fn label(input: &NdArray<f64>, connectivity: usize) -> Result<(NdArray<f64>,
             coords[d] = 0;
         }
     }
-    let mut labels = vec![0usize; data.len()];
+    let mut labels = vec![0.0; data.len()];
     let mut next = 0usize;
     for flat in 0..data.len() {
         if data[flat] == 0.0 {
@@ -96,15 +108,12 @@ pub fn label(input: &NdArray<f64>, connectivity: usize) -> Result<(NdArray<f64>,
         let root = find(&mut parent, flat);
         if root == flat {
             next += 1;
-            labels[flat] = next;
+            labels[flat] = next as f64;
         } else {
             labels[flat] = labels[root];
         }
     }
-    Ok((
-        NdArray::from_vec(labels.iter().map(|&l| l as f64).collect(), &shape)?,
-        next,
-    ))
+    Ok((NdArray::from_vec(labels, &shape)?, next))
 }
 
 fn morph(

@@ -83,10 +83,10 @@ operands were generated, so it cannot be reproduced by one rule. `lasq1` and
 `perf/report.html` (summary in `perf/report.md`, data in `perf/results.csv`
 and `perf/raw.tsv`) compares every routine a call could be generated for
 against the reference built with `gfortran -O3`: 2284 of 2284 cases timed on
-both sides with agreeing results (geometric mean Rust/Fortran 0.975, i.e. 1.03 times as fast; BLAS 0.86,
-single precision 1.13, double 1.04, complex 0.96 and 0.81; the slowest
-routines of more than a microsecond are about 2.2-3.4x slower: `zlasr`, `sgbmv`,
-`slatm6`, `sgbcon`). The numbers are in the book's performance pages.
+both sides with agreeing results (geometric mean Rust/Fortran 0.927, i.e. 1.08 times as fast; BLAS 0.84,
+single precision 1.02, double 0.97, complex 0.89 and 0.83; the slowest
+routines of more than a microsecond are about 2-3.2x slower: `slatm6`, `sgbcon`,
+`slansf`, `sgbrfsx`, `ssytrf_aa`). The numbers are in the book's performance pages.
 
 Reproduce:
 
@@ -127,9 +127,9 @@ The reasons the port is where it is, in one paragraph: sub-array copies were the
 the work was removing them (compact windows, in-place views, slice-level `gemv`/`ger`/`trsv` kernels, packed routines that stop
 copying the triangle), then running four dot products side by side in the transposed `gemm`-family kernels (same operations,
 same order, so the results stay bit for bit). Every such step is checked by the parity tests; none changes an operation or its
-order. The committed run (`perf/`) has a geometric mean of 0.975 Rust time over Fortran time (1.03 times as fast), a median
-of 1.01, BLAS 0.86, single precision 1.13, double 1.04; no routine is above 10x and 35 are 2x or more slower (of the
-routines that take more than a microsecond the slowest are `zlasr`, `sgbmv`, `slatm6` and `sgbcon`, about 2.2-3.4x; the
-slowest overall are short calls such as `?lapmr`/`?lapmt`, `?latmr`, `bdsvdmr3`, `?lalsd` and `?sb2st_kernels`).
+order. The committed run (`perf/`) has a geometric mean of 0.927 Rust time over Fortran time (1.08 times as fast), a median
+of 0.98, BLAS 0.84, single precision 1.02, double 0.97; no routine is above 10x and 22 are 2x or more slower (of the
+routines that take more than a microsecond the slowest are `slatm6`, `sgbcon`, `slansf`, `sgbrfsx` and `ssytrf_aa`, about 2-3.2x; the
+slowest overall also include short calls such as `sorcsd2by1`, `?lagtm` and `?laqp3rk`).
 The step-by-step history, with the figures of each commit, is in
 [`PERFORMANCE_HISTORY.md`](PERFORMANCE_HISTORY.md).

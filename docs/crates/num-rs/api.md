@@ -29,6 +29,7 @@ Every public item of `num_rs`, grouped by the source module that defines it. Ite
 | [indexing](api-indexing.md) | 27 |
 | [io](api-io.md) | 9 |
 | [iterators](api-iterators.md) | 6 |
+| [kwargs](api-kwargs.md) | 20 |
 | [linalg](api-linalg.md) | 33 |
 | [logic](api-logic.md) | 31 |
 | [ma](api-ma.md) | 225 |
@@ -37,9 +38,10 @@ Every public item of `num_rs`, grouped by the source module that defines it. Ite
 | [matlib](api-matlib.md) | 8 |
 | [matrix](api-matrix.md) | 4 |
 | [nanfuncs](api-nanfuncs.md) | 15 |
-| [ndarray](api-ndarray.md) | 5 |
+| [ndarray](api-ndarray.md) | 6 |
 | [npyio](api-npyio.md) | 8 |
 | [numpy_lib](api-numpy-lib.md) | 9 |
+| [parallel](api-parallel.md) | 2 |
 | [poly](api-poly.md) | 13 |
 | [polynomial](api-polynomial.md) | 160 |
 | [printing](api-printing.md) | 18 |
@@ -50,7 +52,7 @@ Every public item of `num_rs`, grouped by the source module that defines it. Ite
 | [scalars](api-scalars.md) | 44 |
 | [sets](api-sets.md) | 11 |
 | [sorting](api-sorting.md) | 13 |
-| [statistics](api-statistics.md) | 22 |
+| [statistics](api-statistics.md) | 25 |
 | [strings](api-strings.md) | 59 |
 | [testing](api-testing.md) | 21 |
 | [textio](api-textio.md) | 10 |

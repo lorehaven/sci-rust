@@ -47,19 +47,28 @@ pub fn cubic_hermite_spline(
         ));
     }
     let dx = check_input(x, y)?;
+    let slope: Vec<f64> = (0..dx.len()).map(|i| (y[i + 1] - y[i]) / dx[i]).collect();
+    hermite(x, y, &dx, &slope, dydx, extrapolate)
+}
+
+/// [`cubic_hermite_spline`] once the input is checked and the differences and secant slopes are known.
+fn hermite(
+    x: &[f64],
+    y: &[f64],
+    dx: &[f64],
+    slope: &[f64],
+    dydx: &[f64],
+    extrapolate: Extrapolate,
+) -> Result<PPoly> {
     let m = dx.len();
-    let slope: Vec<f64> = (0..m).map(|i| (y[i + 1] - y[i]) / dx[i]).collect();
-    let t: Vec<f64> = (0..m)
-        .map(|i| (dydx[i] + dydx[i + 1] - 2.0 * slope[i]) / dx[i])
-        .collect();
-    let c = vec![
-        (0..m).map(|i| t[i] / dx[i]).collect(),
-        (0..m)
-            .map(|i| (slope[i] - dydx[i]) / dx[i] - t[i])
-            .collect(),
-        dydx[..m].to_vec(),
-        y[..m].to_vec(),
-    ];
+    let mut c3 = Vec::with_capacity(m);
+    let mut c2 = Vec::with_capacity(m);
+    for (((&h, &s), &d0), &d1) in dx.iter().zip(slope).zip(&dydx[..m]).zip(&dydx[1..m + 1]) {
+        let t = (d0 + d1 - 2.0 * s) / h;
+        c3.push(t / h);
+        c2.push((s - d0) / h - t);
+    }
+    let c = vec![c3, c2, dydx[..m].to_vec(), y[..m].to_vec()];
     PPoly::new(c, x.to_vec(), extrapolate)
 }
 
@@ -145,8 +154,11 @@ pub fn cubic_spline(
         let den: f64 = (0..2).map(|i| 1.0 / dx[i]).sum();
         vec![num / den; 3]
     } else {
-        // banded matrix: ab[0] upper, ab[1] diagonal, ab[2] lower
-        let mut ab = vec![vec![0.0; n]; 3];
+        // banded matrix, one row after the other: the upper, the diagonal, the lower
+        let mut flat = vec![0.0; 3 * n];
+        let (upper, rest) = flat.split_at_mut(n);
+        let (diag, lower) = rest.split_at_mut(n);
+        let ab = [upper, diag, lower];
         let mut b = vec![0.0; n];
         for i in 1..n - 1 {
             ab[1][i] = 2.0 * (dx[i - 1] + dx[i]);
@@ -155,6 +167,7 @@ pub fn cubic_spline(
         ab[0][2..n].copy_from_slice(&dx[..n - 2]);
         ab[2][..n - 2].copy_from_slice(&dx[1..n - 1]);
         if bc[0] == CubicBc::Periodic {
+            let ab: Vec<Vec<f64>> = ab.iter().map(|r| r.to_vec()).collect();
             periodic_slopes(&dx, &slope, &ab, &b, n)?
         } else {
             match bc[0] {
@@ -197,10 +210,19 @@ pub fn cubic_spline(
                 }
                 _ => {}
             }
-            solve_tridiagonal(&ab, &b)?
+            solve_tridiagonal_in_place(&flat, b)?
         }
     };
-    cubic_hermite_spline(x, y, &s, extrapolate)
+    hermite(x, y, &dx, &slope, &s, extrapolate)
+}
+
+/// [`solve_tridiagonal`] for a band held one row after the other, the right-hand side becoming the solution.
+fn solve_tridiagonal_in_place(ab: &[f64], b: Vec<f64>) -> Result<Vec<f64>> {
+    let n = b.len();
+    let mut cols = [b];
+    crate::linalg::solve_band_columns(1, 1, n, ab, &mut cols)?;
+    let [b] = cols;
+    Ok(b)
 }
 
 fn solve_tridiagonal(ab: &[Vec<f64>], b: &[f64]) -> Result<Vec<f64>> {

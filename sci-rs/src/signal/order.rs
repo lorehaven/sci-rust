@@ -299,24 +299,67 @@ pub fn upfirdn(h: &[f64], x: &[f64], up: usize, down: usize) -> Result<Vec<f64>>
     let full = (x.len() - 1) * up + h.len();
     let out_len = (full - 1) / down + 1;
     let mut out = vec![0.0; out_len];
-    for (k, o) in out.iter_mut().enumerate() {
-        let n = k * down;
-        // the inputs i with i * up <= n < i * up + h.len(), in ascending i (the order of the additions is unchanged)
-        let lo = if n + 1 > h.len() {
-            (n + 1 - h.len()).div_ceil(up)
-        } else {
-            0
-        };
-        let hi = (n / up).min(x.len() - 1);
-        let mut acc = 0.0;
-        if lo <= hi {
-            for (i, &xv) in x[lo..=hi].iter().enumerate() {
-                acc += xv * h[n - (lo + i) * up];
+    // the filter split by phase, each part reversed so that it runs forwards along `x`
+    let phases: Vec<Vec<f64>> = (0..up.min(h.len()))
+        .map(|p| {
+            let mut c: Vec<f64> = h[p..].iter().step_by(up).copied().collect();
+            c.reverse();
+            c
+        })
+        .collect();
+    // outputs `up` apart share a phase, and their inputs are `down` apart: eight of them go through one loop, each summed in
+    // the order of the inputs as one alone is
+    const L: usize = 8;
+    for base in (0..out_len).step_by(L * up) {
+        for k in base..(base + up).min(out_len) {
+            let n = k * down;
+            let taps = phases.get(n % up).map_or(&[][..], Vec::as_slice);
+            let len = taps.len();
+            // whether all `L` use every tap of the phase (no end of `x` cuts them short)
+            let inside = len > 0
+                && k + (L - 1) * up < out_len
+                && n / up + 1 >= len
+                && n / up + (L - 1) * down < x.len();
+            if inside {
+                let first = n / up + 1 - len;
+                let inputs: [&[f64]; L] =
+                    std::array::from_fn(|t| &x[first + t * down..first + t * down + len]);
+                let mut acc = [0.0; L];
+                for (q, &c) in taps.iter().enumerate() {
+                    for (a, xs) in acc.iter_mut().zip(&inputs) {
+                        *a += xs[q] * c;
+                    }
+                }
+                for (t, a) in acc.into_iter().enumerate() {
+                    out[k + t * up] = a;
+                }
+            } else {
+                for k in (k..out_len).step_by(up).take(L) {
+                    out[k] = upfirdn_at(h, x, up, k * down);
+                }
             }
         }
-        *o = acc;
     }
     Ok(out)
+}
+
+/// The value of [`upfirdn`] at position `n` of the upsampled signal.
+#[inline]
+fn upfirdn_at(h: &[f64], x: &[f64], up: usize, n: usize) -> f64 {
+    // the inputs i with i * up <= n < i * up + h.len(), in ascending i
+    let lo = if n + 1 > h.len() {
+        (n + 1 - h.len()).div_ceil(up)
+    } else {
+        0
+    };
+    let hi = (n / up).min(x.len() - 1);
+    let mut acc = 0.0;
+    if lo <= hi {
+        for (i, &xv) in x[lo..=hi].iter().enumerate() {
+            acc += xv * h[n - (lo + i) * up];
+        }
+    }
+    acc
 }
 
 fn gcd(a: usize, b: usize) -> usize {
@@ -395,4 +438,28 @@ pub fn lfiltic(b: &[f64], a: &[f64], y: &[f64], x: Option<&[f64]>) -> Result<Vec
         zi[i] -= (i + 1..=n).map(|j| a[j] * ys[j - i - 1]).sum::<f64>();
     }
     Ok(zi)
+}
+
+#[cfg(test)]
+mod upfirdn_lane_tests {
+    use super::*;
+
+    #[test]
+    fn grouped_outputs_have_the_bits_of_single_ones() {
+        for (nh, nx, up, down) in [
+            (31, 500, 3, 2),
+            (7, 100, 1, 1),
+            (5, 90, 8, 3),
+            (2, 40, 5, 7),
+            (64, 9, 4, 1),
+        ] {
+            let h: Vec<f64> = (0..nh).map(|i| f64::from(i).sin() / 3.0).collect();
+            let x: Vec<f64> = (0..nx).map(|i| (f64::from(i) * 0.7).cos() * 1e3).collect();
+            let y = upfirdn(&h, &x, up, down).unwrap();
+            for (k, v) in y.iter().enumerate() {
+                let one = upfirdn_at(&h, &x, up, k * down);
+                assert_eq!(v.to_bits(), one.to_bits(), "{nh} {nx} {up} {down} {k}");
+            }
+        }
+    }
 }

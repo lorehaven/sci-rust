@@ -9,8 +9,8 @@ use lapack_rs::options::{EigJob, EigOrder, EigRange, Uplo};
 use num_rs::ndarray::NdArray;
 
 use super::glue::{
-    as_matrix, back, dim, dims, finite, from_fortran, from_lapack, ints, lin_alg, to_fortran,
-    value_error, work, zeros2,
+    all_finite, as_matrix, back, dim, dims, finite, from_fortran, from_lapack, ints, lin_alg,
+    to_fortran, value_error, work, zeros2,
 };
 use crate::Result;
 
@@ -27,56 +27,63 @@ fn rhs_for(ab: &NdArray<f64>, b: &NdArray<f64>) -> Result<(NdArray<f64>, bool, u
 
 /// `dgbsv` for a tridiagonal matrix (`kl = ku = 1`, `ab` the three rows of the band, `m > 1`) and the right-hand sides `rhs`: the
 /// operations of `dgbtf2` (partial pivoting, the multipliers scaled by the reciprocal of the pivot) and `dgbtrs` written out for that
-/// band, so the result is the one `dgbsv` gives, bit for bit. Returns whether a pivot was exactly zero.
+/// band, so the result is the one `dgbsv` gives, bit for bit. Returns whether a pivot was exactly zero (the right-hand sides are
+/// then left in an unspecified state).
 fn tridiagonal_gbsv(ab: &[f64], m: usize, rhs: &mut [Vec<f64>]) -> bool {
     // the LAPACK band storage by column: `f` the fill-in row above the superdiagonal `u`, then the diagonal `d`, the subdiagonal `l`
     let mut f = vec![0.0; m];
     let mut u = ab[..m].to_vec();
     let mut d = ab[m..2 * m].to_vec();
     let mut l = ab[2 * m..3 * m].to_vec();
-    let mut piv = vec![0usize; m];
+    let mut swapped = vec![false; m];
     let mut ju = 0usize;
     let mut singular = false;
+    // a single right-hand side takes its forward substitution in the same pass as the factorisation
+    let (mut first, rest) = match rhs {
+        [only] => (Some(only.as_mut_slice()), &mut [][..]),
+        many => (None, many),
+    };
     for j in 0..m {
         if j + 2 < m {
             f[j + 2] = 0.0;
         }
         let has_sub = j + 1 < m;
         // `idamax`: the first of the largest magnitudes
-        let jp = if has_sub && l[j].abs() > d[j].abs() {
-            2
-        } else {
-            1
-        };
-        piv[j] = j + jp - 1;
-        let pivot = if jp == 1 { d[j] } else { l[j] };
+        let swap = has_sub && l[j].abs() > d[j].abs();
+        swapped[j] = swap;
+        let pivot = if swap { l[j] } else { d[j] };
         if pivot == 0.0 {
             singular = true;
             continue;
         }
-        ju = ju.max((j + jp).min(m - 1));
-        if jp == 2 {
+        ju = ju.max((j + 1 + usize::from(swap)).min(m - 1));
+        if swap {
             // `dswap` of the row of the pivot with the row of the diagonal, over the columns j..=ju
-            for t in 0..=ju - j {
-                match t {
-                    0 => std::mem::swap(&mut l[j], &mut d[j]),
-                    1 => std::mem::swap(&mut d[j + 1], &mut u[j + 1]),
-                    _ => std::mem::swap(&mut u[j + 2], &mut f[j + 2]),
-                }
+            std::mem::swap(&mut l[j], &mut d[j]);
+            if ju > j {
+                std::mem::swap(&mut d[j + 1], &mut u[j + 1]);
+            }
+            if ju > j + 1 {
+                std::mem::swap(&mut u[j + 2], &mut f[j + 2]);
             }
         }
         if has_sub {
             l[j] *= 1.0 / d[j];
             let x = l[j];
             // `dger`: the trailing columns lose the multiple of the pivot row
-            for t in 0..ju - j {
-                let (y, a) = if t == 0 {
-                    (u[j + 1], &mut d[j + 1])
-                } else {
-                    (f[j + 2], &mut u[j + 2])
-                };
+            if ju > j && u[j + 1] != 0.0 {
+                d[j + 1] += x * -u[j + 1];
+            }
+            if ju > j + 1 && f[j + 2] != 0.0 {
+                u[j + 2] += x * -f[j + 2];
+            }
+            if let Some(b) = first.as_deref_mut() {
+                if swap {
+                    b.swap(j, j + 1);
+                }
+                let y = b[j];
                 if y != 0.0 {
-                    *a += x * -y;
+                    b[j + 1] += x * -y;
                 }
             }
         }
@@ -84,17 +91,8 @@ fn tridiagonal_gbsv(ab: &[f64], m: usize, rhs: &mut [Vec<f64>]) -> bool {
     if singular {
         return true;
     }
-    for x in rhs.iter_mut() {
-        // `dgbtrs`: the row interchanges and the multipliers, then the back substitution (`dtbsv`)
-        for j in 0..m - 1 {
-            if piv[j] != j {
-                x.swap(piv[j], j);
-            }
-            let y = x[j];
-            if y != 0.0 {
-                x[j + 1] += l[j] * -y;
-            }
-        }
+    // `dgbtrs`: the row interchanges and the multipliers, then the back substitution (`dtbsv`)
+    let back_substitute = |x: &mut [f64]| {
         for j in (0..m).rev() {
             if x[j] != 0.0 {
                 x[j] /= d[j];
@@ -107,8 +105,62 @@ fn tridiagonal_gbsv(ab: &[f64], m: usize, rhs: &mut [Vec<f64>]) -> bool {
                 }
             }
         }
+    };
+    if let Some(b) = first {
+        back_substitute(b);
+    }
+    for x in rest {
+        for j in 0..m - 1 {
+            if swapped[j] {
+                x.swap(j, j + 1);
+            }
+            let y = x[j];
+            if y != 0.0 {
+                x[j + 1] += l[j] * -y;
+            }
+        }
+        back_substitute(x);
     }
     false
+}
+
+/// [`solve_banded`] for right-hand sides held one column per vector and solved in place, with `ab` the `kl + ku + 1` rows of the
+/// band one after the other: the same numbers, without the copies into and out of an [`NdArray`].
+pub(crate) fn solve_band_columns(
+    kl: usize,
+    ku: usize,
+    m: usize,
+    ab: &[f64],
+    cols: &mut [Vec<f64>],
+) -> Result<()> {
+    if !all_finite(ab) || !cols.iter().all(|c| all_finite(c)) {
+        return Err(value_error("array must not contain infs or NaNs"));
+    }
+    if m == 0 || cols.is_empty() {
+        return Ok(());
+    }
+    if m == 1 {
+        for c in cols {
+            c[0] /= ab[ku];
+        }
+        return Ok(());
+    }
+    let singular = if kl == 1 && ku == 1 {
+        tridiagonal_gbsv(ab, m, cols)
+    } else if kl <= 32 {
+        banded_gbsv(ab, kl, ku, m, cols)
+    } else {
+        let abm = NdArray::from_vec(ab.to_vec(), &[kl + ku + 1, m])?;
+        for c in cols {
+            let bm = NdArray::from_values(std::mem::take(c));
+            *c = solve_banded((kl, ku), &abm, &bm)?.to_vec();
+        }
+        return Ok(());
+    };
+    if singular {
+        return Err(lin_alg("singular matrix"));
+    }
+    Ok(())
 }
 
 /// `dgbsv` for a general band (`kl` lower and `ku` upper diagonals, `kl <= 32` so that `dgbtrf` takes its unblocked path, `ab` as

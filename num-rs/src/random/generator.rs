@@ -470,7 +470,10 @@ impl<B: BitGenerator> Generator<B> {
         check(n >= 0, "n < 0")?;
         check(p >= 0.0, "p < 0, p > 1 or p is NaN")?;
         check(p <= 1.0, "p < 0, p > 1 or p is NaN")?;
-        Ok(fill(shape, || dist::binomial(&mut self.bitgen, p, n)))
+        let mut setup = dist::BinomialSetup::default();
+        Ok(fill(shape, || {
+            dist::binomial(&mut self.bitgen, p, n, &mut setup)
+        }))
     }
 
     /// `hypergeometric(ngood, nbad, nsample, size)`.
@@ -622,7 +625,12 @@ impl<B: BitGenerator> Generator<B> {
             let mut remaining_p = 1.0;
             let mut dn = n;
             for j in 0..d - 1 {
-                row[j] = dist::binomial(&mut self.bitgen, pvals[j] / remaining_p, dn);
+                row[j] = dist::binomial(
+                    &mut self.bitgen,
+                    pvals[j] / remaining_p,
+                    dn,
+                    &mut dist::BinomialSetup::default(),
+                );
                 dn -= row[j];
                 if dn <= 0 {
                     break;

@@ -16,13 +16,14 @@ Public items defined in `sci-rs/src/fftpack`, in source order.
 | `convolve_z` | fn | `convolve_z(x, omega_real, omega_imag)`: the packed real FFT of `x` multiplied by the complex symbol `omega_real[k] + i omega_imag[k]` of each pair of slots and transformed back without the `1/n` factor. |
 | `dct` | fn | `scipy.fftpack.dct` and `dctn`: the discrete cosine transform. |
 | `dctn` | fn | `scipy.fftpack.dct` and `dctn`: the discrete cosine transform. |
-| `idct` | fn | `scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform. |
-| `idctn` | fn | `scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform. |
 | `dst` | fn | `scipy.fftpack.dst` and `dstn`: the discrete sine transform. |
 | `dstn` | fn | `scipy.fftpack.dst` and `dstn`: the discrete sine transform. |
+| `idct` | fn | `scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform. |
+| `idctn` | fn | `scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform. |
 | `idst` | fn | `scipy.fftpack.idst` and `idstn`: the inverse discrete sine transform. |
 | `idstn` | fn | `scipy.fftpack.idst` and `idstn`: the inverse discrete sine transform. |
 | `next_fast_len` | fn | `scipy.fftpack.next_fast_len(target)`: the smallest length not below `target` that real transforms handle quickly. |
+| `rfftfreq` | fn | `scipy.fftpack.rfftfreq(n, d)`: the sample frequencies of the packed output of `rfft`, `[0, 1, 1, 2, 2, ...] / (d n)`, `n` of them (not those of `numpy.fft.rfftfreq`, which are `n / 2 + 1`, each once). |
 | `rfft` | fn | `scipy.fftpack.rfft(x)`: `[y0, Re y1, Im y1, ..., Re y(n/2)]` (the last real part only for an even length). |
 | `irfft` | fn | `scipy.fftpack.irfft(x)`: the inverse of `rfft`. |
 | `diff` | fn | `scipy.fftpack.diff(x, order, period)`: the `order`-th derivative (or integral, for a negative order) of a periodic sequence. |
@@ -153,50 +154,6 @@ Returns `Result<NdArray<f64>>`.
 ### Errors
 As `fft`.
 
-## `idct`
-
-`sci_rs::fftpack::idct`
-
-```rust
-pub fn idct(x: &NdArray<f64>, ty: usize, axis: isize, norm: Norm) -> Result<NdArray<f64>>
-```
-
-`scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform.
-
-| Parameter | Type |
-|---|---|
-| `x` | `&NdArray<f64>` |
-| `ty` | `usize` |
-| `axis` | `isize` |
-| `norm` | `Norm` |
-
-Returns `Result<NdArray<f64>>`.
-
-### Errors
-As `fft`.
-
-## `idctn`
-
-`sci_rs::fftpack::idctn`
-
-```rust
-pub fn idctn(x: &NdArray<f64>, ty: usize, axes: Option<&[isize]>, norm: Norm) -> Result<NdArray<f64>>
-```
-
-`scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform.
-
-| Parameter | Type |
-|---|---|
-| `x` | `&NdArray<f64>` |
-| `ty` | `usize` |
-| `axes` | `Option<&[isize]>` |
-| `norm` | `Norm` |
-
-Returns `Result<NdArray<f64>>`.
-
-### Errors
-As `fft`.
-
 ## `dst`
 
 `sci_rs::fftpack::dst`
@@ -241,6 +198,56 @@ Returns `Result<NdArray<f64>>`.
 ### Errors
 As `fft`.
 
+## `idct`
+
+`sci_rs::fftpack::idct`
+
+```rust
+pub fn idct(x: &NdArray<f64>, ty: usize, axis: isize, norm: Norm) -> Result<NdArray<f64>>
+```
+
+`scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform.
+
+Unlike `scipy.fft`, the transform without `norm` is not scaled: it is the forward transform of the inverse type, so that
+the inverse of a transform of length `n` gives back `2 n` times the input (`2 (n - 1)` for type 1, `2 (n + 1)` for the sine
+transform of type 1). With `Norm::Ortho` it is the orthonormal inverse.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<f64>` |
+| `ty` | `usize` |
+| `axis` | `isize` |
+| `norm` | `Norm` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `fft`.
+
+## `idctn`
+
+`sci_rs::fftpack::idctn`
+
+```rust
+pub fn idctn(x: &NdArray<f64>, ty: usize, axes: Option<&[isize]>, norm: Norm) -> Result<NdArray<f64>>
+```
+
+`scipy.fftpack.idct` and `idctn`: the inverse discrete cosine transform.
+
+As the one-dimensional transform, not scaled without `norm`.
+
+| Parameter | Type |
+|---|---|
+| `x` | `&NdArray<f64>` |
+| `ty` | `usize` |
+| `axes` | `Option<&[isize]>` |
+| `norm` | `Norm` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+As `fft`.
+
 ## `idst`
 
 `sci_rs::fftpack::idst`
@@ -250,6 +257,10 @@ pub fn idst(x: &NdArray<f64>, ty: usize, axis: isize, norm: Norm) -> Result<NdAr
 ```
 
 `scipy.fftpack.idst` and `idstn`: the inverse discrete sine transform.
+
+Unlike `scipy.fft`, the transform without `norm` is not scaled: it is the forward transform of the inverse type, so that
+the inverse of a transform of length `n` gives back `2 n` times the input (`2 (n - 1)` for type 1, `2 (n + 1)` for the sine
+transform of type 1). With `Norm::Ortho` it is the orthonormal inverse.
 
 | Parameter | Type |
 |---|---|
@@ -272,6 +283,8 @@ pub fn idstn(x: &NdArray<f64>, ty: usize, axes: Option<&[isize]>, norm: Norm) ->
 ```
 
 `scipy.fftpack.idst` and `idstn`: the inverse discrete sine transform.
+
+As the one-dimensional transform, not scaled without `norm`.
 
 | Parameter | Type |
 |---|---|
@@ -300,6 +313,27 @@ pub fn next_fast_len(target: usize) -> usize
 | `target` | `usize` |
 
 Returns `usize`.
+
+## `rfftfreq`
+
+`sci_rs::fftpack::rfftfreq`
+
+```rust
+pub fn rfftfreq(n: usize, d: f64) -> Result<NdArray<f64>>
+```
+
+`scipy.fftpack.rfftfreq(n, d)`: the sample frequencies of the packed output of `rfft`, `[0, 1, 1, 2, 2, ...] / (d n)`, `n` of them
+(not those of `numpy.fft.rfftfreq`, which are `n / 2 + 1`, each once).
+
+| Parameter | Type |
+|---|---|
+| `n` | `usize` |
+| `d` | `f64` |
+
+Returns `Result<NdArray<f64>>`.
+
+### Errors
+None for a valid shape (kept as `Result` as the other frequency helpers).
 
 ## `rfft`
 

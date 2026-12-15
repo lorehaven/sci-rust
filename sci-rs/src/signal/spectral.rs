@@ -86,21 +86,28 @@ fn layout(
     })
 }
 
-/// The spectra of the segments of `x`: one vector of `nfft/2 + 1` bins per segment.
-fn segment_spectra(x: &[f64], l: &Layout, kind: SegmentDetrend) -> Result<Vec<Vec<Complex<f64>>>> {
+/// The spectra of the segments of `x`, one row of `nfft/2 + 1` bins per segment: the segments are detrended and windowed
+/// into one two-dimensional array, which is transformed in one call.
+fn segment_spectra(x: &[f64], l: &Layout, kind: SegmentDetrend) -> Result<Vec<Complex<f64>>> {
     let nseg = (x.len() - (l.nperseg - l.step)) / l.step;
-    (0..nseg)
-        .map(|s| {
-            let seg = &x[s * l.step..s * l.step + l.nperseg];
-            let seg: Vec<f64> = match kind {
-                SegmentDetrend::Constant => detrend(seg, Trend::Constant)?,
-                SegmentDetrend::Linear => detrend(seg, Trend::Linear)?,
-                SegmentDetrend::None => seg.to_vec(),
-            };
-            let w: Vec<f64> = seg.iter().zip(&l.win).map(|(a, b)| a * b).collect();
-            Ok(fft::rfft(&NdArray::from_values(w), Some(l.nfft), -1, Norm::Backward)?.to_vec())
-        })
-        .collect()
+    let mut rows = vec![0.0; nseg * l.nfft];
+    for (s, row) in rows.chunks_exact_mut(l.nfft).enumerate() {
+        let seg = &x[s * l.step..s * l.step + l.nperseg];
+        let row = &mut row[..l.nperseg];
+        match kind {
+            SegmentDetrend::Constant => row.copy_from_slice(&detrend(seg, Trend::Constant)?),
+            SegmentDetrend::Linear => row.copy_from_slice(&detrend(seg, Trend::Linear)?),
+            SegmentDetrend::None => row.copy_from_slice(seg),
+        }
+        for (v, w) in row.iter_mut().zip(&l.win) {
+            *v *= w;
+        }
+    }
+    let rows = NdArray::from_vec(rows, &[nseg, l.nfft])?;
+    Ok(fft::rfft(&rows, None, -1, Norm::Backward)?
+        .into_data()
+        .into_parts()
+        .0)
 }
 
 fn one_sided_gain(nfft: usize, nfreq: usize) -> impl Fn(usize) -> f64 {
@@ -128,9 +135,9 @@ pub fn csd(x: &[f64], y: &[f64], o: &SpectralOptions) -> Result<(Vec<f64>, Vec<f
     );
     let nfreq = l.nfft / 2 + 1;
     let gain = one_sided_gain(l.nfft, nfreq);
-    let nseg = sx.len() as f64;
+    let nseg = (sx.len() / nfreq) as f64;
     let (mut re, mut im) = (vec![0.0; nfreq], vec![0.0; nfreq]);
-    for (a, b) in sx.iter().zip(&sy) {
+    for (a, b) in sx.chunks_exact(nfreq).zip(sy.chunks_exact(nfreq)) {
         for k in 0..nfreq {
             // conj(a) * b
             re[k] += a[k].re * b[k].re + a[k].im * b[k].im;
@@ -175,18 +182,23 @@ pub fn spectrogram(x: &[f64], o: &SpectralOptions) -> Result<Spectrogram> {
     let spectra = segment_spectra(x, &l, o.detrend)?;
     let nfreq = l.nfft / 2 + 1;
     let gain = one_sided_gain(l.nfft, nfreq);
-    let power: Vec<Vec<f64>> = (0..nfreq)
-        .map(|k| {
-            spectra
-                .iter()
-                .map(|s| (s[k].re * s[k].re + s[k].im * s[k].im) * l.scale * gain(k))
-                .collect()
-        })
-        .collect();
+    let nseg = spectra.len() / nfreq;
+    let mut power: Vec<Vec<f64>> = (0..nfreq).map(|_| Vec::with_capacity(nseg)).collect();
+    // the transposition a few segments at a time, so that their spectra stay in the cache
+    for block in spectra.chunks(32 * nfreq) {
+        for (k, row) in power.iter_mut().enumerate() {
+            let g = gain(k);
+            row.extend(
+                block
+                    .chunks_exact(nfreq)
+                    .map(|s| (s[k].re * s[k].re + s[k].im * s[k].im) * l.scale * g),
+            );
+        }
+    }
     let f = (0..nfreq)
         .map(|k| k as f64 * o.fs / l.nfft as f64)
         .collect();
-    let t = (0..spectra.len())
+    let t = (0..nseg)
         .map(|s| (l.nperseg as f64 / 2.0 + (s * l.step) as f64) / o.fs)
         .collect();
     Ok((f, t, power))
@@ -273,16 +285,17 @@ pub fn stft(x: &[f64], o: &SpectralOptions, boundary: bool, padded: bool) -> Res
     };
     let spectra = segment_spectra(&ext, &l, o.detrend)?;
     let nfreq = nfft / 2 + 1;
+    let nseg = spectra.len() / nfreq;
     let z: Vec<Vec<(f64, f64)>> = (0..nfreq)
         .map(|k| {
             spectra
-                .iter()
+                .chunks_exact(nfreq)
                 .map(|s| (s[k].re * scale, s[k].im * scale))
                 .collect()
         })
         .collect();
     let f = (0..nfreq).map(|k| k as f64 * o.fs / nfft as f64).collect();
-    let t = (0..spectra.len())
+    let t = (0..nseg)
         .map(|s| ((s * step) as f64 + if boundary { 0.0 } else { nperseg as f64 / 2.0 }) / o.fs)
         .collect();
     Ok((f, t, z))
@@ -384,4 +397,39 @@ pub fn group_delay(b: &[f64], a: &[f64], w: &[f64]) -> Vec<f64> {
             if gd.is_finite() { gd } else { 0.0 }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod batched_transform_tests {
+    use super::*;
+
+    #[test]
+    fn segments_transformed_together_agree_with_one_at_a_time() {
+        let x: Vec<f64> = (0..700)
+            .map(|i| (f64::from(i) * 0.31).sin() * 5.0)
+            .collect();
+        for (nperseg, nfft) in [(64, 64), (50, 75), (63, 63), (6, 16)] {
+            let o = SpectralOptions {
+                nperseg: Some(nperseg),
+                nfft: Some(nfft),
+                detrend: SegmentDetrend::None,
+                ..SpectralOptions::default()
+            };
+            let l = layout(x.len(), &o, |p| p / 2).unwrap();
+            let got = segment_spectra(&x, &l, o.detrend).unwrap();
+            for (s, row) in got.chunks_exact(nfft / 2 + 1).enumerate() {
+                let w: Vec<f64> = x[s * l.step..][..nperseg]
+                    .iter()
+                    .zip(&l.win)
+                    .map(|(a, b)| a * b)
+                    .collect();
+                let one = fft::rfft(&NdArray::from_values(w), Some(nfft), -1, Norm::Backward)
+                    .unwrap()
+                    .to_vec();
+                for (a, b) in row.iter().zip(&one) {
+                    assert!((a.re - b.re).abs() <= 1e-12 && (a.im - b.im).abs() <= 1e-12);
+                }
+            }
+        }
+    }
 }

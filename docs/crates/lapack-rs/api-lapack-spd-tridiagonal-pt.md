@@ -82,8 +82,8 @@ pub fn zptcon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sptcon` | 128 | 340 | 396 | 0.86 |
-| `dptcon` | 128 | 381 | 493 | 0.77 |
+| `sptcon` | 128 | 333 | 466 | 0.72 |
+| `dptcon` | 128 | 373 | 494 | 0.75 |
 
 Function documentation: `sptcon`: Real Single Precision implementation of ptcon
 
@@ -164,10 +164,10 @@ pub fn zpteqr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spteqr` | 128 | 292721 | 285807 | 1.02 |
-| `dpteqr` | 128 | 1275462 | 1074869 | 1.19 |
-| `cpteqr` | 128 | 866632 | 1042142 | 0.83 |
-| `zpteqr` | 128 | 4820651 | 2858019 | 1.69 |
+| `spteqr` | 128 | 302140 | 251937 | 1.20 |
+| `dpteqr` | 128 | 1266946 | 1070461 | 1.18 |
+| `cpteqr` | 128 | 863743 | 865336 | 1.00 |
+| `zpteqr` | 128 | 4761732 | 2969920 | 1.60 |
 
 Function documentation: `spteqr`: Real Single Precision implementation of `pteqr`
 
@@ -273,10 +273,10 @@ pub fn zptrfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sptrfs` | 128 | 7326 | 10151 | 0.72 |
-| `dptrfs` | 128 | 8863 | 10936 | 0.81 |
-| `cptrfs` | 128 | 17560 | 20600 | 0.85 |
-| `zptrfs` | 128 | 23911 | 23922 | 1.00 |
+| `sptrfs` | 128 | 7113 | 8524 | 0.83 |
+| `dptrfs` | 128 | 8803 | 9113 | 0.97 |
+| `cptrfs` | 128 | 17414 | 20090 | 0.87 |
+| `zptrfs` | 128 | 23138 | 22652 | 1.02 |
 
 Function documentation: `sptrfs`: Real Single Precision implementation of ptrfs
 
@@ -350,10 +350,10 @@ pub fn zptsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sptsv` | 128 | 2346 | 4078 | 0.58 |
-| `dptsv` | 128 | 2459 | 4186 | 0.59 |
-| `cptsv` | 128 | 4399 | 5816 | 0.76 |
-| `zptsv` | 128 | 5298 | 6085 | 0.87 |
+| `sptsv` | 128 | 2422 | 2510 | 0.97 |
+| `dptsv` | 128 | 2456 | 2553 | 0.96 |
+| `cptsv` | 128 | 4211 | 5959 | 0.71 |
+| `zptsv` | 128 | 5282 | 6055 | 0.87 |
 
 Function documentation: `sptsv`: Real Single Precision implementation of ptsv
 
@@ -464,10 +464,10 @@ pub fn zptsvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sptsvx` | 128 | 10297 | 14853 | 0.69 |
-| `dptsvx` | 128 | 11863 | 15595 | 0.76 |
-| `cptsvx` | 128 | 22615 | 26856 | 0.84 |
-| `zptsvx` | 128 | 30928 | 30837 | 1.00 |
+| `sptsvx` | 128 | 9976 | 11459 | 0.87 |
+| `dptsvx` | 128 | 11757 | 12334 | 0.95 |
+| `cptsvx` | 128 | 22545 | 26495 | 0.85 |
+| `zptsvx` | 128 | 30317 | 30055 | 1.01 |
 
 Function documentation: `sptsvx`: Real Single Precision implementation of ptsvx
 
@@ -511,10 +511,10 @@ pub fn zpttrf(n: i32, d: &mut FortranArray<f64>, e: &mut FortranArray<Complex<f6
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spttrf` | 128 | 359 | 519 | 0.69 |
-| `dpttrf` | 128 | 432 | 597 | 0.72 |
-| `cpttrf` | 128 | 537 | 636 | 0.84 |
-| `zpttrf` | 128 | 563 | 687 | 0.82 |
+| `spttrf` | 128 | 358 | 518 | 0.69 |
+| `dpttrf` | 128 | 435 | 584 | 0.74 |
+| `cpttrf` | 128 | 546 | 611 | 0.89 |
+| `zpttrf` | 128 | 553 | 701 | 0.79 |
 
 Function documentation: `spttrf`: Real Single Precision implementation of pttrf
 
@@ -584,10 +584,10 @@ pub fn zpttrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spttrs` | 128 | 2012 | 3691 | 0.55 |
-| `dpttrs` | 128 | 2013 | 3629 | 0.55 |
-| `cpttrs` | 128 | 3727 | 5196 | 0.72 |
-| `zpttrs` | 128 | 4719 | 5523 | 0.85 |
+| `spttrs` | 128 | 2016 | 1976 | 1.02 |
+| `dpttrs` | 128 | 2074 | 1976 | 1.05 |
+| `cpttrs` | 128 | 3668 | 5325 | 0.69 |
+| `zpttrs` | 128 | 4676 | 5499 | 0.85 |
 
 Function documentation: `spttrs`: Real Single Precision implementation of pttrs
 

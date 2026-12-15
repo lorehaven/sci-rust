@@ -39,6 +39,7 @@
 
 use fortran_array::prelude::*;
 
+use crate::blas::kernel;
 use crate::error::{LapackError, Result};
 use crate::options::{Diag, Side, Trans, Uplo};
 
@@ -126,6 +127,40 @@ pub fn ztrsm(
     trsm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
 }
 
+/// Substitution with the pivots `first .. first + nb` (from the far end when `upper`) on `G` columns of `B`,
+/// updating only the rows of the block.
+#[inline]
+fn solve_block<N: Number + Scalar, const G: usize>(
+    a: &[N],
+    lda: usize,
+    nounit: bool,
+    upper: bool,
+    (first, nb): (usize, usize),
+    mut cols: [&mut [N]; G],
+) {
+    for l in 0..nb {
+        let kk = if upper { first + nb - 1 - l } else { first + l };
+        let ka = kk * lda;
+        if nounit {
+            let akk = a[ka + kk];
+            for col in &mut cols {
+                col[kk] = col[kk].fortran_div(akk);
+            }
+        }
+        let (lo, hi) = if upper {
+            (first, kk)
+        } else {
+            (kk + 1, first + nb)
+        };
+        let bk: [N; G] = core::array::from_fn(|g| cols[g][kk]);
+        for (i, &aik) in (lo..hi).zip(&a[ka + lo..ka + hi]) {
+            for (col, &bkj) in cols.iter_mut().zip(&bk) {
+                col[i] -= bkj * aik;
+            }
+        }
+    }
+}
+
 /// `B := alpha*inv(op(A))*B` on `W` columns at once, `op` being a transpose
 /// (conjugated unless `noconj`). Each column runs the reference's dot-product
 /// recurrence unchanged; the `W` chains are independent.
@@ -171,6 +206,71 @@ fn solve_left_t<N: Number + Scalar, const W: usize>(
         for i in (0..m).rev() {
             step(i, i + 1..m);
         }
+    }
+}
+
+/// `B := alpha*inv(A)*B`. Column `j` of `B` and column `k` of `A` are contiguous, so the substitution updates are
+/// element-wise. (A function of its own: inside `trsm` it changes how the other forms are compiled.)
+#[inline(never)]
+fn solve_left_n<N: Number + Scalar>(
+    a_data: &[N],
+    (ldau, ldbu): (usize, usize),
+    (mu, nu): (usize, usize),
+    (upper, nounit): (bool, bool),
+    alpha: N,
+    b_data: &mut [N],
+) {
+    // The substitution goes a block of `NB` pivots at a time: the block is solved column by column, then
+    // the rows beyond it take its `NB` updates together (`kernel`), in the reference's pivot order.
+    const NB: usize = 8;
+    for col in b_data.chunks_mut(ldbu).take(nu) {
+        for bi in &mut col[..mu] {
+            *bi = alpha * *bi;
+        }
+    }
+    let mut top = Vec::new();
+    let mut done = 0;
+    while done < mu {
+        let nb = NB.min(mu - done);
+        // Pivot rows `first..first + nb`; the rows still to be updated are `r0..r1`.
+        let (first, r0, r1) = if upper {
+            (mu - done - nb, 0, mu - done - nb)
+        } else {
+            (done, done + nb, mu)
+        };
+        // The pivot of term `l`.
+        let pivot = |l: usize| {
+            if upper { first + nb - 1 - l } else { first + l }
+        };
+        // Four columns side by side, so that their chains of divisions and subtractions overlap.
+        let mut j = 0;
+        while j + 4 <= nu {
+            let mut cols = b_data[j * ldbu..].chunks_mut(ldbu);
+            let cols: [&mut [N]; 4] =
+                core::array::from_fn(|_| &mut cols.next().expect("4 columns are left")[..mu]);
+            solve_block(a_data, ldau, nounit, upper, (first, nb), cols);
+            j += 4;
+        }
+        while j < nu {
+            let col = &mut b_data[j * ldbu..][..mu];
+            solve_block(a_data, ldau, nounit, upper, (first, nb), [col]);
+            j += 1;
+        }
+        done += nb;
+        if r0 == r1 {
+            continue;
+        }
+        top.clear();
+        for col in b_data.chunks(ldbu).take(nu) {
+            top.extend((0..nb).map(|l| col[pivot(l)]));
+        }
+        kernel::update_narrow::<N, true>(
+            (r1 - r0, nu, nb),
+            |l| &a_data[pivot(l) * ldau + r0..pivot(l) * ldau + r1],
+            |l, j| Some(top[j * nb + l]),
+            &mut b_data[r0..],
+            ldbu,
+        );
     }
 }
 
@@ -249,47 +349,14 @@ pub(crate) fn trsm<N: Number + Scalar>(
             // `b[k,j]` is read out before the tail is written (split borrow), and
             // every operation keeps the reference's order, so the result is
             // bit-for-bit identical.
-            if upper {
-                for j in 1..=n {
-                    let jb = (j - 1).unsigned_abs() as usize * ldbu;
-                    let b_col = &mut b_data[jb..jb + mu];
-                    for bi in b_col.iter_mut() {
-                        *bi = alpha * *bi;
-                    }
-                    for kk in (0..mu).rev() {
-                        let ka = kk * ldau;
-                        if nounit {
-                            b_col[kk] = b_col[kk].fortran_div(a_data[ka + kk]);
-                        }
-                        let bkj = b_col[kk];
-                        let b_head = &mut b_col[..kk];
-                        let a_head = &a_data[ka..ka + kk];
-                        for (bi, &aik) in b_head.iter_mut().zip(a_head) {
-                            *bi -= bkj * aik;
-                        }
-                    }
-                }
-            } else {
-                for j in 1..=n {
-                    let jb = (j - 1).unsigned_abs() as usize * ldbu;
-                    let b_col = &mut b_data[jb..jb + mu];
-                    for bi in b_col.iter_mut() {
-                        *bi = alpha * *bi;
-                    }
-                    for kk in 0..mu {
-                        let ka = kk * ldau;
-                        if nounit {
-                            b_col[kk] = b_col[kk].fortran_div(a_data[ka + kk]);
-                        }
-                        let bkj = b_col[kk];
-                        let b_tail = &mut b_col[kk + 1..];
-                        let a_tail = &a_data[ka + kk + 1..ka + mu];
-                        for (bi, &aik) in b_tail.iter_mut().zip(a_tail) {
-                            *bi -= bkj * aik;
-                        }
-                    }
-                }
-            }
+            solve_left_n(
+                a_data,
+                (ldau, ldbu),
+                (mu, n.unsigned_abs() as usize),
+                (upper, nounit),
+                alpha,
+                b_data,
+            );
         } else {
             // Form B := alpha*inv(op(A))*B. Each entry is a dot product down a
             // column of A and a column of B, a chain of dependent subtractions;

@@ -28,9 +28,9 @@ Every public function of `lapack_rs`, grouped as the benchmark catalog groups th
 | [LAPACK general tridiagonal (gt)](api-lapack-general-tridiagonal-gt.md) | 6 | 24 |
 | [LAPACK generalized (gg)](api-lapack-generalized-gg.md) | 13 | 120 |
 | [LAPACK generalized (pencil) (tg)](api-lapack-generalized-pencil-tg.md) | 7 | 28 |
-| [LAPACK orthogonal (or)](api-lapack-orthogonal-or.md) | 25 | 256 |
+| [LAPACK orthogonal (or)](api-lapack-orthogonal-or.md) | 24 | 176 |
 | [LAPACK orthogonal packed (op)](api-lapack-orthogonal-packed-op.md) | 2 | 8 |
-| [LAPACK other](api-lapack-other.md) | 14 | 56 |
+| [LAPACK other](api-lapack-other.md) | 15 | 136 |
 | [LAPACK symmetric (sy)](api-lapack-symmetric-sy.md) | 38 | 379 |
 | [LAPACK symmetric band (sb)](api-lapack-symmetric-band-sb.md) | 6 | 68 |
 | [LAPACK symmetric packed (sp)](api-lapack-symmetric-packed-sp.md) | 5 | 82 |

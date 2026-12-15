@@ -118,19 +118,30 @@ impl StringArray {
         })
     }
 
+    /// The bytes of each element, in C order (their order is that of the code points).
+    fn byte_elements(&self) -> impl Iterator<Item = &[u8]> + '_ {
+        let bytes = self.text.as_bytes();
+        let mut start = 0;
+        self.ends.iter().map(move |&end| {
+            let s = &bytes[start..end];
+            start = end;
+            s
+        })
+    }
+
     /// `numpy.strings.str_len(a)`: the number of characters of each element.
     #[must_use]
     pub fn str_len(&self) -> NdArray<usize> {
-        let counts = self
-            .iter()
-            .map(|s| {
-                if s.is_ascii() {
-                    s.len()
-                } else {
-                    s.chars().count()
-                }
-            })
-            .collect();
+        let counts = if self.text.is_ascii() {
+            // one byte a character: the lengths are the differences of the ends, checked once for the whole text
+            let mut lengths = self.ends.clone();
+            for (length, &before) in lengths.iter_mut().skip(1).zip(&self.ends) {
+                *length -= before;
+            }
+            lengths
+        } else {
+            self.iter().map(|s| s.chars().count()).collect()
+        };
         NdArray::from_vec(counts, &self.shape).unwrap_or_else(|_| unreachable!("the shape fits"))
     }
 
@@ -151,7 +162,12 @@ impl StringArray {
     #[must_use]
     pub fn upper(&self) -> Self {
         self.map_text(
-            |s, out| out.extend(s.bytes().map(|c| char::from(c.to_ascii_uppercase()))),
+            |s, out| {
+                // the whole element is copied, then changed in place: both vectorise
+                let start = out.len();
+                out.push_str(s);
+                out[start..].make_ascii_uppercase();
+            },
             upper_of,
         )
     }
@@ -160,7 +176,12 @@ impl StringArray {
     #[must_use]
     pub fn lower(&self) -> Self {
         self.map_text(
-            |s, out| out.extend(s.bytes().map(|c| char::from(c.to_ascii_lowercase()))),
+            |s, out| {
+                // the whole element is copied, then changed in place: both vectorise
+                let start = out.len();
+                out.push_str(s);
+                out[start..].make_ascii_lowercase();
+            },
             lower_of,
         )
     }
@@ -236,11 +257,21 @@ impl StringArray {
         Ok(Self::from_builder(&self.result_shape(other), b))
     }
 
-    fn compare(&self, other: &Self, f: impl Fn(&str, &str) -> bool) -> Result<NdArray<bool>> {
+    /// `f` of the bytes of each pair of elements: UTF-8 orders as the code points do.
+    fn compare(&self, other: &Self, f: impl Fn(&[u8], &[u8]) -> bool) -> Result<NdArray<bool>> {
+        if self.shape == other.shape {
+            // no list of pairs made first
+            let flags = self
+                .byte_elements()
+                .zip(other.byte_elements())
+                .map(|(x, y)| f(x, y))
+                .collect();
+            return NdArray::from_vec(flags, &self.shape);
+        }
         let flags = self
             .pairs(other)?
             .into_iter()
-            .map(|(x, y)| f(x, y))
+            .map(|(x, y)| f(x.as_bytes(), y.as_bytes()))
             .collect();
         NdArray::from_vec(flags, &self.result_shape(other))
     }
@@ -264,20 +295,35 @@ impl StringArray {
     /// `numpy.strings.find(a, sub, start, end)`.
     #[must_use]
     pub fn find(&self, sub: &str, start: i64, end: Option<i64>) -> NdArray<i64> {
-        let v = self
-            .iter()
-            .map(|s| find_text(s, sub, start, end, false))
-            .collect();
-        NdArray::from_vec(v, &self.shape).unwrap_or_else(|_| unreachable!("the shape fits"))
+        self.search(sub, start, end, false)
     }
 
     /// `numpy.strings.rfind(a, sub, start, end)`.
     #[must_use]
     pub fn rfind(&self, sub: &str, start: i64, end: Option<i64>) -> NdArray<i64> {
-        let v = self
-            .iter()
-            .map(|s| find_text(s, sub, start, end, true))
-            .collect();
+        self.search(sub, start, end, true)
+    }
+
+    fn search(&self, sub: &str, start: i64, end: Option<i64>, last: bool) -> NdArray<i64> {
+        let at = |p: Option<usize>| p.map_or(-1, |p| i64::try_from(p).unwrap_or(i64::MAX));
+        let v = match *sub.as_bytes() {
+            // one ASCII character in whole elements of ASCII text: a byte scan, with nothing to check element by element
+            [byte] if start == 0 && end.is_none() && self.text.is_ascii() => {
+                if last {
+                    self.byte_elements()
+                        .map(|s| at(s.iter().rposition(|&c| c == byte)))
+                        .collect()
+                } else {
+                    self.byte_elements()
+                        .map(|s| at(s.iter().position(|&c| c == byte)))
+                        .collect()
+                }
+            }
+            _ => self
+                .iter()
+                .map(|s| find_text(s, sub, start, end, last))
+                .collect(),
+        };
         NdArray::from_vec(v, &self.shape).unwrap_or_else(|_| unreachable!("the shape fits"))
     }
 
@@ -409,6 +455,25 @@ impl StringArray {
     /// `numpy.strings.zfill(a, width)`: padded on the left with zeros, after a sign.
     #[must_use]
     pub fn zfill(&self, width: i64) -> Self {
+        let wide = usize::try_from(width.max(0)).unwrap_or(0);
+        let ascii = self.rebuilt_ascii(|s, out| {
+            if wide <= s.len() {
+                out.extend_from_slice(s);
+                return;
+            }
+            let rest = match s {
+                [sign @ (b'+' | b'-'), rest @ ..] => {
+                    out.push(*sign);
+                    rest
+                }
+                _ => s,
+            };
+            out.resize(out.len() + wide - s.len(), b'0');
+            out.extend_from_slice(rest);
+        });
+        if let Some(done) = ascii {
+            return done;
+        }
         self.rebuilt(|s, out| {
             let len = s.chars().count() as i64;
             if width <= len {
@@ -1172,5 +1237,63 @@ mod tests {
         assert_eq!(p.islower().to_vec(), strings::islower(&a).to_vec());
         assert_eq!(p.isupper().to_vec(), strings::isupper(&a).to_vec());
         assert_eq!(p.istitle().to_vec(), strings::istitle(&a).to_vec());
+    }
+}
+
+#[cfg(test)]
+mod shortcut_tests {
+    use super::*;
+
+    #[test]
+    fn byte_shortcuts_agree_on_empty_ascii_and_other_text() {
+        for items in [
+            vec![],
+            vec![""],
+            vec!["", "y", "xyzy", "+12", "-", "abc"],
+            vec!["é", "yé", "", "+é", "漢字y"],
+        ] {
+            let a = StringArray::from_strs(&items);
+            let lengths: Vec<usize> = items.iter().map(|s| s.chars().count()).collect();
+            assert_eq!(a.str_len().to_vec(), lengths);
+            let position =
+                |b: Option<usize>, s: &str| b.map_or(-1, |b| s[..b].chars().count() as i64);
+            assert_eq!(
+                a.find("y", 0, None).to_vec(),
+                items
+                    .iter()
+                    .map(|s| position(s.find('y'), s))
+                    .collect::<Vec<_>>()
+            );
+            assert_eq!(
+                a.rfind("y", 0, None).to_vec(),
+                items
+                    .iter()
+                    .map(|s| position(s.rfind('y'), s))
+                    .collect::<Vec<_>>()
+            );
+            let filled: Vec<String> = items
+                .iter()
+                .map(|s| {
+                    let zeros = "0".repeat(4_usize.saturating_sub(s.chars().count()));
+                    match s.strip_prefix(['+', '-']) {
+                        Some(rest) => format!("{}{zeros}{rest}", &s[..1]),
+                        None => format!("{zeros}{s}"),
+                    }
+                })
+                .collect();
+            assert_eq!(a.zfill(4), StringArray::from_strs(&filled));
+            let mut turned = items.clone();
+            turned.reverse();
+            let b = StringArray::from_strs(&turned);
+            let pairs = || items.iter().zip(&turned);
+            assert_eq!(
+                a.less(&b).unwrap().to_vec(),
+                pairs().map(|(x, y)| x < y).collect::<Vec<_>>()
+            );
+            assert_eq!(
+                a.equal(&b).unwrap().to_vec(),
+                pairs().map(|(x, y)| x == y).collect::<Vec<_>>()
+            );
+        }
     }
 }

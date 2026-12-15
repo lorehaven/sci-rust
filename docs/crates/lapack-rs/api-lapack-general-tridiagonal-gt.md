@@ -102,10 +102,10 @@ pub fn zgtcon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgtcon` | 128 | 6238 | 7636 | 0.82 |
-| `dgtcon` | 128 | 6743 | 8355 | 0.81 |
-| `cgtcon` | 128 | 16090 | 13040 | 1.23 |
-| `zgtcon` | 128 | 13298 | 15497 | 0.86 |
+| `sgtcon` | 128 | 6116 | 7447 | 0.82 |
+| `dgtcon` | 128 | 6648 | 8245 | 0.81 |
+| `cgtcon` | 128 | 15914 | 13468 | 1.18 |
+| `zgtcon` | 128 | 13372 | 15319 | 0.87 |
 
 Function documentation: `sgtcon`: Real Single Precision implementation of gtcon
 
@@ -232,10 +232,10 @@ pub fn zgtrfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgtrfs` | 128 | 42747 | 53114 | 0.80 |
-| `dgtrfs` | 128 | 47729 | 57827 | 0.83 |
-| `cgtrfs` | 128 | 104472 | 86849 | 1.20 |
-| `zgtrfs` | 128 | 92888 | 101569 | 0.91 |
+| `sgtrfs` | 128 | 42625 | 54386 | 0.78 |
+| `dgtrfs` | 128 | 47955 | 57904 | 0.83 |
+| `cgtrfs` | 128 | 104675 | 88710 | 1.18 |
+| `zgtrfs` | 128 | 93983 | 102298 | 0.92 |
 
 Function documentation: `sgtrfs`: Real Single Precision implementation of gtrfs
 
@@ -311,10 +311,10 @@ pub fn zgtsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgtsv` | 128 | 3562 | 5111 | 0.70 |
-| `dgtsv` | 128 | 4127 | 5794 | 0.71 |
-| `cgtsv` | 128 | 6491 | 6939 | 0.94 |
-| `zgtsv` | 128 | 7592 | 7882 | 0.96 |
+| `sgtsv` | 128 | 3508 | 5167 | 0.68 |
+| `dgtsv` | 128 | 4071 | 5525 | 0.74 |
+| `cgtsv` | 128 | 6609 | 7969 | 0.83 |
+| `zgtsv` | 128 | 7748 | 7782 | 1.00 |
 
 Function documentation: `sgtsv`: Real Single Precision implementation of gtsv
 
@@ -450,10 +450,10 @@ pub fn zgtsvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgtsvx` | 128 | 58147 | 70227 | 0.83 |
-| `dgtsvx` | 128 | 60944 | 72565 | 0.84 |
-| `cgtsvx` | 128 | 128255 | 108163 | 1.19 |
-| `zgtsvx` | 128 | 115952 | 125154 | 0.93 |
+| `sgtsvx` | 128 | 57597 | 69611 | 0.83 |
+| `dgtsvx` | 128 | 60753 | 71227 | 0.85 |
+| `cgtsvx` | 128 | 126911 | 111061 | 1.14 |
+| `zgtsvx` | 128 | 116468 | 130042 | 0.90 |
 
 Function documentation: `sgtsvx`: Real Single Precision implementation of gtsvx
 
@@ -527,10 +527,10 @@ pub fn zgttrf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgttrf` | 128 | 586 | 620 | 0.95 |
-| `dgttrf` | 128 | 674 | 688 | 0.98 |
-| `cgttrf` | 128 | 1659 | 1173 | 1.41 |
-| `zgttrf` | 128 | 1437 | 1320 | 1.09 |
+| `sgttrf` | 128 | 582 | 645 | 0.90 |
+| `dgttrf` | 128 | 659 | 714 | 0.92 |
+| `cgttrf` | 128 | 1656 | 1191 | 1.39 |
+| `zgttrf` | 128 | 1438 | 1325 | 1.09 |
 
 Function documentation: `sgttrf`: Real Single Precision implementation of gttrf
 
@@ -614,10 +614,10 @@ pub fn zgttrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgttrs` | 128 | 6071 | 5672 | 1.07 |
-| `dgttrs` | 128 | 6800 | 6228 | 1.09 |
-| `cgttrs` | 128 | 10527 | 8801 | 1.20 |
-| `zgttrs` | 128 | 10090 | 9651 | 1.05 |
+| `sgttrs` | 128 | 6040 | 5839 | 1.03 |
+| `dgttrs` | 128 | 6515 | 6339 | 1.03 |
+| `cgttrs` | 128 | 10568 | 9915 | 1.07 |
+| `zgttrs` | 128 | 9976 | 9721 | 1.03 |
 
 Function documentation: `sgttrs`: Real Single Precision implementation of gttrs
 

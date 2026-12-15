@@ -62,33 +62,38 @@ pub struct DerivativeResult {
 /// Solves `A w = e_1` for the Vandermonde system of the abscissae `h` (in units of the step): the weights of the formula.
 fn weights(h: &[f64]) -> Vec<f64> {
     let m = h.len();
-    // A[r][c] = h[c]^r
-    let mut a = vec![vec![0.0; m + 1]; m];
-    for r in 0..m {
-        for c in 0..m {
-            a[r][c] = h[c].powi(r as i32);
+    // A[r][c] = h[c]^r, one row after the other, the right-hand side in the last column
+    let w1 = m + 1;
+    let mut a = vec![0.0; m * w1];
+    for (r, row) in a.chunks_exact_mut(w1).enumerate() {
+        for (v, &t) in row.iter_mut().zip(h) {
+            *v = t.powi(r as i32);
         }
     }
-    a[1][m] = 1.0;
+    a[w1 + m] = 1.0;
     for col in 0..m {
         let mut p = col;
         for r in col + 1..m {
-            if a[r][col].abs() > a[p][col].abs() {
+            if a[r * w1 + col].abs() > a[p * w1 + col].abs() {
                 p = r;
             }
         }
-        a.swap(col, p);
+        if p != col {
+            for c in 0..w1 {
+                a.swap(col * w1 + c, p * w1 + c);
+            }
+        }
         for r in col + 1..m {
-            let f = a[r][col] / a[col][col];
+            let f = a[r * w1 + col] / a[col * w1 + col];
             for c in col..=m {
-                a[r][c] -= f * a[col][c];
+                a[r * w1 + c] -= f * a[col * w1 + c];
             }
         }
     }
     let mut w = vec![0.0; m];
     for r in (0..m).rev() {
-        let s: f64 = (r + 1..m).map(|c| a[r][c] * w[c]).sum();
-        w[r] = (a[r][m] - s) / a[r][r];
+        let s: f64 = (r + 1..m).map(|c| a[r * w1 + c] * w[c]).sum();
+        w[r] = (a[r * w1 + m] - s) / a[r * w1 + r];
     }
     w
 }
@@ -118,8 +123,8 @@ pub fn derivative(
     let c = o.step_factor;
     let d = c.sqrt();
     let dir = o.step_direction.signum();
-    // the weights of the central and the one-sided formula
-    let central = {
+    // the weights of the central or of the one-sided formula, whichever the direction needs
+    let wts = if dir == 0 {
         let h: Vec<f64> = (-(n as i64)..=n as i64)
             .map(|i| {
                 let s = i.signum() as f64;
@@ -132,8 +137,7 @@ pub fn derivative(
             w[2 * n - i] = -w[i];
         }
         w
-    };
-    let right = {
+    } else {
         let h: Vec<f64> = (0..=2 * n as i64)
             .map(|i| (i.signum() as f64) / d.powf(i as f64 - 1.0))
             .collect();
@@ -203,7 +207,7 @@ pub fn derivative(
                 v
             };
             fs = work;
-            estimate = fc.iter().zip(&central).map(|(a, b)| a * b).sum::<f64>() / h;
+            estimate = fc.iter().zip(&wts).map(|(a, b)| a * b).sum::<f64>() / h;
         } else {
             let mut work = fs.clone();
             work.extend_from_slice(&new);
@@ -215,7 +219,7 @@ pub fn derivative(
                 v
             };
             fs = work;
-            let mut e = fo.iter().zip(&right).map(|(a, b)| a * b).sum::<f64>() / h;
+            let mut e = fo.iter().zip(&wts).map(|(a, b)| a * b).sum::<f64>() / h;
             if dir < 0 {
                 e = -e;
             }

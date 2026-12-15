@@ -103,7 +103,10 @@ pub fn axpy_add<N: Number + Scalar>(y: &mut [N], t: N, a: &[N]) {
 }
 
 /// `y[i] -= t * a[i]` over the common length, eight lanes at a time (see [`axpy_add`]).
-#[inline]
+///
+/// Never inlined: inside a large caller (`getf2`) the compiler's choice for these loops varied from build to build,
+/// with a factor of 1.5 between them.
+#[inline(never)]
 pub fn axpy_sub<N: Number + Scalar>(y: &mut [N], t: N, a: &[N]) {
     let n = y.len().min(a.len());
     let (y, a) = (&mut y[..n], &a[..n]);

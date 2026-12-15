@@ -212,9 +212,9 @@ pub fn concatenate<T: Clone>(arrays: &[&NdArray<T>], axis: isize) -> Result<NdAr
             a.append_to(&mut data);
         }
     } else {
-        let parts: Vec<(Vec<T>, usize)> = arrays
+        let parts: Vec<_> = arrays
             .iter()
-            .map(|a| (a.to_vec(), a.shape()[axis] * inner))
+            .map(|a| (a.c_data(), a.shape()[axis] * inner))
             .collect();
         for o in 0..outer {
             for (values, chunk) in &parts {
@@ -424,7 +424,7 @@ pub fn tile<T: Clone>(a: &NdArray<T>, reps: &[usize]) -> NdArray<T> {
         let n = cur.shape()[ax];
         let inner: usize = cur.shape()[ax + 1..].iter().product();
         let outer: usize = cur.shape()[..ax].iter().product();
-        let values = cur.to_vec();
+        let values = cur.c_data();
         let mut data = Vec::with_capacity(values.len() * times);
         for o in 0..outer {
             let block = &values[o * n * inner..(o + 1) * n * inner];
@@ -434,6 +434,7 @@ pub fn tile<T: Clone>(a: &NdArray<T>, reps: &[usize]) -> NdArray<T> {
         }
         let mut next = cur.shape().to_vec();
         next[ax] *= times;
+        drop(values);
         cur = NdArray::from_vec(data, &next).unwrap_or(cur);
     }
     cur
@@ -510,52 +511,64 @@ pub fn flipud<T>(a: &NdArray<T>) -> Result<NdArray<T>> {
 /// # Errors
 /// `AxisError` if the axis is out of range.
 pub fn roll<T: Clone>(a: &NdArray<T>, shift: isize, axis: Option<isize>) -> Result<NdArray<T>> {
-    let (source, ax) = match axis {
-        None => (a.ravel(), 0),
-        Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
+    let mut shifts = vec![0; a.ndim()];
+    let Some(axis) = axis else {
+        // the flattened array, in the shape of the input
+        return rolled(&a.c_data(), &[a.size()], &[shift], a.shape());
     };
-    let n = isize::try_from(source.shape().first().map_or(1, |_| source.shape()[ax]))
-        .unwrap_or(1)
-        .max(1);
-    if source.ndim() == 1 {
-        let values = source.c_data();
-        let mut rolled = Vec::with_capacity(values.len());
-        if !values.is_empty() {
-            // the last `by` elements come first
-            let by = usize::try_from(shift.rem_euclid(n)).unwrap_or(0);
-            let cut = values.len() - by;
-            rolled.extend_from_slice(&values[cut..]);
-            rolled.extend_from_slice(&values[..cut]);
-        }
-        let rolled = NdArray::from_vec(rolled, source.shape())?;
-        return if axis.is_none() {
-            rolled.reshape(
-                &a.shape()
-                    .iter()
-                    .map(|&n| isize::try_from(n).unwrap_or(0))
-                    .collect::<Vec<_>>(),
-            )
-        } else {
-            Ok(rolled)
-        };
-    }
-    let len = source.shape()[ax];
-    let picks: Vec<usize> = (0..len)
-        .map(|i| {
-            usize::try_from((isize::try_from(i).unwrap_or(0) - shift).rem_euclid(n)).unwrap_or(0)
+    shifts[axis_of(axis, a.ndim())?] = shift;
+    rolled(&a.c_data(), a.shape(), &shifts, a.shape())
+}
+
+/// `a` rolled by `shifts[d]` along every axis `d` at once, in one pass (`shifts` has one entry per axis).
+pub(crate) fn roll_axes<T: Clone>(a: &NdArray<T>, shifts: &[isize]) -> Result<NdArray<T>> {
+    rolled(&a.c_data(), a.shape(), shifts, a.shape())
+}
+
+/// The C-order data `values` of shape `shape`, rolled, as an array of the shape `out_shape` (of the same size).
+fn rolled<T: Clone>(
+    values: &[T],
+    shape: &[usize],
+    shifts: &[isize],
+    out_shape: &[usize],
+) -> Result<NdArray<T>> {
+    // the shift of each axis as a position in `0..len`
+    let mut by: Vec<usize> = shape
+        .iter()
+        .zip(shifts)
+        .map(|(&n, &s)| {
+            let n = isize::try_from(n.max(1)).unwrap_or(1);
+            usize::try_from(s.rem_euclid(n)).unwrap_or(0)
         })
         .collect();
-    let rolled = gather_axis(&source, ax, &picks)?;
-    if axis.is_none() {
-        rolled.reshape(
-            &a.shape()
-                .iter()
-                .map(|&n| isize::try_from(n).unwrap_or(0))
-                .collect::<Vec<_>>(),
-        )
-    } else {
-        Ok(rolled)
+    // the axes after the last one that moves are copied together with it, as one run of `tail` values a step
+    let last = by.iter().rposition(|&s| s != 0).unwrap_or(0);
+    let tail: usize = shape.iter().skip(last + 1).product();
+    let n = shape.get(last).copied().unwrap_or(1);
+    by.truncate(last + 1);
+    let mut out = Vec::with_capacity(values.len());
+    if !values.is_empty() {
+        // the value at position `i` of an axis comes from position `i - shift`
+        let cut = (n - by.get(last).copied().unwrap_or(0) % n) % n * tail;
+        let lines = values.len() / (n * tail);
+        let mut index = vec![0_usize; last];
+        for _ in 0..lines {
+            let line = (0..last).fold(0, |line, d| {
+                line * shape[d] + (index[d] + shape[d] - by[d]) % shape[d]
+            });
+            let row = &values[line * n * tail..(line + 1) * n * tail];
+            out.extend_from_slice(&row[cut..]);
+            out.extend_from_slice(&row[..cut]);
+            for d in (0..last).rev() {
+                index[d] += 1;
+                if index[d] < shape[d] {
+                    break;
+                }
+                index[d] = 0;
+            }
+        }
     }
+    NdArray::from_vec(out, out_shape)
 }
 
 /// `numpy.append(a, values, axis)`.
@@ -935,14 +948,18 @@ pub fn pad<T: Clone>(
             "can't extend empty axis 0 using modes other than 'constant' or 'empty'",
         ));
     }
-    let values = array.to_vec();
+    let values = array.c_data();
     let strides = crate::ndarray::c_strides_of(array.shape());
-    // per axis, the source offset of every output position (`None`: the constant)
+    // per axis, the source offset of every output position (`None`: the constant); of the last axis only the padded positions,
+    // those before and then those after (the middle is copied whole)
     let maps: Vec<Vec<Option<usize>>> = (0..nd)
         .map(|d| {
             let ni = isize::try_from(array.shape()[d]).unwrap_or(0);
             let stride = usize::try_from(strides[d]).unwrap_or(0);
-            (0..shape[d])
+            let (before, len) = (widths[d].0, array.shape()[d]);
+            let middle = if d + 1 == nd { len } else { 0 };
+            (0..before)
+                .chain(before + middle..shape[d])
                 .map(|i| {
                     let j =
                         isize::try_from(i).unwrap_or(0) - isize::try_from(widths[d].0).unwrap_or(0);
@@ -979,6 +996,7 @@ pub fn pad<T: Clone>(
     };
     /// Appends the block of the output below `base` (the source offset so far) along axes `axis..`; along the last axis the
     /// unpadded middle (the last stride is one) is copied as a slice.
+    #[allow(clippy::too_many_arguments)]
     fn fill<T: Clone>(
         axis: usize,
         base: Option<usize>,
@@ -986,29 +1004,25 @@ pub fn pad<T: Clone>(
         values: &[T],
         constant: Option<&T>,
         edge: (usize, usize),
+        middle: usize,
         out: &mut Vec<T>,
     ) {
         if axis + 1 == maps.len() {
             let (before, after) = edge;
-            let len = maps[axis].len();
-            let (Some(base), middle) = (base, len - before - after) else {
+            let Some(base) = base else {
                 if let Some(c) = constant {
-                    out.resize(out.len() + len, c.clone());
+                    out.resize(out.len() + before + middle + after, c.clone());
                 }
                 return;
             };
-            let put = |out: &mut Vec<T>, part: &[Option<usize>]| {
-                for &m in part {
-                    match (m.map(|m| base + m), constant) {
-                        (Some(at), _) => out.push(values[at].clone()),
-                        (None, Some(c)) => out.push(c.clone()),
-                        (None, None) => {}
-                    }
-                }
+            let put = |out: &mut Vec<T>, part: &[Option<usize>]| match constant {
+                // a constant border has no source positions
+                Some(c) => out.resize(out.len() + part.len(), c.clone()),
+                None => out.extend(part.iter().flatten().map(|&m| values[base + m].clone())),
             };
             put(out, &maps[axis][..before]);
             out.extend_from_slice(&values[base..base + middle]);
-            put(out, &maps[axis][before + middle..]);
+            put(out, &maps[axis][before..]);
             return;
         }
         for &m in &maps[axis] {
@@ -1019,6 +1033,7 @@ pub fn pad<T: Clone>(
                 values,
                 constant,
                 edge,
+                middle,
                 out,
             );
         }
@@ -1035,6 +1050,7 @@ pub fn pad<T: Clone>(
             &values,
             constant,
             widths[nd - 1],
+            array.shape()[nd - 1],
             &mut data,
         );
     }
@@ -1202,5 +1218,70 @@ mod column_stack_tests {
         assert!(column_stack(&[&a, &one]).is_err());
         let m = NdArray::from_vec(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], &[4, 2]).unwrap();
         assert_eq!(column_stack(&[&a, &m]).unwrap().shape(), [4, 3]);
+    }
+}
+
+#[cfg(test)]
+mod layout_kernel_tests {
+    use super::*;
+
+    fn matrix(r: usize, c: usize) -> NdArray<i64> {
+        NdArray::from_vec((0..r * c).map(|i| i as i64).collect(), &[r, c]).unwrap()
+    }
+
+    #[test]
+    fn roll_of_each_and_all_axes_matches_the_definition() {
+        for (r, c) in [(0, 3), (3, 0), (1, 1), (4, 5)] {
+            let base = matrix(r, c);
+            for a in [base.view(), base.t()] {
+                let (r, c) = (a.shape()[0], a.shape()[1]);
+                let values = a.to_vec();
+                for (s, t) in [(0, 0), (1, 0), (0, -2), (7, 11)] {
+                    let want: Vec<i64> = (0..r * c)
+                        .map(|p| {
+                            let i = (p as isize / c as isize - s).rem_euclid(r as isize) as usize;
+                            let j = (p as isize % c as isize - t).rem_euclid(c as isize) as usize;
+                            values[i * c + j]
+                        })
+                        .collect();
+                    assert_eq!(
+                        roll_axes(&a, &[s, t]).unwrap().to_vec(),
+                        want,
+                        "{r} {c} {s} {t}"
+                    );
+                }
+                assert_eq!(
+                    roll(&a, 1, Some(1)).unwrap(),
+                    roll_axes(&a, &[0, 1]).unwrap()
+                );
+                let flat = roll(&a, 2, None).unwrap();
+                assert_eq!(flat.shape(), a.shape());
+                if !values.is_empty() {
+                    let mut want = values.clone();
+                    want.rotate_right(2 % values.len());
+                    assert_eq!(flat.to_vec(), want);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn padding_with_borders_wider_than_the_array() {
+        let v = NdArray::from_values(vec![1, 2, 3]);
+        let pad1 = |mode: &PadMode<i32>, w: (usize, usize)| pad(&v, &[w], mode).unwrap().to_vec();
+        assert_eq!(pad1(&PadMode::Constant(9), (2, 1)), [9, 9, 1, 2, 3, 9]);
+        assert_eq!(
+            pad1(&PadMode::Reflect, (4, 3)),
+            [1, 2, 3, 2, 1, 2, 3, 2, 1, 2]
+        );
+        assert_eq!(pad1(&PadMode::Edge, (0, 2)), [1, 2, 3, 3, 3]);
+        assert_eq!(pad1(&PadMode::Wrap, (2, 0)), [2, 3, 1, 2, 3]);
+        assert_eq!(pad1(&PadMode::Symmetric, (0, 0)), [1, 2, 3]);
+        let empty = NdArray::from_values(Vec::<i32>::new());
+        let padded = pad(&empty, &[(1, 2)], &PadMode::Constant(5)).unwrap();
+        assert_eq!(padded.to_vec(), [5, 5, 5]);
+        let one = NdArray::from_vec(vec![7], &[1, 1]).unwrap();
+        let padded = pad(&one.t(), &[(1, 1)], &PadMode::Constant(0)).unwrap();
+        assert_eq!(padded.to_vec(), [0, 0, 0, 0, 7, 0, 0, 0, 0]);
     }
 }

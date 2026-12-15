@@ -4,6 +4,7 @@
 
 #![allow(clippy::needless_range_loop)]
 
+use crate::widest::widened;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -135,8 +136,9 @@ pub fn connected_components(
     let indices = &g.indices[..indptr[n]];
     let mut index = vec![UNSEEN; n];
     let mut comp = vec![0_u32; n];
-    let mut stack: Vec<u32> = Vec::new();
-    let mut call: Vec<Frame> = Vec::new();
+    // at most every node is on either stack
+    let mut stack: Vec<u32> = Vec::with_capacity(n);
+    let mut call: Vec<Frame> = Vec::with_capacity(n);
     let (mut next_index, mut ncomp) = (0_u32, 0_u32);
     for root in 0..n {
         if index[root] != UNSEEN {
@@ -366,34 +368,65 @@ pub fn shortest_path(
             }
             Ok((d, p))
         }
-        PathMethod::FloydWarshall => {
-            let mut d = vec![vec![f64::INFINITY; n]; n];
-            let mut pred = vec![vec![None; n]; n];
-            for u in 0..n {
-                d[u][u] = 0.0;
-                for &(v, w) in &adj[u] {
-                    if u != v && w < d[u][v] {
-                        d[u][v] = w;
-                        pred[u][v] = Some(u);
-                    }
+        PathMethod::FloydWarshall => floyd_all_pairs(&adj, n),
+    }
+}
+
+widened! {
+    /// The relaxations of Floyd-Warshall on the `n x n` distances `d` and predecessors `pred`.
+    fn floyd_relax(d: &mut [f64], pred: &mut [u64], n: usize) {
+        // the row and the predecessors of the intermediate node: a pass through `k` does not change them unless `k` lies on a
+        // negative cycle, which is an error whatever the distances
+        let (mut through, mut before) = (vec![0.0; n], vec![0; n]);
+        for k in 0..n {
+            through.copy_from_slice(&d[k * n..(k + 1) * n]);
+            before.copy_from_slice(&pred[k * n..(k + 1) * n]);
+            for (row, from) in d.chunks_exact_mut(n).zip(pred.chunks_exact_mut(n)) {
+                let first = row[k];
+                if first == f64::INFINITY {
+                    continue;
+                }
+                for (((d, p), &rest), &q) in row.iter_mut().zip(from).zip(&through).zip(&before) {
+                    let via = first + rest;
+                    let shorter = via < *d;
+                    *d = if shorter { via } else { *d };
+                    *p = if shorter { q } else { *p };
                 }
             }
-            for k in 0..n {
-                for i in 0..n {
-                    for j in 0..n {
-                        if d[i][k] + d[k][j] < d[i][j] {
-                            d[i][j] = d[i][k] + d[k][j];
-                            pred[i][j] = pred[k][j];
-                        }
-                    }
-                }
-            }
-            if (0..n).any(|i| d[i][i] < 0.0) {
-                return Err(value_error("Negative cycle detected on graph"));
-            }
-            Ok((d, pred))
         }
     }
+}
+
+/// Floyd-Warshall on the adjacency lists: the distances and predecessors between all pairs.
+fn floyd_all_pairs(adj: &[Vec<(usize, f64)>], n: usize) -> Result<Paths> {
+    // no predecessor
+    const NONE: u64 = u64::MAX;
+    let mut d = vec![f64::INFINITY; n * n];
+    let mut pred = vec![NONE; n * n];
+    for u in 0..n {
+        d[u * n + u] = 0.0;
+        for &(v, w) in &adj[u] {
+            if u != v && w < d[u * n + v] {
+                d[u * n + v] = w;
+                pred[u * n + v] = u as u64;
+            }
+        }
+    }
+    floyd_relax(&mut d, &mut pred, n);
+    if (0..n).any(|i| d[i * n + i] < 0.0) {
+        return Err(value_error("Negative cycle detected on graph"));
+    }
+    let size = n.max(1);
+    Ok((
+        d.chunks(size).map(<[f64]>::to_vec).collect(),
+        pred.chunks(size)
+            .map(|r| {
+                r.iter()
+                    .map(|&p| (p != NONE).then_some(p as usize))
+                    .collect()
+            })
+            .collect(),
+    ))
 }
 
 /// `minimum_spanning_tree(csgraph)`: the edges `(i, j, weight)` of a minimum spanning forest, taking the graph as undirected, by

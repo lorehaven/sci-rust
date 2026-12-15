@@ -319,6 +319,28 @@ fn convert_timedelta(value: i64, from: Unit, to: Unit) -> Result<i64> {
     i64::try_from(v.div_euclid(den)).map_err(|_| overflow())
 }
 
+/// `x / k` (toward zero) of every value, `NaT` staying `NaT`, for a `k` that is not zero: the high half of the product with
+/// `u64::MAX / |k|` is the quotient of the magnitudes or one less, which the remainder tells.
+fn divide_all(values: &[i64], k: i64) -> Vec<i64> {
+    let d = k.unsigned_abs();
+    let inverse = u64::MAX / d;
+    values
+        .iter()
+        .map(|&x| {
+            let n = x.unsigned_abs();
+            let mut q = ((u128::from(n) * u128::from(inverse)) >> 64) as u64;
+            q += u64::from(n - q * d >= d);
+            let q = q as i64;
+            let signed = if (x < 0) == (k < 0) {
+                q
+            } else {
+                q.wrapping_neg()
+            };
+            if x == NAT { NAT } else { signed }
+        })
+        .collect()
+}
+
 fn finer(a: Unit, b: Unit) -> Unit {
     a.max(b)
 }
@@ -671,9 +693,20 @@ impl DatetimeArray {
 
     fn shifted(&self, d: &TimedeltaArray, sign: i64) -> Result<Self> {
         let unit = finer(self.unit, d.unit);
-        let a = self.astype(unit)?;
-        let dv = d.astype(unit)?.values;
-        let values = a.values.zip_with(&dv, |&x, &y| {
+        let (a, b);
+        let av = if self.unit == unit {
+            &self.values
+        } else {
+            a = self.astype(unit)?;
+            &a.values
+        };
+        let dv = if d.unit == unit {
+            &d.values
+        } else {
+            b = d.astype(unit)?;
+            &b.values
+        };
+        let values = av.zip_with(dv, |&x, &y| {
             if x == NAT || y == NAT {
                 NAT
             } else {
@@ -813,9 +846,17 @@ impl TimedeltaArray {
     /// # Errors
     /// `ValueError` if the shapes do not broadcast.
     pub fn floor_divide(&self, n: &NdArray<i64>) -> Result<Self> {
-        let values = self
-            .values
-            .zip_with(n, |&x, &k| if x == NAT || k == 0 { NAT } else { x / k })?;
+        // one divisor for all (the usual case) is turned into a multiplication once, instead of a division an element
+        let one = (n.size() == 1 && n.ndim() <= self.values.ndim())
+            .then(|| n.c_data()[0])
+            .filter(|&k| k != 0);
+        let values = if let Some(k) = one {
+            let quotients = divide_all(&self.values.c_data(), k);
+            NdArray::from_vec(quotients, self.values.shape())?
+        } else {
+            self.values
+                .zip_with(n, |&x, &k| if x == NAT || k == 0 { NAT } else { x / k })?
+        };
         Ok(Self {
             values,
             unit: self.unit,
@@ -1239,5 +1280,46 @@ mod calendar_tests {
         assert_eq!(back.as_i64().to_vec(), a.as_i64().to_vec());
         let empty = arange_datetime("1970-01-01", "1970-01-01", 1, Unit::Day).unwrap();
         assert_eq!(empty.astype(Unit::Year).unwrap().as_i64().size(), 0);
+    }
+}
+
+#[cfg(test)]
+mod division_tests {
+    use super::*;
+
+    #[test]
+    fn division_by_one_divisor_is_the_division() {
+        let edges = [
+            0,
+            1,
+            2,
+            6,
+            7,
+            8,
+            1 << 32,
+            i64::MAX - 1,
+            i64::MAX,
+            123_456_789_012_345,
+        ];
+        let values: Vec<i64> = edges.iter().flat_map(|&v| [v, -v]).chain([NAT]).collect();
+        for k in [
+            1,
+            -1,
+            2,
+            -3,
+            7,
+            1000,
+            1 << 40,
+            i64::MAX,
+            i64::MIN,
+            -i64::MAX,
+        ] {
+            let want: Vec<i64> = values
+                .iter()
+                .map(|&x| if x == NAT { NAT } else { x / k })
+                .collect();
+            assert_eq!(divide_all(&values, k), want, "{k}");
+        }
+        assert!(divide_all(&[], 3).is_empty());
     }
 }

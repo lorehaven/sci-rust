@@ -10,7 +10,7 @@ use crate::error::{ErrorKind, NumError, Result};
 use crate::math::ConvolveMode;
 use crate::ndarray::NdArray;
 use crate::promotion::Arith;
-use num_core::Float;
+use num_core::{Float, Zero};
 
 /// Each lane of `a` along `axis` (the flattened array for `None`) as floats, and the shape left after the reduction.
 /// The shape left after a reduction and the lanes it runs over.
@@ -47,11 +47,114 @@ fn lane_mean<F: Float>(lane: &[F], pairwise: bool) -> F {
     lane_sum(lane, pairwise) / count_as(lane.len())
 }
 
+/// [`crate::ndarray::pairwise_sum_public`] of `f` of each element, with the same splits and order of additions and so the
+/// same bits, with no array of the mapped values made: eight running sums for blocks of up to 128 elements, halves above.
+fn pairwise_mapped<T: Copy, F: Float>(a: &[T], f: &impl Fn(T) -> F) -> F {
+    let n = a.len();
+    if n < 8 {
+        return a.iter().fold(F::zero(), |sum, &x| sum + f(x));
+    }
+    if n <= 128 {
+        let (blocks, tail) = a.as_chunks::<8>();
+        let mut r: [F; 8] = std::array::from_fn(|j| f(blocks[0][j]));
+        for block in &blocks[1..] {
+            for (slot, &x) in r.iter_mut().zip(block) {
+                *slot = *slot + f(x);
+            }
+        }
+        let [r0, r1, r2, r3, r4, r5, r6, r7] = r;
+        let sum = ((r0 + r1) + (r2 + r3)) + ((r4 + r5) + (r6 + r7));
+        return tail.iter().fold(sum, |sum, &x| sum + f(x));
+    }
+    let mut half = n / 2;
+    half -= half % 8;
+    pairwise_mapped(&a[..half], f) + pairwise_mapped(&a[half..], f)
+}
+
+/// The mean, or with `ddof` the variance, over everything or one axis of a C-contiguous array, straight from its elements;
+/// `None` for the arrays and axes this does not cover. A lane along the last axis is added pairwise, and along an outer axis
+/// whole rows are added one after the other, which is the order NumPy adds in.
+fn moment<T: Promote>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+    ddof: Option<usize>,
+) -> Option<Result<NdArray<T::Float>>> {
+    if !a.is_c_contiguous() || a.size() == 0 {
+        return None;
+    }
+    let value = |lane: &[T]| {
+        let m = pairwise_mapped(lane, &|v: T| v.promote()) / count_as::<T::Float>(lane.len());
+        match ddof {
+            None => m,
+            Some(ddof) => {
+                let squares = pairwise_mapped(lane, &|v: T| {
+                    let d = v.promote() - m;
+                    d * d
+                });
+                squares / count_as(lane.len().saturating_sub(ddof))
+            }
+        }
+    };
+    let Some(axis) = axis else {
+        let done = a.with_contiguous(value)?;
+        return Some(NdArray::from_vec(vec![done], &[]));
+    };
+    let nd = a.ndim();
+    let ax = crate::ndarray::normalize_axis_public(axis, nd).ok()?;
+    let len = a.shape()[ax];
+    let mut left = a.shape().to_vec();
+    left.remove(ax);
+    let pairwise = len <= 1 || ax == a.fastest_axis();
+    if pairwise && ax + 1 == nd {
+        let data = a.with_contiguous(|v| v.chunks(len).map(value).collect::<Vec<_>>())?;
+        return Some(NdArray::from_vec(data, &left));
+    }
+    if pairwise || ax + 1 == nd {
+        return None;
+    }
+    let outer: usize = a.shape()[..ax].iter().product();
+    let inner: usize = a.shape()[ax + 1..].iter().product();
+    let data = a.with_contiguous(|v| {
+        let mut out = vec![T::Float::zero(); outer * inner];
+        for (o, out) in out.chunks_mut(inner).enumerate() {
+            let block = &v[o * len * inner..(o + 1) * len * inner];
+            for row in block.chunks(inner) {
+                for (total, &x) in out.iter_mut().zip(row) {
+                    *total = *total + x.promote();
+                }
+            }
+            let count = count_as::<T::Float>(len);
+            for total in out.iter_mut() {
+                *total = *total / count;
+            }
+            if let Some(ddof) = ddof {
+                let mean = out.to_vec();
+                out.fill(T::Float::zero());
+                for row in block.chunks(inner) {
+                    for ((total, &x), &m) in out.iter_mut().zip(row).zip(&mean) {
+                        let d = x.promote() - m;
+                        *total = *total + d * d;
+                    }
+                }
+                let count = count_as::<T::Float>(len.saturating_sub(ddof));
+                for total in out.iter_mut() {
+                    *total = *total / count;
+                }
+            }
+        }
+        out
+    })?;
+    Some(NdArray::from_vec(data, &left))
+}
+
 /// `numpy.mean(a, axis)`: the mean, in the float type of [`Promote`].
 ///
 /// # Errors
 /// `AxisError` if the axis is out of range.
 pub fn mean<T: Promote>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T::Float>> {
+    if let Some(done) = moment(a, axis, None) {
+        return done;
+    }
     if axis.is_none() {
         let floats = a.promote_all();
         let lane = floats.c_data();
@@ -73,6 +176,9 @@ pub fn var<T: Promote>(
     axis: Option<isize>,
     ddof: usize,
 ) -> Result<NdArray<T::Float>> {
+    if let Some(done) = moment(a, axis, Some(ddof)) {
+        return done;
+    }
     if axis.is_none() {
         // one lane, added pairwise: the deviations squared are added without making an array of them
         let floats = a.promote_all();
@@ -230,23 +336,65 @@ pub fn median<T: Promote>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray
         };
         return NdArray::from_vec(vec![middle], &[]);
     }
-    let (shape, rows) = float_lanes(a, axis)?;
-    let data = rows
-        .iter()
-        .map(|r| {
-            let s = sort_floats(r);
-            let n = s.len();
-            if n == 0 || s.iter().any(|&v| unordered(v)) {
-                return T::Float::nan();
-            }
-            if n % 2 == 1 {
-                s[n / 2]
+    // the lanes one after the other as `f64` (exact for `f32`), each halved around its middle
+    let widen = |v: &[T]| -> Vec<f64> {
+        v.iter()
+            .map(|&v| num_core::ToPrimitive::to_f64(&v.promote()).unwrap_or(f64::NAN))
+            .collect()
+    };
+    let (shape, len, mut data) = match axis {
+        None => (Vec::new(), a.size(), widen(&a.c_data())),
+        Some(ax) => {
+            let ax = crate::ndarray::normalize_axis_public(ax, a.ndim())?;
+            let len = a.shape()[ax];
+            let mut shape = a.shape().to_vec();
+            shape.remove(ax);
+            let from = isize::try_from(ax).unwrap_or(0);
+            let moved = a.moveaxis(&[from], &[-1])?;
+            (shape, len, widen(&moved.c_data()))
+        }
+    };
+    // the two middle values of each lane (NaN for an empty lane or one that holds a NaN)
+    let mut middle = vec![(f64::NAN, f64::NAN); shape.iter().product()];
+    crate::parallel::map_lanes(&mut data, len, &mut middle, 1, |lane, out| {
+        if let Some(out) = out.first_mut() {
+            *out = middle_two(lane);
+        }
+    });
+    let data = middle
+        .into_iter()
+        .map(|(lower, upper)| {
+            if len % 2 == 1 {
+                from_f64(upper)
             } else {
-                (s[n / 2 - 1] + s[n / 2]) / from_f64(2.0)
+                (from_f64::<T::Float>(lower) + from_f64(upper)) / from_f64(2.0)
             }
         })
         .collect();
     NdArray::from_vec(data, &shape)
+}
+
+/// The values at positions `n / 2 - 1` (`n / 2` again for one value) and `n / 2` of the sorted lane, found without sorting
+/// it; NaNs if the lane holds one.
+fn middle_two(lane: &mut [f64]) -> (f64, f64) {
+    let nan = (f64::NAN, f64::NAN);
+    if lane.is_empty() || lane.iter().fold(false, |any, x| any | x.is_nan()) {
+        return nan;
+    }
+    let by_value = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(Ordering::Equal);
+    // the order of equal values, which tells zeros of either sign apart, is that of a stable sort: a zero in the middle
+    // is taken from one, of the lane as it was
+    let zero = lane.contains(&0.0);
+    let original = if zero { lane.to_vec() } else { Vec::new() };
+    let n = lane.len();
+    let (below, &mut upper, _) = lane.select_nth_unstable_by(n / 2, by_value);
+    let lower = below.iter().copied().reduce(f64::max).unwrap_or(upper);
+    if zero && (upper == 0.0 || lower == 0.0) {
+        let mut sorted = original;
+        sorted.sort_by(by_value);
+        return (sorted[(n / 2).saturating_sub(1)], sorted[n / 2]);
+    }
+    (lower, upper)
 }
 
 /// How `quantile` and `percentile` place a quantile between the sorted values (`method=` in NumPy).
@@ -422,16 +570,19 @@ pub fn average<T: Promote<Float = f64>>(
     axis: Option<isize>,
     weights: Option<&NdArray<f64>>,
 ) -> Result<Average> {
-    let values = a.promote_all();
     let Some(w) = weights else {
         let m = mean(a, axis)?;
-        let n = float_lanes(a, axis)?.1.first().map_or(0, Vec::len);
+        let n = match axis {
+            None => a.size(),
+            Some(ax) => a.shape()[crate::ndarray::normalize_axis_public(ax, a.ndim())?],
+        };
         let count = crate::full(m.shape(), n as f64);
         return Ok(Average {
             average: m,
             sum_of_weights: count,
         });
     };
+    let values = a.promote_all();
     let w = if w.shape() == values.shape() {
         w.view()
     } else {
@@ -478,23 +629,26 @@ pub fn bincount(x: &NdArray<i64>, minlength: usize) -> Result<NdArray<usize>> {
     if x.ndim() != 1 {
         return Err(NumError::value("object too deep for desired array"));
     }
-    let values = x.to_vec();
-    if values.iter().any(|&v| v < 0) {
+    let values = x.c_data();
+    let mut counts = vec![0_usize; bins_needed(&values, minlength)?];
+    for &v in &*values {
+        counts[v as usize] += 1;
+    }
+    Ok(NdArray::from_values(counts))
+}
+
+/// How many bins `bincount` of `values` has: one more than the largest value, `minlength` at least.
+fn bins_needed(values: &[i64], minlength: usize) -> Result<usize> {
+    // the smallest and the largest in one pass (a plain loop, which is vectorised)
+    let (low, high) = values
+        .iter()
+        .fold((0, -1), |(low, high), &v| (v.min(low), v.max(high)));
+    if low < 0 {
         return Err(NumError::value(
             "'list' argument must have no negative elements",
         ));
     }
-    let size = values
-        .iter()
-        .map(|&v| usize::try_from(v).unwrap_or(0) + 1)
-        .max()
-        .unwrap_or(0)
-        .max(minlength);
-    let mut counts = vec![0_usize; size];
-    for v in values {
-        counts[usize::try_from(v).unwrap_or(0)] += 1;
-    }
-    Ok(NdArray::from_values(counts))
+    Ok(usize::try_from(high + 1).unwrap_or(0).max(minlength))
 }
 
 /// `numpy.bincount(x, weights, minlength)`: the sum of the weights of each non-negative integer.
@@ -511,10 +665,13 @@ pub fn bincount_weighted(
             "The weights and list don't have the same length.",
         ));
     }
-    let counts = bincount(x, minlength)?;
-    let mut sums = vec![0.0; counts.size()];
-    for (v, w) in x.to_vec().into_iter().zip(weights.to_vec()) {
-        sums[usize::try_from(v).unwrap_or(0)] += w;
+    if x.ndim() != 1 {
+        return Err(NumError::value("object too deep for desired array"));
+    }
+    let values = x.c_data();
+    let mut sums = vec![0.0; bins_needed(&values, minlength)?];
+    for (&v, &w) in values.iter().zip(&*weights.c_data()) {
+        sums[v as usize] += w;
     }
     Ok(NdArray::from_values(sums))
 }
@@ -536,15 +693,42 @@ pub fn digitize<T: Promote<Float = f64>>(
             "bins must be monotonically increasing or decreasing",
         ));
     }
+    let ascending: Vec<f64> = if increasing {
+        edges
+    } else {
+        edges.into_iter().rev().collect()
+    };
+    let n = ascending.len();
+    // where the value would be if the edges were evenly spaced; 0 (no guess) for a short list
+    let first = ascending.first().copied().unwrap_or(0.0);
+    let scale = if n >= 8 {
+        (n - 1) as f64 / (ascending[n - 1] - first)
+    } else {
+        0.0
+    };
     Ok(x.map(|&v| {
         let v = v.promote();
-        if increasing {
-            edges.partition_point(|&e| if right { e < v } else { e <= v })
-        } else {
-            let reversed: Vec<f64> = edges.iter().rev().copied().collect();
-            edges.len() - reversed.partition_point(|&e| if right { e < v } else { e <= v })
-        }
+        let below = |e: f64| if right { e < v } else { e <= v };
+        let at = count_below(&ascending, ((v - first) * scale) as usize, &below);
+        if increasing { at } else { n - at }
     }))
+}
+
+/// `edges.partition_point(below)`, starting from a guess: a few steps from it in either direction, else the binary search.
+#[inline]
+fn count_below(edges: &[f64], guess: usize, below: &impl Fn(f64) -> bool) -> usize {
+    let n = edges.len();
+    let mut at = guess.saturating_add(1).min(n);
+    for _ in 0..4 {
+        if at > 0 && !below(edges[at - 1]) {
+            at -= 1;
+        } else if at < n && below(edges[at]) {
+            at += 1;
+        } else {
+            return at;
+        }
+    }
+    edges.partition_point(|&e| below(e))
 }
 
 /// The bins of a histogram: how many equal ones, or where their edges are.
@@ -631,6 +815,40 @@ fn bin_of(edges: &[f64], x: f64) -> Option<usize> {
     (1..edges.len()).contains(&idx).then(|| idx - 1)
 }
 
+/// `f(bin, extra)` for every value that falls in a bin. For `equal` bins the bin is computed, then settled against the edges
+/// themselves, so that the answer is that of the search.
+fn for_each_bin<E>(
+    edges: &[f64],
+    equal: bool,
+    values: impl Iterator<Item = (f64, E)>,
+    mut f: impl FnMut(usize, E),
+) {
+    let nb = edges.len() - 1;
+    if equal && nb > 0 && edges[nb] > edges[0] {
+        let (first, last) = (edges[0], edges[nb]);
+        let scale = nb as f64 / (last - first);
+        for (x, extra) in values {
+            if !(x >= first && x <= last) {
+                continue;
+            }
+            let mut i = (((x - first) * scale) as usize).min(nb - 1);
+            while i > 0 && x < edges[i] {
+                i -= 1;
+            }
+            while i + 1 < nb && x >= edges[i + 1] {
+                i += 1;
+            }
+            f(i, extra);
+        }
+    } else {
+        for (x, extra) in values {
+            if let Some(i) = bin_of(edges, x) {
+                f(i, extra);
+            }
+        }
+    }
+}
+
 /// `numpy.histogram(a, bins, range)`: how many values fall in each bin, and the edges. The last bin includes its right edge.
 ///
 /// # Errors
@@ -648,30 +866,10 @@ pub fn histogram<T: Promote<Float = f64>>(
     let edges = edges_for(&data, bins, range)?;
     let nb = edges.len() - 1;
     let mut counts = vec![0_usize; nb];
-    if matches!(bins, Bins::Count(_)) && nb > 0 && edges[nb] > edges[0] {
-        // equal bins: the bin is computed, then settled against the edges themselves, so the answer is the search's
-        let (first, last) = (edges[0], edges[nb]);
-        let scale = nb as f64 / (last - first);
-        for x in data {
-            if !(x >= first && x <= last) {
-                continue;
-            }
-            let mut i = (((x - first) * scale) as usize).min(nb - 1);
-            while i > 0 && x < edges[i] {
-                i -= 1;
-            }
-            while i + 1 < nb && x >= edges[i + 1] {
-                i += 1;
-            }
-            counts[i] += 1;
-        }
-    } else {
-        for x in data {
-            if let Some(i) = bin_of(&edges, x) {
-                counts[i] += 1;
-            }
-        }
-    }
+    let equal = matches!(bins, Bins::Count(_));
+    for_each_bin(&edges, equal, data.into_iter().map(|x| (x, ())), |i, ()| {
+        counts[i] += 1;
+    });
     Ok((NdArray::from_values(counts), NdArray::from_values(edges)))
 }
 
@@ -698,11 +896,8 @@ pub fn histogram_weighted<T: Promote<Float = f64>>(
         .collect();
     let edges = edges_for(&kept.iter().map(|p| p.0).collect::<Vec<_>>(), bins, range)?;
     let mut sums = vec![0.0; edges.len() - 1];
-    for (x, w) in kept {
-        if let Some(i) = bin_of(&edges, x) {
-            sums[i] += w;
-        }
-    }
+    let equal = matches!(bins, Bins::Count(_));
+    for_each_bin(&edges, equal, kept.into_iter(), |i, w| sums[i] += w);
     if density {
         let total: f64 = sums.iter().sum();
         for (s, w) in sums.iter_mut().zip(edges.windows(2)) {
@@ -989,21 +1184,177 @@ pub fn correlate(a: &NdArray<f64>, v: &NdArray<f64>, mode: ConvolveMode) -> Resu
         ConvolveMode::Same => (n2 / 2, n1),
         ConvolveMode::Full => (n2 - 1, n1 + n2 - 1),
     };
-    let mut out: Vec<f64> = (0..length)
-        .map(|i| {
-            let start = i as isize - n_left as isize;
-            (0..n2)
-                .filter_map(|j| {
-                    usize::try_from(start + j as isize)
-                        .ok()
-                        .filter(|&k| k < n1)
-                        .map(|k| long[k] * short[j])
-                })
-                .fold(0.0, |acc, t| acc + t)
-        })
-        .collect();
+    // a correlation is the convolution with the shorter vector reversed, and the convolution kernel adds the products in the
+    // same order (that of the positions in the longer vector), so the bits are those of the plain sum
+    let reversed: Vec<f64> = short.iter().rev().copied().collect();
+    let mut full = vec![0.0; n1 + n2 - 1];
+    crate::math::convolve_wide(&long, &reversed, &mut full);
+    let first = n2 - 1 - n_left;
+    let mut out = full[first..first + length].to_vec();
     if swap {
         out.reverse();
     }
     Ok(NdArray::from_values(out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Values of very different sizes, so that another order of adding gives other bits.
+    fn values(n: usize) -> Vec<f64> {
+        (0..n)
+            .map(|i| ((i * 7919 + 13) % 1009) as f64 * [1e-9, 1.0, 1e7][i % 3] - 300.0)
+            .collect()
+    }
+
+    fn bits(v: &[f64]) -> Vec<u64> {
+        v.iter().map(|x| x.to_bits()).collect()
+    }
+
+    #[test]
+    fn pairwise_mapped_is_the_pairwise_sum() {
+        for n in [0, 1, 7, 8, 9, 127, 128, 129, 1000, 4099] {
+            let v = values(n);
+            let want = crate::ndarray::pairwise_sum_public(&v);
+            assert_eq!(pairwise_mapped(&v, &|x| x).to_bits(), want.to_bits(), "{n}");
+        }
+    }
+
+    #[test]
+    fn mean_and_var_add_in_numpy_order() {
+        for shape in [[1, 7], [7, 1], [9, 300], [300, 9], [200, 200]] {
+            let data = values(shape[0] * shape[1]);
+            let a = NdArray::from_vec(data.clone(), &shape).unwrap();
+            for axis in [0_usize, 1] {
+                let (len, lanes) = (shape[axis], shape[1 - axis]);
+                let pairwise = len <= 1 || axis == a.fastest_axis();
+                let lane = |l: usize| -> Vec<f64> {
+                    (0..len)
+                        .map(|i| {
+                            let (r, c) = if axis == 0 { (i, l) } else { (l, i) };
+                            data[r * shape[1] + c]
+                        })
+                        .collect()
+                };
+                let means: Vec<f64> = (0..lanes).map(|l| lane_mean(&lane(l), pairwise)).collect();
+                let vars: Vec<f64> = (0..lanes)
+                    .map(|l| {
+                        let squares: Vec<f64> = lane(l)
+                            .iter()
+                            .map(|&v| (v - means[l]) * (v - means[l]))
+                            .collect();
+                        lane_sum(&squares, pairwise) / (len as f64 - 1.0).max(0.0)
+                    })
+                    .collect();
+                let axis = Some(axis as isize);
+                assert_eq!(bits(&mean(&a, axis).unwrap().to_vec()), bits(&means));
+                if len > 1 {
+                    assert_eq!(bits(&var(&a, axis, 1).unwrap().to_vec()), bits(&vars));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn median_is_the_middle_of_the_sorted_lane() {
+        for len in [1, 2, 3, 8, 101, 1000] {
+            for kind in 0..3 {
+                let data: Vec<f64> = (0..len * 70)
+                    .map(|i| {
+                        let v = ((i * 7919 + 13) % 17) as f64 - 8.0;
+                        match kind {
+                            1 if v == 0.0 && i % 2 == 0 => -0.0,
+                            2 if i % 997 == 5 => f64::NAN,
+                            _ => v,
+                        }
+                    })
+                    .collect();
+                let a = NdArray::from_vec(data.clone(), &[70, len]).unwrap();
+                let want: Vec<f64> = data
+                    .chunks(len)
+                    .map(|lane| {
+                        let s = sort_floats(lane);
+                        if s.iter().any(|v| v.is_nan()) {
+                            f64::NAN
+                        } else if len % 2 == 1 {
+                            s[len / 2]
+                        } else {
+                            (s[len / 2 - 1] + s[len / 2]) / 2.0
+                        }
+                    })
+                    .collect();
+                let got = median(&a, Some(1)).unwrap().to_vec();
+                assert_eq!(bits(&got), bits(&want), "{len} {kind}");
+            }
+        }
+    }
+
+    #[test]
+    fn digitize_and_correlate_match_the_plain_definitions() {
+        let x = NdArray::from_values(
+            (0..500)
+                .map(|i| (i as f64 * 0.37).sin() * 12.0)
+                .chain([f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, 10.0])
+                .collect::<Vec<f64>>(),
+        );
+        let even: Vec<f64> = (0..41).map(|i| f64::from(i) * 0.5 - 10.0).collect();
+        let uneven: Vec<f64> = (0..41).map(|i| f64::from(i * i * i) * 2e-4 - 3.0).collect();
+        let equal = vec![2.0; 12];
+        for edges in [even, uneven, equal, vec![1.0]] {
+            for right in [false, true] {
+                for reverse in [false, true] {
+                    let mut bins = edges.clone();
+                    if reverse {
+                        bins.reverse();
+                    }
+                    let want: Vec<usize> = x
+                        .to_vec()
+                        .iter()
+                        .map(|&v| {
+                            let below = |e: f64| if right { e < v } else { e <= v };
+                            let at = edges.partition_point(|&e| below(e));
+                            let increasing = bins.windows(2).all(|w| w[0] <= w[1]);
+                            if increasing { at } else { edges.len() - at }
+                        })
+                        .collect();
+                    let got = digitize(&x, &NdArray::from_values(bins), right).unwrap();
+                    assert_eq!(got.to_vec(), want);
+                }
+            }
+        }
+        for (n1, n2) in [(1, 1), (9, 4), (3000, 101), (2000, 6), (50, 120)] {
+            let (a, v) = (values(n1), values(n2));
+            let (long, short, swap) = if n2 > n1 {
+                (&v, &a, true)
+            } else {
+                (&a, &v, false)
+            };
+            let (m, k) = (long.len(), short.len());
+            for mode in [ConvolveMode::Valid, ConvolveMode::Same, ConvolveMode::Full] {
+                let (left, length) = match mode {
+                    ConvolveMode::Valid => (0, m - k + 1),
+                    ConvolveMode::Same => (k / 2, m),
+                    ConvolveMode::Full => (k - 1, m + k - 1),
+                };
+                let mut want: Vec<f64> = (0..length)
+                    .map(|i| {
+                        (0..k)
+                            .filter(|j| i + j >= left && i + j - left < m)
+                            .fold(0.0, |acc, j| acc + long[i + j - left] * short[j])
+                    })
+                    .collect();
+                if swap {
+                    want.reverse();
+                }
+                let got = correlate(
+                    &NdArray::from_values(a.clone()),
+                    &NdArray::from_values(v.clone()),
+                    mode,
+                )
+                .unwrap();
+                assert_eq!(bits(&got.to_vec()), bits(&want), "{n1} {n2} {mode:?}");
+            }
+        }
+    }
 }

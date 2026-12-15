@@ -121,6 +121,10 @@ where
     Ok(())
 }
 
+/// Number of lines from which `SIDE = 'L'` goes down the columns. Below it the whole matrix is near at hand and the
+/// reference's order, whose operations across a line are all independent, is the faster one.
+const BY_COLUMNS: i32 = 96;
+
 /// The rotation kernel, on the `m x n` block of `a` whose top-left corner is
 /// `a(row0, col0)`, with the rotations supplied by `c_at`/`s_at` (1-based).
 ///
@@ -171,6 +175,39 @@ pub(crate) fn lasr_at<T, R>(
 
     let one = R::one();
     let zero = R::zero();
+    if side == Side::Left && z >= BY_COLUMNS {
+        // Lines are rows. A column takes all the rotations independently of the other columns, so each column is
+        // walked in turn (contiguous memory) instead of each rotation across the columns: the same operations on every
+        // element in the same order. Eight columns go side by side so that their chains of dependent operations
+        // overlap. The formulas are the same for every pivot, with the line of the lower index first.
+        let rotations: Vec<(usize, usize, T, T)> = planes
+            .into_iter()
+            .filter_map(|(p, q, k)| {
+                let (ct, st) = (c_at(k), s_at(k));
+                (!(ct == one && st == zero)).then(|| {
+                    (
+                        p.unsigned_abs() as usize - 1,
+                        q.unsigned_abs() as usize - 1,
+                        T::from_real(ct),
+                        T::from_real(st),
+                    )
+                })
+            })
+            .collect();
+        let base = (row0 - 1).unsigned_abs() as usize + (col0 - 1).unsigned_abs() as usize * ld;
+        let data = &mut a.get_data_mut()[base..];
+        let len = len.unsigned_abs() as usize;
+        let mut j = 0;
+        while j + 8 <= len {
+            rotate_rows::<T, 8>(&mut data[j * ld..], ld, &rotations);
+            j += 8;
+        }
+        while j < len {
+            rotate_rows::<T, 1>(&mut data[j * ld..], ld, &rotations);
+            j += 1;
+        }
+        return;
+    }
     for (p, q, k) in planes {
         let (ct, st) = (c_at(k), s_at(k));
         if ct == one && st == zero {
@@ -212,6 +249,23 @@ pub(crate) fn lasr_at<T, R>(
                 data[i1] = x;
                 data[i2] = y;
             }
+        }
+    }
+}
+
+/// The rotations, in turn, on `G` columns of `data`: `(x, y)` in lines `p` and `q` become `(s*y + c*x, c*y - s*x)`.
+#[inline]
+fn rotate_rows<T: Scalar + Number, const G: usize>(
+    data: &mut [T],
+    ld: usize,
+    rotations: &[(usize, usize, T, T)],
+) {
+    for &(p, q, cc, ss) in rotations {
+        for g in 0..G {
+            let (ip, iq) = (g * ld + p, g * ld + q);
+            let (x, y) = (data[ip], data[iq]);
+            data[ip] = ss * y + cc * x;
+            data[iq] = cc * y - ss * x;
         }
     }
 }

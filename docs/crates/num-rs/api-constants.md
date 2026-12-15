@@ -70,7 +70,7 @@ pub const nan: f64 = f64::NAN;
 `num_rs::euler_gamma`
 
 ```rust
-pub const euler_gamma: f64 = 0.577_215_664_901_532_9;
+pub const euler_gamma: f64 = std::f64::consts::EULER_GAMMA;
 ```
 
 `numpy.euler_gamma`.

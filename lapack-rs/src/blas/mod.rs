@@ -3,6 +3,8 @@ pub mod asum;
 
 pub(crate) mod dots;
 
+pub(crate) mod kernel;
+
 /// axpby implementation
 pub mod axpby;
 

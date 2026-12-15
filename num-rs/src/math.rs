@@ -10,6 +10,7 @@ use crate::dtype::Promote;
 use crate::error::{NumError, Result};
 use crate::ndarray::NdArray;
 use crate::promotion::{Arith, ResultType, TrueDiv};
+use crate::widest::widened;
 use num_core::{Complex, Float, One, Zero};
 
 fn binary<T: Copy, U>(a: &NdArray<T>, b: &NdArray<T>, f: impl Fn(T, T) -> U) -> Result<NdArray<U>> {
@@ -59,12 +60,41 @@ type Kernel32 = fn(&[f32], &mut [f32]);
 
 /// Elements per thread below which a kernel call is not split: a block kernel takes one or two nanoseconds an element, and a
 /// thread costs 20 to 30 microseconds to start (a call spawns them one after the other), so a part should hold about 100
-/// microseconds of work.
-pub(crate) const PER_THREAD: usize = 65_536;
+/// microseconds of work. With the `unsafe` feature the threads are already there and a part costs about a microsecond to hand
+/// out, so that a part of about 10 microseconds is worth it (measured on `log` and `sin`: 30 000 values take 32 and 24
+/// microseconds on one thread, 14 and 13 on four).
+pub(crate) const PER_THREAD: usize = if cfg!(feature = "unsafe") {
+    8192
+} else {
+    65_536
+};
+
+/// [`PER_THREAD`] for the kernels that take about twice as long (`tan`, `tanh`).
+const PER_THREAD_HEAVY: usize = if cfg!(feature = "unsafe") {
+    4096
+} else {
+    24_576
+};
+
+/// [`PER_THREAD`] for the kernels of two arrays (`arctan2`, `angle`, `power`).
+const PER_THREAD_PAIRS: usize = if cfg!(feature = "unsafe") {
+    8192
+} else {
+    16_384
+};
 
 /// For the kernels (exp, exp2) that are so cheap (half a nanosecond an element) that writing the fresh output costs as much as
-/// computing it, so that threads only add start-up and page-fault contention: measured slower with every thread count.
-const NEVER: usize = usize::MAX / 2;
+/// computing it. Starting threads for them was measured slower with every thread count, so the default build does not split;
+/// the pool of the `unsafe` build gains from 100 000 elements on (47 to 29 microseconds with eight threads).
+const PER_THREAD_CHEAP: usize = if cfg!(feature = "unsafe") {
+    16_384
+} else {
+    usize::MAX / 2
+};
+
+/// How many times more values a part of an `f32` kernel holds with the pool: it takes a quarter of the time or less of the
+/// `f64` one. (The default build's thresholds are as they were.)
+const F32_SCALE: usize = if cfg!(feature = "unsafe") { 4 } else { 1 };
 
 /// `part[i] = kernel(src[i])`, `BLOCK` at a time: the elements become `f64` in a block, the kernel fills a block of results
 /// (straight-line code that the compiler vectorises, see [`crate::vecmath`]) and these are converted to the result type.
@@ -123,16 +153,20 @@ where
         Box::new(out)
     } else if TypeId::of::<T::Float>() == TypeId::of::<f32>() {
         let mut out = vec![0.0_f32; src.len()];
-        crate::parallel::fill_parallel(&mut out, per_thread, |start, part| {
-            if let (Some(k), Some(p)) = (kernel32, plain32) {
-                // single precision all the way: no conversion
-                for (ib, ob) in p[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
-                    k(ib, ob);
+        crate::parallel::fill_parallel(
+            &mut out,
+            per_thread.saturating_mul(F32_SCALE),
+            |start, part| {
+                if let (Some(k), Some(p)) = (kernel32, plain32) {
+                    // single precision all the way: no conversion
+                    for (ib, ob) in p[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
+                        k(ib, ob);
+                    }
+                } else {
+                    fill_part(&src[start..], part, kernel);
                 }
-            } else {
-                fill_part(&src[start..], part, kernel);
-            }
-        });
+            },
+        );
         Box::new(out)
     } else {
         let mut out = vec![T::Float::zero(); src.len()];
@@ -161,13 +195,13 @@ macro_rules! block_unary {
 block_unary! {
     sin => sin_block, Some(crate::vecmath32::sin_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
     cos => cos_block, Some(crate::vecmath32::cos_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
-    tan => tan_block, None, 24_576, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
-    exp => exp_block, Some(crate::vecmath32::exp_block32), NEVER, "Computed to about 1.5 ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
-    arctan => atan_block, None, 65_536, "Computed to about one ulp (the C library's own method, with fused multiply-adds) in straight-line code, which the compiler vectorises.";
+    tan => tan_block, None, PER_THREAD_HEAVY, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    exp => exp_block, Some(crate::vecmath32::exp_block32), PER_THREAD_CHEAP, "Computed to about 1.5 ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
+    arctan => atan_block, None, PER_THREAD, "Computed to about one ulp (the C library's own method, with fused multiply-adds) in straight-line code, which the compiler vectorises.";
     sinh => sinh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
     cosh => cosh_block, None, PER_THREAD, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    tanh => tanh_block, None, 24_576, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
-    exp2 => exp2_block, None, NEVER, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
+    tanh => tanh_block, None, PER_THREAD_HEAVY, "Computed to two ulps at most in straight-line code, which the compiler vectorises.";
+    exp2 => exp2_block, None, PER_THREAD_CHEAP, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
     expm1 => expm1_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
     log => log_block, Some(crate::vecmath32::log_block32), PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises. An `f32` array is computed in `f32` (eight lanes at a time), to two `f32` ulps at most.";
     log2 => log2_block, None, PER_THREAD, "Computed to about one ulp in straight-line code, which the compiler vectorises.";
@@ -251,20 +285,13 @@ pub fn reciprocal<T: Float>(x: &NdArray<T>) -> NdArray<T> {
 /// `numpy.rint(x)`: to the nearest integer value, halves to even; integers become floats.
 #[must_use]
 pub fn rint<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+    use num_core::{NumCast, ToPrimitive};
     x.map(|&v| {
         let v = v.promote();
-        let half = <T::Float as num_core::NumCast>::from(0.5).unwrap_or_else(T::Float::one);
-        let two = T::Float::one() + T::Float::one();
-        let whole = v.trunc();
-        if (v - whole).abs() == half {
-            if (whole / two).trunc() * two == whole {
-                whole
-            } else {
-                whole + v.signum()
-            }
-        } else {
-            v.round()
-        }
+        // through `f64`, which holds every `f32`, so that the rounding is the processor's own (one instruction)
+        v.to_f64()
+            .and_then(|w| <T::Float as NumCast>::from(w.round_ties_even()))
+            .unwrap_or(v)
     })
 }
 
@@ -846,7 +873,7 @@ where
     }
     let ok = std::sync::atomic::AtomicBool::new(true);
     let mut done = vec![0.0_f64; xs.len()];
-    crate::parallel::fill_parallel(&mut done, 16_384, |start, part| {
+    crate::parallel::fill_parallel(&mut done, PER_THREAD_PAIRS, |start, part| {
         let fill_x = |at: usize, buf: &mut [f64]| {
             for (b, &v) in buf.iter_mut().zip(&xs[at..]) {
                 *b = T::left(v).to_f64().unwrap_or(f64::NAN);
@@ -1055,7 +1082,7 @@ where
             let (yd, xd) = (ya.c_data(), xa.c_data());
             let (ys, xs): (&[f64], &[f64]) = (&yd, &xd);
             let mut out = vec![0.0_f64; ys.len()];
-            crate::parallel::fill_parallel(&mut out, 16_384, |start, part| {
+            crate::parallel::fill_parallel(&mut out, PER_THREAD_PAIRS, |start, part| {
                 let blocks = ys[start..]
                     .chunks(crate::vecmath::BLOCK)
                     .zip(xs[start..].chunks(crate::vecmath::BLOCK));
@@ -1266,10 +1293,27 @@ pub fn imag<T: Float>(val: &NdArray<Complex<T>>) -> NdArray<T> {
 /// `numpy.angle(z, deg)` of a complex array.
 #[must_use]
 pub fn angle(z: &NdArray<Complex<f64>>, deg: bool) -> NdArray<f64> {
-    z.map(|c| {
-        let a = c.im.atan2(c.re);
-        if deg { a.to_degrees() } else { a }
-    })
+    use crate::vecmath::{BLOCK, atan2_block};
+    let data = z.c_data();
+    let values: &[Complex<f64>] = &data;
+    let mut out = vec![0.0_f64; values.len()];
+    // the parts are taken apart a block at a time and go through the kernel of `arctan2`
+    crate::parallel::fill_parallel(&mut out, PER_THREAD_PAIRS, |start, part| {
+        let (mut im, mut re) = ([0.0_f64; BLOCK], [0.0_f64; BLOCK]);
+        for (zs, ob) in values[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
+            let n = ob.len();
+            for ((i, r), c) in im.iter_mut().zip(re.iter_mut()).zip(zs) {
+                (*i, *r) = (c.im, c.re);
+            }
+            atan2_block(&im[..n], &re[..n], ob);
+            if deg {
+                for o in ob {
+                    *o = o.to_degrees();
+                }
+            }
+        }
+    });
+    NdArray::from_vec(out, z.shape()).unwrap_or_else(|_| unreachable!("same shape"))
 }
 
 /// What [`real_if_close`] gives back.
@@ -1622,19 +1666,95 @@ pub fn convolve<T: Copy + Zero + Add<Output = T> + Mul<Output = T>>(
         (a.to_vec(), v.to_vec())
     };
     let (n, m) = (long.len(), short.len());
-    let full: Vec<T> = (0..n + m - 1)
-        .map(|k| {
-            let lo = k.saturating_sub(m - 1);
-            let hi = k.min(n - 1);
-            (lo..=hi).fold(T::zero(), |acc, i| acc + long[i] * short[k - i])
-        })
-        .collect();
+    let mut full = vec![T::zero(); n + m - 1];
+    convolve_wide(&long, &short, &mut full);
     let out = match mode {
         ConvolveMode::Full => full,
         ConvolveMode::Same => full[(m - 1) / 2..(m - 1) / 2 + n].to_vec(),
         ConvolveMode::Valid => full[m - 1..n].to_vec(),
     };
     Ok(NdArray::from_values(out))
+}
+
+/// `out[k - first] += long[k - j] * s` for every `k` in `ks`.
+#[inline(always)]
+fn add_shifted<T: Copy + Add<Output = T> + Mul<Output = T>>(
+    out: &mut [T],
+    first: usize,
+    long: &[T],
+    s: T,
+    j: usize,
+    ks: std::ops::Range<usize>,
+) {
+    if ks.start < ks.end {
+        let out = &mut out[ks.start - first..ks.end - first];
+        for (o, &x) in out.iter_mut().zip(&long[ks.start - j..ks.end - j]) {
+            *o = *o + x * s;
+        }
+    }
+}
+
+widened! {
+    pub(crate) fn convolve_wide[T: Copy + Add<Output = T> + Mul<Output = T>](long: &[T], short: &[T], out: &mut [T]) {
+        convolve_full(long, short, out);
+    }
+}
+
+/// Adds the full convolution of `long` with `short` (no longer than it) to `out`, which holds zeros.
+///
+/// The sum for each `out[k]` adds `long[i] * short[k - i]` with `i` increasing, that is with the shift `j = k - i` of `short`
+/// decreasing: so the shifts are taken from the last down, and the loop over `k` inside is one that vectorises. Four shifts
+/// share a pass over `out` where all four apply, and `out` is taken a cache-sized piece at a time.
+#[inline(always)]
+fn convolve_full<T: Copy + Add<Output = T> + Mul<Output = T>>(
+    long: &[T],
+    short: &[T],
+    out: &mut [T],
+) {
+    const PIECE: usize = 1024;
+    const WIDE: usize = 4;
+    let n = long.len();
+    for (p, piece) in out.chunks_mut(PIECE).enumerate() {
+        let (first, end) = (p * PIECE, p * PIECE + piece.len());
+        // the `k` of this piece that shift `j` reaches
+        let reach = |j: usize| (first.max(j), end.min(n + j));
+        let mut left = short.len();
+        while left >= WIDE {
+            left -= WIDE;
+            // the shifts `left + 3` down to `left`; all of them reach `lo..hi`
+            let (lo, hi) = (first.max(left + WIDE - 1), end.min(n + left));
+            if lo < hi {
+                let len = hi - lo;
+                let s: [T; WIDE] = std::array::from_fn(|t| short[left + t]);
+                let a = &long[lo - left - 3..][..len];
+                let b = &long[lo - left - 2..][..len];
+                let c = &long[lo - left - 1..][..len];
+                let d = &long[lo - left..][..len];
+                for ((((o, &a), &b), &c), &d) in piece[lo - first..hi - first]
+                    .iter_mut()
+                    .zip(a)
+                    .zip(b)
+                    .zip(c)
+                    .zip(d)
+                {
+                    *o = *o + a * s[3] + b * s[2] + c * s[1] + d * s[0];
+                }
+            }
+            for j in (left..left + WIDE).rev() {
+                let (from, to) = reach(j);
+                if lo < hi {
+                    add_shifted(piece, first, long, short[j], j, from..to.min(lo));
+                    add_shifted(piece, first, long, short[j], j, from.max(hi)..to);
+                } else {
+                    add_shifted(piece, first, long, short[j], j, from..to);
+                }
+            }
+        }
+        for j in (0..left).rev() {
+            let (from, to) = reach(j);
+            add_shifted(piece, first, long, short[j], j, from..to);
+        }
+    }
 }
 
 /// `numpy.cross(a, b)` of 3-vectors along the last axis, with the other axes broadcast.

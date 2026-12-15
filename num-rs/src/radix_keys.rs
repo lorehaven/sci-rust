@@ -278,22 +278,8 @@ struct Bucket {
 /// Runs `f(start, end)` on `threads` equal chunks of `0..n` (the first on the calling thread), returns the results in order.
 fn on_chunks<R: Send>(n: usize, threads: usize, f: impl Fn(usize, usize) -> R + Sync) -> Vec<R> {
     let share = n.div_ceil(threads.max(1)).max(1);
-    let f = &f;
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = (1..threads)
-            .map(|t| {
-                let (s, e) = ((t * share).min(n), ((t + 1) * share).min(n));
-                scope.spawn(move || f(s, e))
-            })
-            .collect();
-        let mut out = vec![f(0, share.min(n))];
-        for h in handles {
-            match h.join() {
-                Ok(r) => out.push(r),
-                Err(e) => std::panic::resume_unwind(e),
-            }
-        }
-        out
+    crate::pool::map((0..threads.max(1)).collect(), |t| {
+        f((t * share).min(n), ((t + 1) * share).min(n))
     })
 }
 
@@ -364,23 +350,8 @@ fn finish_groups(
         parts.push((g.clone(), head));
         rest = tail;
     }
-    let finish = &finish;
-    std::thread::scope(|scope| {
-        let mut parts = parts.into_iter();
-        let first = parts.next();
-        let handles: Vec<_> = parts
-            .filter(|(_, p)| !p.is_empty())
-            .map(|(g, p)| scope.spawn(move || finish(g, p)))
-            .collect();
-        if let Some((g, p)) = first {
-            finish(g, p);
-        }
-        for h in handles {
-            if let Err(e) = h.join() {
-                std::panic::resume_unwind(e);
-            }
-        }
-    });
+    parts.retain(|(_, p)| !p.is_empty());
+    crate::pool::map(parts, |(g, p)| finish(g, p));
     out
 }
 

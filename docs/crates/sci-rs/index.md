@@ -19,12 +19,12 @@ The layout is SciPy's: `scipy.constants.c` is `sci_rs::constants::c`, `scipy.lin
 |---|---|
 | Version | 0.1.0, edition 2024, MIT |
 | Dependencies | `lapack-rs`, `num-core`, `num-rs` (dev: `python-array`) |
-| Unsafe | forbidden |
+| Unsafe | forbidden by default; opt-in `unsafe` feature |
 | Checked against | SciPy 1.18.1: 6582 cases; construction-only routines equal bit for bit (signed zeros included), LAPACK-backed ones to ten significant digits, special functions to 1e-11, distributions and interpolants to 1e-9 |
 
 ## Speed
 
-The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 447 cases on the same inputs) has a geometric mean of 2.01 for sci-rs over SciPy (SciPy's time over sci-rs's): ahead for the optimisers, integration, differentiation, the signal functions, statistics, linear algebra and `special` functions, ahead on `ndimage`, nearly level on interpolation, behind for FFTs; [Performance](../../performance/sci-rs.md) has every case and the groups. The nightly stage `scipy-bench` reruns it.
+The benchmark catalog (`sci-rs/benches/catalog.rs` against `catalog.py`, 447 cases on the same inputs) has a geometric mean of 2.60 for sci-rs over SciPy (SciPy's time over sci-rs's): ahead for the optimisers, integration, differentiation, the signal functions, statistics, `ndimage`, linear algebra, interpolation, `spatial`, clustering, `sparse` and `special` functions, behind for FFTs (`fft` and `fftpack`); [Performance](../../performance/sci-rs.md) has every case and the groups. The nightly stage `scipy-bench` reruns it.
 
 ## Example
 

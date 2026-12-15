@@ -14,100 +14,100 @@ The catalog of `num-rs/benches` times the same operation on the same input in nu
 | | |
 |---|---:|
 | cases compared | 806 |
-| geometric mean of the speed-up | 1.20 |
-| median | 1.17 |
-| num-rs faster by 2 times or more | 196 |
-| num-rs faster by 5% to 2 times | 308 |
-| num-rs within 5% | 81 |
-| num-rs slower by 5% to 2 times | 104 |
-| num-rs slower by more than 2 times | 117 |
+| geometric mean of the speed-up | 1.79 |
+| median | 1.45 |
+| num-rs faster by 2 times or more | 276 |
+| num-rs faster by 5% to 2 times | 317 |
+| num-rs within 5% | 77 |
+| num-rs slower by 5% to 2 times | 121 |
+| num-rs slower by more than 2 times | 15 |
 
 ## The machine
 
 ```text
-date:      2026-11-07T22:46:31Z
-commit:    ac62dbd7e65d99e6cbd77f423935a1f4398f5a64
-kernel:    Linux 7.2.14-arch1-1 x86_64
+date:      2026-12-15T06:28:59Z
+commit:    b07b25582ca723082acc96d11ff86781fab72fe7 + uncommitted working-tree changes
+kernel:    Linux 7.3.6-arch1-2 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32
-rustc:     rustc 1.98.1 (48a229cea 2026-09-01)
-python:    Python 3.14.9
-numpy:     2.5.4
+rustc:     rustc 1.99.1 (58cf8f9c3 2026-10-13)
+python:    Python 3.14.10
+numpy:     2.5.5
 ```
 
 ## By group
 
 | Group | Cases | Geometric mean | Median | Best | Worst |
 |---|---:|---:|---:|---:|---:|
-| nanfuncs | 40 | 2.35 | 2.00 | 18.60 | 0.46 |
-| strings | 38 | 2.03 | 1.22 | 30.31 | 0.40 |
-| ma | 39 | 1.89 | 2.07 | 15.79 | 0.34 |
-| statistics | 22 | 1.86 | 1.94 | 8.59 | 0.48 |
-| broadcast | 9 | 1.82 | 1.68 | 6.17 | 0.96 |
-| linalg | 69 | 1.58 | 1.93 | 13.92 | 0.05 |
-| reductions | 102 | 1.44 | 1.42 | 13.26 | 0.17 |
-| random | 77 | 1.37 | 1.36 | 6.49 | 0.53 |
-| logic | 42 | 1.35 | 1.13 | 6.98 | 0.14 |
-| fft | 33 | 1.35 | 1.41 | 4.45 | 0.29 |
-| polynomial | 30 | 1.25 | 1.05 | 477.74 | 0.09 |
-| bitwise | 16 | 1.17 | 1.06 | 2.32 | 1.01 |
-| windows | 10 | 1.01 | 1.16 | 3.96 | 0.15 |
-| sorting | 28 | 0.82 | 1.13 | 3.69 | 0.12 |
-| elementwise | 165 | 0.81 | 1.02 | 24.60 | 0.06 |
-| manipulation | 45 | 0.77 | 1.02 | 5.09 | 0.07 |
-| numerics | 7 | 0.71 | 0.82 | 1.72 | 0.30 |
-| sets | 13 | 0.60 | 0.93 | 10.25 | 0.09 |
-| creation | 12 | 0.43 | 0.53 | 2.57 | 0.07 |
-| datetime | 9 | 0.28 | 0.14 | 2.90 | 0.13 |
+| sets | 13 | 4.33 | 2.90 | 24.73 | 1.34 |
+| numerics | 7 | 3.18 | 5.73 | 7.42 | 0.93 |
+| polynomial | 30 | 2.93 | 2.45 | 601.01 | 0.75 |
+| nanfuncs | 40 | 2.71 | 2.15 | 23.57 | 0.80 |
+| statistics | 22 | 2.59 | 2.79 | 9.10 | 0.97 |
+| windows | 10 | 2.52 | 1.17 | 23.33 | 1.15 |
+| linalg | 69 | 2.46 | 2.17 | 16.89 | 0.73 |
+| strings | 38 | 2.38 | 1.33 | 29.04 | 0.88 |
+| ma | 39 | 2.31 | 2.07 | 15.38 | 0.82 |
+| reductions | 102 | 1.93 | 1.83 | 28.82 | 0.44 |
+| broadcast | 9 | 1.87 | 1.77 | 5.09 | 1.01 |
+| sorting | 28 | 1.82 | 1.69 | 10.27 | 0.56 |
+| creation | 12 | 1.67 | 1.63 | 7.19 | 0.90 |
+| manipulation | 45 | 1.57 | 1.34 | 7.47 | 0.76 |
+| logic | 42 | 1.49 | 1.16 | 7.59 | 0.71 |
+| fft | 33 | 1.48 | 1.40 | 4.55 | 0.87 |
+| datetime | 9 | 1.47 | 1.28 | 4.12 | 0.84 |
+| random | 77 | 1.41 | 1.36 | 6.43 | 0.76 |
+| elementwise | 165 | 1.22 | 1.05 | 23.27 | 0.30 |
+| bitwise | 16 | 1.17 | 1.06 | 2.56 | 0.96 |
 
 ## The 20 slowest
 
 | Case | n | NumPy | num-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| einsum i,i-> 1000000 | 1000000 | 186.0 us | 3.63 ms | 0.05 |
-| cbrt 100000 | 100000 | 44.5 us | 700.3 us | 0.06 |
-| pad constant 100000 | 100200 | 15.7 us | 236.1 us | 0.07 |
-| pad reflect 100000 | 100200 | 16.4 us | 240.4 us | 0.07 |
-| cbrt 1000000 | 1000000 | 477.5 us | 6.99 ms | 0.07 |
-| diag 1000 from vector | 1000000 | 54.3 us | 782.4 us | 0.07 |
-| identity 1000 | 1000000 | 54.2 us | 777.6 us | 0.07 |
-| eye 1000 | 1000000 | 54.5 us | 776.9 us | 0.07 |
-| astype int64 from f64 1000000 | 1000000 | 193.9 us | 2.54 ms | 0.08 |
-| astype int64 from f64 100000 | 100000 | 19.5 us | 251.8 us | 0.08 |
-| einsum i,j->ij 1000 | 1000000 | 237.9 us | 2.91 ms | 0.08 |
-| pad edge 256x256 | 67600 | 18.8 us | 228.3 us | 0.08 |
-| polynomial.polyvander deg 10, 100000 | 100000 | 300.6 us | 3.50 ms | 0.09 |
-| isin 1000000 in 1000 | 1000000 | 1.71 ms | 19.63 ms | 0.09 |
-| isin invert 100000 in 1000 | 100000 | 173.5 us | 1.97 ms | 0.09 |
-| isin 100000 in 1000 | 100000 | 174.5 us | 1.96 ms | 0.09 |
-| resize 100000 -> 300000 | 300000 | 30.7 us | 332.0 us | 0.09 |
-| arctan 100000 | 100000 | 51.8 us | 540.1 us | 0.10 |
-| column_stack 2x100000 | 200000 | 34.4 us | 356.8 us | 0.10 |
-| sin f32 1000000 | 1000000 | 281.4 us | 2.85 ms | 0.10 |
+| log2 100000 | 100000 | 41.4 us | 139.0 us | 0.30 |
+| cbrt 100000 | 100000 | 41.0 us | 129.1 us | 0.32 |
+| log10 100000 | 100000 | 48.5 us | 147.3 us | 0.33 |
+| log1p 100000 | 100000 | 45.6 us | 128.1 us | 0.36 |
+| log 100000 | 100000 | 45.3 us | 111.6 us | 0.41 |
+| sinh 100000 | 100000 | 53.5 us | 130.3 us | 0.41 |
+| argmax axis1 256x256 | 65536 | 5.3 us | 12.2 us | 0.44 |
+| argmax axis1 1000x1000 | 1000000 | 71.2 us | 159.3 us | 0.45 |
+| tan 100000 | 100000 | 65.8 us | 145.3 us | 0.45 |
+| arctan 100000 | 100000 | 51.4 us | 107.7 us | 0.48 |
+| tanh 100000 | 100000 | 58.7 us | 122.2 us | 0.48 |
+| log f32 1000000 | 1000000 | 179.8 us | 365.1 us | 0.49 |
+| tan 1000 | 1000 | 956 ns | 1.9 us | 0.50 |
+| log10 1000 | 1000 | 748 ns | 1.5 us | 0.50 |
+| log2 1000 | 1000 | 712 ns | 1.4 us | 0.50 |
+| tanh 1000 | 1000 | 853 ns | 1.6 us | 0.52 |
+| cbrt 1000 | 1000 | 690 ns | 1.3 us | 0.52 |
+| expm1 100000 | 100000 | 56.0 us | 103.6 us | 0.54 |
+| sort 1000 | 1000 | 2.0 us | 3.5 us | 0.56 |
+| log1p 1000 | 1000 | 738 ns | 1.3 us | 0.56 |
 
 ## The 20 fastest
 
 | Case | n | NumPy | num-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| polydiv deg 100 by deg 20 | 101 | 538.4 us | 1.1 us | 477.74 |
-| strings.swapcase 100000 | 100000 | 11.61 ms | 383.0 us | 30.31 |
-| clip int64 1000 | 1000 | 2.4 us | 97 ns | 24.60 |
-| strings.capitalize 100000 | 100000 | 10.70 ms | 441.2 us | 24.24 |
-| strings.capitalize 1000 | 1000 | 106.5 us | 4.5 us | 23.80 |
-| strings.lower 100000 | 100000 | 9.55 ms | 441.3 us | 21.63 |
-| strings.lower 1000 | 1000 | 95.9 us | 4.4 us | 21.61 |
-| strings.upper 1000 | 1000 | 94.0 us | 5.0 us | 18.71 |
-| nanmax 1000 | 1000 | 1.7 us | 89 ns | 18.60 |
-| polyder deg 100 | 101 | 2.1 us | 112 ns | 18.53 |
-| nanmin 1000 | 1000 | 1.7 us | 90 ns | 18.42 |
-| polymul deg 100 x deg 100 | 101 | 14.2 us | 774 ns | 18.35 |
-| clip 1000 | 1000 | 1.5 us | 80 ns | 18.21 |
-| strings.upper 100000 | 100000 | 9.22 ms | 518.6 us | 17.79 |
-| masked_invalid 1000000 | 1000000 | 2.83 ms | 179.0 us | 15.79 |
-| matmul 1024 | 1024 | 210.88 ms | 15.15 ms | 13.92 |
-| var 1000 | 1000 | 4.2 us | 313 ns | 13.26 |
-| std 1000 | 1000 | 4.4 us | 334 ns | 13.17 |
-| mean 1000 | 1000 | 1.2 us | 96 ns | 12.71 |
-| polyint deg 100 | 101 | 2.2 us | 176 ns | 12.52 |
+| polydiv deg 100 by deg 20 | 101 | 522.6 us | 870 ns | 601.01 |
+| strings.swapcase 100000 | 100000 | 11.16 ms | 384.3 us | 29.04 |
+| std 1000 | 1000 | 4.5 us | 155 ns | 28.82 |
+| strings.capitalize 1000 | 1000 | 105.3 us | 3.8 us | 27.53 |
+| strings.capitalize 100000 | 100000 | 10.50 ms | 385.1 us | 27.27 |
+| unique_values 100000 ints | 100000 | 1.00 ms | 40.6 us | 24.73 |
+| nanmin 1000 | 1000 | 1.6 us | 69 ns | 23.57 |
+| nanmax 1000 | 1000 | 1.6 us | 70 ns | 23.38 |
+| kaiser 1000000 | 1000000 | 24.53 ms | 1.05 ms | 23.33 |
+| clip int64 1000 | 1000 | 2.3 us | 99 ns | 23.27 |
+| strings.upper 100000 | 100000 | 9.42 ms | 454.7 us | 20.73 |
+| strings.upper 1000 | 1000 | 94.2 us | 4.6 us | 20.69 |
+| strings.lower 1000 | 1000 | 93.5 us | 4.6 us | 20.54 |
+| strings.lower 100000 | 100000 | 9.16 ms | 449.6 us | 20.38 |
+| mean 1000 | 1000 | 1.2 us | 66 ns | 18.64 |
+| polymul deg 100 x deg 100 | 101 | 14.3 us | 769 ns | 18.57 |
+| polyder deg 100 | 101 | 2.1 us | 112 ns | 18.27 |
+| average 1000 | 1000 | 1.7 us | 93 ns | 18.21 |
+| matmul 512 | 512 | 26.89 ms | 1.59 ms | 16.89 |
+| clip 1000 | 1000 | 1.4 us | 83 ns | 16.82 |
 
 Every case, by group, is on [num-rs: every case](num-rs-cases.md). Very short calls (a few nanoseconds) mostly measure the timing loop; the extremes of the lists are often such calls, the geometric mean and the bands are the numbers to read.

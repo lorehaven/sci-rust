@@ -11,7 +11,6 @@ Routines of the group *LAPACK orthogonal (or)*. Each routine is a module `lapack
 
 | Routine | Variants | Purpose |
 |---|---|---|
-| [`csd`](#csd) | `cbbcsd`, `cunbdb`, `cunbdb1`, `cunbdb2`, `cunbdb3`, `cunbdb4`, `cunbdb5`, `cunbdb6`, `cuncsd`, `cuncsd2by1`, `dbbcsd`, `dorbdb`, `dorbdb1`, `dorbdb2`, `dorbdb3`, `dorbdb4`, `dorbdb5`, `dorbdb6`, `dorcsd`, `dorcsd2by1`, `sbbcsd`, `sorbdb`, `sorbdb1`, `sorbdb2`, `sorbdb3`, `sorbdb4`, `sorbdb5`, `sorbdb6`, `sorcsd`, `sorcsd2by1`, `zbbcsd`, `zunbdb`, `zunbdb1`, `zunbdb2`, `zunbdb3`, `zunbdb4`, `zunbdb5`, `zunbdb6`, `zuncsd`, `zuncsd2by1` (and `_work_size` functions) | orbdb, bbcsd, orcsd and the unitary forms (CS decomposition) CS decomposition of a partitioned orthogonal or unitary matrix: `orcsd`, `uncsd` and friends. |
 | [`org2l`](#org2l) | `cung2l`, `dorg2l`, `sorg2l`, `zung2l` | org2l implementation Generates all or part of the orthogonal/unitary matrix `Q` from a QL factorization, unblocked. |
 | [`org2r`](#org2r) | `cung2r`, `dorg2r`, `sorg2r`, `zung2r` | org2r/ung2r implementation Generates an orthogonal/unitary matrix `Q` from a QR factorization (unblocked, Level 2). |
 | [`orgbr`](#orgbr) | `cungbr`, `dorgbr`, `sorgbr`, `zungbr` (and `_work_size` functions) | orgbr implementation Generates the orthogonal/unitary matrices `Q` or `Pᴴ` determined by `gebrd`. |
@@ -36,1241 +35,6 @@ Routines of the group *LAPACK orthogonal (or)*. Each routine is a module `lapack
 | [`ormrq`](#ormrq) | `cunmr2`, `cunmrq`, `dormr2`, `dormrq`, `sormr2`, `sormrq`, `zunmr2`, `zunmrq` (and `_work_size` functions) | ormrq and ormr2 (apply the Q of an RQ factorization) Multiplies a matrix by the orthogonal (unitary) matrix of an RQ factorization (`ormr2`/`unmr2` unblocked, `ormrq`/`unmrq` blocked). |
 | [`ormrz`](#ormrz) | `cunmr3`, `cunmrz`, `dormr3`, `dormrz`, `sormr3`, `sormrz`, `zunmr3`, `zunmrz` (and `_work_size` functions) | ormrz and ormr3 (apply the Q of an RZ factorization) Multiplies a matrix by the orthogonal (unitary) matrix of an RZ factorization (`ormr3`/`unmr3` unblocked, `ormrz`/`unmrz` blocked). |
 | [`ormtr`](#ormtr) | `cunmtr`, `dormtr`, `sormtr`, `zunmtr` (and `_work_size` functions) | ormtr / unmtr (apply Q from sytrd / hetrd) Multiplies a general matrix by the orthogonal/unitary matrix from `sytrd` / `hetrd`. |
-
-## csd
-
-`lapack_rs::csd`
-
-orbdb, bbcsd, orcsd and the unitary forms (CS decomposition)
-CS decomposition of a partitioned orthogonal or unitary matrix: `orcsd`, `uncsd` and friends.
-
-### [Original] Online Documentation
-- [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
-
-### Purpose
-The CS decomposition of a partitioned orthogonal (unitary) matrix and the bidiagonalization steps it needs: `orbdb1`..`orbdb6` (`unbdb1`..`unbdb6`), `orbdb` (`unbdb`), `bbcsd`, `orcsd2by1` (`uncsd2by1`) and `orcsd` (`uncsd`).
-
-### Arguments
-As in the reference; character options are typed (`trans`: `Trans`, `signs`: `Signs`, the `job*` flags are `bool` for `'Y'`), and `work`'s length is `lwork`.
-
-### Errors
-The dimension arguments and the length of `work`.
-
-### Returns
-`bbcsd`, `orcsd`, `orcsd2by1` (and the complex forms): `Ok(info)`, positive when the iteration did not converge; the others `Ok(())`.
-
-### Signatures
-
-```rust
-pub fn sbbcsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    u1: &mut FortranArray<f32>,
-    ldu1: i32,
-    u2: &mut FortranArray<f32>,
-    ldu2: i32,
-    v1t: &mut FortranArray<f32>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<f32>,
-    ldv2t: i32,
-    b11d: &mut FortranArray<f32>,
-    b11e: &mut FortranArray<f32>,
-    b12d: &mut FortranArray<f32>,
-    b12e: &mut FortranArray<f32>,
-    b21d: &mut FortranArray<f32>,
-    b21e: &mut FortranArray<f32>,
-    b22d: &mut FortranArray<f32>,
-    b22e: &mut FortranArray<f32>,
-    work: &mut FortranArray<f32>,
-) -> Result<i32>
-
-pub fn sbbcsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn sorbdb(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x12: &mut FortranArray<f32>,
-    ldx12: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    x22: &mut FortranArray<f32>,
-    ldx22: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<f32>,
-    taup2: &mut FortranArray<f32>,
-    tauq1: &mut FortranArray<f32>,
-    tauq2: &mut FortranArray<f32>,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb1(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<f32>,
-    taup2: &mut FortranArray<f32>,
-    tauq1: &mut FortranArray<f32>,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn sorbdb2(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<f32>,
-    taup2: &mut FortranArray<f32>,
-    tauq1: &mut FortranArray<f32>,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn sorbdb3(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<f32>,
-    taup2: &mut FortranArray<f32>,
-    tauq1: &mut FortranArray<f32>,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn sorbdb4(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<f32>,
-    taup2: &mut FortranArray<f32>,
-    tauq1: &mut FortranArray<f32>,
-    phantom: &mut FortranArray<f32>,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn sorbdb5(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<f32>,
-    incx1: i32,
-    x2: &mut FortranArray<f32>,
-    incx2: i32,
-    q1: &FortranArray<f32>,
-    ldq1: i32,
-    q2: &FortranArray<f32>,
-    ldq2: i32,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb5_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn sorbdb6(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<f32>,
-    incx1: i32,
-    x2: &mut FortranArray<f32>,
-    incx2: i32,
-    q1: &FortranArray<f32>,
-    ldq1: i32,
-    q2: &FortranArray<f32>,
-    ldq2: i32,
-    work: &mut FortranArray<f32>,
-) -> Result<()>
-
-pub fn sorbdb6_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn sorbdb_work_size(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-) -> Result<i32>
-
-pub fn sorcsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x12: &mut FortranArray<f32>,
-    ldx12: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    x22: &mut FortranArray<f32>,
-    ldx22: i32,
-    theta: &mut FortranArray<f32>,
-    u1: &mut FortranArray<f32>,
-    ldu1: i32,
-    u2: &mut FortranArray<f32>,
-    ldu2: i32,
-    v1t: &mut FortranArray<f32>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<f32>,
-    ldv2t: i32,
-    work: &mut FortranArray<f32>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn sorcsd2by1(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f32>,
-    ldx11: i32,
-    x21: &mut FortranArray<f32>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    u1: &mut FortranArray<f32>,
-    ldu1: i32,
-    u2: &mut FortranArray<f32>,
-    ldu2: i32,
-    v1t: &mut FortranArray<f32>,
-    ldv1t: i32,
-    work: &mut FortranArray<f32>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn sorcsd2by1_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx21: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-) -> Result<i32>
-
-pub fn sorcsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn dbbcsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    u1: &mut FortranArray<f64>,
-    ldu1: i32,
-    u2: &mut FortranArray<f64>,
-    ldu2: i32,
-    v1t: &mut FortranArray<f64>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<f64>,
-    ldv2t: i32,
-    b11d: &mut FortranArray<f64>,
-    b11e: &mut FortranArray<f64>,
-    b12d: &mut FortranArray<f64>,
-    b12e: &mut FortranArray<f64>,
-    b21d: &mut FortranArray<f64>,
-    b21e: &mut FortranArray<f64>,
-    b22d: &mut FortranArray<f64>,
-    b22e: &mut FortranArray<f64>,
-    work: &mut FortranArray<f64>,
-) -> Result<i32>
-
-pub fn dbbcsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn dorbdb(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x12: &mut FortranArray<f64>,
-    ldx12: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    x22: &mut FortranArray<f64>,
-    ldx22: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<f64>,
-    taup2: &mut FortranArray<f64>,
-    tauq1: &mut FortranArray<f64>,
-    tauq2: &mut FortranArray<f64>,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb1(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<f64>,
-    taup2: &mut FortranArray<f64>,
-    tauq1: &mut FortranArray<f64>,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn dorbdb2(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<f64>,
-    taup2: &mut FortranArray<f64>,
-    tauq1: &mut FortranArray<f64>,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn dorbdb3(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<f64>,
-    taup2: &mut FortranArray<f64>,
-    tauq1: &mut FortranArray<f64>,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn dorbdb4(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<f64>,
-    taup2: &mut FortranArray<f64>,
-    tauq1: &mut FortranArray<f64>,
-    phantom: &mut FortranArray<f64>,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn dorbdb5(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<f64>,
-    incx1: i32,
-    x2: &mut FortranArray<f64>,
-    incx2: i32,
-    q1: &FortranArray<f64>,
-    ldq1: i32,
-    q2: &FortranArray<f64>,
-    ldq2: i32,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb5_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn dorbdb6(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<f64>,
-    incx1: i32,
-    x2: &mut FortranArray<f64>,
-    incx2: i32,
-    q1: &FortranArray<f64>,
-    ldq1: i32,
-    q2: &FortranArray<f64>,
-    ldq2: i32,
-    work: &mut FortranArray<f64>,
-) -> Result<()>
-
-pub fn dorbdb6_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn dorbdb_work_size(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-) -> Result<i32>
-
-pub fn dorcsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x12: &mut FortranArray<f64>,
-    ldx12: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    x22: &mut FortranArray<f64>,
-    ldx22: i32,
-    theta: &mut FortranArray<f64>,
-    u1: &mut FortranArray<f64>,
-    ldu1: i32,
-    u2: &mut FortranArray<f64>,
-    ldu2: i32,
-    v1t: &mut FortranArray<f64>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<f64>,
-    ldv2t: i32,
-    work: &mut FortranArray<f64>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn dorcsd2by1(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<f64>,
-    ldx11: i32,
-    x21: &mut FortranArray<f64>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    u1: &mut FortranArray<f64>,
-    ldu1: i32,
-    u2: &mut FortranArray<f64>,
-    ldu2: i32,
-    v1t: &mut FortranArray<f64>,
-    ldv1t: i32,
-    work: &mut FortranArray<f64>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn dorcsd2by1_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx21: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-) -> Result<i32>
-
-pub fn dorcsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn cbbcsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    u1: &mut FortranArray<Complex<f32>>,
-    ldu1: i32,
-    u2: &mut FortranArray<Complex<f32>>,
-    ldu2: i32,
-    v1t: &mut FortranArray<Complex<f32>>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<Complex<f32>>,
-    ldv2t: i32,
-    b11d: &mut FortranArray<f32>,
-    b11e: &mut FortranArray<f32>,
-    b12d: &mut FortranArray<f32>,
-    b12e: &mut FortranArray<f32>,
-    b21d: &mut FortranArray<f32>,
-    b21e: &mut FortranArray<f32>,
-    b22d: &mut FortranArray<f32>,
-    b22e: &mut FortranArray<f32>,
-    rwork: &mut FortranArray<f32>,
-) -> Result<i32>
-
-pub fn cbbcsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn cunbdb(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x12: &mut FortranArray<Complex<f32>>,
-    ldx12: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    x22: &mut FortranArray<Complex<f32>>,
-    ldx22: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<Complex<f32>>,
-    taup2: &mut FortranArray<Complex<f32>>,
-    tauq1: &mut FortranArray<Complex<f32>>,
-    tauq2: &mut FortranArray<Complex<f32>>,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb1(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<Complex<f32>>,
-    taup2: &mut FortranArray<Complex<f32>>,
-    tauq1: &mut FortranArray<Complex<f32>>,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn cunbdb2(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<Complex<f32>>,
-    taup2: &mut FortranArray<Complex<f32>>,
-    tauq1: &mut FortranArray<Complex<f32>>,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn cunbdb3(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<Complex<f32>>,
-    taup2: &mut FortranArray<Complex<f32>>,
-    tauq1: &mut FortranArray<Complex<f32>>,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn cunbdb4(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    phi: &mut FortranArray<f32>,
-    taup1: &mut FortranArray<Complex<f32>>,
-    taup2: &mut FortranArray<Complex<f32>>,
-    tauq1: &mut FortranArray<Complex<f32>>,
-    phantom: &mut FortranArray<Complex<f32>>,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn cunbdb5(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<Complex<f32>>,
-    incx1: i32,
-    x2: &mut FortranArray<Complex<f32>>,
-    incx2: i32,
-    q1: &FortranArray<Complex<f32>>,
-    ldq1: i32,
-    q2: &FortranArray<Complex<f32>>,
-    ldq2: i32,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb5_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn cunbdb6(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<Complex<f32>>,
-    incx1: i32,
-    x2: &mut FortranArray<Complex<f32>>,
-    incx2: i32,
-    q1: &FortranArray<Complex<f32>>,
-    ldq1: i32,
-    q2: &FortranArray<Complex<f32>>,
-    ldq2: i32,
-    work: &mut FortranArray<Complex<f32>>,
-) -> Result<()>
-
-pub fn cunbdb6_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn cunbdb_work_size(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-) -> Result<i32>
-
-pub fn cuncsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x12: &mut FortranArray<Complex<f32>>,
-    ldx12: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    x22: &mut FortranArray<Complex<f32>>,
-    ldx22: i32,
-    theta: &mut FortranArray<f32>,
-    u1: &mut FortranArray<Complex<f32>>,
-    ldu1: i32,
-    u2: &mut FortranArray<Complex<f32>>,
-    ldu2: i32,
-    v1t: &mut FortranArray<Complex<f32>>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<Complex<f32>>,
-    ldv2t: i32,
-    work: &mut FortranArray<Complex<f32>>,
-    rwork: &mut FortranArray<f32>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn cuncsd2by1(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f32>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f32>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f32>,
-    u1: &mut FortranArray<Complex<f32>>,
-    ldu1: i32,
-    u2: &mut FortranArray<Complex<f32>>,
-    ldu2: i32,
-    v1t: &mut FortranArray<Complex<f32>>,
-    ldv1t: i32,
-    work: &mut FortranArray<Complex<f32>>,
-    rwork: &mut FortranArray<f32>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn cuncsd2by1_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx21: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-) -> Result<i32>
-
-pub fn cuncsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn zbbcsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    u1: &mut FortranArray<Complex<f64>>,
-    ldu1: i32,
-    u2: &mut FortranArray<Complex<f64>>,
-    ldu2: i32,
-    v1t: &mut FortranArray<Complex<f64>>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<Complex<f64>>,
-    ldv2t: i32,
-    b11d: &mut FortranArray<f64>,
-    b11e: &mut FortranArray<f64>,
-    b12d: &mut FortranArray<f64>,
-    b12e: &mut FortranArray<f64>,
-    b21d: &mut FortranArray<f64>,
-    b21e: &mut FortranArray<f64>,
-    b22d: &mut FortranArray<f64>,
-    b22e: &mut FortranArray<f64>,
-    rwork: &mut FortranArray<f64>,
-) -> Result<i32>
-
-pub fn zbbcsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-
-pub fn zunbdb(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x12: &mut FortranArray<Complex<f64>>,
-    ldx12: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    x22: &mut FortranArray<Complex<f64>>,
-    ldx22: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<Complex<f64>>,
-    taup2: &mut FortranArray<Complex<f64>>,
-    tauq1: &mut FortranArray<Complex<f64>>,
-    tauq2: &mut FortranArray<Complex<f64>>,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb1(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<Complex<f64>>,
-    taup2: &mut FortranArray<Complex<f64>>,
-    tauq1: &mut FortranArray<Complex<f64>>,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn zunbdb2(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<Complex<f64>>,
-    taup2: &mut FortranArray<Complex<f64>>,
-    tauq1: &mut FortranArray<Complex<f64>>,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn zunbdb3(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<Complex<f64>>,
-    taup2: &mut FortranArray<Complex<f64>>,
-    tauq1: &mut FortranArray<Complex<f64>>,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn zunbdb4(
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    phi: &mut FortranArray<f64>,
-    taup1: &mut FortranArray<Complex<f64>>,
-    taup2: &mut FortranArray<Complex<f64>>,
-    tauq1: &mut FortranArray<Complex<f64>>,
-    phantom: &mut FortranArray<Complex<f64>>,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Result<i32>
-
-pub fn zunbdb5(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<Complex<f64>>,
-    incx1: i32,
-    x2: &mut FortranArray<Complex<f64>>,
-    incx2: i32,
-    q1: &FortranArray<Complex<f64>>,
-    ldq1: i32,
-    q2: &FortranArray<Complex<f64>>,
-    ldq2: i32,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb5_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn zunbdb6(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    x1: &mut FortranArray<Complex<f64>>,
-    incx1: i32,
-    x2: &mut FortranArray<Complex<f64>>,
-    incx2: i32,
-    q1: &FortranArray<Complex<f64>>,
-    ldq1: i32,
-    q2: &FortranArray<Complex<f64>>,
-    ldq2: i32,
-    work: &mut FortranArray<Complex<f64>>,
-) -> Result<()>
-
-pub fn zunbdb6_work_size(
-    m1: i32,
-    m2: i32,
-    n: i32,
-    incx1: i32,
-    incx2: i32,
-    ldq1: i32,
-    ldq2: i32,
-) -> Result<i32>
-
-pub fn zunbdb_work_size(
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-) -> Result<i32>
-
-pub fn zuncsd(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x12: &mut FortranArray<Complex<f64>>,
-    ldx12: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    x22: &mut FortranArray<Complex<f64>>,
-    ldx22: i32,
-    theta: &mut FortranArray<f64>,
-    u1: &mut FortranArray<Complex<f64>>,
-    ldu1: i32,
-    u2: &mut FortranArray<Complex<f64>>,
-    ldu2: i32,
-    v1t: &mut FortranArray<Complex<f64>>,
-    ldv1t: i32,
-    v2t: &mut FortranArray<Complex<f64>>,
-    ldv2t: i32,
-    work: &mut FortranArray<Complex<f64>>,
-    rwork: &mut FortranArray<f64>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn zuncsd2by1(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    x11: &mut FortranArray<Complex<f64>>,
-    ldx11: i32,
-    x21: &mut FortranArray<Complex<f64>>,
-    ldx21: i32,
-    theta: &mut FortranArray<f64>,
-    u1: &mut FortranArray<Complex<f64>>,
-    ldu1: i32,
-    u2: &mut FortranArray<Complex<f64>>,
-    ldu2: i32,
-    v1t: &mut FortranArray<Complex<f64>>,
-    ldv1t: i32,
-    work: &mut FortranArray<Complex<f64>>,
-    rwork: &mut FortranArray<f64>,
-    iwork: &mut FortranArray<i32>,
-) -> Result<i32>
-
-pub fn zuncsd2by1_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx21: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-) -> Result<i32>
-
-pub fn zuncsd_work_size(
-    jobu1: bool,
-    jobu2: bool,
-    jobv1t: bool,
-    jobv2t: bool,
-    trans: Trans,
-    signs: Signs,
-    m: i32,
-    p: i32,
-    q: i32,
-    ldx11: i32,
-    ldx12: i32,
-    ldx21: i32,
-    ldx22: i32,
-    ldu1: i32,
-    ldu2: i32,
-    ldv1t: i32,
-    ldv2t: i32,
-) -> Result<i32>
-```
-
-| Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
-|---|---:|---:|---:|---:|
-| `sbbcsd` | 128 | 4828 | 4425 | 1.09 |
-| `sorbdb` | 128 | 143133 | 174368 | 0.82 |
-| `sorbdb1` | 128 | 37773 | 59506 | 0.63 |
-| `sorbdb2` | 128 | 133084 | 193151 | 0.69 |
-| `sorbdb3` | 128 | 182259 | 160307 | 1.14 |
-| `sorbdb4` | 128 | 95936 | 102322 | 0.94 |
-| `sorbdb5` | 128 | 9542 | 13965 | 0.68 |
-| `sorbdb6` | 128 | 9322 | 16423 | 0.57 |
-| `sorcsd` | 128 | 89046 | 96271 | 0.92 |
-| `sorcsd2by1` | 128 | 34 | 134 | 0.26 |
-| `dbbcsd` | 128 | 7020 | 7555 | 0.93 |
-| `dorbdb` | 128 | 214010 | 214741 | 1.00 |
-| `dorbdb1` | 128 | 55671 | 79200 | 0.70 |
-| `dorbdb2` | 128 | 174561 | 244780 | 0.71 |
-| `dorbdb3` | 128 | 246150 | 190937 | 1.29 |
-| `dorbdb4` | 128 | 173137 | 151236 | 1.14 |
-| `dorbdb5` | 128 | 12960 | 21842 | 0.59 |
-| `dorbdb6` | 128 | 13035 | 22130 | 0.59 |
-| `dorcsd` | 128 | 163619 | 146948 | 1.11 |
-| `dorcsd2by1` | 128 | 94 | 140 | 0.67 |
-| `cbbcsd` | 128 | 5172 | 4379 | 1.18 |
-| `cunbdb` | 128 | 500127 | 440265 | 1.14 |
-| `cunbdb1` | 128 | 102817 | 179874 | 0.57 |
-| `cunbdb2` | 128 | 410805 | 668883 | 0.61 |
-| `cunbdb3` | 128 | 481306 | 597801 | 0.81 |
-| `cunbdb4` | 128 | 430593 | 214016 | 2.01 |
-| `cunbdb5` | 128 | 23517 | 29747 | 0.79 |
-| `cunbdb6` | 128 | 23074 | 28325 | 0.81 |
-| `cuncsd` | 128 | 420604 | 445711 | 0.94 |
-| `cuncsd2by1` | 128 | 88 | 151 | 0.58 |
-| `zbbcsd` | 128 | 6948 | 7439 | 0.93 |
-| `zunbdb` | 128 | 804527 | 497148 | 1.62 |
-| `zunbdb1` | 128 | 190315 | 215663 | 0.88 |
-| `zunbdb2` | 128 | 605357 | 757021 | 0.80 |
-| `zunbdb3` | 128 | 753849 | 403910 | 1.87 |
-| `zunbdb4` | 128 | 782002 | 425621 | 1.84 |
-| `zunbdb5` | 128 | 38884 | 35148 | 1.11 |
-| `zunbdb6` | 128 | 37178 | 40161 | 0.93 |
-| `zuncsd` | 128 | 812252 | 978538 | 0.83 |
-| `zuncsd2by1` | 128 | 164 | 243 | 0.68 |
-
-Function documentation: `sbbcsd`: Real Single Precision implementation of `sbbcsd`
 
 ## org2l
 
@@ -1355,10 +119,10 @@ pub fn zung2l(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorg2l` | 128 | 172350 | 151371 | 1.14 |
-| `dorg2l` | 128 | 231693 | 186348 | 1.24 |
-| `cung2l` | 128 | 464865 | 575135 | 0.81 |
-| `zung2l` | 128 | 726153 | 383879 | 1.89 |
+| `sorg2l` | 128 | 173162 | 139981 | 1.24 |
+| `dorg2l` | 128 | 223294 | 169009 | 1.32 |
+| `cung2l` | 128 | 463719 | 564576 | 0.82 |
+| `zung2l` | 128 | 741619 | 428705 | 1.73 |
 
 Function documentation: `sorg2l`: Real Single Precision implementation of `org2l`
 
@@ -1467,10 +231,10 @@ pub fn zung2r(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorg2r` | 128 | 176117 | 149475 | 1.18 |
-| `dorg2r` | 128 | 232175 | 175360 | 1.32 |
-| `cung2r` | 128 | 465256 | 577109 | 0.81 |
-| `zung2r` | 128 | 769071 | 366745 | 2.10 |
+| `sorg2r` | 128 | 175575 | 138436 | 1.27 |
+| `dorg2r` | 128 | 230211 | 172568 | 1.33 |
+| `cung2r` | 128 | 463176 | 566507 | 0.82 |
+| `zung2r` | 128 | 723198 | 431085 | 1.68 |
 
 Function documentation: `sorg2r`: Real Single Precision implementation of `org2r`
 
@@ -1592,10 +356,10 @@ pub fn zungbr_work_size(vect: Vect, m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgbr` | 128 | 177138 | 146215 | 1.21 |
-| `dorgbr` | 128 | 240781 | 177940 | 1.35 |
-| `cungbr` | 128 | 466070 | 574339 | 0.81 |
-| `zungbr` | 128 | 728551 | 378566 | 1.92 |
+| `sorgbr` | 128 | 179167 | 145066 | 1.24 |
+| `dorgbr` | 128 | 230848 | 180654 | 1.28 |
+| `cungbr` | 128 | 462691 | 575684 | 0.80 |
+| `zungbr` | 128 | 722486 | 436562 | 1.65 |
 
 Function documentation: `sorgbr`: Real Single Precision implementation of `orgbr`
 
@@ -1690,10 +454,10 @@ pub fn zunghr_work_size(ilo: i32, ihi: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorghr` | 64 | 21916 | 24205 | 0.91 |
-| `dorghr` | 64 | 25461 | 26504 | 0.96 |
-| `cunghr` | 128 | 454382 | 574261 | 0.79 |
-| `zunghr` | 128 | 710617 | 362325 | 1.96 |
+| `sorghr` | 64 | 21834 | 22536 | 0.97 |
+| `dorghr` | 64 | 25175 | 25209 | 1.00 |
+| `cunghr` | 128 | 452492 | 566604 | 0.80 |
+| `zunghr` | 128 | 708587 | 420768 | 1.68 |
 
 Function documentation: `sorghr`: Real Single Precision implementation of `orghr`
 
@@ -1802,10 +566,10 @@ pub fn zungl2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgl2` | 128 | 86339 | 84934 | 1.02 |
-| `dorgl2` | 128 | 172506 | 141166 | 1.22 |
-| `cungl2` | 128 | 429517 | 200347 | 2.14 |
-| `zungl2` | 128 | 805149 | 364431 | 2.21 |
+| `sorgl2` | 128 | 88359 | 77667 | 1.14 |
+| `dorgl2` | 128 | 167312 | 135458 | 1.24 |
+| `cungl2` | 128 | 426361 | 189714 | 2.25 |
+| `zungl2` | 128 | 800654 | 432979 | 1.85 |
 
 Function documentation: `sorgl2`: Real Single Precision implementation of `orgl2`
 
@@ -1922,10 +686,10 @@ pub fn zunglq_work_size(m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorglq` | 128 | 86130 | 83773 | 1.03 |
-| `dorglq` | 128 | 166714 | 142010 | 1.17 |
-| `cunglq` | 128 | 430581 | 201909 | 2.13 |
-| `zunglq` | 128 | 817218 | 372476 | 2.19 |
+| `sorglq` | 128 | 86171 | 83434 | 1.03 |
+| `dorglq` | 128 | 175021 | 143306 | 1.22 |
+| `cunglq` | 128 | 427723 | 191974 | 2.23 |
+| `zunglq` | 128 | 802948 | 440686 | 1.82 |
 
 Function documentation: `sorglq`: Real Single Precision implementation of `orglq`
 
@@ -2017,10 +781,10 @@ pub fn zungql_work_size(m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgql` | 128 | 172762 | 154418 | 1.12 |
-| `dorgql` | 128 | 225731 | 186056 | 1.21 |
-| `cungql` | 128 | 476249 | 579802 | 0.82 |
-| `zungql` | 128 | 726664 | 370026 | 1.96 |
+| `sorgql` | 128 | 179526 | 140774 | 1.28 |
+| `dorgql` | 128 | 236688 | 182260 | 1.30 |
+| `cungql` | 128 | 463836 | 566306 | 0.82 |
+| `zungql` | 128 | 724153 | 423104 | 1.71 |
 
 Function documentation: `sorgql`: Real Single Precision implementation of `orgql`
 
@@ -2136,10 +900,10 @@ pub fn zungqr_work_size(m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgqr` | 128 | 176887 | 147183 | 1.20 |
-| `dorgqr` | 128 | 231860 | 177847 | 1.30 |
-| `cungqr` | 128 | 465903 | 571374 | 0.82 |
-| `zungqr` | 128 | 725846 | 370260 | 1.96 |
+| `sorgqr` | 128 | 176638 | 140720 | 1.26 |
+| `dorgqr` | 128 | 239534 | 173361 | 1.38 |
+| `cungqr` | 128 | 464068 | 577783 | 0.80 |
+| `zungqr` | 128 | 723642 | 452440 | 1.60 |
 
 Function documentation: `sorgqr`: Real Single Precision implementation of `orgqr`
 
@@ -2212,10 +976,10 @@ pub fn zungr2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgr2` | 128 | 79660 | 87342 | 0.91 |
-| `dorgr2` | 128 | 154730 | 132557 | 1.17 |
-| `cungr2` | 128 | 441052 | 209217 | 2.11 |
-| `zungr2` | 128 | 809958 | 415672 | 1.95 |
+| `sorgr2` | 128 | 79136 | 75417 | 1.05 |
+| `dorgr2` | 128 | 153781 | 124164 | 1.24 |
+| `cungr2` | 128 | 426349 | 202262 | 2.11 |
+| `zungr2` | 128 | 803840 | 490674 | 1.64 |
 
 Function documentation: `sorgr2`: Real Single Precision implementation of orgr2
 
@@ -2298,10 +1062,10 @@ pub fn zungrq_work_size(m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgrq` | 128 | 80169 | 87032 | 0.92 |
-| `dorgrq` | 128 | 154960 | 129788 | 1.19 |
-| `cungrq` | 128 | 427741 | 210229 | 2.03 |
-| `zungrq` | 128 | 808211 | 420678 | 1.92 |
+| `sorgrq` | 128 | 79124 | 74996 | 1.06 |
+| `dorgrq` | 128 | 153531 | 124892 | 1.23 |
+| `cungrq` | 128 | 425353 | 201311 | 2.11 |
+| `zungrq` | 128 | 806184 | 491503 | 1.64 |
 
 Function documentation: `sorgrq`: Real Single Precision implementation of orgrq
 
@@ -2394,10 +1158,10 @@ pub fn zungtr_work_size(uplo: Uplo, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorgtr` | 128 | 179656 | 155722 | 1.15 |
-| `dorgtr` | 128 | 227572 | 187635 | 1.21 |
-| `cungtr` | 128 | 456738 | 569382 | 0.80 |
-| `zungtr` | 128 | 753715 | 363270 | 2.07 |
+| `sorgtr` | 128 | 180598 | 141090 | 1.28 |
+| `dorgtr` | 128 | 241849 | 173702 | 1.39 |
+| `cungtr` | 128 | 452825 | 564343 | 0.80 |
+| `zungtr` | 128 | 708517 | 419071 | 1.69 |
 
 Function documentation: `sorgtr`: Real Single Precision implementation of `orgtr`
 
@@ -2592,18 +1356,18 @@ pub fn zungtsqr_row(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetsqrhrt` | 128 | 794466 | 837096 | 0.95 |
-| `sorgtsqr` | 128 | 257272 | 204024 | 1.26 |
-| `sorgtsqr_row` | 128 | 196968 | 224767 | 0.88 |
-| `dgetsqrhrt` | 128 | 1064284 | 996056 | 1.07 |
-| `dorgtsqr` | 128 | 347930 | 250718 | 1.39 |
-| `dorgtsqr_row` | 128 | 230507 | 257654 | 0.89 |
-| `cgetsqrhrt` | 128 | 2392986 | 2288829 | 1.05 |
-| `cungtsqr` | 128 | 810903 | 899814 | 0.90 |
-| `cungtsqr_row` | 128 | 530860 | 638830 | 0.83 |
-| `zgetsqrhrt` | 128 | 3594949 | 2452778 | 1.47 |
-| `zungtsqr` | 128 | 1350952 | 706747 | 1.91 |
-| `zungtsqr_row` | 128 | 785325 | 545807 | 1.44 |
+| `sgetsqrhrt` | 128 | 773086 | 727410 | 1.06 |
+| `sorgtsqr` | 128 | 247963 | 112558 | 2.20 |
+| `sorgtsqr_row` | 128 | 196663 | 187598 | 1.05 |
+| `dgetsqrhrt` | 128 | 1042328 | 870302 | 1.20 |
+| `dorgtsqr` | 128 | 358174 | 204781 | 1.75 |
+| `dorgtsqr_row` | 128 | 229488 | 210007 | 1.09 |
+| `cgetsqrhrt` | 128 | 2299631 | 1892996 | 1.21 |
+| `cungtsqr` | 128 | 801934 | 338122 | 2.37 |
+| `cungtsqr_row` | 128 | 525349 | 382457 | 1.37 |
+| `zgetsqrhrt` | 128 | 3579036 | 2395569 | 1.49 |
+| `zungtsqr` | 128 | 1266549 | 650928 | 1.95 |
+| `zungtsqr_row` | 128 | 781127 | 520680 | 1.50 |
 
 Function documentation: `sgetsqrhrt`: Real Single Precision implementation of `getsqrhrt`
 
@@ -2747,18 +1511,18 @@ pub fn zunhr_col(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaorhr_col_getrfnp` | 128 | 62045 | 60131 | 1.03 |
-| `slaorhr_col_getrfnp2` | 128 | 68153 | 68859 | 0.99 |
-| `sorhr_col` | 128 | 67105 | 71008 | 0.95 |
-| `dlaorhr_col_getrfnp` | 128 | 87970 | 76156 | 1.16 |
-| `dlaorhr_col_getrfnp2` | 128 | 92560 | 86720 | 1.07 |
-| `dorhr_col` | 128 | 96607 | 91770 | 1.05 |
-| `claunhr_col_getrfnp` | 128 | 217941 | 160993 | 1.35 |
-| `claunhr_col_getrfnp2` | 128 | 224768 | 161638 | 1.39 |
-| `cunhr_col` | 128 | 236544 | 189916 | 1.25 |
-| `zlaunhr_col_getrfnp` | 128 | 339120 | 234221 | 1.45 |
-| `zlaunhr_col_getrfnp2` | 128 | 339766 | 231162 | 1.47 |
-| `zunhr_col` | 128 | 367662 | 263334 | 1.40 |
+| `slaorhr_col_getrfnp` | 128 | 60262 | 48449 | 1.24 |
+| `slaorhr_col_getrfnp2` | 128 | 65621 | 57665 | 1.14 |
+| `sorhr_col` | 128 | 65330 | 60632 | 1.08 |
+| `dlaorhr_col_getrfnp` | 128 | 87168 | 59517 | 1.46 |
+| `dlaorhr_col_getrfnp2` | 128 | 91436 | 71492 | 1.28 |
+| `dorhr_col` | 128 | 95189 | 76950 | 1.24 |
+| `claunhr_col_getrfnp` | 128 | 216563 | 160873 | 1.35 |
+| `claunhr_col_getrfnp2` | 128 | 216507 | 160273 | 1.35 |
+| `cunhr_col` | 128 | 234600 | 189841 | 1.24 |
+| `zlaunhr_col_getrfnp` | 128 | 338304 | 211421 | 1.60 |
+| `zlaunhr_col_getrfnp2` | 128 | 337193 | 211825 | 1.59 |
+| `zunhr_col` | 128 | 365969 | 294284 | 1.24 |
 
 Function documentation: `slaorhr_col_getrfnp`: Blocked modified LU without pivoting.
 
@@ -2851,10 +1615,10 @@ pub fn zunm22(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorm22` | 128 | 108591 | 107181 | 1.01 |
-| `dorm22` | 128 | 169120 | 151086 | 1.12 |
-| `cunm22` | 128 | 480934 | 248054 | 1.94 |
-| `zunm22` | 128 | 781417 | 460124 | 1.70 |
+| `sorm22` | 128 | 111006 | 100339 | 1.11 |
+| `dorm22` | 128 | 169796 | 131752 | 1.29 |
+| `cunm22` | 128 | 477974 | 268188 | 1.78 |
+| `zunm22` | 128 | 780292 | 445771 | 1.75 |
 
 Function documentation: `sorm22`: Real Single Precision implementation of orm22
 
@@ -2981,10 +1745,10 @@ pub fn zunm2r(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorm2r` | 128 | 271398 | 238746 | 1.14 |
-| `dorm2r` | 128 | 358665 | 278707 | 1.29 |
-| `cunm2r` | 128 | 715781 | 876844 | 0.82 |
-| `zunm2r` | 128 | 1119112 | 579728 | 1.93 |
+| `sorm2r` | 128 | 271247 | 226636 | 1.20 |
+| `dorm2r` | 128 | 360948 | 274508 | 1.31 |
+| `cunm2r` | 128 | 711757 | 851019 | 0.84 |
+| `zunm2r` | 128 | 1110194 | 704703 | 1.58 |
 
 Function documentation: `sorm2r`: Real Single Precision implementation of `orm2r`
 
@@ -3117,10 +1881,10 @@ pub fn zunmbr_work_size(vect: Vect, side: Side, trans: Trans, m: i32, n: i32) ->
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormbr` | 128 | 274110 | 241067 | 1.14 |
-| `dormbr` | 128 | 376731 | 299723 | 1.26 |
-| `cunmbr` | 128 | 869881 | 1027460 | 0.85 |
-| `zunmbr` | 128 | 1348358 | 804451 | 1.68 |
+| `sormbr` | 128 | 282964 | 143371 | 1.97 |
+| `dormbr` | 128 | 391130 | 241106 | 1.62 |
+| `cunmbr` | 128 | 861392 | 440628 | 1.95 |
+| `zunmbr` | 128 | 1342372 | 758227 | 1.77 |
 
 Function documentation: `sormbr`: Real Single Precision implementation of `ormbr`
 
@@ -3239,10 +2003,10 @@ pub fn zunmhr_work_size(side: Side, trans: Trans, m: i32, n: i32, ilo: i32, ihi:
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormhr` | 64 | 34362 | 44191 | 0.78 |
-| `dormhr` | 64 | 45293 | 54756 | 0.83 |
-| `cunmhr` | 128 | 864404 | 993828 | 0.87 |
-| `zunmhr` | 128 | 1331962 | 754944 | 1.76 |
+| `sormhr` | 64 | 35240 | 32936 | 1.07 |
+| `dormhr` | 64 | 45106 | 45195 | 1.00 |
+| `cunmhr` | 128 | 862852 | 427868 | 2.02 |
+| `zunmhr` | 128 | 1322269 | 713597 | 1.85 |
 
 Function documentation: `sormhr`: Real Single Precision implementation of `ormhr`
 
@@ -3388,10 +2152,10 @@ pub fn zunml2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorml2` | 128 | 434622 | 386028 | 1.13 |
-| `dorml2` | 128 | 982914 | 562211 | 1.75 |
-| `cunml2` | 128 | 1148568 | 1144230 | 1.00 |
-| `zunml2` | 128 | 1712618 | 1047036 | 1.64 |
+| `sorml2` | 128 | 448388 | 374530 | 1.20 |
+| `dorml2` | 128 | 961945 | 569911 | 1.69 |
+| `cunml2` | 128 | 1142982 | 1119508 | 1.02 |
+| `zunml2` | 128 | 1724085 | 1177636 | 1.46 |
 
 Function documentation: `sorml2`: Real Single Precision implementation of `orml2`
 
@@ -3523,10 +2287,10 @@ pub fn zunmlq(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormlq` | 128 | 414903 | 335250 | 1.24 |
-| `dormlq` | 128 | 633295 | 400559 | 1.58 |
-| `cunmlq` | 128 | 1078476 | 1175904 | 0.92 |
-| `zunmlq` | 128 | 1705605 | 1017009 | 1.68 |
+| `sormlq` | 128 | 413360 | 147024 | 2.81 |
+| `dormlq` | 128 | 631178 | 243207 | 2.60 |
+| `cunmlq` | 128 | 1093014 | 392417 | 2.79 |
+| `zunmlq` | 128 | 1696924 | 786333 | 2.16 |
 
 Function documentation: `sormlq`: Real Single Precision implementation of `ormlq`
 
@@ -3684,14 +2448,14 @@ pub fn zunmql(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sorm2l` | 128 | 268807 | 375113 | 0.72 |
-| `sormql` | 128 | 286964 | 237710 | 1.21 |
-| `dorm2l` | 128 | 347351 | 554414 | 0.63 |
-| `dormql` | 128 | 378070 | 288657 | 1.31 |
-| `cunm2l` | 128 | 717828 | 1135152 | 0.63 |
-| `cunmql` | 128 | 866826 | 998404 | 0.87 |
-| `zunm2l` | 128 | 1119426 | 999866 | 1.12 |
-| `zunmql` | 128 | 1351624 | 807486 | 1.67 |
+| `sorm2l` | 128 | 273702 | 352032 | 0.78 |
+| `sormql` | 128 | 276523 | 145024 | 1.91 |
+| `dorm2l` | 128 | 365628 | 543290 | 0.67 |
+| `dormql` | 128 | 375532 | 248586 | 1.51 |
+| `cunm2l` | 128 | 713901 | 1114444 | 0.64 |
+| `cunmql` | 128 | 862915 | 443235 | 1.95 |
+| `zunm2l` | 128 | 1112434 | 1146308 | 0.97 |
+| `zunmql` | 128 | 1339982 | 761306 | 1.76 |
 
 Function documentation: `sorm2l`: Real Single Precision implementation of `orm2l`
 
@@ -3815,10 +2579,10 @@ pub fn zunmqr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormqr` | 128 | 272653 | 233920 | 1.17 |
-| `dormqr` | 128 | 374158 | 285688 | 1.31 |
-| `cunmqr` | 128 | 867119 | 1001155 | 0.87 |
-| `zunmqr` | 128 | 1345372 | 805770 | 1.67 |
+| `sormqr` | 128 | 273383 | 143990 | 1.90 |
+| `dormqr` | 128 | 373580 | 250880 | 1.49 |
+| `cunmqr` | 128 | 864227 | 441752 | 1.96 |
+| `zunmqr` | 128 | 1342692 | 762766 | 1.76 |
 
 Function documentation: `sormqr`: Real Single Precision implementation of `ormqr`
 
@@ -3972,14 +2736,14 @@ pub fn zunmrq_work_size(side: Side, trans: Trans, m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormr2` | 128 | 427916 | 370429 | 1.16 |
-| `sormrq` | 128 | 437472 | 322626 | 1.36 |
-| `dormr2` | 128 | 966049 | 536352 | 1.80 |
-| `dormrq` | 128 | 635462 | 354723 | 1.79 |
-| `cunmr2` | 128 | 1148066 | 1168445 | 0.98 |
-| `cunmrq` | 128 | 1118902 | 1172663 | 0.95 |
-| `zunmr2` | 128 | 1734244 | 1049124 | 1.65 |
-| `zunmrq` | 128 | 1713254 | 926781 | 1.85 |
+| `sormr2` | 128 | 427771 | 346210 | 1.24 |
+| `sormrq` | 128 | 416802 | 140844 | 2.96 |
+| `dormr2` | 128 | 960432 | 530890 | 1.81 |
+| `dormrq` | 128 | 634595 | 237636 | 2.67 |
+| `cunmr2` | 128 | 1143844 | 1114884 | 1.03 |
+| `cunmrq` | 128 | 1082278 | 384967 | 2.81 |
+| `zunmr2` | 128 | 1726725 | 1156221 | 1.49 |
+| `zunmrq` | 128 | 1715669 | 719197 | 2.39 |
 
 Function documentation: `sormr2`: Real Single Precision implementation of ormr2
 
@@ -4143,14 +2907,14 @@ pub fn zunmrz_work_size(side: Side, trans: Trans, m: i32, n: i32, k: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormr3` | 128 | 188525 | 181583 | 1.04 |
-| `sormrz` | 128 | 234238 | 192950 | 1.21 |
-| `dormr3` | 128 | 282215 | 296055 | 0.95 |
-| `dormrz` | 128 | 277151 | 204633 | 1.35 |
-| `cunmr3` | 128 | 505848 | 574304 | 0.88 |
-| `cunmrz` | 128 | 572861 | 543551 | 1.05 |
-| `zunmr3` | 128 | 854548 | 575952 | 1.48 |
-| `zunmrz` | 128 | 899690 | 403004 | 2.23 |
+| `sormr3` | 128 | 180445 | 177634 | 1.02 |
+| `sormrz` | 128 | 226988 | 66143 | 3.43 |
+| `dormr3` | 128 | 292824 | 283521 | 1.03 |
+| `dormrz` | 128 | 275697 | 125904 | 2.19 |
+| `cunmr3` | 128 | 499861 | 566848 | 0.88 |
+| `cunmrz` | 128 | 571646 | 217254 | 2.63 |
+| `zunmr3` | 128 | 848344 | 639276 | 1.33 |
+| `zunmrz` | 128 | 891959 | 395159 | 2.26 |
 
 Function documentation: `sormr3`: Unblocked kernel.
 
@@ -4258,10 +3022,10 @@ pub fn zunmtr_work_size(side: Side, uplo: Uplo, trans: Trans, m: i32, n: i32) ->
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sormtr` | 128 | 277516 | 238437 | 1.16 |
-| `dormtr` | 128 | 380396 | 293040 | 1.30 |
-| `cunmtr` | 128 | 867079 | 1009866 | 0.86 |
-| `zunmtr` | 128 | 1334662 | 754099 | 1.77 |
+| `sormtr` | 128 | 276748 | 143298 | 1.93 |
+| `dormtr` | 128 | 393361 | 248404 | 1.58 |
+| `cunmtr` | 128 | 865043 | 433098 | 2.00 |
+| `zunmtr` | 128 | 1324292 | 703648 | 1.88 |
 
 Function documentation: `sormtr`: Real Single Precision implementation of `ormtr`
 

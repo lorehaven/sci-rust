@@ -379,11 +379,14 @@ pub(crate) fn laqr5<R: RealScalar>(
                 // window. ====
                 let t1 = vd[iv(1, m22)];
                 let t2 = t1 * vd[iv(2, m22)];
-                for j in jtop..=kbot.min(k + 3) {
-                    let refsum = hd[ih(j, k + 1)] + vd[iv(2, m22)] * hd[ih(j, k + 2)];
-                    hd[ih(j, k + 1)] = hd[ih(j, k + 1)] - refsum * t1;
-                    hd[ih(j, k + 2)] = hd[ih(j, k + 2)] - refsum * t2;
-                }
+                reflect2(
+                    hd,
+                    ldh_u,
+                    (jtop, kbot.min(k + 3)),
+                    k + 1,
+                    vd[iv(2, m22)],
+                    [t1, t2],
+                );
 
                 // ==== Perform update from left within computational
                 // window. ====
@@ -415,19 +418,18 @@ pub(crate) fn laqr5<R: RealScalar>(
                     let kms = k - incol;
                     let t1 = vd[iv(1, m22)];
                     let t2 = t1 * vd[iv(2, m22)];
-                    for j in 1.max(ktop - incol)..=kdu {
-                        let refsum = ud[iu(j, kms + 1)] + vd[iv(2, m22)] * ud[iu(j, kms + 2)];
-                        ud[iu(j, kms + 1)] = ud[iu(j, kms + 1)] - refsum * t1;
-                        ud[iu(j, kms + 2)] = ud[iu(j, kms + 2)] - refsum * t2;
-                    }
+                    reflect2(
+                        ud,
+                        ldu_u,
+                        (1.max(ktop - incol), kdu),
+                        kms + 1,
+                        vd[iv(2, m22)],
+                        [t1, t2],
+                    );
                 } else if wantz {
                     let t1 = vd[iv(1, m22)];
                     let t2 = t1 * vd[iv(2, m22)];
-                    for j in iloz..=ihiz {
-                        let refsum = zd[iz(j, k + 1)] + vd[iv(2, m22)] * zd[iz(j, k + 2)];
-                        zd[iz(j, k + 1)] = zd[iz(j, k + 1)] - refsum * t1;
-                        zd[iz(j, k + 2)] = zd[iz(j, k + 2)] - refsum * t2;
-                    }
+                    reflect2(zd, ldz_u, (iloz, ihiz), k + 1, vd[iv(2, m22)], [t1, t2]);
                 }
             }
 
@@ -521,14 +523,14 @@ pub(crate) fn laqr5<R: RealScalar>(
                 let t1 = vd[iv(1, m)];
                 let t2 = t1 * vd[iv(2, m)];
                 let t3 = t1 * vd[iv(3, m)];
-                for j in jtop..=kbot.min(k + 3) {
-                    let refsum = hd[ih(j, k + 1)]
-                        + vd[iv(2, m)] * hd[ih(j, k + 2)]
-                        + vd[iv(3, m)] * hd[ih(j, k + 3)];
-                    hd[ih(j, k + 1)] = hd[ih(j, k + 1)] - refsum * t1;
-                    hd[ih(j, k + 2)] = hd[ih(j, k + 2)] - refsum * t2;
-                    hd[ih(j, k + 3)] = hd[ih(j, k + 3)] - refsum * t3;
-                }
+                reflect3(
+                    hd,
+                    ldh_u,
+                    (jtop, kbot.min(k + 3)),
+                    k + 1,
+                    [vd[iv(2, m)], vd[iv(3, m)]],
+                    [t1, t2, t3],
+                );
                 // ==== Perform update from left for subsequent column. ====
                 let refsum = hd[ih(k + 1, k + 1)]
                     + vd[iv(2, m)] * hd[ih(k + 2, k + 1)]
@@ -582,14 +584,14 @@ pub(crate) fn laqr5<R: RealScalar>(
                     let t1 = vd[iv(1, m)];
                     let t2 = t1 * vd[iv(2, m)];
                     let t3 = t1 * vd[iv(3, m)];
-                    for j in i2..=i4 {
-                        let refsum = ud[iu(j, kms + 1)]
-                            + vd[iv(2, m)] * ud[iu(j, kms + 2)]
-                            + vd[iv(3, m)] * ud[iu(j, kms + 3)];
-                        ud[iu(j, kms + 1)] = ud[iu(j, kms + 1)] - refsum * t1;
-                        ud[iu(j, kms + 2)] = ud[iu(j, kms + 2)] - refsum * t2;
-                        ud[iu(j, kms + 3)] = ud[iu(j, kms + 3)] - refsum * t3;
-                    }
+                    reflect3(
+                        ud,
+                        ldu_u,
+                        (i2, i4),
+                        kms + 1,
+                        [vd[iv(2, m)], vd[iv(3, m)]],
+                        [t1, t2, t3],
+                    );
                 }
             } else if wantz {
                 for m in (mtop..=mbot).rev() {
@@ -597,14 +599,14 @@ pub(crate) fn laqr5<R: RealScalar>(
                     let t1 = vd[iv(1, m)];
                     let t2 = t1 * vd[iv(2, m)];
                     let t3 = t1 * vd[iv(3, m)];
-                    for j in iloz..=ihiz {
-                        let refsum = zd[iz(j, k + 1)]
-                            + vd[iv(2, m)] * zd[iz(j, k + 2)]
-                            + vd[iv(3, m)] * zd[iz(j, k + 3)];
-                        zd[iz(j, k + 1)] = zd[iz(j, k + 1)] - refsum * t1;
-                        zd[iz(j, k + 2)] = zd[iz(j, k + 2)] - refsum * t2;
-                        zd[iz(j, k + 3)] = zd[iz(j, k + 3)] - refsum * t3;
-                    }
+                    reflect3(
+                        zd,
+                        ldz_u,
+                        (iloz, ihiz),
+                        k + 1,
+                        [vd[iv(2, m)], vd[iv(3, m)]],
+                        [t1, t2, t3],
+                    );
                 }
             }
         }
@@ -1016,11 +1018,14 @@ pub(crate) fn laqr5_complex<
                 }
                 let t1 = vd[iv(1, m22)];
                 let t2 = t1 * vd[iv(2, m22)].conjugate();
-                for j in jtop..=kbot.min(k + 3) {
-                    let refsum = hd[ih(j, k + 1)] + vd[iv(2, m22)] * hd[ih(j, k + 2)];
-                    hd[ih(j, k + 1)] = hd[ih(j, k + 1)] - refsum * t1;
-                    hd[ih(j, k + 2)] = hd[ih(j, k + 2)] - refsum * t2;
-                }
+                reflect2(
+                    hd,
+                    ldh_u,
+                    (jtop, kbot.min(k + 3)),
+                    k + 1,
+                    vd[iv(2, m22)],
+                    [t1, t2],
+                );
                 let jbot = if accum {
                     ndcol.min(kbot)
                 } else if wantt {
@@ -1124,14 +1129,14 @@ pub(crate) fn laqr5_complex<
                 let t1 = vd[iv(1, m)];
                 let t2 = t1 * vd[iv(2, m)].conjugate();
                 let t3 = t1 * vd[iv(3, m)].conjugate();
-                for j in jtop..=kbot.min(k + 3) {
-                    let refsum = hd[ih(j, k + 1)]
-                        + vd[iv(2, m)] * hd[ih(j, k + 2)]
-                        + vd[iv(3, m)] * hd[ih(j, k + 3)];
-                    hd[ih(j, k + 1)] = hd[ih(j, k + 1)] - refsum * t1;
-                    hd[ih(j, k + 2)] = hd[ih(j, k + 2)] - refsum * t2;
-                    hd[ih(j, k + 3)] = hd[ih(j, k + 3)] - refsum * t3;
-                }
+                reflect3(
+                    hd,
+                    ldh_u,
+                    (jtop, kbot.min(k + 3)),
+                    k + 1,
+                    [vd[iv(2, m)], vd[iv(3, m)]],
+                    [t1, t2, t3],
+                );
                 let t1 = vd[iv(1, m)].conjugate();
                 let t2 = t1 * vd[iv(2, m)];
                 let t3 = t1 * vd[iv(3, m)];
@@ -1182,14 +1187,14 @@ pub(crate) fn laqr5_complex<
                     let t1 = vd[iv(1, m)];
                     let t2 = t1 * vd[iv(2, m)].conjugate();
                     let t3 = t1 * vd[iv(3, m)].conjugate();
-                    for j in i2..=i4 {
-                        let refsum = ud[iu(j, kms + 1)]
-                            + vd[iv(2, m)] * ud[iu(j, kms + 2)]
-                            + vd[iv(3, m)] * ud[iu(j, kms + 3)];
-                        ud[iu(j, kms + 1)] = ud[iu(j, kms + 1)] - refsum * t1;
-                        ud[iu(j, kms + 2)] = ud[iu(j, kms + 2)] - refsum * t2;
-                        ud[iu(j, kms + 3)] = ud[iu(j, kms + 3)] - refsum * t3;
-                    }
+                    reflect3(
+                        ud,
+                        ldu_u,
+                        (i2, i4),
+                        kms + 1,
+                        [vd[iv(2, m)], vd[iv(3, m)]],
+                        [t1, t2, t3],
+                    );
                 }
             } else if wantz {
                 for m in (mtop..=mbot).rev() {
@@ -1197,14 +1202,14 @@ pub(crate) fn laqr5_complex<
                     let t1 = vd[iv(1, m)];
                     let t2 = t1 * vd[iv(2, m)].conjugate();
                     let t3 = t1 * vd[iv(3, m)].conjugate();
-                    for j in iloz..=ihiz {
-                        let refsum = zd[iz(j, k + 1)]
-                            + vd[iv(2, m)] * zd[iz(j, k + 2)]
-                            + vd[iv(3, m)] * zd[iz(j, k + 3)];
-                        zd[iz(j, k + 1)] = zd[iz(j, k + 1)] - refsum * t1;
-                        zd[iz(j, k + 2)] = zd[iz(j, k + 2)] - refsum * t2;
-                        zd[iz(j, k + 3)] = zd[iz(j, k + 3)] - refsum * t3;
-                    }
+                    reflect3(
+                        zd,
+                        ldz_u,
+                        (iloz, ihiz),
+                        k + 1,
+                        [vd[iv(2, m)], vd[iv(3, m)]],
+                        [t1, t2, t3],
+                    );
                 }
             }
         }
@@ -1354,4 +1359,53 @@ fn vertical_multiply_c<T: Scalar<Real = R> + Number, R: RealScalar>(
         put_block(xd, xoff, ldx, jlen, nu, &tmp);
     }
     Ok(())
+}
+
+/// Applies a reflector of order 2 from the right to rows `lo..=hi` of columns `col` and `col + 1` (all 1-based) of
+/// `x`. The rows are independent, so the loop over them runs on contiguous column slices and vectorises.
+#[inline]
+fn reflect2<T: Scalar + Number>(
+    x: &mut [T],
+    ld: usize,
+    (lo, hi): (i32, i32),
+    col: i32,
+    v2: T,
+    [t1, t2]: [T; 2],
+) {
+    if hi < lo {
+        return;
+    }
+    let len = (hi - lo).unsigned_abs() as usize + 1;
+    let first = (lo - 1).unsigned_abs() as usize + (col - 1).unsigned_abs() as usize * ld;
+    let (c1, c2) = x[first..].split_at_mut(ld);
+    for (a, b) in c1[..len].iter_mut().zip(&mut c2[..len]) {
+        let refsum = *a + v2 * *b;
+        *a = *a - refsum * t1;
+        *b = *b - refsum * t2;
+    }
+}
+
+/// [`reflect2`] for a reflector of order 3.
+#[inline]
+fn reflect3<T: Scalar + Number>(
+    x: &mut [T],
+    ld: usize,
+    (lo, hi): (i32, i32),
+    col: i32,
+    [v2, v3]: [T; 2],
+    [t1, t2, t3]: [T; 3],
+) {
+    if hi < lo {
+        return;
+    }
+    let len = (hi - lo).unsigned_abs() as usize + 1;
+    let first = (lo - 1).unsigned_abs() as usize + (col - 1).unsigned_abs() as usize * ld;
+    let (c1, rest) = x[first..].split_at_mut(ld);
+    let (c2, c3) = rest.split_at_mut(ld);
+    for ((a, b), c) in c1[..len].iter_mut().zip(&mut c2[..len]).zip(&mut c3[..len]) {
+        let refsum = *a + v2 * *b + v3 * *c;
+        *a = *a - refsum * t1;
+        *b = *b - refsum * t2;
+        *c = *c - refsum * t3;
+    }
 }

@@ -96,7 +96,11 @@ needs = ["build"]
 name  = "unit"
 image = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
 env   = { RUST_BACKTRACE = "1" }
-steps = [{ anvil = "test --all" }]
+# the second step: the same tests with the opt-in `unsafe` feature, which nothing else builds
+steps = [
+  { anvil = "test --all" },
+  { run = "cargo test -p num-core -p lapack-rs -p num-rs -p sci-rs --features num-core/unsafe,lapack-rs/unsafe,num-rs/unsafe,sci-rs/unsafe" },
+]
 
 # ---------------------------------------------------------------- coverage (nightly, or on request)
 # Line coverage of the whole workspace, parity suite included: the reference tree is fetched first, since the parity tests

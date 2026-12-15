@@ -4,6 +4,7 @@
 //! The minimisers are Levenberg-Marquardt iterations run to tight tolerances, so the solutions agree with SciPy's (MINPACK) to the
 //! accuracy of SciPy's own stopping rules; the iteration counts do not.
 
+use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use crate::{ErrorKind, NumError, Result};
@@ -40,11 +41,13 @@ fn dot_fast(a: &[f64], b: &[f64]) -> f64 {
     ((acc[0] + acc[1]) + (acc[2] + acc[3])) + tail
 }
 
-/// `y += a * x`.
-#[inline(never)]
-fn axpy(y: &mut [f64], a: f64, x: &[f64]) {
-    for (yi, &xi) in y.iter_mut().zip(x) {
-        *yi += a * xi;
+widened! {
+    /// `y += a * x`.
+    #[inline(never)]
+    fn axpy(y: &mut [f64], a: f64, x: &[f64]) {
+        for (yi, &xi) in y.iter_mut().zip(x) {
+            *yi += a * xi;
+        }
     }
 }
 
@@ -509,9 +512,7 @@ pub fn nnls(a: &[Vec<f64>], b: &[f64]) -> Result<(Vec<f64>, f64)> {
     let residual = |x: &[f64]| -> Vec<f64> { (0..m).map(|i| b[i] - dot(&a[i], x)).collect() };
     loop {
         let r = residual(&x);
-        let w: Vec<f64> = (0..n)
-            .map(|j| (0..m).map(|i| a[i][j] * r[i]).sum())
-            .collect();
+        let w = column_sums(a.iter().zip(&r).map(|(row, &ri)| (&row[..n], ri)), n);
         let cand = (0..n)
             .filter(|&j| !passive[j])
             .max_by(|&p, &q| w[p].partial_cmp(&w[q]).unwrap_or(std::cmp::Ordering::Equal));
@@ -554,20 +555,34 @@ pub fn nnls(a: &[Vec<f64>], b: &[f64]) -> Result<(Vec<f64>, f64)> {
     Ok((x, norm(&r)))
 }
 
+widened! {
+    /// For each column `j < n` of the rows, the sum of `row[j] * factor` over the `(row, factor)` pairs in order.
+    fn column_sums['a](rows: impl Iterator<Item = (&'a [f64], f64)>, n: usize) -> Vec<f64> {
+        // the start of the sum of an iterator of f64
+        let mut sums = vec![std::iter::empty::<f64>().sum(); n];
+        for (row, factor) in rows {
+            for (s, &v) in sums.iter_mut().zip(row) {
+                *s += v * factor;
+            }
+        }
+        sums
+    }
+}
+
 /// Least squares on the columns in `idx` (zero elsewhere), by the normal equations refined once.
 fn lsq_subset(a: &[Vec<f64>], b: &[f64], idx: &[usize], n: usize) -> Vec<f64> {
     let m = a.len();
     let k = idx.len();
+    // the chosen columns, row after row, so that the sums of the normal equations run side by side along the rows
+    let chosen: Vec<f64> = a
+        .iter()
+        .flat_map(|row| idx.iter().map(|&j| row[j]))
+        .collect();
+    let rows = || (0..m).map(|i| &chosen[i * k..(i + 1) * k]);
     let ata: Vec<Vec<f64>> = (0..k)
-        .map(|p| {
-            (0..k)
-                .map(|q| (0..m).map(|i| a[i][idx[p]] * a[i][idx[q]]).sum())
-                .collect()
-        })
+        .map(|p| column_sums(rows().map(|row| (row, row[p])), k))
         .collect();
-    let atb: Vec<f64> = (0..k)
-        .map(|p| (0..m).map(|i| a[i][idx[p]] * b[i]).sum())
-        .collect();
+    let atb = column_sums(rows().zip(b).map(|(row, &bi)| (row, bi)), k);
     let mut z = solve_dense(ata.clone(), atb.clone()).unwrap_or_else(|| vec![0.0; k]);
     // one step of iterative refinement
     let res: Vec<f64> = (0..k)

@@ -549,39 +549,75 @@ fn logfactorial(k: i64) -> f64 {
     (kf + 0.5) * kf.ln() - kf + (HALFLN2PI + (1.0 / kf) * (1.0 / 12.0 - 1.0 / (360.0 * kf * kf)))
 }
 
-pub(super) fn binomial<B: BitGenerator>(b: &mut B, p: f64, n: i64) -> i64 {
-    binomial_with(b, p, n, false)
+/// What the inversion sampler works out from `n` and `p` before it draws, kept for the next draw with the same ones (as
+/// NumPy's `binomial_t` is).
+#[derive(Default)]
+pub(super) struct BinomialSetup {
+    key: Option<(i64, u64, bool)>,
+    qn: f64,
+    bound: i64,
 }
 
-pub(super) fn legacy_binomial<B: BitGenerator>(b: &mut B, p: f64, n: i64) -> i64 {
-    binomial_with(b, p, n, true)
+pub(super) fn binomial<B: BitGenerator>(
+    b: &mut B,
+    p: f64,
+    n: i64,
+    setup: &mut BinomialSetup,
+) -> i64 {
+    binomial_with(b, p, n, false, setup)
 }
 
-fn binomial_with<B: BitGenerator>(b: &mut B, p: f64, n: i64, legacy: bool) -> i64 {
+pub(super) fn legacy_binomial<B: BitGenerator>(
+    b: &mut B,
+    p: f64,
+    n: i64,
+    setup: &mut BinomialSetup,
+) -> i64 {
+    binomial_with(b, p, n, true, setup)
+}
+
+fn binomial_with<B: BitGenerator>(
+    b: &mut B,
+    p: f64,
+    n: i64,
+    legacy: bool,
+    setup: &mut BinomialSetup,
+) -> i64 {
     if n == 0 || p == 0.0 {
         return 0;
     }
     if p <= 0.5 {
         if p * n as f64 <= 30.0 {
-            binomial_inversion(b, n, p, legacy)
+            binomial_inversion(b, n, p, legacy, setup)
         } else {
             binomial_btpe(b, n, p, legacy)
         }
     } else {
         let q = 1.0 - p;
         if q * n as f64 <= 30.0 {
-            n - binomial_inversion(b, n, q, legacy)
+            n - binomial_inversion(b, n, q, legacy, setup)
         } else {
             n - binomial_btpe(b, n, q, legacy)
         }
     }
 }
 
-fn binomial_inversion<B: BitGenerator>(b: &mut B, n: i64, p: f64, legacy: bool) -> i64 {
+fn binomial_inversion<B: BitGenerator>(
+    b: &mut B,
+    n: i64,
+    p: f64,
+    legacy: bool,
+    setup: &mut BinomialSetup,
+) -> i64 {
     let q = 1.0 - p;
-    let qn = (n as f64 * if legacy { q.ln() } else { (-p).ln_1p() }).exp();
-    let np = n as f64 * p;
-    let bound = (n as f64).min(np + 10.0 * (np * q + 1.0).sqrt()) as i64;
+    let key = Some((n, p.to_bits(), legacy));
+    if setup.key != key {
+        let np = n as f64 * p;
+        setup.key = key;
+        setup.qn = (n as f64 * if legacy { q.ln() } else { (-p).ln_1p() }).exp();
+        setup.bound = (n as f64).min(np + 10.0 * (np * q + 1.0).sqrt()) as i64;
+    }
+    let (qn, bound) = (setup.qn, setup.bound);
     let mut x = 0_i64;
     let mut px = qn;
     let mut u = b.next_double();
@@ -1165,4 +1201,25 @@ pub(super) fn legacy_beta<B: BitGenerator>(
     let ga = legacy_standard_gamma(b, cache, a);
     let gb = legacy_standard_gamma(b, cache, bb);
     ga / (ga + gb)
+}
+
+#[cfg(test)]
+mod binomial_setup_tests {
+    use super::*;
+    use crate::random::PCG64;
+
+    #[test]
+    fn a_kept_setup_draws_what_a_fresh_one_does() {
+        let (mut a, mut b) = (
+            PCG64::from_state_and_stream(7, 3),
+            PCG64::from_state_and_stream(7, 3),
+        );
+        let mut kept = BinomialSetup::default();
+        for i in 0..3000_i64 {
+            let (n, p) = [(10, 0.5), (10, 0.9), (40, 0.1), (500, 0.4)][(i / 7 % 4) as usize];
+            let legacy = i % 2 == 0;
+            let fresh = binomial_with(&mut a, p, n, legacy, &mut BinomialSetup::default());
+            assert_eq!(binomial_with(&mut b, p, n, legacy, &mut kept), fresh);
+        }
+    }
 }

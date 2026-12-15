@@ -143,10 +143,10 @@ pub fn zhseqr_work_size(job: SchurJob, compz: Compz, n: i32, ilo: i32, ihi: i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `shseqr` | 64 | 158003 | 137358 | 1.15 |
-| `dhseqr` | 64 | 303446 | 260541 | 1.16 |
-| `chseqr` | 64 | 900719 | 854586 | 1.05 |
-| `zhseqr` | 64 | 1684880 | 1194938 | 1.41 |
+| `shseqr` | 64 | 153524 | 148216 | 1.04 |
+| `dhseqr` | 64 | 295366 | 267466 | 1.10 |
+| `chseqr` | 64 | 926719 | 929798 | 1.00 |
+| `zhseqr` | 64 | 1749216 | 1235971 | 1.42 |
 
 Function documentation: `shseqr`: Real Single Precision implementation of `hseqr`
 

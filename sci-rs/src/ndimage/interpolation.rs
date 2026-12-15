@@ -12,6 +12,7 @@
     clippy::needless_range_loop
 )]
 
+use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use super::filters::{BoundaryMode, strides};
@@ -69,6 +70,14 @@ enum Init {
 }
 
 fn filter_line(c: &mut [f64], poles: &[f64], init: Init) {
+    let (lines, _) = c.as_chunks_mut::<1>();
+    filter_lines(lines, poles, init);
+}
+
+/// The prefilter of `L` lines of one length side by side (`c[i][t]` is element `i` of line `t`): each line takes the operations
+/// it would take alone, and the recursions, each a chain of dependent operations, run next to one another.
+#[inline(always)]
+fn filter_lines<const L: usize>(c: &mut [[f64; L]], poles: &[f64], init: Init) {
     let n = c.len();
     if n < 2 {
         return;
@@ -77,8 +86,15 @@ fn filter_line(c: &mut [f64], poles: &[f64], init: Init) {
     for &z in poles {
         gain *= (1.0 - z) * (1.0 - 1.0 / z);
     }
-    for v in c.iter_mut() {
+    for v in c.as_flattened_mut() {
         *v *= gain;
+    }
+    // `acc[t] += w * c[i][t]`
+    #[inline(always)]
+    fn add<const L: usize>(acc: &mut [f64; L], w: f64, row: [f64; L]) {
+        for (a, v) in acc.iter_mut().zip(row) {
+            *a += w * v;
+        }
     }
     for &z in poles {
         // the causal initialisation
@@ -86,12 +102,16 @@ fn filter_line(c: &mut [f64], poles: &[f64], init: Init) {
             Init::Mirror => {
                 let z_n_1 = z.powi(n as i32 - 1);
                 let mut z_i = z;
-                c[0] += z_n_1 * c[n - 1];
+                let mut first = c[0];
+                add(&mut first, z_n_1, c[n - 1]);
                 for i in 1..n - 1 {
-                    c[0] += z_i * (c[i] + z_n_1 * c[n - 1 - i]);
+                    let (near, far) = (c[i], c[n - 1 - i]);
+                    for t in 0..L {
+                        first[t] += z_i * (near[t] + z_n_1 * far[t]);
+                    }
                     z_i *= z;
                 }
-                c[0] /= 1.0 - z_n_1 * z_n_1;
+                c[0] = first.map(|v| v / (1.0 - z_n_1 * z_n_1));
             }
             Init::Reflect => {
                 // the sum over the reflected, periodic extension: period 2n, symmetric about -1/2
@@ -100,42 +120,51 @@ fn filter_line(c: &mut [f64], poles: &[f64], init: Init) {
                 let mut z_k = 1.0;
                 for k in 1..=n {
                     z_k *= z;
-                    sum += z_k * c[k - 1];
+                    add(&mut sum, z_k, c[k - 1]);
                 }
                 let mut z_k = z_n;
                 for j in (1..n).rev() {
                     z_k *= z;
-                    sum += z_k * c[j];
+                    add(&mut sum, z_k, c[j]);
                 }
-                c[0] = sum / (1.0 - z_n * z_n);
+                c[0] = sum.map(|v| v / (1.0 - z_n * z_n));
             }
             Init::Wrap => {
                 let mut z_i = z;
+                let mut first = c[0];
                 for i in 1..n {
-                    c[0] += z_i * c[n - i];
+                    add(&mut first, z_i, c[n - i]);
                     z_i *= z;
                 }
-                c[0] /= 1.0 - z_i;
+                c[0] = first.map(|v| v / (1.0 - z_i));
             }
         }
-        for i in 1..n {
-            c[i] += z * c[i - 1];
+        let mut previous = c[0];
+        for row in &mut c[1..] {
+            add(row, z, previous);
+            previous = *row;
         }
         // the anticausal initialisation
         match init {
-            Init::Mirror => c[n - 1] = (z * c[n - 2] + c[n - 1]) * z / (z * z - 1.0),
-            Init::Reflect => c[n - 1] *= z / (z - 1.0),
+            Init::Mirror => {
+                let (before, last) = (c[n - 2], c[n - 1]);
+                c[n - 1] = std::array::from_fn(|t| (z * before[t] + last[t]) * z / (z * z - 1.0));
+            }
+            Init::Reflect => c[n - 1] = c[n - 1].map(|v| v * (z / (z - 1.0))),
             Init::Wrap => {
                 let mut z_i = z;
+                let mut last = c[n - 1];
                 for i in 0..n - 1 {
-                    c[n - 1] += z_i * c[i];
+                    add(&mut last, z_i, c[i]);
                     z_i *= z;
                 }
-                c[n - 1] *= z / (z_i - 1.0);
+                c[n - 1] = last.map(|v| v * (z / (z_i - 1.0)));
             }
         }
-        for i in (0..n - 1).rev() {
-            c[i] = z * (c[i + 1] - c[i]);
+        let mut next = c[n - 1];
+        for row in c[..n - 1].iter_mut().rev() {
+            *row = std::array::from_fn(|t| z * (next[t] - row[t]));
+            next = *row;
         }
     }
 }
@@ -148,6 +177,50 @@ fn init_of(mode: BoundaryMode) -> Init {
         | BoundaryMode::Constant
         | BoundaryMode::GridConstant
         | BoundaryMode::Wrap => Init::Mirror,
+    }
+}
+
+widened! {
+    /// [`filter_line`] on every line of `data` along an axis of length `n` and stride `step` (`total` elements in all), sixteen
+    /// lines at a time.
+    fn filter_along(data: &mut [f64], sizes: [usize; 3], ps: &[f64], init: Init) {
+        let [n, step, total] = sizes;
+        // the first element of every line along the axis
+        let mut bases = (0..total)
+            .step_by(n * step)
+            .flat_map(|outer| outer..outer + step);
+        let mut batch = vec![[0.0; 16]; n];
+        let mut line = vec![0.0; n];
+        loop {
+            let mut group = [0; 16];
+            let mut count = 0;
+            for (slot, base) in group.iter_mut().zip(&mut bases) {
+                *slot = base;
+                count += 1;
+            }
+            if count == 16 {
+                for (i, row) in batch.iter_mut().enumerate() {
+                    *row = group.map(|base| data[base + i * step]);
+                }
+                filter_lines(&mut batch, ps, init);
+                for (i, row) in batch.iter().enumerate() {
+                    for (&base, &v) in group.iter().zip(row) {
+                        data[base + i * step] = v;
+                    }
+                }
+            } else {
+                for &base in &group[..count] {
+                    for (i, v) in line.iter_mut().enumerate() {
+                        *v = data[base + i * step];
+                    }
+                    filter_line(&mut line, ps, init);
+                    for (i, &v) in line.iter().enumerate() {
+                        data[base + i * step] = v;
+                    }
+                }
+                break;
+            }
+        }
     }
 }
 
@@ -182,18 +255,8 @@ pub fn spline_filter1d(
     let ps = poles(order);
     let init = init_of(mode);
     let total: usize = shape.iter().product();
-    let mut line = vec![0.0; n];
-    for base in 0..total {
-        if (base / step) % n != 0 {
-            continue;
-        }
-        for i in 0..n {
-            line[i] = data[base + i * step];
-        }
-        filter_line(&mut line, &ps, init);
-        for i in 0..n {
-            data[base + i * step] = line[i];
-        }
+    if total > 0 {
+        filter_along(&mut data, [n, step, total], &ps, init);
     }
     NdArray::from_vec(data, input.shape())
 }
@@ -526,6 +589,66 @@ fn transform(
     NdArray::from_vec(out, out_shape)
 }
 
+/// The separable transform of a two-dimensional array none of whose stencils takes the constant inside: the sums of
+/// [`Stencil::walk`], in its order, with the loops over the taps unrolled.
+struct Plane<'a> {
+    data: &'a [f64],
+    /// The length of a row of `data`.
+    row: usize,
+    at: &'a [usize],
+    wt: &'a [f64],
+    outside: &'a [bool],
+    out_shape: [usize; 2],
+    cval: f64,
+}
+
+impl Plane<'_> {
+    #[inline(always)]
+    fn walk<const T: usize>(&self, out: &mut [f64]) {
+        let [n0, n1] = self.out_shape;
+        let (at, _) = self.at.as_chunks::<T>();
+        let (wt, _) = self.wt.as_chunks::<T>();
+        for (i, line) in out.chunks_exact_mut(n1).enumerate() {
+            if self.outside[i] {
+                line.fill(self.cval);
+                continue;
+            }
+            let (a0, w0) = (&at[i], &wt[i]);
+            let rows: [&[f64]; T] = a0.map(|a| &self.data[a * self.row..(a + 1) * self.row]);
+            let columns = at[n0..n0 + n1].iter().zip(&wt[n0..n0 + n1]);
+            for ((v, &outside), (a1, w1)) in
+                line.iter_mut().zip(&self.outside[n0..n0 + n1]).zip(columns)
+            {
+                if outside {
+                    *v = self.cval;
+                    continue;
+                }
+                let mut sum = 0.0;
+                for (values, &w) in rows.iter().zip(w0) {
+                    for (&a, &u) in a1.iter().zip(w1) {
+                        sum += w * u * values[a];
+                    }
+                }
+                *v = sum;
+            }
+        }
+    }
+}
+
+widened! {
+    /// [`Plane::walk`] for the number of taps of the order.
+    fn walk_plane(plane: &Plane<'_>, taps: usize, out: &mut [f64]) {
+        match taps {
+            1 => plane.walk::<1>(out),
+            2 => plane.walk::<2>(out),
+            3 => plane.walk::<3>(out),
+            4 => plane.walk::<4>(out),
+            5 => plane.walk::<5>(out),
+            _ => plane.walk::<6>(out),
+        }
+    }
+}
+
 /// As [`transform`] for coordinates of which each depends on the index of its own axis only (`axis_coord(axis, index)`, as in `shift`
 /// and `zoom`): the stencil of every index of every axis is worked out once, and a point only walks them.
 fn transform_separable(
@@ -561,6 +684,20 @@ fn transform_separable(
         }
     }
     let total: usize = out_shape.iter().product();
+    if nd == 2 && total > 0 && !at.contains(&NONE) {
+        let plane = Plane {
+            data: &data,
+            row: st[0],
+            at: &at,
+            wt: &wt,
+            outside: &outside,
+            out_shape: [out_shape[0], out_shape[1]],
+            cval: o.cval,
+        };
+        let mut out = vec![0.0; total];
+        walk_plane(&plane, taps, &mut out);
+        return NdArray::from_vec(out, out_shape);
+    }
     let mut out = Vec::with_capacity(total);
     let mut idx = vec![0_usize; nd];
     let mut base = vec![0_usize; nd];
@@ -842,4 +979,35 @@ pub fn rotate(
         Some(&out_plane),
         o,
     )
+}
+
+#[cfg(test)]
+mod line_group_tests {
+    use super::*;
+
+    #[test]
+    fn lines_filtered_together_have_the_bits_of_single_lines() {
+        for init in [Init::Mirror, Init::Reflect, Init::Wrap] {
+            for n in [2, 3, 29] {
+                let ps = poles(5);
+                let mut group = vec![[0.0; 8]; n];
+                for (i, v) in group.as_flattened_mut().iter_mut().enumerate() {
+                    *v = (i as f64 * 0.37).sin();
+                }
+                let single: Vec<Vec<f64>> = (0..8)
+                    .map(|t| {
+                        let mut line: Vec<f64> = group.iter().map(|r| r[t]).collect();
+                        filter_line(&mut line, &ps, init);
+                        line
+                    })
+                    .collect();
+                filter_lines(&mut group, &ps, init);
+                for (t, line) in single.iter().enumerate() {
+                    for (row, v) in group.iter().zip(line) {
+                        assert_eq!(row[t].to_bits(), v.to_bits());
+                    }
+                }
+            }
+        }
+    }
 }

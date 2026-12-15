@@ -105,10 +105,10 @@ pub fn zggbak(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggbak` | 128 | 30066 | 22462 | 1.34 |
-| `dggbak` | 128 | 56009 | 53445 | 1.05 |
-| `cggbak` | 128 | 56049 | 52702 | 1.06 |
-| `zggbak` | 128 | 82882 | 75647 | 1.10 |
+| `sggbak` | 128 | 29678 | 27256 | 1.09 |
+| `dggbak` | 128 | 55060 | 52568 | 1.05 |
+| `cggbak` | 128 | 57031 | 52253 | 1.09 |
+| `zggbak` | 128 | 81754 | 75067 | 1.09 |
 
 Function documentation: `sggbak`: Real Single Precision implementation of ggbak
 
@@ -192,10 +192,10 @@ pub fn zggbal(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggbal` | 128 | 117709 | 195247 | 0.60 |
-| `dggbal` | 128 | 210550 | 354653 | 0.59 |
-| `cggbal` | 128 | 178950 | 316908 | 0.56 |
-| `zggbal` | 128 | 248451 | 450148 | 0.55 |
+| `sggbal` | 128 | 117746 | 197123 | 0.60 |
+| `dggbal` | 128 | 208227 | 342939 | 0.61 |
+| `cggbal` | 128 | 176595 | 298202 | 0.59 |
+| `zggbal` | 128 | 246620 | 440104 | 0.56 |
 
 Function documentation: `sggbal`: Real Single Precision implementation of ggbal
 
@@ -335,10 +335,10 @@ pub fn zgges_work_size(n: i32, jobvsl: EigJob) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgges` | 64 | 249202 | 264388 | 0.94 |
-| `dgges` | 64 | 316755 | 325530 | 0.97 |
-| `cgges` | 64 | 883938 | 1338916 | 0.66 |
-| `zgges` | 64 | 1353263 | 1066498 | 1.27 |
+| `sgges` | 64 | 248654 | 241865 | 1.03 |
+| `dgges` | 64 | 310111 | 292465 | 1.06 |
+| `cgges` | 64 | 871625 | 952898 | 0.91 |
+| `zgges` | 64 | 1349400 | 994251 | 1.36 |
 
 Function documentation: `sgges`: Real Single Precision implementation of gges
 
@@ -478,10 +478,10 @@ pub fn zgges3_work_size(jobvsl: EigJob, jobvsr: EigJob, sort: SortEig, n: i32) -
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgges3` | 64 | 309010 | 395328 | 0.78 |
-| `dgges3` | 64 | 374988 | 492232 | 0.76 |
-| `cgges3` | 64 | 1232305 | 1399616 | 0.88 |
-| `zgges3` | 64 | 1689010 | 1343129 | 1.26 |
+| `sgges3` | 64 | 307837 | 450328 | 0.68 |
+| `dgges3` | 64 | 368170 | 554690 | 0.66 |
+| `cgges3` | 64 | 1215680 | 1278493 | 0.95 |
+| `zgges3` | 64 | 1683312 | 1472216 | 1.14 |
 
 Function documentation: `sgges3`: Real Single Precision implementation of gges3
 
@@ -619,10 +619,10 @@ pub fn zggesx_work_size(sense: Sense, n: i32, jobvsl: EigJob) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggesx` | 64 | 249949 | 266012 | 0.94 |
-| `dggesx` | 64 | 312881 | 324280 | 0.96 |
-| `cggesx` | 64 | 881620 | 1335660 | 0.66 |
-| `zggesx` | 64 | 1360707 | 1100467 | 1.24 |
+| `sggesx` | 64 | 248762 | 241444 | 1.03 |
+| `dggesx` | 64 | 323072 | 294698 | 1.10 |
+| `cggesx` | 64 | 874347 | 930756 | 0.94 |
+| `zggesx` | 64 | 1394309 | 987188 | 1.41 |
 
 Function documentation: `sggesx`: Real Single Precision implementation of ggesx
 
@@ -749,10 +749,10 @@ pub fn zggev_work_size(n: i32, jobvl: EigJob) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggev` | 64 | 336702 | 391147 | 0.86 |
-| `dggev` | 64 | 421510 | 477056 | 0.88 |
-| `cggev` | 64 | 1154183 | 1545024 | 0.75 |
-| `zggev` | 64 | 1701564 | 1339206 | 1.27 |
+| `sggev` | 64 | 334374 | 335303 | 1.00 |
+| `dggev` | 64 | 412898 | 398769 | 1.04 |
+| `cggev` | 64 | 1140042 | 1107386 | 1.03 |
+| `zggev` | 64 | 1693246 | 1277224 | 1.33 |
 
 Function documentation: `sggev`: Real Single Precision implementation of ggev
 
@@ -879,10 +879,10 @@ pub fn zggev3_work_size(jobvl: EigJob, jobvr: EigJob, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggev3` | 64 | 390880 | 523473 | 0.75 |
-| `dggev3` | 64 | 472688 | 638124 | 0.74 |
-| `cggev3` | 64 | 1502975 | 1569890 | 0.96 |
-| `zggev3` | 64 | 2054759 | 1625024 | 1.26 |
+| `sggev3` | 64 | 395655 | 547774 | 0.72 |
+| `dggev3` | 64 | 468226 | 642620 | 0.73 |
+| `cggev3` | 64 | 1495802 | 1406409 | 1.06 |
+| `zggev3` | 64 | 2036443 | 1697990 | 1.20 |
 
 Function documentation: `sggev3`: Real Single Precision implementation of ggev3
 
@@ -1023,10 +1023,10 @@ pub fn zggevx_work_size(balanc: BalanceJob, jobvl: EigJob, jobvr: EigJob, sense:
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggevx` | 64 | 332967 | 388251 | 0.86 |
-| `dggevx` | 64 | 420233 | 479425 | 0.88 |
-| `cggevx` | 64 | 1198316 | 1589278 | 0.75 |
-| `zggevx` | 64 | 1740973 | 1391320 | 1.25 |
+| `sggevx` | 64 | 332384 | 340635 | 0.98 |
+| `dggevx` | 64 | 411016 | 395166 | 1.04 |
+| `cggevx` | 64 | 1195016 | 1123712 | 1.06 |
+| `zggevx` | 64 | 1730080 | 1323080 | 1.31 |
 
 Function documentation: `sggevx`: Real Single Precision implementation of ggevx
 
@@ -1139,10 +1139,10 @@ pub fn zgghd3_work_size(n: i32, ilo: i32, ihi: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgghd3` | 64 | 186938 | 226954 | 0.82 |
-| `dgghd3` | 64 | 249724 | 275207 | 0.91 |
-| `cgghd3` | 64 | 890680 | 895740 | 0.99 |
-| `zgghd3` | 64 | 1197300 | 824873 | 1.45 |
+| `sgghd3` | 64 | 185061 | 304450 | 0.61 |
+| `dgghd3` | 64 | 245708 | 336071 | 0.73 |
+| `cgghd3` | 64 | 881216 | 874377 | 1.01 |
+| `zgghd3` | 64 | 1152810 | 918632 | 1.25 |
 
 Function documentation: `sgghd3`: Real Single Precision implementation of gghd3
 
@@ -1241,10 +1241,10 @@ pub fn zgghrd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgghrd` | 64 | 146782 | 137151 | 1.07 |
-| `dgghrd` | 64 | 188594 | 168309 | 1.12 |
-| `cgghrd` | 64 | 557688 | 969606 | 0.58 |
-| `zgghrd` | 64 | 864521 | 703525 | 1.23 |
+| `sgghrd` | 64 | 146141 | 134533 | 1.09 |
+| `dgghrd` | 64 | 191238 | 157628 | 1.21 |
+| `cgghrd` | 64 | 572929 | 620561 | 0.92 |
+| `zgghrd` | 64 | 859457 | 640292 | 1.34 |
 
 Function documentation: `sgghrd`: Real Single Precision implementation of gghrd
 
@@ -1411,14 +1411,14 @@ pub fn zgglse_work_size(m: i32, n: i32, p: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggglm` | 64 | 111346 | 147286 | 0.76 |
-| `sgglse` | 64 | 102914 | 133492 | 0.77 |
-| `dggglm` | 64 | 135475 | 186939 | 0.72 |
-| `dgglse` | 64 | 134519 | 180258 | 0.75 |
-| `cggglm` | 64 | 315702 | 380877 | 0.83 |
-| `cgglse` | 64 | 306809 | 330781 | 0.93 |
-| `zggglm` | 64 | 478010 | 433953 | 1.10 |
-| `zgglse` | 64 | 466414 | 416162 | 1.12 |
+| `sggglm` | 64 | 111515 | 148621 | 0.75 |
+| `sgglse` | 64 | 101605 | 145873 | 0.70 |
+| `dggglm` | 64 | 132733 | 185497 | 0.72 |
+| `dgglse` | 64 | 127278 | 186877 | 0.68 |
+| `cggglm` | 64 | 313196 | 309323 | 1.01 |
+| `cgglse` | 64 | 316485 | 306097 | 1.03 |
+| `zggglm` | 64 | 471115 | 414015 | 1.14 |
+| `zgglse` | 64 | 465294 | 409324 | 1.14 |
 
 Function documentation: `sggglm`: Real Single Precision implementation of `ggglm`
 
@@ -1574,14 +1574,14 @@ pub fn zggrqf_work_size(m: i32, p: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggqrf` | 128 | 540012 | 481182 | 1.12 |
-| `sggrqf` | 128 | 399691 | 374554 | 1.07 |
-| `dggqrf` | 128 | 792011 | 625678 | 1.27 |
-| `dggrqf` | 128 | 634328 | 535581 | 1.18 |
-| `cggqrf` | 128 | 1776384 | 1805936 | 0.98 |
-| `cggrqf` | 128 | 1620176 | 1276358 | 1.27 |
-| `zggqrf` | 128 | 2866317 | 1612847 | 1.78 |
-| `zggrqf` | 128 | 2725101 | 1488959 | 1.83 |
+| `sggqrf` | 128 | 539288 | 375526 | 1.44 |
+| `sggrqf` | 128 | 396371 | 353736 | 1.12 |
+| `dggqrf` | 128 | 760686 | 555516 | 1.37 |
+| `dggrqf` | 128 | 613432 | 492329 | 1.25 |
+| `cggqrf` | 128 | 1758061 | 1273112 | 1.38 |
+| `cggrqf` | 128 | 1607628 | 1132698 | 1.42 |
+| `zggqrf` | 128 | 2858449 | 1660530 | 1.72 |
+| `zggrqf` | 128 | 2726060 | 1570295 | 1.74 |
 
 Function documentation: `sggqrf`: Real Single Precision implementation of `ggqrf`
 
@@ -2029,14 +2029,14 @@ pub fn ztgsja(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sggsvd3` | 64 | 565878 | 657012 | 0.86 |
-| `sggsvp3` | 128 | 683043 | 652614 | 1.05 |
-| `dggsvd3` | 64 | 746098 | 809427 | 0.92 |
-| `dggsvp3` | 128 | 1001074 | 854132 | 1.17 |
-| `cggsvd3` | 64 | 1970230 | 3272312 | 0.60 |
-| `cggsvp3` | 128 | 2120102 | 2158645 | 0.98 |
-| `zggsvd3` | 64 | 3006110 | 2502582 | 1.20 |
-| `zggsvp3` | 128 | 3307217 | 1867787 | 1.77 |
+| `sggsvd3` | 64 | 574219 | 609570 | 0.94 |
+| `sggsvp3` | 128 | 674770 | 610082 | 1.11 |
+| `dggsvd3` | 64 | 748877 | 772191 | 0.97 |
+| `dggsvp3` | 128 | 961821 | 834829 | 1.15 |
+| `cggsvd3` | 64 | 1934484 | 2569359 | 0.75 |
+| `cggsvp3` | 128 | 2105154 | 2171981 | 0.97 |
+| `zggsvd3` | 64 | 3068204 | 2405757 | 1.28 |
+| `zggsvp3` | 128 | 3315931 | 2144776 | 1.55 |
 
 Function documentation: `sggsvd3`: Real Single Precision implementation of `sggsvd3`
 

@@ -427,17 +427,19 @@ where
                 if upper {
                     if j > 1 {
                         let jlen = kd.min(j - 1);
-                        let xs: Vec<T> =
-                            ab[aoff(kd + 1 - jlen, j)..aoff(kd + 1 - jlen, j) + jlen].to_vec();
-                        axpy_loop(alpha, &xs, &mut x[j - jlen - 1..j - 1]);
+                        let col = &ab[aoff(kd + 1 - jlen, j)..aoff(kd + 1 - jlen, j) + jlen];
+                        axpy_loop(alpha, col, &mut x[j - jlen - 1..j - 1]);
                         let i = T::iamax(&x[..j - 1]);
                         xmax = x[i - 1].abs1();
                     }
                 } else if j < n {
                     let jlen = kd.min(n - j);
                     if jlen > 0 {
-                        let xs: Vec<T> = ab[aoff(2, j)..aoff(2, j) + jlen].to_vec();
-                        axpy_loop(alpha, &xs, &mut x[j..j + jlen]);
+                        axpy_loop(
+                            alpha,
+                            &ab[aoff(2, j)..aoff(2, j) + jlen],
+                            &mut x[j..j + jlen],
+                        );
                     }
                     let i = j + T::iamax(&x[j..n]);
                     xmax = x[i - 1].abs1();

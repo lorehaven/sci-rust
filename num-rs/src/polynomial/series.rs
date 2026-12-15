@@ -329,7 +329,13 @@ impl Series {
     /// `p(x)` at the points of an array.
     #[must_use]
     pub fn call(&self, x: &NdArray<f64>) -> NdArray<f64> {
-        x.map(|&v| self.eval(v))
+        let mapped: Vec<f64> = x
+            .c_data()
+            .iter()
+            .map(|&v| mapdomain(v, self.domain, self.window))
+            .collect();
+        NdArray::from_vec(self.kind.vals(&mapped, &self.coef), x.shape())
+            .unwrap_or_else(|_| unreachable!("one value per point"))
     }
 
     /// `p + q`.

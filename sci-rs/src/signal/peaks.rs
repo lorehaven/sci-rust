@@ -8,7 +8,13 @@ fn value_error(message: impl Into<String>) -> NumError {
 
 /// The local maxima (plateaus count as one, at the middle): `(midpoints, left_edges, right_edges)`.
 fn local_maxima_1d(x: &[f64]) -> (Vec<usize>, Vec<usize>, Vec<usize>) {
-    let (mut mid, mut left, mut right) = (Vec::new(), Vec::new(), Vec::new());
+    // room for a peak every fourth sample, so that the lists of a noisy signal are not moved while they grow
+    let room = x.len() / 4;
+    let (mut mid, mut left, mut right) = (
+        Vec::with_capacity(room),
+        Vec::with_capacity(room),
+        Vec::with_capacity(room),
+    );
     if x.len() < 3 {
         return (mid, left, right);
     }
@@ -239,14 +245,11 @@ fn select_by_distance(peaks: &[usize], priority: &[f64], distance: f64) -> Vec<b
     let n = peaks.len();
     let dist = distance.ceil();
     let mut keep = vec![true; n];
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| {
-        priority[a]
-            .partial_cmp(&priority[b])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    // the priorities are sorted with their indices beside them, so that a comparison does not have to look them up
+    let mut order: Vec<(f64, usize)> = priority.iter().copied().zip(0..n).collect();
+    order.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
     for i in (0..n).rev() {
-        let j = order[i];
+        let j = order[i].1;
         if !keep[j] {
             continue;
         }

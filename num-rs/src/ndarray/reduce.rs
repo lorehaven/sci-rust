@@ -94,6 +94,12 @@ fn is_nan_like<T: PartialOrd>(x: &T) -> bool {
     x.partial_cmp(x).is_none()
 }
 
+/// The order of `f64` values with every NaN after every number (and `-0.0` equal to `0.0`), as NumPy sorts.
+fn nan_last(a: &f64, b: &f64) -> std::cmp::Ordering {
+    a.partial_cmp(b)
+        .unwrap_or_else(|| a.is_nan().cmp(&b.is_nan()))
+}
+
 /// The extreme of a lane by `better(x, acc)` (`<` for the minimum): NaN wins, as in NumPy. Eight running extremes over blocks
 /// of eight keep the loop free of a dependency chain, so that it vectorises.
 fn extremum<T: PartialOrd + Clone>(r: &[T], better: impl Fn(&T, &T) -> bool) -> Option<T> {
@@ -343,21 +349,44 @@ impl<T: Clone> NdArray<T> {
         self.reduce(axis, |r| Ok(r.iter().cloned().fold(T::one(), |a, b| a * b)))
     }
 
-    /// The minimum or maximum of everything, for a contiguous `f64` array, from the vector kernel.
-    fn extremum_f64(&self, max: bool) -> Option<NdArray<T>>
+    /// The minimum or maximum of everything, or along the last axis of a C-contiguous array, for `f64` and `f32`, one row at
+    /// a time from the vector kernel.
+    fn extremum_floats(&self, axis: Option<isize>, max: bool) -> Option<NdArray<T>>
     where
         T: 'static,
     {
         use std::any::Any;
-        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
-        let best = floats.with_contiguous(|v| crate::vector::extremum(v, max))??;
-        let boxed: Box<dyn Any> = Box::new(vec![best]);
+        let (len, shape): (usize, &[usize]) = match axis {
+            None if self.size() > 0 => (self.size(), &[]),
+            None => return None,
+            Some(a) => {
+                let ax = normalize_axis(a, self.ndim()).ok()?;
+                if ax + 1 != self.ndim() || self.shape[ax] == 0 || !self.is_c_contiguous() {
+                    return None;
+                }
+                (self.shape[ax], &self.shape[..ax])
+            }
+        };
+        let rows = shape.iter().product::<usize>();
+        let boxed: Box<dyn Any> = if let Some(floats) =
+            (self as &dyn Any).downcast_ref::<NdArray<f64>>()
+        {
+            let mut out = vec![0.0; rows];
+            floats.with_contiguous(|v| crate::vector::extremum_rows(v, len, max, &mut out))?;
+            Box::new(out)
+        } else {
+            let floats = (self as &dyn Any).downcast_ref::<NdArray<f32>>()?;
+            let mut out = vec![0.0; rows];
+            floats.with_contiguous(|v| crate::vector::extremum_rows_f32(v, len, max, &mut out))?;
+            Box::new(out)
+        };
         let data = *boxed.downcast::<Vec<T>>().ok()?;
-        NdArray::from_vec(data, &[]).ok()
+        NdArray::from_vec(data, shape).ok()
     }
 
-    /// The position of the first minimum or maximum (or of the first NaN) of a C-contiguous `f64` array, from the vector kernel.
-    fn arg_extremum_f64(&self, max: bool) -> Option<NdArray<usize>>
+    /// The position of the first minimum or maximum (or of the first NaN) of everything, or along the last axis, of a
+    /// C-contiguous `f64` or `f32` array, from the vector kernel.
+    fn arg_extremum_floats(&self, axis: Option<isize>, max: bool) -> Option<NdArray<usize>>
     where
         T: 'static,
     {
@@ -365,34 +394,75 @@ impl<T: Clone> NdArray<T> {
         if !self.is_c_contiguous() {
             return None;
         }
-        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
-        let at = floats.with_contiguous(|v| {
-            let best = crate::vector::extremum(v, max)?;
-            Some(crate::vector::first_position(v, best))
-        })??;
-        NdArray::from_vec(vec![at], &[]).ok()
-    }
-
-    /// The minimum or maximum along the last axis of a C-contiguous `f64` array, one row at a time from the vector kernel.
-    fn last_axis_extremum_f64(&self, axis: Option<isize>, max: bool) -> Option<NdArray<T>>
-    where
-        T: 'static,
-    {
-        use std::any::Any;
-        let ax = normalize_axis(axis?, self.ndim()).ok()?;
-        if ax + 1 != self.ndim() || self.shape[ax] == 0 || !self.is_c_contiguous() {
+        let (len, shape): (usize, &[usize]) = match axis {
+            None => (self.size(), &[]),
+            Some(a) => {
+                let ax = normalize_axis(a, self.ndim()).ok()?;
+                if ax + 1 != self.ndim() {
+                    return None;
+                }
+                (self.shape[ax], &self.shape[..ax])
+            }
+        };
+        if len == 0 {
             return None;
         }
-        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
-        let len = self.shape[ax];
-        let best: Vec<f64> = floats.with_contiguous(|v| {
-            v.chunks_exact(len)
-                .map(|row| crate::vector::extremum(row, max).unwrap_or(f64::NAN))
-                .collect()
+        let mut at = vec![0; shape.iter().product()];
+        if let Some(floats) = (self as &dyn Any).downcast_ref::<NdArray<f64>>() {
+            floats.with_contiguous(|v| crate::vector::arg_extremum_rows(v, len, max, &mut at))?;
+        } else {
+            let floats = (self as &dyn Any).downcast_ref::<NdArray<f32>>()?;
+            floats
+                .with_contiguous(|v| crate::vector::arg_extremum_rows_f32(v, len, max, &mut at))?;
+        }
+        NdArray::from_vec(at, shape).ok()
+    }
+
+    /// [`NdArray::argmin`] or [`NdArray::argmax`] along an outer axis of a contiguous array: the rows are swept one after the
+    /// other, each column keeping its best value and where it was (`better` is strict, so the first one stays; a NaN beats
+    /// every number and is not beaten). `None` if the array or the axis does not suit that.
+    fn arg_rows(
+        &self,
+        axis: Option<isize>,
+        better: impl Fn(&T, &T) -> bool,
+    ) -> Option<NdArray<usize>>
+    where
+        T: PartialOrd,
+    {
+        let ax = normalize_axis(axis?, self.ndim()).ok()?;
+        if !self.is_c_contiguous() || ax + 1 >= self.ndim() || self.shape[ax] == 0 {
+            return None;
+        }
+        let (outer, len, inner) = (
+            self.shape[..ax].iter().product::<usize>(),
+            self.shape[ax],
+            self.shape[ax + 1..].iter().product::<usize>(),
+        );
+        let data = self.with_contiguous(|v| {
+            let mut at = vec![0_usize; outer * inner];
+            if inner == 0 {
+                return at;
+            }
+            let mut best: Vec<T> = Vec::with_capacity(inner);
+            for (o, at) in at.chunks_mut(inner).enumerate() {
+                let base = o * len * inner;
+                best.clear();
+                best.extend_from_slice(&v[base..base + inner]);
+                for l in 1..len {
+                    let row = &v[base + l * inner..base + (l + 1) * inner];
+                    for ((b, i), x) in best.iter_mut().zip(at.iter_mut()).zip(row) {
+                        if better(x, b) || (is_nan_like(x) && !is_nan_like(b)) {
+                            *b = x.clone();
+                            *i = l;
+                        }
+                    }
+                }
+            }
+            at
         })?;
-        let boxed: Box<dyn Any> = Box::new(best);
-        let data = *boxed.downcast::<Vec<T>>().ok()?;
-        NdArray::from_vec(data, &self.shape[..ax]).ok()
+        let mut shape = self.shape.clone();
+        shape.remove(ax);
+        NdArray::from_vec(data, &shape).ok()
     }
 
     /// `a.min(axis)`.
@@ -403,12 +473,7 @@ impl<T: Clone> NdArray<T> {
     where
         T: PartialOrd + 'static,
     {
-        if axis.is_none()
-            && let Some(done) = self.extremum_f64(false)
-        {
-            return Ok(done);
-        }
-        if let Some(done) = self.last_axis_extremum_f64(axis, false) {
+        if let Some(done) = self.extremum_floats(axis, false) {
             return Ok(done);
         }
         if let Some(done) = self.reduce_rows(axis, |a, b| {
@@ -437,12 +502,7 @@ impl<T: Clone> NdArray<T> {
     where
         T: PartialOrd + 'static,
     {
-        if axis.is_none()
-            && let Some(done) = self.extremum_f64(true)
-        {
-            return Ok(done);
-        }
-        if let Some(done) = self.last_axis_extremum_f64(axis, true) {
+        if let Some(done) = self.extremum_floats(axis, true) {
             return Ok(done);
         }
         if let Some(done) = self.reduce_rows(axis, |a, b| {
@@ -471,9 +531,10 @@ impl<T: Clone> NdArray<T> {
     where
         T: PartialOrd + 'static,
     {
-        if axis.is_none()
-            && let Some(done) = self.arg_extremum_f64(false)
-        {
+        if let Some(done) = self.arg_extremum_floats(axis, false) {
+            return Ok(done);
+        }
+        if let Some(done) = self.arg_rows(axis, |x, b| x < b) {
             return Ok(done);
         }
         self.reduce(axis, |r| {
@@ -494,9 +555,10 @@ impl<T: Clone> NdArray<T> {
     where
         T: PartialOrd + 'static,
     {
-        if axis.is_none()
-            && let Some(done) = self.arg_extremum_f64(true)
-        {
+        if let Some(done) = self.arg_extremum_floats(axis, true) {
+            return Ok(done);
+        }
+        if let Some(done) = self.arg_rows(axis, |x, b| x > b) {
             return Ok(done);
         }
         self.reduce(axis, |r| {
@@ -556,6 +618,21 @@ impl<T: Clone> NdArray<T> {
                 let mut shape = self.shape.clone();
                 shape.remove(ax);
                 return NdArray::from_vec(data, &shape);
+            }
+        }
+        if let Some(ax) = axis.and_then(|a| normalize_axis(a, self.ndim()).ok())
+            && self.is_c_contiguous()
+            && ax + 1 == self.ndim()
+            && self.shape[ax] > 0
+        {
+            // the last axis: each lane is a slice, added pairwise and converted on the way, with no array of floats made
+            let len = self.shape[ax];
+            if let Some(data) = self.with_contiguous(|v| {
+                v.chunks(len)
+                    .map(|lane| pairwise_sum_f64(lane) / len as f64)
+                    .collect::<Vec<f64>>()
+            }) {
+                return NdArray::from_vec(data, &self.shape[..ax]);
             }
         }
         // the sum of the floats (pairwise along the fastest axis, row by row along an outer one), over the count
@@ -782,6 +859,9 @@ impl<T: Clone> NdArray<T> {
         {
             return NdArray::from_vec(order, &self.shape);
         }
+        if let Some(order) = self.argsort_lanes_f64(normalize_axis(axis, self.ndim())?) {
+            return Ok(order);
+        }
         self.argsort_generic(axis)
     }
 
@@ -828,11 +908,75 @@ impl<T: Clone> NdArray<T> {
             v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             return NdArray::from_vec(v, &self.shape);
         }
+        if let Some(done) = self.sorted_lanes_f64(ax) {
+            return Ok(done);
+        }
         self.along_axis(ax, self.shape[ax], |lane| {
             let mut v = lane.to_vec();
             v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             v
         })
+    }
+
+    /// The lanes along `ax` of an `f64` array sorted (NaNs last), on several threads for a large array.
+    fn sorted_lanes_f64(&self, ax: usize) -> Option<NdArray<T>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+        let len = self.shape[ax];
+        let (last, ax) = (
+            isize::try_from(self.ndim()).ok()? - 1,
+            isize::try_from(ax).ok()?,
+        );
+        let moved = floats.moveaxis(&[ax], &[last]).ok()?;
+        let mut data = moved.to_vec();
+        let mut none = vec![(); data.len() / len.max(1)];
+        crate::parallel::map_lanes(&mut data, len, &mut none, 1, |lane, _| {
+            lane.sort_unstable_by(nan_last);
+        });
+        let sorted = NdArray::from_vec(data, moved.shape()).ok()?;
+        let sorted = if ax == last {
+            sorted
+        } else {
+            sorted.moveaxis(&[last], &[ax]).ok()?.copy()
+        };
+        let boxed: Box<dyn Any> = Box::new(sorted);
+        boxed.downcast::<NdArray<T>>().ok().map(|b| *b)
+    }
+
+    /// The positions that sort the lanes along `ax` of an `f64` array (stably, NaNs last), on several threads for a large
+    /// array.
+    fn argsort_lanes_f64(&self, ax: usize) -> Option<NdArray<usize>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+        let len = self.shape[ax];
+        if self.ndim() < 2 || len == 0 {
+            return None;
+        }
+        let (last, ax) = (
+            isize::try_from(self.ndim()).ok()? - 1,
+            isize::try_from(ax).ok()?,
+        );
+        let moved = floats.moveaxis(&[ax], &[last]).ok()?;
+        let mut data = moved.to_vec();
+        let mut order = vec![0_usize; data.len()];
+        crate::parallel::map_lanes(&mut data, len, &mut order, len, |lane, order| {
+            for (i, o) in order.iter_mut().enumerate() {
+                *o = i;
+            }
+            order.sort_by(|&i, &j| nan_last(&lane[i], &lane[j]));
+        });
+        let order = NdArray::from_vec(order, moved.shape()).ok()?;
+        if ax == last {
+            Some(order)
+        } else {
+            Some(order.moveaxis(&[last], &[ax]).ok()?.copy())
+        }
     }
 
     /// A sorted copy of a one-dimensional `f64` array, by the radix sort.
@@ -974,5 +1118,105 @@ mod cumulative_tests {
         assert_eq!(m.cumsum(None).unwrap().shape(), [12]);
         let e: NdArray<f32> = NdArray::from_values(vec![]);
         assert!(e.cumsum(None).unwrap().to_vec().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn matrix<T: Clone>(rows: usize, cols: usize, f: impl Fn(usize) -> T) -> NdArray<T> {
+        NdArray::from_vec((0..rows * cols).map(f).collect(), &[rows, cols]).unwrap()
+    }
+
+    #[test]
+    fn arg_extrema_and_extrema_along_either_axis() {
+        let a = matrix(90, 70, |i| match (i * 7919 + 13) % 211 {
+            0 if i % 3 == 0 => f64::NAN,
+            v => (v % 29) as f64,
+        });
+        let single = matrix(90, 70, |i| a.to_vec()[i] as f32);
+        for axis in [0_usize, 1] {
+            let moved = if axis == 0 { a.t() } else { a.view() };
+            let lanes = moved.shape()[0];
+            let len = moved.shape()[1];
+            let data = moved.to_vec();
+            for max in [false, true] {
+                let want: Vec<usize> = (0..lanes)
+                    .map(|l| {
+                        let lane = &data[l * len..(l + 1) * len];
+                        if let Some(at) = lane.iter().position(|v| v.is_nan()) {
+                            return at;
+                        }
+                        let mut best = 0;
+                        for (i, &v) in lane.iter().enumerate() {
+                            if (max && v > lane[best]) || (!max && v < lane[best]) {
+                                best = i;
+                            }
+                        }
+                        best
+                    })
+                    .collect();
+                let ax = Some(axis as isize);
+                let (got, got_single) = if max {
+                    (a.argmax(ax).unwrap(), single.argmax(ax).unwrap())
+                } else {
+                    (a.argmin(ax).unwrap(), single.argmin(ax).unwrap())
+                };
+                assert_eq!(got.to_vec(), want, "{axis} {max}");
+                assert_eq!(got_single.to_vec(), want, "f32 {axis} {max}");
+                let extremes = if max {
+                    single.max(ax).unwrap()
+                } else {
+                    single.min(ax).unwrap()
+                };
+                for (l, x) in extremes.to_vec().into_iter().enumerate() {
+                    let v = data[l * len + want[l]] as f32;
+                    assert!(x == v || (x.is_nan() && v.is_nan()), "{axis} {max} {l}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn mean_along_the_last_axis_is_the_pairwise_sum_over_the_length() {
+        let a = matrix(5, 1000, |i| (i * 7919 % 1009) as i64 * 1_000_000_007);
+        let got = a.mean(Some(1)).unwrap().to_vec();
+        for (got, lane) in got.into_iter().zip(a.to_vec().chunks(1000)) {
+            let floats: Vec<f64> = lane.iter().map(|&v| v as f64).collect();
+            assert_eq!(got.to_bits(), (pairwise_sum(&floats) / 1000.0).to_bits());
+        }
+    }
+
+    #[test]
+    fn lanes_sorted_on_threads_put_nan_last() {
+        // long enough for more than one thread
+        let a = matrix(400, 500, |i| {
+            if i % 97 == 0 {
+                f64::NAN
+            } else {
+                ((i * 7919 + 13) % 101) as f64
+            }
+        });
+        for axis in [0_isize, 1] {
+            let sorted = a.sorted(axis).unwrap();
+            let order = a.argsort(axis).unwrap();
+            let lanes = |x: &NdArray<f64>| if axis == 0 { x.t().copy() } else { x.copy() };
+            let order = if axis == 0 {
+                order.t().copy()
+            } else {
+                order.copy()
+            };
+            let (source, sorted) = (lanes(&a).to_vec(), lanes(&sorted).to_vec());
+            let len = a.shape()[axis as usize];
+            for (l, (lane, got)) in source.chunks(len).zip(sorted.chunks(len)).enumerate() {
+                let mut want: Vec<usize> = (0..len).collect();
+                want.sort_by(|&i, &j| nan_last(&lane[i], &lane[j]));
+                assert_eq!(&order.to_vec()[l * len..(l + 1) * len], &want[..]);
+                for (g, &i) in got.iter().zip(&want) {
+                    assert!(*g == lane[i] || (g.is_nan() && lane[i].is_nan()));
+                }
+            }
+        }
     }
 }

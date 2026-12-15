@@ -15,6 +15,11 @@ readme.workspace = true
 name = "num_core"
 path = "src/lib.rs"
 
+[features]
+# Faster kernels that need `unsafe` (wider vector instructions picked at run time, ...). Off by default: the default
+# build is safe Rust.
+unsafe = []
+
 [dependencies]
 
 [dev-dependencies]

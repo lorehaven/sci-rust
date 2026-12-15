@@ -2,1198 +2,1105 @@
 
 806 cases compared of 806. The factor is NumPy's time over num-rs's: above 1 num-rs is faster.
 
-Geometric mean of the factor: **1.20**; num-rs is faster in 546 cases, slower in 260.
+Geometric mean of the factor: **1.79**; num-rs is faster in 639 cases, slower in 167.
 
 | group | cases | geometric mean | slowest case (factor) |
 | --- | ---: | ---: | --- |
-| bitwise | 16 | 1.17 | left_shift by 3 1000000 (1.01) |
-| broadcast | 9 | 1.82 | where (1000,1000) vs scalar (0.96) |
-| creation | 12 | 0.43 | diag 1000 from vector (0.07) |
-| datetime | 9 | 0.28 | datetime64 + timedelta64 (0.13) |
-| elementwise | 165 | 0.81 | cbrt 100000 (0.06) |
-| fft | 33 | 1.35 | fftshift 1000x1000 (0.29) |
-| linalg | 69 | 1.58 | einsum i,i-> 1000000 (0.05) |
-| logic | 42 | 1.35 | array_equal 100000 (0.14) |
-| ma | 39 | 1.89 | exp 1000000 masked (0.34) |
-| manipulation | 45 | 0.77 | pad constant 100000 (0.07) |
-| nanfuncs | 40 | 2.35 | nanmax axis1 1000x1000 (0.46) |
-| numerics | 7 | 0.71 | convolve 100000 x 6 full (0.30) |
-| polynomial | 30 | 1.25 | polynomial.polyvander deg 10, 100000 (0.09) |
-| random | 77 | 1.37 | default_rng binomial n 10 100000 (0.53) |
-| reductions | 102 | 1.44 | cumsum int64 1000000 (0.17) |
-| sets | 13 | 0.60 | isin 1000000 in 1000 (0.09) |
-| sorting | 28 | 0.82 | argsort random 1000000 (0.12) |
-| statistics | 22 | 1.86 | digitize 100000 into 100 bins (0.48) |
-| strings | 38 | 2.03 | strings.str_len 100000 (0.40) |
-| windows | 10 | 1.01 | kaiser 100000 (0.15) |
+| bitwise | 16 | 1.17 | bitwise_and 1000000 (0.96) |
+| broadcast | 9 | 1.87 | multiply scalar 1000000 (1.01) |
+| creation | 12 | 1.67 | logspace 100000 (0.90) |
+| datetime | 9 | 1.47 | is_busday (0.84) |
+| elementwise | 165 | 1.22 | log2 100000 (0.30) |
+| fft | 33 | 1.48 | fftshift 1000000 (0.87) |
+| linalg | 69 | 2.46 | matmul matrix-vector 1000x1000 (0.73) |
+| logic | 42 | 1.49 | isnan 100000 (0.71) |
+| ma | 39 | 2.31 | concatenate 1000000 masked (0.82) |
+| manipulation | 45 | 1.57 | take 100000 of 1000000 (0.76) |
+| nanfuncs | 40 | 2.71 | nanmax axis1 1000x1000 (0.80) |
+| numerics | 7 | 3.18 | interp 100000 in 1000 (0.93) |
+| polynomial | 30 | 2.93 | polynomial.polyvander deg 10, 100000 (0.75) |
+| random | 77 | 1.41 | default_rng binomial n 1000 100000 (0.76) |
+| reductions | 102 | 1.93 | argmax axis1 256x256 (0.44) |
+| sets | 13 | 4.33 | intersect1d 100000 (1.34) |
+| sorting | 28 | 1.82 | sort 1000 (0.56) |
+| statistics | 22 | 2.59 | histogram2d 100000 50x50 bins (0.97) |
+| strings | 38 | 2.38 | strings.center 100000 (0.88) |
+| windows | 10 | 2.52 | hanning 1000000 (1.15) |
 
 ## Slower than NumPy
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| einsum i,i-> 1000000 | 186.0 us | 3.63 ms | 0.05 |
-| cbrt 100000 | 44.5 us | 700.3 us | 0.06 |
-| pad constant 100000 | 15.7 us | 236.1 us | 0.07 |
-| pad reflect 100000 | 16.4 us | 240.4 us | 0.07 |
-| cbrt 1000000 | 477.5 us | 6.99 ms | 0.07 |
-| diag 1000 from vector | 54.3 us | 782.4 us | 0.07 |
-| identity 1000 | 54.2 us | 777.6 us | 0.07 |
-| eye 1000 | 54.5 us | 776.9 us | 0.07 |
-| astype int64 from f64 1000000 | 193.9 us | 2.54 ms | 0.08 |
-| astype int64 from f64 100000 | 19.5 us | 251.8 us | 0.08 |
-| einsum i,j->ij 1000 | 237.9 us | 2.91 ms | 0.08 |
-| pad edge 256x256 | 18.8 us | 228.3 us | 0.08 |
-| polynomial.polyvander deg 10, 100000 | 300.6 us | 3.50 ms | 0.09 |
-| isin 1000000 in 1000 | 1.71 ms | 19.63 ms | 0.09 |
-| isin invert 100000 in 1000 | 173.5 us | 1.97 ms | 0.09 |
-| isin 100000 in 1000 | 174.5 us | 1.96 ms | 0.09 |
-| resize 100000 -> 300000 | 30.7 us | 332.0 us | 0.09 |
-| arctan 100000 | 51.8 us | 540.1 us | 0.10 |
-| column_stack 2x100000 | 34.4 us | 356.8 us | 0.10 |
-| sin f32 1000000 | 281.4 us | 2.85 ms | 0.10 |
-| sin f32 100000 | 28.2 us | 285.5 us | 0.10 |
-| arctan 1000000 | 536.3 us | 5.34 ms | 0.10 |
-| kron 32x32 | 418.2 us | 4.06 ms | 0.10 |
-| cbrt 1000 | 748 ns | 7.0 us | 0.11 |
-| tan 100000 | 66.0 us | 562.8 us | 0.12 |
-| meshgrid 1000x1000 | 166.2 us | 1.40 ms | 0.12 |
-| tan 1000000 | 665.2 us | 5.56 ms | 0.12 |
-| argsort random 1000000 | 2.11 ms | 17.27 ms | 0.12 |
-| tanh 100000 | 59.0 us | 465.2 us | 0.13 |
-| tanh 1000000 | 600.5 us | 4.62 ms | 0.13 |
-| datetime64 + timedelta64 | 29.6 us | 226.8 us | 0.13 |
-| datetime64 - timedelta64 | 29.6 us | 226.6 us | 0.13 |
-| log10 100000 | 43.2 us | 325.7 us | 0.13 |
-| chebvander deg 10, 100000 | 503.4 us | 3.77 ms | 0.13 |
-| timedelta64 add | 29.0 us | 212.7 us | 0.14 |
-| datetime64 - datetime64 | 29.4 us | 211.3 us | 0.14 |
-| arctan2 100000 | 107.6 us | 754.7 us | 0.14 |
-| array_equal 100000 | 8.3 us | 58.0 us | 0.14 |
-| datetime64 less | 30.0 us | 208.6 us | 0.14 |
-| log10 1000000 | 476.1 us | 3.26 ms | 0.15 |
-| arctan2 1000000 | 1.12 ms | 7.52 ms | 0.15 |
-| array_equal 1000000 | 84.5 us | 555.5 us | 0.15 |
-| kaiser 100000 | 1.99 ms | 12.91 ms | 0.15 |
-| arctan 1000 | 842 ns | 5.4 us | 0.16 |
-| log f32 1000000 | 180.7 us | 1.15 ms | 0.16 |
-| log f32 100000 | 18.2 us | 115.1 us | 0.16 |
-| cumsum int64 1000000 | 207.3 us | 1.24 ms | 0.17 |
-| tan 1000 | 940 ns | 5.6 us | 0.17 |
-| log1p 1000000 | 498.6 us | 2.84 ms | 0.18 |
-| arctan2 1000 | 1.4 us | 7.6 us | 0.18 |
-| tanh 1000 | 876 ns | 4.6 us | 0.19 |
-| kaiser 1000000 | 24.46 ms | 129.10 ms | 0.19 |
-| log1p 100000 | 54.1 us | 284.5 us | 0.19 |
-| argsort int64 1000000 | 1.76 ms | 9.02 ms | 0.19 |
-| argmax axis1 1000x1000 | 71.6 us | 358.8 us | 0.20 |
-| average 1000000 | 107.9 us | 538.2 us | 0.20 |
-| argmax axis1 256x256 | 5.4 us | 26.0 us | 0.21 |
-| norm matrix 1-norm 1000x1000 | 188.0 us | 908.9 us | 0.21 |
-| sort int64 1000000 | 716.8 us | 3.39 ms | 0.21 |
-| log10 1000 | 722 ns | 3.3 us | 0.22 |
-| sinh 100000 | 66.1 us | 297.5 us | 0.22 |
-| sinh 1000000 | 661.8 us | 2.97 ms | 0.22 |
-| append 2x1000000 | 190.5 us | 820.5 us | 0.23 |
-| median axis1 256x256 | 85.2 us | 349.5 us | 0.24 |
-| expm1 100000 | 55.6 us | 225.7 us | 0.25 |
-| argpartition 1000000 | 981.7 us | 3.91 ms | 0.25 |
-| expm1 1000000 | 570.7 us | 2.22 ms | 0.26 |
-| inner vectors 1000000 | 359.9 us | 1.37 ms | 0.26 |
-| log2 1000000 | 470.7 us | 1.78 ms | 0.26 |
-| log1p 1000 | 765 ns | 2.9 us | 0.27 |
-| log2 100000 | 48.0 us | 179.3 us | 0.27 |
-| average 100000 | 13.5 us | 49.9 us | 0.27 |
-| log 100000 | 43.6 us | 159.4 us | 0.27 |
-| std axis0 1000x1000 | 438.0 us | 1.57 ms | 0.28 |
-| fftshift 1000x1000 | 124.4 us | 430.6 us | 0.29 |
-| nonzero 1000000 | 2.00 ms | 6.90 ms | 0.29 |
-| log 1000000 | 463.3 us | 1.59 ms | 0.29 |
-| einsum ij,j->i 1000x1000 | 188.3 us | 637.4 us | 0.30 |
-| arange 1000000 | 181.2 us | 599.7 us | 0.30 |
-| chebval deg 20, 100000 | 892.4 us | 2.95 ms | 0.30 |
-| convolve 100000 x 6 full | 74.0 us | 243.8 us | 0.30 |
-| argsort int64 100000 | 243.6 us | 793.1 us | 0.31 |
-| exp2 1000000 | 389.4 us | 1.25 ms | 0.31 |
-| unique_counts 100000 ints | 281.3 us | 903.6 us | 0.31 |
-| legval deg 20, 100000 | 1.34 ms | 4.26 ms | 0.31 |
-| sinh 1000 | 942 ns | 3.0 us | 0.32 |
-| exp2 100000 | 39.7 us | 125.8 us | 0.32 |
-| angle c128 100000 | 270.5 us | 822.6 us | 0.33 |
-| sort f32 1000000 | 602.2 us | 1.83 ms | 0.33 |
-| angle c128 1000000 | 2.69 ms | 8.04 ms | 0.33 |
-| cumsum int64 100000 | 21.2 us | 63.1 us | 0.34 |
-| exp 1000000 masked | 1.04 ms | 3.07 ms | 0.34 |
-| std axis0 256x256 | 36.8 us | 108.0 us | 0.34 |
-| exp f32 1000000 | 245.2 us | 702.8 us | 0.35 |
-| datetime64 astype M | 310.1 us | 881.8 us | 0.35 |
-| exp f32 100000 | 24.4 us | 69.3 us | 0.35 |
-| Legendre call deg 5, 100000 | 310.6 us | 849.5 us | 0.37 |
-| expm1 1000 | 850 ns | 2.3 us | 0.37 |
-| Chebyshev call deg 5, 100000 | 234.1 us | 623.2 us | 0.38 |
-| is_busday | 63.7 us | 169.0 us | 0.38 |
-| hermval deg 20, 100000 | 1.08 ms | 2.87 ms | 0.38 |
-| strings.str_len 100000 | 53.2 us | 134.4 us | 0.40 |
-| sort f32 100000 | 74.1 us | 181.7 us | 0.41 |
-| argsort axis1 256x256 | 174.1 us | 425.6 us | 0.41 |
-| rint 1000000 | 102.1 us | 247.9 us | 0.41 |
-| log2 1000 | 764 ns | 1.8 us | 0.42 |
-| Hermite call deg 5, 100000 | 263.8 us | 628.1 us | 0.42 |
-| log 1000 | 690 ns | 1.6 us | 0.42 |
-| rint 100000 | 11.0 us | 25.0 us | 0.44 |
-| triu 1000x1000 | 617.6 us | 1.40 ms | 0.44 |
-| tril 1000x1000 | 619.7 us | 1.40 ms | 0.44 |
-| nanmax axis1 1000x1000 | 141.8 us | 310.7 us | 0.46 |
-| correlate 100000 x 101 same | 2.65 ms | 5.55 ms | 0.48 |
-| correlate 100000 x 101 valid | 2.65 ms | 5.55 ms | 0.48 |
-| digitize 100000 into 100 bins | 454.7 us | 942.4 us | 0.48 |
-| digitize 1000000 into 100 bins | 4.55 ms | 9.41 ms | 0.48 |
-| einsum ij->j 1000x1000 | 187.8 us | 386.5 us | 0.49 |
-| median axis1 1000x1000 | 2.04 ms | 4.05 ms | 0.50 |
-| roll axis1 1000x1000 | 112.5 us | 220.6 us | 0.51 |
-| polynomial.polyval deg 20, 100000 | 564.9 us | 1.10 ms | 0.51 |
-| fftshift 1000000 | 99.1 us | 193.0 us | 0.51 |
-| logspace 100000 | 302.9 us | 589.2 us | 0.51 |
-| concatenate axis1 2x256x256 | 14.4 us | 28.1 us | 0.51 |
-| sort axis0 1000x1000 | 2.52 ms | 4.84 ms | 0.52 |
-| geomspace 100000 | 315.6 us | 596.5 us | 0.53 |
-| default_rng binomial n 10 100000 | 1.96 ms | 3.70 ms | 0.53 |
-| exp2 1000 | 682 ns | 1.3 us | 0.53 |
-| default_rng binomial n 10 1000000 | 19.60 ms | 36.92 ms | 0.53 |
-| tri 1000 | 412.5 us | 776.4 us | 0.53 |
-| hstack 2x256x256 | 15.0 us | 28.2 us | 0.53 |
-| unique_inverse 100000 ints | 486.4 us | 903.5 us | 0.54 |
-| default_rng binomial n 10 1000 | 20.1 us | 37.2 us | 0.54 |
-| vdot vectors 1000000 | 356.1 us | 655.3 us | 0.54 |
-| tile 256x256 x (2,2) | 36.3 us | 66.2 us | 0.55 |
-| strings.equal 100000 | 136.9 us | 249.3 us | 0.55 |
-| polynomial.polyfit deg 5, 10000 | 352.2 us | 613.6 us | 0.57 |
-| strings.zfill 100000 | 449.7 us | 781.2 us | 0.58 |
-| chebfit deg 5, 10000 | 357.5 us | 614.0 us | 0.58 |
-| sort axis1 1000x1000 | 1.81 ms | 3.03 ms | 0.60 |
-| RandomState binomial 1000000 | 20.21 ms | 33.53 ms | 0.60 |
-| setdiff1d 100000 | 2.15 ms | 3.53 ms | 0.61 |
-| strings.less 100000 | 153.1 us | 250.1 us | 0.61 |
-| timedelta64 floor_divide | 49.3 us | 80.3 us | 0.61 |
-| sort 1000 | 2.0 us | 3.2 us | 0.61 |
-| fmod 1000000 | 1.13 ms | 1.79 ms | 0.63 |
-| sort int64 100000 | 229.9 us | 361.4 us | 0.64 |
-| matmul matrix-vector 1000x1000 | 343.4 us | 537.6 us | 0.64 |
-| Polynomial call deg 5, 100000 | 179.0 us | 275.6 us | 0.65 |
-| bincount weighted 1000000 | 794.8 us | 1.21 ms | 0.66 |
-| argmin axis0 1000x1000 | 497.8 us | 758.3 us | 0.66 |
-| mean axis1 1000x1000 | 115.0 us | 175.1 us | 0.66 |
-| histogram weighted 1000000 100 bins | 4.61 ms | 6.86 ms | 0.67 |
-| strings.not_equal 100000 | 168.1 us | 249.7 us | 0.67 |
-| take_along_axis 256x256 | 121.0 us | 175.9 us | 0.69 |
-| isnan 100000 | 6.7 us | 9.5 us | 0.70 |
-| isnan 1000000 | 70.2 us | 98.1 us | 0.72 |
-| absolute 1000000 masked | 689.3 us | 961.4 us | 0.72 |
-| strings.greater_equal 100000 | 183.0 us | 250.8 us | 0.73 |
-| Polynomial call deg 5, 1000000 | 2.19 ms | 2.98 ms | 0.74 |
-| exp 1000000 | 432.1 us | 582.0 us | 0.74 |
-| true_divide int64 1000000 | 557.2 us | 750.0 us | 0.74 |
-| power 1000 | 2.0 us | 2.8 us | 0.74 |
-| exp 100000 | 43.8 us | 58.8 us | 0.74 |
-| rfft2 1024x1024 | 2.20 ms | 2.93 ms | 0.75 |
-| default_rng binomial n 1000 1000000 | 24.56 ms | 32.61 ms | 0.75 |
-| transpose copy 64x64 | 1.1 us | 1.4 us | 0.76 |
-| default_rng binomial n 1000 100000 | 2.47 ms | 3.26 ms | 0.76 |
-| floor 1000000 masked | 689.3 us | 904.2 us | 0.76 |
-| max f32 1000000 | 27.5 us | 36.0 us | 0.76 |
-| default_rng binomial n 1000 1000 | 25.1 us | 32.9 us | 0.76 |
-| outer 1000 | 300.7 us | 392.6 us | 0.77 |
-| irfft 1048576 | 4.59 ms | 5.98 ms | 0.77 |
-| roots deg 100 | 1.76 ms | 2.29 ms | 0.77 |
-| multiply c128 100000 | 23.5 us | 30.5 us | 0.77 |
-| true_divide int64 100000 | 56.0 us | 72.9 us | 0.77 |
-| sort random 1000000 | 1.09 ms | 1.42 ms | 0.77 |
+| log2 100000 | 41.4 us | 139.0 us | 0.30 |
+| cbrt 100000 | 41.0 us | 129.1 us | 0.32 |
+| log10 100000 | 48.5 us | 147.3 us | 0.33 |
+| log1p 100000 | 45.6 us | 128.1 us | 0.36 |
+| log 100000 | 45.3 us | 111.6 us | 0.41 |
+| sinh 100000 | 53.5 us | 130.3 us | 0.41 |
+| argmax axis1 256x256 | 5.3 us | 12.2 us | 0.44 |
+| argmax axis1 1000x1000 | 71.2 us | 159.3 us | 0.45 |
+| tan 100000 | 65.8 us | 145.3 us | 0.45 |
+| arctan 100000 | 51.4 us | 107.7 us | 0.48 |
+| tanh 100000 | 58.7 us | 122.2 us | 0.48 |
+| log f32 1000000 | 179.8 us | 365.1 us | 0.49 |
+| tan 1000 | 956 ns | 1.9 us | 0.50 |
+| log10 1000 | 748 ns | 1.5 us | 0.50 |
+| log2 1000 | 712 ns | 1.4 us | 0.50 |
+| tanh 1000 | 853 ns | 1.6 us | 0.52 |
+| cbrt 1000 | 690 ns | 1.3 us | 0.52 |
+| expm1 100000 | 56.0 us | 103.6 us | 0.54 |
+| sort 1000 | 2.0 us | 3.5 us | 0.56 |
+| log1p 1000 | 738 ns | 1.3 us | 0.56 |
+| exp2 1000000 | 395.5 us | 677.9 us | 0.58 |
+| exp2 100000 | 39.8 us | 67.0 us | 0.59 |
+| fmod 1000000 | 1.14 ms | 1.90 ms | 0.60 |
+| log f32 100000 | 18.3 us | 29.5 us | 0.62 |
+| median axis1 256x256 | 83.9 us | 134.3 us | 0.62 |
+| sinh 1000 | 837 ns | 1.3 us | 0.63 |
+| cbrt 1000000 | 437.1 us | 685.6 us | 0.64 |
+| log 1000 | 726 ns | 1.1 us | 0.64 |
+| mean axis1 1000x1000 | 115.0 us | 178.2 us | 0.65 |
+| power 1000 | 2.0 us | 3.0 us | 0.66 |
+| arctan2 1000 | 1.4 us | 2.1 us | 0.67 |
+| cumsum int64 1000000 | 206.9 us | 307.8 us | 0.67 |
+| isnan 1000000 | 67.4 us | 97.9 us | 0.69 |
+| log 1000000 | 488.2 us | 707.5 us | 0.69 |
+| sin f32 1000000 | 281.8 us | 403.1 us | 0.70 |
+| arctan 1000 | 793 ns | 1.1 us | 0.70 |
+| isnan 100000 | 6.7 us | 9.5 us | 0.71 |
+| max f32 1000000 | 27.4 us | 38.8 us | 0.71 |
+| max f32 100000 | 2.6 us | 3.7 us | 0.71 |
+| cumsum int64 100000 | 21.1 us | 29.1 us | 0.72 |
+| matmul matrix-vector 1000x1000 | 353.3 us | 486.6 us | 0.73 |
+| argsort axis1 256x256 | 173.0 us | 237.7 us | 0.73 |
+| min 100000 | 5.2 us | 7.1 us | 0.73 |
+| sort random 1000000 | 1.10 ms | 1.51 ms | 0.73 |
+| max 100000 | 5.1 us | 7.0 us | 0.73 |
+| min 1000000 | 53.5 us | 72.5 us | 0.74 |
+| max 1000000 | 52.8 us | 70.9 us | 0.74 |
+| ptp 1000000 | 104.2 us | 139.1 us | 0.75 |
+| polynomial.polyvander deg 10, 100000 | 300.6 us | 399.7 us | 0.75 |
+| default_rng binomial n 1000 100000 | 2.48 ms | 3.28 ms | 0.76 |
+| take 100000 of 1000000 | 65.5 us | 86.5 us | 0.76 |
+| true_divide int64 100000 | 56.5 us | 74.2 us | 0.76 |
+| default_rng binomial n 1000 1000 | 25.2 us | 32.9 us | 0.77 |
+| default_rng binomial n 1000 1000000 | 24.81 ms | 32.36 ms | 0.77 |
+| multiply c128 100000 | 23.7 us | 30.9 us | 0.77 |
 | trace 1000x1000 | 1.1 us | 1.5 us | 0.77 |
-| fmod 1000 | 1.4 us | 1.8 us | 0.78 |
-| all 100000 | 7.9 us | 10.1 us | 0.78 |
-| average weighted 1000000 | 364.9 us | 465.3 us | 0.78 |
-| multiply c128 1000000 | 268.9 us | 341.4 us | 0.79 |
-| any 100000 | 7.9 us | 10.0 us | 0.79 |
-| nancumsum 1000000 | 2.58 ms | 3.25 ms | 0.80 |
-| concatenate 1000000 masked | 230.7 us | 286.8 us | 0.80 |
-| max int64 100000 | 4.1 us | 5.1 us | 0.81 |
-| isfinite 100000 | 7.8 us | 9.6 us | 0.81 |
-| isfinite 1000000 | 77.3 us | 94.8 us | 0.81 |
-| convolve 100000 x 101 same | 2.68 ms | 3.26 ms | 0.82 |
-| add 1000000 | 100.3 us | 121.6 us | 0.83 |
-| multiply 1000000 | 100.2 us | 121.1 us | 0.83 |
-| strings.center 100000 | 476.8 us | 575.3 us | 0.83 |
-| all 1000000 | 85.2 us | 101.0 us | 0.84 |
-| rfft2 256x256 | 123.8 us | 145.8 us | 0.85 |
-| fmod 100000 | 151.8 us | 178.0 us | 0.85 |
-| any 1000000 | 86.0 us | 100.3 us | 0.86 |
-| not_equal 1000000 | 101.9 us | 118.2 us | 0.86 |
-| less_equal 1000000 | 102.1 us | 118.1 us | 0.87 |
-| fft axis1 256x256 | 119.2 us | 136.0 us | 0.88 |
-| equal 1000000 | 102.3 us | 116.3 us | 0.88 |
-| RandomState poisson 1000000 | 35.04 ms | 39.36 ms | 0.89 |
-| max f32 100000 | 2.6 us | 2.9 us | 0.90 |
-| chebfit deg 10, 1000 | 104.5 us | 116.3 us | 0.90 |
-| std axis1 1000x1000 | 567.7 us | 629.8 us | 0.90 |
-| argsort 1000000 | 4.58 ms | 5.07 ms | 0.90 |
-| add f32 1000000 | 54.1 us | 59.9 us | 0.90 |
-| multiply f32 1000000 | 54.6 us | 60.0 us | 0.91 |
-| interp 100000 in 1000 | 837.0 us | 905.0 us | 0.92 |
-| rfftn 64x64x64 | 664.6 us | 715.4 us | 0.93 |
-| unique 1000000 ints | 9.95 ms | 10.69 ms | 0.93 |
-| fft c128 1048576 | 10.42 ms | 11.17 ms | 0.93 |
-| diff n=2 1000000 | 196.1 us | 209.7 us | 0.94 |
-| irfft 65536 | 228.1 us | 243.6 us | 0.94 |
-| greater 1000000 | 127.0 us | 135.3 us | 0.94 |
-| strings.endswith 100000 | 165.8 us | 175.7 us | 0.94 |
-| less_equal 100000 | 11.2 us | 11.8 us | 0.94 |
-| diff 1000000 | 97.6 us | 103.3 us | 0.95 |
-| isinf 1000000 | 83.0 us | 87.7 us | 0.95 |
-| floor_divide int64 1000000 | 1.28 ms | 1.36 ms | 0.95 |
-| rfft 65536 | 202.3 us | 213.3 us | 0.95 |
-| rfft 100000 | 392.5 us | 413.7 us | 0.95 |
-| flipud copy 1000x1000 | 104.9 us | 110.5 us | 0.95 |
-| greater 100000 | 11.2 us | 11.8 us | 0.95 |
-| equal 100000 | 11.2 us | 11.8 us | 0.95 |
-| median 100000 | 84.0 us | 88.2 us | 0.95 |
-| cos 1000000 | 6.43 ms | 6.75 ms | 0.95 |
-| conjugate c128 100000 | 22.0 us | 23.0 us | 0.95 |
-| not_equal 100000 | 11.2 us | 11.7 us | 0.96 |
-| minimum 100000 | 15.4 us | 16.1 us | 0.96 |
-| sum axis0 1000x1000 masked | 585.3 us | 611.3 us | 0.96 |
-| where (1000,1000) vs scalar | 376.0 us | 392.5 us | 0.96 |
-| log 1000000 masked | 3.00 ms | 3.13 ms | 0.96 |
-| isinf 100000 | 8.5 us | 8.8 us | 0.96 |
-| take 100000 of 1000000 | 66.5 us | 69.1 us | 0.96 |
-| cos 100000 | 659.2 us | 684.2 us | 0.96 |
-| histogram2d 100000 50x50 bins | 1.32 ms | 1.37 ms | 0.96 |
-| ifft c128 1048576 | 11.12 ms | 11.47 ms | 0.97 |
-| cholesky 64 | 17.6 us | 18.2 us | 0.97 |
-| cumsum 1000000 | 2.25 ms | 2.32 ms | 0.97 |
-| maximum int64 1000000 | 142.8 us | 146.5 us | 0.97 |
-| maximum int64 100000 | 15.9 us | 16.3 us | 0.98 |
-| max int64 1000000 | 50.9 us | 52.2 us | 0.98 |
-| convolve 10000 x 10000 full | 35.32 ms | 36.16 ms | 0.98 |
-| argmax int64 100000 | 5.0 us | 5.1 us | 0.98 |
-| nanargmax 1000000 | 498.9 us | 509.2 us | 0.98 |
-| nanargmin 1000000 | 499.4 us | 507.8 us | 0.98 |
-| multiply scalar 1000000 | 96.4 us | 97.9 us | 0.98 |
-| maximum 100000 | 16.0 us | 16.2 us | 0.99 |
-| floor_divide int64 100000 | 129.2 us | 131.1 us | 0.99 |
-| std axis1 256x256 | 43.8 us | 44.3 us | 0.99 |
-| extract 1000000 | 388.9 us | 393.3 us | 0.99 |
-| copy 100000 | 9.9 us | 10.0 us | 0.99 |
-| nanstd 1000000 | 1.57 ms | 1.59 ms | 0.99 |
-| default_rng poisson lam 100 100000 | 2.23 ms | 2.25 ms | 0.99 |
-| cos 1000 | 6.8 us | 6.8 us | 0.99 |
-| take 100000 of 1000000 axis0 1000x1000 | 46.27 ms | 46.67 ms | 0.99 |
-| default_rng poisson lam 100 1000000 | 22.34 ms | 22.51 ms | 0.99 |
-| prod 1000000 | 532.1 us | 535.6 us | 0.99 |
-| rfft 1048576 | 4.00 ms | 4.02 ms | 0.99 |
-| divide f32 1000000 | 71.1 us | 71.4 us | 1.00 |
-| add c128 100000 | 22.6 us | 22.7 us | 1.00 |
+| log2 1000000 | 474.9 us | 618.3 us | 0.77 |
+| true_divide int64 1000000 | 580.7 us | 754.3 us | 0.77 |
+| ptp 100000 | 10.9 us | 14.1 us | 0.78 |
+| maximum f32 1000000 | 72.4 us | 92.5 us | 0.78 |
+| exp 1000000 | 421.3 us | 526.5 us | 0.80 |
+| minimum 1000000 | 147.0 us | 183.1 us | 0.80 |
+| nanmax axis1 1000x1000 | 144.5 us | 180.0 us | 0.80 |
+| exp 100000 | 42.0 us | 52.2 us | 0.81 |
+| isfinite 1000000 | 76.9 us | 95.4 us | 0.81 |
+| divide f32 1000000 | 75.0 us | 92.7 us | 0.81 |
+| any 100000 | 8.2 us | 10.1 us | 0.81 |
+| tan 1000000 | 654.6 us | 799.3 us | 0.82 |
+| isfinite 100000 | 7.8 us | 9.5 us | 0.82 |
+| concatenate 1000000 masked | 235.8 us | 286.7 us | 0.82 |
+| all 1000000 | 85.4 us | 103.7 us | 0.82 |
+| diff n=2 1000000 | 209.1 us | 253.8 us | 0.82 |
+| concatenate 2x1000000 | 189.3 us | 229.8 us | 0.82 |
+| add int64 1000000 | 96.7 us | 117.2 us | 0.83 |
+| all 100000 | 8.6 us | 10.4 us | 0.83 |
+| arctan2 100000 | 109.7 us | 132.4 us | 0.83 |
+| append 2x1000000 | 191.3 us | 230.7 us | 0.83 |
+| log1p 1000000 | 501.3 us | 603.8 us | 0.83 |
+| log10 1000000 | 535.0 us | 643.5 us | 0.83 |
+| fmod 1000 | 1.4 us | 1.7 us | 0.83 |
+| expm1 1000 | 884 ns | 1.1 us | 0.84 |
+| is_busday | 63.9 us | 76.4 us | 0.84 |
+| sort f32 100000 | 76.2 us | 90.8 us | 0.84 |
+| floor_divide int64 1000000 | 1.30 ms | 1.55 ms | 0.84 |
+| add scalar 1000000 | 99.0 us | 117.8 us | 0.84 |
+| any 1000000 | 85.5 us | 101.6 us | 0.84 |
+| roots deg 100 | 1.73 ms | 2.06 ms | 0.84 |
+| subtract 1000000 | 150.6 us | 178.4 us | 0.84 |
+| average weighted 1000000 | 385.3 us | 454.8 us | 0.85 |
+| negative 1000000 | 100.5 us | 118.2 us | 0.85 |
+| less_equal 1000000 | 102.7 us | 120.5 us | 0.85 |
+| equal 1000000 | 103.5 us | 120.9 us | 0.86 |
+| multiply c128 1000000 | 304.8 us | 355.4 us | 0.86 |
+| floor_divide int64 100000 | 129.7 us | 151.2 us | 0.86 |
+| not_equal 1000000 | 104.2 us | 121.1 us | 0.86 |
+| tanh 1000000 | 593.8 us | 688.6 us | 0.86 |
+| max int64 100000 | 4.3 us | 5.0 us | 0.86 |
+| add c128 1000000 | 264.6 us | 304.1 us | 0.87 |
+| fftshift 1000000 | 99.2 us | 113.7 us | 0.87 |
+| rfft2 256x256 | 122.8 us | 140.6 us | 0.87 |
+| einsum ij,j->i 1000x1000 | 190.0 us | 217.4 us | 0.87 |
+| fmod 100000 | 150.5 us | 171.4 us | 0.88 |
+| sinh 1000000 | 529.9 us | 602.8 us | 0.88 |
+| strings.center 100000 | 477.5 us | 541.6 us | 0.88 |
+| arctan 1000000 | 522.2 us | 589.4 us | 0.89 |
+| roll 1000000 | 99.8 us | 112.3 us | 0.89 |
+| rfft 65536 | 200.7 us | 225.6 us | 0.89 |
+| logspace 100000 | 303.7 us | 338.3 us | 0.90 |
+| conjugate c128 1000000 | 267.0 us | 296.8 us | 0.90 |
+| nanstd 1000000 | 1.60 ms | 1.77 ms | 0.90 |
+| tile 256x256 x (2,2) | 36.3 us | 40.1 us | 0.91 |
+| strings.endswith 100000 | 162.8 us | 179.4 us | 0.91 |
+| einsum i,i-> 1000000 | 188.5 us | 207.6 us | 0.91 |
+| repeat axis0 256x256 x 3 | 15.2 us | 16.8 us | 0.91 |
+| minimum 100000 | 15.2 us | 16.6 us | 0.91 |
+| rfft 100000 | 390.1 us | 427.3 us | 0.91 |
+| repeat 100000 x 5 | 110.9 us | 121.1 us | 0.92 |
+| sin f32 100000 | 28.2 us | 30.8 us | 0.92 |
+| argmin 1000000 | 63.5 us | 69.4 us | 0.92 |
+| argmax 1000000 | 64.5 us | 70.4 us | 0.92 |
+| RandomState poisson 1000000 | 35.85 ms | 39.08 ms | 0.92 |
+| geomspace 100000 | 318.1 us | 345.8 us | 0.92 |
+| greater 1000000 | 121.0 us | 130.7 us | 0.93 |
+| interp 100000 in 1000 | 836.8 us | 901.7 us | 0.93 |
+| diff 1000000 | 111.3 us | 119.5 us | 0.93 |
+| argmax 100000 | 6.5 us | 6.9 us | 0.93 |
+| maximum 100000 | 15.5 us | 16.6 us | 0.93 |
+| mean axis1 256x256 | 10.7 us | 11.4 us | 0.93 |
+| square 1000000 | 107.0 us | 114.5 us | 0.93 |
+| equal 100000 | 11.2 us | 12.0 us | 0.94 |
+| expm1 1000000 | 562.3 us | 599.8 us | 0.94 |
+| square int64 1000000 | 111.3 us | 118.3 us | 0.94 |
+| not_equal 100000 | 11.2 us | 11.9 us | 0.95 |
+| conjugate c128 100000 | 22.6 us | 23.9 us | 0.95 |
+| isinf 1000000 | 83.6 us | 88.1 us | 0.95 |
+| less_equal 100000 | 11.3 us | 11.9 us | 0.95 |
+| argmin 100000 | 6.6 us | 6.9 us | 0.95 |
+| rfft 1048576 | 4.41 ms | 4.62 ms | 0.95 |
+| rfftn 64x64x64 | 673.4 us | 704.6 us | 0.96 |
+| nanvar 1000000 | 1.60 ms | 1.67 ms | 0.96 |
+| add c128 100000 | 22.8 us | 23.7 us | 0.96 |
+| prod 1000000 | 533.5 us | 554.4 us | 0.96 |
+| median 100000 | 84.2 us | 87.5 us | 0.96 |
+| bitwise_and 1000000 | 145.3 us | 150.7 us | 0.96 |
+| roll axis1 1000x1000 | 112.9 us | 117.1 us | 0.96 |
+| histogram2d 100000 50x50 bins | 1.32 ms | 1.36 ms | 0.97 |
+| greater 100000 | 11.3 us | 11.7 us | 0.97 |
+| polynomial.polyfit deg 5, 10000 | 352.6 us | 362.5 us | 0.97 |
+| logical_xor 1000000 | 21.2 us | 21.8 us | 0.97 |
+| add f32 1000000 | 58.3 us | 59.8 us | 0.97 |
+| rfft2 1024x1024 | 2.58 ms | 2.64 ms | 0.98 |
+| flipud copy 1000x1000 | 106.1 us | 108.7 us | 0.98 |
+| isinf 100000 | 8.5 us | 8.7 us | 0.98 |
+| diag 1000 from vector | 53.7 us | 54.6 us | 0.98 |
+| fft axis1 256x256 | 118.6 us | 120.2 us | 0.99 |
+| chebfit deg 5, 10000 | 358.3 us | 361.8 us | 0.99 |
+| maximum int64 1000000 | 144.6 us | 145.8 us | 0.99 |
+| multiply f32 1000000 | 59.7 us | 60.1 us | 0.99 |
+| default_rng poisson lam 100 100000 | 2.24 ms | 2.26 ms | 0.99 |
+| copy 100000 | 10.1 us | 10.1 us | 0.99 |
+| transpose copy 64x64 | 1.1 us | 1.1 us | 0.99 |
+| divide 1000000 | 188.5 us | 189.4 us | 1.00 |
+| power 100000 | 158.6 us | 159.0 us | 1.00 |
+| norm matrix 1-norm 1000x1000 | 186.0 us | 186.3 us | 1.00 |
+| stack 2x100000 | 21.1 us | 21.2 us | 1.00 |
+| stack 2x1000000 | 191.0 us | 191.3 us | 1.00 |
+| nanargmin 1000000 | 504.9 us | 505.2 us | 1.00 |
 
 ## bitwise
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| bitwise_and 100000 | 16.6 us | 16.3 us | 1.02 |
-| bitwise_and 1000000 | 168.3 us | 147.8 us | 1.14 |
-| bitwise_and bool 1000000 | 21.7 us | 20.5 us | 1.06 |
-| bitwise_count 100000 | 27.0 us | 16.9 us | 1.59 |
-| bitwise_count 1000000 | 269.3 us | 168.1 us | 1.60 |
-| bitwise_or 100000 | 16.5 us | 16.1 us | 1.03 |
-| bitwise_or 1000000 | 150.9 us | 144.5 us | 1.04 |
-| bitwise_xor 100000 | 16.5 us | 16.2 us | 1.02 |
-| bitwise_xor 1000000 | 146.2 us | 144.0 us | 1.02 |
-| invert 100000 | 10.8 us | 10.2 us | 1.06 |
-| invert 1000000 | 95.6 us | 94.7 us | 1.01 |
-| left_shift by 3 100000 | 11.0 us | 10.1 us | 1.08 |
-| left_shift by 3 1000000 | 96.3 us | 95.5 us | 1.01 |
-| packbits 1000000 | 692.0 us | 297.7 us | 2.32 |
+| bitwise_and 100000 | 17.3 us | 16.3 us | 1.06 |
+| bitwise_and 1000000 | 145.3 us | 150.7 us | 0.96 |
+| bitwise_and bool 1000000 | 21.8 us | 21.6 us | 1.01 |
+| bitwise_count 100000 | 27.1 us | 16.8 us | 1.61 |
+| bitwise_count 1000000 | 269.5 us | 167.2 us | 1.61 |
+| bitwise_or 100000 | 16.8 us | 16.2 us | 1.04 |
+| bitwise_or 1000000 | 149.0 us | 144.2 us | 1.03 |
+| bitwise_xor 100000 | 16.9 us | 16.3 us | 1.04 |
+| bitwise_xor 1000000 | 146.6 us | 144.4 us | 1.02 |
+| invert 100000 | 10.9 us | 9.9 us | 1.10 |
+| invert 1000000 | 97.1 us | 94.5 us | 1.03 |
+| left_shift by 3 100000 | 11.0 us | 10.3 us | 1.07 |
+| left_shift by 3 1000000 | 99.7 us | 96.4 us | 1.03 |
+| packbits 1000000 | 717.1 us | 279.6 us | 2.56 |
 | right_shift by 3 100000 | 11.4 us | 10.3 us | 1.11 |
-| right_shift by 3 1000000 | 107.6 us | 95.9 us | 1.12 |
+| right_shift by 3 1000000 | 110.2 us | 97.2 us | 1.13 |
 
 ## broadcast
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| add (1000,1000)+(1000,)  | 206.3 us | 107.3 us | 1.92 |
-| add (1000,1000)+(1000,1) | 254.6 us | 99.1 us | 2.57 |
-| add (256,256)+(256,) | 13.2 us | 6.0 us | 2.21 |
-| divide (1000,1000)/(1000,) | 235.3 us | 189.5 us | 1.24 |
-| maximum (1000,1000),(1000,) | 188.9 us | 112.3 us | 1.68 |
-| multiply (1000,1)*(1,1000) | 334.3 us | 54.2 us | 6.17 |
-| multiply scalar 1000000 | 96.4 us | 97.9 us | 0.98 |
-| subtract (1000,1000)-(1000,) | 194.5 us | 116.5 us | 1.67 |
-| where (1000,1000) vs scalar | 376.0 us | 392.5 us | 0.96 |
+| add (1000,1000)+(1000,)  | 210.6 us | 118.3 us | 1.78 |
+| add (1000,1000)+(1000,1) | 263.1 us | 98.7 us | 2.67 |
+| add (256,256)+(256,) | 12.6 us | 7.1 us | 1.77 |
+| divide (1000,1000)/(1000,) | 239.1 us | 187.3 us | 1.28 |
+| maximum (1000,1000),(1000,) | 192.8 us | 121.9 us | 1.58 |
+| multiply (1000,1)*(1,1000) | 315.3 us | 61.9 us | 5.09 |
+| multiply scalar 1000000 | 97.9 us | 96.6 us | 1.01 |
+| subtract (1000,1000)-(1000,) | 200.5 us | 118.8 us | 1.69 |
+| where (1000,1000) vs scalar | 390.9 us | 205.0 us | 1.91 |
 
 ## creation
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| arange 1000000 | 181.2 us | 599.7 us | 0.30 |
-| diag 1000 from vector | 54.3 us | 782.4 us | 0.07 |
-| eye 1000 | 54.5 us | 776.9 us | 0.07 |
-| full 1000000 | 91.6 us | 49.0 us | 1.87 |
-| geomspace 100000 | 315.6 us | 596.5 us | 0.53 |
-| identity 1000 | 54.2 us | 777.6 us | 0.07 |
-| linspace 1000000 | 302.3 us | 117.7 us | 2.57 |
-| logspace 100000 | 302.9 us | 589.2 us | 0.51 |
-| meshgrid 1000x1000 | 166.2 us | 1.40 ms | 0.12 |
-| ones 1000000 | 91.8 us | 49.0 us | 1.87 |
-| tri 1000 | 412.5 us | 776.4 us | 0.53 |
-| vander 100000 x 5 | 1.71 ms | 702.4 us | 2.44 |
+| arange 1000000 | 182.4 us | 117.9 us | 1.55 |
+| diag 1000 from vector | 53.7 us | 54.6 us | 0.98 |
+| eye 1000 | 54.4 us | 54.3 us | 1.00 |
+| full 1000000 | 91.8 us | 53.8 us | 1.71 |
+| geomspace 100000 | 318.1 us | 345.8 us | 0.92 |
+| identity 1000 | 54.6 us | 54.0 us | 1.01 |
+| linspace 1000000 | 303.8 us | 118.3 us | 2.57 |
+| logspace 100000 | 303.7 us | 338.3 us | 0.90 |
+| meshgrid 1000x1000 | 175.9 us | 107.7 us | 1.63 |
+| ones 1000000 | 92.8 us | 53.8 us | 1.72 |
+| tri 1000 | 414.3 us | 57.6 us | 7.19 |
+| vander 100000 x 5 | 1.75 ms | 411.2 us | 4.26 |
 
 ## datetime
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| datetime64 + timedelta64 | 29.6 us | 226.8 us | 0.13 |
-| datetime64 - datetime64 | 29.4 us | 211.3 us | 0.14 |
-| datetime64 - timedelta64 | 29.6 us | 226.6 us | 0.13 |
-| datetime64 astype M | 310.1 us | 881.8 us | 0.35 |
-| datetime64 less | 30.0 us | 208.6 us | 0.14 |
-| is_busday | 63.7 us | 169.0 us | 0.38 |
-| timedelta64 abs | 20.4 us | 7.0 us | 2.90 |
-| timedelta64 add | 29.0 us | 212.7 us | 0.14 |
-| timedelta64 floor_divide | 49.3 us | 80.3 us | 0.61 |
+| datetime64 + timedelta64 | 30.7 us | 23.8 us | 1.29 |
+| datetime64 - datetime64 | 28.9 us | 27.3 us | 1.06 |
+| datetime64 - timedelta64 | 30.7 us | 23.7 us | 1.30 |
+| datetime64 astype M | 309.6 us | 75.2 us | 4.12 |
+| datetime64 less | 30.2 us | 24.2 us | 1.25 |
+| is_busday | 63.9 us | 76.4 us | 0.84 |
+| timedelta64 abs | 20.4 us | 6.4 us | 3.19 |
+| timedelta64 add | 29.1 us | 27.5 us | 1.06 |
+| timedelta64 floor_divide | 49.4 us | 38.7 us | 1.28 |
 
 ## elementwise
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| absolute 1000 | 360 ns | 68 ns | 5.34 |
-| absolute 100000 | 11.3 us | 10.1 us | 1.12 |
-| absolute 1000000 | 103.3 us | 102.5 us | 1.01 |
-| absolute f32 100000 | 4.2 us | 3.1 us | 1.36 |
-| absolute f32 1000000 | 55.6 us | 51.0 us | 1.09 |
-| add 1000 | 356 ns | 102 ns | 3.51 |
-| add 100000 | 11.2 us | 10.5 us | 1.06 |
-| add 1000000 | 100.3 us | 121.6 us | 0.83 |
-| add astype f32 1000000 | 80.2 us | 74.4 us | 1.08 |
-| add c128 100000 | 22.6 us | 22.7 us | 1.00 |
-| add c128 1000000 | 287.8 us | 269.5 us | 1.07 |
-| add f32 100000 | 4.3 us | 3.7 us | 1.18 |
-| add f32 1000000 | 54.1 us | 59.9 us | 0.90 |
-| add int64 100000 | 11.1 us | 10.5 us | 1.05 |
-| add int64 1000000 | 102.9 us | 94.9 us | 1.08 |
-| add scalar 1000 | 468 ns | 112 ns | 4.19 |
-| add scalar 100000 | 10.8 us | 10.1 us | 1.06 |
-| add scalar 1000000 | 96.3 us | 94.0 us | 1.02 |
-| angle c128 100000 | 270.5 us | 822.6 us | 0.33 |
-| angle c128 1000000 | 2.69 ms | 8.04 ms | 0.33 |
-| arctan 1000 | 842 ns | 5.4 us | 0.16 |
-| arctan 100000 | 51.8 us | 540.1 us | 0.10 |
-| arctan 1000000 | 536.3 us | 5.34 ms | 0.10 |
-| arctan2 1000 | 1.4 us | 7.6 us | 0.18 |
-| arctan2 100000 | 107.6 us | 754.7 us | 0.14 |
-| arctan2 1000000 | 1.12 ms | 7.52 ms | 0.15 |
-| astype f64 from int64 100000 | 19.3 us | 12.1 us | 1.60 |
-| astype f64 from int64 1000000 | 190.6 us | 116.8 us | 1.63 |
-| astype int64 from f64 100000 | 19.5 us | 251.8 us | 0.08 |
-| astype int64 from f64 1000000 | 193.9 us | 2.54 ms | 0.08 |
-| cbrt 1000 | 748 ns | 7.0 us | 0.11 |
-| cbrt 100000 | 44.5 us | 700.3 us | 0.06 |
-| cbrt 1000000 | 477.5 us | 6.99 ms | 0.07 |
-| ceil 1000 | 352 ns | 69 ns | 5.09 |
-| ceil 100000 | 11.0 us | 10.0 us | 1.10 |
-| ceil 1000000 | 102.1 us | 94.5 us | 1.08 |
-| clip 1000 | 1.5 us | 80 ns | 18.21 |
-| clip 100000 | 21.4 us | 10.3 us | 2.08 |
-| clip 1000000 | 205.3 us | 97.2 us | 2.11 |
-| clip int64 1000 | 2.4 us | 97 ns | 24.60 |
-| clip int64 100000 | 40.5 us | 10.4 us | 3.88 |
-| conjugate c128 100000 | 22.0 us | 23.0 us | 0.95 |
-| conjugate c128 1000000 | 288.6 us | 253.4 us | 1.14 |
-| copy 100000 | 9.9 us | 10.0 us | 0.99 |
-| copy 1000000 | 94.7 us | 93.9 us | 1.01 |
-| copysign 1000 | 585 ns | 106 ns | 5.49 |
-| copysign 100000 | 28.7 us | 16.3 us | 1.76 |
-| copysign 1000000 | 286.1 us | 144.5 us | 1.98 |
-| cos 1000 | 6.8 us | 6.8 us | 0.99 |
-| cos 100000 | 659.2 us | 684.2 us | 0.96 |
-| cos 1000000 | 6.43 ms | 6.75 ms | 0.95 |
-| divide 1000 | 471 ns | 233 ns | 2.02 |
-| divide 100000 | 20.6 us | 19.5 us | 1.05 |
-| divide 1000000 | 192.8 us | 183.4 us | 1.05 |
-| divide f32 100000 | 7.8 us | 7.0 us | 1.12 |
-| divide f32 1000000 | 71.1 us | 71.4 us | 1.00 |
-| exp 1000 | 701 ns | 601 ns | 1.17 |
-| exp 100000 | 43.8 us | 58.8 us | 0.74 |
-| exp 1000000 | 432.1 us | 582.0 us | 0.74 |
-| exp f32 100000 | 24.4 us | 69.3 us | 0.35 |
-| exp f32 1000000 | 245.2 us | 702.8 us | 0.35 |
-| exp2 1000 | 682 ns | 1.3 us | 0.53 |
-| exp2 100000 | 39.7 us | 125.8 us | 0.32 |
-| exp2 1000000 | 389.4 us | 1.25 ms | 0.31 |
-| expm1 1000 | 850 ns | 2.3 us | 0.37 |
-| expm1 100000 | 55.6 us | 225.7 us | 0.25 |
-| expm1 1000000 | 570.7 us | 2.22 ms | 0.26 |
-| floor 1000 | 349 ns | 78 ns | 4.46 |
-| floor 100000 | 11.0 us | 10.0 us | 1.09 |
-| floor 1000000 | 102.1 us | 94.4 us | 1.08 |
-| floor_divide 1000 | 4.8 us | 3.1 us | 1.57 |
-| floor_divide 100000 | 453.6 us | 299.9 us | 1.51 |
-| floor_divide 1000000 | 4.51 ms | 3.04 ms | 1.48 |
-| floor_divide int64 100000 | 129.2 us | 131.1 us | 0.99 |
-| floor_divide int64 1000000 | 1.28 ms | 1.36 ms | 0.95 |
-| fmod 1000 | 1.4 us | 1.8 us | 0.78 |
-| fmod 100000 | 151.8 us | 178.0 us | 0.85 |
-| fmod 1000000 | 1.13 ms | 1.79 ms | 0.63 |
-| hypot 1000 | 2.8 us | 2.5 us | 1.14 |
-| hypot 100000 | 263.1 us | 245.4 us | 1.07 |
-| hypot 1000000 | 2.55 ms | 2.50 ms | 1.02 |
-| isnan 1000000 | 70.2 us | 98.1 us | 0.72 |
-| log 1000 | 690 ns | 1.6 us | 0.42 |
-| log 100000 | 43.6 us | 159.4 us | 0.27 |
-| log 1000000 | 463.3 us | 1.59 ms | 0.29 |
-| log f32 100000 | 18.2 us | 115.1 us | 0.16 |
-| log f32 1000000 | 180.7 us | 1.15 ms | 0.16 |
-| log10 1000 | 722 ns | 3.3 us | 0.22 |
-| log10 100000 | 43.2 us | 325.7 us | 0.13 |
-| log10 1000000 | 476.1 us | 3.26 ms | 0.15 |
-| log1p 1000 | 765 ns | 2.9 us | 0.27 |
-| log1p 100000 | 54.1 us | 284.5 us | 0.19 |
-| log1p 1000000 | 498.6 us | 2.84 ms | 0.18 |
-| log2 1000 | 764 ns | 1.8 us | 0.42 |
-| log2 100000 | 48.0 us | 179.3 us | 0.27 |
-| log2 1000000 | 470.7 us | 1.78 ms | 0.26 |
-| maximum 1000 | 358 ns | 110 ns | 3.25 |
-| maximum 100000 | 16.0 us | 16.2 us | 0.99 |
-| maximum 1000000 | 155.3 us | 142.7 us | 1.09 |
-| maximum f32 100000 | 7.6 us | 7.0 us | 1.08 |
-| maximum f32 1000000 | 72.1 us | 71.0 us | 1.02 |
-| maximum int64 100000 | 15.9 us | 16.3 us | 0.98 |
-| maximum int64 1000000 | 142.8 us | 146.5 us | 0.97 |
-| minimum 1000 | 345 ns | 110 ns | 3.12 |
-| minimum 100000 | 15.4 us | 16.1 us | 0.96 |
-| minimum 1000000 | 147.0 us | 144.0 us | 1.02 |
-| mod 1000 | 4.3 us | 2.8 us | 1.54 |
-| mod 100000 | 404.4 us | 273.5 us | 1.48 |
-| mod 1000000 | 4.09 ms | 2.76 ms | 1.48 |
-| multiply 1000 | 353 ns | 101 ns | 3.48 |
-| multiply 100000 | 11.2 us | 10.5 us | 1.07 |
-| multiply 1000000 | 100.2 us | 121.1 us | 0.83 |
-| multiply c128 100000 | 23.5 us | 30.5 us | 0.77 |
-| multiply c128 1000000 | 268.9 us | 341.4 us | 0.79 |
-| multiply f32 100000 | 4.3 us | 3.7 us | 1.15 |
-| multiply f32 1000000 | 54.6 us | 60.0 us | 0.91 |
-| multiply int64 100000 | 14.7 us | 12.7 us | 1.15 |
-| multiply int64 1000000 | 139.4 us | 123.6 us | 1.13 |
-| negative 1000 | 312 ns | 68 ns | 4.59 |
-| negative 100000 | 10.1 us | 10.0 us | 1.01 |
-| negative 1000000 | 96.4 us | 95.1 us | 1.01 |
-| power 1000 | 2.0 us | 2.8 us | 0.74 |
-| power 100000 | 165.6 us | 154.1 us | 1.07 |
-| power 1000000 | 1.64 ms | 857.8 us | 1.92 |
-| power arrays 1000000 | 980.2 us | 845.9 us | 1.16 |
-| reciprocal 1000 | 639 ns | 210 ns | 3.04 |
-| reciprocal 100000 | 37.0 us | 18.8 us | 1.97 |
-| reciprocal 1000000 | 371.9 us | 185.5 us | 2.00 |
-| remainder int64 100000 | 127.5 us | 110.3 us | 1.16 |
-| remainder int64 1000000 | 1.27 ms | 1.14 ms | 1.11 |
-| rint 1000 | 339 ns | 289 ns | 1.17 |
-| rint 100000 | 11.0 us | 25.0 us | 0.44 |
-| rint 1000000 | 102.1 us | 247.9 us | 0.41 |
-| sign 1000 | 602 ns | 122 ns | 4.95 |
-| sign 100000 | 30.7 us | 11.0 us | 2.80 |
-| sign 1000000 | 340.0 us | 128.6 us | 2.64 |
-| sin 1000 | 6.8 us | 3.5 us | 1.94 |
-| sin 100000 | 661.9 us | 344.9 us | 1.92 |
-| sin 1000000 | 6.50 ms | 3.42 ms | 1.90 |
-| sin f32 100000 | 28.2 us | 285.5 us | 0.10 |
-| sin f32 1000000 | 281.4 us | 2.85 ms | 0.10 |
-| sinh 1000 | 942 ns | 3.0 us | 0.32 |
-| sinh 100000 | 66.1 us | 297.5 us | 0.22 |
-| sinh 1000000 | 661.8 us | 2.97 ms | 0.22 |
-| sqrt 1000 | 968 ns | 363 ns | 2.67 |
-| sqrt 100000 | 70.5 us | 34.2 us | 2.06 |
-| sqrt 1000000 | 707.6 us | 357.3 us | 1.98 |
-| sqrt f32 100000 | 20.5 us | 10.3 us | 1.99 |
-| sqrt f32 1000000 | 210.0 us | 104.2 us | 2.02 |
-| square 1000 | 353 ns | 70 ns | 5.05 |
-| square 100000 | 10.9 us | 10.2 us | 1.07 |
-| square 1000000 | 102.9 us | 94.9 us | 1.08 |
-| square int64 100000 | 11.3 us | 10.6 us | 1.07 |
-| square int64 1000000 | 111.4 us | 110.8 us | 1.00 |
-| subtract 1000 | 349 ns | 104 ns | 3.36 |
-| subtract 100000 | 16.9 us | 16.1 us | 1.05 |
-| subtract 1000000 | 151.1 us | 144.3 us | 1.05 |
-| tan 1000 | 940 ns | 5.6 us | 0.17 |
-| tan 100000 | 66.0 us | 562.8 us | 0.12 |
-| tan 1000000 | 665.2 us | 5.56 ms | 0.12 |
-| tanh 1000 | 876 ns | 4.6 us | 0.19 |
-| tanh 100000 | 59.0 us | 465.2 us | 0.13 |
-| tanh 1000000 | 600.5 us | 4.62 ms | 0.13 |
-| true_divide int64 100000 | 56.0 us | 72.9 us | 0.77 |
-| true_divide int64 1000000 | 557.2 us | 750.0 us | 0.74 |
+| absolute 1000 | 333 ns | 83 ns | 4.01 |
+| absolute 100000 | 11.0 us | 10.0 us | 1.11 |
+| absolute 1000000 | 123.3 us | 101.8 us | 1.21 |
+| absolute f32 100000 | 4.2 us | 3.1 us | 1.35 |
+| absolute f32 1000000 | 61.1 us | 59.4 us | 1.03 |
+| add 1000 | 326 ns | 114 ns | 2.85 |
+| add 100000 | 11.0 us | 10.5 us | 1.05 |
+| add 1000000 | 122.6 us | 99.3 us | 1.23 |
+| add astype f32 1000000 | 91.8 us | 76.2 us | 1.21 |
+| add c128 100000 | 22.8 us | 23.7 us | 0.96 |
+| add c128 1000000 | 264.6 us | 304.1 us | 0.87 |
+| add f32 100000 | 5.6 us | 4.6 us | 1.22 |
+| add f32 1000000 | 58.3 us | 59.8 us | 0.97 |
+| add int64 100000 | 11.2 us | 10.7 us | 1.05 |
+| add int64 1000000 | 96.7 us | 117.2 us | 0.83 |
+| add scalar 1000 | 452 ns | 113 ns | 4.01 |
+| add scalar 100000 | 10.5 us | 10.3 us | 1.01 |
+| add scalar 1000000 | 99.0 us | 117.8 us | 0.84 |
+| angle c128 100000 | 270.2 us | 163.3 us | 1.65 |
+| angle c128 1000000 | 2.69 ms | 749.6 us | 3.59 |
+| arctan 1000 | 793 ns | 1.1 us | 0.70 |
+| arctan 100000 | 51.4 us | 107.7 us | 0.48 |
+| arctan 1000000 | 522.2 us | 589.4 us | 0.89 |
+| arctan2 1000 | 1.4 us | 2.1 us | 0.67 |
+| arctan2 100000 | 109.7 us | 132.4 us | 0.83 |
+| arctan2 1000000 | 1.13 ms | 752.0 us | 1.50 |
+| astype f64 from int64 100000 | 19.2 us | 12.0 us | 1.60 |
+| astype f64 from int64 1000000 | 191.1 us | 123.3 us | 1.55 |
+| astype int64 from f64 100000 | 19.5 us | 16.6 us | 1.17 |
+| astype int64 from f64 1000000 | 192.4 us | 180.8 us | 1.06 |
+| cbrt 1000 | 690 ns | 1.3 us | 0.52 |
+| cbrt 100000 | 41.0 us | 129.1 us | 0.32 |
+| cbrt 1000000 | 437.1 us | 685.6 us | 0.64 |
+| ceil 1000 | 346 ns | 71 ns | 4.88 |
+| ceil 100000 | 11.0 us | 10.2 us | 1.07 |
+| ceil 1000000 | 108.6 us | 100.1 us | 1.08 |
+| clip 1000 | 1.4 us | 83 ns | 16.82 |
+| clip 100000 | 20.3 us | 10.1 us | 2.00 |
+| clip 1000000 | 199.2 us | 97.8 us | 2.04 |
+| clip int64 1000 | 2.3 us | 99 ns | 23.27 |
+| clip int64 100000 | 40.6 us | 10.5 us | 3.85 |
+| conjugate c128 100000 | 22.6 us | 23.9 us | 0.95 |
+| conjugate c128 1000000 | 267.0 us | 296.8 us | 0.90 |
+| copy 100000 | 10.1 us | 10.1 us | 0.99 |
+| copy 1000000 | 94.7 us | 94.5 us | 1.00 |
+| copysign 1000 | 583 ns | 105 ns | 5.56 |
+| copysign 100000 | 28.7 us | 16.6 us | 1.73 |
+| copysign 1000000 | 286.9 us | 182.9 us | 1.57 |
+| cos 1000 | 6.7 us | 1.4 us | 4.66 |
+| cos 100000 | 663.6 us | 143.0 us | 4.64 |
+| cos 1000000 | 6.42 ms | 813.9 us | 7.89 |
+| divide 1000 | 427 ns | 226 ns | 1.89 |
+| divide 100000 | 20.0 us | 19.5 us | 1.03 |
+| divide 1000000 | 188.5 us | 189.4 us | 1.00 |
+| divide f32 100000 | 7.7 us | 7.2 us | 1.07 |
+| divide f32 1000000 | 75.0 us | 92.7 us | 0.81 |
+| exp 1000 | 704 ns | 540 ns | 1.31 |
+| exp 100000 | 42.0 us | 52.2 us | 0.81 |
+| exp 1000000 | 421.3 us | 526.5 us | 0.80 |
+| exp f32 100000 | 24.4 us | 21.5 us | 1.13 |
+| exp f32 1000000 | 248.6 us | 228.8 us | 1.09 |
+| exp2 1000 | 698 ns | 696 ns | 1.00 |
+| exp2 100000 | 39.8 us | 67.0 us | 0.59 |
+| exp2 1000000 | 395.5 us | 677.9 us | 0.58 |
+| expm1 1000 | 884 ns | 1.1 us | 0.84 |
+| expm1 100000 | 56.0 us | 103.6 us | 0.54 |
+| expm1 1000000 | 562.3 us | 599.8 us | 0.94 |
+| floor 1000 | 334 ns | 70 ns | 4.75 |
+| floor 100000 | 11.1 us | 10.2 us | 1.08 |
+| floor 1000000 | 110.1 us | 100.3 us | 1.10 |
+| floor_divide 1000 | 4.8 us | 2.9 us | 1.64 |
+| floor_divide 100000 | 454.3 us | 340.2 us | 1.34 |
+| floor_divide 1000000 | 4.52 ms | 2.87 ms | 1.57 |
+| floor_divide int64 100000 | 129.7 us | 151.2 us | 0.86 |
+| floor_divide int64 1000000 | 1.30 ms | 1.55 ms | 0.84 |
+| fmod 1000 | 1.4 us | 1.7 us | 0.83 |
+| fmod 100000 | 150.5 us | 171.4 us | 0.88 |
+| fmod 1000000 | 1.14 ms | 1.90 ms | 0.60 |
+| hypot 1000 | 2.8 us | 2.5 us | 1.13 |
+| hypot 100000 | 266.3 us | 246.7 us | 1.08 |
+| hypot 1000000 | 2.60 ms | 2.50 ms | 1.04 |
+| isnan 1000000 | 67.4 us | 97.9 us | 0.69 |
+| log 1000 | 726 ns | 1.1 us | 0.64 |
+| log 100000 | 45.3 us | 111.6 us | 0.41 |
+| log 1000000 | 488.2 us | 707.5 us | 0.69 |
+| log f32 100000 | 18.3 us | 29.5 us | 0.62 |
+| log f32 1000000 | 179.8 us | 365.1 us | 0.49 |
+| log10 1000 | 748 ns | 1.5 us | 0.50 |
+| log10 100000 | 48.5 us | 147.3 us | 0.33 |
+| log10 1000000 | 535.0 us | 643.5 us | 0.83 |
+| log1p 1000 | 738 ns | 1.3 us | 0.56 |
+| log1p 100000 | 45.6 us | 128.1 us | 0.36 |
+| log1p 1000000 | 501.3 us | 603.8 us | 0.83 |
+| log2 1000 | 712 ns | 1.4 us | 0.50 |
+| log2 100000 | 41.4 us | 139.0 us | 0.30 |
+| log2 1000000 | 474.9 us | 618.3 us | 0.77 |
+| maximum 1000 | 340 ns | 117 ns | 2.91 |
+| maximum 100000 | 15.5 us | 16.6 us | 0.93 |
+| maximum 1000000 | 160.2 us | 151.8 us | 1.06 |
+| maximum f32 100000 | 7.8 us | 7.1 us | 1.11 |
+| maximum f32 1000000 | 72.4 us | 92.5 us | 0.78 |
+| maximum int64 100000 | 17.0 us | 16.8 us | 1.01 |
+| maximum int64 1000000 | 144.6 us | 145.8 us | 0.99 |
+| minimum 1000 | 338 ns | 107 ns | 3.16 |
+| minimum 100000 | 15.2 us | 16.6 us | 0.91 |
+| minimum 1000000 | 147.0 us | 183.1 us | 0.80 |
+| mod 1000 | 4.3 us | 2.6 us | 1.63 |
+| mod 100000 | 405.5 us | 258.0 us | 1.57 |
+| mod 1000000 | 4.02 ms | 2.60 ms | 1.55 |
+| multiply 1000 | 344 ns | 115 ns | 2.99 |
+| multiply 100000 | 10.9 us | 10.7 us | 1.03 |
+| multiply 1000000 | 122.9 us | 99.6 us | 1.23 |
+| multiply c128 100000 | 23.7 us | 30.9 us | 0.77 |
+| multiply c128 1000000 | 304.8 us | 355.4 us | 0.86 |
+| multiply f32 100000 | 5.7 us | 4.6 us | 1.26 |
+| multiply f32 1000000 | 59.7 us | 60.1 us | 0.99 |
+| multiply int64 100000 | 14.6 us | 11.7 us | 1.25 |
+| multiply int64 1000000 | 142.3 us | 121.0 us | 1.18 |
+| negative 1000 | 301 ns | 70 ns | 4.32 |
+| negative 100000 | 10.3 us | 10.1 us | 1.02 |
+| negative 1000000 | 100.5 us | 118.2 us | 0.85 |
+| power 1000 | 2.0 us | 3.0 us | 0.66 |
+| power 100000 | 158.6 us | 159.0 us | 1.00 |
+| power 1000000 | 1.59 ms | 904.5 us | 1.76 |
+| power arrays 1000000 | 985.7 us | 942.6 us | 1.05 |
+| reciprocal 1000 | 631 ns | 211 ns | 2.99 |
+| reciprocal 100000 | 37.3 us | 18.9 us | 1.98 |
+| reciprocal 1000000 | 375.0 us | 185.6 us | 2.02 |
+| remainder int64 100000 | 127.6 us | 111.9 us | 1.14 |
+| remainder int64 1000000 | 1.29 ms | 1.14 ms | 1.12 |
+| rint 1000 | 326 ns | 80 ns | 4.09 |
+| rint 100000 | 11.0 us | 10.3 us | 1.06 |
+| rint 1000000 | 108.0 us | 99.9 us | 1.08 |
+| sign 1000 | 597 ns | 109 ns | 5.46 |
+| sign 100000 | 30.7 us | 10.8 us | 2.85 |
+| sign 1000000 | 304.4 us | 124.2 us | 2.45 |
+| sin 1000 | 6.5 us | 1.5 us | 4.36 |
+| sin 100000 | 630.3 us | 146.9 us | 4.29 |
+| sin 1000000 | 6.29 ms | 721.7 us | 8.71 |
+| sin f32 100000 | 28.2 us | 30.8 us | 0.92 |
+| sin f32 1000000 | 281.8 us | 403.1 us | 0.70 |
+| sinh 1000 | 837 ns | 1.3 us | 0.63 |
+| sinh 100000 | 53.5 us | 130.3 us | 0.41 |
+| sinh 1000000 | 529.9 us | 602.8 us | 0.88 |
+| sqrt 1000 | 915 ns | 371 ns | 2.47 |
+| sqrt 100000 | 68.0 us | 34.5 us | 1.97 |
+| sqrt 1000000 | 673.8 us | 342.0 us | 1.97 |
+| sqrt f32 100000 | 20.4 us | 10.5 us | 1.95 |
+| sqrt f32 1000000 | 204.3 us | 103.8 us | 1.97 |
+| square 1000 | 340 ns | 71 ns | 4.78 |
+| square 100000 | 11.0 us | 10.2 us | 1.08 |
+| square 1000000 | 107.0 us | 114.5 us | 0.93 |
+| square int64 100000 | 11.3 us | 10.6 us | 1.08 |
+| square int64 1000000 | 111.3 us | 118.3 us | 0.94 |
+| subtract 1000 | 343 ns | 106 ns | 3.24 |
+| subtract 100000 | 16.7 us | 16.7 us | 1.00 |
+| subtract 1000000 | 150.6 us | 178.4 us | 0.84 |
+| tan 1000 | 956 ns | 1.9 us | 0.50 |
+| tan 100000 | 65.8 us | 145.3 us | 0.45 |
+| tan 1000000 | 654.6 us | 799.3 us | 0.82 |
+| tanh 1000 | 853 ns | 1.6 us | 0.52 |
+| tanh 100000 | 58.7 us | 122.2 us | 0.48 |
+| tanh 1000000 | 593.8 us | 688.6 us | 0.86 |
+| true_divide int64 100000 | 56.5 us | 74.2 us | 0.76 |
+| true_divide int64 1000000 | 580.7 us | 754.3 us | 0.77 |
 
 ## fft
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| fft 1000 (not a power of two) | 6.5 us | 3.8 us | 1.71 |
-| fft 100000 | 658.7 us | 468.7 us | 1.41 |
-| fft 1024 | 6.4 us | 3.6 us | 1.77 |
-| fft 1048576 | 12.17 ms | 6.51 ms | 1.87 |
-| fft 65536 | 383.1 us | 243.4 us | 1.57 |
-| fft axis0 256x256 | 336.1 us | 133.7 us | 2.51 |
-| fft axis1 256x256 | 119.2 us | 136.0 us | 0.88 |
-| fft c128 1024 | 6.0 us | 3.4 us | 1.79 |
-| fft c128 1048576 | 10.42 ms | 11.17 ms | 0.93 |
-| fft c128 65536 | 373.2 us | 304.7 us | 1.22 |
-| fft prime 10007 | 320.0 us | 297.0 us | 1.08 |
-| fft2 1000x1000 | 5.71 ms | 3.69 ms | 1.55 |
-| fft2 256x256 | 498.8 us | 236.4 us | 2.11 |
-| fft2 64x64 | 19.4 us | 11.5 us | 1.68 |
-| fftfreq 1000000 | 567.8 us | 147.5 us | 3.85 |
-| fftn 32x32x32 | 244.5 us | 141.4 us | 1.73 |
-| fftn 64x64x64 | 4.77 ms | 1.26 ms | 3.78 |
-| fftshift 1000000 | 99.1 us | 193.0 us | 0.51 |
-| fftshift 1000x1000 | 124.4 us | 430.6 us | 0.29 |
-| ifft 1024 | 7.5 us | 3.7 us | 2.03 |
-| ifft 65536 | 442.9 us | 322.6 us | 1.37 |
-| ifft c128 1048576 | 11.12 ms | 11.47 ms | 0.97 |
-| ifft2 256x256 | 516.4 us | 237.2 us | 2.18 |
-| irfft 1048576 | 4.59 ms | 5.98 ms | 0.77 |
-| irfft 65536 | 228.1 us | 243.6 us | 0.94 |
-| rfft 100000 | 392.5 us | 413.7 us | 0.95 |
-| rfft 1024 | 4.5 us | 3.0 us | 1.50 |
-| rfft 1048576 | 4.00 ms | 4.02 ms | 0.99 |
-| rfft 65536 | 202.3 us | 213.3 us | 0.95 |
-| rfft2 1024x1024 | 2.20 ms | 2.93 ms | 0.75 |
-| rfft2 256x256 | 123.8 us | 145.8 us | 0.85 |
-| rfftfreq 1000000 | 234.4 us | 52.6 us | 4.45 |
-| rfftn 64x64x64 | 664.6 us | 715.4 us | 0.93 |
+| fft 1000 (not a power of two) | 6.4 us | 3.8 us | 1.71 |
+| fft 100000 | 661.0 us | 471.7 us | 1.40 |
+| fft 1024 | 6.4 us | 3.7 us | 1.73 |
+| fft 1048576 | 12.72 ms | 7.54 ms | 1.69 |
+| fft 65536 | 383.6 us | 262.0 us | 1.46 |
+| fft axis0 256x256 | 349.4 us | 135.3 us | 2.58 |
+| fft axis1 256x256 | 118.6 us | 120.2 us | 0.99 |
+| fft c128 1024 | 6.0 us | 3.6 us | 1.68 |
+| fft c128 1048576 | 10.66 ms | 9.72 ms | 1.10 |
+| fft c128 65536 | 379.1 us | 342.5 us | 1.11 |
+| fft prime 10007 | 320.0 us | 277.9 us | 1.15 |
+| fft2 1000x1000 | 5.80 ms | 3.45 ms | 1.68 |
+| fft2 256x256 | 511.0 us | 163.4 us | 3.13 |
+| fft2 64x64 | 19.3 us | 10.1 us | 1.91 |
+| fftfreq 1000000 | 598.1 us | 150.3 us | 3.98 |
+| fftn 32x32x32 | 247.3 us | 135.1 us | 1.83 |
+| fftn 64x64x64 | 4.83 ms | 1.18 ms | 4.09 |
+| fftshift 1000000 | 99.2 us | 113.7 us | 0.87 |
+| fftshift 1000x1000 | 123.4 us | 113.9 us | 1.08 |
+| ifft 1024 | 7.4 us | 3.9 us | 1.91 |
+| ifft 65536 | 448.2 us | 362.7 us | 1.24 |
+| ifft c128 1048576 | 11.29 ms | 9.87 ms | 1.14 |
+| ifft2 256x256 | 482.3 us | 225.4 us | 2.14 |
+| irfft 1048576 | 4.89 ms | 4.55 ms | 1.07 |
+| irfft 65536 | 227.2 us | 225.7 us | 1.01 |
+| rfft 100000 | 390.1 us | 427.3 us | 0.91 |
+| rfft 1024 | 4.4 us | 3.1 us | 1.41 |
+| rfft 1048576 | 4.41 ms | 4.62 ms | 0.95 |
+| rfft 65536 | 200.7 us | 225.6 us | 0.89 |
+| rfft2 1024x1024 | 2.58 ms | 2.64 ms | 0.98 |
+| rfft2 256x256 | 122.8 us | 140.6 us | 0.87 |
+| rfftfreq 1000000 | 235.6 us | 51.8 us | 4.55 |
+| rfftn 64x64x64 | 673.4 us | 704.6 us | 0.96 |
 
 ## linalg
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| cholesky 256 | 918.9 us | 771.8 us | 1.19 |
-| cholesky 512 | 7.37 ms | 4.43 ms | 1.66 |
-| cholesky 64 | 17.6 us | 18.2 us | 0.97 |
-| det 256 | 1.47 ms | 659.3 us | 2.23 |
-| det 512 | 9.91 ms | 4.11 ms | 2.41 |
-| det 64 | 26.0 us | 21.2 us | 1.23 |
-| dot 256 | 3.45 ms | 516.3 us | 6.68 |
-| dot vectors 1000000 | 361.6 us | 187.6 us | 1.93 |
-| eig 128 | 2.09 ms | 1.84 ms | 1.13 |
-| eig 256 | 14.58 ms | 9.30 ms | 1.57 |
-| eig 64 | 307.5 us | 268.0 us | 1.15 |
-| eigh 128 | 1.09 ms | 750.2 us | 1.45 |
-| eigh 256 | 7.56 ms | 4.49 ms | 1.68 |
-| eigh 512 | 60.20 ms | 30.76 ms | 1.96 |
-| eigh 64 | 155.5 us | 146.4 us | 1.06 |
-| eigvals 128 | 1.00 ms | 733.0 us | 1.37 |
-| eigvalsh 256 | 2.73 ms | 2.22 ms | 1.23 |
-| einsum i,i-> 1000000 | 186.0 us | 3.63 ms | 0.05 |
-| einsum i,j->ij 1000 | 237.9 us | 2.91 ms | 0.08 |
-| einsum ij,j->i 1000x1000 | 188.3 us | 637.4 us | 0.30 |
-| einsum ij,jk->ik 128 | 311.2 us | 143.4 us | 2.17 |
-| einsum ij,jk->ik 256 | 2.39 ms | 509.4 us | 4.69 |
-| einsum ij->j 1000x1000 | 187.8 us | 386.5 us | 0.49 |
-| einsum trace ii 1000 | 1.3 us | 685 ns | 1.94 |
-| inner vectors 1000000 | 359.9 us | 1.37 ms | 0.26 |
-| inv 128 | 705.7 us | 431.4 us | 1.64 |
-| inv 256 | 5.21 ms | 2.54 ms | 2.05 |
-| inv 512 | 39.12 ms | 19.61 ms | 2.00 |
-| inv 64 | 92.6 us | 70.8 us | 1.31 |
-| kron 32x32 | 418.2 us | 4.06 ms | 0.10 |
-| lstsq 1000x100 | 3.83 ms | 1.84 ms | 2.08 |
-| lstsq 200x50 | 256.0 us | 234.8 us | 1.09 |
-| matmul 1024 | 210.88 ms | 15.15 ms | 13.92 |
-| matmul 128 | 391.2 us | 135.1 us | 2.90 |
-| matmul 256 | 3.41 ms | 497.1 us | 6.86 |
-| matmul 512 | 26.89 ms | 2.19 ms | 12.27 |
-| matmul 64 | 50.3 us | 20.4 us | 2.47 |
-| matmul f32 256 | 3.40 ms | 446.5 us | 7.61 |
-| matmul matrix-vector 1000x1000 | 343.4 us | 537.6 us | 0.64 |
-| matrix_power 256 ^5 | 10.66 ms | 1.46 ms | 7.29 |
-| matrix_power 64 ^8 | 150.8 us | 66.5 us | 2.27 |
-| matrix_rank 128 | 705.4 us | 461.9 us | 1.53 |
-| norm 1000 | 1.0 us | 188 ns | 5.45 |
-| norm 100000 | 36.5 us | 18.0 us | 2.02 |
-| norm 1000000 | 357.4 us | 178.0 us | 2.01 |
-| norm matrix 1-norm 1000x1000 | 188.0 us | 908.9 us | 0.21 |
-| norm matrix 2-norm 256x256 | 8.19 ms | 3.61 ms | 2.27 |
-| norm matrix 256x256 | 23.9 us | 10.3 us | 2.33 |
-| outer 1000 | 300.7 us | 392.6 us | 0.77 |
-| pinv 128 | 3.26 ms | 1.53 ms | 2.13 |
-| pinv 256 | 31.19 ms | 9.51 ms | 3.28 |
-| pinv 64 | 376.2 us | 298.0 us | 1.26 |
-| qr 256 | 6.63 ms | 3.56 ms | 1.86 |
-| qr 512 | 56.82 ms | 25.05 ms | 2.27 |
-| qr 64 | 88.6 us | 64.2 us | 1.38 |
-| slogdet 256 | 1.34 ms | 675.6 us | 1.98 |
-| solve 1024 | 77.51 ms | 31.33 ms | 2.47 |
-| solve 128 | 189.0 us | 132.1 us | 1.43 |
-| solve 256 | 1.38 ms | 705.6 us | 1.95 |
-| solve 512 | 9.91 ms | 4.17 ms | 2.38 |
-| solve 64 | 28.2 us | 24.0 us | 1.18 |
-| svd 128 | 2.09 ms | 1.32 ms | 1.59 |
-| svd 256 | 17.70 ms | 8.84 ms | 2.00 |
-| svd 64 | 302.8 us | 261.2 us | 1.16 |
-| svdvals 256 | 8.22 ms | 3.66 ms | 2.25 |
-| svdvals 512 | 77.22 ms | 25.00 ms | 3.09 |
-| tensordot axes=1 256 | 3.47 ms | 534.2 us | 6.49 |
+| cholesky 256 | 947.3 us | 680.9 us | 1.39 |
+| cholesky 512 | 8.34 ms | 3.85 ms | 2.17 |
+| cholesky 64 | 17.8 us | 11.8 us | 1.50 |
+| det 256 | 1.34 ms | 541.5 us | 2.48 |
+| det 512 | 10.64 ms | 3.23 ms | 3.29 |
+| det 64 | 26.3 us | 19.1 us | 1.38 |
+| dot 256 | 3.46 ms | 337.8 us | 10.24 |
+| dot vectors 1000000 | 364.1 us | 187.3 us | 1.94 |
+| eig 128 | 2.03 ms | 1.66 ms | 1.22 |
+| eig 256 | 14.61 ms | 7.62 ms | 1.92 |
+| eig 64 | 305.1 us | 248.8 us | 1.23 |
+| eigh 128 | 1.10 ms | 697.1 us | 1.57 |
+| eigh 256 | 7.74 ms | 4.37 ms | 1.77 |
+| eigh 512 | 61.64 ms | 30.02 ms | 2.05 |
+| eigh 64 | 156.0 us | 134.2 us | 1.16 |
+| eigvals 128 | 978.2 us | 754.5 us | 1.30 |
+| eigvalsh 256 | 2.74 ms | 2.20 ms | 1.25 |
+| einsum i,i-> 1000000 | 188.5 us | 207.6 us | 0.91 |
+| einsum i,j->ij 1000 | 238.8 us | 60.8 us | 3.92 |
+| einsum ij,j->i 1000x1000 | 190.0 us | 217.4 us | 0.87 |
+| einsum ij,jk->ik 128 | 311.8 us | 141.1 us | 2.21 |
+| einsum ij,jk->ik 256 | 2.39 ms | 374.9 us | 6.39 |
+| einsum ij->j 1000x1000 | 186.7 us | 65.4 us | 2.86 |
+| einsum trace ii 1000 | 1.3 us | 684 ns | 1.91 |
+| inner vectors 1000000 | 361.8 us | 195.8 us | 1.85 |
+| inv 128 | 709.4 us | 339.7 us | 2.09 |
+| inv 256 | 5.18 ms | 1.90 ms | 2.73 |
+| inv 512 | 40.84 ms | 12.06 ms | 3.39 |
+| inv 64 | 92.7 us | 48.6 us | 1.91 |
+| kron 32x32 | 448.0 us | 62.0 us | 7.23 |
+| lstsq 1000x100 | 3.84 ms | 1.88 ms | 2.04 |
+| lstsq 200x50 | 257.7 us | 245.3 us | 1.05 |
+| matmul 1024 | 211.97 ms | 13.12 ms | 16.16 |
+| matmul 128 | 391.4 us | 132.7 us | 2.95 |
+| matmul 256 | 3.42 ms | 341.2 us | 10.04 |
+| matmul 512 | 26.89 ms | 1.59 ms | 16.89 |
+| matmul 64 | 50.0 us | 14.7 us | 3.41 |
+| matmul f32 256 | 3.41 ms | 227.9 us | 14.94 |
+| matmul matrix-vector 1000x1000 | 353.3 us | 486.6 us | 0.73 |
+| matrix_power 256 ^5 | 10.56 ms | 1.04 ms | 10.19 |
+| matrix_power 64 ^8 | 151.2 us | 38.8 us | 3.90 |
+| matrix_rank 128 | 707.5 us | 437.7 us | 1.62 |
+| norm 1000 | 1.0 us | 172 ns | 5.94 |
+| norm 100000 | 36.6 us | 15.0 us | 2.44 |
+| norm 1000000 | 359.4 us | 171.6 us | 2.09 |
+| norm matrix 1-norm 1000x1000 | 186.0 us | 186.3 us | 1.00 |
+| norm matrix 2-norm 256x256 | 8.21 ms | 3.58 ms | 2.30 |
+| norm matrix 256x256 | 23.9 us | 8.3 us | 2.88 |
+| outer 1000 | 316.2 us | 60.6 us | 5.22 |
+| pinv 128 | 3.27 ms | 1.37 ms | 2.39 |
+| pinv 256 | 31.22 ms | 8.81 ms | 3.54 |
+| pinv 64 | 378.1 us | 263.1 us | 1.44 |
+| qr 256 | 6.65 ms | 2.87 ms | 2.32 |
+| qr 512 | 55.89 ms | 23.97 ms | 2.33 |
+| qr 64 | 88.4 us | 56.3 us | 1.57 |
+| slogdet 256 | 1.34 ms | 547.7 us | 2.45 |
+| solve 1024 | 77.77 ms | 23.22 ms | 3.35 |
+| solve 128 | 189.0 us | 115.8 us | 1.63 |
+| solve 256 | 1.37 ms | 603.3 us | 2.27 |
+| solve 512 | 10.81 ms | 3.41 ms | 3.17 |
+| solve 64 | 28.2 us | 22.3 us | 1.26 |
+| svd 128 | 2.01 ms | 1.19 ms | 1.69 |
+| svd 256 | 17.80 ms | 8.20 ms | 2.17 |
+| svd 64 | 311.0 us | 241.2 us | 1.29 |
+| svdvals 256 | 8.23 ms | 3.59 ms | 2.29 |
+| svdvals 512 | 68.83 ms | 25.04 ms | 2.75 |
+| tensordot axes=1 256 | 3.53 ms | 366.9 us | 9.62 |
 | trace 1000x1000 | 1.1 us | 1.5 us | 0.77 |
-| vdot vectors 1000000 | 356.1 us | 655.3 us | 0.54 |
+| vdot vectors 1000000 | 356.5 us | 190.8 us | 1.87 |
 
 ## logic
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| all 100000 | 7.9 us | 10.1 us | 0.78 |
-| all 1000000 | 85.2 us | 101.0 us | 0.84 |
-| allclose 100000 | 107.0 us | 94.7 us | 1.13 |
-| allclose 1000000 | 1.28 ms | 954.1 us | 1.34 |
-| array_equal 100000 | 8.3 us | 58.0 us | 0.14 |
-| array_equal 1000000 | 84.5 us | 555.5 us | 0.15 |
-| equal 1000 | 308 ns | 128 ns | 2.40 |
-| equal 100000 | 11.2 us | 11.8 us | 0.95 |
-| equal 1000000 | 102.3 us | 116.3 us | 0.88 |
-| greater 1000 | 306 ns | 128 ns | 2.39 |
-| greater 100000 | 11.2 us | 11.8 us | 0.95 |
-| greater 1000000 | 127.0 us | 135.3 us | 0.94 |
-| isclose 100000 | 115.3 us | 77.0 us | 1.50 |
-| isclose 1000000 | 2.06 ms | 764.5 us | 2.70 |
-| isfinite 1000 | 316 ns | 117 ns | 2.70 |
-| isfinite 100000 | 7.8 us | 9.6 us | 0.81 |
-| isfinite 1000000 | 77.3 us | 94.8 us | 0.81 |
-| isinf 1000 | 330 ns | 109 ns | 3.02 |
-| isinf 100000 | 8.5 us | 8.8 us | 0.96 |
-| isinf 1000000 | 83.0 us | 87.7 us | 0.95 |
-| isnan 1000 | 304 ns | 118 ns | 2.58 |
-| isnan 100000 | 6.7 us | 9.5 us | 0.70 |
-| less_equal 1000 | 301 ns | 135 ns | 2.23 |
-| less_equal 100000 | 11.2 us | 11.8 us | 0.94 |
-| less_equal 1000000 | 102.1 us | 118.1 us | 0.87 |
-| logical_and 1000 | 275 ns | 46 ns | 5.91 |
-| logical_and 100000 | 1.7 us | 1.2 us | 1.43 |
-| logical_and 1000000 | 21.6 us | 21.0 us | 1.03 |
-| logical_not 1000 | 240 ns | 34 ns | 6.98 |
-| logical_not 100000 | 1.4 us | 854 ns | 1.67 |
-| logical_not 1000000 | 14.3 us | 13.1 us | 1.10 |
-| logical_or 1000 | 275 ns | 46 ns | 5.98 |
-| logical_or 100000 | 1.7 us | 1.3 us | 1.32 |
-| logical_or 1000000 | 21.8 us | 20.9 us | 1.04 |
-| logical_xor 1000 | 260 ns | 45 ns | 5.75 |
-| logical_xor 100000 | 1.5 us | 1.1 us | 1.34 |
-| logical_xor 1000000 | 21.7 us | 20.8 us | 1.05 |
-| nan_to_num 1000000 | 885.9 us | 392.8 us | 2.26 |
-| not_equal 1000 | 303 ns | 129 ns | 2.36 |
-| not_equal 100000 | 11.2 us | 11.7 us | 0.96 |
-| not_equal 1000000 | 101.9 us | 118.2 us | 0.86 |
-| where 3 arrays 1000000 | 338.9 us | 237.7 us | 1.43 |
+| all 100000 | 8.6 us | 10.4 us | 0.83 |
+| all 1000000 | 85.4 us | 103.7 us | 0.82 |
+| allclose 100000 | 109.3 us | 94.2 us | 1.16 |
+| allclose 1000000 | 1.59 ms | 958.6 us | 1.65 |
+| array_equal 100000 | 8.8 us | 7.1 us | 1.23 |
+| array_equal 1000000 | 84.9 us | 73.2 us | 1.16 |
+| equal 1000 | 312 ns | 133 ns | 2.34 |
+| equal 100000 | 11.2 us | 12.0 us | 0.94 |
+| equal 1000000 | 103.5 us | 120.9 us | 0.86 |
+| greater 1000 | 306 ns | 131 ns | 2.34 |
+| greater 100000 | 11.3 us | 11.7 us | 0.97 |
+| greater 1000000 | 121.0 us | 130.7 us | 0.93 |
+| isclose 100000 | 120.1 us | 77.2 us | 1.56 |
+| isclose 1000000 | 2.06 ms | 767.1 us | 2.69 |
+| isfinite 1000 | 308 ns | 118 ns | 2.60 |
+| isfinite 100000 | 7.8 us | 9.5 us | 0.82 |
+| isfinite 1000000 | 76.9 us | 95.4 us | 0.81 |
+| isinf 1000 | 326 ns | 111 ns | 2.94 |
+| isinf 100000 | 8.5 us | 8.7 us | 0.98 |
+| isinf 1000000 | 83.6 us | 88.1 us | 0.95 |
+| isnan 1000 | 304 ns | 120 ns | 2.54 |
+| isnan 100000 | 6.7 us | 9.5 us | 0.71 |
+| less_equal 1000 | 297 ns | 131 ns | 2.27 |
+| less_equal 100000 | 11.3 us | 11.9 us | 0.95 |
+| less_equal 1000000 | 102.7 us | 120.5 us | 0.85 |
+| logical_and 1000 | 276 ns | 47 ns | 5.86 |
+| logical_and 100000 | 1.9 us | 1.2 us | 1.56 |
+| logical_and 1000000 | 21.7 us | 21.7 us | 1.00 |
+| logical_not 1000 | 244 ns | 32 ns | 7.59 |
+| logical_not 100000 | 1.4 us | 881 ns | 1.64 |
+| logical_not 1000000 | 14.0 us | 13.7 us | 1.02 |
+| logical_or 1000 | 275 ns | 46 ns | 5.99 |
+| logical_or 100000 | 1.7 us | 1.2 us | 1.35 |
+| logical_or 1000000 | 21.7 us | 21.5 us | 1.01 |
+| logical_xor 1000 | 248 ns | 45 ns | 5.51 |
+| logical_xor 100000 | 1.4 us | 1.3 us | 1.13 |
+| logical_xor 1000000 | 21.2 us | 21.8 us | 0.97 |
+| nan_to_num 1000000 | 903.8 us | 378.1 us | 2.39 |
+| not_equal 1000 | 318 ns | 131 ns | 2.44 |
+| not_equal 100000 | 11.2 us | 11.9 us | 0.95 |
+| not_equal 1000000 | 104.2 us | 121.1 us | 0.86 |
+| where 3 arrays 1000000 | 358.1 us | 246.5 us | 1.45 |
 
 ## ma
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| absolute 1000000 masked | 689.3 us | 961.4 us | 0.72 |
-| add 100000 masked | 76.9 us | 15.9 us | 4.84 |
-| add 1000000 masked | 667.1 us | 165.1 us | 4.04 |
-| anom 1000000 masked | 1.77 ms | 940.5 us | 1.88 |
-| argmax 1000000 masked | 559.4 us | 254.9 us | 2.19 |
-| average 1000000 masked | 967.0 us | 395.3 us | 2.45 |
-| compressed 1000000 masked | 608.7 us | 475.6 us | 1.28 |
-| concatenate 1000000 masked | 230.7 us | 286.8 us | 0.80 |
-| count 1000000 masked | 188.0 us | 117.6 us | 1.60 |
-| cumsum 1000000 masked | 5.64 ms | 1.84 ms | 3.07 |
-| divide 1000000 masked | 1.93 ms | 1.87 ms | 1.03 |
-| exp 1000000 masked | 1.04 ms | 3.07 ms | 0.34 |
-| filled 1000000 masked | 470.5 us | 195.3 us | 2.41 |
-| floor 1000000 masked | 689.3 us | 904.2 us | 0.76 |
-| greater 1000000 masked | 494.0 us | 378.7 us | 1.30 |
-| log 1000000 masked | 3.00 ms | 3.13 ms | 0.96 |
-| masked_greater 1000000 | 2.80 ms | 761.0 us | 3.67 |
-| masked_invalid 1000000 | 2.83 ms | 179.0 us | 15.79 |
-| max 1000000 masked | 549.6 us | 254.7 us | 2.16 |
-| maximum 1000000 masked | 2.01 ms | 1.95 ms | 1.03 |
-| mean 100000 masked | 82.9 us | 35.4 us | 2.34 |
-| mean 1000000 masked | 766.5 us | 384.1 us | 2.00 |
-| mean axis1 1000x1000 masked | 836.8 us | 385.6 us | 2.17 |
-| median 1000000 masked | 7.06 ms | 1.28 ms | 5.53 |
-| min 1000000 masked | 549.9 us | 258.2 us | 2.13 |
-| multiply 1000000 masked | 735.0 us | 171.2 us | 4.29 |
-| ptp 1000000 masked | 1.10 ms | 509.7 us | 2.16 |
-| sin 1000000 masked | 6.80 ms | 6.79 ms | 1.00 |
-| sort 1000000 masked | 22.90 ms | 10.72 ms | 2.14 |
-| sqrt 100000 masked | 242.5 us | 166.4 us | 1.46 |
-| sqrt 1000000 masked | 2.40 ms | 1.67 ms | 1.43 |
-| std 1000000 masked | 3.13 ms | 1.87 ms | 1.68 |
-| std axis0 1000x1000 masked | 2.87 ms | 2.81 ms | 1.02 |
-| subtract 1000000 masked | 709.6 us | 171.5 us | 4.14 |
-| sum 100000 masked | 61.3 us | 26.3 us | 2.33 |
-| sum 1000000 masked | 576.7 us | 278.6 us | 2.07 |
-| sum axis0 1000x1000 masked | 585.3 us | 611.3 us | 0.96 |
-| var 100000 masked | 349.1 us | 120.8 us | 2.89 |
-| var 1000000 masked | 3.09 ms | 1.88 ms | 1.64 |
+| absolute 1000000 masked | 653.2 us | 289.7 us | 2.25 |
+| add 100000 masked | 72.6 us | 15.8 us | 4.59 |
+| add 1000000 masked | 684.1 us | 171.8 us | 3.98 |
+| anom 1000000 masked | 1.75 ms | 974.2 us | 1.80 |
+| argmax 1000000 masked | 561.2 us | 312.0 us | 1.80 |
+| average 1000000 masked | 979.8 us | 392.4 us | 2.50 |
+| compressed 1000000 masked | 633.8 us | 320.3 us | 1.98 |
+| concatenate 1000000 masked | 235.8 us | 286.7 us | 0.82 |
+| count 1000000 masked | 190.8 us | 113.6 us | 1.68 |
+| cumsum 1000000 masked | 5.30 ms | 756.7 us | 7.01 |
+| divide 1000000 masked | 1.96 ms | 1.40 ms | 1.40 |
+| exp 1000000 masked | 988.0 us | 741.8 us | 1.33 |
+| filled 1000000 masked | 477.5 us | 232.3 us | 2.06 |
+| floor 1000000 masked | 650.7 us | 287.7 us | 2.26 |
+| greater 1000000 masked | 498.4 us | 372.7 us | 1.34 |
+| log 1000000 masked | 2.90 ms | 2.42 ms | 1.20 |
+| masked_greater 1000000 | 3.14 ms | 811.1 us | 3.88 |
+| masked_invalid 1000000 | 3.18 ms | 206.9 us | 15.38 |
+| max 1000000 masked | 554.1 us | 308.4 us | 1.80 |
+| maximum 1000000 masked | 2.02 ms | 1.97 ms | 1.02 |
+| mean 100000 masked | 83.2 us | 39.0 us | 2.14 |
+| mean 1000000 masked | 800.2 us | 428.5 us | 1.87 |
+| mean axis1 1000x1000 masked | 850.0 us | 410.3 us | 2.07 |
+| median 1000000 masked | 7.40 ms | 1.10 ms | 6.70 |
+| min 1000000 masked | 553.8 us | 296.6 us | 1.87 |
+| multiply 1000000 masked | 692.9 us | 160.6 us | 4.31 |
+| ptp 1000000 masked | 1.10 ms | 619.1 us | 1.78 |
+| sin 1000000 masked | 6.78 ms | 6.15 ms | 1.10 |
+| sort 1000000 masked | 22.90 ms | 2.78 ms | 8.24 |
+| sqrt 100000 masked | 234.3 us | 99.3 us | 2.36 |
+| sqrt 1000000 masked | 2.41 ms | 1.03 ms | 2.34 |
+| std 1000000 masked | 3.09 ms | 1.39 ms | 2.22 |
+| std axis0 1000x1000 masked | 2.95 ms | 2.16 ms | 1.37 |
+| subtract 1000000 masked | 698.7 us | 160.6 us | 4.35 |
+| sum 100000 masked | 61.5 us | 28.3 us | 2.17 |
+| sum 1000000 masked | 599.4 us | 292.5 us | 2.05 |
+| sum axis0 1000x1000 masked | 588.9 us | 557.2 us | 1.06 |
+| var 100000 masked | 347.2 us | 123.5 us | 2.81 |
+| var 1000000 masked | 3.14 ms | 1.45 ms | 2.17 |
 
 ## manipulation
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| append 2x1000000 | 190.5 us | 820.5 us | 0.23 |
-| boolean mask 1000000 | 576.9 us | 324.3 us | 1.78 |
-| broadcast_to copy 1000 -> 1000x1000 | 61.4 us | 56.6 us | 1.08 |
-| column_stack 2x100000 | 34.4 us | 356.8 us | 0.10 |
-| concatenate 2x1000 | 492 ns | 133 ns | 3.71 |
-| concatenate 2x1000000 | 190.2 us | 188.7 us | 1.01 |
-| concatenate axis0 2x256x256 | 12.4 us | 12.1 us | 1.02 |
-| concatenate axis1 2x256x256 | 14.4 us | 28.1 us | 0.51 |
-| extract 1000000 | 388.9 us | 393.3 us | 0.99 |
-| flatnonzero 1000000 | 2.00 ms | 546.6 us | 3.66 |
-| flatten transposed 1000x1000 | 429.9 us | 378.7 us | 1.14 |
-| flip 1000000 | 186.0 us | 99.1 us | 1.88 |
-| flipud copy 1000x1000 | 104.9 us | 110.5 us | 0.95 |
-| hstack 2x256x256 | 15.0 us | 28.2 us | 0.53 |
-| nonzero 1000000 | 2.00 ms | 6.90 ms | 0.29 |
-| pad constant 100000 | 15.7 us | 236.1 us | 0.07 |
-| pad edge 256x256 | 18.8 us | 228.3 us | 0.08 |
-| pad reflect 100000 | 16.4 us | 240.4 us | 0.07 |
-| repeat 100000 x 5 | 111.2 us | 100.6 us | 1.11 |
-| repeat axis0 256x256 x 3 | 16.9 us | 16.9 us | 1.00 |
-| repeat axis1 256x256 x 3 | 51.0 us | 44.0 us | 1.16 |
-| reshape copy 1000x1000 -> 500x2000 | 425.0 us | 387.6 us | 1.10 |
-| resize 100000 -> 300000 | 30.7 us | 332.0 us | 0.09 |
-| roll 100000 | 13.5 us | 10.1 us | 1.34 |
-| roll 1000000 | 99.1 us | 94.6 us | 1.05 |
-| roll axis1 1000x1000 | 112.5 us | 220.6 us | 0.51 |
-| rot90 copy 1000x1000 | 424.9 us | 375.4 us | 1.13 |
-| stack 2x100000 | 20.9 us | 20.1 us | 1.04 |
-| stack 2x1000000 | 192.6 us | 187.9 us | 1.03 |
-| swapaxes copy 1000x1000 | 424.7 us | 378.5 us | 1.12 |
-| take 100000 of 1000000 | 66.5 us | 69.1 us | 0.96 |
-| take 100000 of 1000000 axis0 1000x1000 | 46.27 ms | 46.67 ms | 0.99 |
-| take_along_axis 256x256 | 121.0 us | 175.9 us | 0.69 |
-| tile 1000 x 100 | 6.7 us | 5.1 us | 1.31 |
-| tile 256x256 x (2,2) | 36.3 us | 66.2 us | 0.55 |
-| transpose copy 1000x1000 | 424.6 us | 380.1 us | 1.12 |
-| transpose copy 1024x1024 | 5.56 ms | 1.09 ms | 5.09 |
-| transpose copy 256x256 | 58.1 us | 35.6 us | 1.63 |
-| transpose copy 64x64 | 1.1 us | 1.4 us | 0.76 |
-| tril 1000x1000 | 619.7 us | 1.40 ms | 0.44 |
-| triu 1000x1000 | 617.6 us | 1.40 ms | 0.44 |
-| vstack 2x256x256 | 13.1 us | 12.1 us | 1.08 |
-| where 1000 | 1.5 us | 491 ns | 3.00 |
-| where 100000 | 37.8 us | 37.0 us | 1.02 |
-| where 1000000 | 397.9 us | 385.5 us | 1.03 |
+| append 2x1000000 | 191.3 us | 230.7 us | 0.83 |
+| boolean mask 1000000 | 576.9 us | 315.8 us | 1.83 |
+| broadcast_to copy 1000 -> 1000x1000 | 58.6 us | 57.7 us | 1.02 |
+| column_stack 2x100000 | 34.4 us | 27.4 us | 1.26 |
+| concatenate 2x1000 | 488 ns | 143 ns | 3.42 |
+| concatenate 2x1000000 | 189.3 us | 229.8 us | 0.82 |
+| concatenate axis0 2x256x256 | 12.4 us | 12.4 us | 1.00 |
+| concatenate axis1 2x256x256 | 14.2 us | 11.7 us | 1.22 |
+| extract 1000000 | 390.9 us | 362.8 us | 1.08 |
+| flatnonzero 1000000 | 2.00 ms | 378.6 us | 5.28 |
+| flatten transposed 1000x1000 | 430.4 us | 311.5 us | 1.38 |
+| flip 1000000 | 194.6 us | 118.0 us | 1.65 |
+| flipud copy 1000x1000 | 106.1 us | 108.7 us | 0.98 |
+| hstack 2x256x256 | 14.9 us | 11.7 us | 1.28 |
+| nonzero 1000000 | 2.00 ms | 377.8 us | 5.28 |
+| pad constant 100000 | 16.1 us | 10.5 us | 1.53 |
+| pad edge 256x256 | 18.4 us | 7.2 us | 2.54 |
+| pad reflect 100000 | 16.6 us | 10.9 us | 1.52 |
+| repeat 100000 x 5 | 110.9 us | 121.1 us | 0.92 |
+| repeat axis0 256x256 x 3 | 15.2 us | 16.8 us | 0.91 |
+| repeat axis1 256x256 x 3 | 53.5 us | 52.8 us | 1.01 |
+| reshape copy 1000x1000 -> 500x2000 | 428.0 us | 317.4 us | 1.35 |
+| resize 100000 -> 300000 | 31.3 us | 31.0 us | 1.01 |
+| roll 100000 | 13.9 us | 10.2 us | 1.36 |
+| roll 1000000 | 99.8 us | 112.3 us | 0.89 |
+| roll axis1 1000x1000 | 112.9 us | 117.1 us | 0.96 |
+| rot90 copy 1000x1000 | 428.3 us | 319.6 us | 1.34 |
+| stack 2x100000 | 21.1 us | 21.2 us | 1.00 |
+| stack 2x1000000 | 191.0 us | 191.3 us | 1.00 |
+| swapaxes copy 1000x1000 | 425.5 us | 311.2 us | 1.37 |
+| take 100000 of 1000000 | 65.5 us | 86.5 us | 0.76 |
+| take 100000 of 1000000 axis0 1000x1000 | 48.77 ms | 47.58 ms | 1.02 |
+| take_along_axis 256x256 | 120.8 us | 27.7 us | 4.36 |
+| tile 1000 x 100 | 6.3 us | 4.3 us | 1.44 |
+| tile 256x256 x (2,2) | 36.3 us | 40.1 us | 0.91 |
+| transpose copy 1000x1000 | 431.4 us | 321.5 us | 1.34 |
+| transpose copy 1024x1024 | 4.82 ms | 881.4 us | 5.47 |
+| transpose copy 256x256 | 58.6 us | 27.8 us | 2.10 |
+| transpose copy 64x64 | 1.1 us | 1.1 us | 0.99 |
+| tril 1000x1000 | 619.8 us | 83.0 us | 7.47 |
+| triu 1000x1000 | 619.0 us | 83.6 us | 7.40 |
+| vstack 2x256x256 | 13.1 us | 12.3 us | 1.07 |
+| where 1000 | 1.4 us | 296 ns | 4.87 |
+| where 100000 | 38.3 us | 19.7 us | 1.95 |
+| where 1000000 | 392.5 us | 204.0 us | 1.92 |
 
 ## nanfuncs
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| nanargmax 1000 | 4.1 us | 498 ns | 8.12 |
-| nanargmax 100000 | 52.8 us | 51.7 us | 1.02 |
-| nanargmax 1000000 | 498.9 us | 509.2 us | 0.98 |
-| nanargmin 1000 | 4.0 us | 497 ns | 8.09 |
-| nanargmin 100000 | 52.9 us | 50.9 us | 1.04 |
-| nanargmin 1000000 | 499.4 us | 507.8 us | 0.98 |
-| nancumsum 1000 | 4.6 us | 1.1 us | 4.38 |
-| nancumsum 100000 | 258.9 us | 99.9 us | 2.59 |
-| nancumsum 1000000 | 2.58 ms | 3.25 ms | 0.80 |
-| nanmax 1000 | 1.7 us | 89 ns | 18.60 |
-| nanmax 100000 | 6.0 us | 4.6 us | 1.31 |
-| nanmax 1000000 | 53.1 us | 47.6 us | 1.12 |
-| nanmax axis1 1000x1000 | 141.8 us | 310.7 us | 0.46 |
-| nanmean 1000 | 5.8 us | 623 ns | 9.23 |
-| nanmean 100000 | 79.4 us | 39.7 us | 2.00 |
-| nanmean 1000000 | 712.9 us | 379.8 us | 1.88 |
-| nanmean axis0 1000x1000 | 703.8 us | 395.7 us | 1.78 |
-| nanmean axis1 1000x1000 | 750.1 us | 380.2 us | 1.97 |
-| nanmedian 1000 | 8.6 us | 3.1 us | 2.79 |
-| nanmedian 100000 | 295.4 us | 142.3 us | 2.08 |
-| nanmedian 1000000 | 2.62 ms | 1.38 ms | 1.90 |
-| nanmin 1000 | 1.7 us | 90 ns | 18.42 |
-| nanmin 100000 | 6.0 us | 4.6 us | 1.32 |
-| nanmin 1000000 | 54.8 us | 47.7 us | 1.15 |
-| nanpercentile 100000 | 573.5 us | 147.3 us | 3.89 |
-| nanprod 1000 | 3.1 us | 744 ns | 4.11 |
-| nanprod 100000 | 98.5 us | 73.1 us | 1.35 |
-| nanprod 1000000 | 971.5 us | 725.1 us | 1.34 |
-| nanstd 1000 | 13.1 us | 1.3 us | 9.90 |
-| nanstd 100000 | 173.6 us | 82.1 us | 2.12 |
-| nanstd 1000000 | 1.57 ms | 1.59 ms | 0.99 |
-| nanstd axis0 1000x1000 | 1.62 ms | 1.58 ms | 1.03 |
-| nansum 1000 | 2.7 us | 259 ns | 10.40 |
-| nansum 100000 | 56.5 us | 27.0 us | 2.10 |
-| nansum 1000000 | 520.4 us | 258.0 us | 2.02 |
-| nansum axis0 1000x1000 | 510.8 us | 261.0 us | 1.96 |
-| nansum axis1 1000x1000 | 547.8 us | 252.8 us | 2.17 |
-| nanvar 1000 | 12.6 us | 1.3 us | 9.76 |
-| nanvar 100000 | 171.8 us | 82.3 us | 2.09 |
-| nanvar 1000000 | 1.59 ms | 1.55 ms | 1.03 |
+| nanargmax 1000 | 4.0 us | 510 ns | 7.86 |
+| nanargmax 100000 | 52.5 us | 51.8 us | 1.01 |
+| nanargmax 1000000 | 514.4 us | 505.6 us | 1.02 |
+| nanargmin 1000 | 4.0 us | 507 ns | 7.91 |
+| nanargmin 100000 | 52.5 us | 51.2 us | 1.03 |
+| nanargmin 1000000 | 504.9 us | 505.2 us | 1.00 |
+| nancumsum 1000 | 4.7 us | 665 ns | 6.99 |
+| nancumsum 100000 | 258.3 us | 67.6 us | 3.82 |
+| nancumsum 1000000 | 2.60 ms | 726.6 us | 3.58 |
+| nanmax 1000 | 1.6 us | 70 ns | 23.38 |
+| nanmax 100000 | 6.0 us | 4.7 us | 1.26 |
+| nanmax 1000000 | 54.7 us | 48.7 us | 1.12 |
+| nanmax axis1 1000x1000 | 144.5 us | 180.0 us | 0.80 |
+| nanmean 1000 | 5.6 us | 600 ns | 9.39 |
+| nanmean 100000 | 79.9 us | 39.5 us | 2.02 |
+| nanmean 1000000 | 717.6 us | 399.4 us | 1.80 |
+| nanmean axis0 1000x1000 | 702.1 us | 380.4 us | 1.85 |
+| nanmean axis1 1000x1000 | 738.5 us | 372.0 us | 1.99 |
+| nanmedian 1000 | 8.7 us | 2.9 us | 2.97 |
+| nanmedian 100000 | 298.3 us | 130.4 us | 2.29 |
+| nanmedian 1000000 | 2.63 ms | 1.29 ms | 2.04 |
+| nanmin 1000 | 1.6 us | 69 ns | 23.57 |
+| nanmin 100000 | 5.9 us | 4.7 us | 1.25 |
+| nanmin 1000000 | 54.8 us | 48.6 us | 1.13 |
+| nanpercentile 100000 | 575.7 us | 126.6 us | 4.55 |
+| nanprod 1000 | 3.1 us | 754 ns | 4.07 |
+| nanprod 100000 | 98.7 us | 73.6 us | 1.34 |
+| nanprod 1000000 | 978.8 us | 727.5 us | 1.35 |
+| nanstd 1000 | 12.9 us | 1.4 us | 9.51 |
+| nanstd 100000 | 173.2 us | 80.0 us | 2.17 |
+| nanstd 1000000 | 1.60 ms | 1.77 ms | 0.90 |
+| nanstd axis0 1000x1000 | 1.62 ms | 185.3 us | 8.76 |
+| nansum 1000 | 2.6 us | 246 ns | 10.61 |
+| nansum 100000 | 57.7 us | 25.7 us | 2.25 |
+| nansum 1000000 | 523.2 us | 267.5 us | 1.96 |
+| nansum axis0 1000x1000 | 516.5 us | 258.5 us | 2.00 |
+| nansum axis1 1000x1000 | 538.3 us | 240.5 us | 2.24 |
+| nanvar 1000 | 12.4 us | 1.3 us | 9.51 |
+| nanvar 100000 | 172.0 us | 80.1 us | 2.15 |
+| nanvar 1000000 | 1.60 ms | 1.67 ms | 0.96 |
 
 ## numerics
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| convolve 10000 x 10000 full | 35.32 ms | 36.16 ms | 0.98 |
-| convolve 100000 x 101 same | 2.68 ms | 3.26 ms | 0.82 |
-| convolve 100000 x 6 full | 74.0 us | 243.8 us | 0.30 |
-| correlate 100000 x 101 same | 2.65 ms | 5.55 ms | 0.48 |
-| correlate 100000 x 101 valid | 2.65 ms | 5.55 ms | 0.48 |
-| interp 100000 in 1000 | 837.0 us | 905.0 us | 0.92 |
-| trapezoid 1000000 | 491.6 us | 285.3 us | 1.72 |
+| convolve 10000 x 10000 full | 35.38 ms | 4.77 ms | 7.42 |
+| convolve 100000 x 101 same | 2.68 ms | 467.7 us | 5.73 |
+| convolve 100000 x 6 full | 73.9 us | 47.9 us | 1.54 |
+| correlate 100000 x 101 same | 2.75 ms | 468.9 us | 5.87 |
+| correlate 100000 x 101 valid | 2.72 ms | 467.1 us | 5.82 |
+| interp 100000 in 1000 | 836.8 us | 901.7 us | 0.93 |
+| trapezoid 1000000 | 490.4 us | 311.2 us | 1.58 |
 
 ## polynomial
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| Chebyshev call deg 5, 100000 | 234.1 us | 623.2 us | 0.38 |
-| Chebyshev call deg 5, 1000000 | 6.91 ms | 6.21 ms | 1.11 |
-| Hermite call deg 5, 100000 | 263.8 us | 628.1 us | 0.42 |
-| Legendre call deg 5, 100000 | 310.6 us | 849.5 us | 0.37 |
-| Polynomial call deg 5, 100000 | 179.0 us | 275.6 us | 0.65 |
-| Polynomial call deg 5, 1000000 | 2.19 ms | 2.98 ms | 0.74 |
-| chebfit deg 10, 1000 | 104.5 us | 116.3 us | 0.90 |
-| chebfit deg 5, 10000 | 357.5 us | 614.0 us | 0.58 |
-| chebval deg 20, 100000 | 892.4 us | 2.95 ms | 0.30 |
-| chebvander deg 10, 100000 | 503.4 us | 3.77 ms | 0.13 |
-| hermval deg 20, 100000 | 1.08 ms | 2.87 ms | 0.38 |
-| legval deg 20, 100000 | 1.34 ms | 4.26 ms | 0.31 |
-| polyder deg 100 | 2.1 us | 112 ns | 18.53 |
-| polydiv deg 100 by deg 20 | 538.4 us | 1.1 us | 477.74 |
-| polyfit deg 10, 100000 | 11.95 ms | 6.87 ms | 1.74 |
-| polyfit deg 3, 1000 | 54.7 us | 25.5 us | 2.14 |
-| polyfit deg 5, 10000 | 637.7 us | 265.2 us | 2.40 |
-| polyint deg 100 | 2.2 us | 176 ns | 12.52 |
-| polymul deg 100 x deg 100 | 14.2 us | 774 ns | 18.35 |
-| polynomial.polyfit deg 5, 10000 | 352.2 us | 613.6 us | 0.57 |
-| polynomial.polyval deg 20, 100000 | 564.9 us | 1.10 ms | 0.51 |
-| polynomial.polyvander deg 10, 100000 | 300.6 us | 3.50 ms | 0.09 |
-| polyval deg 20, 100000 | 656.7 us | 589.6 us | 1.11 |
-| polyval deg 20, 1000000 | 6.15 ms | 5.85 ms | 1.05 |
-| polyval deg 5, 1000 | 6.3 us | 1.2 us | 5.32 |
-| polyval deg 5, 100000 | 196.4 us | 111.5 us | 1.76 |
-| polyval deg 5, 1000000 | 1.90 ms | 1.12 ms | 1.70 |
-| roots deg 100 | 1.76 ms | 2.29 ms | 0.77 |
-| roots deg 20 | 39.5 us | 29.3 us | 1.35 |
-| roots deg 50 | 210.8 us | 162.5 us | 1.30 |
+| Chebyshev call deg 5, 100000 | 237.0 us | 96.6 us | 2.45 |
+| Chebyshev call deg 5, 1000000 | 7.10 ms | 1.03 ms | 6.90 |
+| Hermite call deg 5, 100000 | 268.1 us | 91.9 us | 2.92 |
+| Legendre call deg 5, 100000 | 320.8 us | 112.4 us | 2.86 |
+| Polynomial call deg 5, 100000 | 176.5 us | 48.9 us | 3.61 |
+| Polynomial call deg 5, 1000000 | 2.29 ms | 586.4 us | 3.90 |
+| chebfit deg 10, 1000 | 104.8 us | 85.3 us | 1.23 |
+| chebfit deg 5, 10000 | 358.3 us | 361.8 us | 0.99 |
+| chebval deg 20, 100000 | 945.3 us | 286.2 us | 3.30 |
+| chebvander deg 10, 100000 | 504.7 us | 413.3 us | 1.22 |
+| hermval deg 20, 100000 | 1.09 ms | 299.1 us | 3.64 |
+| legval deg 20, 100000 | 1.38 ms | 368.5 us | 3.74 |
+| polyder deg 100 | 2.1 us | 112 ns | 18.27 |
+| polydiv deg 100 by deg 20 | 522.6 us | 870 ns | 601.01 |
+| polyfit deg 10, 100000 | 12.04 ms | 7.15 ms | 1.68 |
+| polyfit deg 3, 1000 | 54.8 us | 26.1 us | 2.10 |
+| polyfit deg 5, 10000 | 638.9 us | 267.5 us | 2.39 |
+| polyint deg 100 | 2.1 us | 175 ns | 12.17 |
+| polymul deg 100 x deg 100 | 14.3 us | 769 ns | 18.57 |
+| polynomial.polyfit deg 5, 10000 | 352.6 us | 362.5 us | 0.97 |
+| polynomial.polyval deg 20, 100000 | 563.3 us | 132.9 us | 4.24 |
+| polynomial.polyvander deg 10, 100000 | 300.6 us | 399.7 us | 0.75 |
+| polyval deg 20, 100000 | 655.2 us | 590.7 us | 1.11 |
+| polyval deg 20, 1000000 | 6.20 ms | 5.86 ms | 1.06 |
+| polyval deg 5, 1000 | 6.0 us | 1.5 us | 4.07 |
+| polyval deg 5, 100000 | 197.3 us | 145.7 us | 1.35 |
+| polyval deg 5, 1000000 | 1.88 ms | 1.44 ms | 1.31 |
+| roots deg 100 | 1.73 ms | 2.06 ms | 0.84 |
+| roots deg 20 | 39.3 us | 30.5 us | 1.29 |
+| roots deg 50 | 211.0 us | 172.1 us | 1.23 |
 
 ## random
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| RandomState beta 1000000 | 36.64 ms | 32.47 ms | 1.13 |
-| RandomState binomial 1000000 | 20.21 ms | 33.53 ms | 0.60 |
-| RandomState exponential 1000000 | 7.11 ms | 5.81 ms | 1.22 |
-| RandomState gamma 1000000 | 18.43 ms | 15.80 ms | 1.17 |
-| RandomState normal 1000000 | 10.03 ms | 8.48 ms | 1.18 |
-| RandomState permutation 100000 | 889.8 us | 512.6 us | 1.74 |
-| RandomState poisson 1000000 | 35.04 ms | 39.36 ms | 0.89 |
-| RandomState rand 1000 | 3.2 us | 2.1 us | 1.54 |
-| RandomState rand 1000000 | 2.94 ms | 2.06 ms | 1.43 |
-| RandomState randint 1000000 | 2.49 ms | 1.64 ms | 1.52 |
-| RandomState randn 1000000 | 9.44 ms | 8.15 ms | 1.16 |
-| RandomState shuffle 100000 | 867.8 us | 699.3 us | 1.24 |
-| RandomState uniform 1000000 | 3.52 ms | 2.07 ms | 1.70 |
-| default_rng beta 1000 | 27.3 us | 20.6 us | 1.32 |
-| default_rng beta 100000 | 2.67 ms | 2.04 ms | 1.31 |
-| default_rng beta 1000000 | 26.68 ms | 20.55 ms | 1.30 |
-| default_rng binomial n 10 1000 | 20.1 us | 37.2 us | 0.54 |
-| default_rng binomial n 10 100000 | 1.96 ms | 3.70 ms | 0.53 |
-| default_rng binomial n 10 1000000 | 19.60 ms | 36.92 ms | 0.53 |
-| default_rng binomial n 1000 1000 | 25.1 us | 32.9 us | 0.76 |
-| default_rng binomial n 1000 100000 | 2.47 ms | 3.26 ms | 0.76 |
-| default_rng binomial n 1000 1000000 | 24.56 ms | 32.61 ms | 0.75 |
-| default_rng chisquare 1000000 | 13.64 ms | 11.39 ms | 1.20 |
-| default_rng choice weighted 100000 of 100 | 2.82 ms | 434.2 us | 6.49 |
-| default_rng choice with replacement 100000 of 1000 | 162.0 us | 141.3 us | 1.15 |
-| default_rng choice without replacement 1000 of 1000000 | 11.8 us | 6.6 us | 1.80 |
-| default_rng exponential 1000 | 4.2 us | 2.2 us | 1.93 |
-| default_rng exponential 100000 | 376.8 us | 208.1 us | 1.81 |
-| default_rng exponential 1000000 | 3.76 ms | 2.08 ms | 1.81 |
-| default_rng gamma 1000 | 14.4 us | 11.2 us | 1.29 |
-| default_rng gamma 100000 | 1.39 ms | 1.06 ms | 1.30 |
-| default_rng gamma 1000000 | 13.83 ms | 11.08 ms | 1.25 |
-| default_rng geometric 1000000 | 7.64 ms | 5.60 ms | 1.36 |
-| default_rng gumbel 1000000 | 9.37 ms | 7.68 ms | 1.22 |
-| default_rng hypergeometric 1000000 | 47.22 ms | 43.13 ms | 1.09 |
-| default_rng integers 1000 | 3.5 us | 1.5 us | 2.39 |
-| default_rng integers 100000 | 160.7 us | 142.2 us | 1.13 |
-| default_rng integers 1000000 | 1.58 ms | 1.42 ms | 1.12 |
-| default_rng laplace 1000000 | 10.48 ms | 4.64 ms | 2.26 |
-| default_rng logistic 1000000 | 5.49 ms | 4.52 ms | 1.21 |
+| RandomState beta 1000000 | 36.95 ms | 31.16 ms | 1.19 |
+| RandomState binomial 1000000 | 20.60 ms | 19.52 ms | 1.06 |
+| RandomState exponential 1000000 | 7.16 ms | 5.83 ms | 1.23 |
+| RandomState gamma 1000000 | 18.54 ms | 15.20 ms | 1.22 |
+| RandomState normal 1000000 | 10.13 ms | 8.50 ms | 1.19 |
+| RandomState permutation 100000 | 899.5 us | 534.4 us | 1.68 |
+| RandomState poisson 1000000 | 35.85 ms | 39.08 ms | 0.92 |
+| RandomState rand 1000 | 3.3 us | 2.3 us | 1.45 |
+| RandomState rand 1000000 | 2.95 ms | 2.23 ms | 1.32 |
+| RandomState randint 1000000 | 2.50 ms | 1.63 ms | 1.54 |
+| RandomState randn 1000000 | 9.48 ms | 8.13 ms | 1.17 |
+| RandomState shuffle 100000 | 880.8 us | 691.5 us | 1.27 |
+| RandomState uniform 1000000 | 3.49 ms | 2.24 ms | 1.56 |
+| default_rng beta 1000 | 27.9 us | 20.3 us | 1.37 |
+| default_rng beta 100000 | 2.70 ms | 2.04 ms | 1.32 |
+| default_rng beta 1000000 | 27.07 ms | 20.55 ms | 1.32 |
+| default_rng binomial n 10 1000 | 20.1 us | 19.2 us | 1.04 |
+| default_rng binomial n 10 100000 | 1.97 ms | 1.92 ms | 1.03 |
+| default_rng binomial n 10 1000000 | 19.69 ms | 19.49 ms | 1.01 |
+| default_rng binomial n 1000 1000 | 25.2 us | 32.9 us | 0.77 |
+| default_rng binomial n 1000 100000 | 2.48 ms | 3.28 ms | 0.76 |
+| default_rng binomial n 1000 1000000 | 24.81 ms | 32.36 ms | 0.77 |
+| default_rng chisquare 1000000 | 13.99 ms | 11.38 ms | 1.23 |
+| default_rng choice weighted 100000 of 100 | 2.78 ms | 432.4 us | 6.43 |
+| default_rng choice with replacement 100000 of 1000 | 162.2 us | 140.3 us | 1.16 |
+| default_rng choice without replacement 1000 of 1000000 | 11.8 us | 6.7 us | 1.76 |
+| default_rng exponential 1000 | 4.2 us | 2.1 us | 1.95 |
+| default_rng exponential 100000 | 376.8 us | 201.1 us | 1.87 |
+| default_rng exponential 1000000 | 3.77 ms | 2.01 ms | 1.88 |
+| default_rng gamma 1000 | 14.6 us | 10.2 us | 1.44 |
+| default_rng gamma 100000 | 1.40 ms | 1.12 ms | 1.25 |
+| default_rng gamma 1000000 | 14.10 ms | 11.11 ms | 1.27 |
+| default_rng geometric 1000000 | 7.64 ms | 5.54 ms | 1.38 |
+| default_rng gumbel 1000000 | 9.36 ms | 7.42 ms | 1.26 |
+| default_rng hypergeometric 1000000 | 47.25 ms | 44.24 ms | 1.07 |
+| default_rng integers 1000 | 3.5 us | 1.5 us | 2.37 |
+| default_rng integers 100000 | 161.0 us | 140.6 us | 1.15 |
+| default_rng integers 1000000 | 1.59 ms | 1.41 ms | 1.13 |
+| default_rng laplace 1000000 | 10.55 ms | 4.66 ms | 2.26 |
+| default_rng logistic 1000000 | 5.49 ms | 4.81 ms | 1.14 |
 | default_rng lognormal 1000 | 11.5 us | 8.8 us | 1.31 |
-| default_rng lognormal 100000 | 1.11 ms | 865.4 us | 1.28 |
-| default_rng lognormal 1000000 | 11.07 ms | 8.64 ms | 1.28 |
-| default_rng negative_binomial 1000000 | 46.90 ms | 34.00 ms | 1.38 |
-| default_rng normal 1000 | 8.4 us | 5.4 us | 1.57 |
-| default_rng normal 100000 | 817.7 us | 531.3 us | 1.54 |
-| default_rng normal 1000000 | 8.24 ms | 5.31 ms | 1.55 |
-| default_rng pareto 1000000 | 11.50 ms | 9.55 ms | 1.20 |
-| default_rng permutation 100000 | 755.2 us | 529.5 us | 1.43 |
-| default_rng permutation 1000000 | 7.86 ms | 5.08 ms | 1.55 |
-| default_rng poisson lam 100 1000 | 22.8 us | 22.7 us | 1.00 |
-| default_rng poisson lam 100 100000 | 2.23 ms | 2.25 ms | 0.99 |
-| default_rng poisson lam 100 1000000 | 22.34 ms | 22.51 ms | 0.99 |
-| default_rng poisson lam 5 1000 | 31.0 us | 22.4 us | 1.39 |
-| default_rng poisson lam 5 100000 | 3.05 ms | 2.19 ms | 1.40 |
-| default_rng poisson lam 5 1000000 | 30.36 ms | 21.81 ms | 1.39 |
-| default_rng random 1000 | 2.8 us | 1.1 us | 2.56 |
-| default_rng random 100000 | 241.4 us | 104.7 us | 2.31 |
-| default_rng random 1000000 | 2.40 ms | 1.06 ms | 2.27 |
-| default_rng random float32 1000000 | 1.36 ms | 706.4 us | 1.92 |
-| default_rng rayleigh 1000000 | 4.11 ms | 2.32 ms | 1.77 |
-| default_rng shuffle 100000 | 727.8 us | 523.2 us | 1.39 |
-| default_rng shuffle 1000000 | 7.06 ms | 4.99 ms | 1.41 |
-| default_rng standard_cauchy 1000000 | 15.43 ms | 10.43 ms | 1.48 |
-| default_rng standard_exponential 1000 | 3.7 us | 2.1 us | 1.72 |
-| default_rng standard_exponential 100000 | 327.5 us | 206.5 us | 1.59 |
-| default_rng standard_exponential 1000000 | 3.30 ms | 2.07 ms | 1.59 |
-| default_rng standard_gamma 1000000 | 24.83 ms | 22.37 ms | 1.11 |
-| default_rng standard_normal 1000 | 7.6 us | 5.2 us | 1.46 |
-| default_rng standard_normal 100000 | 719.5 us | 513.2 us | 1.40 |
-| default_rng standard_normal 1000000 | 7.15 ms | 4.98 ms | 1.44 |
-| default_rng standard_normal float32 1000000 | 6.97 ms | 5.35 ms | 1.30 |
-| default_rng standard_t 1000000 | 21.62 ms | 15.91 ms | 1.36 |
-| default_rng uniform 1000 | 3.5 us | 1.2 us | 2.94 |
-| default_rng uniform 100000 | 250.8 us | 115.2 us | 2.18 |
-| default_rng uniform 1000000 | 2.50 ms | 1.15 ms | 2.17 |
-| default_rng weibull 1000000 | 9.70 ms | 8.63 ms | 1.12 |
+| default_rng lognormal 100000 | 1.11 ms | 876.8 us | 1.27 |
+| default_rng lognormal 1000000 | 11.09 ms | 8.79 ms | 1.26 |
+| default_rng negative_binomial 1000000 | 47.16 ms | 34.05 ms | 1.39 |
+| default_rng normal 1000 | 8.4 us | 5.3 us | 1.58 |
+| default_rng normal 100000 | 814.2 us | 527.3 us | 1.54 |
+| default_rng normal 1000000 | 8.41 ms | 5.29 ms | 1.59 |
+| default_rng pareto 1000000 | 11.53 ms | 9.79 ms | 1.18 |
+| default_rng permutation 100000 | 773.2 us | 533.2 us | 1.45 |
+| default_rng permutation 1000000 | 7.46 ms | 5.13 ms | 1.45 |
+| default_rng poisson lam 100 1000 | 23.1 us | 22.6 us | 1.02 |
+| default_rng poisson lam 100 100000 | 2.24 ms | 2.26 ms | 0.99 |
+| default_rng poisson lam 100 1000000 | 22.61 ms | 22.50 ms | 1.00 |
+| default_rng poisson lam 5 1000 | 31.1 us | 22.7 us | 1.37 |
+| default_rng poisson lam 5 100000 | 3.06 ms | 2.21 ms | 1.38 |
+| default_rng poisson lam 5 1000000 | 30.73 ms | 22.04 ms | 1.39 |
+| default_rng random 1000 | 2.8 us | 1.1 us | 2.53 |
+| default_rng random 100000 | 242.2 us | 104.9 us | 2.31 |
+| default_rng random 1000000 | 2.40 ms | 1.05 ms | 2.28 |
+| default_rng random float32 1000000 | 1.27 ms | 704.6 us | 1.81 |
+| default_rng rayleigh 1000000 | 4.11 ms | 2.25 ms | 1.83 |
+| default_rng shuffle 100000 | 750.1 us | 525.4 us | 1.43 |
+| default_rng shuffle 1000000 | 7.43 ms | 5.07 ms | 1.47 |
+| default_rng standard_cauchy 1000000 | 15.50 ms | 10.55 ms | 1.47 |
+| default_rng standard_exponential 1000 | 3.7 us | 2.1 us | 1.77 |
+| default_rng standard_exponential 100000 | 327.6 us | 198.1 us | 1.65 |
+| default_rng standard_exponential 1000000 | 3.28 ms | 1.99 ms | 1.65 |
+| default_rng standard_gamma 1000000 | 24.93 ms | 22.59 ms | 1.10 |
+| default_rng standard_normal 1000 | 7.6 us | 5.4 us | 1.42 |
+| default_rng standard_normal 100000 | 719.0 us | 531.4 us | 1.35 |
+| default_rng standard_normal 1000000 | 7.16 ms | 5.28 ms | 1.36 |
+| default_rng standard_normal float32 1000000 | 6.99 ms | 5.73 ms | 1.22 |
+| default_rng standard_t 1000000 | 21.31 ms | 16.49 ms | 1.29 |
+| default_rng uniform 1000 | 3.4 us | 1.2 us | 2.79 |
+| default_rng uniform 100000 | 250.9 us | 115.8 us | 2.17 |
+| default_rng uniform 1000000 | 2.52 ms | 1.15 ms | 2.19 |
+| default_rng weibull 1000000 | 9.76 ms | 8.63 ms | 1.13 |
 
 ## reductions
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| any 1000 | 900 ns | 191 ns | 4.71 |
-| any 100000 | 7.9 us | 10.0 us | 0.79 |
-| any 1000000 | 86.0 us | 100.3 us | 0.86 |
-| argmax 1000 | 188 ns | 98 ns | 1.91 |
-| argmax 100000 | 6.6 us | 4.4 us | 1.50 |
-| argmax 1000000 | 66.9 us | 49.3 us | 1.36 |
-| argmax axis1 1000x1000 | 71.6 us | 358.8 us | 0.20 |
-| argmax axis1 256x256 | 5.4 us | 26.0 us | 0.21 |
-| argmax int64 100000 | 5.0 us | 5.1 us | 0.98 |
-| argmax int64 1000000 | 54.3 us | 51.8 us | 1.05 |
-| argmin 1000 | 185 ns | 97 ns | 1.90 |
-| argmin 100000 | 6.4 us | 4.5 us | 1.42 |
-| argmin 1000000 | 63.7 us | 56.5 us | 1.13 |
-| argmin axis0 1000x1000 | 497.8 us | 758.3 us | 0.66 |
-| argmin axis0 256x256 | 66.9 us | 63.6 us | 1.05 |
-| average 1000 | 1.7 us | 394 ns | 4.27 |
-| average 100000 | 13.5 us | 49.9 us | 0.27 |
-| average 1000000 | 107.9 us | 538.2 us | 0.20 |
-| average weighted 1000000 | 364.9 us | 465.3 us | 0.78 |
-| count_nonzero 1000 | 432 ns | 98 ns | 4.43 |
-| count_nonzero 100000 | 25.3 us | 13.8 us | 1.84 |
-| count_nonzero 1000000 | 291.8 us | 149.6 us | 1.95 |
-| cumprod 1000 | 2.6 us | 956 ns | 2.70 |
-| cumprod 100000 | 212.2 us | 96.7 us | 2.20 |
-| cumprod 1000000 | 2.11 ms | 1.32 ms | 1.60 |
-| cumsum 1000 | 2.6 us | 776 ns | 3.35 |
-| cumsum 100000 | 224.9 us | 78.5 us | 2.86 |
-| cumsum 1000000 | 2.25 ms | 2.32 ms | 0.97 |
-| cumsum axis0 1000x1000 | 2.16 ms | 1.65 ms | 1.30 |
-| cumsum axis0 256x256 | 510.7 us | 100.2 us | 5.10 |
-| cumsum axis1 1000x1000 | 2.14 ms | 651.0 us | 3.29 |
-| cumsum axis1 256x256 | 143.0 us | 41.8 us | 3.42 |
-| cumsum f32 100000 | 216.5 us | 56.5 us | 3.83 |
-| cumsum f32 1000000 | 2.15 ms | 551.2 us | 3.90 |
-| cumsum int64 100000 | 21.2 us | 63.1 us | 0.34 |
-| cumsum int64 1000000 | 207.3 us | 1.24 ms | 0.17 |
-| diff 1000 | 1.2 us | 181 ns | 6.38 |
-| diff 100000 | 11.9 us | 10.7 us | 1.11 |
-| diff 1000000 | 97.6 us | 103.3 us | 0.95 |
-| diff n=2 1000000 | 196.1 us | 209.7 us | 0.94 |
-| max 1000 | 400 ns | 98 ns | 4.07 |
-| max 100000 | 5.2 us | 4.4 us | 1.18 |
-| max 1000000 | 54.6 us | 49.2 us | 1.11 |
-| max axis0 1000x1000 | 104.9 us | 74.5 us | 1.41 |
-| max axis0 256x256 | 8.7 us | 4.7 us | 1.83 |
-| max axis1 1000x1000 | 102.9 us | 62.2 us | 1.66 |
-| max axis1 256x256 | 14.8 us | 4.4 us | 3.35 |
-| max f32 100000 | 2.6 us | 2.9 us | 0.90 |
-| max f32 1000000 | 27.5 us | 36.0 us | 0.76 |
-| max int64 100000 | 4.1 us | 5.1 us | 0.81 |
-| max int64 1000000 | 50.9 us | 52.2 us | 0.98 |
-| mean 1000 | 1.2 us | 96 ns | 12.71 |
-| mean 100000 | 13.5 us | 6.3 us | 2.16 |
-| mean 1000000 | 109.5 us | 64.7 us | 1.69 |
-| mean axis0 1000x1000 | 78.0 us | 65.8 us | 1.18 |
-| mean axis0 256x256 | 8.4 us | 4.4 us | 1.93 |
-| mean axis1 1000x1000 | 115.0 us | 175.1 us | 0.66 |
-| mean axis1 256x256 | 10.6 us | 9.6 us | 1.11 |
-| median 1000 | 6.0 us | 3.1 us | 1.95 |
-| median 100000 | 84.0 us | 88.2 us | 0.95 |
-| median axis1 1000x1000 | 2.04 ms | 4.05 ms | 0.50 |
-| median axis1 256x256 | 85.2 us | 349.5 us | 0.24 |
-| min 1000 | 399 ns | 98 ns | 4.09 |
-| min 100000 | 5.2 us | 4.4 us | 1.18 |
-| min 1000000 | 54.5 us | 49.1 us | 1.11 |
-| min axis0 1000x1000 | 104.7 us | 74.1 us | 1.41 |
-| min axis0 256x256 | 8.7 us | 4.8 us | 1.83 |
-| prod 1000 | 881 ns | 580 ns | 1.52 |
-| prod 100000 | 53.7 us | 53.3 us | 1.01 |
-| prod 1000000 | 532.1 us | 535.6 us | 0.99 |
-| ptp 1000 | 1.4 us | 336 ns | 4.14 |
-| ptp 100000 | 10.8 us | 9.2 us | 1.18 |
-| ptp 1000000 | 104.8 us | 99.7 us | 1.05 |
-| ptp axis0 1000x1000 | 206.8 us | 171.2 us | 1.21 |
-| ptp axis0 256x256 | 18.9 us | 9.5 us | 1.98 |
-| std 1000 | 4.4 us | 334 ns | 13.17 |
-| std 100000 | 49.2 us | 34.0 us | 1.45 |
-| std 1000000 | 409.1 us | 336.4 us | 1.22 |
-| std axis0 1000x1000 | 438.0 us | 1.57 ms | 0.28 |
-| std axis0 256x256 | 36.8 us | 108.0 us | 0.34 |
-| std axis1 1000x1000 | 567.7 us | 629.8 us | 0.90 |
-| std axis1 256x256 | 43.8 us | 44.3 us | 0.99 |
-| sum 1000 | 456 ns | 91 ns | 5.01 |
-| sum 100000 | 12.9 us | 6.3 us | 2.03 |
-| sum 1000000 | 108.5 us | 69.4 us | 1.56 |
-| sum axis0 1000x1000 | 76.9 us | 66.7 us | 1.15 |
-| sum axis0 256x256 | 7.4 us | 4.3 us | 1.73 |
-| sum axis1 1000x1000 | 119.7 us | 62.6 us | 1.91 |
-| sum axis1 256x256 | 9.5 us | 3.8 us | 2.48 |
-| sum c128 100000 | 14.1 us | 12.6 us | 1.12 |
-| sum c128 1000000 | 138.4 us | 116.8 us | 1.19 |
-| sum f32 100000 | 12.0 us | 5.9 us | 2.04 |
-| sum f32 1000000 | 102.0 us | 58.2 us | 1.75 |
-| sum int64 100000 | 9.6 us | 4.4 us | 2.19 |
-| sum int64 1000000 | 93.4 us | 51.2 us | 1.82 |
-| var 1000 | 4.2 us | 313 ns | 13.26 |
-| var 100000 | 48.7 us | 34.0 us | 1.43 |
-| var 1000000 | 426.6 us | 353.2 us | 1.21 |
-| var axis0 1000x1000 | 448.7 us | 359.7 us | 1.25 |
-| var axis0 256x256 | 35.6 us | 22.1 us | 1.61 |
-| var axis1 1000x1000 | 563.8 us | 331.5 us | 1.70 |
-| var axis1 256x256 | 43.2 us | 22.3 us | 1.93 |
+| any 1000 | 887 ns | 219 ns | 4.06 |
+| any 100000 | 8.2 us | 10.1 us | 0.81 |
+| any 1000000 | 85.5 us | 101.6 us | 0.84 |
+| argmax 1000 | 180 ns | 108 ns | 1.67 |
+| argmax 100000 | 6.5 us | 6.9 us | 0.93 |
+| argmax 1000000 | 64.5 us | 70.4 us | 0.92 |
+| argmax axis1 1000x1000 | 71.2 us | 159.3 us | 0.45 |
+| argmax axis1 256x256 | 5.3 us | 12.2 us | 0.44 |
+| argmax int64 100000 | 5.0 us | 5.0 us | 1.00 |
+| argmax int64 1000000 | 55.2 us | 51.3 us | 1.08 |
+| argmin 1000 | 184 ns | 105 ns | 1.75 |
+| argmin 100000 | 6.6 us | 6.9 us | 0.95 |
+| argmin 1000000 | 63.5 us | 69.4 us | 0.92 |
+| argmin axis0 1000x1000 | 500.2 us | 115.0 us | 4.35 |
+| argmin axis0 256x256 | 69.4 us | 7.2 us | 9.67 |
+| average 1000 | 1.7 us | 93 ns | 18.21 |
+| average 100000 | 13.7 us | 5.5 us | 2.50 |
+| average 1000000 | 106.5 us | 58.1 us | 1.83 |
+| average weighted 1000000 | 385.3 us | 454.8 us | 0.85 |
+| count_nonzero 1000 | 474 ns | 101 ns | 4.68 |
+| count_nonzero 100000 | 30.2 us | 14.0 us | 2.16 |
+| count_nonzero 1000000 | 291.2 us | 162.9 us | 1.79 |
+| cumprod 1000 | 2.6 us | 638 ns | 4.01 |
+| cumprod 100000 | 212.3 us | 64.0 us | 3.32 |
+| cumprod 1000000 | 2.12 ms | 666.5 us | 3.18 |
+| cumsum 1000 | 2.6 us | 468 ns | 5.51 |
+| cumsum 100000 | 214.2 us | 46.0 us | 4.66 |
+| cumsum 1000000 | 2.19 ms | 481.3 us | 4.54 |
+| cumsum axis0 1000x1000 | 2.16 ms | 1.69 ms | 1.28 |
+| cumsum axis0 256x256 | 500.2 us | 97.2 us | 5.15 |
+| cumsum axis1 1000x1000 | 2.14 ms | 817.5 us | 2.62 |
+| cumsum axis1 256x256 | 140.4 us | 44.0 us | 3.19 |
+| cumsum f32 100000 | 215.9 us | 39.4 us | 5.47 |
+| cumsum f32 1000000 | 2.14 ms | 426.3 us | 5.01 |
+| cumsum int64 100000 | 21.1 us | 29.1 us | 0.72 |
+| cumsum int64 1000000 | 206.9 us | 307.8 us | 0.67 |
+| diff 1000 | 1.2 us | 190 ns | 6.12 |
+| diff 100000 | 11.9 us | 10.7 us | 1.10 |
+| diff 1000000 | 111.3 us | 119.5 us | 0.93 |
+| diff n=2 1000000 | 209.1 us | 253.8 us | 0.82 |
+| max 1000 | 412 ns | 103 ns | 4.01 |
+| max 100000 | 5.1 us | 7.0 us | 0.73 |
+| max 1000000 | 52.8 us | 70.9 us | 0.74 |
+| max axis0 1000x1000 | 101.3 us | 75.4 us | 1.34 |
+| max axis0 256x256 | 9.6 us | 4.7 us | 2.04 |
+| max axis1 1000x1000 | 99.1 us | 81.9 us | 1.21 |
+| max axis1 256x256 | 14.8 us | 5.8 us | 2.56 |
+| max f32 100000 | 2.6 us | 3.7 us | 0.71 |
+| max f32 1000000 | 27.4 us | 38.8 us | 0.71 |
+| max int64 100000 | 4.3 us | 5.0 us | 0.86 |
+| max int64 1000000 | 53.7 us | 51.4 us | 1.04 |
+| mean 1000 | 1.2 us | 66 ns | 18.64 |
+| mean 100000 | 13.2 us | 4.9 us | 2.70 |
+| mean 1000000 | 105.3 us | 51.6 us | 2.04 |
+| mean axis0 1000x1000 | 77.7 us | 65.9 us | 1.18 |
+| mean axis0 256x256 | 8.7 us | 4.0 us | 2.19 |
+| mean axis1 1000x1000 | 115.0 us | 178.2 us | 0.65 |
+| mean axis1 256x256 | 10.7 us | 11.4 us | 0.93 |
+| median 1000 | 5.9 us | 3.2 us | 1.87 |
+| median 100000 | 84.2 us | 87.5 us | 0.96 |
+| median axis1 1000x1000 | 2.00 ms | 1.06 ms | 1.89 |
+| median axis1 256x256 | 83.9 us | 134.3 us | 0.62 |
+| min 1000 | 402 ns | 102 ns | 3.94 |
+| min 100000 | 5.2 us | 7.1 us | 0.73 |
+| min 1000000 | 53.5 us | 72.5 us | 0.74 |
+| min axis0 1000x1000 | 101.6 us | 74.7 us | 1.36 |
+| min axis0 256x256 | 9.6 us | 4.7 us | 2.05 |
+| prod 1000 | 871 ns | 535 ns | 1.63 |
+| prod 100000 | 53.8 us | 53.7 us | 1.00 |
+| prod 1000000 | 533.5 us | 554.4 us | 0.96 |
+| ptp 1000 | 1.4 us | 392 ns | 3.54 |
+| ptp 100000 | 10.9 us | 14.1 us | 0.78 |
+| ptp 1000000 | 104.2 us | 139.1 us | 0.75 |
+| ptp axis0 1000x1000 | 203.2 us | 145.9 us | 1.39 |
+| ptp axis0 256x256 | 19.7 us | 9.2 us | 2.15 |
+| std 1000 | 4.5 us | 155 ns | 28.82 |
+| std 100000 | 47.1 us | 12.1 us | 3.91 |
+| std 1000000 | 416.9 us | 116.7 us | 3.57 |
+| std axis0 1000x1000 | 438.7 us | 164.2 us | 2.67 |
+| std axis0 256x256 | 38.5 us | 10.3 us | 3.73 |
+| std axis1 1000x1000 | 570.8 us | 117.6 us | 4.85 |
+| std axis1 256x256 | 43.1 us | 8.5 us | 5.05 |
+| sum 1000 | 454 ns | 64 ns | 7.16 |
+| sum 100000 | 12.4 us | 4.9 us | 2.52 |
+| sum 1000000 | 104.3 us | 56.0 us | 1.86 |
+| sum axis0 1000x1000 | 77.1 us | 65.0 us | 1.19 |
+| sum axis0 256x256 | 7.6 us | 3.9 us | 1.97 |
+| sum axis1 1000x1000 | 115.3 us | 51.1 us | 2.26 |
+| sum axis1 256x256 | 9.6 us | 2.8 us | 3.48 |
+| sum c128 100000 | 14.2 us | 11.1 us | 1.28 |
+| sum c128 1000000 | 138.5 us | 103.8 us | 1.33 |
+| sum f32 100000 | 12.2 us | 3.5 us | 3.52 |
+| sum f32 1000000 | 102.9 us | 37.3 us | 2.76 |
+| sum int64 100000 | 9.6 us | 4.0 us | 2.42 |
+| sum int64 1000000 | 93.7 us | 51.2 us | 1.83 |
+| var 1000 | 4.2 us | 293 ns | 14.36 |
+| var 100000 | 46.9 us | 32.9 us | 1.43 |
+| var 1000000 | 415.0 us | 328.0 us | 1.27 |
+| var axis0 1000x1000 | 437.1 us | 369.7 us | 1.18 |
+| var axis0 256x256 | 37.8 us | 22.5 us | 1.68 |
+| var axis1 1000x1000 | 577.6 us | 351.6 us | 1.64 |
+| var axis1 256x256 | 43.1 us | 20.5 us | 2.10 |
 
 ## sets
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| intersect1d 100000 | 2.15 ms | 2.03 ms | 1.06 |
-| isin 100000 in 1000 | 174.5 us | 1.96 ms | 0.09 |
-| isin 1000000 in 1000 | 1.71 ms | 19.63 ms | 0.09 |
-| isin floats 100000 in 1000 | 676.3 us | 66.0 us | 10.25 |
-| isin invert 100000 in 1000 | 173.5 us | 1.97 ms | 0.09 |
-| setdiff1d 100000 | 2.15 ms | 3.53 ms | 0.61 |
-| setxor1d 100000 | 2.15 ms | 1.93 ms | 1.11 |
-| union1d 100000 | 2.18 ms | 1.94 ms | 1.12 |
-| unique 1000000 ints | 9.95 ms | 10.69 ms | 0.93 |
-| unique_all 100000 ints | 1.25 ms | 903.6 us | 1.38 |
-| unique_counts 100000 ints | 281.3 us | 903.6 us | 0.31 |
-| unique_inverse 100000 ints | 486.4 us | 903.5 us | 0.54 |
-| unique_values 100000 ints | 1.02 ms | 904.6 us | 1.12 |
+| intersect1d 100000 | 2.18 ms | 1.63 ms | 1.34 |
+| isin 100000 in 1000 | 175.7 us | 63.9 us | 2.75 |
+| isin 1000000 in 1000 | 1.73 ms | 597.5 us | 2.90 |
+| isin floats 100000 in 1000 | 686.1 us | 76.8 us | 8.93 |
+| isin invert 100000 in 1000 | 175.3 us | 64.2 us | 2.73 |
+| setdiff1d 100000 | 2.19 ms | 1.14 ms | 1.93 |
+| setxor1d 100000 | 2.18 ms | 1.42 ms | 1.54 |
+| union1d 100000 | 2.35 ms | 1.52 ms | 1.55 |
+| unique 1000000 ints | 10.05 ms | 1.06 ms | 9.50 |
+| unique_all 100000 ints | 1.27 ms | 105.7 us | 11.99 |
+| unique_counts 100000 ints | 278.3 us | 40.5 us | 6.87 |
+| unique_inverse 100000 ints | 561.1 us | 68.5 us | 8.19 |
+| unique_values 100000 ints | 1.00 ms | 40.6 us | 24.73 |
 
 ## sorting
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| argpartition 1000000 | 981.7 us | 3.91 ms | 0.25 |
-| argsort 1000 | 5.4 us | 3.4 us | 1.59 |
-| argsort 100000 | 409.4 us | 351.0 us | 1.17 |
-| argsort 1000000 | 4.58 ms | 5.07 ms | 0.90 |
-| argsort axis1 256x256 | 174.1 us | 425.6 us | 0.41 |
-| argsort int64 100000 | 243.6 us | 793.1 us | 0.31 |
-| argsort int64 1000000 | 1.76 ms | 9.02 ms | 0.19 |
-| argsort presorted 1000000 | 1.15 ms | 715.6 us | 1.61 |
-| argsort random 1000000 | 2.11 ms | 17.27 ms | 0.12 |
-| lexsort 2 keys 100000 | 1.02 ms | 854.0 us | 1.19 |
-| partition 100000 | 86.8 us | 76.6 us | 1.13 |
-| partition 1000000 | 801.0 us | 220.6 us | 3.63 |
-| searchsorted 1000 in 100000 | 12.0 us | 8.9 us | 1.35 |
-| searchsorted 100000 in 1000000 | 1.36 ms | 1.03 ms | 1.32 |
-| searchsorted right 100000 in 1000000 | 1.37 ms | 1.02 ms | 1.35 |
-| sort 1000 | 2.0 us | 3.2 us | 0.61 |
-| sort 100000 | 104.7 us | 76.3 us | 1.37 |
-| sort 1000000 | 798.0 us | 231.3 us | 3.45 |
-| sort axis0 1000x1000 | 2.52 ms | 4.84 ms | 0.52 |
-| sort axis1 1000x1000 | 1.81 ms | 3.03 ms | 0.60 |
-| sort f32 100000 | 74.1 us | 181.7 us | 0.41 |
-| sort f32 1000000 | 602.2 us | 1.83 ms | 0.33 |
-| sort int64 100000 | 229.9 us | 361.4 us | 0.64 |
-| sort int64 1000000 | 716.8 us | 3.39 ms | 0.21 |
-| sort presorted 1000000 | 781.7 us | 211.8 us | 3.69 |
-| sort random 1000000 | 1.09 ms | 1.42 ms | 0.77 |
-| sort reversed 1000000 | 770.5 us | 220.5 us | 3.49 |
-| unique 100000 ints | 1.06 ms | 905.5 us | 1.17 |
+| argpartition 1000000 | 1.00 ms | 906.6 us | 1.11 |
+| argsort 1000 | 5.4 us | 3.0 us | 1.83 |
+| argsort 100000 | 442.7 us | 256.4 us | 1.73 |
+| argsort 1000000 | 4.79 ms | 961.6 us | 4.98 |
+| argsort axis1 256x256 | 173.0 us | 237.7 us | 0.73 |
+| argsort int64 100000 | 255.1 us | 88.3 us | 2.89 |
+| argsort int64 1000000 | 1.88 ms | 874.2 us | 2.16 |
+| argsort presorted 1000000 | 1.20 ms | 366.0 us | 3.28 |
+| argsort random 1000000 | 2.31 ms | 2.26 ms | 1.02 |
+| lexsort 2 keys 100000 | 1.04 ms | 863.9 us | 1.20 |
+| partition 100000 | 86.8 us | 75.5 us | 1.15 |
+| partition 1000000 | 784.9 us | 228.6 us | 3.43 |
+| searchsorted 1000 in 100000 | 12.1 us | 9.0 us | 1.34 |
+| searchsorted 100000 in 1000000 | 1.31 ms | 1.04 ms | 1.26 |
+| searchsorted right 100000 in 1000000 | 1.38 ms | 1.03 ms | 1.34 |
+| sort 1000 | 2.0 us | 3.5 us | 0.56 |
+| sort 100000 | 100.6 us | 74.2 us | 1.36 |
+| sort 1000000 | 908.0 us | 227.7 us | 3.99 |
+| sort axis0 1000x1000 | 2.58 ms | 1.99 ms | 1.30 |
+| sort axis1 1000x1000 | 1.89 ms | 1.12 ms | 1.69 |
+| sort f32 100000 | 76.2 us | 90.8 us | 0.84 |
+| sort f32 1000000 | 781.8 us | 743.7 us | 1.05 |
+| sort int64 100000 | 229.6 us | 45.4 us | 5.05 |
+| sort int64 1000000 | 779.0 us | 453.1 us | 1.72 |
+| sort presorted 1000000 | 1.02 ms | 218.4 us | 4.66 |
+| sort random 1000000 | 1.10 ms | 1.51 ms | 0.73 |
+| sort reversed 1000000 | 840.7 us | 221.5 us | 3.80 |
+| unique 100000 ints | 1.08 ms | 105.4 us | 10.27 |
 
 ## statistics
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| bincount 100000 | 72.9 us | 62.9 us | 1.16 |
-| bincount 1000000 | 727.0 us | 647.1 us | 1.12 |
-| bincount weighted 1000000 | 794.8 us | 1.21 ms | 0.66 |
-| corrcoef 100x10000 | 18.36 ms | 6.16 ms | 2.98 |
-| corrcoef 10x10000 | 239.1 us | 94.7 us | 2.52 |
-| corrcoef two vectors 100000 | 195.4 us | 135.0 us | 1.45 |
-| cov 100x10000 | 18.35 ms | 5.85 ms | 3.14 |
-| cov 10x10000 | 234.5 us | 93.8 us | 2.50 |
-| cov two vectors 100000 | 190.3 us | 135.0 us | 1.41 |
-| digitize 100000 into 100 bins | 454.7 us | 942.4 us | 0.48 |
-| digitize 1000000 into 100 bins | 4.55 ms | 9.41 ms | 0.48 |
-| histogram 1000 100 bins | 21.9 us | 2.5 us | 8.59 |
-| histogram 100000 100 bins | 472.4 us | 243.6 us | 1.94 |
-| histogram 1000000 100 bins | 4.61 ms | 2.47 ms | 1.87 |
-| histogram 1000000 1000 bins | 4.53 ms | 2.44 ms | 1.86 |
-| histogram weighted 1000000 100 bins | 4.61 ms | 6.86 ms | 0.67 |
-| histogram2d 100000 50x50 bins | 1.32 ms | 1.37 ms | 0.96 |
-| median 1000000 | 1.98 ms | 871.2 us | 2.28 |
-| percentile 1000 | 17.0 us | 2.9 us | 5.92 |
-| percentile 100000 | 336.7 us | 101.9 us | 3.30 |
-| percentile 1000000 | 3.59 ms | 970.6 us | 3.70 |
-| quantile 3 levels 1000000 | 5.75 ms | 1.00 ms | 5.74 |
+| bincount 100000 | 74.0 us | 26.2 us | 2.82 |
+| bincount 1000000 | 733.4 us | 262.9 us | 2.79 |
+| bincount weighted 1000000 | 797.6 us | 334.8 us | 2.38 |
+| corrcoef 100x10000 | 18.49 ms | 5.55 ms | 3.33 |
+| corrcoef 10x10000 | 239.5 us | 77.3 us | 3.10 |
+| corrcoef two vectors 100000 | 192.6 us | 127.1 us | 1.52 |
+| cov 100x10000 | 18.49 ms | 5.39 ms | 3.43 |
+| cov 10x10000 | 236.7 us | 75.9 us | 3.12 |
+| cov two vectors 100000 | 189.1 us | 127.3 us | 1.49 |
+| digitize 100000 into 100 bins | 457.0 us | 243.4 us | 1.88 |
+| digitize 1000000 into 100 bins | 4.55 ms | 2.43 ms | 1.87 |
+| histogram 1000 100 bins | 21.6 us | 2.4 us | 9.10 |
+| histogram 100000 100 bins | 473.2 us | 225.3 us | 2.10 |
+| histogram 1000000 100 bins | 4.54 ms | 2.27 ms | 2.00 |
+| histogram 1000000 1000 bins | 4.56 ms | 2.28 ms | 2.00 |
+| histogram weighted 1000000 100 bins | 4.69 ms | 3.93 ms | 1.19 |
+| histogram2d 100000 50x50 bins | 1.32 ms | 1.36 ms | 0.97 |
+| median 1000000 | 2.01 ms | 859.0 us | 2.34 |
+| percentile 1000 | 16.8 us | 2.9 us | 5.81 |
+| percentile 100000 | 336.2 us | 102.6 us | 3.28 |
+| percentile 1000000 | 3.61 ms | 968.6 us | 3.73 |
+| quantile 3 levels 1000000 | 5.81 ms | 1.14 ms | 5.11 |
 
 ## strings
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| strings.add 1000 | 3.7 us | 3.2 us | 1.15 |
-| strings.add 100000 | 351.4 us | 311.9 us | 1.13 |
-| strings.capitalize 1000 | 106.5 us | 4.5 us | 23.80 |
-| strings.capitalize 100000 | 10.70 ms | 441.2 us | 24.24 |
-| strings.center 100000 | 476.8 us | 575.3 us | 0.83 |
-| strings.count 100000 | 416.5 us | 367.8 us | 1.13 |
-| strings.endswith 100000 | 165.8 us | 175.7 us | 0.94 |
-| strings.equal 100000 | 136.9 us | 249.3 us | 0.55 |
-| strings.find 1000 | 6.3 us | 5.3 us | 1.17 |
-| strings.find 100000 | 548.8 us | 542.0 us | 1.01 |
-| strings.greater_equal 100000 | 183.0 us | 250.8 us | 0.73 |
-| strings.isalnum 100000 | 2.10 ms | 555.1 us | 3.78 |
-| strings.isalpha 100000 | 496.7 us | 129.3 us | 3.84 |
-| strings.isdigit 100000 | 233.3 us | 112.6 us | 2.07 |
-| strings.islower 100000 | 973.1 us | 322.8 us | 3.01 |
-| strings.isupper 100000 | 429.5 us | 254.5 us | 1.69 |
-| strings.less 100000 | 153.1 us | 250.1 us | 0.61 |
-| strings.ljust 100000 | 469.5 us | 382.2 us | 1.23 |
-| strings.lower 1000 | 95.9 us | 4.4 us | 21.61 |
-| strings.lower 100000 | 9.55 ms | 441.3 us | 21.63 |
-| strings.lstrip 100000 | 242.4 us | 223.0 us | 1.09 |
-| strings.multiply 100000 | 602.8 us | 467.1 us | 1.29 |
-| strings.not_equal 100000 | 168.1 us | 249.7 us | 0.67 |
-| strings.replace 1000 | 20.5 us | 12.6 us | 1.63 |
-| strings.replace 100000 | 1.45 ms | 1.26 ms | 1.16 |
-| strings.rfind 100000 | 609.3 us | 573.5 us | 1.06 |
-| strings.rjust 100000 | 438.1 us | 421.2 us | 1.04 |
-| strings.rstrip 100000 | 232.2 us | 208.4 us | 1.11 |
-| strings.startswith 1000 | 2.7 us | 1.6 us | 1.68 |
-| strings.startswith 100000 | 189.3 us | 155.5 us | 1.22 |
-| strings.str_len 100000 | 53.2 us | 134.4 us | 0.40 |
-| strings.strip 100000 | 288.4 us | 269.6 us | 1.07 |
-| strings.swapcase 100000 | 11.61 ms | 383.0 us | 30.31 |
-| strings.title 1000 | 109.2 us | 71.1 us | 1.54 |
-| strings.title 100000 | 10.99 ms | 7.10 ms | 1.55 |
-| strings.upper 1000 | 94.0 us | 5.0 us | 18.71 |
-| strings.upper 100000 | 9.22 ms | 518.6 us | 17.79 |
-| strings.zfill 100000 | 449.7 us | 781.2 us | 0.58 |
+| strings.add 1000 | 3.8 us | 3.2 us | 1.17 |
+| strings.add 100000 | 356.5 us | 313.1 us | 1.14 |
+| strings.capitalize 1000 | 105.3 us | 3.8 us | 27.53 |
+| strings.capitalize 100000 | 10.50 ms | 385.1 us | 27.27 |
+| strings.center 100000 | 477.5 us | 541.6 us | 0.88 |
+| strings.count 100000 | 416.4 us | 372.2 us | 1.12 |
+| strings.endswith 100000 | 162.8 us | 179.4 us | 0.91 |
+| strings.equal 100000 | 133.0 us | 130.4 us | 1.02 |
+| strings.find 1000 | 6.2 us | 5.4 us | 1.15 |
+| strings.find 100000 | 552.5 us | 541.2 us | 1.02 |
+| strings.greater_equal 100000 | 183.8 us | 140.1 us | 1.31 |
+| strings.isalnum 100000 | 2.11 ms | 577.0 us | 3.65 |
+| strings.isalpha 100000 | 499.2 us | 116.4 us | 4.29 |
+| strings.isdigit 100000 | 233.4 us | 147.0 us | 1.59 |
+| strings.islower 100000 | 965.6 us | 323.5 us | 2.98 |
+| strings.isupper 100000 | 436.7 us | 252.9 us | 1.73 |
+| strings.less 100000 | 152.1 us | 139.6 us | 1.09 |
+| strings.ljust 100000 | 469.9 us | 382.5 us | 1.23 |
+| strings.lower 1000 | 93.5 us | 4.6 us | 20.54 |
+| strings.lower 100000 | 9.16 ms | 449.6 us | 20.38 |
+| strings.lstrip 100000 | 244.6 us | 224.8 us | 1.09 |
+| strings.multiply 100000 | 609.0 us | 457.4 us | 1.33 |
+| strings.not_equal 100000 | 163.4 us | 148.1 us | 1.10 |
+| strings.replace 1000 | 20.3 us | 13.1 us | 1.54 |
+| strings.replace 100000 | 1.45 ms | 1.32 ms | 1.09 |
+| strings.rfind 100000 | 294.0 us | 94.0 us | 3.13 |
+| strings.rjust 100000 | 436.3 us | 398.1 us | 1.10 |
+| strings.rstrip 100000 | 233.8 us | 198.9 us | 1.18 |
+| strings.startswith 1000 | 2.6 us | 1.6 us | 1.65 |
+| strings.startswith 100000 | 188.0 us | 157.8 us | 1.19 |
+| strings.str_len 100000 | 53.3 us | 24.2 us | 2.20 |
+| strings.strip 100000 | 289.3 us | 262.6 us | 1.10 |
+| strings.swapcase 100000 | 11.16 ms | 384.3 us | 29.04 |
+| strings.title 1000 | 108.1 us | 72.0 us | 1.50 |
+| strings.title 100000 | 10.81 ms | 7.18 ms | 1.51 |
+| strings.upper 1000 | 94.2 us | 4.6 us | 20.69 |
+| strings.upper 100000 | 9.42 ms | 454.7 us | 20.73 |
+| strings.zfill 100000 | 449.9 us | 348.8 us | 1.29 |
 
 ## windows
 
 | case | NumPy | num-rs | factor |
 | --- | ---: | ---: | ---: |
-| bartlett 100000 | 119.2 us | 30.5 us | 3.92 |
-| bartlett 1000000 | 1.21 ms | 304.7 us | 3.96 |
-| blackman 100000 | 1.38 ms | 1.18 ms | 1.17 |
-| blackman 1000000 | 13.78 ms | 11.82 ms | 1.17 |
-| hamming 100000 | 690.2 us | 593.0 us | 1.16 |
-| hamming 1000000 | 6.81 ms | 5.89 ms | 1.16 |
-| hanning 100000 | 686.0 us | 590.0 us | 1.16 |
-| hanning 1000000 | 6.80 ms | 5.89 ms | 1.15 |
-| kaiser 100000 | 1.99 ms | 12.91 ms | 0.15 |
-| kaiser 1000000 | 24.46 ms | 129.10 ms | 0.19 |
+| bartlett 100000 | 119.9 us | 30.7 us | 3.91 |
+| bartlett 1000000 | 1.53 ms | 307.3 us | 4.97 |
+| blackman 100000 | 1.38 ms | 1.19 ms | 1.17 |
+| blackman 1000000 | 13.83 ms | 11.91 ms | 1.16 |
+| hamming 100000 | 692.7 us | 595.2 us | 1.16 |
+| hamming 1000000 | 6.90 ms | 5.97 ms | 1.16 |
+| hanning 100000 | 685.8 us | 592.7 us | 1.16 |
+| hanning 1000000 | 6.82 ms | 5.95 ms | 1.15 |
+| kaiser 100000 | 2.07 ms | 216.2 us | 9.59 |
+| kaiser 1000000 | 24.53 ms | 1.05 ms | 23.33 |

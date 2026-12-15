@@ -13,6 +13,7 @@ use crate::fastmath::{
     EXP_TABLE, EXP_TABLE_LO, LIMIT, LN2_HI, LN2_LO, PIO2_1, PIO2_2, PIO2_3, PIO2_3T, TWO_OVER_PI,
     cos_poly, exp_core_table, exp_poly, exp_reduce, exp_scale, fma, sin_poly, two_sum,
 };
+use crate::widest::widened;
 
 /// The kernels work on blocks of this many values, which the callers cut an array into.
 pub(crate) const BLOCK: usize = 256;
@@ -50,16 +51,18 @@ fn copysign(magnitude: f64, sign: f64) -> f64 {
     f64::from_bits((magnitude.to_bits() & !(1 << 63)) | (sign.to_bits() & (1 << 63)))
 }
 
-/// `e^x` of a block: the table kernel of [`crate::fastmath`] when no argument has `|x| >= 700` or is NaN, else the C library's.
-#[inline(never)]
-pub(crate) fn exp_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        |x| x.abs() < 700.0,
-        exp_core_table::<false>,
-        f64::exp,
-    );
+widened! {
+    /// `e^x` of a block: the table kernel of [`crate::fastmath`] when no argument has `|x| >= 700` or is NaN, else the C library's.
+    #[inline(never)]
+    pub(crate) fn exp_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            |x| x.abs() < 700.0,
+            exp_core_table::<false>,
+            f64::exp,
+        );
+    }
 }
 
 // ---- sin, cos, tan -----------------------------------------------------------------------------------------------
@@ -103,90 +106,96 @@ fn reducible(x: f64) -> bool {
     x.abs() <= LIMIT
 }
 
-/// `sin` of a block.
-#[inline(never)]
-pub(crate) fn sin_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        reducible,
-        |x| {
-            let (r, n) = reduce(x);
-            let v = quadrant::<true>(r, n);
-            if x == 0.0 { x } else { v } // keeps the sign of zero
-        },
-        f64::sin,
-    );
+widened! {
+    /// `sin` of a block.
+    #[inline(never)]
+    pub(crate) fn sin_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            reducible,
+            |x| {
+                let (r, n) = reduce(x);
+                let v = quadrant::<true>(r, n);
+                if x == 0.0 { x } else { v } // keeps the sign of zero
+            },
+            f64::sin,
+        );
+    }
 }
 
-/// `cos` of a block.
-#[inline(never)]
-pub(crate) fn cos_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        reducible,
-        |x| {
-            let (r, n) = reduce(x);
-            quadrant::<false>(r, n)
-        },
-        f64::cos,
-    );
+widened! {
+    /// `cos` of a block.
+    #[inline(never)]
+    pub(crate) fn cos_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            reducible,
+            |x| {
+                let (r, n) = reduce(x);
+                quadrant::<false>(r, n)
+            },
+            f64::cos,
+        );
+    }
 }
 
-/// `tan` of a block: the quotient of the two polynomials, `s / c` in the even quadrants and `-c / s` in the odd. The sine and
-/// the cosine are each carried as two doubles, and the quotient is taken with one division: its reciprocal `1 / den` is
-/// multiplied by the numerator, and the remainder of that is multiplied by the same reciprocal (which is accurate enough for a
-/// term that small), so that the result is correct to about a unit in the last place.
-#[inline(never)]
-pub(crate) fn tan_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        reducible,
-        |x| {
-            let (r, rl, n) = reduce_parts(x);
-            // sin and cos of r + rl, each as the sum of two doubles
-            let z = r * r;
-            let sp = fma(
-                z,
-                fma(
+widened! {
+    /// `tan` of a block: the quotient of the two polynomials, `s / c` in the even quadrants and `-c / s` in the odd. The sine and
+    /// the cosine are each carried as two doubles, and the quotient is taken with one division: its reciprocal `1 / den` is
+    /// multiplied by the numerator, and the remainder of that is multiplied by the same reciprocal (which is accurate enough for a
+    /// term that small), so that the result is correct to about a unit in the last place.
+    #[inline(never)]
+    pub(crate) fn tan_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            reducible,
+            |x| {
+                let (r, rl, n) = reduce_parts(x);
+                // sin and cos of r + rl, each as the sum of two doubles
+                let z = r * r;
+                let sp = fma(
                     z,
-                    fma(z, fma(z, fma(z, SIN_C[5], SIN_C[4]), SIN_C[3]), SIN_C[2]),
-                    SIN_C[1],
-                ),
-                SIN_C[0],
-            );
-            let st = r * z * sp;
-            let s0 = r + st;
-            let cp = fma(
-                z,
-                fma(
+                    fma(
+                        z,
+                        fma(z, fma(z, fma(z, SIN_C[5], SIN_C[4]), SIN_C[3]), SIN_C[2]),
+                        SIN_C[1],
+                    ),
+                    SIN_C[0],
+                );
+                let st = r * z * sp;
+                let s0 = r + st;
+                let cp = fma(
                     z,
-                    fma(z, fma(z, fma(z, COS_C[5], COS_C[4]), COS_C[3]), COS_C[2]),
-                    COS_C[1],
-                ),
-                COS_C[0],
-            );
-            let hz = 0.5 * z;
-            let w = 1.0 - hz;
-            let q = ((1.0 - w) - hz) + z * z * cp;
-            let c0 = w + q;
-            let s_hi = r + st;
-            let s_lo = (st - (s_hi - r)) + rl * c0;
-            let c_hi = w + q;
-            let c_lo = (q - (c_hi - w)) - rl * s0;
-            let odd = n & 1 == 1;
-            let (num_hi, num_lo) = if odd { (-c_hi, -c_lo) } else { (s_hi, s_lo) };
-            let (den_hi, den_lo) = if odd { (s_hi, s_lo) } else { (c_hi, c_lo) };
-            let inv = 1.0 / den_hi;
-            let q0 = num_hi * inv;
-            let rem = fma(-q0, den_hi, num_hi) + (num_lo - q0 * den_lo);
-            let v = fma(rem, inv, q0);
-            if x == 0.0 { x } else { v }
-        },
-        f64::tan,
-    );
+                    fma(
+                        z,
+                        fma(z, fma(z, fma(z, COS_C[5], COS_C[4]), COS_C[3]), COS_C[2]),
+                        COS_C[1],
+                    ),
+                    COS_C[0],
+                );
+                let hz = 0.5 * z;
+                let w = 1.0 - hz;
+                let q = ((1.0 - w) - hz) + z * z * cp;
+                let c0 = w + q;
+                let s_hi = r + st;
+                let s_lo = (st - (s_hi - r)) + rl * c0;
+                let c_hi = w + q;
+                let c_lo = (q - (c_hi - w)) - rl * s0;
+                let odd = n & 1 == 1;
+                let (num_hi, num_lo) = if odd { (-c_hi, -c_lo) } else { (s_hi, s_lo) };
+                let (den_hi, den_lo) = if odd { (s_hi, s_lo) } else { (c_hi, c_lo) };
+                let inv = 1.0 / den_hi;
+                let q0 = num_hi * inv;
+                let rem = fma(-q0, den_hi, num_hi) + (num_lo - q0 * den_lo);
+                let v = fma(rem, inv, q0);
+                if x == 0.0 { x } else { v }
+            },
+            f64::tan,
+        );
+    }
 }
 
 /// The coefficients of `(sin r - r) / r^3` and of `(cos r - 1 + r^2 / 2 ) / r^4` as polynomials in `r^2` (fdlibm's).
@@ -288,36 +297,48 @@ fn atan_abs_fused(a: f64) -> f64 {
     hi - ((t * (s1 + s2) - lo) - t)
 }
 
-/// `atan` of a block. There is no argument it cannot take.
-#[inline(never)]
-pub(crate) fn atan_block(xs: &[f64], out: &mut [f64]) {
-    let out = &mut out[..xs.len()];
-    for (o, &x) in out.iter_mut().zip(xs) {
-        *o = copysign(atan_abs_fused(x.abs()), x);
+widened! {
+    /// `atan` of a block. There is no argument it cannot take.
+    #[inline(never)]
+    pub(crate) fn atan_block(xs: &[f64], out: &mut [f64]) {
+        let out = &mut out[..xs.len()];
+        for (o, &x) in out.iter_mut().zip(xs) {
+            *o = copysign(atan_abs_fused(x.abs()), x);
+        }
     }
 }
 
-/// `atan2(y, x)` of two blocks, by `atan |y / x|` in the first and fourth quadrants and `pi - atan |y / x|` in the others,
-/// as fdlibm has it; the sign of `y` is put on. Blocks with a zero pair or a non-finite value go to the C library.
-#[inline(never)]
-pub(crate) fn atan2_block(ys: &[f64], xs: &[f64], out: &mut [f64]) {
-    const PI_HI: f64 = 3.141_592_653_589_793_116;
-    const PI_LO: f64 = 1.224_646_799_147_353_177e-16;
-    let n = ys.len();
-    let (xs, out) = (&xs[..n], &mut out[..n]);
-    let mut all = true;
-    for (&y, &x) in ys.iter().zip(xs) {
-        all &= y.is_finite() & x.is_finite() & ((x != 0.0) | (y != 0.0));
-    }
-    if all {
-        for ((o, &y), &x) in out.iter_mut().zip(ys).zip(xs) {
-            let z = atan_abs((y / x).abs());
-            let v = if x < 0.0 { PI_HI - (z - PI_LO) } else { z };
-            *o = copysign(v, y);
+widened! {
+    /// `atan2(y, x)` of two blocks, by `atan |y / x|` in the first and fourth quadrants and `pi - atan |y / x|` in the others,
+    /// as fdlibm has it; the sign of `y` is put on. A pair of zeros gives `0` or `pi` by the sign of `x`, as in C. Blocks with a
+    /// non-finite value go to the C library.
+    #[inline(never)]
+    pub(crate) fn atan2_block(ys: &[f64], xs: &[f64], out: &mut [f64]) {
+        const PI_HI: f64 = 3.141_592_653_589_793_116;
+        const PI_LO: f64 = 1.224_646_799_147_353_177e-16;
+        let n = ys.len();
+        let (xs, out) = (&xs[..n], &mut out[..n]);
+        let mut all = true;
+        for (&y, &x) in ys.iter().zip(xs) {
+            all &= y.is_finite() & x.is_finite();
         }
-    } else {
-        for ((o, &y), &x) in out.iter_mut().zip(ys).zip(xs) {
-            *o = y.atan2(x);
+        if all {
+            for ((o, &y), &x) in out.iter_mut().zip(ys).zip(xs) {
+                // two zeros have no quotient: their angle is chosen by the sign of `x`
+                let zeros = (x == 0.0) & (y == 0.0);
+                let z = atan_abs(if zeros { 0.0 } else { (y / x).abs() });
+                let v = if x < 0.0 { PI_HI - (z - PI_LO) } else { z };
+                let v = if zeros && x.is_sign_negative() {
+                    PI_HI
+                } else {
+                    v
+                };
+                *o = copysign(v, y);
+            }
+        } else {
+            for ((o, &y), &x) in out.iter_mut().zip(ys).zip(xs) {
+                *o = y.atan2(x);
+            }
         }
     }
 }
@@ -338,10 +359,12 @@ fn exp2_fast(x: f64) -> f64 {
     (table + fma(table, p, EXP_TABLE_LO[j])) * exp_scale(n, j)
 }
 
-/// `exp2` of a block.
-#[inline(never)]
-pub(crate) fn exp2_block(xs: &[f64], out: &mut [f64]) {
-    run(xs, out, |x| x.abs() < 1000.0, exp2_fast, f64::exp2);
+widened! {
+    /// `exp2` of a block.
+    #[inline(never)]
+    pub(crate) fn exp2_block(xs: &[f64], out: &mut [f64]) {
+        run(xs, out, |x| x.abs() < 1000.0, exp2_fast, f64::exp2);
+    }
 }
 
 /// `1/2!, 1/3!, ..., 1/12!`
@@ -392,63 +415,71 @@ fn expm1_pick(x: f64, by_table: f64) -> f64 {
     }
 }
 
-/// `expm1` of a block.
-#[inline(never)]
-pub(crate) fn expm1_block(xs: &[f64], out: &mut [f64]) {
-    run(xs, out, |x| x.abs() < 700.0, expm1_fast, f64::exp_m1);
+widened! {
+    /// `expm1` of a block.
+    #[inline(never)]
+    pub(crate) fn expm1_block(xs: &[f64], out: &mut [f64]) {
+        run(xs, out, |x| x.abs() < 700.0, expm1_fast, f64::exp_m1);
+    }
 }
 
-/// `sinh` of a block: `(t + t / (t + 1)) / 2` for `t = e^|x| - 1`, which is `sinh |x|` (and, for a large `|x|`, `e^|x| / 2`),
-/// with the sign of `x`.
-#[inline(never)]
-pub(crate) fn sinh_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        |x| x.abs() < 700.0,
-        |x| {
-            let t = expm1_fast(x.abs());
-            copysign(0.5 * (t + t / (t + 1.0)), x)
-        },
-        f64::sinh,
-    );
+widened! {
+    /// `sinh` of a block: `(t + t / (t + 1)) / 2` for `t = e^|x| - 1`, which is `sinh |x|` (and, for a large `|x|`, `e^|x| / 2`),
+    /// with the sign of `x`.
+    #[inline(never)]
+    pub(crate) fn sinh_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            |x| x.abs() < 700.0,
+            |x| {
+                let t = expm1_fast(x.abs());
+                copysign(0.5 * (t + t / (t + 1.0)), x)
+            },
+            f64::sinh,
+        );
+    }
 }
 
-/// `cosh` of a block: `(e^|x| + e^-|x|) / 2`.
-#[inline(never)]
-pub(crate) fn cosh_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        |x| x.abs() < 700.0,
-        |x| {
-            let e = exp_core_table::<true>(x.abs());
-            0.5 * (e + 1.0 / e)
-        },
-        f64::cosh,
-    );
+widened! {
+    /// `cosh` of a block: `(e^|x| + e^-|x|) / 2`.
+    #[inline(never)]
+    pub(crate) fn cosh_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            |x| x.abs() < 700.0,
+            |x| {
+                let e = exp_core_table::<true>(x.abs());
+                0.5 * (e + 1.0 / e)
+            },
+            f64::cosh,
+        );
+    }
 }
 
-/// `tanh` of a block: `-t / (t + 2)` for `t = e^(-2|x|) - 1`, with the sign of `x`; beyond 22 the result is 1 and the argument
-/// is held there. `t` is carried as two doubles (it holds `-1` and a small part, which a double would round away) and the
-/// quotient is corrected from its remainder.
-#[inline(never)]
-pub(crate) fn tanh_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        |x| !x.is_nan(),
-        |x| {
-            let a = x.abs();
-            let a = if a < 22.0 { a } else { 22.0 };
-            // h = (e^2a - 1) / 2, tanh = h / (1 + h), with the rounding of the sum put back
-            let h = 0.5 * expm1_fast(2.0 * a);
-            let (den, err) = two_sum(1.0, h);
-            let q = h / den;
-            copysign(fma(-q, err / den, q), x)
-        },
-        f64::tanh,
-    );
+widened! {
+    /// `tanh` of a block: `-t / (t + 2)` for `t = e^(-2|x|) - 1`, with the sign of `x`; beyond 22 the result is 1 and the argument
+    /// is held there. `t` is carried as two doubles (it holds `-1` and a small part, which a double would round away) and the
+    /// quotient is corrected from its remainder.
+    #[inline(never)]
+    pub(crate) fn tanh_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            |x| !x.is_nan(),
+            |x| {
+                let a = x.abs();
+                let a = if a < 22.0 { a } else { 22.0 };
+                // h = (e^2a - 1) / 2, tanh = h / (1 + h), with the rounding of the sum put back
+                let h = 0.5 * expm1_fast(2.0 * a);
+                let (den, err) = two_sum(1.0, h);
+                let q = h / den;
+                copysign(fma(-q, err / den, q), x)
+            },
+            f64::tanh,
+        );
+    }
 }
 
 // ---- log, log2, log10, log1p -------------------------------------------------------------------------------------
@@ -1276,19 +1307,21 @@ fn positive_normal(x: f64) -> bool {
     (f64::MIN_POSITIVE..=f64::MAX).contains(&x)
 }
 
-/// `ln` of a block.
-#[inline(never)]
-pub(crate) fn log_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        positive_normal,
-        |x| {
-            let (ef, logc, r, rest) = log_parts(x);
-            fma(ef, LN2_HI, logc) + fma(ef, LN2_LO, r + rest)
-        },
-        f64::ln,
-    );
+widened! {
+    /// `ln` of a block.
+    #[inline(never)]
+    pub(crate) fn log_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            positive_normal,
+            |x| {
+                let (ef, logc, r, rest) = log_parts(x);
+                fma(ef, LN2_HI, logc) + fma(ef, LN2_LO, r + rest)
+            },
+            f64::ln,
+        );
+    }
 }
 
 /// `logc + r + rest` (the logarithm of the mantissa) as the sum of two doubles.
@@ -1307,90 +1340,98 @@ const INV_LN10_LO: f64 = 1.098_319_650_216_765e-17;
 const LOG10_2_HI: f64 = 0.301_029_995_663_952_83; // 42 bits, so that the product with the exponent is exact
 const LOG10_2_LO: f64 = 2.836_339_455_104_496_4e-14;
 
-/// `log2` of a block.
-#[inline(never)]
-pub(crate) fn log2_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        positive_normal,
-        |x| {
-            let (ef, logc, r, rest) = log_parts(x);
-            let (lm, lm_lo) = log_mantissa(logc, r, rest);
-            fma(lm, INV_LN2_HI, ef) + fma(lm, INV_LN2_LO, lm_lo * INV_LN2_HI)
-        },
-        f64::log2,
-    );
+widened! {
+    /// `log2` of a block.
+    #[inline(never)]
+    pub(crate) fn log2_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            positive_normal,
+            |x| {
+                let (ef, logc, r, rest) = log_parts(x);
+                let (lm, lm_lo) = log_mantissa(logc, r, rest);
+                fma(lm, INV_LN2_HI, ef) + fma(lm, INV_LN2_LO, lm_lo * INV_LN2_HI)
+            },
+            f64::log2,
+        );
+    }
 }
 
-/// `log10` of a block.
-#[inline(never)]
-pub(crate) fn log10_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        positive_normal,
-        |x| {
-            let (ef, logc, r, rest) = log_parts(x);
-            let (lm, lm_lo) = log_mantissa(logc, r, rest);
-            fma(lm, INV_LN10_HI, ef * LOG10_2_HI)
-                + (fma(lm, INV_LN10_LO, lm_lo * INV_LN10_HI) + ef * LOG10_2_LO)
-        },
-        f64::log10,
-    );
+widened! {
+    /// `log10` of a block.
+    #[inline(never)]
+    pub(crate) fn log10_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            positive_normal,
+            |x| {
+                let (ef, logc, r, rest) = log_parts(x);
+                let (lm, lm_lo) = log_mantissa(logc, r, rest);
+                fma(lm, INV_LN10_HI, ef * LOG10_2_HI)
+                    + (fma(lm, INV_LN10_LO, lm_lo * INV_LN10_HI) + ef * LOG10_2_LO)
+            },
+            f64::log10,
+        );
+    }
 }
 
-/// `log1p` of a block: `ln u + (x - (u - 1)) / u` for `u = 1 + x`, where the second term is the rounding error of the sum.
-#[inline(never)]
-pub(crate) fn log1p_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        |x| (x > -1.0) & (x <= f64::MAX),
-        |x| {
-            let u = 1.0 + x;
-            let (ef, logc, r, rest) = log_parts(u);
-            let ln_u = fma(ef, LN2_HI, logc) + fma(ef, LN2_LO, r + rest);
-            let v = ln_u + (x - (u - 1.0)) / u;
-            if x == 0.0 { x } else { v } // keeps the sign of zero
-        },
-        f64::ln_1p,
-    );
+widened! {
+    /// `log1p` of a block: `ln u + (x - (u - 1)) / u` for `u = 1 + x`, where the second term is the rounding error of the sum.
+    #[inline(never)]
+    pub(crate) fn log1p_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            |x| (x > -1.0) & (x <= f64::MAX),
+            |x| {
+                let u = 1.0 + x;
+                let (ef, logc, r, rest) = log_parts(u);
+                let ln_u = fma(ef, LN2_HI, logc) + fma(ef, LN2_LO, r + rest);
+                let v = ln_u + (x - (u - 1.0)) / u;
+                if x == 0.0 { x } else { v } // keeps the sign of zero
+            },
+            f64::ln_1p,
+        );
+    }
 }
 
 // ---- cbrt --------------------------------------------------------------------------------------------------------
 
-/// `cbrt` of a block: a bit-trick first guess for the inverse cube root (the exponent field divided by three, with the
-/// division done by a multiplication that the vector unit has), two steps of the fourth order `z (1 - v/3 + 2v^2/9 -
-/// 14v^3/81)` for `v = a z^3 - 1`, and one correction of `y = a z^2` from its residual. Zero is held aside; a block with a
-/// subnormal, huge, infinite or NaN argument goes to the C library.
-#[inline(never)]
-pub(crate) fn cbrt_block(xs: &[f64], out: &mut [f64]) {
-    run(
-        xs,
-        out,
-        |x| {
-            let a = x.abs();
-            (f64::MIN_POSITIVE..=1e300).contains(&a) | (a == 0.0)
-        },
-        |x| {
-            let a = x.abs();
-            let zero = a == 0.0;
-            let a = if zero { 1.0 } else { a };
-            let h = u64::from((a.to_bits() >> 32) as u32);
-            let third = (h * 0xAAAA_AAAB) >> 33; // h / 3 for h < 2^32, as a 32 by 32 bit product
-            let mut z = f64::from_bits((0x553E_F0FF - third) << 32);
-            for _ in 0..2 {
-                let v = a * z * z * z - 1.0;
-                z *= fma(v, fma(v, fma(v, -14.0 / 81.0, 2.0 / 9.0), -1.0 / 3.0), 1.0);
-            }
-            let mut y = a * z * z;
-            y += (a - y * y * y) * (z * z * (1.0 / 3.0));
-            let y = if zero { 0.0 } else { y };
-            copysign(y, x)
-        },
-        f64::cbrt,
-    );
+widened! {
+    /// `cbrt` of a block: a bit-trick first guess for the inverse cube root (the exponent field divided by three, with the
+    /// division done by a multiplication that the vector unit has), two steps of the fourth order `z (1 - v/3 + 2v^2/9 -
+    /// 14v^3/81)` for `v = a z^3 - 1`, and one correction of `y = a z^2` from its residual. Zero is held aside; a block with a
+    /// subnormal, huge, infinite or NaN argument goes to the C library.
+    #[inline(never)]
+    pub(crate) fn cbrt_block(xs: &[f64], out: &mut [f64]) {
+        run(
+            xs,
+            out,
+            |x| {
+                let a = x.abs();
+                (f64::MIN_POSITIVE..=1e300).contains(&a) | (a == 0.0)
+            },
+            |x| {
+                let a = x.abs();
+                let zero = a == 0.0;
+                let a = if zero { 1.0 } else { a };
+                let h = u64::from((a.to_bits() >> 32) as u32);
+                let third = (h * 0xAAAA_AAAB) >> 33; // h / 3 for h < 2^32, as a 32 by 32 bit product
+                let mut z = f64::from_bits((0x553E_F0FF - third) << 32);
+                for _ in 0..2 {
+                    let v = a * z * z * z - 1.0;
+                    z *= fma(v, fma(v, fma(v, -14.0 / 81.0, 2.0 / 9.0), -1.0 / 3.0), 1.0);
+                }
+                let mut y = a * z * z;
+                y += (a - y * y * y) * (z * z * (1.0 / 3.0));
+                let y = if zero { 0.0 } else { y };
+                copysign(y, x)
+            },
+            f64::cbrt,
+        );
+    }
 }
 
 #[cfg(test)]
@@ -1621,6 +1662,13 @@ mod tests {
                 );
             }
         }
+        // pairs of zeros among ordinary pairs, bit for bit
+        let (ys, xs) = ([0.0, -0.0, 0.0, -0.0, 1.0], [0.0, 0.0, -0.0, -0.0, 1.0]);
+        let mut o = [9.0; 5];
+        atan2_block(&ys, &xs, &mut o);
+        for ((&y, &x), &g) in ys.iter().zip(&xs).zip(&o).take(4) {
+            assert_eq!(g.to_bits(), y.atan2(x).to_bits(), "atan2({y:e}, {x:e})");
+        }
         // ordinary values with a zero and with signs of zero
         for (y, x) in [
             (0.0, 3.0),
@@ -1638,6 +1686,9 @@ mod tests {
         }
     }
 
+    /// How far `tanh_block` may be from the system's `tanh`: its own error (under 2 ulps) plus the library's.
+    const TANH_AGAINST_LIBM: f64 = 4.0;
+
     #[test]
     fn exp_family_matches_the_library() {
         let big = both_signs(&samples(100_000, 1e-6, 699.0, true));
@@ -1653,7 +1704,9 @@ mod tests {
             ("expm1", expm1_block, f64::exp_m1, 1.5),
             ("sinh", sinh_block, f64::sinh, 2.0),
             ("cosh", cosh_block, f64::cosh, 1.5),
-            ("tanh", tanh_block, f64::tanh, 2.0),
+            // glibc 2.36 (the CI image) has a `tanh` that is itself about 2 ulps off; the bound against the true value
+            // is in `tanh_is_within_two_ulps_of_the_true_value`
+            ("tanh", tanh_block, f64::tanh, TANH_AGAINST_LIBM),
         ] {
             let xs: Vec<f64> = if name == "exp2" {
                 both_signs(&samples(100_000, 1e-6, 999.0, true))
@@ -1682,6 +1735,59 @@ mod tests {
         assert_eq!(one[0], 1024.0);
         tanh_block(&[30.0, -30.0, 1e-300, f64::INFINITY], &mut o[..4]);
         assert_eq!(o[..4], [1.0, -1.0, 1e-300, 1.0]);
+    }
+
+    /// `tanh` against true values (mpmath, 200 bits; the bits of x and of the value as a sum of two doubles), so that the
+    /// bound does not depend on how good the system's libm is. The first two are the worst points of 400 000-point sweeps.
+    #[test]
+    fn tanh_is_within_two_ulps_of_the_true_value() {
+        const TRUE: [(u64, u64, u64); 35] = [
+            (0x3faf7f3c87184320, 0x3faf75148c069a4f, 0x3c4c4726b4713977),
+            (0x3f7fd7461396654b, 0x3f7fd71c0b4705da, 0x3c0b5efc19c64ecd),
+            (0x01a56e1fc2f8f359, 0x01a56e1fc2f8f359, 0x0000000000000000),
+            (0x3c670ef54646d497, 0x3c670ef54646d497, 0xb53fed4f3ec0c467),
+            (0x3e112e0be826d695, 0x3e112e0be826d695, 0xba3a68cd9e985016),
+            (0x3efa36e2eb1c432d, 0x3efa36e2eb04ce60, 0x3b94f6fde0be1426),
+            (0x3f50624dd2f1a9fc, 0x3f50624d77516ce2, 0x3bd503e7c8bbc70e),
+            (0x3f847ae147ae147b, 0x3f847ab48ae4595e, 0x3c10992ce4a0b14a),
+            (0x3f9eb851eb851eb8, 0x3f9eb5f62857006f, 0x3c2402934c413c3e),
+            (0x3fb0000000000000, 0x3faff55997e030d7, 0x3c064d564a8d9aa3),
+            (0x3fb999999999999a, 0x3fb983d7795f413a, 0x3c50562af1da747b),
+            (0x3fc0000000000000, 0x3fbfd5992bc4b835, 0xbc0fa84a9b880414),
+            (0x3fc999999999999a, 0x3fc9439830b3a590, 0x3c5d36cd7db1294d),
+            (0x3fd0000000000000, 0x3fcf597ea69a1c86, 0xbc3d94e51c4f71ac),
+            (0x3fd3333333333333, 0x3fd2a4dda7d914fa, 0xbc5dcaef7d34268a),
+            (0x3fd999999999999a, 0x3fd8511573c242d6, 0x3c5d0ebd45f491ff),
+            (0x3fe0000000000000, 0x3fdd9353d7568af3, 0x3c7944a3b887196c),
+            (0x3fe193dd97f62b6b, 0x3fdfffecabe9d855, 0x3c7699d8189ec81e),
+            (0x3fe3333333333333, 0x3fe12f8292d2ccfc, 0xbc80d9ae81e75aab),
+            (0x3fe6666666666666, 0x3fe356fb17af2e91, 0xbc8017b37671fc9f),
+            (0x3fe999999999999a, 0x3fe53fca0a748a41, 0xbc81aa426c56dd47),
+            (0x3ff0000000000000, 0x3fe85efab514f394, 0x3c85618caf8a4f11),
+            (0x3ff4000000000000, 0x3feb2523bb6b2dee, 0x3c73b6dd4e6b805a),
+            (0x3ff8000000000000, 0x3fecf6f9786df577, 0x3c8834edd51ae31e),
+            (0x4000000000000000, 0x3feed9505e1bc3d4, 0xbc7661de681e0bed),
+            (0x4004000000000000, 0x3fef9258260a71c2, 0xbc7c47c0e1b448e9),
+            (0x4008000000000000, 0x3fefd77d111a0b00, 0xbc6df50f574f4805),
+            (0x4010000000000000, 0x3feffa81708a0b42, 0x3c66857246c19dc6),
+            (0x4014000000000000, 0x3fefff419668df11, 0x3c7a800b7186cb57),
+            (0x401e000000000000, 0x3feffffeb78a3c73, 0x3c7ca5af79411c48),
+            (0x4024000000000000, 0x3feffffffdc96f35, 0x3c854a515b0b44b4),
+            (0x402a000000000000, 0x3feffffffffe987b, 0xbc753800003eb7d6),
+            (0x4031000000000000, 0x3fefffffffffffe1, 0x3c6ffe1129d56f11),
+            (0x4033000000000000, 0x3fefffffffffffff, 0x3c8bceea52a399fa),
+            (0x4035fd70a3d70a3d, 0x3ff0000000000000, 0xbc076e06b3215d74),
+        ];
+        let xs: Vec<f64> = TRUE.iter().map(|r| f64::from_bits(r.0)).collect();
+        let mut out = vec![0.0; xs.len()];
+        tanh_block(&xs, &mut out);
+        for (&(x, hi, lo), &got) in TRUE.iter().zip(&out) {
+            let (x, hi, lo) = (f64::from_bits(x), f64::from_bits(hi), f64::from_bits(lo));
+            let ulp = f64::from_bits(hi.abs().to_bits() & (0x7ff << 52)).max(f64::MIN_POSITIVE)
+                * f64::EPSILON;
+            let error = ((got - hi) - lo).abs() / ulp;
+            assert!(error <= 2.0, "tanh({x:e}): {error} ulps");
+        }
     }
 
     #[test]
@@ -1716,7 +1822,10 @@ mod tests {
                 assert!(g.is_nan(), "tanh({x:e})");
             } else {
                 assert_eq!(g.to_bits() >> 63, r.to_bits() >> 63, "sign of tanh({x:e})");
-                assert!(ulps(g, r) <= 2.0, "tanh({x:e}) = {g:e}, not {r:e}");
+                assert!(
+                    ulps(g, r) <= TANH_AGAINST_LIBM,
+                    "tanh({x:e}) = {g:e}, not {r:e}"
+                );
             }
         }
         // every block size, 0 to 257, over a mix of magnitudes
@@ -1730,13 +1839,16 @@ mod tests {
             let mut o = vec![9.0; len];
             tanh_block(&xs, &mut o);
             for (&x, &g) in xs.iter().zip(&o) {
-                assert!(ulps(g, x.tanh()) <= 2.0, "len {len}: tanh({x:e})");
+                assert!(
+                    ulps(g, x.tanh()) <= TANH_AGAINST_LIBM,
+                    "len {len}: tanh({x:e})"
+                );
             }
         }
         let wide = samples(300_000, 1e-300, 25.0, true);
-        assert!(worst(tanh_block, f64::tanh, &wide) <= 2.0);
+        assert!(worst(tanh_block, f64::tanh, &wide) <= TANH_AGAINST_LIBM);
         let plain = samples(300_000, 0.0, 22.0, false);
-        assert!(worst(tanh_block, f64::tanh, &plain) <= 2.0);
+        assert!(worst(tanh_block, f64::tanh, &plain) <= TANH_AGAINST_LIBM);
     }
 
     #[test]

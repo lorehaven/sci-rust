@@ -1,6 +1,7 @@
 //! Linear filtering: `lfilter`, `lfilter_zi`, `filtfilt`, `sosfilt`, `sosfilt_zi`, `sosfiltfilt`, `convolve`, `correlate`,
 //! `fftconvolve`, `deconvolve`, `freqz`.
 
+use crate::widest::widened;
 use std::f64::consts::PI;
 
 use num_core::Complex;
@@ -40,6 +41,39 @@ fn normalised(b: &[f64], a: &[f64]) -> Result<(Vec<f64>, Vec<f64>)> {
     Ok((bb, aa))
 }
 
+/// One sample through the transposed direct form II: `bb` and `aa` are one longer than the delays `z`, at least two long.
+#[inline(always)]
+fn df2t_step(bb: &[f64], aa: &[f64], z: &mut [f64], xi: f64) -> f64 {
+    let n = bb.len();
+    let yi = bb[0] * xi + z[0];
+    for j in 0..n - 2 {
+        z[j] = bb[j + 1] * xi + z[j + 1] - aa[j + 1] * yi;
+    }
+    z[n - 2] = bb[n - 1] * xi - aa[n - 1] * yi;
+    yi
+}
+
+/// [`df2t_step`] over `x` for `M` delays (`N = M + 1` coefficients).
+fn df2t_fixed<const M: usize, const N: usize>(
+    bb: &[f64],
+    aa: &[f64],
+    x: &[f64],
+    z: &mut [f64],
+) -> Vec<f64> {
+    let mut b = [0.0; N];
+    let mut a = [0.0; N];
+    let mut delays = [0.0; M];
+    b.copy_from_slice(bb);
+    a.copy_from_slice(aa);
+    delays.copy_from_slice(z);
+    let y = x
+        .iter()
+        .map(|&xi| df2t_step(&b, &a, &mut delays, xi))
+        .collect();
+    z.copy_from_slice(&delays);
+    y
+}
+
 /// `scipy.signal.lfilter(b, a, x, zi)`: the IIR or FIR filter `a y = b x` in transposed direct form II.
 ///
 /// # Errors
@@ -60,19 +94,22 @@ pub fn lfilter(b: &[f64], a: &[f64], x: &[f64], zi: Option<&[f64]>) -> Result<Fi
         }
         None => vec![0.0; n - 1],
     };
-    let mut y = Vec::with_capacity(x.len());
-    for &xi in x {
-        if n == 1 {
-            y.push(bb[0] * xi);
-            continue;
-        }
-        let yi = bb[0] * xi + z[0];
-        for j in 0..n - 2 {
-            z[j] = bb[j + 1] * xi + z[j + 1] - aa[j + 1] * yi;
-        }
-        z[n - 2] = bb[n - 1] * xi - aa[n - 1] * yi;
-        y.push(yi);
-    }
+    // the usual orders with the coefficients and delays as arrays, which stay in registers from one sample to the next
+    let y = match n {
+        1 => x.iter().map(|&xi| bb[0] * xi).collect(),
+        2 => df2t_fixed::<1, 2>(&bb, &aa, x, &mut z),
+        3 => df2t_fixed::<2, 3>(&bb, &aa, x, &mut z),
+        4 => df2t_fixed::<3, 4>(&bb, &aa, x, &mut z),
+        5 => df2t_fixed::<4, 5>(&bb, &aa, x, &mut z),
+        6 => df2t_fixed::<5, 6>(&bb, &aa, x, &mut z),
+        7 => df2t_fixed::<6, 7>(&bb, &aa, x, &mut z),
+        8 => df2t_fixed::<7, 8>(&bb, &aa, x, &mut z),
+        9 => df2t_fixed::<8, 9>(&bb, &aa, x, &mut z),
+        _ => x
+            .iter()
+            .map(|&xi| df2t_step(&bb, &aa, &mut z, xi))
+            .collect(),
+    };
     Ok(Filtered { y, zf: z })
 }
 
@@ -140,13 +177,15 @@ pub fn filtfilt(b: &[f64], a: &[f64], x: &[f64], padlen: Option<usize>) -> Resul
     let zi = lfilter_zi(b, a)?;
     let x0 = ext[0];
     let zi0: Vec<f64> = zi.iter().map(|v| v * x0).collect();
-    let first = lfilter(b, a, &ext, Some(&zi0))?;
-    let y0 = first.y[first.y.len() - 1];
-    let rev: Vec<f64> = first.y.iter().rev().copied().collect();
+    let mut first = lfilter(b, a, &ext, Some(&zi0))?.y;
+    let y0 = first[first.len() - 1];
+    first.reverse();
     let zi1: Vec<f64> = zi.iter().map(|v| v * y0).collect();
-    let second = lfilter(b, a, &rev, Some(&zi1))?;
-    let y: Vec<f64> = second.y.iter().rev().copied().collect();
-    Ok(y[edge..y.len() - edge].to_vec())
+    let mut y = lfilter(b, a, &first, Some(&zi1))?.y;
+    y.reverse();
+    y.truncate(y.len() - edge);
+    y.drain(..edge);
+    Ok(y)
 }
 
 /// A second-order section: `[b0, b1, b2, a0, a1, a2]`.
@@ -372,22 +411,24 @@ pub fn deconvolve(signal: &[f64], divisor: &[f64]) -> Result<(Vec<f64>, Vec<f64>
     Ok((quot, rem))
 }
 
-/// Horner evaluation of the polynomial `c[0] + c[1] z + ...` at every point `z = zr + i zi`, in struct-of-arrays form so that the
-/// loop over the points vectorises. Returns the real and imaginary parts.
-#[inline(never)]
-fn horner_unit_circle(c: &[f64], zr: &[f64], zi: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let n = zr.len();
-    let zi = &zi[..n];
-    let mut hr = vec![0.0; n];
-    let mut hi = vec![0.0; n];
-    for &ck in c.iter().rev() {
-        for (((hr, hi), &zr), &zi) in hr.iter_mut().zip(hi.iter_mut()).zip(zr).zip(zi) {
-            let (r, i) = (*hr, *hi);
-            *hr = r * zr - i * zi + ck;
-            *hi = r * zi + i * zr;
+widened! {
+    /// Horner evaluation of the polynomial `c[0] + c[1] z + ...` at every point `z = zr + i zi`, in struct-of-arrays form so that the
+    /// loop over the points vectorises. Returns the real and imaginary parts.
+    #[inline(never)]
+    fn horner_unit_circle(c: &[f64], zr: &[f64], zi: &[f64]) -> (Vec<f64>, Vec<f64>) {
+        let n = zr.len();
+        let zi = &zi[..n];
+        let mut hr = vec![0.0; n];
+        let mut hi = vec![0.0; n];
+        for &ck in c.iter().rev() {
+            for (((hr, hi), &zr), &zi) in hr.iter_mut().zip(hi.iter_mut()).zip(zr).zip(zi) {
+                let (r, i) = (*hr, *hi);
+                *hr = r * zr - i * zi + ck;
+                *hi = r * zi + i * zr;
+            }
         }
+        (hr, hi)
     }
-    (hr, hi)
 }
 
 /// Element-wise complex quotient `(nr + i ni) / (dr + i di)`.
@@ -492,5 +533,34 @@ mod freqz_tests {
         assert!(h.iter().all(|v| v.re == 0.0 && v.im == 0.0));
         let (_, h) = freqz(&[f64::NAN], &[1.0], 3, false).unwrap();
         assert!(h.iter().all(|v| v.re.is_nan()));
+    }
+}
+
+#[cfg(test)]
+mod fixed_order_tests {
+    use super::*;
+
+    #[test]
+    fn unrolled_orders_have_the_bits_of_the_loop() {
+        let x: Vec<f64> = (0..300).map(|i| f64::from(i).sin()).collect();
+        for n in 2..=11 {
+            let b: Vec<f64> = (0..n).map(|i| 0.3 / f64::from(i + 1)).collect();
+            let a: Vec<f64> = (0..n)
+                .map(|i| {
+                    if i == 0 {
+                        1.0
+                    } else {
+                        0.4 / f64::from(i * i + 1)
+                    }
+                })
+                .collect();
+            let zi: Vec<f64> = (0..n - 1).map(|i| f64::from(i) / 7.0).collect();
+            let got = lfilter(&b, &a, &x, Some(&zi)).unwrap();
+            let mut z = zi.clone();
+            for (&xi, y) in x.iter().zip(&got.y) {
+                assert_eq!(y.to_bits(), df2t_step(&b, &a, &mut z, xi).to_bits(), "{n}");
+            }
+            assert_eq!(got.zf, z);
+        }
     }
 }

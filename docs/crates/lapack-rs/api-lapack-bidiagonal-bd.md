@@ -101,8 +101,8 @@ pub fn dbdsdc(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sbdsdc` | 64 | 41117 | 89518 | 0.46 |
-| `dbdsdc` | 64 | 74356 | 134533 | 0.55 |
+| `sbdsdc` | 64 | 42560 | 87217 | 0.49 |
+| `dbdsdc` | 64 | 73834 | 124449 | 0.59 |
 
 Function documentation: `sbdsdc`: Real Single Precision implementation of `bdsdc`
 
@@ -243,10 +243,10 @@ pub fn zbdsqr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sbdsqr` | 64 | 78137 | 73642 | 1.06 |
-| `dbdsqr` | 64 | 272969 | 264806 | 1.03 |
-| `cbdsqr` | 64 | 156989 | 204271 | 0.77 |
-| `zbdsqr` | 64 | 816564 | 515814 | 1.58 |
+| `sbdsqr` | 64 | 80297 | 68272 | 1.18 |
+| `dbdsqr` | 64 | 271674 | 268164 | 1.01 |
+| `cbdsqr` | 64 | 156826 | 148747 | 1.05 |
+| `zbdsqr` | 64 | 795323 | 513008 | 1.55 |
 
 Function documentation: `sbdsqr`: Real Single Precision implementation of bdsqr
 
@@ -327,7 +327,7 @@ pub fn sbdsvdmr3_work_size(
 pub fn sbdsvdmr3_work_work_size(jobz: EigJob, uplo: Uplo, n: i32, ldu: i32, ldvt: i32) -> Result<(f32, i32)>
 
 pub fn sbdtgk(
-    uplo: Uplo,
+    _uplo: Uplo,
     n: i32,
     d: &FortranArray<f32>,
     e: &FortranArray<f32>,
@@ -340,7 +340,7 @@ pub fn sbsort(
     n: i32,
     s: &mut FortranArray<f32>,
     u: &mut FortranArray<f32>,
-    ldu: i32,
+    _ldu: i32,
     vt: &mut FortranArray<f32>,
     ldvt: i32,
     wantz: bool,
@@ -417,8 +417,8 @@ pub fn slar1v_tgk_v(
 pub fn slarrb_tgk(
     n: i32,
     d: &FortranArray<f32>,
-    l: &FortranArray<f32>,
-    ld: &FortranArray<f32>,
+    _l: &FortranArray<f32>,
+    _ld: &FortranArray<f32>,
     lld: &FortranArray<f32>,
     ifirst: i32,
     ilast: i32,
@@ -455,7 +455,7 @@ pub fn slarrf_tgk(
     d: &FortranArray<f32>,
     l: &FortranArray<f32>,
     ld: &FortranArray<f32>,
-    lld: &FortranArray<f32>,
+    _lld: &FortranArray<f32>,
     ifirst: i32,
     ilast: i32,
     w: &FortranArray<f32>,
@@ -532,7 +532,7 @@ pub fn dbdsvdmr3_work_size(
 pub fn dbdsvdmr3_work_work_size(jobz: EigJob, uplo: Uplo, n: i32, ldu: i32, ldvt: i32) -> Result<(f64, i32)>
 
 pub fn dbdtgk(
-    uplo: Uplo,
+    _uplo: Uplo,
     n: i32,
     d: &FortranArray<f64>,
     e: &FortranArray<f64>,
@@ -545,7 +545,7 @@ pub fn dbsort(
     n: i32,
     s: &mut FortranArray<f64>,
     u: &mut FortranArray<f64>,
-    ldu: i32,
+    _ldu: i32,
     vt: &mut FortranArray<f64>,
     ldvt: i32,
     wantz: bool,
@@ -622,8 +622,8 @@ pub fn dlar1v_tgk_v(
 pub fn dlarrb_tgk(
     n: i32,
     d: &FortranArray<f64>,
-    l: &FortranArray<f64>,
-    ld: &FortranArray<f64>,
+    _l: &FortranArray<f64>,
+    _ld: &FortranArray<f64>,
     lld: &FortranArray<f64>,
     ifirst: i32,
     ilast: i32,
@@ -660,7 +660,7 @@ pub fn dlarrf_tgk(
     d: &FortranArray<f64>,
     l: &FortranArray<f64>,
     ld: &FortranArray<f64>,
-    lld: &FortranArray<f64>,
+    _lld: &FortranArray<f64>,
     ifirst: i32,
     ilast: i32,
     w: &FortranArray<f64>,
@@ -692,20 +692,20 @@ pub fn dlarrv_tgk(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sbdsvdmr3` | 128 | 1083485 | 1750436 | 0.62 |
-| `sbdsvdmr3_work` | 128 | 1225848 | 1485467 | 0.83 |
-| `sbdtgk` | 128 | 267 | 319 | 0.84 |
-| `slar1v_tgk` | 128 | 59 | 76 | 0.78 |
-| `slarrb_tgk` | 128 | 2846 | 3037 | 0.94 |
-| `slarrf_tgk` | 128 | 1111 | 1319 | 0.84 |
-| `slarrv_tgk` | 128 | 3850 | 3532 | 1.09 |
-| `dbdsvdmr3` | 128 | 1606976 | 2755548 | 0.58 |
-| `dbdsvdmr3_work` | 128 | 1499929 | 1741398 | 0.86 |
-| `dbdtgk` | 128 | 612 | 626 | 0.98 |
-| `dlar1v_tgk` | 128 | 89 | 83 | 1.06 |
-| `dlarrb_tgk` | 128 | 3389 | 3562 | 0.95 |
-| `dlarrf_tgk` | 128 | 1266 | 1515 | 0.84 |
-| `dlarrv_tgk` | 128 | 7303 | 6558 | 1.11 |
+| `sbdsvdmr3` | 128 | 1072725 | 1775303 | 0.60 |
+| `sbdsvdmr3_work` | 128 | 1196618 | 1468516 | 0.81 |
+| `sbdtgk` | 128 | 254 | 331 | 0.77 |
+| `slar1v_tgk` | 128 | 56 | 73 | 0.76 |
+| `slarrb_tgk` | 128 | 2833 | 2971 | 0.95 |
+| `slarrf_tgk` | 128 | 1163 | 1304 | 0.89 |
+| `slarrv_tgk` | 128 | 4040 | 3494 | 1.16 |
+| `dbdsvdmr3` | 128 | 1574355 | 2708541 | 0.58 |
+| `dbdsvdmr3_work` | 128 | 1479576 | 1709464 | 0.87 |
+| `dbdtgk` | 128 | 563 | 625 | 0.90 |
+| `dlar1v_tgk` | 128 | 113 | 75 | 1.51 |
+| `dlarrb_tgk` | 128 | 3334 | 3484 | 0.96 |
+| `dlarrf_tgk` | 128 | 1292 | 1499 | 0.86 |
+| `dlarrv_tgk` | 128 | 7746 | 6414 | 1.21 |
 
 Function documentation: `sbdsvdmr3`: Real Single Precision implementation of `sbdsvdmr3`
 
@@ -792,8 +792,8 @@ pub fn dbdsvdx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sbdsvdx` | 64 | 591083 | 694852 | 0.85 |
-| `dbdsvdx` | 64 | 1387894 | 1569050 | 0.88 |
+| `sbdsvdx` | 64 | 611599 | 656286 | 0.93 |
+| `dbdsvdx` | 64 | 1379252 | 1482136 | 0.93 |
 
 Function documentation: `sbdsvdx`: Real Single Precision implementation of bdsvdx
 

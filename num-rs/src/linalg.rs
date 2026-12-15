@@ -1115,20 +1115,48 @@ pub fn matrix_norm<T: Promote<Float = f64>>(
     ord: NormOrd,
     keepdims: bool,
 ) -> Result<NdArray<f64>> {
-    let x = x.map(|&v| v.promote());
-    at_least_2d(&x)?;
+    matrix_norm_f(&x.map(|&v| v.promote()), ord, keepdims)
+}
+
+/// The norms of one matrix of `r` rows of `c` elements that are sums of elements (`None` for the others).
+fn sum_norm(v: &[f64], r: usize, c: usize, ord: NormOrd) -> Option<f64> {
+    let row_sums = || (0..r).map(|i| (0..c).map(|j| v[i * c + j].abs()).sum::<f64>());
+    // one sweep of the rows, each column's sum growing in the order of the rows
+    let col_sums = || {
+        let mut sums = vec![std::iter::empty::<f64>().sum::<f64>(); c];
+        for row in v.chunks_exact(c.max(1)) {
+            for (s, &t) in sums.iter_mut().zip(row) {
+                *s += t.abs();
+            }
+        }
+        sums.into_iter()
+    };
+    Some(match ord {
+        NormOrd::Fro => v.iter().fold(0.0, |a, &t| a + t * t).sqrt(),
+        NormOrd::Inf => row_sums().fold(f64::NEG_INFINITY, f64::max),
+        NormOrd::NegInf => row_sums().fold(f64::INFINITY, f64::min),
+        NormOrd::P(1.0) => col_sums().fold(f64::NEG_INFINITY, f64::max),
+        NormOrd::P(-1.0) => col_sums().fold(f64::INFINITY, f64::min),
+        _ => return None,
+    })
+}
+
+fn matrix_norm_f(x: &NdArray<f64>, ord: NormOrd, keepdims: bool) -> Result<NdArray<f64>> {
+    at_least_2d(x)?;
     let nd = x.ndim();
-    let out = batched(&x, |m| {
+    // one matrix and a norm that is a sum: straight from its elements
+    if nd == 2
+        && x.size() > 0
+        && let Some(value) = sum_norm(&x.c_data(), x.shape()[0], x.shape()[1], ord)
+    {
+        return keep_dims(NdArray::from_vec(vec![value], &[])?, nd, &[0, 1], keepdims);
+    }
+    let out = batched(x, |m| {
         let (r, c) = (m.shape()[0], m.shape()[1]);
-        let v = m.to_vec();
-        let row_sums = || (0..r).map(|i| (0..c).map(|j| v[i * c + j].abs()).sum::<f64>());
-        let col_sums = || (0..c).map(|j| (0..r).map(|i| v[i * c + j].abs()).sum::<f64>());
+        if let Some(value) = sum_norm(&m.c_data(), r, c, ord) {
+            return Ok(vec![scalar(value)?]);
+        }
         let value = match ord {
-            NormOrd::Fro => v.iter().fold(0.0, |a, &t| a + t * t).sqrt(),
-            NormOrd::Inf => row_sums().fold(f64::NEG_INFINITY, f64::max),
-            NormOrd::NegInf => row_sums().fold(f64::INFINITY, f64::min),
-            NormOrd::P(1.0) => col_sums().fold(f64::NEG_INFINITY, f64::max),
-            NormOrd::P(-1.0) => col_sums().fold(f64::INFINITY, f64::min),
             NormOrd::P(2.0) => svd_one(m, SvdJob::NoVectors)?
                 .1
                 .to_vec()
@@ -1142,7 +1170,7 @@ pub fn matrix_norm<T: Promote<Float = f64>>(
                 .copied()
                 .fold(f64::INFINITY, f64::min),
             NormOrd::Nuc => svd_one(m, SvdJob::NoVectors)?.1.to_vec().iter().sum(),
-            NormOrd::P(_) => return Err(NumError::value("Invalid norm order for matrices.")),
+            _ => return Err(NumError::value("Invalid norm order for matrices.")),
         };
         Ok(vec![scalar(value)?])
     })?
@@ -1166,7 +1194,7 @@ pub fn norm<T: Promote<Float = f64>>(
         None => match (ord, xf.ndim()) {
             (None, _) => vector_norm_f(&xf, None, None, keepdims),
             (Some(o), 1) => vector_norm_f(&xf, Some(0), Some(o), keepdims),
-            (Some(o), 2) => matrix_norm(&xf, o, keepdims),
+            (Some(o), 2) => matrix_norm_f(&xf, o, keepdims),
             _ => Err(NumError::value("Improper number of dimensions to norm.")),
         },
         Some([a]) => vector_norm_f(&xf, Some(*a), ord, keepdims),

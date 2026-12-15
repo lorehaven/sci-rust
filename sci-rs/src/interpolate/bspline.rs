@@ -145,43 +145,56 @@ impl BSpline {
     /// [`Self::eval_hint`] for each unit coefficient vector, with the weights of the recurrence computed once for all of them, so
     /// every number is the one `eval` gives for that unit spline.
     fn unit_values(&self, x: f64, l: usize) -> Vec<f64> {
-        const MAXK: usize = 8;
-        let k = self.k;
-        if k >= MAXK {
-            return self.unit_values_with(x, l, &mut vec![0.0; k * (k + 1)], &mut vec![0.0; k + 1]);
-        }
-        self.unit_values_with(x, l, &mut [0.0; MAXK * (MAXK + 1)], &mut [0.0; MAXK + 1])
+        let mut out = vec![0.0; self.k + 1];
+        self.unit_values_into(x, l, &mut out);
+        out
     }
 
-    fn unit_values_with(&self, x: f64, l: usize, alpha: &mut [f64], d: &mut [f64]) -> Vec<f64> {
-        let k = self.k;
-        let t = &self.t;
-        // alpha[(r - 1) * (k + 1) + j] for r in 1..=k, j in r..=k
-        for r in 1..=k {
-            for j in r..=k {
-                let i = l - k + j;
-                let denom = t[i + k + 1 - r] - t[i];
-                alpha[(r - 1) * (k + 1) + j] = if denom == 0.0 {
-                    0.0
-                } else {
-                    (x - t[i]) / denom
-                };
-            }
+    /// [`Self::unit_values`] into `out` (`k + 1` long).
+    #[inline]
+    fn unit_values_into(&self, x: f64, l: usize, out: &mut [f64]) {
+        // the usual degrees with their loops unrolled
+        match self.k {
+            1 => self.unit_values_fixed::<1, 2>(x, l, out),
+            2 => self.unit_values_fixed::<2, 3>(x, l, out),
+            3 => self.unit_values_fixed::<3, 4>(x, l, out),
+            4 => self.unit_values_fixed::<4, 5>(x, l, out),
+            5 => self.unit_values_fixed::<5, 6>(x, l, out),
+            k => unit_values_with(
+                &self.t,
+                k,
+                x,
+                l,
+                &mut vec![0.0; k * (k + 1)],
+                &mut vec![0.0; k + 1],
+                out,
+            ),
         }
-        let d = &mut d[..=k];
-        let mut out = Vec::with_capacity(k + 1);
-        for c in 0..=k {
-            d.fill(0.0);
-            d[c] = 1.0;
-            for r in 1..=k {
-                let a = &alpha[(r - 1) * (k + 1)..r * (k + 1)];
-                for j in (r..=k).rev() {
-                    d[j] = (1.0 - a[j]) * d[j - 1] + a[j] * d[j];
-                }
-            }
-            out.push(d[k]);
+    }
+
+    #[inline]
+    fn unit_values_fixed<const K: usize, const K1: usize>(
+        &self,
+        x: f64,
+        l: usize,
+        out: &mut [f64],
+    ) {
+        let mut alpha = [[0.0; K1]; K];
+        let mut d = [0.0; K1];
+        unit_values_with(&self.t, K, x, l, alpha.as_flattened_mut(), &mut d, out);
+    }
+
+    /// The first of the basis functions that are not zero at `x`, their values written into `out` (`k + 1` long): the values of
+    /// [`Self::basis_row_hint`] with `nu = 0`, without the allocation.
+    pub(super) fn basis_into(&mut self, x: f64, hint: &mut usize, out: &mut [f64]) -> usize {
+        if x.is_nan() {
+            let (lo, v) = self.basis_row_hint(x, 0, hint);
+            out.copy_from_slice(&v);
+            return lo;
         }
-        out
+        let l = self.find_interval_hint(x, true, hint).unwrap_or(self.k);
+        self.unit_values_into(x, l, out);
+        l - self.k
     }
 
     /// The `nu`-th derivative at `x`.
@@ -396,39 +409,30 @@ pub fn design_matrix(x: &[f64], t: &[f64], k: usize) -> Result<Vec<Vec<f64>>> {
     Ok(rows)
 }
 
-/// Solves the banded collocation system whose row `r` has the values `rows[r].1` from column `rows[r].0` (the others are zero),
-/// with the banded LU of LAPACK as SciPy does, for every right-hand side in `rhs` at once (one factorisation).
-fn solve_collocation(
-    rows: &[(usize, Vec<f64>)],
-    rhs: &[Vec<f64>],
-    m: usize,
-) -> Result<Vec<Vec<f64>>> {
+/// The rows of a collocation matrix, each as its first column and `w` values from there.
+struct Rows {
+    lo: Vec<usize>,
+    vals: Vec<f64>,
+    w: usize,
+}
+
+/// Solves the collocation system `rows` for the right-hand sides `rhs`, which become the solutions.
+fn solve_collocation(rows: &Rows, rhs: &mut [Vec<f64>], m: usize) -> Result<()> {
+    let w = rows.w;
     // the widths of the band below and above the diagonal
     let (mut kl, mut ku) = (0_usize, 0_usize);
-    for (r, (lo, vals)) in rows.iter().enumerate() {
+    for (r, lo) in rows.lo.iter().enumerate() {
         kl = kl.max(r.saturating_sub(*lo));
-        ku = ku.max((lo + vals.len()).saturating_sub(r + 1));
+        ku = ku.max((lo + w).saturating_sub(r + 1));
     }
     let mut ab = vec![0.0; (kl + ku + 1) * m];
-    for (r, (lo, vals)) in rows.iter().enumerate() {
+    for (r, (lo, vals)) in rows.lo.iter().zip(rows.vals.chunks_exact(w)).enumerate() {
         for (i, &v) in vals.iter().enumerate() {
             let col = lo + i;
             ab[(ku + r - col) * m + col] = v;
         }
     }
-    let abm = NdArray::from_vec(ab, &[kl + ku + 1, m])?;
-    let nrhs = rhs.len();
-    let mut b = vec![0.0; m * nrhs];
-    for (c, col) in rhs.iter().enumerate() {
-        for (r, v) in col.iter().enumerate() {
-            b[r * nrhs + c] = *v;
-        }
-    }
-    let bm = NdArray::from_vec(b, &[m, nrhs])?;
-    let x = crate::linalg::solve_banded((kl, ku), &abm, &bm)?.to_vec();
-    Ok((0..nrhs)
-        .map(|c| (0..m).map(|r| x[r * nrhs + c]).collect())
-        .collect())
+    crate::linalg::solve_band_columns(kl, ku, m, &ab, rhs)
 }
 
 /// A boundary condition of [`make_interp_spline`] at one end.
@@ -457,6 +461,44 @@ fn not_a_knot(x: &[f64], k: usize) -> Vec<f64> {
     }
     t.extend(std::iter::repeat_n(x[n - 1], k + 1));
     t
+}
+
+/// De Boor's recurrence for each of the `k + 1` unit coefficient vectors of the interval `l` (see `BSpline::unit_values`);
+/// `alpha` is `k (k + 1)` long and `d` and `out` are `k + 1` long.
+#[inline(always)]
+fn unit_values_with(
+    t: &[f64],
+    k: usize,
+    x: f64,
+    l: usize,
+    alpha: &mut [f64],
+    d: &mut [f64],
+    out: &mut [f64],
+) {
+    // alpha[(r - 1) * (k + 1) + j] for r in 1..=k, j in r..=k
+    for r in 1..=k {
+        for j in r..=k {
+            let i = l - k + j;
+            let denom = t[i + k + 1 - r] - t[i];
+            alpha[(r - 1) * (k + 1) + j] = if denom == 0.0 {
+                0.0
+            } else {
+                (x - t[i]) / denom
+            };
+        }
+    }
+    let d = &mut d[..=k];
+    for (c, o) in out[..=k].iter_mut().enumerate() {
+        d.fill(0.0);
+        d[c] = 1.0;
+        for r in 1..=k {
+            let a = &alpha[(r - 1) * (k + 1)..r * (k + 1)];
+            for j in (r..=k).rev() {
+                d[j] = (1.0 - a[j]) * d[j - 1] + a[j] * d[j];
+            }
+        }
+        *o = d[k];
+    }
 }
 
 /// `scipy.interpolate.make_interp_spline(x, y, k, t, bc_type)`: the interpolating B-spline.
@@ -557,19 +599,27 @@ pub(crate) fn make_interp_splines(
         extrapolate: Extrapolate::Yes,
     };
     // the rows of the collocation matrix, each as its first column and the k + 1 values that are not zero
-    let mut rows: Vec<(usize, Vec<f64>)> = Vec::with_capacity(m);
-    for &(order, _) in &dl {
-        rows.push(unit.basis_row(x[0], order));
-    }
+    let mut rows = Rows {
+        lo: Vec::with_capacity(m),
+        vals: vec![0.0; m * (k + 1)],
+        w: k + 1,
+    };
     let mut hint = 0;
-    for xi in x {
-        rows.push(unit.basis_row_hint(*xi, 0, &mut hint));
-    }
-    for &(order, _) in &dr {
-        rows.push(unit.basis_row(x[n - 1], order));
+    let points = (dl.iter().map(|d| (x[0], d.0)))
+        .chain(x.iter().map(|&xi| (xi, 0)))
+        .chain(dr.iter().map(|d| (x[n - 1], d.0)));
+    for ((xi, order), out) in points.zip(rows.vals.chunks_exact_mut(k + 1)) {
+        let lo = if order == 0 {
+            unit.basis_into(xi, &mut hint, out)
+        } else {
+            let (lo, v) = unit.basis_row(xi, order);
+            out.copy_from_slice(&v);
+            lo
+        };
+        rows.lo.push(lo);
     }
     // the right-hand sides: the boundary values, the data, the boundary values
-    let rhs: Vec<Vec<f64>> = ys
+    let mut rhs: Vec<Vec<f64>> = ys
         .iter()
         .map(|y| {
             let mut r = Vec::with_capacity(m);
@@ -579,8 +629,8 @@ pub(crate) fn make_interp_splines(
             r
         })
         .collect();
-    solve_collocation(&rows, &rhs, m)?
-        .into_iter()
+    solve_collocation(&rows, &mut rhs, m)?;
+    rhs.into_iter()
         .map(|c| BSpline::new(knots.clone(), c, k, Extrapolate::Yes))
         .collect()
 }

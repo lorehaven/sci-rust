@@ -23,6 +23,7 @@ mod special_matrices;
 mod toeplitz;
 
 pub use balance::*;
+pub(crate) use banded::solve_band_columns;
 pub use banded::*;
 pub use basic::*;
 pub use cossin::cossin;

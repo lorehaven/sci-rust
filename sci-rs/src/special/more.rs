@@ -4,6 +4,7 @@
 
 #![allow(clippy::needless_range_loop, clippy::cast_precision_loss)]
 
+use crate::widest::widened;
 use std::f64::consts::PI;
 
 use super::{
@@ -692,10 +693,59 @@ pub fn log1p(x: f64) -> f64 {
     x.ln_1p()
 }
 
+/// `numpy.sum` of a contiguous array: pairwise summation over blocks of eight accumulators.
+pub(crate) fn pairwise_sum(a: &[f64]) -> f64 {
+    #[inline(always)]
+    fn leaf(a: &[f64]) -> f64 {
+        let (eights, rest) = a.as_chunks::<8>();
+        let Some((first, others)) = eights.split_first() else {
+            return rest.iter().fold(0.0, |s, v| s + v);
+        };
+        let mut r = *first;
+        for c in others {
+            for (s, v) in r.iter_mut().zip(c) {
+                *s += v;
+            }
+        }
+        let mut res = (r[0] + r[1]) + (r[2] + r[3]) + ((r[4] + r[5]) + (r[6] + r[7]));
+        for v in rest {
+            res += v;
+        }
+        res
+    }
+    fn split(a: &[f64]) -> f64 {
+        // not through `wide`: the eight accumulators would share one 512-bit register, one chain of additions instead of two
+        if a.len() <= 128 {
+            return leaf(a);
+        }
+        let half = a.len() / 2;
+        let (left, right) = a.split_at(half - half % 8);
+        split(left) + split(right)
+    }
+    split(a)
+}
+
+widened! {
+    /// The largest value, NaNs left out (`-inf` when there is none): 32 running maxima, so that the loop is not one long
+    /// chain of dependent operations. Only the sign of a zero result can depend on the order, which the callers do not see.
+    fn max_value(x: &[f64]) -> f64 {
+        let (blocks, rest) = x.as_chunks::<32>();
+        let mut m = [f64::NEG_INFINITY; 32];
+        for c in blocks {
+            for (m, &v) in m.iter_mut().zip(c) {
+                *m = if v > *m { v } else { *m };
+            }
+        }
+        m.iter()
+            .chain(rest)
+            .fold(f64::NEG_INFINITY, |a, &b| a.max(b))
+    }
+}
+
 /// `scipy.special.logsumexp(a)`: `log(sum(exp(a)))` without overflow.
 #[must_use]
 pub fn logsumexp(a: &[f64]) -> f64 {
-    let m = a.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let m = max_value(a);
     if !m.is_finite() {
         return if a.iter().any(|v| v.is_nan()) {
             f64::NAN
@@ -709,22 +759,19 @@ pub fn logsumexp(a: &[f64]) -> f64 {
 /// `scipy.special.softmax(x)`.
 #[must_use]
 pub fn softmax(x: &[f64]) -> Vec<f64> {
-    let m = x.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    if x.len() <= CACHE_FIT {
-        let mut e = exp_shifted(x, m);
-        let s: f64 = e.iter().sum();
-        scale_down(&mut e, s);
-        return e;
-    }
-    // a long array in blocks that stay in the cache, rather than a pass over the whole array for each step
-    let mut out = vec![0.0; x.len()];
-    let mut sum = 0.0;
-    for (xs, os) in x.chunks(BLOCK).zip(out.chunks_mut(BLOCK)) {
-        let e = exp_shifted(xs, m);
-        os.copy_from_slice(&e);
-        sum += e.iter().sum::<f64>();
-    }
-    scale_down(&mut out, sum);
+    let m = max_value(x);
+    let mut out = if x.len() <= CACHE_FIT {
+        exp_shifted(x, m)
+    } else {
+        // a long array in blocks that stay in the cache
+        let mut out = Vec::with_capacity(x.len());
+        for xs in x.chunks(BLOCK) {
+            out.append(&mut exp_shifted(xs, m));
+        }
+        out
+    };
+    let s = pairwise_sum(&out);
+    scale_down(&mut out, s);
     out
 }
 
@@ -732,40 +779,46 @@ pub fn softmax(x: &[f64]) -> Vec<f64> {
 const CACHE_FIT: usize = 1 << 18;
 const BLOCK: usize = 4096;
 
-/// `v /= s` for every element.
-#[inline(never)]
-fn scale_down(v: &mut [f64], s: f64) {
-    for e in v {
-        *e /= s;
+widened! {
+    /// `v /= s` for every element.
+    fn scale_down(v: &mut [f64], s: f64) {
+        for e in v {
+            *e /= s;
+        }
+    }
+}
+
+widened! {
+    /// `v - c` for every element.
+    fn minus(x: &[f64], c: f64) -> Vec<f64> {
+        x.iter().map(|v| v - c).collect()
     }
 }
 
 /// `exp(x_i - m)` for every element, through the vectorised `exp` of `num-rs` (the C library's `exp` is several times slower
 /// on a long array).
 fn exp_shifted(x: &[f64], m: f64) -> Vec<f64> {
-    let shifted = NdArray::from_values(x.iter().map(|v| v - m).collect::<Vec<f64>>());
-    num_rs::exp(&shifted).to_vec()
+    num_rs::exp(&NdArray::from_values(minus(x, m)))
+        .into_data()
+        .into_parts()
+        .0
 }
 
-/// The sum of `exp(x_i - m)`, added in order (the block sums of a long array are carried on, so the order is the same).
+/// [`pairwise_sum`] of `exp(x_i - m)`: the same halving of a long array, the exponentials taken a block at a time.
 fn exp_shifted_sum(x: &[f64], m: f64) -> f64 {
-    if x.len() <= CACHE_FIT {
-        return exp_shifted(x, m).iter().sum();
+    if x.len() <= BLOCK {
+        return pairwise_sum(&exp_shifted(x, m));
     }
-    let mut sum = 0.0;
-    for xs in x.chunks(BLOCK) {
-        for v in exp_shifted(xs, m) {
-            sum += v;
-        }
-    }
-    sum
+    let half = x.len() / 2;
+    let (left, right) = x.split_at(half - half % 8);
+    exp_shifted_sum(left, m) + exp_shifted_sum(right, m)
 }
 
 /// `scipy.special.log_softmax(x)`.
 #[must_use]
 pub fn log_softmax(x: &[f64]) -> Vec<f64> {
     let l = logsumexp(x);
-    x.iter().map(|v| v - l).collect()
+    minus(x, l)
 }
 
 #[cfg(test)]

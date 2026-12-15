@@ -20,7 +20,7 @@ The layout is NumPy's: `numpy.zeros` is `num_rs::zeros`, `numpy.ndarray` is `num
 | Version | 0.1.0, edition 2024, MIT |
 | Features | none |
 | Dependencies | `fortran-array`, `lapack-rs`, `num-core` (dev: `python-array`) |
-| Unsafe | forbidden |
+| Unsafe | forbidden by default; opt-in `unsafe` feature |
 | Build | the workspace builds for x86-64-v3 ([details](../../guides/workspace-and-features.md)) |
 | Public items | 1263 |
 

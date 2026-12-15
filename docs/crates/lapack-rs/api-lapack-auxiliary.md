@@ -409,20 +409,20 @@ pub fn zla_syamv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sla_gbamv` | 128 | 1153 | 1942 | 0.59 |
-| `sla_geamv` | 128 | 8827 | 16178 | 0.55 |
-| `sla_syamv` | 128 | 6675 | 14805 | 0.45 |
-| `dla_gbamv` | 128 | 2702 | 2678 | 1.01 |
-| `dla_geamv` | 128 | 13993 | 15933 | 0.88 |
-| `dla_syamv` | 128 | 9534 | 13773 | 0.69 |
-| `cla_gbamv` | 128 | 2516 | 2864 | 0.88 |
-| `cla_geamv` | 128 | 14068 | 15504 | 0.91 |
-| `cla_heamv` | 128 | 11359 | 15218 | 0.75 |
-| `cla_syamv` | 128 | 11131 | 14764 | 0.75 |
-| `zla_gbamv` | 128 | 5634 | 2959 | 1.90 |
-| `zla_geamv` | 128 | 21627 | 18191 | 1.19 |
-| `zla_heamv` | 128 | 20289 | 22260 | 0.91 |
-| `zla_syamv` | 128 | 21352 | 21698 | 0.98 |
+| `sla_gbamv` | 128 | 1062 | 1821 | 0.58 |
+| `sla_geamv` | 128 | 8927 | 13868 | 0.64 |
+| `sla_syamv` | 128 | 6656 | 12431 | 0.54 |
+| `dla_gbamv` | 128 | 1755 | 2587 | 0.68 |
+| `dla_geamv` | 128 | 11868 | 15709 | 0.76 |
+| `dla_syamv` | 128 | 8972 | 14255 | 0.63 |
+| `cla_gbamv` | 128 | 1430 | 2714 | 0.53 |
+| `cla_geamv` | 128 | 13944 | 15641 | 0.89 |
+| `cla_heamv` | 128 | 11347 | 19916 | 0.57 |
+| `cla_syamv` | 128 | 11124 | 19658 | 0.57 |
+| `zla_gbamv` | 128 | 4841 | 7624 | 0.63 |
+| `zla_geamv` | 128 | 21425 | 17729 | 1.21 |
+| `zla_heamv` | 128 | 20944 | 26702 | 0.78 |
+| `zla_syamv` | 128 | 20851 | 25862 | 0.81 |
 
 Function documentation: `sla_gbamv`: Band variant of the absolute matrix-vector product.
 
@@ -513,10 +513,10 @@ pub fn zla_lin_berr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sla_lin_berr` | 128 | 1617 | 1086 | 1.49 |
-| `dla_lin_berr` | 128 | 1586 | 1238 | 1.28 |
-| `cla_lin_berr` | 128 | 1754 | 1156 | 1.52 |
-| `zla_lin_berr` | 128 | 1742 | 1530 | 1.14 |
+| `sla_lin_berr` | 128 | 1654 | 795 | 2.08 |
+| `dla_lin_berr` | 128 | 1587 | 952 | 1.67 |
+| `cla_lin_berr` | 128 | 1756 | 848 | 2.07 |
+| `zla_lin_berr` | 128 | 1827 | 1227 | 1.49 |
 
 Function documentation: `sla_lin_berr`: Real Single Precision implementation of `la_lin_berr`
 
@@ -585,7 +585,7 @@ pub fn sla_porcond(
     uplo: Uplo,
     n: i32,
     a: &FortranArray<f32>,
-    lda: i32,
+    _lda: i32,
     af: &FortranArray<f32>,
     ldaf: i32,
     cmode: i32,
@@ -642,7 +642,7 @@ pub fn dla_porcond(
     uplo: Uplo,
     n: i32,
     a: &FortranArray<f64>,
-    lda: i32,
+    _lda: i32,
     af: &FortranArray<f64>,
     ldaf: i32,
     cmode: i32,
@@ -942,34 +942,34 @@ pub fn zla_syrcond_x(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sla_gbrcond` | 128 | 9854 | 17487 | 0.56 |
-| `sla_gercond` | 128 | 34947 | 50717 | 0.69 |
-| `sla_porcond` | 128 | 29848 | 37676 | 0.79 |
-| `sla_syrcond` | 128 | 30640 | 42427 | 0.72 |
-| `dla_gbrcond` | 128 | 11991 | 19838 | 0.60 |
-| `dla_gercond` | 128 | 46265 | 65874 | 0.70 |
-| `dla_porcond` | 128 | 36616 | 51087 | 0.72 |
-| `dla_syrcond` | 128 | 40723 | 49252 | 0.83 |
-| `cla_gbrcond_c` | 128 | 22762 | 26623 | 0.85 |
-| `cla_gbrcond_x` | 128 | 24132 | 26506 | 0.91 |
-| `cla_gercond_c` | 128 | 62285 | 77555 | 0.80 |
-| `cla_gercond_x` | 128 | 62859 | 75542 | 0.83 |
-| `cla_hercond_c` | 128 | 54102 | 60699 | 0.89 |
-| `cla_hercond_x` | 128 | 54270 | 61716 | 0.88 |
-| `cla_porcond_c` | 128 | 51902 | 66391 | 0.78 |
-| `cla_porcond_x` | 128 | 51334 | 71216 | 0.72 |
-| `cla_syrcond_c` | 128 | 52945 | 59582 | 0.89 |
-| `cla_syrcond_x` | 128 | 53796 | 65172 | 0.83 |
-| `zla_gbrcond_c` | 128 | 23754 | 33999 | 0.70 |
-| `zla_gbrcond_x` | 128 | 25547 | 37079 | 0.69 |
-| `zla_gercond_c` | 128 | 75941 | 94026 | 0.81 |
-| `zla_gercond_x` | 128 | 87854 | 95418 | 0.92 |
-| `zla_hercond_c` | 128 | 78790 | 77024 | 1.02 |
-| `zla_hercond_x` | 128 | 83098 | 80981 | 1.03 |
-| `zla_porcond_c` | 128 | 68409 | 90030 | 0.76 |
-| `zla_porcond_x` | 128 | 70042 | 85317 | 0.82 |
-| `zla_syrcond_c` | 128 | 74558 | 80365 | 0.93 |
-| `zla_syrcond_x` | 128 | 80520 | 80173 | 1.00 |
+| `sla_gbrcond` | 128 | 9779 | 17019 | 0.57 |
+| `sla_gercond` | 128 | 34893 | 52100 | 0.67 |
+| `sla_porcond` | 128 | 30102 | 40368 | 0.75 |
+| `sla_syrcond` | 128 | 31333 | 41774 | 0.75 |
+| `dla_gbrcond` | 128 | 11969 | 19949 | 0.60 |
+| `dla_gercond` | 128 | 46144 | 72442 | 0.64 |
+| `dla_porcond` | 128 | 35522 | 53041 | 0.67 |
+| `dla_syrcond` | 128 | 41663 | 50106 | 0.83 |
+| `cla_gbrcond_c` | 128 | 23341 | 25864 | 0.90 |
+| `cla_gbrcond_x` | 128 | 24456 | 26389 | 0.93 |
+| `cla_gercond_c` | 128 | 65656 | 66548 | 0.99 |
+| `cla_gercond_x` | 128 | 64110 | 65332 | 0.98 |
+| `cla_hercond_c` | 128 | 55725 | 70451 | 0.79 |
+| `cla_hercond_x` | 128 | 55902 | 71850 | 0.78 |
+| `cla_porcond_c` | 128 | 54651 | 61452 | 0.89 |
+| `cla_porcond_x` | 128 | 50176 | 66748 | 0.75 |
+| `cla_syrcond_c` | 128 | 54155 | 61339 | 0.88 |
+| `cla_syrcond_x` | 128 | 55035 | 62191 | 0.88 |
+| `zla_gbrcond_c` | 128 | 23785 | 35420 | 0.67 |
+| `zla_gbrcond_x` | 128 | 25804 | 40035 | 0.64 |
+| `zla_gercond_c` | 128 | 77558 | 100779 | 0.77 |
+| `zla_gercond_x` | 128 | 92883 | 99900 | 0.93 |
+| `zla_hercond_c` | 128 | 79728 | 86269 | 0.92 |
+| `zla_hercond_x` | 128 | 85376 | 90164 | 0.95 |
+| `zla_porcond_c` | 128 | 68591 | 89560 | 0.77 |
+| `zla_porcond_x` | 128 | 73909 | 88341 | 0.84 |
+| `zla_syrcond_c` | 128 | 79010 | 91005 | 0.87 |
+| `zla_syrcond_x` | 128 | 83438 | 96310 | 0.87 |
 
 Function documentation: `sla_gbrcond`: Real Single Precision implementation of `sla_gbrcond`
 
@@ -999,7 +999,7 @@ Never fails on valid dimensions; the `Result` carries the crate-wide argument ch
 
 ```rust
 pub fn sla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -1013,9 +1013,9 @@ pub fn sla_gbrfsx_extended(
     colequ: bool,
     c: &FortranArray<f32>,
     b: &FortranArray<f32>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<f32>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f32>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f32>,
@@ -1032,7 +1032,7 @@ pub fn sla_gbrfsx_extended(
 ) -> Result<i32>
 
 pub fn sla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -1044,9 +1044,9 @@ pub fn sla_gerfsx_extended(
     colequ: bool,
     c: &FortranArray<f32>,
     b: &FortranArray<f32>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<f32>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f32>,
     n_norms: i32,
     errs_n: &mut FortranArray<f32>,
@@ -1063,7 +1063,7 @@ pub fn sla_gerfsx_extended(
 ) -> Result<i32>
 
 pub fn sla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1074,9 +1074,9 @@ pub fn sla_porfsx_extended(
     colequ: bool,
     c: &FortranArray<f32>,
     b: &FortranArray<f32>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<f32>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f32>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f32>,
@@ -1093,7 +1093,7 @@ pub fn sla_porfsx_extended(
 ) -> Result<i32>
 
 pub fn sla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1124,7 +1124,7 @@ pub fn sla_syrfsx_extended(
 ) -> Result<i32>
 
 pub fn dla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -1138,9 +1138,9 @@ pub fn dla_gbrfsx_extended(
     colequ: bool,
     c: &FortranArray<f64>,
     b: &FortranArray<f64>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<f64>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f64>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f64>,
@@ -1157,7 +1157,7 @@ pub fn dla_gbrfsx_extended(
 ) -> Result<i32>
 
 pub fn dla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -1169,9 +1169,9 @@ pub fn dla_gerfsx_extended(
     colequ: bool,
     c: &FortranArray<f64>,
     b: &FortranArray<f64>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<f64>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f64>,
     n_norms: i32,
     errs_n: &mut FortranArray<f64>,
@@ -1188,7 +1188,7 @@ pub fn dla_gerfsx_extended(
 ) -> Result<i32>
 
 pub fn dla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1199,9 +1199,9 @@ pub fn dla_porfsx_extended(
     colequ: bool,
     c: &FortranArray<f64>,
     b: &FortranArray<f64>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<f64>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f64>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f64>,
@@ -1218,7 +1218,7 @@ pub fn dla_porfsx_extended(
 ) -> Result<i32>
 
 pub fn dla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1249,7 +1249,7 @@ pub fn dla_syrfsx_extended(
 ) -> Result<i32>
 
 pub fn cla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -1263,9 +1263,9 @@ pub fn cla_gbrfsx_extended(
     colequ: bool,
     c: &FortranArray<f32>,
     b: &FortranArray<Complex<f32>>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<Complex<f32>>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f32>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f32>,
@@ -1282,7 +1282,7 @@ pub fn cla_gbrfsx_extended(
 ) -> Result<i32>
 
 pub fn cla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -1294,9 +1294,9 @@ pub fn cla_gerfsx_extended(
     colequ: bool,
     c: &FortranArray<f32>,
     b: &FortranArray<Complex<f32>>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<Complex<f32>>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f32>,
     n_norms: i32,
     errs_n: &mut FortranArray<f32>,
@@ -1313,7 +1313,7 @@ pub fn cla_gerfsx_extended(
 ) -> Result<i32>
 
 pub fn cla_herfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1344,7 +1344,7 @@ pub fn cla_herfsx_extended(
 ) -> Result<i32>
 
 pub fn cla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1355,9 +1355,9 @@ pub fn cla_porfsx_extended(
     colequ: bool,
     c: &FortranArray<f32>,
     b: &FortranArray<Complex<f32>>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<Complex<f32>>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f32>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f32>,
@@ -1374,7 +1374,7 @@ pub fn cla_porfsx_extended(
 ) -> Result<i32>
 
 pub fn cla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1405,7 +1405,7 @@ pub fn cla_syrfsx_extended(
 ) -> Result<i32>
 
 pub fn zla_gbrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     kl: i32,
@@ -1419,9 +1419,9 @@ pub fn zla_gbrfsx_extended(
     colequ: bool,
     c: &FortranArray<f64>,
     b: &FortranArray<Complex<f64>>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<Complex<f64>>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f64>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f64>,
@@ -1438,7 +1438,7 @@ pub fn zla_gbrfsx_extended(
 ) -> Result<i32>
 
 pub fn zla_gerfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     trans_type: i32,
     n: i32,
     nrhs: i32,
@@ -1450,9 +1450,9 @@ pub fn zla_gerfsx_extended(
     colequ: bool,
     c: &FortranArray<f64>,
     b: &FortranArray<Complex<f64>>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<Complex<f64>>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f64>,
     n_norms: i32,
     errs_n: &mut FortranArray<f64>,
@@ -1469,7 +1469,7 @@ pub fn zla_gerfsx_extended(
 ) -> Result<i32>
 
 pub fn zla_herfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1500,7 +1500,7 @@ pub fn zla_herfsx_extended(
 ) -> Result<i32>
 
 pub fn zla_porfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1511,9 +1511,9 @@ pub fn zla_porfsx_extended(
     colequ: bool,
     c: &FortranArray<f64>,
     b: &FortranArray<Complex<f64>>,
-    ldb: i32,
+    _ldb: i32,
     y: &mut FortranArray<Complex<f64>>,
-    ldy: i32,
+    _ldy: i32,
     berr_out: &mut FortranArray<f64>,
     n_norms: i32,
     err_bnds_norm: &mut FortranArray<f64>,
@@ -1530,7 +1530,7 @@ pub fn zla_porfsx_extended(
 ) -> Result<i32>
 
 pub fn zla_syrfsx_extended(
-    prec_type: i32,
+    _prec_type: i32,
     uplo: Uplo,
     n: i32,
     nrhs: i32,
@@ -1563,24 +1563,24 @@ pub fn zla_syrfsx_extended(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sla_gbrfsx_extended` | 128 | 1163265 | 457614 | 2.54 |
-| `sla_gerfsx_extended` | 128 | 7952924 | 2666751 | 2.98 |
-| `sla_porfsx_extended` | 128 | 8643765 | 3168105 | 2.73 |
-| `sla_syrfsx_extended` | 128 | 7477218 | 3171591 | 2.36 |
-| `dla_gbrfsx_extended` | 128 | 1731770 | 615464 | 2.81 |
-| `dla_gerfsx_extended` | 128 | 11601575 | 3635335 | 3.19 |
-| `dla_porfsx_extended` | 128 | 12467585 | 4359348 | 2.86 |
-| `dla_syrfsx_extended` | 128 | 11252758 | 4348668 | 2.59 |
-| `cla_gbrfsx_extended` | 128 | 3288873 | 510682 | 6.44 |
-| `cla_gerfsx_extended` | 128 | 24421713 | 2972717 | 8.22 |
-| `cla_herfsx_extended` | 128 | 24036158 | 3187922 | 7.54 |
-| `cla_porfsx_extended` | 128 | 26586549 | 3192471 | 8.33 |
-| `cla_syrfsx_extended` | 128 | 24012583 | 3088615 | 7.77 |
-| `zla_gbrfsx_extended` | 128 | 5010778 | 689314 | 7.27 |
-| `zla_gerfsx_extended` | 128 | 36507300 | 3888817 | 9.39 |
-| `zla_herfsx_extended` | 128 | 36493444 | 4050361 | 9.01 |
-| `zla_porfsx_extended` | 128 | 39169781 | 4137214 | 9.47 |
-| `zla_syrfsx_extended` | 128 | 36721043 | 3942348 | 9.31 |
+| `sla_gbrfsx_extended` | 128 | 1127508 | 459754 | 2.45 |
+| `sla_gerfsx_extended` | 128 | 7928340 | 2501982 | 3.17 |
+| `sla_porfsx_extended` | 128 | 8575308 | 2523933 | 3.40 |
+| `sla_syrfsx_extended` | 128 | 7484684 | 2528912 | 2.96 |
+| `dla_gbrfsx_extended` | 128 | 1712104 | 607817 | 2.82 |
+| `dla_gerfsx_extended` | 128 | 11534472 | 3282281 | 3.51 |
+| `dla_porfsx_extended` | 128 | 12376467 | 3332736 | 3.71 |
+| `dla_syrfsx_extended` | 128 | 11286395 | 3314562 | 3.41 |
+| `cla_gbrfsx_extended` | 128 | 3292852 | 541645 | 6.08 |
+| `cla_gerfsx_extended` | 128 | 24039074 | 2566754 | 9.37 |
+| `cla_herfsx_extended` | 128 | 23936360 | 3038933 | 7.88 |
+| `cla_porfsx_extended` | 128 | 26456366 | 2961056 | 8.93 |
+| `cla_syrfsx_extended` | 128 | 23921453 | 3088207 | 7.75 |
+| `zla_gbrfsx_extended` | 128 | 4986554 | 728675 | 6.84 |
+| `zla_gerfsx_extended` | 128 | 36287792 | 4682532 | 7.75 |
+| `zla_herfsx_extended` | 128 | 36485363 | 3951747 | 9.23 |
+| `zla_porfsx_extended` | 128 | 39070789 | 4005378 | 9.75 |
+| `zla_syrfsx_extended` | 128 | 36338156 | 3992323 | 9.10 |
 
 Function documentation: `sla_gbrfsx_extended`: Real Single Precision implementation of `sla_gbrfsx_extended`
 
@@ -1644,10 +1644,10 @@ pub fn zla_wwaddw(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sla_wwaddw` | 128 | 20 | 15 | 1.32 |
-| `dla_wwaddw` | 128 | 55 | 29 | 1.88 |
-| `cla_wwaddw` | 128 | 41 | 37 | 1.11 |
-| `zla_wwaddw` | 128 | 244 | 134 | 1.81 |
+| `sla_wwaddw` | 128 | 20 | 16 | 1.29 |
+| `dla_wwaddw` | 128 | 44 | 28 | 1.58 |
+| `cla_wwaddw` | 128 | 40 | 37 | 1.06 |
+| `zla_wwaddw` | 128 | 240 | 130 | 1.84 |
 
 Function documentation: `sla_wwaddw`: Real Single Precision implementation of `la_wwaddw`
 
@@ -1775,10 +1775,10 @@ pub fn zlabrd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slabrd` | 128 | 211667 | 190681 | 1.11 |
-| `dlabrd` | 128 | 321294 | 226510 | 1.42 |
-| `clabrd` | 128 | 561279 | 609678 | 0.92 |
-| `zlabrd` | 128 | 990744 | 508852 | 1.95 |
+| `slabrd` | 128 | 202248 | 186606 | 1.08 |
+| `dlabrd` | 128 | 317013 | 211229 | 1.50 |
+| `clabrd` | 128 | 559241 | 609879 | 0.92 |
+| `zlabrd` | 128 | 1023246 | 500041 | 2.05 |
 
 Function documentation: `slabrd`: Real Single Precision implementation of `labrd`
 
@@ -1813,8 +1813,8 @@ pub fn zlacgv(n: i32, x: &mut impl AsMatMut<Complex<f64>>, incx: i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clacgv` | 128 | 20 | 15 | 1.34 |
-| `zlacgv` | 128 | 35 | 16 | 2.17 |
+| `clacgv` | 128 | 19 | 15 | 1.28 |
+| `zlacgv` | 128 | 33 | 15 | 2.14 |
 
 Function documentation: `clacgv`: Complex Single Precision implementation of lacgv
 
@@ -1966,14 +1966,14 @@ pub fn zlacon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slacn2` | 128 | 7 | 7 | 0.97 |
-| `slacon` | 128 | 7 | 7 | 0.96 |
-| `dlacn2` | 128 | 11 | 11 | 1.02 |
-| `dlacon` | 128 | 11 | 11 | 1.02 |
-| `clacn2` | 128 | 12 | 10 | 1.23 |
-| `clacon` | 128 | 12 | 10 | 1.22 |
-| `zlacn2` | 128 | 32 | 18 | 1.73 |
-| `zlacon` | 128 | 26 | 19 | 1.38 |
+| `slacn2` | 128 | 7 | 7 | 0.99 |
+| `slacon` | 128 | 6 | 6 | 1.00 |
+| `dlacn2` | 128 | 11 | 11 | 0.93 |
+| `dlacon` | 128 | 11 | 11 | 0.99 |
+| `clacn2` | 128 | 13 | 10 | 1.28 |
+| `clacon` | 128 | 12 | 10 | 1.19 |
+| `zlacn2` | 128 | 29 | 20 | 1.46 |
+| `zlacon` | 128 | 24 | 17 | 1.35 |
 
 Function documentation: `slacn2`: Real Single Precision implementation of `lacn2`
 
@@ -2036,8 +2036,8 @@ pub fn zlacp2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clacp2` | 128 | 6261 | 7687 | 0.81 |
-| `zlacp2` | 128 | 12160 | 13850 | 0.88 |
+| `clacp2` | 128 | 6290 | 6390 | 0.98 |
+| `zlacp2` | 128 | 12314 | 13883 | 0.89 |
 
 Function documentation: `clacp2`: Complex Single Precision implementation of `lacp2`
 
@@ -2122,10 +2122,10 @@ pub fn zlacpy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slacpy` | 128 | 3715 | 3864 | 0.96 |
-| `dlacpy` | 128 | 6556 | 6887 | 0.95 |
-| `clacpy` | 128 | 7364 | 6846 | 1.08 |
-| `zlacpy` | 128 | 14234 | 12766 | 1.11 |
+| `slacpy` | 128 | 3623 | 4097 | 0.88 |
+| `dlacpy` | 128 | 6620 | 6913 | 0.96 |
+| `clacpy` | 128 | 7506 | 6991 | 1.07 |
+| `zlacpy` | 128 | 14756 | 12734 | 1.16 |
 
 Function documentation: `slacpy`: Real Single Precision implementation of lacpy
 
@@ -2197,8 +2197,8 @@ pub fn zlacrm(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clacrm` | 128 | 184975 | 125059 | 1.48 |
-| `zlacrm` | 128 | 341080 | 271196 | 1.26 |
+| `clacrm` | 128 | 178226 | 91383 | 1.95 |
+| `zlacrm` | 128 | 349307 | 159978 | 2.18 |
 
 Function documentation: `clacrm`: Complex Single Precision implementation of `lacrm`
 
@@ -2260,8 +2260,8 @@ pub fn zlacrt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clacrt` | 128 | 99 | 190 | 0.52 |
-| `zlacrt` | 128 | 176 | 127 | 1.38 |
+| `clacrt` | 128 | 102 | 58 | 1.76 |
+| `zlacrt` | 128 | 178 | 98 | 1.81 |
 
 Function documentation: `clacrt`: Complex Single Precision implementation of lacrt
 
@@ -2325,9 +2325,9 @@ pub fn zladiv(x: Complex<f64>, y: Complex<f64>) -> Complex<f64>
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
 | `sladiv` | 128 | 19 | 4 | 5.22 |
-| `dladiv` | 128 | 19 | 4 | 5.03 |
-| `cladiv` | 128 | 19 | 4 | 5.22 |
-| `zladiv` | 128 | 21 | 4 | 5.70 |
+| `dladiv` | 128 | 18 | 4 | 5.00 |
+| `cladiv` | 128 | 22 | 4 | 5.69 |
+| `zladiv` | 128 | 21 | 4 | 5.33 |
 
 Function documentation: `sladiv`: Real Single Precision implementation of ladiv
 
@@ -2375,7 +2375,7 @@ pub fn dlae2(a: f64, b: f64, c: f64, rt1: &mut f64, rt2: &mut f64)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slae2` | 128 | 3 | 2 | 1.08 |
+| `slae2` | 128 | 5 | 2 | 2.12 |
 | `dlae2` | 128 | 4 | 3 | 1.23 |
 
 Function documentation: `slae2`: Real Single Precision implementation of lae2
@@ -2460,8 +2460,8 @@ pub fn dlaebz(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaebz` | 128 | 81285 | 117086 | 0.69 |
-| `dlaebz` | 128 | 96729 | 133756 | 0.72 |
+| `slaebz` | 128 | 80982 | 112526 | 0.72 |
+| `dlaebz` | 128 | 96315 | 129336 | 0.74 |
 
 Function documentation: `slaebz`: Real Single Precision implementation of laebz
 
@@ -2566,10 +2566,10 @@ pub fn zlaed0(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed0` | 128 | 23136 | 25794 | 0.90 |
-| `dlaed0` | 128 | 50883 | 52048 | 0.98 |
-| `claed0` | 128 | 74606 | 75400 | 0.99 |
-| `zlaed0` | 128 | 171484 | 163750 | 1.05 |
+| `slaed0` | 128 | 23032 | 25936 | 0.89 |
+| `dlaed0` | 128 | 48412 | 50603 | 0.96 |
+| `claed0` | 128 | 72084 | 69028 | 1.04 |
+| `zlaed0` | 128 | 169000 | 154097 | 1.10 |
 
 Function documentation: `slaed0`: Real Single Precision implementation of laed0
 
@@ -2648,8 +2648,8 @@ pub const fn laed1_work_size(n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed1` | 128 | 35671 | 51670 | 0.69 |
-| `dlaed1` | 128 | 60668 | 82797 | 0.73 |
+| `slaed1` | 128 | 34965 | 37076 | 0.94 |
+| `dlaed1` | 128 | 59376 | 62813 | 0.95 |
 
 Function documentation: `slaed1`: Real Single Precision implementation of laed1
 
@@ -2728,8 +2728,8 @@ pub fn dlaed2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed2` | 128 | 4481 | 3730 | 1.20 |
-| `dlaed2` | 128 | 8630 | 6699 | 1.29 |
+| `slaed2` | 128 | 5959 | 3841 | 1.55 |
+| `dlaed2` | 128 | 7941 | 6752 | 1.18 |
 
 Function documentation: `slaed2`: Real Single Precision implementation of laed2
 
@@ -2803,8 +2803,8 @@ pub fn dlaed3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed3` | 128 | 92750 | 113435 | 0.82 |
-| `dlaed3` | 128 | 165836 | 199394 | 0.83 |
+| `slaed3` | 128 | 90024 | 76926 | 1.17 |
+| `dlaed3` | 128 | 164750 | 135695 | 1.21 |
 
 Function documentation: `slaed3`: Real Single Precision implementation of laed3
 
@@ -2864,8 +2864,8 @@ pub fn dlaed4(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed4` | 128 | 237 | 401 | 0.59 |
-| `dlaed4` | 128 | 446 | 650 | 0.69 |
+| `slaed4` | 128 | 236 | 263 | 0.90 |
+| `dlaed4` | 128 | 436 | 466 | 0.93 |
 
 Function documentation: `slaed4`: Real Single Precision implementation of laed4
 
@@ -2917,8 +2917,8 @@ pub fn dlaed5(i: i32, d: &[f64; 2], z: &[f64; 2], delta: &mut [f64; 2], rho: f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed5` | 128 | 5 | 4 | 1.09 |
-| `dlaed5` | 128 | 7 | 6 | 1.24 |
+| `slaed5` | 128 | 5 | 4 | 1.17 |
+| `dlaed5` | 128 | 7 | 6 | 1.12 |
 
 Function documentation: `slaed5`: Real Single Precision implementation of `laed5`
 
@@ -2989,8 +2989,8 @@ pub fn dlaed6(kniter: i32, orgati: bool, rho: f64, d: &[f64; 3], z: &[f64; 3], f
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed6` | 128 | 27 | 15 | 1.85 |
-| `dlaed6` | 128 | 32 | 16 | 2.00 |
+| `slaed6` | 128 | 28 | 17 | 1.62 |
+| `dlaed6` | 128 | 32 | 17 | 1.90 |
 
 Function documentation: `slaed6`: Real Single Precision implementation of `laed6` (`SLAED6`).
 
@@ -3129,10 +3129,10 @@ pub fn zlaed7(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed7` | 128 | 5256 | 1206 | 4.36 |
-| `dlaed7` | 128 | 6594 | 1190 | 5.54 |
-| `claed7` | 128 | 201003 | 18518 | 10.85 |
-| `zlaed7` | 128 | 30650 | 32240 | 0.95 |
+| `slaed7` | 128 | 4952 | 993 | 4.99 |
+| `dlaed7` | 128 | 6373 | 1114 | 5.72 |
+| `claed7` | 128 | 200214 | 17573 | 11.39 |
+| `zlaed7` | 128 | 32102 | 31870 | 1.01 |
 
 Function documentation: `slaed7`: Real Single Precision implementation of laed7
 
@@ -3262,10 +3262,10 @@ pub fn zlaed8(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed8` | 128 | 2119 | 1188 | 1.78 |
-| `dlaed8` | 128 | 2633 | 1378 | 1.91 |
-| `claed8` | 128 | 12081 | 13271 | 0.91 |
-| `zlaed8` | 128 | 21760 | 24081 | 0.90 |
+| `slaed8` | 128 | 2099 | 1191 | 1.76 |
+| `dlaed8` | 128 | 2525 | 1253 | 2.01 |
+| `claed8` | 128 | 11270 | 12373 | 0.91 |
+| `zlaed8` | 128 | 21808 | 23703 | 0.92 |
 
 Function documentation: `slaed8`: Real Single Precision implementation of laed8
 
@@ -3349,8 +3349,8 @@ pub fn dlaed8_br(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed8_br` | 128 | 6638 | 6353 | 1.04 |
-| `dlaed8_br` | 128 | 12587 | 12680 | 0.99 |
+| `slaed8_br` | 128 | 5987 | 6513 | 0.92 |
+| `dlaed8_br` | 128 | 12460 | 13371 | 0.93 |
 
 Function documentation: `slaed8_br`: Real Single Precision implementation of `laed8_br`
 
@@ -3420,8 +3420,8 @@ pub fn dlaed9(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed9` | 128 | 14644 | 30982 | 0.47 |
-| `dlaed9` | 128 | 25261 | 42197 | 0.60 |
+| `slaed9` | 128 | 14038 | 13746 | 1.02 |
+| `dlaed9` | 128 | 25758 | 19875 | 1.30 |
 
 Function documentation: `slaed9`: Real Single Precision implementation of laed9
 
@@ -3488,8 +3488,8 @@ pub fn dlaeda(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaeda` | 128 | 68 | 119 | 0.57 |
-| `dlaeda` | 128 | 124 | 136 | 0.91 |
+| `slaeda` | 128 | 67 | 83 | 0.81 |
+| `dlaeda` | 128 | 140 | 124 | 1.13 |
 
 Function documentation: `slaeda`: Real Single Precision implementation of laeda
 
@@ -3596,10 +3596,10 @@ pub fn zlaein(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaein` | 128 | 8194 | 11049 | 0.74 |
-| `dlaein` | 128 | 12240 | 17345 | 0.71 |
-| `claein` | 128 | 19546 | 19550 | 1.00 |
-| `zlaein` | 128 | 25852 | 30056 | 0.86 |
+| `slaein` | 128 | 8134 | 10654 | 0.76 |
+| `dlaein` | 128 | 12020 | 16788 | 0.72 |
+| `claein` | 128 | 20244 | 23773 | 0.85 |
+| `zlaein` | 128 | 26874 | 32441 | 0.83 |
 
 Function documentation: `slaein`: Real Single Precision implementation of `laein`
 
@@ -3675,8 +3675,8 @@ pub fn zlaesy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `claesy` | 128 | 107 | 41 | 2.59 |
-| `zlaesy` | 128 | 55 | 56 | 0.98 |
+| `claesy` | 128 | 107 | 41 | 2.62 |
+| `zlaesy` | 128 | 54 | 54 | 1.00 |
 
 Function documentation: `claesy`: Complex Single Precision implementation of laesy
 
@@ -3753,10 +3753,10 @@ pub fn zlaev2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaev2` | 128 | 5 | 6 | 0.79 |
-| `dlaev2` | 128 | 7 | 9 | 0.75 |
-| `claev2` | 128 | 31 | 11 | 2.86 |
-| `zlaev2` | 128 | 16 | 16 | 1.01 |
+| `slaev2` | 128 | 5 | 7 | 0.69 |
+| `dlaev2` | 128 | 7 | 9 | 0.77 |
+| `claev2` | 128 | 31 | 11 | 2.79 |
+| `zlaev2` | 128 | 16 | 16 | 0.97 |
 
 Function documentation: `slaev2`: Real Single Precision implementation of laev2
 
@@ -3828,8 +3828,8 @@ pub fn dlaexc(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaexc` | 128 | 4 | 3 | 1.15 |
-| `dlaexc` | 128 | 4 | 3 | 1.24 |
+| `slaexc` | 128 | 4 | 3 | 1.16 |
+| `dlaexc` | 128 | 4 | 3 | 1.16 |
 
 Function documentation: `slaexc`: Real Single Precision implementation of `laexc`
 
@@ -3910,8 +3910,8 @@ pub fn dlag2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slag2` | 128 | 15 | 23 | 0.64 |
-| `dlag2` | 128 | 16 | 25 | 0.65 |
+| `slag2` | 128 | 15 | 22 | 0.66 |
+| `dlag2` | 128 | 16 | 22 | 0.74 |
 
 Function documentation: `slag2`: Real Single Precision implementation of `lag2`
 
@@ -3983,12 +3983,12 @@ pub fn zlat2c(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slag2d` | 128 | 7589 | 7317 | 1.04 |
-| `dlag2s` | 128 | 8240 | 6586 | 1.25 |
-| `dlat2s` | 128 | 6753 | 9445 | 0.71 |
-| `clag2z` | 128 | 15555 | 15971 | 0.97 |
-| `zlag2c` | 128 | 15860 | 13263 | 1.20 |
-| `zlat2c` | 128 | 18973 | 19175 | 0.99 |
+| `slag2d` | 128 | 7855 | 7514 | 1.05 |
+| `dlag2s` | 128 | 7374 | 6210 | 1.19 |
+| `dlat2s` | 128 | 8330 | 7881 | 1.06 |
+| `clag2z` | 128 | 15388 | 15995 | 0.96 |
+| `zlag2c` | 128 | 14797 | 11697 | 1.27 |
+| `zlat2c` | 128 | 18056 | 15728 | 1.15 |
 
 Function documentation: `slag2d`: Widens a single precision matrix to double precision; returns `info`.
 
@@ -4100,10 +4100,10 @@ pub fn zlagge(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slagge` | 128 | 681653 | 726083 | 0.94 |
-| `dlagge` | 128 | 853607 | 1014234 | 0.84 |
-| `clagge` | 128 | 2246818 | 1790640 | 1.25 |
-| `zlagge` | 128 | 3227194 | 1970599 | 1.64 |
+| `slagge` | 128 | 670622 | 667981 | 1.00 |
+| `dlagge` | 128 | 842025 | 986898 | 0.85 |
+| `clagge` | 128 | 2297554 | 1715790 | 1.34 |
+| `zlagge` | 128 | 3180206 | 2215941 | 1.44 |
 
 Function documentation: `slagge`: Real Single Precision implementation of `slagge`
 
@@ -4181,8 +4181,8 @@ pub fn zlaghe(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `claghe` | 128 | 1101042 | 927953 | 1.19 |
-| `zlaghe` | 128 | 1520828 | 1213970 | 1.25 |
+| `claghe` | 128 | 1085628 | 958394 | 1.13 |
+| `zlaghe` | 128 | 1481378 | 1077438 | 1.37 |
 
 Function documentation: `claghe`: Complex Single Precision implementation of `claghe`
 
@@ -4280,10 +4280,10 @@ pub fn zlagsy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slagsy` | 128 | 350413 | 433025 | 0.81 |
-| `dlagsy` | 128 | 397432 | 546757 | 0.73 |
-| `clagsy` | 128 | 1075494 | 1565156 | 0.69 |
-| `zlagsy` | 128 | 1482054 | 1773428 | 0.84 |
+| `slagsy` | 128 | 337522 | 417738 | 0.81 |
+| `dlagsy` | 128 | 390583 | 522173 | 0.75 |
+| `clagsy` | 128 | 1066858 | 1376426 | 0.78 |
+| `zlagsy` | 128 | 1461642 | 1691124 | 0.86 |
 
 Function documentation: `slagsy`: Real Single Precision implementation of `slagsy`
 
@@ -4351,8 +4351,8 @@ pub fn dlagtf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slagtf` | 128 | 604 | 574 | 1.05 |
-| `dlagtf` | 128 | 657 | 641 | 1.03 |
+| `slagtf` | 128 | 577 | 566 | 1.02 |
+| `dlagtf` | 128 | 652 | 633 | 1.03 |
 
 Function documentation: `slagtf`: Real Single Precision implementation of lagtf
 
@@ -4420,8 +4420,8 @@ pub fn dlagts(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slagts` | 128 | 494 | 564 | 0.88 |
-| `dlagts` | 128 | 1016 | 1064 | 0.96 |
+| `slagts` | 128 | 503 | 552 | 0.91 |
+| `dlagts` | 128 | 1025 | 1040 | 0.99 |
 
 Function documentation: `slagts`: Real Single Precision implementation of lagts
 
@@ -4508,8 +4508,8 @@ pub fn dlagv2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slagv2` | 128 | 96 | 83 | 1.16 |
-| `dlagv2` | 128 | 102 | 88 | 1.16 |
+| `slagv2` | 128 | 98 | 73 | 1.34 |
+| `dlagv2` | 128 | 106 | 81 | 1.30 |
 
 Function documentation: `slagv2`: Real Single Precision implementation of `lagv2`
 
@@ -4611,8 +4611,8 @@ pub fn dlahilb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slahilb` | 128 | 166 | 222 | 0.75 |
-| `dlahilb` | 128 | 204 | 236 | 0.87 |
+| `slahilb` | 128 | 161 | 217 | 0.74 |
+| `dlahilb` | 128 | 186 | 250 | 0.74 |
 
 Function documentation: `slahilb`: Real Single Precision implementation of `slahilb`
 
@@ -4728,10 +4728,10 @@ pub fn zlahqr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slahqr` | 128 | 598006 | 524418 | 1.14 |
-| `dlahqr` | 128 | 1418982 | 1195897 | 1.19 |
-| `clahqr` | 128 | 3118752 | 2841150 | 1.10 |
-| `zlahqr` | 128 | 7615439 | 5788131 | 1.32 |
+| `slahqr` | 128 | 598246 | 555438 | 1.08 |
+| `dlahqr` | 128 | 1394396 | 1290515 | 1.08 |
+| `clahqr` | 128 | 3115498 | 3071625 | 1.01 |
+| `zlahqr` | 128 | 7539038 | 6080934 | 1.24 |
 
 Function documentation: `slahqr`: Real Single Precision implementation of `lahqr`
 
@@ -4833,10 +4833,10 @@ pub fn zlahr2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slahr2` | 128 | 59525 | 91418 | 0.65 |
-| `dlahr2` | 128 | 85996 | 133086 | 0.65 |
-| `clahr2` | 128 | 240092 | 226385 | 1.06 |
-| `zlahr2` | 128 | 374862 | 291944 | 1.28 |
+| `slahr2` | 128 | 58634 | 91740 | 0.64 |
+| `dlahr2` | 128 | 85962 | 130033 | 0.66 |
+| `clahr2` | 128 | 244371 | 221381 | 1.10 |
+| `zlahr2` | 128 | 374172 | 283607 | 1.32 |
 
 Function documentation: `slahr2`: Real Single Precision implementation of `lahr2`
 
@@ -4889,8 +4889,8 @@ pub fn zlaic1(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `claic1` | 128 | 28 | 6 | 5.13 |
-| `zlaic1` | 128 | 8 | 7 | 1.19 |
+| `claic1` | 128 | 30 | 6 | 5.00 |
+| `zlaic1` | 128 | 9 | 7 | 1.21 |
 
 Function documentation: `claic1`: Complex Single Precision implementation of `laic1`
 
@@ -4953,7 +4953,7 @@ pub fn slakf2(
     m: i32,
     n: i32,
     a: &FortranArray<f32>,
-    lda: i32,
+    _lda: i32,
     b: &FortranArray<f32>,
     d: &FortranArray<f32>,
     e: &FortranArray<f32>,
@@ -4965,7 +4965,7 @@ pub fn dlakf2(
     m: i32,
     n: i32,
     a: &FortranArray<f64>,
-    lda: i32,
+    _lda: i32,
     b: &FortranArray<f64>,
     d: &FortranArray<f64>,
     e: &FortranArray<f64>,
@@ -4977,7 +4977,7 @@ pub fn clakf2(
     m: i32,
     n: i32,
     a: &FortranArray<Complex<f32>>,
-    lda: i32,
+    _lda: i32,
     b: &FortranArray<Complex<f32>>,
     d: &FortranArray<Complex<f32>>,
     e: &FortranArray<Complex<f32>>,
@@ -4989,7 +4989,7 @@ pub fn zlakf2(
     m: i32,
     n: i32,
     a: &FortranArray<Complex<f64>>,
-    lda: i32,
+    _lda: i32,
     b: &FortranArray<Complex<f64>>,
     d: &FortranArray<Complex<f64>>,
     e: &FortranArray<Complex<f64>>,
@@ -5000,10 +5000,10 @@ pub fn zlakf2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slakf2` | 128 | 3909 | 3812 | 1.03 |
-| `dlakf2` | 128 | 7234 | 6721 | 1.08 |
-| `clakf2` | 128 | 7974 | 7235 | 1.10 |
-| `zlakf2` | 128 | 13727 | 15414 | 0.89 |
+| `slakf2` | 128 | 3522 | 3545 | 0.99 |
+| `dlakf2` | 128 | 6903 | 6430 | 1.07 |
+| `clakf2` | 128 | 7448 | 5938 | 1.25 |
+| `zlakf2` | 128 | 13276 | 15144 | 0.88 |
 
 Function documentation: `slakf2`: Real Single Precision implementation of `slakf2`
 
@@ -5066,22 +5066,22 @@ pub fn zlallm_recursive(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slall2` | 128 | 21840 | 25779 | 0.85 |
-| `slallm` | 128 | 37860 | 57128 | 0.66 |
-| `slallm_blocked` | 128 | 28523 | 29601 | 0.96 |
-| `slallm_recursive` | 128 | 36369 | 56820 | 0.64 |
-| `dlall2` | 128 | 36528 | 32301 | 1.13 |
-| `dlallm` | 128 | 52041 | 85060 | 0.61 |
-| `dlallm_blocked` | 128 | 46454 | 46473 | 1.00 |
-| `dlallm_recursive` | 128 | 52480 | 83984 | 0.62 |
-| `clall2` | 128 | 111356 | 54805 | 2.03 |
-| `clallm` | 128 | 108988 | 162522 | 0.67 |
-| `clallm_blocked` | 128 | 107648 | 101292 | 1.06 |
-| `clallm_recursive` | 128 | 112783 | 163798 | 0.69 |
-| `zlall2` | 128 | 181096 | 91786 | 1.97 |
-| `zlallm` | 128 | 175570 | 207660 | 0.85 |
-| `zlallm_blocked` | 128 | 174543 | 131581 | 1.33 |
-| `zlallm_recursive` | 128 | 174904 | 207891 | 0.84 |
+| `slall2` | 128 | 22184 | 22432 | 0.99 |
+| `slallm` | 128 | 35912 | 52001 | 0.69 |
+| `slallm_blocked` | 128 | 29518 | 28057 | 1.05 |
+| `slallm_recursive` | 128 | 36030 | 51524 | 0.70 |
+| `dlall2` | 128 | 36460 | 28799 | 1.27 |
+| `dlallm` | 128 | 51732 | 79702 | 0.65 |
+| `dlallm_blocked` | 128 | 44474 | 42996 | 1.03 |
+| `dlallm_recursive` | 128 | 51810 | 79667 | 0.65 |
+| `clall2` | 128 | 110962 | 49267 | 2.25 |
+| `clallm` | 128 | 108648 | 135553 | 0.80 |
+| `clallm_blocked` | 128 | 107054 | 73008 | 1.47 |
+| `clallm_recursive` | 128 | 108390 | 140230 | 0.77 |
+| `zlall2` | 128 | 180581 | 87269 | 2.07 |
+| `zlallm` | 128 | 181798 | 197830 | 0.92 |
+| `zlallm_blocked` | 128 | 172994 | 119888 | 1.44 |
+| `zlallm_recursive` | 128 | 184638 | 199058 | 0.93 |
 
 Function documentation: `slall2`: Real Single Precision implementation of `slall2`
 
@@ -5233,8 +5233,8 @@ pub fn dlaln2_v(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaln2` | 128 | 36 | 36 | 1.00 |
-| `dlaln2` | 128 | 53 | 51 | 1.03 |
+| `slaln2` | 128 | 37 | 41 | 0.90 |
+| `dlaln2` | 128 | 51 | 46 | 1.11 |
 
 Function documentation: `slaln2`: Real Single Precision implementation of `laln2`
 
@@ -5540,10 +5540,10 @@ pub fn zlalsd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slalsd` | 128 | 90083 | 119774 | 0.75 |
-| `dlalsd` | 128 | 158101 | 198568 | 0.80 |
-| `clalsd` | 128 | 104286 | 178219 | 0.59 |
-| `zlalsd` | 128 | 178146 | 305284 | 0.58 |
+| `slalsd` | 128 | 90156 | 117951 | 0.76 |
+| `dlalsd` | 128 | 154259 | 194548 | 0.79 |
+| `clalsd` | 128 | 103003 | 175535 | 0.59 |
+| `zlalsd` | 128 | 179221 | 313345 | 0.57 |
 
 Function documentation: `slals0`: Real Single Precision implementation of `slals0`
 
@@ -5592,8 +5592,8 @@ pub fn dlamrg(n1: i32, n2: i32, a: &FortranArray<f64>, dtrd1: i32, dtrd2: i32, i
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slamrg` | 128 | 45 | 98 | 0.46 |
-| `dlamrg` | 128 | 54 | 98 | 0.55 |
+| `slamrg` | 128 | 48 | 89 | 0.55 |
+| `dlamrg` | 128 | 54 | 90 | 0.60 |
 
 Function documentation: `slamrg`: Real Single Precision implementation of lamrg
 
@@ -5648,8 +5648,8 @@ pub fn dlaneg(n: i32, d: &FortranArray<f64>, lld: &FortranArray<f64>, sigma: f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaneg` | 128 | 374 | 370 | 1.01 |
-| `dlaneg` | 128 | 440 | 441 | 1.00 |
+| `slaneg` | 128 | 385 | 375 | 1.03 |
+| `dlaneg` | 128 | 438 | 435 | 1.01 |
 
 Function documentation: `slaneg`: Real Single Precision implementation of `laneg`
 
@@ -5736,10 +5736,10 @@ pub fn zlangb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slangb` | 128 | 1310 | 1328 | 0.99 |
-| `dlangb` | 128 | 1728 | 1743 | 0.99 |
-| `clangb` | 128 | 4416 | 4391 | 1.01 |
-| `zlangb` | 128 | 5990 | 6386 | 0.94 |
+| `slangb` | 128 | 1352 | 1389 | 0.97 |
+| `dlangb` | 128 | 1883 | 1683 | 1.12 |
+| `clangb` | 128 | 4592 | 4418 | 1.04 |
+| `zlangb` | 128 | 6177 | 6419 | 0.96 |
 
 Function documentation: `slangb`: Real Single Precision implementation of langb
 
@@ -5809,10 +5809,10 @@ pub fn zlange(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slange` | 128 | 4665 | 4292 | 1.09 |
-| `dlange` | 128 | 5016 | 5124 | 0.98 |
-| `clange` | 128 | 34930 | 35041 | 1.00 |
-| `zlange` | 128 | 42182 | 92910 | 0.45 |
+| `slange` | 128 | 4692 | 4416 | 1.06 |
+| `dlange` | 128 | 5512 | 5522 | 1.00 |
+| `clange` | 128 | 34395 | 34337 | 1.00 |
+| `zlange` | 128 | 41706 | 67151 | 0.62 |
 
 Function documentation: `slange`: Real Single Precision implementation of lange
 
@@ -5887,10 +5887,10 @@ pub fn zlangt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slangt` | 128 | 208 | 66 | 3.15 |
-| `dlangt` | 128 | 212 | 67 | 3.17 |
-| `clangt` | 128 | 709 | 611 | 1.16 |
-| `zlangt` | 128 | 1202 | 860 | 1.40 |
+| `slangt` | 128 | 206 | 69 | 3.00 |
+| `dlangt` | 128 | 214 | 73 | 2.92 |
+| `clangt` | 128 | 688 | 607 | 1.13 |
+| `zlangt` | 128 | 1144 | 858 | 1.33 |
 
 Function documentation: `slangt`: Real Single Precision implementation of langt
 
@@ -5959,8 +5959,8 @@ pub fn zlanhb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clanhb` | 128 | 3632 | 3206 | 1.13 |
-| `zlanhb` | 128 | 7430 | 7159 | 1.04 |
+| `clanhb` | 128 | 4258 | 3158 | 1.35 |
+| `zlanhb` | 128 | 7229 | 7288 | 0.99 |
 
 Function documentation: `clanhb`: Complex Single Precision implementation of lanhb
 
@@ -6027,8 +6027,8 @@ pub fn zlanhe(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clanhe` | 128 | 18195 | 17912 | 1.02 |
-| `zlanhe` | 128 | 25524 | 26161 | 0.98 |
+| `clanhe` | 128 | 18067 | 18752 | 0.96 |
+| `zlanhe` | 128 | 26486 | 28526 | 0.93 |
 
 Function documentation: `clanhe`: Complex Single Precision implementation of lanhe
 
@@ -6083,8 +6083,8 @@ pub fn zlanhf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clanhf` | 128 | 18578 | 20510 | 0.91 |
-| `zlanhf` | 128 | 25206 | 27428 | 0.92 |
+| `clanhf` | 128 | 18819 | 18238 | 1.03 |
+| `zlanhf` | 128 | 26967 | 27325 | 0.99 |
 
 Function documentation: `clanhf`: Complex Single Precision implementation of `lanhf`
 
@@ -6144,8 +6144,8 @@ pub fn zlanhp(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clanhp` | 128 | 17659 | 16852 | 1.05 |
-| `zlanhp` | 128 | 22238 | 32008 | 0.69 |
+| `clanhp` | 128 | 17650 | 16765 | 1.05 |
+| `zlanhp` | 128 | 22068 | 23282 | 0.95 |
 
 Function documentation: `clanhp`: Complex Single Precision implementation of lanhp
 
@@ -6209,10 +6209,10 @@ pub fn zlanhs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slanhs` | 128 | 3788 | 3811 | 0.99 |
-| `dlanhs` | 128 | 5778 | 5594 | 1.03 |
-| `clanhs` | 128 | 19499 | 20827 | 0.94 |
-| `zlanhs` | 128 | 24987 | 27760 | 0.90 |
+| `slanhs` | 128 | 4129 | 3894 | 1.06 |
+| `dlanhs` | 128 | 6151 | 5961 | 1.03 |
+| `clanhs` | 128 | 19824 | 19848 | 1.00 |
+| `zlanhs` | 128 | 25077 | 27722 | 0.90 |
 
 Function documentation: `slanhs`: Real Single Precision implementation of lanhs
 
@@ -6245,8 +6245,8 @@ pub fn zlanht(norm: Norm, n: i32, d: &FortranArray<f64>, e: &FortranArray<Comple
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clanht` | 128 | 529 | 391 | 1.35 |
-| `zlanht` | 128 | 762 | 719 | 1.06 |
+| `clanht` | 128 | 527 | 388 | 1.36 |
+| `zlanht` | 128 | 756 | 709 | 1.07 |
 
 Function documentation: `clanht`: Complex Single Precision implementation of lanht
 
@@ -6336,10 +6336,10 @@ pub fn zlansb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slansb` | 128 | 1196 | 1195 | 1.00 |
-| `dlansb` | 128 | 2033 | 1917 | 1.06 |
-| `clansb` | 128 | 4504 | 4218 | 1.07 |
-| `zlansb` | 128 | 6989 | 6762 | 1.03 |
+| `slansb` | 128 | 1176 | 1194 | 0.98 |
+| `dlansb` | 128 | 1843 | 1790 | 1.03 |
+| `clansb` | 128 | 4805 | 4464 | 1.08 |
+| `zlansb` | 128 | 7416 | 7447 | 1.00 |
 
 Function documentation: `slansb`: Real Single Precision implementation of lansb
 
@@ -6394,8 +6394,8 @@ pub fn dlansf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slansf` | 128 | 6500 | 14184 | 0.46 |
-| `dlansf` | 128 | 10002 | 17320 | 0.58 |
+| `slansf` | 128 | 6588 | 14142 | 0.47 |
+| `dlansf` | 128 | 10223 | 16407 | 0.62 |
 
 Function documentation: `slansf`: Real Single Precision implementation of `lansf`
 
@@ -6460,10 +6460,10 @@ pub fn zlansp(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slansp` | 128 | 2701 | 3166 | 0.85 |
-| `dlansp` | 128 | 3394 | 3509 | 0.97 |
-| `clansp` | 128 | 17890 | 17695 | 1.01 |
-| `zlansp` | 128 | 22951 | 24101 | 0.95 |
+| `slansp` | 128 | 2724 | 3045 | 0.89 |
+| `dlansp` | 128 | 3846 | 3784 | 1.02 |
+| `clansp` | 128 | 18177 | 16996 | 1.07 |
+| `zlansp` | 128 | 22779 | 23231 | 0.98 |
 
 Function documentation: `slansp`: Real Single Precision implementation of lansp
 
@@ -6514,8 +6514,8 @@ pub fn dlanst(norm: Norm, n: i32, d: &FortranArray<f64>, e: &FortranArray<f64>) 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slanst` | 128 | 208 | 62 | 3.36 |
-| `dlanst` | 128 | 211 | 65 | 3.27 |
+| `slanst` | 128 | 208 | 60 | 3.44 |
+| `dlanst` | 128 | 213 | 62 | 3.43 |
 
 Function documentation: `slanst`: Real Single Precision implementation of lanst
 
@@ -6606,10 +6606,10 @@ pub fn zlansy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slansy` | 128 | 3926 | 5499 | 0.71 |
-| `dlansy` | 128 | 7111 | 7781 | 0.91 |
-| `clansy` | 128 | 18382 | 17602 | 1.04 |
-| `zlansy` | 128 | 23921 | 27461 | 0.87 |
+| `slansy` | 128 | 4225 | 4378 | 0.96 |
+| `dlansy` | 128 | 7665 | 6906 | 1.11 |
+| `clansy` | 128 | 18403 | 19179 | 0.96 |
+| `zlansy` | 128 | 26700 | 29464 | 0.91 |
 
 Function documentation: `slansy`: Real Single Precision implementation of lansy
 
@@ -6683,10 +6683,10 @@ pub fn zlantb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slantb` | 128 | 1191 | 1310 | 0.91 |
-| `dlantb` | 128 | 1900 | 1950 | 0.97 |
-| `clantb` | 128 | 3483 | 3038 | 1.15 |
-| `zlantb` | 128 | 5655 | 4883 | 1.16 |
+| `slantb` | 128 | 1234 | 1225 | 1.01 |
+| `dlantb` | 128 | 1779 | 1685 | 1.06 |
+| `clantb` | 128 | 3390 | 2959 | 1.15 |
+| `zlantb` | 128 | 5407 | 4864 | 1.11 |
 
 Function documentation: `slantb`: Real Single Precision implementation of lantb
 
@@ -6784,10 +6784,10 @@ pub fn zlantr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slantr` | 128 | 4379 | 3097 | 1.41 |
-| `dlantr` | 128 | 5751 | 5174 | 1.11 |
-| `clantr` | 128 | 18163 | 18219 | 1.00 |
-| `zlantr` | 128 | 23307 | 27877 | 0.84 |
+| `slantr` | 128 | 4347 | 2980 | 1.46 |
+| `dlantr` | 128 | 5975 | 5314 | 1.12 |
+| `clantr` | 128 | 17903 | 18860 | 0.95 |
+| `zlantr` | 128 | 23758 | 25698 | 0.92 |
 
 Function documentation: `slantr`: Real Single Precision implementation of lantr
 
@@ -6868,8 +6868,8 @@ pub fn dlanv2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slanv2` | 128 | 31 | 8 | 3.85 |
-| `dlanv2` | 128 | 36 | 10 | 3.63 |
+| `slanv2` | 128 | 30 | 8 | 3.81 |
+| `dlanv2` | 128 | 29 | 10 | 3.04 |
 
 Function documentation: `slanv2`: Real Single Precision implementation of `lanv2`
 
@@ -6936,10 +6936,10 @@ pub fn zlapmr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slapmr` | 128 | 90 | 334 | 0.27 |
-| `dlapmr` | 128 | 111 | 340 | 0.33 |
-| `clapmr` | 128 | 96 | 344 | 0.28 |
-| `zlapmr` | 128 | 109 | 348 | 0.31 |
+| `slapmr` | 128 | 85 | 126 | 0.67 |
+| `dlapmr` | 128 | 114 | 146 | 0.78 |
+| `clapmr` | 128 | 98 | 140 | 0.70 |
+| `zlapmr` | 128 | 110 | 144 | 0.76 |
 
 Function documentation: `slapmr`: Real Single Precision implementation of lapmr
 
@@ -7009,10 +7009,10 @@ pub fn zlapmt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slapmt` | 128 | 82 | 334 | 0.25 |
-| `dlapmt` | 128 | 108 | 335 | 0.32 |
-| `clapmt` | 128 | 123 | 343 | 0.36 |
-| `zlapmt` | 128 | 122 | 351 | 0.35 |
+| `slapmt` | 128 | 91 | 184 | 0.50 |
+| `dlapmt` | 128 | 116 | 209 | 0.56 |
+| `clapmt` | 128 | 125 | 215 | 0.58 |
+| `zlapmt` | 128 | 116 | 219 | 0.53 |
 
 Function documentation: `slapmt`: Real Single Precision implementation of lapmt
 
@@ -7059,8 +7059,8 @@ pub fn dlapy2(x: f64, y: f64) -> f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slapy2` | 128 | 13 | 1 | 9.29 |
-| `dlapy2` | 128 | 12 | 2 | 5.41 |
+| `slapy2` | 128 | 11 | 2 | 5.18 |
+| `dlapy2` | 128 | 13 | 2 | 5.95 |
 
 Function documentation: `slapy2`: Real Single Precision implementation of lapy2
 
@@ -7107,8 +7107,8 @@ pub fn dlapy3(x: f64, y: f64, z: f64) -> f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slapy3` | 128 | 12 | 2 | 5.23 |
-| `dlapy3` | 128 | 10 | 3 | 3.32 |
+| `slapy3` | 128 | 11 | 2 | 5.43 |
+| `dlapy3` | 128 | 11 | 3 | 3.67 |
 
 Function documentation: `slapy3`: Real Single Precision implementation of lapy3
 
@@ -7198,10 +7198,10 @@ pub fn zlaqgb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqgb` | 128 | 8 | 6 | 1.36 |
-| `dlaqgb` | 128 | 8 | 8 | 1.08 |
-| `claqgb` | 128 | 8 | 7 | 1.17 |
-| `zlaqgb` | 128 | 8 | 11 | 0.70 |
+| `slaqgb` | 128 | 8 | 5 | 1.72 |
+| `dlaqgb` | 128 | 8 | 7 | 1.19 |
+| `claqgb` | 128 | 8 | 7 | 1.22 |
+| `zlaqgb` | 128 | 8 | 9 | 0.86 |
 
 Function documentation: `slaqgb`: Real Single Precision implementation of laqgb
 
@@ -7281,10 +7281,10 @@ pub fn zlaqge(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqge` | 128 | 9 | 11 | 0.81 |
-| `dlaqge` | 128 | 8 | 13 | 0.58 |
-| `claqge` | 128 | 9 | 12 | 0.77 |
-| `zlaqge` | 128 | 8 | 12 | 0.67 |
+| `slaqge` | 128 | 9 | 11 | 0.83 |
+| `dlaqge` | 128 | 8 | 12 | 0.70 |
+| `claqge` | 128 | 9 | 12 | 0.75 |
+| `zlaqge` | 128 | 8 | 12 | 0.63 |
 
 Function documentation: `slaqge`: Real Single Precision implementation of laqge
 
@@ -7368,10 +7368,10 @@ pub fn zlaqp2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqp2` | 128 | 210107 | 191331 | 1.10 |
-| `dlaqp2` | 128 | 271943 | 231980 | 1.17 |
-| `claqp2` | 128 | 529324 | 641540 | 0.83 |
-| `zlaqp2` | 128 | 811343 | 499720 | 1.62 |
+| `slaqp2` | 128 | 215718 | 179139 | 1.20 |
+| `dlaqp2` | 128 | 269240 | 227501 | 1.18 |
+| `claqp2` | 128 | 526732 | 641314 | 0.82 |
+| `zlaqp2` | 128 | 807483 | 531047 | 1.52 |
 
 Function documentation: `slaqp2`: Real Single Precision implementation of laqp2
 
@@ -7503,10 +7503,10 @@ pub fn zlaqp2rk(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqp2rk` | 128 | 15 | 14 | 1.09 |
-| `dlaqp2rk` | 128 | 15 | 14 | 1.07 |
-| `claqp2rk` | 128 | 15 | 12 | 1.30 |
-| `zlaqp2rk` | 128 | 14 | 9 | 1.64 |
+| `slaqp2rk` | 128 | 14 | 12 | 1.26 |
+| `dlaqp2rk` | 128 | 14 | 12 | 1.24 |
+| `claqp2rk` | 128 | 14 | 13 | 1.05 |
+| `zlaqp2rk` | 128 | 15 | 13 | 1.10 |
 
 Function documentation: `slaqp2rk`: Real Single Precision implementation of `laqp2rk`
 
@@ -7655,10 +7655,10 @@ pub fn zlaqp3rk(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqp3rk` | 128 | 16 | 32 | 0.49 |
-| `dlaqp3rk` | 128 | 18 | 37 | 0.47 |
-| `claqp3rk` | 128 | 15 | 38 | 0.41 |
-| `zlaqp3rk` | 128 | 15 | 34 | 0.45 |
+| `slaqp3rk` | 128 | 16 | 37 | 0.44 |
+| `dlaqp3rk` | 128 | 16 | 37 | 0.44 |
+| `claqp3rk` | 128 | 16 | 45 | 0.35 |
+| `zlaqp3rk` | 128 | 15 | 38 | 0.38 |
 
 Function documentation: `slaqp3rk`: Real Single Precision implementation of `laqp3rk`
 
@@ -7755,10 +7755,10 @@ pub fn zlaqps(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqps` | 128 | 10234 | 12604 | 0.81 |
-| `dlaqps` | 128 | 12007 | 16894 | 0.71 |
-| `claqps` | 128 | 24679 | 35945 | 0.69 |
-| `zlaqps` | 128 | 31794 | 37409 | 0.85 |
+| `slaqps` | 128 | 9995 | 13723 | 0.73 |
+| `dlaqps` | 128 | 12058 | 17602 | 0.69 |
+| `claqps` | 128 | 24321 | 35064 | 0.69 |
+| `zlaqps` | 128 | 30572 | 37062 | 0.82 |
 
 Function documentation: `slaqps`: Real Single Precision implementation of laqps
 
@@ -7961,14 +7961,14 @@ pub fn zlaqr4_work_size(n: i32, ilo: i32, ihi: i32, wantt: bool, wantz: bool) ->
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqr0` | 128 | 976098 | 1628872 | 0.60 |
-| `slaqr4` | 128 | 964155 | 1644036 | 0.59 |
-| `dlaqr0` | 128 | 1695663 | 2647004 | 0.64 |
-| `dlaqr4` | 128 | 1667424 | 2635473 | 0.63 |
-| `claqr0` | 128 | 2977296 | 3234851 | 0.92 |
-| `claqr4` | 128 | 2962027 | 3226485 | 0.92 |
-| `zlaqr0` | 128 | 5490190 | 5047558 | 1.09 |
-| `zlaqr4` | 128 | 5476575 | 5021879 | 1.09 |
+| `slaqr0` | 128 | 986917 | 1419756 | 0.70 |
+| `slaqr4` | 128 | 974086 | 1356277 | 0.72 |
+| `dlaqr0` | 128 | 1667816 | 2311543 | 0.72 |
+| `dlaqr4` | 128 | 1670115 | 2259836 | 0.74 |
+| `claqr0` | 128 | 2919208 | 3071454 | 0.95 |
+| `claqr4` | 128 | 2934506 | 3043802 | 0.96 |
+| `zlaqr0` | 128 | 5517514 | 4982427 | 1.11 |
+| `zlaqr4` | 128 | 5526841 | 4955517 | 1.12 |
 
 Function documentation: `slaqr0`: Real Single Precision implementation of `laqr0`
 
@@ -8064,10 +8064,10 @@ pub fn zlaqr1(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqr1` | 128 | 2 | 2 | 1.19 |
+| `slaqr1` | 128 | 2 | 2 | 1.25 |
 | `dlaqr1` | 128 | 2 | 2 | 1.31 |
-| `claqr1` | 128 | 2 | 2 | 1.38 |
-| `zlaqr1` | 128 | 2 | 2 | 1.44 |
+| `claqr1` | 128 | 2 | 2 | 1.33 |
+| `zlaqr1` | 128 | 2 | 2 | 1.50 |
 
 Function documentation: `slaqr1`: Real Single Precision implementation of `laqr1`
 
@@ -8356,14 +8356,14 @@ pub fn zlaqr3_work_size(ktop: i32, kbot: i32, nw: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqr2` | 128 | 3693 | 5310 | 0.70 |
-| `slaqr3` | 128 | 3634 | 5312 | 0.68 |
-| `dlaqr2` | 128 | 5013 | 6749 | 0.74 |
-| `dlaqr3` | 128 | 5099 | 6848 | 0.74 |
-| `claqr2` | 128 | 8798 | 8775 | 1.00 |
-| `claqr3` | 128 | 8599 | 8847 | 0.97 |
-| `zlaqr2` | 128 | 12672 | 12625 | 1.00 |
-| `zlaqr3` | 128 | 12842 | 12313 | 1.04 |
+| `slaqr2` | 128 | 3684 | 5554 | 0.66 |
+| `slaqr3` | 128 | 3644 | 5542 | 0.66 |
+| `dlaqr2` | 128 | 5053 | 7099 | 0.71 |
+| `dlaqr3` | 128 | 4973 | 7159 | 0.69 |
+| `claqr2` | 128 | 8645 | 9174 | 0.94 |
+| `claqr3` | 128 | 8758 | 9264 | 0.95 |
+| `zlaqr2` | 128 | 12759 | 12868 | 0.99 |
+| `zlaqr3` | 128 | 12877 | 12751 | 1.01 |
 
 Function documentation: `slaqr2`: Real Single Precision implementation of `laqr2`
 
@@ -8523,10 +8523,10 @@ pub fn zlaqr5(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqr5` | 128 | 788648 | 1351790 | 0.58 |
-| `dlaqr5` | 128 | 915390 | 1434496 | 0.64 |
-| `claqr5` | 128 | 2895752 | 3117300 | 0.93 |
-| `zlaqr5` | 128 | 3376884 | 2718655 | 1.24 |
+| `slaqr5` | 128 | 765544 | 952155 | 0.80 |
+| `dlaqr5` | 128 | 908047 | 1096324 | 0.83 |
+| `claqr5` | 128 | 2879503 | 2864645 | 1.01 |
+| `zlaqr5` | 128 | 3300120 | 2629169 | 1.26 |
 
 Function documentation: `slaqr5`: Real Single Precision implementation of `laqr5`
 
@@ -8623,12 +8623,12 @@ pub fn zlaqsb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqsb` | 128 | 8 | 4 | 1.98 |
-| `dlaqsb` | 128 | 8 | 5 | 1.43 |
-| `claqhb` | 128 | 8 | 6 | 1.36 |
-| `claqsb` | 128 | 8 | 6 | 1.34 |
-| `zlaqhb` | 128 | 8 | 8 | 1.05 |
-| `zlaqsb` | 128 | 8 | 8 | 1.07 |
+| `slaqsb` | 128 | 7 | 3 | 2.15 |
+| `dlaqsb` | 128 | 8 | 5 | 1.62 |
+| `claqhb` | 128 | 8 | 5 | 1.56 |
+| `claqsb` | 128 | 8 | 5 | 1.53 |
+| `zlaqhb` | 128 | 8 | 7 | 1.18 |
+| `zlaqsb` | 128 | 8 | 6 | 1.20 |
 
 Function documentation: `slaqsb`: Real Single Precision implementation of laqsb
 
@@ -8719,12 +8719,12 @@ pub fn zlaqsy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqsy` | 128 | 8 | 6 | 1.29 |
-| `dlaqsy` | 128 | 8 | 8 | 1.04 |
-| `claqhe` | 128 | 9 | 8 | 1.04 |
-| `claqsy` | 128 | 8 | 8 | 1.02 |
-| `zlaqhe` | 128 | 8 | 8 | 0.98 |
-| `zlaqsy` | 128 | 8 | 10 | 0.84 |
+| `slaqsy` | 128 | 8 | 8 | 1.00 |
+| `dlaqsy` | 128 | 8 | 8 | 0.94 |
+| `claqhe` | 128 | 8 | 8 | 1.04 |
+| `claqsy` | 128 | 8 | 8 | 1.00 |
+| `zlaqhe` | 128 | 8 | 9 | 0.91 |
+| `zlaqsy` | 128 | 8 | 9 | 0.93 |
 
 Function documentation: `slaqsy`: Real Single Precision implementation of laqsy
 
@@ -8795,8 +8795,8 @@ pub fn dlaqtr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqtr` | 128 | 33777 | 20325 | 1.66 |
-| `dlaqtr` | 128 | 33841 | 21263 | 1.59 |
+| `slaqtr` | 128 | 32608 | 19006 | 1.72 |
+| `dlaqtr` | 128 | 33552 | 21993 | 1.53 |
 
 Function documentation: `slaqtr`: Real Single Precision implementation of laqtr
 
@@ -9069,16 +9069,16 @@ pub fn dlaqz4_work_size(n: i32, nblock_desired: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaqz0` | 64 | 399895 | 547085 | 0.73 |
-| `slaqz1` | 128 | 43 | 47 | 0.91 |
-| `slaqz2` | 128 | 2008 | 2518 | 0.80 |
-| `slaqz3` | 128 | 19864 | 31743 | 0.63 |
-| `slaqz4` | 128 | 112829 | 117950 | 0.96 |
-| `dlaqz0` | 64 | 727897 | 755907 | 0.96 |
-| `dlaqz1` | 128 | 53 | 60 | 0.88 |
-| `dlaqz2` | 128 | 2981 | 2524 | 1.18 |
-| `dlaqz3` | 128 | 23244 | 38550 | 0.60 |
-| `dlaqz4` | 128 | 136116 | 132330 | 1.03 |
+| `slaqz0` | 64 | 409833 | 435303 | 0.94 |
+| `slaqz1` | 128 | 46 | 53 | 0.87 |
+| `slaqz2` | 128 | 2580 | 2404 | 1.07 |
+| `slaqz3` | 128 | 18856 | 32310 | 0.58 |
+| `slaqz4` | 128 | 111703 | 59595 | 1.87 |
+| `dlaqz0` | 64 | 720714 | 690654 | 1.04 |
+| `dlaqz1` | 128 | 57 | 66 | 0.86 |
+| `dlaqz2` | 128 | 3022 | 2542 | 1.19 |
+| `dlaqz3` | 128 | 23122 | 39254 | 0.59 |
+| `dlaqz4` | 128 | 135575 | 85778 | 1.58 |
 
 Function documentation: `slaqz0`: Computes the generalized Schur form with aggressive early deflation (see the module docs); returns `info`.
 
@@ -9318,14 +9318,14 @@ pub fn zlaqz3_work_size(n: i32, nblock_desired: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `claqz0` | 64 | 1158476 | 1858254 | 0.62 |
-| `claqz1` | 128 | 2559 | 2741 | 0.93 |
-| `claqz2` | 128 | 22264 | 30640 | 0.73 |
-| `claqz3` | 128 | 371301 | 448515 | 0.83 |
-| `zlaqz0` | 64 | 2637112 | 2202485 | 1.20 |
-| `zlaqz1` | 128 | 3454 | 3471 | 1.00 |
-| `zlaqz2` | 128 | 32265 | 37885 | 0.85 |
-| `zlaqz3` | 128 | 566444 | 324710 | 1.74 |
+| `claqz0` | 64 | 1148738 | 1327830 | 0.87 |
+| `claqz1` | 128 | 2504 | 2680 | 0.93 |
+| `claqz2` | 128 | 22234 | 29459 | 0.75 |
+| `claqz3` | 128 | 370867 | 232689 | 1.59 |
+| `zlaqz0` | 64 | 2610884 | 2105152 | 1.24 |
+| `zlaqz1` | 128 | 3465 | 3214 | 1.08 |
+| `zlaqz2` | 128 | 32017 | 39507 | 0.81 |
+| `zlaqz3` | 128 | 564605 | 296723 | 1.90 |
 
 Function documentation: `claqz0`: Computes the generalized Schur form with aggressive early deflation (see the module docs); returns `info`.
 
@@ -9364,7 +9364,7 @@ pub fn dlaran(iseed: &mut FortranArray<i32>) -> f64
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
 | `slaran` | 128 | 4 | 3 | 1.24 |
-| `dlaran` | 128 | 4 | 4 | 1.09 |
+| `dlaran` | 128 | 4 | 3 | 1.12 |
 
 Function documentation: `slaran`: Real Single Precision implementation of `laran`
 
@@ -9435,8 +9435,8 @@ pub fn zlarcm(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clarcm` | 128 | 180341 | 265348 | 0.68 |
-| `zlarcm` | 128 | 341960 | 349568 | 0.98 |
+| `clarcm` | 128 | 178680 | 208556 | 0.86 |
+| `zlarcm` | 128 | 336525 | 293807 | 1.15 |
 
 Function documentation: `clarcm`: Complex Single Precision implementation of `larcm`
 
@@ -9553,10 +9553,10 @@ pub fn zlarf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarf` | 128 | 6317 | 8582 | 0.74 |
-| `dlarf` | 128 | 8810 | 12442 | 0.71 |
-| `clarf` | 128 | 11819 | 14526 | 0.81 |
-| `zlarf` | 128 | 20664 | 21627 | 0.96 |
+| `slarf` | 128 | 5299 | 8603 | 0.62 |
+| `dlarf` | 128 | 8013 | 12414 | 0.65 |
+| `clarf` | 128 | 11938 | 15055 | 0.79 |
+| `zlarf` | 128 | 19581 | 24088 | 0.81 |
 
 Function documentation: `slarf`: Real Single Precision implementation of larf
 
@@ -9685,10 +9685,10 @@ pub fn zlarf1f(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarf1f` | 128 | 6132 | 8862 | 0.69 |
-| `dlarf1f` | 128 | 9916 | 12971 | 0.76 |
-| `clarf1f` | 128 | 12345 | 15017 | 0.82 |
-| `zlarf1f` | 128 | 22524 | 21073 | 1.07 |
+| `slarf1f` | 128 | 5684 | 8854 | 0.64 |
+| `dlarf1f` | 128 | 9281 | 13781 | 0.67 |
+| `clarf1f` | 128 | 12851 | 15414 | 0.83 |
+| `zlarf1f` | 128 | 22290 | 23977 | 0.93 |
 
 Function documentation: `slarf1f`: Real Single Precision implementation of `larf1f`
 
@@ -9812,10 +9812,10 @@ pub fn zlarf1l(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarf1l` | 128 | 6178 | 8620 | 0.72 |
-| `dlarf1l` | 128 | 9677 | 12865 | 0.75 |
-| `clarf1l` | 128 | 12314 | 14739 | 0.84 |
-| `zlarf1l` | 128 | 21992 | 20994 | 1.05 |
+| `slarf1l` | 128 | 5335 | 8853 | 0.60 |
+| `dlarf1l` | 128 | 8733 | 12757 | 0.68 |
+| `clarf1l` | 128 | 12455 | 15046 | 0.83 |
+| `zlarf1l` | 128 | 21363 | 23965 | 0.89 |
 
 Function documentation: `slarf1l`: Real Single Precision implementation of `larf1l`
 
@@ -9989,10 +9989,10 @@ pub fn zlarfb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarfb` | 128 | 189714 | 167538 | 1.13 |
-| `dlarfb` | 128 | 379889 | 299202 | 1.27 |
-| `clarfb` | 128 | 866488 | 945958 | 0.92 |
-| `zlarfb` | 128 | 1529443 | 965801 | 1.58 |
+| `slarfb` | 128 | 194194 | 176931 | 1.10 |
+| `dlarfb` | 128 | 378019 | 271790 | 1.39 |
+| `clarfb` | 128 | 844547 | 353090 | 2.39 |
+| `zlarfb` | 128 | 1515672 | 575019 | 2.64 |
 
 Function documentation: `slarfb`: Real Single Precision implementation of `larfb`
 
@@ -10088,10 +10088,10 @@ pub fn zlarfb_gett(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarfb_gett` | 128 | 409956 | 467446 | 0.88 |
-| `dlarfb_gett` | 128 | 562955 | 604152 | 0.93 |
-| `clarfb_gett` | 128 | 1243616 | 1277255 | 0.97 |
-| `zlarfb_gett` | 128 | 2052001 | 1664427 | 1.23 |
+| `slarfb_gett` | 128 | 405049 | 499662 | 0.81 |
+| `dlarfb_gett` | 128 | 560285 | 609711 | 0.92 |
+| `clarfb_gett` | 128 | 1233518 | 1027900 | 1.20 |
+| `zlarfb_gett` | 128 | 2035441 | 1521589 | 1.34 |
 
 Function documentation: `slarfb_gett`: Real Single Precision implementation of `larfb_gett`
 
@@ -10170,10 +10170,10 @@ pub fn zlarfg(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarfg` | 128 | 83 | 68 | 1.23 |
-| `dlarfg` | 128 | 85 | 77 | 1.10 |
-| `clarfg` | 128 | 186 | 155 | 1.20 |
-| `zlarfg` | 128 | 211 | 171 | 1.23 |
+| `slarfg` | 128 | 78 | 67 | 1.16 |
+| `dlarfg` | 128 | 89 | 80 | 1.12 |
+| `clarfg` | 128 | 192 | 148 | 1.29 |
+| `zlarfg` | 128 | 224 | 168 | 1.33 |
 
 Function documentation: `slarfg`: Real Single Precision implementation of larfg
 
@@ -10224,10 +10224,10 @@ pub fn zlarfgp(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarfgp` | 128 | 84 | 68 | 1.24 |
-| `dlarfgp` | 128 | 90 | 80 | 1.13 |
-| `clarfgp` | 128 | 194 | 162 | 1.19 |
-| `zlarfgp` | 128 | 225 | 180 | 1.25 |
+| `slarfgp` | 128 | 84 | 68 | 1.22 |
+| `dlarfgp` | 128 | 87 | 79 | 1.10 |
+| `clarfgp` | 128 | 196 | 159 | 1.23 |
+| `zlarfgp` | 128 | 217 | 178 | 1.22 |
 
 Function documentation: `slarfgp`: Real Single Precision implementation of larfgp
 
@@ -10357,10 +10357,10 @@ pub fn zlarft(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarft` | 128 | 81199 | 104484 | 0.78 |
-| `dlarft` | 128 | 109198 | 127738 | 0.85 |
-| `clarft` | 128 | 229046 | 301334 | 0.76 |
-| `zlarft` | 128 | 369327 | 291141 | 1.27 |
+| `slarft` | 128 | 80197 | 83260 | 0.96 |
+| `dlarft` | 128 | 108129 | 118684 | 0.91 |
+| `clarft` | 128 | 228284 | 208058 | 1.10 |
+| `zlarft` | 128 | 373344 | 266827 | 1.40 |
 
 Function documentation: `slarft`: Real Single Precision implementation of `larft`
 
@@ -10483,10 +10483,10 @@ pub fn zlarft_lvl2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarft_lvl2` | 128 | 91772 | 134905 | 0.68 |
-| `dlarft_lvl2` | 128 | 110804 | 182292 | 0.61 |
-| `clarft_lvl2` | 128 | 243877 | 375705 | 0.65 |
-| `zlarft_lvl2` | 128 | 360462 | 365628 | 0.99 |
+| `slarft_lvl2` | 128 | 91908 | 140017 | 0.66 |
+| `dlarft_lvl2` | 128 | 110762 | 196313 | 0.56 |
+| `clarft_lvl2` | 128 | 242216 | 371186 | 0.65 |
+| `zlarft_lvl2` | 128 | 356020 | 386195 | 0.92 |
 
 Function documentation: `slarft_lvl2`: Real Single Precision implementation of `larft_lvl2`
 
@@ -10586,10 +10586,10 @@ pub fn zlarfx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarfx` | 128 | 6262 | 8810 | 0.71 |
-| `dlarfx` | 128 | 8650 | 12585 | 0.69 |
-| `clarfx` | 128 | 12171 | 14850 | 0.82 |
-| `zlarfx` | 128 | 20413 | 20564 | 0.99 |
+| `slarfx` | 128 | 5124 | 8533 | 0.60 |
+| `dlarfx` | 128 | 8442 | 12314 | 0.69 |
+| `clarfx` | 128 | 11844 | 14895 | 0.80 |
+| `zlarfx` | 128 | 20163 | 23852 | 0.85 |
 
 Function documentation: `slarfx`: Real Single Precision implementation of `larfx`
 
@@ -10690,10 +10690,10 @@ pub fn zlarfy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarfy` | 128 | 4436 | 5031 | 0.88 |
-| `dlarfy` | 128 | 9342 | 8433 | 1.11 |
-| `clarfy` | 128 | 13400 | 13940 | 0.96 |
-| `zlarfy` | 128 | 28703 | 25043 | 1.15 |
+| `slarfy` | 128 | 5270 | 5016 | 1.05 |
+| `dlarfy` | 128 | 9628 | 8164 | 1.18 |
+| `clarfy` | 128 | 14780 | 12651 | 1.17 |
+| `zlarfy` | 128 | 28241 | 22612 | 1.25 |
 
 Function documentation: `slarfy`: Real Single Precision implementation of `larfy`
 
@@ -10775,10 +10775,10 @@ pub fn zlarge(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarge` | 128 | 460068 | 404507 | 1.14 |
-| `dlarge` | 128 | 597687 | 540354 | 1.11 |
-| `clarge` | 128 | 1573542 | 1235420 | 1.27 |
-| `zlarge` | 128 | 2306381 | 1177210 | 1.96 |
+| `slarge` | 128 | 461134 | 383569 | 1.20 |
+| `dlarge` | 128 | 584871 | 544450 | 1.07 |
+| `clarge` | 128 | 1557020 | 1228864 | 1.27 |
+| `zlarge` | 128 | 2278269 | 1359088 | 1.68 |
 
 Function documentation: `slarge`: Real Single Precision implementation of `slarge`
 
@@ -10940,18 +10940,18 @@ pub fn zlartv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slar2v` | 128 | 873 | 1382 | 0.63 |
-| `slargv` | 128 | 717 | 777 | 0.92 |
-| `slartv` | 128 | 843 | 1288 | 0.65 |
-| `dlar2v` | 128 | 1437 | 1577 | 0.91 |
-| `dlargv` | 128 | 992 | 999 | 0.99 |
-| `dlartv` | 128 | 1280 | 1294 | 0.99 |
-| `clar2v` | 128 | 1290 | 1625 | 0.79 |
-| `clargv` | 128 | 878 | 856 | 1.03 |
-| `clartv` | 128 | 1096 | 1507 | 0.73 |
-| `zlar2v` | 128 | 1842 | 2038 | 0.90 |
-| `zlargv` | 128 | 1272 | 1202 | 1.06 |
-| `zlartv` | 128 | 1669 | 1679 | 0.99 |
+| `slar2v` | 128 | 1008 | 1380 | 0.73 |
+| `slargv` | 128 | 717 | 855 | 0.84 |
+| `slartv` | 128 | 848 | 1269 | 0.67 |
+| `dlar2v` | 128 | 1551 | 1629 | 0.95 |
+| `dlargv` | 128 | 959 | 974 | 0.99 |
+| `dlartv` | 128 | 1418 | 1529 | 0.93 |
+| `clar2v` | 128 | 1322 | 1868 | 0.71 |
+| `clargv` | 128 | 855 | 983 | 0.87 |
+| `clartv` | 128 | 1558 | 1535 | 1.01 |
+| `zlar2v` | 128 | 1877 | 2081 | 0.90 |
+| `zlargv` | 128 | 1183 | 1137 | 1.04 |
+| `zlartv` | 128 | 1716 | 1913 | 0.90 |
 
 Function documentation: `slar2v`: Applies a vector of real plane rotations from both sides to 2-by-2 symmetric matrices.
 
@@ -10980,8 +10980,8 @@ pub fn dlarmm(anorm: f64, bnorm: f64, cnorm: f64) -> f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarmm` | 128 | 8 | 1 | 14.00 |
-| `dlarmm` | 128 | 7 | 1 | 6.64 |
+| `slarmm` | 128 | 8 | 1 | 10.25 |
+| `dlarmm` | 128 | 8 | 1 | 13.50 |
 
 Function documentation: `slarmm`: Real Single Precision implementation of `larmm`
 
@@ -11024,10 +11024,10 @@ pub fn zlarnd(idist: i32, iseed: &mut FortranArray<i32>) -> Complex<f64>
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarnd` | 128 | 4 | 5 | 0.91 |
-| `dlarnd` | 128 | 4 | 4 | 0.96 |
-| `clarnd` | 128 | 10 | 8 | 1.29 |
-| `zlarnd` | 128 | 9 | 8 | 1.10 |
+| `slarnd` | 128 | 4 | 5 | 0.89 |
+| `dlarnd` | 128 | 4 | 5 | 0.90 |
+| `clarnd` | 128 | 10 | 8 | 1.30 |
+| `zlarnd` | 128 | 8 | 8 | 1.07 |
 
 Function documentation: `slarnd`: Real Single Precision implementation of `larnd`
 
@@ -11087,10 +11087,10 @@ pub fn zlarnv(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut FortranArray<Com
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarnv` | 128 | 587 | 407 | 1.44 |
-| `dlarnv` | 128 | 232 | 414 | 0.56 |
-| `clarnv` | 128 | 1183 | 783 | 1.51 |
-| `zlarnv` | 128 | 472 | 811 | 0.58 |
+| `slarnv` | 128 | 583 | 410 | 1.42 |
+| `dlarnv` | 128 | 232 | 401 | 0.58 |
+| `clarnv` | 128 | 1164 | 776 | 1.50 |
+| `zlarnv` | 128 | 479 | 777 | 0.62 |
 
 Function documentation: `slarnv`: Real Single Precision implementation of `larnv`
 
@@ -11227,10 +11227,10 @@ pub fn zlaror(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaror` | 128 | 370353 | 341563 | 1.08 |
-| `dlaror` | 128 | 475899 | 427513 | 1.11 |
-| `claror` | 128 | 957532 | 947998 | 1.01 |
-| `zlaror` | 128 | 1217532 | 749040 | 1.63 |
+| `slaror` | 128 | 366815 | 353602 | 1.04 |
+| `dlaror` | 128 | 465852 | 415937 | 1.12 |
+| `claror` | 128 | 948100 | 981501 | 0.97 |
+| `zlaror` | 128 | 1207984 | 796028 | 1.52 |
 
 Function documentation: `slaror`: Real Single Precision implementation of `slaror`
 
@@ -11493,10 +11493,10 @@ pub fn zlarot(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarot` | 128 | 95 | 194 | 0.49 |
-| `dlarot` | 128 | 152 | 178 | 0.86 |
-| `clarot` | 128 | 162 | 205 | 0.79 |
-| `zlarot` | 128 | 212 | 273 | 0.78 |
+| `slarot` | 128 | 92 | 172 | 0.54 |
+| `dlarot` | 128 | 151 | 172 | 0.88 |
+| `clarot` | 128 | 158 | 194 | 0.81 |
+| `zlarot` | 128 | 212 | 281 | 0.75 |
 
 Function documentation: `slarot`: Real Single Precision implementation of `larot`
 
@@ -11816,24 +11816,24 @@ pub fn zlar1v(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slar1v` | 128 | 63 | 62 | 1.01 |
-| `slarra` | 128 | 213 | 214 | 1.00 |
-| `slarrb` | 128 | 101097 | 100868 | 1.00 |
-| `slarrc` | 128 | 291 | 273 | 1.07 |
-| `slarrf` | 128 | 709 | 710 | 1.00 |
-| `slarrj` | 128 | 348 | 342 | 1.02 |
-| `slarrk` | 128 | 6 | 7 | 0.88 |
-| `slarrr` | 128 | 172 | 170 | 1.01 |
-| `dlar1v` | 128 | 112 | 71 | 1.59 |
-| `dlarra` | 128 | 356 | 348 | 1.02 |
-| `dlarrb` | 128 | 116275 | 116334 | 1.00 |
-| `dlarrc` | 128 | 346 | 335 | 1.03 |
-| `dlarrf` | 128 | 764 | 872 | 0.88 |
-| `dlarrj` | 128 | 499 | 457 | 1.09 |
-| `dlarrk` | 128 | 7 | 8 | 0.84 |
-| `dlarrr` | 128 | 273 | 285 | 0.96 |
-| `clar1v` | 128 | 61 | 60 | 1.01 |
-| `zlar1v` | 128 | 87 | 71 | 1.22 |
+| `slar1v` | 128 | 56 | 60 | 0.92 |
+| `slarra` | 128 | 219 | 129 | 1.71 |
+| `slarrb` | 128 | 100958 | 100344 | 1.01 |
+| `slarrc` | 128 | 283 | 277 | 1.02 |
+| `slarrf` | 128 | 732 | 759 | 0.96 |
+| `slarrj` | 128 | 343 | 440 | 0.78 |
+| `slarrk` | 128 | 7 | 7 | 1.06 |
+| `slarrr` | 128 | 171 | 170 | 1.01 |
+| `dlar1v` | 128 | 105 | 65 | 1.61 |
+| `dlarra` | 128 | 347 | 195 | 1.78 |
+| `dlarrb` | 128 | 115409 | 122809 | 0.94 |
+| `dlarrc` | 128 | 355 | 332 | 1.07 |
+| `dlarrf` | 128 | 816 | 869 | 0.94 |
+| `dlarrj` | 128 | 480 | 616 | 0.78 |
+| `dlarrk` | 128 | 8 | 8 | 0.96 |
+| `dlarrr` | 128 | 270 | 272 | 0.99 |
+| `clar1v` | 128 | 58 | 60 | 0.97 |
+| `zlar1v` | 128 | 130 | 65 | 2.01 |
 
 Function documentation: `slar1v`: Real Single Precision implementation of lar1v
 
@@ -11924,8 +11924,8 @@ pub fn dlarrd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarrd` | 128 | 134070 | 148843 | 0.90 |
-| `dlarrd` | 128 | 156559 | 170004 | 0.92 |
+| `slarrd` | 128 | 137378 | 147214 | 0.93 |
+| `dlarrd` | 128 | 162041 | 165751 | 0.98 |
 
 Function documentation: `slarrd`: Real Single Precision implementation of larrd
 
@@ -12016,8 +12016,8 @@ pub fn dlarre(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarre` | 128 | 855 | 1284 | 0.67 |
-| `dlarre` | 128 | 1176 | 1505 | 0.78 |
+| `slarre` | 128 | 862 | 984 | 0.88 |
+| `dlarre` | 128 | 1099 | 1311 | 0.84 |
 
 Function documentation: `slarre`: Real Single Precision implementation of larre
 
@@ -12163,10 +12163,10 @@ pub fn zlarrv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarrv` | 128 | 698 | 2169 | 0.32 |
-| `dlarrv` | 128 | 1106 | 2168 | 0.51 |
-| `clarrv` | 128 | 780 | 2062 | 0.38 |
-| `zlarrv` | 128 | 1266 | 2220 | 0.57 |
+| `slarrv` | 128 | 702 | 802 | 0.88 |
+| `dlarrv` | 128 | 1110 | 1067 | 1.04 |
+| `clarrv` | 128 | 761 | 817 | 0.93 |
+| `zlarrv` | 128 | 1242 | 1246 | 1.00 |
 
 Function documentation: `slarrv`: Real Single Precision implementation of larrv
 
@@ -12223,10 +12223,10 @@ pub fn zlarscl2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarscl2` | 128 | 2428 | 2751 | 0.88 |
-| `dlarscl2` | 128 | 6167 | 5529 | 1.12 |
-| `clarscl2` | 128 | 8307 | 5770 | 1.44 |
-| `zlarscl2` | 128 | 23862 | 11184 | 2.13 |
+| `slarscl2` | 128 | 2916 | 2628 | 1.11 |
+| `dlarscl2` | 128 | 6209 | 5149 | 1.21 |
+| `clarscl2` | 128 | 8116 | 5681 | 1.43 |
+| `zlarscl2` | 128 | 23671 | 10052 | 2.35 |
 
 Function documentation: `slarscl2`: Real Single Precision implementation of larscl2/// # Errors
 
@@ -12276,8 +12276,8 @@ pub fn dlartgp(f: f64, g: f64, cs: &mut f64, sn: &mut f64, r: &mut f64)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slartgp` | 128 | 18 | 4 | 4.39 |
-| `dlartgp` | 128 | 21 | 2 | 8.71 |
+| `slartgp` | 128 | 17 | 2 | 7.59 |
+| `dlartgp` | 128 | 20 | 2 | 8.29 |
 
 Function documentation: `slartgp`: Real Single Precision implementation of lartgp
 
@@ -12329,8 +12329,8 @@ pub fn dlartgs(x: f64, y: f64, sigma: f64, cs: &mut f64, sn: &mut f64)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slartgs` | 128 | 16 | 3 | 5.96 |
-| `dlartgs` | 128 | 15 | 2 | 6.12 |
+| `slartgs` | 128 | 15 | 2 | 6.04 |
+| `dlartgs` | 128 | 15 | 2 | 6.00 |
 
 Function documentation: `slartgs`: Real Single Precision implementation of lartgs
 
@@ -12540,18 +12540,18 @@ pub fn zlarzt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slarz` | 128 | 6357 | 8072 | 0.79 |
-| `slarzb` | 128 | 1464898 | 738023 | 1.98 |
-| `slarzt` | 128 | 98803 | 145284 | 0.68 |
-| `dlarz` | 128 | 10218 | 15333 | 0.67 |
-| `dlarzb` | 128 | 2751290 | 883233 | 3.12 |
-| `dlarzt` | 128 | 158731 | 207281 | 0.77 |
-| `clarz` | 128 | 13577 | 21777 | 0.62 |
-| `clarzb` | 128 | 2754136 | 2402063 | 1.15 |
-| `clarzt` | 128 | 454221 | 304171 | 1.49 |
-| `zlarz` | 128 | 23237 | 27033 | 0.86 |
-| `zlarzb` | 128 | 3864622 | 1595964 | 2.42 |
-| `zlarzt` | 128 | 826779 | 609852 | 1.36 |
+| `slarz` | 128 | 6229 | 8870 | 0.70 |
+| `slarzb` | 128 | 1483842 | 265063 | 5.60 |
+| `slarzt` | 128 | 97512 | 145835 | 0.67 |
+| `dlarz` | 128 | 9792 | 15418 | 0.64 |
+| `dlarzb` | 128 | 2728268 | 438624 | 6.22 |
+| `dlarzt` | 128 | 157118 | 206280 | 0.76 |
+| `clarz` | 128 | 13470 | 21735 | 0.62 |
+| `clarzb` | 128 | 2645482 | 799706 | 3.31 |
+| `clarzt` | 128 | 453460 | 296780 | 1.53 |
+| `zlarz` | 128 | 22953 | 27946 | 0.82 |
+| `zlarzb` | 128 | 3772360 | 1457353 | 2.59 |
+| `zlarzt` | 128 | 789766 | 613437 | 1.29 |
 
 Function documentation: `slarz`: Real Single Precision implementation of larz
 
@@ -12600,8 +12600,8 @@ pub fn dlas2(f: f64, g: f64, h: f64, ssmin: &mut f64, ssmax: &mut f64)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slas2` | 128 | 9 | 5 | 1.73 |
-| `dlas2` | 128 | 7 | 6 | 1.25 |
+| `slas2` | 128 | 4 | 4 | 1.25 |
+| `dlas2` | 128 | 7 | 5 | 1.22 |
 
 Function documentation: `slas2`: Real Single Precision implementation of las2
 
@@ -12701,10 +12701,10 @@ pub fn zlascl(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slascl` | 128 | 13 | 10 | 1.36 |
-| `dlascl` | 128 | 14 | 10 | 1.44 |
-| `clascl` | 128 | 14 | 10 | 1.38 |
-| `zlascl` | 128 | 14 | 10 | 1.38 |
+| `slascl` | 128 | 13 | 10 | 1.28 |
+| `dlascl` | 128 | 14 | 10 | 1.37 |
+| `clascl` | 128 | 14 | 12 | 1.17 |
+| `zlascl` | 128 | 14 | 13 | 1.09 |
 
 Function documentation: `slascl`: Real Single Precision implementation of lascl
 
@@ -12792,8 +12792,8 @@ pub fn dlasd0(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd0` | 128 | 227030 | 357996 | 0.63 |
-| `dlasd0` | 128 | 630950 | 773874 | 0.82 |
+| `slasd0` | 128 | 219913 | 293033 | 0.75 |
+| `dlasd0` | 128 | 627922 | 662721 | 0.95 |
 
 Function documentation: `slasd0`: Real Single Precision implementation of `lasd0`
 
@@ -12887,8 +12887,8 @@ pub fn dlasd1(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd1` | 128 | 188444 | 264874 | 0.71 |
-| `dlasd1` | 128 | 374829 | 388208 | 0.97 |
+| `slasd1` | 128 | 187812 | 193596 | 0.97 |
+| `dlasd1` | 128 | 370745 | 293876 | 1.26 |
 
 Function documentation: `slasd1`: Real Single Precision implementation of `lasd1`
 
@@ -12995,8 +12995,8 @@ pub fn dlasd2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd2` | 128 | 19392 | 28472 | 0.68 |
-| `dlasd2` | 128 | 39338 | 38816 | 1.01 |
+| `slasd2` | 128 | 19566 | 22784 | 0.86 |
+| `dlasd2` | 128 | 39865 | 39399 | 1.01 |
 
 Function documentation: `slasd2`: Real Single Precision implementation of `lasd2`
 
@@ -13099,8 +13099,8 @@ pub fn dlasd3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd3` | 128 | 170945 | 229470 | 0.74 |
-| `dlasd3` | 128 | 327993 | 318309 | 1.03 |
+| `slasd3` | 128 | 178123 | 172150 | 1.03 |
+| `dlasd3` | 128 | 323574 | 253750 | 1.28 |
 
 Function documentation: `slasd3`: Real Single Precision implementation of `lasd3`
 
@@ -13176,8 +13176,8 @@ pub fn dlasd4(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd4` | 128 | 522 | 940 | 0.56 |
-| `dlasd4` | 128 | 814 | 1281 | 0.64 |
+| `slasd4` | 128 | 516 | 619 | 0.83 |
+| `dlasd4` | 128 | 779 | 937 | 0.83 |
 
 Function documentation: `slasd4`: Real Single Precision implementation of `lasd4`
 
@@ -13235,8 +13235,8 @@ pub fn dlasd5(i: i32, d: &[f64; 2], z: &[f64; 2], delta: &mut [f64; 2], rho: f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd5` | 128 | 62 | 26 | 2.40 |
-| `dlasd5` | 128 | 44 | 29 | 1.53 |
+| `slasd5` | 128 | 40 | 26 | 1.53 |
+| `dlasd5` | 128 | 41 | 27 | 1.52 |
 
 Function documentation: `slasd5`: Real Single Precision implementation of `lasd5`
 
@@ -13352,8 +13352,8 @@ pub fn dlasd6(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd6` | 128 | 3477 | 3763 | 0.92 |
-| `dlasd6` | 128 | 3953 | 4571 | 0.86 |
+| `slasd6` | 128 | 3306 | 3630 | 0.91 |
+| `dlasd6` | 128 | 3937 | 4272 | 0.92 |
 
 Function documentation: `slasd6`: Real Single Precision implementation of `lasd6`
 
@@ -13461,8 +13461,8 @@ pub fn dlasd7(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd7` | 128 | 2541 | 2182 | 1.16 |
-| `dlasd7` | 128 | 2447 | 2436 | 1.00 |
+| `slasd7` | 128 | 2416 | 1962 | 1.23 |
+| `dlasd7` | 128 | 2547 | 2225 | 1.14 |
 
 Function documentation: `slasd7`: Real Single Precision implementation of `lasd7`
 
@@ -13550,8 +13550,8 @@ pub fn dlasd8(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasd8` | 128 | 66651 | 115143 | 0.58 |
-| `dlasd8` | 128 | 95071 | 144365 | 0.66 |
+| `slasd8` | 128 | 64326 | 79394 | 0.81 |
+| `dlasd8` | 128 | 98193 | 106696 | 0.92 |
 
 Function documentation: `slasd8`: Real Single Precision implementation of `lasd8`
 
@@ -13668,8 +13668,8 @@ pub fn dlasda(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasda` | 128 | 63727 | 77847 | 0.82 |
-| `dlasda` | 128 | 108677 | 134037 | 0.81 |
+| `slasda` | 128 | 63393 | 76019 | 0.83 |
+| `dlasda` | 128 | 107896 | 137790 | 0.78 |
 
 Function documentation: `slasda`: Real Single Precision implementation of `lasda`
 
@@ -13771,8 +13771,8 @@ pub fn dlasdq(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasdq` | 128 | 466032 | 473311 | 0.98 |
-| `dlasdq` | 128 | 9747123 | 6962659 | 1.40 |
+| `slasdq` | 128 | 463668 | 416432 | 1.11 |
+| `dlasdq` | 128 | 9800205 | 4204408 | 2.33 |
 
 Function documentation: `slasdq`: Real Single Precision implementation of `lasdq`
 
@@ -13842,8 +13842,8 @@ pub fn dlasdt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasdt` | 128 | 4 | 8 | 0.53 |
-| `dlasdt` | 128 | 5 | 8 | 0.55 |
+| `slasdt` | 128 | 4 | 8 | 0.55 |
+| `dlasdt` | 128 | 5 | 9 | 0.53 |
 
 Function documentation: `slasdt`: Real Single Precision implementation of `lasdt`
 
@@ -13918,10 +13918,10 @@ pub fn zlaset(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaset` | 128 | 2480 | 2158 | 1.15 |
-| `dlaset` | 128 | 4967 | 4236 | 1.17 |
-| `claset` | 128 | 4529 | 3445 | 1.31 |
-| `zlaset` | 128 | 10246 | 9004 | 1.14 |
+| `slaset` | 128 | 2508 | 2232 | 1.12 |
+| `dlaset` | 128 | 4822 | 4190 | 1.15 |
+| `claset` | 128 | 4818 | 4117 | 1.17 |
+| `zlaset` | 128 | 9563 | 9300 | 1.03 |
 
 Function documentation: `slaset`: Real Single Precision implementation of laset
 
@@ -14206,32 +14206,32 @@ pub fn zptts2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgtts2` | 128 | 5673 | 5853 | 0.97 |
-| `slags2` | 128 | 9 | 13 | 0.69 |
-| `slagtm` | 128 | 3 | 7 | 0.44 |
-| `slaic1` | 128 | 4 | 4 | 1.17 |
-| `slapll` | 128 | 221 | 332 | 0.66 |
-| `slascl2` | 128 | 3100 | 2853 | 1.09 |
-| `sptts2` | 128 | 1962 | 3588 | 0.55 |
-| `dgtts2` | 128 | 6151 | 6142 | 1.00 |
-| `dlags2` | 128 | 10 | 17 | 0.58 |
-| `dlagtm` | 128 | 4 | 11 | 0.34 |
-| `dlaic1` | 128 | 4 | 4 | 1.12 |
-| `dlapll` | 128 | 246 | 354 | 0.70 |
-| `dlascl2` | 128 | 6213 | 6120 | 1.02 |
-| `dptts2` | 128 | 1978 | 3585 | 0.55 |
-| `cgtts2` | 128 | 10874 | 8875 | 1.23 |
-| `clags2` | 128 | 48 | 43 | 1.12 |
-| `clagtm` | 128 | 3 | 10 | 0.32 |
-| `clapll` | 128 | 506 | 516 | 0.98 |
-| `clascl2` | 128 | 5816 | 5912 | 0.98 |
-| `cptts2` | 128 | 3709 | 5930 | 0.63 |
-| `zgtts2` | 128 | 10302 | 9771 | 1.05 |
-| `zlags2` | 128 | 39 | 48 | 0.81 |
-| `zlagtm` | 128 | 4 | 12 | 0.31 |
-| `zlapll` | 128 | 528 | 625 | 0.84 |
-| `zlascl2` | 128 | 12147 | 14912 | 0.81 |
-| `zptts2` | 128 | 4105 | 5344 | 0.77 |
+| `sgtts2` | 128 | 5610 | 5840 | 0.96 |
+| `slags2` | 128 | 9 | 15 | 0.58 |
+| `slagtm` | 128 | 3 | 6 | 0.48 |
+| `slaic1` | 128 | 4 | 3 | 1.38 |
+| `slapll` | 128 | 229 | 326 | 0.70 |
+| `slascl2` | 128 | 3134 | 2399 | 1.31 |
+| `sptts2` | 128 | 1964 | 631 | 3.11 |
+| `dgtts2` | 128 | 6139 | 6127 | 1.00 |
+| `dlags2` | 128 | 10 | 17 | 0.56 |
+| `dlagtm` | 128 | 3 | 9 | 0.37 |
+| `dlaic1` | 128 | 4 | 3 | 1.47 |
+| `dlapll` | 128 | 245 | 368 | 0.67 |
+| `dlascl2` | 128 | 6228 | 6047 | 1.03 |
+| `dptts2` | 128 | 1975 | 979 | 2.02 |
+| `cgtts2` | 128 | 10440 | 9760 | 1.07 |
+| `clags2` | 128 | 44 | 44 | 1.01 |
+| `clagtm` | 128 | 3 | 9 | 0.36 |
+| `clapll` | 128 | 491 | 528 | 0.93 |
+| `clascl2` | 128 | 5873 | 5540 | 1.06 |
+| `cptts2` | 128 | 3537 | 862 | 4.11 |
+| `zgtts2` | 128 | 10552 | 9863 | 1.07 |
+| `zlags2` | 128 | 38 | 48 | 0.79 |
+| `zlagtm` | 128 | 4 | 11 | 0.32 |
+| `zlapll` | 128 | 524 | 607 | 0.86 |
+| `zlascl2` | 128 | 9149 | 13755 | 0.67 |
+| `zptts2` | 128 | 4062 | 1157 | 3.51 |
 
 Function documentation: `sgtts2`: Real Single Precision implementation of gtts2
 
@@ -14300,8 +14300,8 @@ pub fn dlasq1(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasq1` | 128 | 30996 | 36473 | 0.85 |
-| `dlasq1` | 128 | 314299 | 322302 | 0.98 |
+| `slasq1` | 128 | 30753 | 35781 | 0.86 |
+| `dlasq1` | 128 | 312216 | 318763 | 0.98 |
 
 Function documentation: `slasq1`: Real Single Precision implementation of lasq1
 
@@ -14371,8 +14371,8 @@ pub fn dlasq2(n: i32, z: &mut FortranArray<f64>) -> Result<i32>
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasq2` | 128 | 114637 | 120900 | 0.95 |
-| `dlasq2` | 128 | 152398 | 151314 | 1.01 |
+| `slasq2` | 128 | 110211 | 121925 | 0.90 |
+| `dlasq2` | 128 | 150093 | 149708 | 1.00 |
 
 Function documentation: `slasq2`: Real Single Precision implementation of lasq2
 
@@ -14478,8 +14478,8 @@ pub fn dlasq3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasq3` | 128 | 625 | 588 | 1.06 |
-| `dlasq3` | 128 | 727 | 670 | 1.08 |
+| `slasq3` | 128 | 626 | 603 | 1.04 |
+| `dlasq3` | 128 | 699 | 688 | 1.02 |
 
 Function documentation: `slasq3`: Real Single Precision implementation of `lasq3`
 
@@ -14576,8 +14576,8 @@ pub fn dlasq4(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasq4` | 128 | 4 | 5 | 0.84 |
-| `dlasq4` | 128 | 6 | 7 | 0.84 |
+| `slasq4` | 128 | 4 | 5 | 0.85 |
+| `dlasq4` | 128 | 6 | 5 | 1.06 |
 
 Function documentation: `slasq4`: Real Single Precision implementation of `lasq4`
 
@@ -14673,8 +14673,8 @@ pub fn dlasq5(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasq5` | 128 | 2 | 3 | 0.77 |
-| `dlasq5` | 128 | 2 | 3 | 0.76 |
+| `slasq5` | 128 | 2 | 3 | 0.74 |
+| `dlasq5` | 128 | 2 | 3 | 0.79 |
 
 Function documentation: `slasq5`: Real Single Precision implementation of `lasq5`
 
@@ -14745,7 +14745,7 @@ pub fn dlasq6(
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
 | `slasq6` | 128 | 2 | 2 | 0.90 |
-| `dlasq6` | 128 | 2 | 2 | 0.90 |
+| `dlasq6` | 128 | 2 | 2 | 0.85 |
 
 Function documentation: `slasq6`: Real Single Precision implementation of `lasq6`
 
@@ -14846,10 +14846,10 @@ pub fn zlasr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasr` | 128 | 10386 | 10052 | 1.03 |
-| `dlasr` | 128 | 49215 | 36239 | 1.36 |
-| `clasr` | 128 | 16824 | 19092 | 0.88 |
-| `zlasr` | 128 | 24413 | 83779 | 0.29 |
+| `slasr` | 128 | 10542 | 6550 | 1.61 |
+| `dlasr` | 128 | 48609 | 7786 | 6.24 |
+| `clasr` | 128 | 16809 | 16071 | 1.05 |
+| `zlasr` | 128 | 23884 | 33339 | 0.72 |
 
 Function documentation: `slasr`: Real Single Precision implementation of lasr
 
@@ -14891,8 +14891,8 @@ pub fn dlasrt(id: SortOrder, n: i32, d: &mut FortranArray<f64>) -> Result<()>
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasrt` | 128 | 374 | 491 | 0.76 |
-| `dlasrt` | 128 | 394 | 487 | 0.81 |
+| `slasrt` | 128 | 373 | 478 | 0.78 |
+| `dlasrt` | 128 | 389 | 478 | 0.81 |
 
 Function documentation: `slasrt`: Real Single Precision implementation of lasrt
 
@@ -14971,7 +14971,7 @@ pub fn dlasv2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasv2` | 128 | 11 | 11 | 0.98 |
+| `slasv2` | 128 | 11 | 11 | 0.96 |
 | `dlasv2` | 128 | 14 | 14 | 1.02 |
 
 Function documentation: `slasv2`: Real Single Precision implementation of lasv2
@@ -15121,14 +15121,14 @@ pub fn zlaswlq(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slamswlq` | 128 | 193962 | 165524 | 1.17 |
-| `slaswlq` | 128 | 225248 | 290164 | 0.78 |
-| `dlamswlq` | 128 | 382936 | 297916 | 1.29 |
-| `dlaswlq` | 128 | 326705 | 394376 | 0.83 |
-| `clamswlq` | 128 | 842479 | 955432 | 0.88 |
-| `claswlq` | 128 | 869751 | 626066 | 1.39 |
-| `zlamswlq` | 128 | 1521142 | 975215 | 1.56 |
-| `zlaswlq` | 128 | 1266824 | 846116 | 1.50 |
+| `slamswlq` | 128 | 192796 | 182964 | 1.05 |
+| `slaswlq` | 128 | 223573 | 239174 | 0.93 |
+| `dlamswlq` | 128 | 370551 | 271391 | 1.37 |
+| `dlaswlq` | 128 | 323852 | 336223 | 0.96 |
+| `clamswlq` | 128 | 842590 | 350206 | 2.41 |
+| `claswlq` | 128 | 882158 | 505114 | 1.75 |
+| `zlamswlq` | 128 | 1513052 | 593050 | 2.55 |
+| `zlaswlq` | 128 | 1249106 | 744087 | 1.68 |
 
 Function documentation: `slamswlq`: Applies the `Q` of the short-wide LQ to `c`.
 
@@ -15214,10 +15214,10 @@ pub fn zlaswp(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaswp` | 128 | 16 | 19 | 0.87 |
-| `dlaswp` | 128 | 20 | 21 | 0.98 |
-| `claswp` | 128 | 20 | 22 | 0.92 |
-| `zlaswp` | 128 | 72 | 27 | 2.68 |
+| `slaswp` | 128 | 19 | 19 | 1.00 |
+| `dlaswp` | 128 | 20 | 23 | 0.86 |
+| `claswp` | 128 | 20 | 23 | 0.88 |
+| `zlaswp` | 128 | 70 | 27 | 2.62 |
 
 Function documentation: `slaswp`: Real Single Precision implementation of laswp
 
@@ -15324,8 +15324,8 @@ pub fn dlasy2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasy2` | 128 | 82 | 120 | 0.68 |
-| `dlasy2` | 128 | 81 | 116 | 0.70 |
+| `slasy2` | 128 | 86 | 113 | 0.75 |
+| `dlasy2` | 128 | 84 | 118 | 0.71 |
 
 Function documentation: `slasy2`: Real Single Precision implementation of `lasy2`
 
@@ -15426,12 +15426,12 @@ pub fn zlasyf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasyf` | 128 | 12460 | 20267 | 0.61 |
-| `dlasyf` | 128 | 20696 | 27985 | 0.74 |
-| `clahef` | 128 | 65166 | 40014 | 1.63 |
-| `clasyf` | 128 | 64617 | 39887 | 1.62 |
-| `zlahef` | 128 | 105722 | 71553 | 1.48 |
-| `zlasyf` | 128 | 106340 | 72881 | 1.46 |
+| `slasyf` | 128 | 12683 | 19376 | 0.65 |
+| `dlasyf` | 128 | 20707 | 28855 | 0.72 |
+| `clahef` | 128 | 64166 | 39070 | 1.64 |
+| `clasyf` | 128 | 64306 | 39011 | 1.65 |
+| `zlahef` | 128 | 104956 | 73536 | 1.43 |
+| `zlasyf` | 128 | 108361 | 73627 | 1.47 |
 
 Function documentation: `slasyf`: Real Single Precision implementation of lasyf
 
@@ -15604,18 +15604,18 @@ pub fn zlasyf_rook(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasyf_rk` | 128 | 12330 | 20991 | 0.59 |
-| `slasyf_rook` | 128 | 12403 | 20389 | 0.61 |
-| `dlasyf_rk` | 128 | 20263 | 28828 | 0.70 |
-| `dlasyf_rook` | 128 | 20646 | 28654 | 0.72 |
-| `clahef_rk` | 128 | 64602 | 39965 | 1.62 |
-| `clahef_rook` | 128 | 68006 | 37924 | 1.79 |
-| `clasyf_rk` | 128 | 66354 | 39787 | 1.67 |
-| `clasyf_rook` | 128 | 64427 | 40090 | 1.61 |
-| `zlahef_rk` | 128 | 107731 | 71381 | 1.51 |
-| `zlahef_rook` | 128 | 108832 | 63716 | 1.71 |
-| `zlasyf_rk` | 128 | 107742 | 71834 | 1.50 |
-| `zlasyf_rook` | 128 | 106794 | 72729 | 1.47 |
+| `slasyf_rk` | 128 | 12741 | 20623 | 0.62 |
+| `slasyf_rook` | 128 | 12719 | 21396 | 0.59 |
+| `dlasyf_rk` | 128 | 20102 | 28200 | 0.71 |
+| `dlasyf_rook` | 128 | 20345 | 28505 | 0.71 |
+| `clahef_rk` | 128 | 64162 | 39474 | 1.63 |
+| `clahef_rook` | 128 | 68001 | 37368 | 1.82 |
+| `clasyf_rk` | 128 | 64244 | 40348 | 1.59 |
+| `clasyf_rook` | 128 | 64268 | 39156 | 1.64 |
+| `zlahef_rk` | 128 | 104968 | 72292 | 1.45 |
+| `zlahef_rook` | 128 | 107692 | 60936 | 1.77 |
+| `zlasyf_rk` | 128 | 105031 | 70630 | 1.49 |
+| `zlasyf_rook` | 128 | 108595 | 71201 | 1.53 |
 
 Function documentation: `slasyf_rk`: Real Single Precision implementation of `lasyf_rk`
 
@@ -15706,10 +15706,10 @@ pub fn zlatbs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatbs` | 128 | 1073 | 1425 | 0.75 |
-| `dlatbs` | 128 | 2265 | 2066 | 1.10 |
-| `clatbs` | 128 | 2048 | 2173 | 0.94 |
-| `zlatbs` | 128 | 3210 | 3730 | 0.86 |
+| `slatbs` | 128 | 1072 | 1376 | 0.78 |
+| `dlatbs` | 128 | 2221 | 1972 | 1.13 |
+| `clatbs` | 128 | 1807 | 2068 | 0.87 |
+| `zlatbs` | 128 | 3071 | 2958 | 1.04 |
 
 Function documentation: `slatbs`: Real Single Precision implementation of latbs
 
@@ -15792,10 +15792,10 @@ pub fn zlatdf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatdf` | 128 | 98 | 109 | 0.90 |
-| `dlatdf` | 128 | 101 | 102 | 0.99 |
-| `clatdf` | 128 | 264 | 243 | 1.09 |
-| `zlatdf` | 128 | 245 | 276 | 0.89 |
+| `slatdf` | 128 | 100 | 107 | 0.93 |
+| `dlatdf` | 128 | 98 | 101 | 0.98 |
+| `clatdf` | 128 | 260 | 235 | 1.10 |
+| `zlatdf` | 128 | 248 | 268 | 0.92 |
 
 Function documentation: `slatdf`: Real Single Precision implementation of latdf
 
@@ -15921,10 +15921,10 @@ pub fn zlatm1(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatm1` | 128 | 783 | 725 | 1.08 |
-| `dlatm1` | 128 | 724 | 736 | 0.98 |
-| `clatm1` | 128 | 6645 | 2936 | 2.26 |
-| `zlatm1` | 128 | 4133 | 3800 | 1.09 |
+| `slatm1` | 128 | 765 | 768 | 1.00 |
+| `dlatm1` | 128 | 716 | 750 | 0.95 |
+| `clatm1` | 128 | 6624 | 3001 | 2.21 |
+| `zlatm1` | 128 | 4068 | 3897 | 1.04 |
 
 Function documentation: `slatm1`: Real Single Precision implementation of `slatm1`
 
@@ -16138,10 +16138,10 @@ pub fn zlatm2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatm2` | 128 | 8 | 14 | 0.57 |
-| `dlatm2` | 128 | 6 | 9 | 0.66 |
-| `clatm2` | 128 | 7 | 7 | 1.01 |
-| `zlatm2` | 128 | 8 | 8 | 1.09 |
+| `slatm2` | 128 | 5 | 6 | 0.82 |
+| `dlatm2` | 128 | 5 | 7 | 0.71 |
+| `clatm2` | 128 | 6 | 8 | 0.72 |
+| `zlatm2` | 128 | 6 | 6 | 1.00 |
 
 Function documentation: `slatm2`: Real Single Precision implementation of `slatm2`
 
@@ -16372,10 +16372,10 @@ pub fn zlatm3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatm3` | 128 | 6 | 12 | 0.49 |
-| `dlatm3` | 128 | 7 | 7 | 0.99 |
-| `clatm3` | 128 | 7 | 8 | 0.90 |
-| `zlatm3` | 128 | 12 | 9 | 1.28 |
+| `slatm3` | 128 | 5 | 6 | 0.77 |
+| `dlatm3` | 128 | 5 | 7 | 0.82 |
+| `clatm3` | 128 | 6 | 7 | 0.87 |
+| `zlatm3` | 128 | 7 | 7 | 0.94 |
 
 Function documentation: `slatm3`: Real Single Precision implementation of `slatm3`
 
@@ -16587,10 +16587,10 @@ pub fn zlatm5(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatm5` | 128 | 398506 | 365810 | 1.09 |
-| `dlatm5` | 128 | 856833 | 667301 | 1.28 |
-| `clatm5` | 128 | 2779611 | 963951 | 2.88 |
-| `zlatm5` | 128 | 4409630 | 2097308 | 2.10 |
+| `slatm5` | 128 | 392932 | 242003 | 1.62 |
+| `dlatm5` | 128 | 854645 | 557770 | 1.53 |
+| `clatm5` | 128 | 2760657 | 1097005 | 2.52 |
+| `zlatm5` | 128 | 4362061 | 2108991 | 2.07 |
 
 Function documentation: `slatm5`: Real Single Precision implementation of `slatm5`
 
@@ -16774,10 +16774,10 @@ pub fn zlatm6(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatm6` | 128 | 21129 | 51082 | 0.41 |
-| `dlatm6` | 128 | 70634 | 89429 | 0.79 |
-| `clatm6` | 128 | 71488 | 119831 | 0.60 |
-| `zlatm6` | 128 | 122268 | 159728 | 0.77 |
+| `slatm6` | 128 | 17700 | 56519 | 0.31 |
+| `dlatm6` | 128 | 76104 | 97554 | 0.78 |
+| `clatm6` | 128 | 70091 | 104700 | 0.67 |
+| `zlatm6` | 128 | 118690 | 158124 | 0.75 |
 
 Function documentation: `slatm6`: Real Single Precision implementation of `slatm6`
 
@@ -16900,8 +16900,8 @@ pub fn dlatm7(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatm7` | 128 | 733 | 715 | 1.02 |
-| `dlatm7` | 128 | 711 | 743 | 0.96 |
+| `slatm7` | 128 | 757 | 1055 | 0.72 |
+| `dlatm7` | 128 | 701 | 726 | 0.97 |
 
 Function documentation: `slatm7`: Real Single Precision implementation of `slatm7`
 
@@ -17211,8 +17211,8 @@ pub fn zlatme(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `clatme` | 128 | 48835 | 35650 | 1.37 |
-| `zlatme` | 128 | 57605 | 47498 | 1.21 |
+| `clatme` | 128 | 48027 | 35188 | 1.36 |
+| `zlatme` | 128 | 54970 | 46038 | 1.19 |
 
 Function documentation: `slatme`: Real Single Precision implementation of `slatme`
 
@@ -17654,10 +17654,10 @@ pub fn zlatmr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatmr` | 128 | 49233 | 47796 | 1.03 |
-| `dlatmr` | 128 | 49084 | 47628 | 1.03 |
-| `clatmr` | 128 | 106547 | 80026 | 1.33 |
-| `zlatmr` | 128 | 81740 | 126787 | 0.64 |
+| `slatmr` | 128 | 48272 | 46665 | 1.03 |
+| `dlatmr` | 128 | 49897 | 47663 | 1.05 |
+| `clatmr` | 128 | 103355 | 79688 | 1.30 |
+| `zlatmr` | 128 | 80484 | 131484 | 0.61 |
 
 Function documentation: `slatmr`: Real Single Precision implementation of `slatmr`
 
@@ -17961,10 +17961,10 @@ pub fn zlatms(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatms` | 128 | 589014 | 417684 | 1.41 |
-| `dlatms` | 128 | 610672 | 450582 | 1.36 |
-| `clatms` | 128 | 1911238 | 1496466 | 1.28 |
-| `zlatms` | 128 | 1697059 | 1643694 | 1.03 |
+| `slatms` | 128 | 581780 | 422756 | 1.38 |
+| `dlatms` | 128 | 600255 | 444729 | 1.35 |
+| `clatms` | 128 | 1866779 | 1487546 | 1.25 |
+| `zlatms` | 128 | 1683910 | 1744814 | 0.97 |
 
 Function documentation: `slatms`: Real Single Precision implementation of `slatms`
 
@@ -18277,10 +18277,10 @@ pub fn zlatmt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatmt` | 128 | 594727 | 415350 | 1.43 |
-| `dlatmt` | 128 | 613971 | 448141 | 1.37 |
-| `clatmt` | 128 | 1908046 | 1494513 | 1.28 |
-| `zlatmt` | 128 | 1703466 | 1632022 | 1.04 |
+| `slatmt` | 128 | 577407 | 411156 | 1.40 |
+| `dlatmt` | 128 | 604122 | 447653 | 1.35 |
+| `clatmt` | 128 | 1875165 | 1494288 | 1.25 |
+| `zlatmt` | 128 | 1678484 | 1741048 | 0.96 |
 
 Function documentation: `slatmt`: Real Single Precision implementation of `slatmt`
 
@@ -18374,10 +18374,10 @@ pub fn zlatps(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatps` | 128 | 2431 | 3922 | 0.62 |
-| `dlatps` | 128 | 2992 | 4170 | 0.72 |
-| `clatps` | 128 | 6715 | 8246 | 0.81 |
-| `zlatps` | 128 | 8445 | 9529 | 0.89 |
+| `slatps` | 128 | 2397 | 3794 | 0.63 |
+| `dlatps` | 128 | 3314 | 3973 | 0.83 |
+| `clatps` | 128 | 6865 | 8368 | 0.82 |
+| `zlatps` | 128 | 7856 | 8192 | 0.96 |
 
 Function documentation: `slatps`: Real Single Precision implementation of latrs
 
@@ -18482,10 +18482,10 @@ pub fn zlatrd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatrd` | 128 | 83920 | 114222 | 0.73 |
-| `dlatrd` | 128 | 97872 | 123462 | 0.79 |
-| `clatrd` | 128 | 225791 | 274645 | 0.82 |
-| `zlatrd` | 128 | 363229 | 289279 | 1.26 |
+| `slatrd` | 128 | 81136 | 113802 | 0.71 |
+| `dlatrd` | 128 | 97797 | 124109 | 0.79 |
+| `clatrd` | 128 | 225372 | 290161 | 0.78 |
+| `zlatrd` | 128 | 357364 | 237096 | 1.51 |
 
 Function documentation: `slatrd`: Real Single Precision implementation of `latrd`
 
@@ -18583,10 +18583,10 @@ pub fn zlatrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatrs` | 128 | 2793 | 3754 | 0.74 |
-| `dlatrs` | 128 | 5957 | 4936 | 1.21 |
-| `clatrs` | 128 | 9400 | 8838 | 1.06 |
-| `zlatrs` | 128 | 16586 | 15862 | 1.05 |
+| `slatrs` | 128 | 2561 | 3965 | 0.65 |
+| `dlatrs` | 128 | 5936 | 6957 | 0.85 |
+| `clatrs` | 128 | 6965 | 8633 | 0.81 |
+| `zlatrs` | 128 | 15721 | 12781 | 1.23 |
 
 Function documentation: `slatrs`: Real Single Precision implementation of latrs
 
@@ -18656,10 +18656,10 @@ pub fn zlatrz(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatrz` | 128 | 56 | 55 | 1.01 |
-| `dlatrz` | 128 | 91 | 113 | 0.81 |
-| `clatrz` | 128 | 132 | 126 | 1.05 |
-| `zlatrz` | 128 | 192 | 167 | 1.15 |
+| `slatrz` | 128 | 51 | 55 | 0.93 |
+| `dlatrz` | 128 | 88 | 102 | 0.87 |
+| `clatrz` | 128 | 125 | 116 | 1.08 |
+| `zlatrz` | 128 | 186 | 161 | 1.15 |
 
 Function documentation: `slatrz`: Real Single Precision implementation of latrz
 
@@ -18808,14 +18808,14 @@ pub fn zlatsqr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slamtsqr` | 128 | 247014 | 197556 | 1.25 |
-| `slatsqr` | 128 | 211189 | 216068 | 0.98 |
-| `dlamtsqr` | 128 | 346416 | 249968 | 1.39 |
-| `dlatsqr` | 128 | 263480 | 236722 | 1.11 |
-| `clamtsqr` | 128 | 811818 | 896909 | 0.91 |
-| `clatsqr` | 128 | 607426 | 734086 | 0.83 |
-| `zlamtsqr` | 128 | 1275410 | 680488 | 1.87 |
-| `zlatsqr` | 128 | 913192 | 526606 | 1.73 |
+| `slamtsqr` | 128 | 254190 | 102269 | 2.49 |
+| `slatsqr` | 128 | 216842 | 138774 | 1.56 |
+| `dlamtsqr` | 128 | 343450 | 191463 | 1.79 |
+| `dlatsqr` | 128 | 261184 | 178925 | 1.46 |
+| `clamtsqr` | 128 | 805163 | 329611 | 2.44 |
+| `clatsqr` | 128 | 617110 | 360629 | 1.71 |
+| `zlamtsqr` | 128 | 1269108 | 625722 | 2.03 |
+| `zlatsqr` | 128 | 906226 | 577852 | 1.57 |
 
 Function documentation: `slamtsqr`: Applies the `Q` of the tall-skinny QR to `c`.
 
@@ -18854,10 +18854,10 @@ pub fn zlauu2(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32) 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slauu2` | 128 | 63692 | 72652 | 0.88 |
-| `dlauu2` | 128 | 72734 | 77149 | 0.94 |
-| `clauu2` | 128 | 151998 | 224180 | 0.68 |
-| `zlauu2` | 128 | 195266 | 258752 | 0.75 |
+| `slauu2` | 128 | 61804 | 69580 | 0.89 |
+| `dlauu2` | 128 | 70536 | 72729 | 0.97 |
+| `clauu2` | 128 | 152162 | 314233 | 0.48 |
+| `zlauu2` | 128 | 195261 | 299343 | 0.65 |
 
 Function documentation: `slauu2`: Real Single Precision implementation of lauu2
 
@@ -18911,18 +18911,18 @@ pub fn zlauum_recursive(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slauum` | 128 | 57409 | 63008 | 0.91 |
-| `slauum_blocked` | 128 | 59777 | 64629 | 0.92 |
-| `slauum_recursive` | 128 | 59498 | 62723 | 0.95 |
-| `dlauum` | 128 | 62372 | 63767 | 0.98 |
-| `dlauum_blocked` | 128 | 61689 | 65790 | 0.94 |
-| `dlauum_recursive` | 128 | 60568 | 63567 | 0.95 |
-| `clauum` | 128 | 154767 | 206462 | 0.75 |
-| `clauum_blocked` | 128 | 149872 | 218765 | 0.69 |
-| `clauum_recursive` | 128 | 149585 | 206480 | 0.72 |
-| `zlauum` | 128 | 199290 | 135313 | 1.47 |
-| `zlauum_blocked` | 128 | 199570 | 162443 | 1.23 |
-| `zlauum_recursive` | 128 | 198870 | 134786 | 1.48 |
+| `slauum` | 128 | 57369 | 49382 | 1.16 |
+| `slauum_blocked` | 128 | 58994 | 51617 | 1.14 |
+| `slauum_recursive` | 128 | 57393 | 49369 | 1.16 |
+| `dlauum` | 128 | 60580 | 50554 | 1.20 |
+| `dlauum_blocked` | 128 | 61561 | 54304 | 1.13 |
+| `dlauum_recursive` | 128 | 60445 | 52321 | 1.16 |
+| `clauum` | 128 | 153944 | 204061 | 0.75 |
+| `clauum_blocked` | 128 | 154153 | 229032 | 0.67 |
+| `clauum_recursive` | 128 | 148276 | 204265 | 0.73 |
+| `zlauum` | 128 | 197608 | 134657 | 1.47 |
+| `zlauum_blocked` | 128 | 198157 | 167509 | 1.18 |
+| `zlauum_recursive` | 128 | 198398 | 134056 | 1.48 |
 
 Function documentation: `slauum`: Real Single Precision implementation of lauum
 
@@ -19143,24 +19143,24 @@ pub fn zla_syrpvgrw(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sla_gbrpvgrw` | 128 | 1290 | 1138 | 1.13 |
-| `sla_gerpvgrw` | 128 | 3865 | 6786 | 0.57 |
-| `sla_porpvgrw` | 128 | 4784 | 5287 | 0.90 |
-| `sla_syrpvgrw` | 128 | 13684 | 18258 | 0.75 |
-| `dla_gbrpvgrw` | 128 | 2151 | 2096 | 1.03 |
-| `dla_gerpvgrw` | 128 | 8753 | 12182 | 0.72 |
-| `dla_porpvgrw` | 128 | 8149 | 8296 | 0.98 |
-| `dla_syrpvgrw` | 128 | 16603 | 23722 | 0.70 |
-| `cla_gbrpvgrw` | 128 | 2289 | 2231 | 1.03 |
-| `cla_gerpvgrw` | 128 | 10422 | 10755 | 0.97 |
-| `cla_herpvgrw` | 128 | 17341 | 23360 | 0.74 |
-| `cla_porpvgrw` | 128 | 9761 | 7879 | 1.24 |
-| `cla_syrpvgrw` | 128 | 17266 | 23070 | 0.75 |
-| `zla_gbrpvgrw` | 128 | 3676 | 3642 | 1.01 |
-| `zla_gerpvgrw` | 128 | 20878 | 20825 | 1.00 |
-| `zla_herpvgrw` | 128 | 28718 | 32065 | 0.90 |
-| `zla_porpvgrw` | 128 | 24987 | 13846 | 1.80 |
-| `zla_syrpvgrw` | 128 | 29415 | 31599 | 0.93 |
+| `sla_gbrpvgrw` | 128 | 1110 | 1307 | 0.85 |
+| `sla_gerpvgrw` | 128 | 4023 | 5728 | 0.70 |
+| `sla_porpvgrw` | 128 | 4933 | 5298 | 0.93 |
+| `sla_syrpvgrw` | 128 | 13822 | 17037 | 0.81 |
+| `dla_gbrpvgrw` | 128 | 2299 | 2284 | 1.01 |
+| `dla_gerpvgrw` | 128 | 8852 | 11662 | 0.76 |
+| `dla_porpvgrw` | 128 | 9065 | 8538 | 1.06 |
+| `dla_syrpvgrw` | 128 | 16541 | 21950 | 0.75 |
+| `cla_gbrpvgrw` | 128 | 2504 | 2535 | 0.99 |
+| `cla_gerpvgrw` | 128 | 10440 | 13034 | 0.80 |
+| `cla_herpvgrw` | 128 | 17814 | 22146 | 0.80 |
+| `cla_porpvgrw` | 128 | 9867 | 8912 | 1.11 |
+| `cla_syrpvgrw` | 128 | 17758 | 22111 | 0.80 |
+| `zla_gbrpvgrw` | 128 | 3839 | 4042 | 0.95 |
+| `zla_gerpvgrw` | 128 | 22180 | 21785 | 1.02 |
+| `zla_herpvgrw` | 128 | 30074 | 30866 | 0.97 |
+| `zla_porpvgrw` | 128 | 25828 | 14742 | 1.75 |
+| `zla_syrpvgrw` | 128 | 29129 | 31308 | 0.93 |
 
 Function documentation: `sla_gbrpvgrw`: Reciprocal pivot growth for a band LU factorization.
 
@@ -19342,18 +19342,18 @@ pub fn zsytrf_aa_work_size(uplo: Uplo, n: i32) -> usize
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slasyf_aa` | 128 | 11060 | 18885 | 0.59 |
-| `ssytrf_aa` | 128 | 40560 | 81005 | 0.50 |
-| `dlasyf_aa` | 128 | 19135 | 26271 | 0.73 |
-| `dsytrf_aa` | 128 | 67227 | 107464 | 0.63 |
-| `chetrf_aa` | 128 | 158978 | 154170 | 1.03 |
-| `clahef_aa` | 128 | 31466 | 31361 | 1.00 |
-| `clasyf_aa` | 128 | 29307 | 30386 | 0.96 |
-| `csytrf_aa` | 128 | 150724 | 142538 | 1.06 |
-| `zhetrf_aa` | 128 | 278250 | 265805 | 1.05 |
-| `zlahef_aa` | 128 | 55629 | 56795 | 0.98 |
-| `zlasyf_aa` | 128 | 53477 | 53709 | 1.00 |
-| `zsytrf_aa` | 128 | 254319 | 237956 | 1.07 |
+| `slasyf_aa` | 128 | 11510 | 15225 | 0.76 |
+| `ssytrf_aa` | 128 | 39872 | 83463 | 0.48 |
+| `dlasyf_aa` | 128 | 19121 | 25929 | 0.74 |
+| `dsytrf_aa` | 128 | 68406 | 106002 | 0.65 |
+| `chetrf_aa` | 128 | 153958 | 145152 | 1.06 |
+| `clahef_aa` | 128 | 28526 | 32619 | 0.87 |
+| `clasyf_aa` | 128 | 29516 | 31379 | 0.94 |
+| `csytrf_aa` | 128 | 146338 | 134597 | 1.09 |
+| `zhetrf_aa` | 128 | 275009 | 259735 | 1.06 |
+| `zlahef_aa` | 128 | 55942 | 55533 | 1.01 |
+| `zlasyf_aa` | 128 | 50455 | 51739 | 0.98 |
+| `zsytrf_aa` | 128 | 252534 | 234476 | 1.08 |
 
 Function documentation: `slasyf_aa`: Real Single Precision implementation of `lasyf_aa`
 

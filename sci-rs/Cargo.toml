@@ -15,6 +15,11 @@ readme.workspace = true
 name = "sci_rs"
 path = "src/lib.rs"
 
+[features]
+# Faster kernels that need `unsafe` (wider vector instructions picked at run time, ...). Off by default: the default
+# build is safe Rust.
+unsafe = ["num-core/unsafe", "num-rs/unsafe", "lapack-rs/unsafe"]
+
 [dependencies]
 fortran-array = { path = "../array/fortran" }
 lapack-rs = { path = "../lapack-rs" }

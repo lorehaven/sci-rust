@@ -141,10 +141,10 @@ pub fn zgbmv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbmv` | 1000 | 10051 | 32504 | 0.31 |
-| `dgbmv` | 1000 | 11080 | 23473 | 0.47 |
-| `cgbmv` | 1000 | 17665 | 20998 | 0.84 |
-| `zgbmv` | 1000 | 33896 | 28551 | 1.19 |
+| `sgbmv` | 1000 | 9883 | 14064 | 0.70 |
+| `dgbmv` | 1000 | 11218 | 13429 | 0.84 |
+| `cgbmv` | 1000 | 18131 | 20504 | 0.88 |
+| `zgbmv` | 1000 | 33131 | 33395 | 0.99 |
 
 Function documentation: `sgbmv`: Real Single Precision implementation of gbmv
 
@@ -256,10 +256,10 @@ pub fn zgemv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgemv` | 1000 | 186132 | 114482 | 1.63 |
-| `dgemv` | 1000 | 337086 | 206148 | 1.64 |
-| `cgemv` | 1000 | 452876 | 246869 | 1.83 |
-| `zgemv` | 1000 | 876530 | 467394 | 1.88 |
+| `sgemv` | 1000 | 175188 | 113414 | 1.54 |
+| `dgemv` | 1000 | 328243 | 201087 | 1.63 |
+| `cgemv` | 1000 | 454269 | 252945 | 1.80 |
+| `zgemv` | 1000 | 850433 | 462973 | 1.84 |
 
 Function documentation: `sgemv`: Real Single Precision implementation of gemv
 
@@ -385,12 +385,12 @@ pub fn zgeru(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sger` | 1000 | 195916 | 182810 | 1.07 |
-| `dger` | 1000 | 386483 | 371433 | 1.04 |
-| `cgerc` | 1000 | 314280 | 351878 | 0.89 |
-| `cgeru` | 1000 | 341683 | 335101 | 1.02 |
-| `zgerc` | 1000 | 733865 | 766371 | 0.96 |
-| `zgeru` | 1000 | 731553 | 764148 | 0.96 |
+| `sger` | 1000 | 192550 | 187578 | 1.03 |
+| `dger` | 1000 | 377315 | 355987 | 1.06 |
+| `cgerc` | 1000 | 328004 | 350184 | 0.94 |
+| `cgeru` | 1000 | 322595 | 355062 | 0.91 |
+| `zgerc` | 1000 | 709608 | 753475 | 0.94 |
+| `zgeru` | 1000 | 731832 | 755327 | 0.97 |
 
 Function documentation: `sger`: Real Single Precision rank-1 update, `A := alpha*x*yᵀ + A`.
 
@@ -493,10 +493,10 @@ pub fn zhbmv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssbmv` | 1000 | 10506 | 12086 | 0.87 |
-| `dsbmv` | 1000 | 13250 | 12425 | 1.07 |
-| `chbmv` | 1000 | 14319 | 15017 | 0.95 |
-| `zhbmv` | 1000 | 105204 | 62273 | 1.69 |
+| `ssbmv` | 1000 | 10304 | 14589 | 0.71 |
+| `dsbmv` | 1000 | 13022 | 14554 | 0.89 |
+| `chbmv` | 1000 | 14538 | 20282 | 0.72 |
+| `zhbmv` | 1000 | 100161 | 57784 | 1.73 |
 
 Function documentation: `ssbmv`: Real Single Precision symmetric band matrix-vector product.
 
@@ -634,14 +634,14 @@ pub fn dskewsyr2k(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sskewsymm` | 200 | 990454 | 1703501 | 0.58 |
-| `sskewsymv` | 1000 | 253778 | 477869 | 0.53 |
-| `sskewsyr2` | 1000 | 198956 | 154428 | 1.29 |
-| `sskewsyr2k` | 200 | 394185 | 334784 | 1.18 |
-| `dskewsymm` | 200 | 1074832 | 1738001 | 0.62 |
-| `dskewsymv` | 1000 | 353918 | 601017 | 0.59 |
-| `dskewsyr2` | 1000 | 366263 | 292434 | 1.25 |
-| `dskewsyr2k` | 200 | 734312 | 569630 | 1.29 |
+| `sskewsymm` | 200 | 983877 | 1620174 | 0.61 |
+| `sskewsymv` | 1000 | 242056 | 367290 | 0.66 |
+| `sskewsyr2` | 1000 | 181364 | 151642 | 1.20 |
+| `sskewsyr2k` | 200 | 386586 | 328852 | 1.18 |
+| `dskewsymm` | 200 | 1058798 | 1634406 | 0.65 |
+| `dskewsymv` | 1000 | 340835 | 492966 | 0.69 |
+| `dskewsyr2` | 1000 | 351804 | 285010 | 1.23 |
+| `dskewsyr2k` | 200 | 718593 | 552846 | 1.30 |
 
 Function documentation: `sskewsymm`: Skew-symmetric matrix-matrix product `C := alpha*A*B + beta*C` (`Side::Left`) or `C := alpha*B*A + beta*C` (`Side::Right`).
 
@@ -758,12 +758,12 @@ pub fn zspmv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sspmv` | 1000 | 167532 | 176079 | 0.95 |
-| `dspmv` | 1000 | 176229 | 181126 | 0.97 |
-| `chpmv` | 1000 | 264971 | 374202 | 0.71 |
-| `cspmv` | 1000 | 260561 | 375497 | 0.69 |
-| `zhpmv` | 1000 | 490309 | 347066 | 1.41 |
-| `zspmv` | 1000 | 457497 | 396947 | 1.15 |
+| `sspmv` | 1000 | 163942 | 174471 | 0.94 |
+| `dspmv` | 1000 | 175142 | 180371 | 0.97 |
+| `chpmv` | 1000 | 264239 | 252292 | 1.05 |
+| `cspmv` | 1000 | 256314 | 292465 | 0.88 |
+| `zhpmv` | 1000 | 475321 | 398078 | 1.19 |
+| `zspmv` | 1000 | 463152 | 339876 | 1.36 |
 
 Function documentation: `sspmv`: Real Single Precision symmetric packed matrix-vector product.
 
@@ -861,12 +861,12 @@ pub fn zspr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sspr` | 1000 | 86944 | 88537 | 0.98 |
-| `dspr` | 1000 | 174681 | 175108 | 1.00 |
-| `chpr` | 1000 | 157945 | 163286 | 0.97 |
-| `cspr` | 1000 | 158718 | 170880 | 0.93 |
-| `zhpr` | 1000 | 340957 | 359901 | 0.95 |
-| `zspr` | 1000 | 344100 | 344548 | 1.00 |
+| `sspr` | 1000 | 76284 | 87389 | 0.87 |
+| `dspr` | 1000 | 180890 | 177928 | 1.02 |
+| `chpr` | 1000 | 159359 | 166082 | 0.96 |
+| `cspr` | 1000 | 158033 | 172404 | 0.92 |
+| `zhpr` | 1000 | 347269 | 344085 | 1.01 |
+| `zspr` | 1000 | 330963 | 344438 | 0.96 |
 
 Function documentation: `sspr`: Real Single Precision symmetric packed rank-1 update.
 
@@ -953,10 +953,10 @@ pub fn zhpr2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sspr2` | 1000 | 79545 | 85149 | 0.93 |
-| `dspr2` | 1000 | 163014 | 169836 | 0.96 |
-| `chpr2` | 1000 | 240449 | 161988 | 1.48 |
-| `zhpr2` | 1000 | 472988 | 409979 | 1.15 |
+| `sspr2` | 1000 | 80303 | 82116 | 0.98 |
+| `dspr2` | 1000 | 167882 | 164163 | 1.02 |
+| `chpr2` | 1000 | 239702 | 171602 | 1.40 |
+| `zhpr2` | 1000 | 461749 | 372718 | 1.24 |
 
 Function documentation: `sspr2`: Real Single Precision symmetric packed rank-2 update.
 
@@ -1088,12 +1088,12 @@ pub fn zsymv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssymv` | 1000 | 253450 | 267179 | 0.95 |
-| `dsymv` | 1000 | 356667 | 357267 | 1.00 |
-| `chemv` | 1000 | 440228 | 514452 | 0.86 |
-| `csymv` | 1000 | 445652 | 463232 | 0.96 |
-| `zhemv` | 1000 | 729337 | 646672 | 1.13 |
-| `zsymv` | 1000 | 681332 | 588105 | 1.16 |
+| `ssymv` | 1000 | 243038 | 249141 | 0.98 |
+| `dsymv` | 1000 | 344243 | 350595 | 0.98 |
+| `chemv` | 1000 | 444519 | 452263 | 0.98 |
+| `csymv` | 1000 | 430477 | 513873 | 0.84 |
+| `zhemv` | 1000 | 703532 | 606589 | 1.16 |
+| `zsymv` | 1000 | 686055 | 617648 | 1.11 |
 
 Function documentation: `ssymv`: Real Single Precision symmetric matrix-vector product.
 
@@ -1203,12 +1203,12 @@ pub fn zsyr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyr` | 1000 | 162189 | 130235 | 1.25 |
-| `dsyr` | 1000 | 337560 | 244740 | 1.38 |
-| `cher` | 1000 | 392322 | 336457 | 1.17 |
-| `csyr` | 1000 | 385364 | 339917 | 1.13 |
-| `zher` | 1000 | 701144 | 679989 | 1.03 |
-| `zsyr` | 1000 | 649862 | 633436 | 1.03 |
+| `ssyr` | 1000 | 158395 | 126641 | 1.25 |
+| `dsyr` | 1000 | 321742 | 237507 | 1.35 |
+| `cher` | 1000 | 388048 | 345494 | 1.12 |
+| `csyr` | 1000 | 398409 | 350933 | 1.14 |
+| `zher` | 1000 | 680288 | 643377 | 1.06 |
+| `zsyr` | 1000 | 644085 | 633816 | 1.02 |
 
 Function documentation: `ssyr`: Real Single Precision symmetric rank-1 update.
 
@@ -1301,10 +1301,10 @@ pub fn zher2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyr2` | 1000 | 197434 | 154424 | 1.28 |
-| `dsyr2` | 1000 | 368507 | 287105 | 1.28 |
-| `cher2` | 1000 | 429798 | 363375 | 1.18 |
-| `zher2` | 1000 | 778898 | 734271 | 1.06 |
+| `ssyr2` | 1000 | 181529 | 144991 | 1.25 |
+| `dsyr2` | 1000 | 348908 | 275438 | 1.27 |
+| `cher2` | 1000 | 435244 | 376849 | 1.15 |
+| `zher2` | 1000 | 740275 | 696696 | 1.06 |
 
 Function documentation: `ssyr2`: Real Single Precision symmetric rank-2 update.
 
@@ -1413,10 +1413,10 @@ pub fn ztbmv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stbmv` | 1000 | 9383 | 8427 | 1.11 |
-| `dtbmv` | 1000 | 13376 | 9198 | 1.45 |
-| `ctbmv` | 1000 | 13489 | 10841 | 1.24 |
-| `ztbmv` | 1000 | 16380 | 10855 | 1.51 |
+| `stbmv` | 1000 | 9089 | 10196 | 0.89 |
+| `dtbmv` | 1000 | 11316 | 9343 | 1.21 |
+| `ctbmv` | 1000 | 13298 | 9868 | 1.35 |
+| `ztbmv` | 1000 | 15711 | 11269 | 1.39 |
 
 Function documentation: `stbmv`: Real Single Precision implementation of tbmv
 
@@ -1514,10 +1514,10 @@ pub fn ztbsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stbsv` | 1000 | 9139 | 9915 | 0.92 |
-| `dtbsv` | 1000 | 9822 | 10572 | 0.93 |
-| `ctbsv` | 1000 | 20010 | 12852 | 1.56 |
-| `ztbsv` | 1000 | 17527 | 12754 | 1.37 |
+| `stbsv` | 1000 | 8658 | 10425 | 0.83 |
+| `dtbsv` | 1000 | 9335 | 10716 | 0.87 |
+| `ctbsv` | 1000 | 19460 | 12735 | 1.53 |
+| `ztbsv` | 1000 | 16624 | 16645 | 1.00 |
 
 Function documentation: `stbsv`: Real Single Precision implementation of tbsv
 
@@ -1601,10 +1601,10 @@ pub fn ztpmv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stpmv` | 1000 | 51744 | 52553 | 0.98 |
-| `dtpmv` | 1000 | 100831 | 107684 | 0.94 |
-| `ctpmv` | 1000 | 177517 | 127747 | 1.39 |
-| `ztpmv` | 1000 | 271127 | 272520 | 0.99 |
+| `stpmv` | 1000 | 49585 | 51021 | 0.97 |
+| `dtpmv` | 1000 | 96134 | 104676 | 0.92 |
+| `ctpmv` | 1000 | 174364 | 123336 | 1.41 |
+| `ztpmv` | 1000 | 267754 | 276914 | 0.97 |
 
 Function documentation: `stpmv`: Real Single Precision implementation of tpmv
 
@@ -1692,10 +1692,10 @@ pub fn ztpsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stpsv` | 1000 | 52021 | 51743 | 1.01 |
-| `dtpsv` | 1000 | 97020 | 94630 | 1.03 |
-| `ctpsv` | 1000 | 144123 | 108089 | 1.33 |
-| `ztpsv` | 1000 | 286965 | 216957 | 1.32 |
+| `stpsv` | 1000 | 49552 | 46997 | 1.05 |
+| `dtpsv` | 1000 | 93977 | 90215 | 1.04 |
+| `ctpsv` | 1000 | 142230 | 107907 | 1.32 |
+| `ztpsv` | 1000 | 266726 | 213615 | 1.25 |
 
 Function documentation: `stpsv`: Real Single Precision implementation of tpsv
 
@@ -1789,10 +1789,10 @@ pub fn ztrmv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strmv` | 1000 | 168336 | 94219 | 1.79 |
-| `dtrmv` | 1000 | 309178 | 180695 | 1.71 |
-| `ctrmv` | 1000 | 409510 | 335294 | 1.22 |
-| `ztrmv` | 1000 | 581501 | 538806 | 1.08 |
+| `strmv` | 1000 | 163446 | 90493 | 1.81 |
+| `dtrmv` | 1000 | 312472 | 175787 | 1.78 |
+| `ctrmv` | 1000 | 402457 | 303800 | 1.32 |
+| `ztrmv` | 1000 | 555658 | 513450 | 1.08 |
 
 Function documentation: `strmv`: Real Single Precision implementation of trmv
 
@@ -1883,10 +1883,10 @@ pub fn ztrsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strsv` | 1000 | 121921 | 95759 | 1.27 |
-| `dtrsv` | 1000 | 264239 | 167095 | 1.58 |
-| `ctrsv` | 1000 | 373299 | 317551 | 1.18 |
-| `ztrsv` | 1000 | 600459 | 534243 | 1.12 |
+| `strsv` | 1000 | 119290 | 90242 | 1.32 |
+| `dtrsv` | 1000 | 252732 | 164489 | 1.54 |
+| `ctrsv` | 1000 | 357051 | 302496 | 1.18 |
+| `ztrsv` | 1000 | 551597 | 545016 | 1.01 |
 
 Function documentation: `strsv`: Real Single Precision implementation of trsv
 

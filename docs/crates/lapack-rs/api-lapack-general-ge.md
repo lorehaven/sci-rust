@@ -145,10 +145,10 @@ pub fn zgebak(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgebak` | 128 | 29410 | 15020 | 1.96 |
-| `dgebak` | 128 | 55220 | 35604 | 1.55 |
-| `cgebak` | 128 | 57971 | 35165 | 1.65 |
-| `zgebak` | 128 | 79514 | 68871 | 1.15 |
+| `sgebak` | 128 | 29546 | 14976 | 1.97 |
+| `dgebak` | 128 | 55057 | 29950 | 1.84 |
+| `cgebak` | 128 | 55579 | 31531 | 1.76 |
+| `zgebak` | 128 | 81704 | 70785 | 1.15 |
 
 Function documentation: `sgebak`: Real Single Precision implementation of `gebak`
 
@@ -232,10 +232,10 @@ pub fn zgebal(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgebal` | 128 | 29409 | 43711 | 0.67 |
-| `dgebal` | 128 | 28908 | 42449 | 0.68 |
-| `cgebal` | 128 | 63721 | 76586 | 0.83 |
-| `zgebal` | 128 | 62669 | 71805 | 0.87 |
+| `sgebal` | 128 | 29116 | 38369 | 0.76 |
+| `dgebal` | 128 | 28991 | 40710 | 0.71 |
+| `cgebal` | 128 | 63213 | 63974 | 0.99 |
+| `zgebal` | 128 | 60281 | 71644 | 0.84 |
 
 Function documentation: `sgebal`: Real Single Precision implementation of `gebal`
 
@@ -340,10 +340,10 @@ pub fn zgebd2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgebd2` | 128 | 272204 | 254503 | 1.07 |
-| `dgebd2` | 128 | 394954 | 342715 | 1.15 |
-| `cgebd2` | 128 | 889164 | 825675 | 1.08 |
-| `zgebd2` | 128 | 1482932 | 776218 | 1.91 |
+| `sgebd2` | 128 | 274255 | 250060 | 1.10 |
+| `dgebd2` | 128 | 403903 | 329290 | 1.23 |
+| `cgebd2` | 128 | 886009 | 789216 | 1.12 |
+| `zgebd2` | 128 | 1473192 | 919440 | 1.60 |
 
 Function documentation: `sgebd2`: Real Single Precision implementation of `gebd2`
 
@@ -447,10 +447,10 @@ pub fn zgebrd_work_size(m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgebrd` | 64 | 37250 | 48249 | 0.77 |
-| `dgebrd` | 64 | 48992 | 53948 | 0.91 |
-| `cgebrd` | 64 | 125773 | 112692 | 1.12 |
-| `zgebrd` | 64 | 200567 | 111529 | 1.80 |
+| `sgebrd` | 64 | 38517 | 48277 | 0.80 |
+| `dgebrd` | 64 | 49085 | 55025 | 0.89 |
+| `cgebrd` | 64 | 124447 | 111838 | 1.11 |
+| `zgebrd` | 64 | 187026 | 125814 | 1.49 |
 
 Function documentation: `sgebrd`: Real Single Precision implementation of `gebrd`
 
@@ -532,10 +532,10 @@ pub fn zgecon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgecon` | 128 | 25292 | 38811 | 0.65 |
-| `dgecon` | 128 | 22201 | 28089 | 0.79 |
-| `cgecon` | 128 | 77780 | 94988 | 0.82 |
-| `zgecon` | 128 | 59612 | 62482 | 0.95 |
+| `sgecon` | 128 | 25166 | 36507 | 0.69 |
+| `dgecon` | 128 | 22767 | 25244 | 0.90 |
+| `cgecon` | 128 | 77595 | 88320 | 0.88 |
+| `zgecon` | 128 | 61476 | 62307 | 0.99 |
 
 Function documentation: `sgecon`: Real Single Precision implementation of gecon
 
@@ -671,14 +671,14 @@ pub fn zgeequb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeequ` | 128 | 3178 | 2633 | 1.21 |
-| `sgeequb` | 128 | 4076 | 3620 | 1.13 |
-| `dgeequ` | 128 | 8697 | 4958 | 1.75 |
-| `dgeequb` | 128 | 9641 | 6106 | 1.58 |
-| `cgeequ` | 128 | 9405 | 4803 | 1.96 |
-| `cgeequb` | 128 | 9495 | 5812 | 1.63 |
-| `zgeequ` | 128 | 16497 | 10046 | 1.64 |
-| `zgeequb` | 128 | 17278 | 11614 | 1.49 |
+| `sgeequ` | 128 | 3181 | 2503 | 1.27 |
+| `sgeequb` | 128 | 4082 | 3146 | 1.30 |
+| `dgeequ` | 128 | 8792 | 5150 | 1.71 |
+| `dgeequb` | 128 | 8408 | 5918 | 1.42 |
+| `cgeequ` | 128 | 9814 | 4712 | 2.08 |
+| `cgeequb` | 128 | 10400 | 5576 | 1.87 |
+| `zgeequ` | 128 | 17114 | 9397 | 1.82 |
+| `zgeequb` | 128 | 17463 | 10019 | 1.74 |
 
 Function documentation: `sgeequ`: Real Single Precision implementation of geequ
 
@@ -903,14 +903,14 @@ pub fn zgeesx_work_size(jobvs: EigJob, sense: Sense, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgees` | 64 | 245794 | 258573 | 0.95 |
-| `sgeesx` | 64 | 244415 | 257620 | 0.95 |
-| `dgees` | 64 | 373280 | 344372 | 1.08 |
-| `dgeesx` | 64 | 371573 | 340311 | 1.09 |
-| `cgees` | 64 | 918199 | 896297 | 1.02 |
-| `cgeesx` | 64 | 924644 | 919932 | 1.01 |
-| `zgees` | 64 | 1644892 | 1133785 | 1.45 |
-| `zgeesx` | 64 | 1672394 | 1135072 | 1.47 |
+| `sgees` | 64 | 252086 | 272859 | 0.92 |
+| `sgeesx` | 64 | 247334 | 283351 | 0.87 |
+| `dgees` | 64 | 372141 | 358819 | 1.04 |
+| `dgeesx` | 64 | 369877 | 355777 | 1.04 |
+| `cgees` | 64 | 908010 | 950009 | 0.96 |
+| `cgeesx` | 64 | 905702 | 951636 | 0.95 |
+| `zgees` | 64 | 1632838 | 1149724 | 1.42 |
+| `zgeesx` | 64 | 1656196 | 1152053 | 1.44 |
 
 Function documentation: `sgees`: Real Single Precision implementation of `gees`
 
@@ -1037,10 +1037,10 @@ pub fn zgeev_work_size(jobvl: EigJob, jobvr: EigJob, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeev` | 64 | 337958 | 517417 | 0.65 |
-| `dgeev` | 64 | 487488 | 659657 | 0.74 |
-| `cgeev` | 64 | 1198176 | 1120139 | 1.07 |
-| `zgeev` | 64 | 2002591 | 1432682 | 1.40 |
+| `sgeev` | 64 | 347938 | 524843 | 0.66 |
+| `dgeev` | 64 | 481980 | 659716 | 0.73 |
+| `cgeev` | 64 | 1180408 | 1159454 | 1.02 |
+| `zgeev` | 64 | 2059676 | 1473894 | 1.40 |
 
 Function documentation: `sgeev`: Real Single Precision implementation of `geev`
 
@@ -1201,10 +1201,10 @@ pub fn zgeevx_work_size(jobvl: EigJob, jobvr: EigJob, sense: Sense, n: i32) -> i
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeevx` | 64 | 330013 | 526401 | 0.63 |
-| `dgeevx` | 64 | 492684 | 642578 | 0.77 |
-| `cgeevx` | 64 | 1213260 | 1104970 | 1.10 |
-| `zgeevx` | 64 | 2044369 | 1419052 | 1.44 |
+| `sgeevx` | 64 | 337365 | 521492 | 0.65 |
+| `dgeevx` | 64 | 473924 | 627559 | 0.76 |
+| `cgeevx` | 64 | 1173430 | 1128726 | 1.04 |
+| `zgeevx` | 64 | 2003841 | 1443582 | 1.39 |
 
 Function documentation: `sgeevx`: Real Single Precision implementation of `geevx`
 
@@ -1290,10 +1290,10 @@ pub fn zgehd2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgehd2` | 128 | 283206 | 258582 | 1.10 |
-| `dgehd2` | 128 | 450560 | 352276 | 1.28 |
-| `cgehd2` | 128 | 1067164 | 821073 | 1.30 |
-| `zgehd2` | 128 | 1732558 | 833379 | 2.08 |
+| `sgehd2` | 128 | 283835 | 239600 | 1.18 |
+| `dgehd2` | 128 | 431923 | 333137 | 1.30 |
+| `cgehd2` | 128 | 1029098 | 817122 | 1.26 |
+| `zgehd2` | 128 | 1722266 | 988806 | 1.74 |
 
 Function documentation: `sgehd2`: Real Single Precision implementation of `gehd2`
 
@@ -1390,10 +1390,10 @@ pub fn zgehrd_work_size(n: i32, ilo: i32, ihi: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgehrd` | 64 | 37878 | 44908 | 0.84 |
-| `dgehrd` | 64 | 54426 | 51381 | 1.06 |
-| `cgehrd` | 64 | 140190 | 110708 | 1.27 |
-| `zgehrd` | 64 | 222023 | 113874 | 1.95 |
+| `sgehrd` | 64 | 37598 | 41432 | 0.91 |
+| `dgehrd` | 64 | 54829 | 48907 | 1.12 |
+| `cgehrd` | 64 | 139737 | 107009 | 1.31 |
+| `zgehrd` | 64 | 219893 | 128910 | 1.71 |
 
 Function documentation: `sgehrd`: Real Single Precision implementation of `gehrd`
 
@@ -1545,10 +1545,10 @@ pub fn zgejsv_work_size(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgejsv` | 64 | 702185 | 854843 | 0.82 |
-| `dgejsv` | 64 | 1039102 | 1160506 | 0.90 |
-| `cgejsv` | 64 | 1734236 | 2223136 | 0.78 |
-| `zgejsv` | 64 | 3108724 | 2707919 | 1.15 |
+| `sgejsv` | 64 | 697406 | 954758 | 0.73 |
+| `dgejsv` | 64 | 993576 | 1293756 | 0.77 |
+| `cgejsv` | 64 | 1713572 | 1758282 | 0.97 |
+| `zgejsv` | 64 | 3090025 | 2742060 | 1.13 |
 
 Function documentation: `sgejsv`: Real Single Precision implementation of gejsv
 
@@ -1669,10 +1669,10 @@ pub fn zgelq2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelq2` | 128 | 87790 | 93494 | 0.94 |
-| `dgelq2` | 128 | 160698 | 145284 | 1.11 |
-| `cgelq2` | 128 | 420187 | 218934 | 1.92 |
-| `zgelq2` | 128 | 768040 | 404079 | 1.90 |
+| `sgelq2` | 128 | 91315 | 86919 | 1.05 |
+| `dgelq2` | 128 | 158784 | 138471 | 1.15 |
+| `cgelq2` | 128 | 434434 | 224818 | 1.93 |
+| `zgelq2` | 128 | 765060 | 471920 | 1.62 |
 
 Function documentation: `sgelq2`: Real Single Precision implementation of `gelq2`
 
@@ -1784,10 +1784,10 @@ pub fn zgelqf_work_size(m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelqf` | 128 | 87666 | 93510 | 0.94 |
-| `dgelqf` | 128 | 166917 | 153495 | 1.09 |
-| `cgelqf` | 128 | 420886 | 219841 | 1.91 |
-| `zgelqf` | 128 | 769943 | 414491 | 1.86 |
+| `sgelqf` | 128 | 87346 | 93543 | 0.93 |
+| `dgelqf` | 128 | 158730 | 142034 | 1.12 |
+| `cgelqf` | 128 | 441517 | 225495 | 1.96 |
+| `zgelqf` | 128 | 763176 | 481176 | 1.59 |
 
 Function documentation: `sgelqf`: Real Single Precision implementation of `gelqf`
 
@@ -1901,14 +1901,14 @@ pub fn zgelqt3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelqt` | 128 | 225429 | 264964 | 0.85 |
-| `sgelqt3` | 128 | 223522 | 257549 | 0.87 |
-| `dgelqt` | 128 | 333311 | 368268 | 0.91 |
-| `dgelqt3` | 128 | 342916 | 374194 | 0.92 |
-| `cgelqt` | 128 | 917284 | 464268 | 1.98 |
-| `cgelqt3` | 128 | 874533 | 480129 | 1.82 |
-| `zgelqt` | 128 | 1253074 | 745323 | 1.68 |
-| `zgelqt3` | 128 | 1254396 | 772701 | 1.62 |
+| `sgelqt` | 128 | 223945 | 279133 | 0.80 |
+| `sgelqt3` | 128 | 225939 | 283200 | 0.80 |
+| `dgelqt` | 128 | 324232 | 372356 | 0.87 |
+| `dgelqt3` | 128 | 325552 | 375557 | 0.87 |
+| `cgelqt` | 128 | 865657 | 677266 | 1.28 |
+| `cgelqt3` | 128 | 865189 | 664715 | 1.30 |
+| `zgelqt` | 128 | 1281847 | 825467 | 1.55 |
+| `zgelqt3` | 128 | 1250728 | 828629 | 1.51 |
 
 Function documentation: `sgelqt`: Real Single Precision implementation of gelqt
 
@@ -1999,10 +1999,10 @@ pub fn zgels(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgels` | 128 | 276678 | 244927 | 1.13 |
-| `dgels` | 128 | 329455 | 295449 | 1.12 |
-| `cgels` | 128 | 659375 | 814534 | 0.81 |
-| `zgels` | 128 | 1056374 | 721499 | 1.46 |
+| `sgels` | 128 | 277635 | 230106 | 1.21 |
+| `dgels` | 128 | 327984 | 276193 | 1.19 |
+| `cgels` | 128 | 651154 | 778092 | 0.84 |
+| `zgels` | 128 | 1061147 | 763076 | 1.39 |
 
 Function documentation: `sgels`: Real Single Precision implementation of gels
 
@@ -2092,10 +2092,10 @@ pub fn zgelsd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelsd` | 64 | 188182 | 277504 | 0.68 |
-| `dgelsd` | 64 | 242921 | 422904 | 0.57 |
-| `cgelsd` | 64 | 356092 | 498133 | 0.71 |
-| `zgelsd` | 64 | 499430 | 531851 | 0.94 |
+| `sgelsd` | 64 | 187425 | 248896 | 0.75 |
+| `dgelsd` | 64 | 242221 | 386404 | 0.63 |
+| `cgelsd` | 64 | 353761 | 417210 | 0.85 |
+| `zgelsd` | 64 | 516337 | 524935 | 0.98 |
 
 Function documentation: `sgelsd`: Real Single Precision implementation of `sgelsd`
 
@@ -2181,10 +2181,10 @@ pub fn zgelss(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelss` | 64 | 393337 | 375694 | 1.05 |
-| `dgelss` | 64 | 442818 | 463858 | 0.95 |
-| `cgelss` | 64 | 702900 | 798894 | 0.88 |
-| `zgelss` | 64 | 1076988 | 820906 | 1.31 |
+| `sgelss` | 64 | 377534 | 362604 | 1.04 |
+| `dgelss` | 64 | 423389 | 453752 | 0.93 |
+| `cgelss` | 64 | 702600 | 655652 | 1.07 |
+| `zgelss` | 64 | 1075544 | 868912 | 1.24 |
 
 Function documentation: `sgelss`: Real Single Precision implementation of `sgelss`
 
@@ -2264,10 +2264,10 @@ pub fn zgelst(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelst` | 128 | 270491 | 302546 | 0.89 |
-| `dgelst` | 128 | 330663 | 412098 | 0.80 |
-| `cgelst` | 128 | 618625 | 908701 | 0.68 |
-| `zgelst` | 128 | 1041652 | 969861 | 1.07 |
+| `sgelst` | 128 | 266730 | 318407 | 0.84 |
+| `dgelst` | 128 | 329542 | 420612 | 0.78 |
+| `cgelst` | 128 | 614953 | 875429 | 0.70 |
+| `zgelst` | 128 | 1000288 | 1032858 | 0.97 |
 
 Function documentation: `sgelst`: Real Single Precision implementation of `sgelst`
 
@@ -2353,10 +2353,10 @@ pub fn zgelsy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelsy` | 64 | 59838 | 75947 | 0.79 |
-| `dgelsy` | 64 | 69319 | 84106 | 0.82 |
-| `cgelsy` | 64 | 148785 | 168092 | 0.89 |
-| `zgelsy` | 64 | 198938 | 162632 | 1.22 |
+| `sgelsy` | 64 | 58874 | 68240 | 0.86 |
+| `dgelsy` | 64 | 65939 | 79292 | 0.83 |
+| `cgelsy` | 64 | 151040 | 157898 | 0.96 |
+| `zgelsy` | 64 | 197270 | 167813 | 1.18 |
 
 Function documentation: `sgelsy`: Real Single Precision implementation of `sgelsy`
 
@@ -2456,10 +2456,10 @@ pub fn zgemlqt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgemlqt` | 128 | 193420 | 164552 | 1.18 |
-| `dgemlqt` | 128 | 372284 | 297771 | 1.25 |
-| `cgemlqt` | 128 | 842677 | 962642 | 0.88 |
-| `zgemlqt` | 128 | 1522286 | 974121 | 1.56 |
+| `sgemlqt` | 128 | 192724 | 180762 | 1.07 |
+| `dgemlqt` | 128 | 371040 | 265395 | 1.40 |
+| `cgemlqt` | 128 | 836445 | 357270 | 2.34 |
+| `zgemlqt` | 128 | 1516424 | 587245 | 2.58 |
 
 Function documentation: `sgemlqt`: Real Single Precision implementation of gemlqt
 
@@ -2559,10 +2559,10 @@ pub fn zgemqrt(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgemqrt` | 128 | 247300 | 197781 | 1.25 |
-| `dgemqrt` | 128 | 356206 | 249179 | 1.43 |
-| `cgemqrt` | 128 | 835313 | 891198 | 0.94 |
-| `zgemqrt` | 128 | 1273738 | 699574 | 1.82 |
+| `sgemqrt` | 128 | 245882 | 101837 | 2.41 |
+| `dgemqrt` | 128 | 342859 | 192246 | 1.78 |
+| `cgemqrt` | 128 | 807958 | 336290 | 2.40 |
+| `zgemqrt` | 128 | 1265030 | 648986 | 1.95 |
 
 Function documentation: `sgemqrt`: Real Single Precision implementation of gemqrt
 
@@ -2632,10 +2632,10 @@ pub fn zgeql2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeql2` | 128 | 178349 | 151975 | 1.17 |
-| `dgeql2` | 128 | 231792 | 184488 | 1.26 |
-| `cgeql2` | 128 | 490682 | 588120 | 0.83 |
-| `zgeql2` | 128 | 762285 | 385101 | 1.98 |
+| `sgeql2` | 128 | 182889 | 147504 | 1.24 |
+| `dgeql2` | 128 | 229794 | 176318 | 1.30 |
+| `cgeql2` | 128 | 476780 | 577160 | 0.83 |
+| `zgeql2` | 128 | 736406 | 452900 | 1.63 |
 
 Function documentation: `sgeql2`: Real Single Precision implementation of geql2
 
@@ -2759,14 +2759,14 @@ pub fn zgerqf_work_size(m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqlf` | 128 | 184837 | 153144 | 1.21 |
-| `sgerqf` | 128 | 85258 | 86451 | 0.99 |
-| `dgeqlf` | 128 | 239054 | 183601 | 1.30 |
-| `dgerqf` | 128 | 148929 | 138195 | 1.08 |
-| `cgeqlf` | 128 | 477621 | 598314 | 0.80 |
-| `cgerqf` | 128 | 420616 | 210678 | 2.00 |
-| `zgeqlf` | 128 | 739038 | 378875 | 1.95 |
-| `zgerqf` | 128 | 770083 | 392808 | 1.96 |
+| `sgeqlf` | 128 | 179634 | 147921 | 1.21 |
+| `sgerqf` | 128 | 84449 | 83396 | 1.01 |
+| `dgeqlf` | 128 | 230672 | 177704 | 1.30 |
+| `dgerqf` | 128 | 150578 | 130477 | 1.15 |
+| `cgeqlf` | 128 | 477840 | 578001 | 0.83 |
+| `cgerqf` | 128 | 417015 | 205073 | 2.03 |
+| `zgeqlf` | 128 | 755492 | 451756 | 1.67 |
+| `zgerqf` | 128 | 764228 | 468079 | 1.63 |
 
 Function documentation: `sgeqlf`: Real Single Precision implementation of geqlf
 
@@ -2855,10 +2855,10 @@ pub fn zgeqp3_work_size(m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqp3` | 128 | 209120 | 204357 | 1.02 |
-| `dgeqp3` | 128 | 275761 | 258756 | 1.07 |
-| `cgeqp3` | 128 | 539638 | 672910 | 0.80 |
-| `zgeqp3` | 128 | 850568 | 535585 | 1.59 |
+| `sgeqp3` | 128 | 208038 | 196756 | 1.06 |
+| `dgeqp3` | 128 | 271059 | 248892 | 1.09 |
+| `cgeqp3` | 128 | 525710 | 680916 | 0.77 |
+| `zgeqp3` | 128 | 799291 | 578522 | 1.38 |
 
 Function documentation: `sgeqp3`: Real Single Precision implementation of geqp3
 
@@ -2992,10 +2992,10 @@ pub fn zgeqp3rk_work_size(m: i32, n: i32, nrhs: i32) -> usize
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqp3rk` | 128 | 218440 | 310154 | 0.70 |
-| `dgeqp3rk` | 128 | 287063 | 465860 | 0.62 |
-| `cgeqp3rk` | 128 | 550289 | 884786 | 0.62 |
-| `zgeqp3rk` | 128 | 842102 | 932150 | 0.90 |
+| `sgeqp3rk` | 128 | 224985 | 308272 | 0.73 |
+| `dgeqp3rk` | 128 | 285578 | 430050 | 0.66 |
+| `cgeqp3rk` | 128 | 546858 | 882816 | 0.62 |
+| `zgeqp3rk` | 128 | 867088 | 959826 | 0.90 |
 
 Function documentation: `sgeqp3rk`: Real Single Precision implementation of `geqp3rk`
 
@@ -3230,22 +3230,22 @@ pub fn zgeqr_work_size(m: i32, n: i32) -> (i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgelq` | 128 | 111017 | 198875 | 0.56 |
-| `sgemlq` | 128 | 396861 | 291984 | 1.36 |
-| `sgemqr` | 128 | 247477 | 197842 | 1.25 |
-| `sgeqr` | 128 | 208168 | 262221 | 0.79 |
-| `dgelq` | 128 | 185592 | 307970 | 0.60 |
-| `dgemlq` | 128 | 621463 | 326101 | 1.91 |
-| `dgemqr` | 128 | 345080 | 245838 | 1.40 |
-| `dgeqr` | 128 | 261421 | 348097 | 0.75 |
-| `cgelq` | 128 | 410926 | 368789 | 1.11 |
-| `cgemlq` | 128 | 1057421 | 1128290 | 0.94 |
-| `cgemqr` | 128 | 813154 | 892474 | 0.91 |
-| `cgeqr` | 128 | 493922 | 765709 | 0.65 |
-| `zgelq` | 128 | 737736 | 717641 | 1.03 |
-| `zgemlq` | 128 | 1628977 | 865493 | 1.88 |
-| `zgemqr` | 128 | 1263670 | 690270 | 1.83 |
-| `zgeqr` | 128 | 750500 | 744058 | 1.01 |
+| `sgelq` | 128 | 111659 | 223326 | 0.50 |
+| `sgemlq` | 128 | 396856 | 107477 | 3.69 |
+| `sgemqr` | 128 | 243919 | 104456 | 2.34 |
+| `sgeqr` | 128 | 205639 | 265451 | 0.77 |
+| `dgelq` | 128 | 181201 | 331320 | 0.55 |
+| `dgemlq` | 128 | 618870 | 203320 | 3.04 |
+| `dgemqr` | 128 | 342647 | 199990 | 1.71 |
+| `dgeqr` | 128 | 257753 | 369309 | 0.70 |
+| `cgelq` | 128 | 409770 | 365655 | 1.12 |
+| `cgemlq` | 128 | 1014035 | 339514 | 2.99 |
+| `cgemqr` | 128 | 801116 | 333425 | 2.40 |
+| `cgeqr` | 128 | 492352 | 749325 | 0.66 |
+| `zgelq` | 128 | 741382 | 739983 | 1.00 |
+| `zgemlq` | 128 | 1621271 | 644716 | 2.51 |
+| `zgemqr` | 128 | 1262926 | 636017 | 1.99 |
+| `zgeqr` | 128 | 754256 | 759142 | 0.99 |
 
 Function documentation: `sgelq`: LQ factorization with automatically chosen blocking; see `geqr`.
 
@@ -3352,10 +3352,10 @@ pub fn zgeqr2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqr2` | 128 | 182940 | 155666 | 1.18 |
-| `dgeqr2` | 128 | 238820 | 184912 | 1.29 |
-| `cgeqr2` | 128 | 479215 | 600303 | 0.80 |
-| `zgeqr2` | 128 | 737345 | 378297 | 1.95 |
+| `sgeqr2` | 128 | 183203 | 148268 | 1.24 |
+| `dgeqr2` | 128 | 235891 | 180825 | 1.30 |
+| `cgeqr2` | 128 | 476457 | 583224 | 0.82 |
+| `zgeqr2` | 128 | 734679 | 441914 | 1.66 |
 
 Function documentation: `sgeqr2`: Real Single Precision implementation of `geqr2`
 
@@ -3422,10 +3422,10 @@ pub fn zgeqr2p(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqr2p` | 128 | 184088 | 228263 | 0.81 |
-| `dgeqr2p` | 128 | 240211 | 316714 | 0.76 |
-| `cgeqr2p` | 128 | 480942 | 704590 | 0.68 |
-| `zgeqr2p` | 128 | 786327 | 604025 | 1.30 |
+| `sgeqr2p` | 128 | 182650 | 225902 | 0.81 |
+| `dgeqr2p` | 128 | 237635 | 312821 | 0.76 |
+| `cgeqr2p` | 128 | 477876 | 707022 | 0.68 |
+| `zgeqr2p` | 128 | 736957 | 690533 | 1.07 |
 
 Function documentation: `sgeqr2p`: Real Single Precision implementation of geqr2p
 
@@ -3554,10 +3554,10 @@ pub fn zgeqrf_work_size(m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqrf` | 128 | 182115 | 153112 | 1.19 |
-| `dgeqrf` | 128 | 239857 | 188062 | 1.28 |
-| `cgeqrf` | 128 | 479858 | 593127 | 0.81 |
-| `zgeqrf` | 128 | 739950 | 384258 | 1.93 |
+| `sgeqrf` | 128 | 181089 | 147296 | 1.23 |
+| `dgeqrf` | 128 | 238378 | 180528 | 1.32 |
+| `cgeqrf` | 128 | 477529 | 590672 | 0.81 |
+| `zgeqrf` | 128 | 734225 | 454607 | 1.62 |
 
 Function documentation: `sgeqrf`: Real Single Precision implementation of `geqrf`
 
@@ -3634,10 +3634,10 @@ pub fn zgeqrfp_work_size(m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqrfp` | 128 | 183700 | 225618 | 0.81 |
-| `dgeqrfp` | 128 | 239507 | 316207 | 0.76 |
-| `cgeqrfp` | 128 | 479827 | 708160 | 0.68 |
-| `zgeqrfp` | 128 | 744579 | 603045 | 1.23 |
+| `sgeqrfp` | 128 | 182358 | 225879 | 0.81 |
+| `dgeqrfp` | 128 | 238276 | 312951 | 0.76 |
+| `cgeqrfp` | 128 | 480032 | 726539 | 0.66 |
+| `zgeqrfp` | 128 | 764171 | 670792 | 1.14 |
 
 Function documentation: `sgeqrfp`: Real Single Precision implementation of geqrfp
 
@@ -3788,18 +3788,18 @@ pub fn zgeqrt3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgeqrt` | 128 | 211277 | 206419 | 1.02 |
-| `sgeqrt2` | 128 | 270232 | 241987 | 1.12 |
-| `sgeqrt3` | 128 | 301783 | 291600 | 1.03 |
-| `dgeqrt` | 128 | 266855 | 236139 | 1.13 |
-| `dgeqrt2` | 128 | 349462 | 293497 | 1.19 |
-| `dgeqrt3` | 128 | 363740 | 321626 | 1.13 |
-| `cgeqrt` | 128 | 603399 | 713557 | 0.85 |
-| `cgeqrt2` | 128 | 720306 | 897363 | 0.80 |
-| `cgeqrt3` | 128 | 830964 | 863269 | 0.96 |
-| `zgeqrt` | 128 | 911139 | 532200 | 1.71 |
-| `zgeqrt2` | 128 | 1084842 | 627602 | 1.73 |
-| `zgeqrt3` | 128 | 1283767 | 734683 | 1.75 |
+| `sgeqrt` | 128 | 210196 | 144058 | 1.46 |
+| `sgeqrt2` | 128 | 271093 | 231520 | 1.17 |
+| `sgeqrt3` | 128 | 298964 | 240969 | 1.24 |
+| `dgeqrt` | 128 | 261650 | 176383 | 1.48 |
+| `dgeqrt2` | 128 | 338062 | 275788 | 1.23 |
+| `dgeqrt3` | 128 | 359023 | 291529 | 1.23 |
+| `cgeqrt` | 128 | 602224 | 341380 | 1.76 |
+| `cgeqrt2` | 128 | 715167 | 863002 | 0.83 |
+| `cgeqrt3` | 128 | 828103 | 623940 | 1.33 |
+| `zgeqrt` | 128 | 902168 | 489409 | 1.84 |
+| `zgeqrt2` | 128 | 1079847 | 663859 | 1.63 |
+| `zgeqrt3` | 128 | 1216308 | 758187 | 1.60 |
 
 Function documentation: `sgeqrt`: Real Single Precision implementation of geqrt
 
@@ -3915,10 +3915,10 @@ pub fn zgerfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgerfs` | 128 | 192132 | 304220 | 0.63 |
-| `dgerfs` | 128 | 232523 | 375566 | 0.62 |
-| `cgerfs` | 128 | 503328 | 598552 | 0.84 |
-| `zgerfs` | 128 | 619747 | 727085 | 0.85 |
+| `sgerfs` | 128 | 194873 | 309401 | 0.63 |
+| `dgerfs` | 128 | 229664 | 420400 | 0.55 |
+| `cgerfs` | 128 | 516440 | 487127 | 1.06 |
+| `zgerfs` | 128 | 619163 | 708203 | 0.87 |
 
 Function documentation: `sgerfs`: Real Single Precision implementation of gerfs
 
@@ -3988,10 +3988,10 @@ pub fn zgerq2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgerq2` | 128 | 83696 | 89009 | 0.94 |
-| `dgerq2` | 128 | 149212 | 139751 | 1.07 |
-| `cgerq2` | 128 | 420155 | 215486 | 1.95 |
-| `zgerq2` | 128 | 793755 | 401818 | 1.98 |
+| `sgerq2` | 128 | 82140 | 82936 | 0.99 |
+| `dgerq2` | 128 | 147835 | 129225 | 1.14 |
+| `cgerq2` | 128 | 416150 | 205512 | 2.02 |
+| `zgerq2` | 128 | 767517 | 453447 | 1.69 |
 
 Function documentation: `sgerq2`: Real Single Precision implementation of gerq2
 
@@ -4082,10 +4082,10 @@ pub fn zgesc2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesc2` | 128 | 4220 | 4354 | 0.97 |
-| `dgesc2` | 128 | 11034 | 9154 | 1.21 |
-| `cgesc2` | 128 | 19068 | 10876 | 1.75 |
-| `zgesc2` | 128 | 24557 | 19695 | 1.25 |
+| `sgesc2` | 128 | 5071 | 4315 | 1.18 |
+| `dgesc2` | 128 | 10502 | 8979 | 1.17 |
+| `cgesc2` | 128 | 18748 | 9074 | 2.07 |
+| `zgesc2` | 128 | 27322 | 19929 | 1.37 |
 
 Function documentation: `sgesc2`: Real Single Precision implementation of `gesc2`
 
@@ -4237,10 +4237,10 @@ pub fn zgesdd_work_size(jobz: SvdJob, m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesdd` | 64 | 202691 | 302403 | 0.67 |
-| `dgesdd` | 64 | 291459 | 459203 | 0.63 |
-| `cgesdd` | 64 | 466029 | 694087 | 0.67 |
-| `zgesdd` | 64 | 724370 | 916101 | 0.79 |
+| `sgesdd` | 64 | 201243 | 275114 | 0.73 |
+| `dgesdd` | 64 | 288597 | 423149 | 0.68 |
+| `cgesdd` | 64 | 458311 | 570354 | 0.80 |
+| `zgesdd` | 64 | 721217 | 888656 | 0.81 |
 
 Function documentation: `sgesdd`: Real Single Precision implementation of `gesdd`
 
@@ -4317,10 +4317,10 @@ pub fn zgesv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesv` | 64 | 18661 | 21679 | 0.86 |
-| `dgesv` | 64 | 22471 | 25105 | 0.90 |
-| `cgesv` | 64 | 49882 | 37907 | 1.32 |
-| `zgesv` | 64 | 65808 | 52392 | 1.26 |
+| `sgesv` | 64 | 18463 | 20674 | 0.89 |
+| `dgesv` | 64 | 22499 | 22124 | 1.02 |
+| `cgesv` | 64 | 49453 | 37038 | 1.34 |
+| `zgesv` | 64 | 67736 | 44875 | 1.51 |
 
 Function documentation: `sgesv`: Real Single Precision implementation of gesv
 
@@ -4477,10 +4477,10 @@ pub fn zgesvd_work_size(jobu: SvdJob, jobvt: SvdJob, m: i32, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesvd` | 64 | 382223 | 362120 | 1.06 |
-| `dgesvd` | 64 | 486432 | 491368 | 0.99 |
-| `cgesvd` | 64 | 926852 | 1208846 | 0.77 |
-| `zgesvd` | 64 | 1549308 | 1241653 | 1.25 |
+| `sgesvd` | 64 | 378288 | 372141 | 1.02 |
+| `dgesvd` | 64 | 502080 | 488082 | 1.03 |
+| `cgesvd` | 64 | 922203 | 973877 | 0.95 |
+| `zgesvd` | 64 | 1537984 | 1336314 | 1.15 |
 
 Function documentation: `sgesvd`: Real Single Precision implementation of `gesvd`
 
@@ -4661,10 +4661,10 @@ pub fn zgesvdmr3_work_size(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesvdmr3` | 128 | 1683760 | 2199711 | 0.77 |
-| `dgesvdmr3` | 128 | 2648076 | 3568459 | 0.74 |
-| `cgesvdmr3` | 128 | 3476446 | 3933076 | 0.88 |
-| `zgesvdmr3` | 128 | 5948350 | 5709881 | 1.04 |
+| `sgesvdmr3` | 128 | 1702256 | 2062393 | 0.83 |
+| `dgesvdmr3` | 128 | 2607390 | 3412717 | 0.76 |
+| `cgesvdmr3` | 128 | 3439338 | 3232288 | 1.06 |
+| `zgesvdmr3` | 128 | 5937022 | 5666413 | 1.05 |
 
 Function documentation: `sgesvdmr3`: Real Single Precision implementation of `sgesvdmr3`
 
@@ -4830,10 +4830,10 @@ pub fn zgesvdq_work_size(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesvdq` | 64 | 454989 | 462220 | 0.98 |
-| `dgesvdq` | 64 | 555706 | 607116 | 0.92 |
-| `cgesvdq` | 64 | 1156187 | 1660512 | 0.70 |
-| `zgesvdq` | 64 | 1934242 | 1920260 | 1.01 |
+| `sgesvdq` | 64 | 457459 | 445186 | 1.03 |
+| `dgesvdq` | 64 | 552450 | 581057 | 0.95 |
+| `cgesvdq` | 64 | 1141365 | 1337600 | 0.85 |
+| `zgesvdq` | 64 | 1912048 | 1910350 | 1.00 |
 
 Function documentation: `sgesvdq`: Real Single Precision implementation of `sgesvdq`
 
@@ -4984,10 +4984,10 @@ pub fn zgesvdx_work_size(jobu: EigJob, jobvt: EigJob, m: i32, n: i32) -> (i32, i
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesvdx` | 64 | 737378 | 863913 | 0.85 |
-| `dgesvdx` | 64 | 1586257 | 1851882 | 0.86 |
-| `cgesvdx` | 64 | 987570 | 1212332 | 0.81 |
-| `zgesvdx` | 64 | 2050100 | 2377496 | 0.86 |
+| `sgesvdx` | 64 | 721088 | 833022 | 0.87 |
+| `dgesvdx` | 64 | 1559016 | 1773024 | 0.88 |
+| `cgesvdx` | 64 | 978794 | 1091466 | 0.90 |
+| `zgesvdx` | 64 | 2045930 | 2293526 | 0.89 |
 
 Function documentation: `sgesvdx`: Real Single Precision implementation of `gesvdx`
 
@@ -5101,10 +5101,10 @@ pub const fn zgesvj_work_size(m: i32, n: i32) -> (usize, usize)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesvj` | 64 | 659820 | 771930 | 0.85 |
-| `dgesvj` | 64 | 1082674 | 1225984 | 0.88 |
-| `cgesvj` | 64 | 1804312 | 2741432 | 0.66 |
-| `zgesvj` | 64 | 3654992 | 2920729 | 1.25 |
+| `sgesvj` | 64 | 657538 | 918313 | 0.72 |
+| `dgesvj` | 64 | 1083631 | 1349852 | 0.80 |
+| `cgesvj` | 64 | 1785127 | 1908560 | 0.94 |
+| `zgesvj` | 64 | 3658916 | 2881272 | 1.27 |
 
 Function documentation: `sgesvj`: Real Single Precision implementation of gesvj
 
@@ -5245,10 +5245,10 @@ pub fn zgesvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgesvx` | 64 | 109039 | 145068 | 0.75 |
-| `dgesvx` | 64 | 124384 | 165721 | 0.75 |
-| `cgesvx` | 64 | 262752 | 253899 | 1.03 |
-| `zgesvx` | 64 | 335952 | 353541 | 0.95 |
+| `sgesvx` | 64 | 104069 | 147403 | 0.71 |
+| `dgesvx` | 64 | 122725 | 174042 | 0.71 |
+| `cgesvx` | 64 | 262328 | 234603 | 1.12 |
+| `zgesvx` | 64 | 334895 | 325950 | 1.03 |
 
 Function documentation: `sgesvx`: Real Single Precision implementation of gesvx
 
@@ -5349,10 +5349,10 @@ pub fn zgetc2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetc2` | 128 | 896929 | 1075310 | 0.83 |
-| `dgetc2` | 128 | 955820 | 1078220 | 0.89 |
-| `cgetc2` | 128 | 2306322 | 1834545 | 1.26 |
-| `zgetc2` | 128 | 4458836 | 5290721 | 0.84 |
+| `sgetc2` | 128 | 918727 | 431158 | 2.13 |
+| `dgetc2` | 128 | 962588 | 431006 | 2.23 |
+| `cgetc2` | 128 | 2379031 | 1684422 | 1.41 |
+| `zgetc2` | 128 | 4416802 | 5068158 | 0.87 |
 
 Function documentation: `sgetc2`: Real Single Precision implementation of `getc2`
 
@@ -5453,10 +5453,10 @@ pub fn zgetf2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetf2` | 128 | 47164 | 42479 | 1.11 |
-| `dgetf2` | 128 | 90564 | 68947 | 1.31 |
-| `cgetf2` | 128 | 197710 | 85150 | 2.32 |
-| `zgetf2` | 128 | 336624 | 145041 | 2.32 |
+| `sgetf2` | 128 | 47337 | 41123 | 1.15 |
+| `dgetf2` | 128 | 87289 | 67152 | 1.30 |
+| `cgetf2` | 128 | 190483 | 83077 | 2.29 |
+| `zgetf2` | 128 | 336091 | 148064 | 2.27 |
 
 Function documentation: `sgetf2`: Real Single Precision implementation of getf2
 
@@ -5523,10 +5523,10 @@ pub fn zgetrf(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetrf` | 64 | 12965 | 16656 | 0.78 |
-| `dgetrf` | 64 | 16675 | 18804 | 0.89 |
-| `cgetrf` | 64 | 37843 | 27781 | 1.36 |
-| `zgetrf` | 64 | 48852 | 37334 | 1.31 |
+| `sgetrf` | 64 | 12762 | 15250 | 0.84 |
+| `dgetrf` | 64 | 15799 | 16929 | 0.93 |
+| `cgetrf` | 64 | 36978 | 26834 | 1.38 |
+| `zgetrf` | 64 | 52246 | 33123 | 1.58 |
 
 Function documentation: `sgetrf`: Real Single Precision implementation of getrf
 
@@ -5595,10 +5595,10 @@ pub fn zgetrf2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetrf2` | 128 | 62037 | 65314 | 0.95 |
-| `dgetrf2` | 128 | 90308 | 80252 | 1.13 |
-| `cgetrf2` | 128 | 227643 | 132215 | 1.72 |
-| `zgetrf2` | 128 | 350668 | 225367 | 1.56 |
+| `sgetrf2` | 128 | 61291 | 51512 | 1.19 |
+| `dgetrf2` | 128 | 89061 | 63185 | 1.41 |
+| `cgetrf2` | 128 | 225422 | 130658 | 1.73 |
+| `zgetrf2` | 128 | 354444 | 198976 | 1.78 |
 
 Function documentation: `sgetrf2`: Real Single Precision implementation of getrf2
 
@@ -5667,10 +5667,10 @@ pub fn zgetri(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetri` | 128 | 82168 | 78261 | 1.05 |
-| `dgetri` | 128 | 144960 | 127317 | 1.14 |
-| `cgetri` | 128 | 375712 | 310834 | 1.21 |
-| `zgetri` | 128 | 661944 | 420710 | 1.57 |
+| `sgetri` | 128 | 82088 | 75951 | 1.08 |
+| `dgetri` | 128 | 143644 | 115874 | 1.24 |
+| `cgetri` | 128 | 370244 | 309535 | 1.20 |
+| `zgetri` | 128 | 643493 | 402883 | 1.60 |
 
 Function documentation: `sgetri`: Real Single Precision implementation of getri
 
@@ -5749,10 +5749,10 @@ pub fn zgetrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetrs` | 128 | 13814 | 12602 | 1.10 |
-| `dgetrs` | 128 | 19299 | 17835 | 1.08 |
-| `cgetrs` | 128 | 41155 | 29380 | 1.40 |
-| `zgetrs` | 128 | 65350 | 54520 | 1.20 |
+| `sgetrs` | 128 | 13774 | 10470 | 1.32 |
+| `dgetrs` | 128 | 19148 | 14160 | 1.35 |
+| `cgetrs` | 128 | 42074 | 26691 | 1.58 |
+| `zgetrs` | 128 | 62825 | 41786 | 1.50 |
 
 Function documentation: `sgetrs`: Real Single Precision implementation of getrs
 
@@ -5849,10 +5849,10 @@ pub fn zgetsls_work_size(m: i32, n: i32, nrhs: i32) -> (i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgetsls` | 128 | 270097 | 317023 | 0.85 |
-| `dgetsls` | 128 | 331388 | 407291 | 0.81 |
-| `cgetsls` | 128 | 615887 | 908170 | 0.68 |
-| `zgetsls` | 128 | 1004110 | 970096 | 1.04 |
+| `sgetsls` | 128 | 268888 | 323194 | 0.83 |
+| `dgetsls` | 128 | 326834 | 423868 | 0.77 |
+| `cgetsls` | 128 | 612296 | 907078 | 0.68 |
+| `zgetsls` | 128 | 1004726 | 1005126 | 1.00 |
 
 Function documentation: `sgetsls`: Real Single Precision implementation of getsls
 
@@ -6351,24 +6351,24 @@ pub fn zsyrfsx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbrfsx` | 128 | 13734 | 31673 | 0.43 |
-| `sgerfsx` | 128 | 30673 | 37731 | 0.81 |
-| `sporfsx` | 128 | 20352 | 26368 | 0.77 |
-| `ssyrfsx` | 128 | 27233 | 37938 | 0.72 |
-| `dgbrfsx` | 128 | 12736 | 20384 | 0.62 |
-| `dgerfsx` | 128 | 33571 | 34410 | 0.98 |
-| `dporfsx` | 128 | 27464 | 32740 | 0.84 |
-| `dsyrfsx` | 128 | 36154 | 44224 | 0.82 |
-| `cgbrfsx` | 128 | 47989 | 48840 | 0.98 |
-| `cgerfsx` | 128 | 102149 | 113590 | 0.90 |
-| `cherfsx` | 128 | 62268 | 69498 | 0.90 |
-| `cporfsx` | 128 | 74733 | 57736 | 1.29 |
-| `csyrfsx` | 128 | 60200 | 68773 | 0.88 |
-| `zgbrfsx` | 128 | 23755 | 33497 | 0.71 |
-| `zgerfsx` | 128 | 103731 | 134844 | 0.77 |
-| `zherfsx` | 128 | 83281 | 91112 | 0.91 |
-| `zporfsx` | 128 | 89608 | 79382 | 1.13 |
-| `zsyrfsx` | 128 | 81122 | 89180 | 0.91 |
+| `sgbrfsx` | 128 | 13410 | 28626 | 0.47 |
+| `sgerfsx` | 128 | 27382 | 35921 | 0.76 |
+| `sporfsx` | 128 | 18808 | 25355 | 0.74 |
+| `ssyrfsx` | 128 | 26613 | 37319 | 0.71 |
+| `dgbrfsx` | 128 | 12669 | 20037 | 0.63 |
+| `dgerfsx` | 128 | 32213 | 32759 | 0.98 |
+| `dporfsx` | 128 | 28077 | 32075 | 0.88 |
+| `dsyrfsx` | 128 | 36318 | 41251 | 0.88 |
+| `cgbrfsx` | 128 | 48636 | 42115 | 1.15 |
+| `cgerfsx` | 128 | 103146 | 111832 | 0.92 |
+| `cherfsx` | 128 | 59966 | 77644 | 0.77 |
+| `cporfsx` | 128 | 74381 | 55669 | 1.34 |
+| `csyrfsx` | 128 | 61316 | 67864 | 0.90 |
+| `zgbrfsx` | 128 | 23671 | 34590 | 0.68 |
+| `zgerfsx` | 128 | 105769 | 134439 | 0.79 |
+| `zherfsx` | 128 | 85981 | 99696 | 0.86 |
+| `zporfsx` | 128 | 82607 | 77351 | 1.07 |
+| `zsyrfsx` | 128 | 80296 | 98819 | 0.81 |
 
 Function documentation: `sgbrfsx`: Real Single Precision implementation of `sgbrfsx`
 
@@ -6882,24 +6882,24 @@ pub fn zsysvxx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgbsvxx` | 128 | 21408 | 37515 | 0.57 |
-| `sgesvxx` | 128 | 99562 | 108094 | 0.92 |
-| `sposvxx` | 128 | 91065 | 76892 | 1.18 |
-| `ssysvxx` | 128 | 88498 | 110760 | 0.80 |
-| `dgbsvxx` | 128 | 26803 | 39717 | 0.67 |
-| `dgesvxx` | 128 | 134751 | 135862 | 0.99 |
-| `dposvxx` | 128 | 115194 | 95213 | 1.21 |
-| `dsysvxx` | 128 | 111790 | 129541 | 0.86 |
-| `cgbsvxx` | 128 | 49048 | 56804 | 0.86 |
-| `cgesvxx` | 128 | 358934 | 241765 | 1.48 |
-| `chesvxx` | 128 | 232050 | 233178 | 1.00 |
-| `cposvxx` | 128 | 248258 | 223260 | 1.11 |
-| `csysvxx` | 128 | 243698 | 255344 | 0.95 |
-| `zgbsvxx` | 128 | 53165 | 67979 | 0.78 |
-| `zgesvxx` | 128 | 545289 | 425770 | 1.28 |
-| `zhesvxx` | 128 | 351723 | 282159 | 1.25 |
-| `zposvxx` | 128 | 327455 | 274989 | 1.19 |
-| `zsysvxx` | 128 | 361083 | 309022 | 1.17 |
+| `sgbsvxx` | 128 | 21808 | 35589 | 0.61 |
+| `sgesvxx` | 128 | 99115 | 93847 | 1.06 |
+| `sposvxx` | 128 | 89752 | 77051 | 1.16 |
+| `ssysvxx` | 128 | 87842 | 105263 | 0.83 |
+| `dgbsvxx` | 128 | 25356 | 41930 | 0.60 |
+| `dgesvxx` | 128 | 131838 | 110305 | 1.20 |
+| `dposvxx` | 128 | 115668 | 93339 | 1.24 |
+| `dsysvxx` | 128 | 111024 | 126040 | 0.88 |
+| `cgbsvxx` | 128 | 48429 | 53830 | 0.90 |
+| `cgesvxx` | 128 | 357909 | 262799 | 1.36 |
+| `chesvxx` | 128 | 231492 | 234320 | 0.99 |
+| `cposvxx` | 128 | 237865 | 214714 | 1.11 |
+| `csysvxx` | 128 | 240491 | 235876 | 1.02 |
+| `zgbsvxx` | 128 | 53738 | 68800 | 0.78 |
+| `zgesvxx` | 128 | 541512 | 394264 | 1.37 |
+| `zhesvxx` | 128 | 346592 | 298752 | 1.16 |
+| `zposvxx` | 128 | 323681 | 263924 | 1.23 |
+| `zsysvxx` | 128 | 357862 | 349733 | 1.02 |
 
 Function documentation: `sgbsvxx`: Real Single Precision implementation of `sgbsvxx`
 

@@ -27,8 +27,52 @@
 use fortran_array::prelude::*;
 
 use super::start_index;
+use crate::blas::kernel;
 use crate::error::{LapackError, Result};
 use crate::options::{Side, Trans, Uplo};
+
+/// `SIDE = 'L'` of `skewsymm` on `G` columns of B and C.
+#[inline]
+fn skewsymm_left<T: RealScalar, const G: usize>(
+    upper: bool,
+    alpha: T,
+    beta: T,
+    a: &[T],
+    lda: usize,
+    b: [&[T]; G],
+    mut c: [&mut [T]; G],
+) {
+    let zero = T::zero();
+    let m = c[0].len();
+    let mut row = |i: usize, ks: core::ops::Range<usize>| {
+        let temp1: [T; G] = core::array::from_fn(|g| alpha * b[g][i]);
+        let mut temp2 = [zero; G];
+        let a_col = &a[i * lda..i * lda + m];
+        for k in ks {
+            let aki = a_col[k];
+            for g in 0..G {
+                c[g][k] = c[g][k] + temp1[g] * aki;
+                temp2[g] = temp2[g] - b[g][k] * aki;
+            }
+        }
+        for g in 0..G {
+            c[g][i] = if beta == zero {
+                alpha * temp2[g]
+            } else {
+                beta * c[g][i] + alpha * temp2[g]
+            };
+        }
+    };
+    if upper {
+        for i in 0..m {
+            row(i, 0..i);
+        }
+    } else {
+        for i in (0..m).rev() {
+            row(i, i + 1..m);
+        }
+    }
+}
 
 macro_rules! skewsym_impl {
     ($v:ident, $r2:ident, $m:ident, $r2k:ident, $t:ty) => {
@@ -241,53 +285,60 @@ macro_rules! skewsym_impl {
                 return Ok(());
             }
             let upper = uplo == Uplo::Upper;
+            let (mu, nu) = (m.unsigned_abs() as usize, n.unsigned_abs() as usize);
+            let (ldau, ldbu, ldcu) = (
+                lda.unsigned_abs() as usize,
+                ldb.unsigned_abs() as usize,
+                ldc.unsigned_abs() as usize,
+            );
+            let (a, b) = (a.get_data(), b.get_data());
+            let c = c.get_data_mut();
             if left {
-                for j in 1..=n {
-                    let rows: Vec<i32> = if upper {
-                        (1..=m).collect()
-                    } else {
-                        (1..=m).rev().collect()
-                    };
-                    for i in rows {
-                        let temp1 = alpha * b[(i, j)];
-                        let mut temp2 = zero;
-                        let ks = if upper { 1..i } else { i + 1..m + 1 };
-                        for k in ks {
-                            c[(k, j)] = c[(k, j)] + temp1 * a[(k, i)];
-                            temp2 = temp2 - b[(k, j)] * a[(k, i)];
-                        }
-                        c[(i, j)] = if beta == zero {
-                            alpha * temp2
-                        } else {
-                            beta * c[(i, j)] + alpha * temp2
-                        };
-                    }
+                // The columns of C are independent: four go side by side, so that the chains of dependent operations
+                // of their `temp2` sums overlap.
+                let mut j = 0;
+                while j + 4 <= nu {
+                    let mut cols = c[j * ldcu..].chunks_mut(ldcu);
+                    let cols: [&mut [$t]; 4] = core::array::from_fn(|_| {
+                        &mut cols.next().expect("4 columns are left")[..mu]
+                    });
+                    let bs: [&[$t]; 4] = core::array::from_fn(|g| &b[(j + g) * ldbu..][..mu]);
+                    skewsymm_left(upper, alpha, beta, a, ldau, bs, cols);
+                    j += 4;
+                }
+                while j < nu {
+                    let col = &mut c[j * ldcu..][..mu];
+                    skewsymm_left(upper, alpha, beta, a, ldau, [&b[j * ldbu..][..mu]], [col]);
+                    j += 1;
                 }
             } else {
-                for j in 1..=n {
-                    for i in 1..=m {
-                        c[(i, j)] = if beta == zero { zero } else { beta * c[(i, j)] };
+                for j in 0..nu {
+                    let col = &mut c[j * ldcu..][..mu];
+                    for x in col.iter_mut() {
+                        *x = if beta == zero { zero } else { beta * *x };
                     }
-                    for k in 1..j {
-                        let temp1 = if upper {
-                            alpha * a[(k, j)]
-                        } else {
-                            -(alpha * a[(j, k)])
-                        };
-                        for i in 1..=m {
-                            c[(i, j)] = c[(i, j)] + temp1 * b[(i, k)];
-                        }
-                    }
-                    for k in j + 1..=n {
-                        let temp1 = if upper {
-                            -(alpha * a[(j, k)])
-                        } else {
-                            alpha * a[(k, j)]
-                        };
-                        for i in 1..=m {
-                            c[(i, j)] = c[(i, j)] + temp1 * b[(i, k)];
-                        }
-                    }
+                    // Term `l` is column `k` of B, the reference's `k < j` and then `k > j`.
+                    let k_of = |l: usize| if l < j { l } else { l + 1 };
+                    kernel::update::<$t, false>(
+                        (mu, 1, nu - 1),
+                        |l| &b[k_of(l) * ldbu..][..mu],
+                        |l, _| {
+                            let k = k_of(l);
+                            Some(if k < j {
+                                if upper {
+                                    alpha * a[k + j * ldau]
+                                } else {
+                                    -(alpha * a[j + k * ldau])
+                                }
+                            } else if upper {
+                                -(alpha * a[j + k * ldau])
+                            } else {
+                                alpha * a[k + j * ldau]
+                            })
+                        },
+                        col,
+                        ldcu,
+                    );
                 }
             }
             Ok(())

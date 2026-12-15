@@ -174,6 +174,37 @@ pub(crate) fn pttrs<T: PtElem>(
     }
 }
 
+/// `L D Lᴴ x = b` on `G` right-hand sides of the same length, the recurrences of one column as in the reference.
+#[inline]
+fn solve_side_by_side<T: PtElem, const G: usize>(
+    mut cols: [&mut [T]; G],
+    d: &[T::Real],
+    e: &[T],
+    ef: impl Fn(T) -> T,
+    eb: impl Fn(T) -> T,
+) {
+    let n = cols[0].len();
+    let mut last: [T; G] = core::array::from_fn(|g| cols[g][0]);
+    for i in 1..n {
+        let f = ef(e[i - 1]);
+        for (col, x) in cols.iter_mut().zip(&mut last) {
+            *x = col[i] - *x * f;
+            col[i] = *x;
+        }
+    }
+    for (col, x) in cols.iter_mut().zip(&mut last) {
+        *x = x.div_real(d[n - 1]);
+        col[n - 1] = *x;
+    }
+    for i in (0..n - 1).rev() {
+        let (di, f) = (d[i], eb(e[i]));
+        for (col, x) in cols.iter_mut().zip(&mut last) {
+            *x = col[i].div_real(di) - *x * f;
+            col[i] = *x;
+        }
+    }
+}
+
 /// The solves for `nrhs` columns (`iupper`: the complex `IUPLO = 1` form).
 pub(crate) fn ptts2<T: PtElem>(
     iupper: bool,
@@ -216,15 +247,19 @@ pub(crate) fn ptts2<T: PtElem>(
             }
         }
     } else {
-        for j in 0..nrhs {
-            let col = &mut b[j * ldb..j * ldb + n];
-            for i in 1..n {
-                col[i] = col[i] - col[i - 1] * ef(e[i - 1]);
-            }
-            col[n - 1] = col[n - 1].div_real(d[n - 1]);
-            for i in (0..n - 1).rev() {
-                col[i] = col[i].div_real(d[i]) - col[i + 1] * eb(e[i]);
-            }
+        // The right-hand sides are independent, and each recurrence is a chain of dependent operations: several run
+        // side by side, so that their latencies overlap.
+        let mut j = 0;
+        while j + 8 <= nrhs {
+            let mut cols = b[j * ldb..].chunks_mut(ldb);
+            let cols: [&mut [T]; 8] =
+                core::array::from_fn(|_| &mut cols.next().expect("8 columns are left")[..n]);
+            solve_side_by_side(cols, d, e, ef, eb);
+            j += 8;
+        }
+        while j < nrhs {
+            solve_side_by_side([&mut b[j * ldb..j * ldb + n]], d, e, ef, eb);
+            j += 1;
         }
     }
 }

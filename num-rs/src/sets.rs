@@ -19,6 +19,17 @@ fn sorted_unique<T: PartialOrd + Clone>(values: Vec<T>) -> Vec<T> {
         .to_vec()
 }
 
+/// The values of `a` that equal none of `b` (in their order; a NaN equals nothing), by a binary search for each in `b` sorted.
+fn without<T: PartialOrd + Copy>(a: &[T], mut b: Vec<T>) -> Vec<T> {
+    let is_nan = |x: &T| x.partial_cmp(x).is_none();
+    b.retain(|y| !is_nan(y));
+    b.sort_unstable_by(order);
+    a.iter()
+        .copied()
+        .filter(|x| is_nan(x) || b.binary_search_by(|y| order(y, x)).is_err())
+        .collect()
+}
+
 fn common<T: ResultType<U>, U: Copy>(a: &NdArray<T>, b: &NdArray<U>) -> (Vec<T::Out>, Vec<T::Out>) {
     (
         a.to_vec().into_iter().map(T::left).collect(),
@@ -125,12 +136,7 @@ where
     T::Out: PartialOrd,
 {
     let (a, b) = common(ar1, ar2);
-    NdArray::from_values(
-        sorted_unique(a)
-            .into_iter()
-            .filter(|x| !b.contains(x))
-            .collect(),
-    )
+    NdArray::from_values(without(&sorted_unique(a), b))
 }
 
 /// `numpy.setxor1d(ar1, ar2)`: the sorted distinct values that are in exactly one of the two.
@@ -141,8 +147,8 @@ where
 {
     let (a, b) = common(ar1, ar2);
     let (ua, ub) = (sorted_unique(a), sorted_unique(b));
-    let mut out: Vec<T::Out> = ua.iter().filter(|x| !ub.contains(x)).copied().collect();
-    out.extend(ub.iter().filter(|x| !ua.contains(x)).copied());
+    let mut out = without(&ua, ub.clone());
+    out.extend(without(&ub, ua));
     out.sort_by(order);
     NdArray::from_values(out)
 }
@@ -206,4 +212,29 @@ where
 fn whole<T: num_core::ToPrimitive>(x: T) -> Option<i64> {
     let f = x.to_f64()?;
     (f.fract() == 0.0 && f.abs() < 9_007_199_254_740_992.0).then_some(f as i64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn differences_of_empty_single_and_nan_inputs() {
+        let a = |v: &[f64]| NdArray::from_values(v.to_vec());
+        let diff = |x: &[f64], y: &[f64]| setdiff1d(&a(x), &a(y)).to_vec();
+        assert_eq!(diff(&[], &[1.0]), [0.0; 0]);
+        assert_eq!(diff(&[2.0, 1.0, 2.0], &[]), [1.0, 2.0]);
+        assert_eq!(diff(&[1.0], &[1.0]), [0.0; 0]);
+        assert_eq!(diff(&[-0.0, 3.0], &[0.0]), [3.0]);
+        let kept = diff(&[f64::NAN, 1.0, 5.0], &[f64::NAN, 5.0, 4.0]);
+        assert_eq!(kept.iter().filter(|x| x.is_nan()).count(), 1);
+        assert_eq!(
+            kept.iter().filter(|x| !x.is_nan()).collect::<Vec<_>>(),
+            [&1.0]
+        );
+        assert_eq!(
+            setxor1d(&a(&[1.0, 2.0, 3.0]), &a(&[3.0, 4.0, 4.0])).to_vec(),
+            [1.0, 2.0, 4.0]
+        );
+    }
 }

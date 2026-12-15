@@ -274,24 +274,24 @@ pub fn zsycon_rook(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssycon` | 128 | 25401 | 34401 | 0.74 |
-| `ssycon_3` | 128 | 24329 | 30060 | 0.81 |
-| `ssycon_rook` | 128 | 25492 | 35982 | 0.71 |
-| `dsycon` | 128 | 29865 | 37060 | 0.81 |
-| `dsycon_3` | 128 | 28512 | 40608 | 0.70 |
-| `dsycon_rook` | 128 | 28522 | 38140 | 0.75 |
-| `checon` | 128 | 43977 | 50216 | 0.88 |
-| `checon_3` | 128 | 38665 | 58159 | 0.66 |
-| `checon_rook` | 128 | 43963 | 49504 | 0.89 |
-| `csycon` | 128 | 42324 | 49197 | 0.86 |
-| `csycon_3` | 128 | 39738 | 59299 | 0.67 |
-| `csycon_rook` | 128 | 42083 | 49423 | 0.85 |
-| `zhecon` | 128 | 60872 | 59844 | 1.02 |
-| `zhecon_3` | 128 | 54286 | 71285 | 0.76 |
-| `zhecon_rook` | 128 | 61262 | 60242 | 1.02 |
-| `zsycon` | 128 | 57115 | 57725 | 0.99 |
-| `zsycon_3` | 128 | 52644 | 68802 | 0.77 |
-| `zsycon_rook` | 128 | 58097 | 58554 | 0.99 |
+| `ssycon` | 128 | 24156 | 33718 | 0.72 |
+| `ssycon_3` | 128 | 24037 | 30376 | 0.79 |
+| `ssycon_rook` | 128 | 25396 | 33719 | 0.75 |
+| `dsycon` | 128 | 29465 | 36902 | 0.80 |
+| `dsycon_3` | 128 | 27317 | 41529 | 0.66 |
+| `dsycon_rook` | 128 | 29954 | 37028 | 0.81 |
+| `checon` | 128 | 43316 | 58130 | 0.75 |
+| `checon_3` | 128 | 39280 | 46992 | 0.84 |
+| `checon_rook` | 128 | 43119 | 59066 | 0.73 |
+| `csycon` | 128 | 42650 | 49130 | 0.87 |
+| `csycon_3` | 128 | 39245 | 45321 | 0.87 |
+| `csycon_rook` | 128 | 42981 | 48839 | 0.88 |
+| `zhecon` | 128 | 63081 | 67027 | 0.94 |
+| `zhecon_3` | 128 | 53649 | 69494 | 0.77 |
+| `zhecon_rook` | 128 | 61755 | 66281 | 0.93 |
+| `zsycon` | 128 | 58800 | 72391 | 0.81 |
+| `zsycon_3` | 128 | 54054 | 67204 | 0.80 |
+| `zsycon_rook` | 128 | 59167 | 71669 | 0.83 |
 
 Function documentation: `ssycon`: Real Single Precision implementation of sycon
 
@@ -406,14 +406,14 @@ pub fn zsyconvf_rook(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyconvf` | 128 | 284 | 231 | 1.23 |
-| `ssyconvf_rook` | 128 | 283 | 195 | 1.46 |
-| `dsyconvf` | 128 | 297 | 266 | 1.12 |
-| `dsyconvf_rook` | 128 | 308 | 270 | 1.14 |
-| `csyconvf` | 128 | 286 | 275 | 1.04 |
-| `csyconvf_rook` | 128 | 300 | 278 | 1.08 |
-| `zsyconvf` | 128 | 332 | 328 | 1.01 |
-| `zsyconvf_rook` | 128 | 331 | 334 | 0.99 |
+| `ssyconvf` | 128 | 278 | 236 | 1.18 |
+| `ssyconvf_rook` | 128 | 274 | 229 | 1.20 |
+| `dsyconvf` | 128 | 290 | 277 | 1.05 |
+| `dsyconvf_rook` | 128 | 299 | 259 | 1.15 |
+| `csyconvf` | 128 | 298 | 265 | 1.13 |
+| `csyconvf_rook` | 128 | 289 | 276 | 1.05 |
+| `zsyconvf` | 128 | 348 | 327 | 1.06 |
+| `zsyconvf_rook` | 128 | 338 | 323 | 1.05 |
 
 Function documentation: `ssyconvf`: Real Single Precision implementation of `syconvf`
 
@@ -517,12 +517,12 @@ pub fn zsyequb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyequb` | 128 | 21633 | 26019 | 0.83 |
-| `dsyequb` | 128 | 21928 | 26649 | 0.82 |
-| `cheequb` | 128 | 28948 | 28081 | 1.03 |
-| `csyequb` | 128 | 28351 | 28228 | 1.00 |
-| `zheequb` | 128 | 31316 | 34446 | 0.91 |
-| `zsyequb` | 128 | 30724 | 33665 | 0.91 |
+| `ssyequb` | 128 | 21458 | 21944 | 0.98 |
+| `dsyequb` | 128 | 21984 | 23204 | 0.95 |
+| `cheequb` | 128 | 29112 | 25277 | 1.15 |
+| `csyequb` | 128 | 28460 | 25301 | 1.12 |
+| `zheequb` | 128 | 31192 | 28756 | 1.08 |
+| `zsyequb` | 128 | 31613 | 28886 | 1.09 |
 
 Function documentation: `ssyequb`: Real Single Precision implementation of `syequb`
 
@@ -661,10 +661,10 @@ pub fn zheev_work_size(uplo: Uplo, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyev` | 64 | 137004 | 164758 | 0.83 |
-| `dsyev` | 64 | 206604 | 243715 | 0.85 |
-| `cheev` | 64 | 401819 | 572032 | 0.70 |
-| `zheev` | 64 | 718519 | 601214 | 1.20 |
+| `ssyev` | 64 | 137997 | 163637 | 0.84 |
+| `dsyev` | 64 | 205958 | 227516 | 0.91 |
+| `cheev` | 64 | 402077 | 483711 | 0.83 |
+| `zheev` | 64 | 712173 | 610472 | 1.17 |
 
 Function documentation: `ssyev`: Real Single Precision implementation of `syev`.
 
@@ -996,22 +996,22 @@ pub fn zheevx_2stage_work_size(n: i32) -> (i32, i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyev_2stage` | 64 | 81982 | 118106 | 0.69 |
-| `ssyevd_2stage` | 64 | 85005 | 114655 | 0.74 |
-| `ssyevr_2stage` | 128 | 433943 | 551478 | 0.79 |
-| `ssyevx_2stage` | 128 | 449550 | 571336 | 0.79 |
-| `dsyev_2stage` | 64 | 102602 | 153730 | 0.67 |
-| `dsyevd_2stage` | 64 | 102631 | 160752 | 0.64 |
-| `dsyevr_2stage` | 128 | 569735 | 755917 | 0.75 |
-| `dsyevx_2stage` | 128 | 555944 | 742441 | 0.75 |
-| `cheev_2stage` | 128 | 990645 | 1048284 | 0.95 |
-| `cheevd_2stage` | 64 | 198837 | 217672 | 0.91 |
-| `cheevr_2stage` | 128 | 993165 | 1042748 | 0.95 |
-| `cheevx_2stage` | 128 | 992093 | 1081176 | 0.92 |
-| `zheev_2stage` | 128 | 1426158 | 1429174 | 1.00 |
-| `zheevd_2stage` | 64 | 253343 | 296502 | 0.85 |
-| `zheevr_2stage` | 128 | 1420052 | 1449462 | 0.98 |
-| `zheevx_2stage` | 128 | 1416480 | 1414452 | 1.00 |
+| `ssyev_2stage` | 64 | 82024 | 106425 | 0.77 |
+| `ssyevd_2stage` | 64 | 84067 | 106239 | 0.79 |
+| `ssyevr_2stage` | 128 | 432207 | 518413 | 0.83 |
+| `ssyevx_2stage` | 128 | 432442 | 526576 | 0.82 |
+| `dsyev_2stage` | 64 | 102633 | 148173 | 0.69 |
+| `dsyevd_2stage` | 64 | 103374 | 151445 | 0.68 |
+| `dsyevr_2stage` | 128 | 547193 | 708828 | 0.77 |
+| `dsyevx_2stage` | 128 | 554639 | 733051 | 0.76 |
+| `cheev_2stage` | 128 | 995024 | 1009361 | 0.99 |
+| `cheevd_2stage` | 64 | 195214 | 211236 | 0.92 |
+| `cheevr_2stage` | 128 | 983232 | 1003800 | 0.98 |
+| `cheevx_2stage` | 128 | 1013984 | 1020482 | 0.99 |
+| `zheev_2stage` | 128 | 1417703 | 1402204 | 1.01 |
+| `zheevd_2stage` | 64 | 261374 | 297268 | 0.88 |
+| `zheevr_2stage` | 128 | 1463740 | 1457573 | 1.00 |
+| `zheevx_2stage` | 128 | 1425858 | 1272104 | 1.12 |
 
 Function documentation: `ssyev_2stage`: Real Single Precision implementation of `syev_2stage`
 
@@ -1121,10 +1121,10 @@ pub fn zheevd_work_size(jobz: EigJob, uplo: Uplo, n: i32) -> (i32, i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyevd` | 64 | 125182 | 173710 | 0.72 |
-| `dsyevd` | 64 | 175873 | 223145 | 0.79 |
-| `cheevd` | 64 | 287154 | 291783 | 0.98 |
-| `zheevd` | 64 | 424579 | 316978 | 1.34 |
+| `ssyevd` | 64 | 124796 | 149477 | 0.83 |
+| `dsyevd` | 64 | 181493 | 193631 | 0.94 |
+| `cheevd` | 64 | 279655 | 281741 | 0.99 |
+| `zheevd` | 64 | 420818 | 292654 | 1.44 |
 
 Function documentation: `ssyevd`: Real Single Precision implementation of `syevd`
 
@@ -1257,10 +1257,10 @@ pub fn zheevr_work_size(uplo: Uplo, n: i32) -> (i32, i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyevr` | 64 | 160414 | 262045 | 0.61 |
-| `dsyevr` | 64 | 202311 | 338327 | 0.60 |
-| `cheevr` | 64 | 364787 | 478214 | 0.76 |
-| `zheevr` | 64 | 453948 | 586428 | 0.77 |
+| `ssyevr` | 64 | 159290 | 244612 | 0.65 |
+| `dsyevr` | 64 | 196770 | 321133 | 0.61 |
+| `cheevr` | 64 | 362428 | 401268 | 0.90 |
+| `zheevr` | 64 | 450141 | 558894 | 0.81 |
 
 Function documentation: `ssyevr`: Real Single Precision implementation of `syevr`
 
@@ -1416,10 +1416,10 @@ pub fn zheevx_work_size(uplo: Uplo, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyevx` | 64 | 134318 | 179963 | 0.75 |
-| `dsyevx` | 64 | 206815 | 273768 | 0.76 |
-| `cheevx` | 64 | 404754 | 571960 | 0.71 |
-| `zheevx` | 64 | 717119 | 615171 | 1.17 |
+| `ssyevx` | 64 | 132754 | 181961 | 0.73 |
+| `dsyevx` | 64 | 204635 | 271475 | 0.75 |
+| `cheevx` | 64 | 409235 | 481364 | 0.85 |
+| `zheevx` | 64 | 716672 | 609060 | 1.18 |
 
 Function documentation: `ssyevx`: Real Single Precision implementation of `syevx`
 
@@ -1502,10 +1502,10 @@ pub fn zhegs2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssygs2` | 128 | 88521 | 105357 | 0.84 |
-| `dsygs2` | 128 | 125258 | 130822 | 0.96 |
-| `chegs2` | 128 | 321976 | 223312 | 1.44 |
-| `zhegs2` | 128 | 514861 | 371940 | 1.38 |
+| `ssygs2` | 128 | 89897 | 104210 | 0.86 |
+| `dsygs2` | 128 | 128288 | 137602 | 0.93 |
+| `chegs2` | 128 | 318475 | 237020 | 1.34 |
+| `zhegs2` | 128 | 523037 | 380638 | 1.37 |
 
 Function documentation: `ssygs2`: Real Single Precision implementation of sygs2
 
@@ -1585,10 +1585,10 @@ pub fn zhegst(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssygst` | 128 | 124373 | 128437 | 0.97 |
-| `dsygst` | 128 | 180391 | 174912 | 1.03 |
-| `chegst` | 128 | 407187 | 298405 | 1.36 |
-| `zhegst` | 128 | 653930 | 476133 | 1.37 |
+| `ssygst` | 128 | 124154 | 113492 | 1.09 |
+| `dsygst` | 128 | 179386 | 178012 | 1.01 |
+| `chegst` | 128 | 405734 | 297195 | 1.37 |
+| `zhegst` | 128 | 667136 | 455563 | 1.46 |
 
 Function documentation: `ssygst`: Real Single Precision implementation of sygst
 
@@ -1707,10 +1707,10 @@ pub fn zhegv_work_size(uplo: Uplo, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssygv` | 64 | 186703 | 180967 | 1.03 |
-| `dsygv` | 64 | 219490 | 220891 | 0.99 |
-| `chegv` | 64 | 367779 | 457692 | 0.80 |
-| `zhegv` | 64 | 510195 | 517140 | 0.99 |
+| `ssygv` | 64 | 186864 | 177702 | 1.05 |
+| `dsygv` | 64 | 210141 | 224730 | 0.94 |
+| `chegv` | 64 | 363545 | 427639 | 0.85 |
+| `zhegv` | 64 | 510233 | 501506 | 1.02 |
 
 Function documentation: `ssygv`: Real Single Precision implementation of sygv
 
@@ -1811,10 +1811,10 @@ pub fn zhegv_2stage_work_size(n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssygv_2stage` | 128 | 551343 | 658154 | 0.84 |
-| `dsygv_2stage` | 128 | 701905 | 849002 | 0.83 |
-| `chegv_2stage` | 128 | 1454830 | 1394426 | 1.04 |
-| `zhegv_2stage` | 128 | 2161878 | 1955986 | 1.11 |
+| `ssygv_2stage` | 128 | 534516 | 620670 | 0.86 |
+| `dsygv_2stage` | 128 | 686727 | 798801 | 0.86 |
+| `chegv_2stage` | 128 | 1445598 | 1368678 | 1.06 |
+| `zhegv_2stage` | 128 | 2124558 | 1967032 | 1.08 |
 
 Function documentation: `ssygv_2stage`: Real Single Precision implementation of `sygv_2stage`
 
@@ -1921,10 +1921,10 @@ pub fn zhegvd_work_size(jobz: EigJob, n: i32) -> (i32, i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssygvd` | 64 | 173893 | 168892 | 1.03 |
-| `dsygvd` | 64 | 202590 | 192034 | 1.05 |
-| `chegvd` | 64 | 386548 | 371774 | 1.04 |
-| `zhegvd` | 64 | 539493 | 352163 | 1.53 |
+| `ssygvd` | 64 | 174240 | 158974 | 1.10 |
+| `dsygvd` | 64 | 201984 | 179220 | 1.13 |
+| `chegvd` | 64 | 384376 | 361336 | 1.06 |
+| `zhegvd` | 64 | 533860 | 338309 | 1.58 |
 
 Function documentation: `ssygvd`: Real Single Precision implementation of `sygvd`
 
@@ -2070,10 +2070,10 @@ pub fn zhegvx_work_size(uplo: Uplo, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssygvx` | 64 | 182263 | 196165 | 0.93 |
-| `dsygvx` | 64 | 212856 | 266306 | 0.80 |
-| `chegvx` | 64 | 365032 | 462535 | 0.79 |
-| `zhegvx` | 64 | 524808 | 510526 | 1.03 |
+| `ssygvx` | 64 | 180193 | 191939 | 0.94 |
+| `dsygvx` | 64 | 220069 | 259272 | 0.85 |
+| `chegvx` | 64 | 365182 | 426323 | 0.86 |
+| `zhegvx` | 64 | 510065 | 519462 | 0.98 |
 
 Function documentation: `ssygvx`: Real Single Precision implementation of `sygvx`
 
@@ -2226,12 +2226,12 @@ pub fn zsyrfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyrfs` | 128 | 285467 | 480633 | 0.59 |
-| `dsyrfs` | 128 | 324079 | 459688 | 0.70 |
-| `cherfs` | 128 | 497497 | 645165 | 0.77 |
-| `csyrfs` | 128 | 486186 | 626640 | 0.78 |
-| `zherfs` | 128 | 673928 | 703453 | 0.96 |
-| `zsyrfs` | 128 | 639722 | 673906 | 0.95 |
+| `ssyrfs` | 128 | 294534 | 433131 | 0.68 |
+| `dsyrfs` | 128 | 311840 | 444677 | 0.70 |
+| `cherfs` | 128 | 512881 | 723646 | 0.71 |
+| `csyrfs` | 128 | 476940 | 605393 | 0.79 |
+| `zherfs` | 128 | 669793 | 737745 | 0.91 |
+| `zsyrfs` | 128 | 638214 | 825000 | 0.77 |
 
 Function documentation: `ssyrfs`: Real Single Precision implementation of syrfs
 
@@ -2353,12 +2353,12 @@ pub fn zsysv_work_size(uplo: Uplo, n: i32) -> usize
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssysv` | 128 | 64437 | 68881 | 0.94 |
-| `dsysv` | 128 | 111573 | 84158 | 1.33 |
-| `chesv` | 128 | 195436 | 136523 | 1.43 |
-| `csysv` | 128 | 194810 | 139658 | 1.39 |
-| `zhesv` | 128 | 341930 | 230333 | 1.48 |
-| `zsysv` | 128 | 335727 | 226520 | 1.48 |
+| `ssysv` | 128 | 64294 | 62137 | 1.03 |
+| `dsysv` | 128 | 109854 | 82142 | 1.34 |
+| `chesv` | 128 | 195170 | 132600 | 1.47 |
+| `csysv` | 128 | 194116 | 129452 | 1.50 |
+| `zhesv` | 128 | 337782 | 224166 | 1.51 |
+| `zsysv` | 128 | 346148 | 223815 | 1.55 |
 
 Function documentation: `ssysv`: Real Single Precision implementation of sysv
 
@@ -2568,18 +2568,18 @@ pub fn zsysv_rook_work_size(uplo: Uplo, n: i32) -> usize
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssysv_rk` | 128 | 59546 | 57708 | 1.03 |
-| `ssysv_rook` | 128 | 43733 | 59599 | 0.73 |
-| `dsysv_rk` | 128 | 79802 | 72719 | 1.10 |
-| `dsysv_rook` | 128 | 66107 | 72722 | 0.91 |
-| `chesv_rk` | 128 | 169711 | 127394 | 1.33 |
-| `chesv_rook` | 128 | 175714 | 135168 | 1.30 |
-| `csysv_rk` | 128 | 170100 | 126572 | 1.34 |
-| `csysv_rook` | 128 | 172168 | 135323 | 1.27 |
-| `zhesv_rk` | 128 | 259024 | 176575 | 1.47 |
-| `zhesv_rook` | 128 | 267614 | 157969 | 1.69 |
-| `zsysv_rk` | 128 | 256138 | 174550 | 1.47 |
-| `zsysv_rook` | 128 | 259682 | 163718 | 1.59 |
+| `ssysv_rk` | 128 | 59176 | 58929 | 1.00 |
+| `ssysv_rook` | 128 | 43807 | 61081 | 0.72 |
+| `dsysv_rk` | 128 | 78412 | 70882 | 1.11 |
+| `dsysv_rook` | 128 | 64336 | 72952 | 0.88 |
+| `chesv_rk` | 128 | 168666 | 117133 | 1.44 |
+| `chesv_rook` | 128 | 172430 | 129374 | 1.33 |
+| `csysv_rk` | 128 | 169704 | 115769 | 1.47 |
+| `csysv_rook` | 128 | 165295 | 119331 | 1.39 |
+| `zhesv_rk` | 128 | 256776 | 171663 | 1.50 |
+| `zhesv_rook` | 128 | 265940 | 165310 | 1.61 |
+| `zsysv_rk` | 128 | 253595 | 166150 | 1.53 |
+| `zsysv_rook` | 128 | 265420 | 172625 | 1.54 |
 
 Function documentation: `ssysv_rk`: Real Single Precision implementation of `sysv_rk`
 
@@ -2748,12 +2748,12 @@ pub fn zsysvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssysvx` | 128 | 421534 | 691983 | 0.61 |
-| `dsysvx` | 128 | 474065 | 688910 | 0.69 |
-| `chesvx` | 128 | 817877 | 987199 | 0.83 |
-| `csysvx` | 128 | 873254 | 1051700 | 0.83 |
-| `zhesvx` | 128 | 1208864 | 1122678 | 1.08 |
-| `zsysvx` | 128 | 1164978 | 1137986 | 1.02 |
+| `ssysvx` | 128 | 417760 | 623856 | 0.67 |
+| `dsysvx` | 128 | 474403 | 669598 | 0.71 |
+| `chesvx` | 128 | 815910 | 1094246 | 0.75 |
+| `csysvx` | 128 | 857201 | 1011049 | 0.85 |
+| `zhesvx` | 128 | 1158740 | 1152789 | 1.01 |
+| `zsysvx` | 128 | 1159462 | 1348909 | 0.86 |
 
 Function documentation: `ssysvx`: Real Single Precision implementation of sysvx
 
@@ -2810,10 +2810,10 @@ pub fn zsyswapr(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyswapr` | 128 | 536 | 692 | 0.77 |
-| `dsyswapr` | 128 | 877 | 860 | 1.02 |
-| `csyswapr` | 128 | 885 | 874 | 1.01 |
-| `zsyswapr` | 128 | 1035 | 1037 | 1.00 |
+| `ssyswapr` | 128 | 615 | 787 | 0.78 |
+| `dsyswapr` | 128 | 865 | 846 | 1.02 |
+| `csyswapr` | 128 | 882 | 851 | 1.04 |
+| `zsyswapr` | 128 | 1069 | 1036 | 1.03 |
 
 Function documentation: `ssyswapr`: Real Single Precision implementation of `syswapr`
 
@@ -2906,10 +2906,10 @@ pub fn zhetd2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytd2` | 128 | 128114 | 182705 | 0.70 |
-| `dsytd2` | 128 | 163836 | 208096 | 0.79 |
-| `chetd2` | 128 | 409465 | 406247 | 1.01 |
-| `zhetd2` | 128 | 654187 | 526145 | 1.24 |
+| `ssytd2` | 128 | 131719 | 182914 | 0.72 |
+| `dsytd2` | 128 | 162647 | 204609 | 0.79 |
+| `chetd2` | 128 | 409708 | 443760 | 0.92 |
+| `zhetd2` | 128 | 654722 | 434894 | 1.51 |
 
 Function documentation: `ssytd2`: Real Single Precision implementation of `sytd2`
 
@@ -2992,12 +2992,12 @@ pub fn zsytf2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytf2` | 128 | 34988 | 37218 | 0.94 |
-| `dsytf2` | 128 | 51050 | 46790 | 1.09 |
-| `chetf2` | 128 | 108305 | 79565 | 1.36 |
-| `csytf2` | 128 | 108101 | 78931 | 1.37 |
-| `zhetf2` | 128 | 179010 | 140179 | 1.28 |
-| `zsytf2` | 128 | 184830 | 141957 | 1.30 |
+| `ssytf2` | 128 | 35557 | 35719 | 1.00 |
+| `dsytf2` | 128 | 51779 | 45864 | 1.13 |
+| `chetf2` | 128 | 107555 | 78099 | 1.38 |
+| `csytf2` | 128 | 106928 | 75868 | 1.41 |
+| `zhetf2` | 128 | 175108 | 139665 | 1.25 |
+| `zsytf2` | 128 | 178780 | 139859 | 1.28 |
 
 Function documentation: `ssytf2`: Real Single Precision implementation of sytf2
 
@@ -3136,18 +3136,18 @@ pub fn zsytf2_rook(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytf2_rk` | 128 | 34969 | 37420 | 0.93 |
-| `ssytf2_rook` | 128 | 35447 | 37001 | 0.96 |
-| `dsytf2_rk` | 128 | 50619 | 47444 | 1.07 |
-| `dsytf2_rook` | 128 | 53013 | 47431 | 1.12 |
-| `chetf2_rk` | 128 | 108056 | 80967 | 1.33 |
-| `chetf2_rook` | 128 | 107446 | 79074 | 1.36 |
-| `csytf2_rk` | 128 | 109158 | 79368 | 1.38 |
-| `csytf2_rook` | 128 | 108435 | 78941 | 1.37 |
-| `zhetf2_rk` | 128 | 175980 | 139938 | 1.26 |
-| `zhetf2_rook` | 128 | 175265 | 141079 | 1.24 |
-| `zsytf2_rk` | 128 | 179864 | 140538 | 1.28 |
-| `zsytf2_rook` | 128 | 179194 | 141626 | 1.27 |
+| `ssytf2_rk` | 128 | 35533 | 35324 | 1.01 |
+| `ssytf2_rook` | 128 | 34152 | 35777 | 0.95 |
+| `dsytf2_rk` | 128 | 50882 | 47006 | 1.08 |
+| `dsytf2_rook` | 128 | 50245 | 45420 | 1.11 |
+| `chetf2_rk` | 128 | 107371 | 76254 | 1.41 |
+| `chetf2_rook` | 128 | 107533 | 76110 | 1.41 |
+| `csytf2_rk` | 128 | 107347 | 77276 | 1.39 |
+| `csytf2_rook` | 128 | 107452 | 76388 | 1.41 |
+| `zhetf2_rk` | 128 | 175402 | 138304 | 1.27 |
+| `zhetf2_rook` | 128 | 176332 | 138169 | 1.28 |
+| `zsytf2_rk` | 128 | 179006 | 144383 | 1.24 |
+| `zsytf2_rook` | 128 | 178588 | 143944 | 1.24 |
 
 Function documentation: `ssytf2_rk`: Real Single Precision implementation of `sytf2_rk`
 
@@ -3247,10 +3247,10 @@ pub fn zhetrd_work_size(uplo: Uplo, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrd` | 64 | 32323 | 51066 | 0.63 |
-| `dsytrd` | 64 | 39722 | 55194 | 0.72 |
-| `chetrd` | 64 | 97239 | 104233 | 0.93 |
-| `zhetrd` | 64 | 138356 | 108660 | 1.27 |
+| `ssytrd` | 64 | 30884 | 51643 | 0.60 |
+| `dsytrd` | 64 | 39051 | 54495 | 0.72 |
+| `chetrd` | 64 | 96758 | 107009 | 0.90 |
+| `zhetrd` | 64 | 144382 | 100135 | 1.44 |
 
 Function documentation: `ssytrd`: Real Single Precision implementation of `sytrd`
 
@@ -3343,10 +3343,10 @@ pub fn zhetrd_2stage_work_size(vect: EigJob, n: i32) -> (i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrd_2stage` | 128 | 322983 | 366654 | 0.88 |
-| `dsytrd_2stage` | 128 | 393587 | 399170 | 0.99 |
-| `chetrd_2stage` | 128 | 864698 | 730579 | 1.18 |
-| `zhetrd_2stage` | 128 | 1219635 | 823469 | 1.48 |
+| `ssytrd_2stage` | 128 | 326097 | 346216 | 0.94 |
+| `dsytrd_2stage` | 128 | 389377 | 380006 | 1.02 |
+| `chetrd_2stage` | 128 | 869217 | 690253 | 1.26 |
+| `zhetrd_2stage` | 128 | 1249342 | 835936 | 1.49 |
 
 Function documentation: `ssytrd_2stage`: Real Single Precision implementation of `sytrd_2stage`
 
@@ -3437,10 +3437,10 @@ pub fn zhetrd_he2hb_work_size(n: i32, kd: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrd_sy2sb` | 128 | 161284 | 172866 | 0.93 |
-| `dsytrd_sy2sb` | 128 | 204260 | 206858 | 0.99 |
-| `chetrd_he2hb` | 128 | 471131 | 373672 | 1.26 |
-| `zhetrd_he2hb` | 128 | 738827 | 495109 | 1.49 |
+| `ssytrd_sy2sb` | 128 | 157432 | 185889 | 0.85 |
+| `dsytrd_sy2sb` | 128 | 196593 | 211029 | 0.93 |
+| `chetrd_he2hb` | 128 | 469735 | 372496 | 1.26 |
+| `zhetrd_he2hb` | 128 | 734222 | 482747 | 1.52 |
 
 Function documentation: `ssytrd_sy2sb`: Real Single Precision implementation of `sytrd_sy2sb`
 
@@ -3546,12 +3546,12 @@ pub fn zsytrf_work_size(uplo: Uplo, n: i32) -> usize
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrf` | 128 | 26930 | 40928 | 0.66 |
-| `dsytrf` | 128 | 46597 | 53000 | 0.88 |
-| `chetrf` | 128 | 122437 | 77035 | 1.59 |
-| `csytrf` | 128 | 123429 | 75696 | 1.63 |
-| `zhetrf` | 128 | 194141 | 127953 | 1.52 |
-| `zsytrf` | 128 | 194288 | 129181 | 1.50 |
+| `ssytrf` | 128 | 26702 | 39907 | 0.67 |
+| `dsytrf` | 128 | 46111 | 54594 | 0.84 |
+| `chetrf` | 128 | 122154 | 74338 | 1.64 |
+| `csytrf` | 128 | 121673 | 73888 | 1.65 |
+| `zhetrf` | 128 | 192716 | 127411 | 1.51 |
+| `zsytrf` | 128 | 192667 | 128152 | 1.50 |
 
 Function documentation: `ssytrf`: Real Single Precision implementation of sytrf
 
@@ -3658,12 +3658,12 @@ pub fn zsytrf_aa_2stage(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrf_aa_2stage` | 128 | 60512 | 76125 | 0.79 |
-| `dsytrf_aa_2stage` | 128 | 91351 | 100047 | 0.91 |
-| `chetrf_aa_2stage` | 128 | 196198 | 142770 | 1.37 |
-| `csytrf_aa_2stage` | 128 | 244446 | 186354 | 1.31 |
-| `zhetrf_aa_2stage` | 128 | 326068 | 233666 | 1.40 |
-| `zsytrf_aa_2stage` | 128 | 392871 | 276744 | 1.42 |
+| `ssytrf_aa_2stage` | 128 | 60438 | 73525 | 0.82 |
+| `dsytrf_aa_2stage` | 128 | 91182 | 95419 | 0.96 |
+| `chetrf_aa_2stage` | 128 | 196896 | 139042 | 1.42 |
+| `csytrf_aa_2stage` | 128 | 240086 | 167113 | 1.44 |
+| `zhetrf_aa_2stage` | 128 | 326951 | 241242 | 1.36 |
+| `zsytrf_aa_2stage` | 128 | 391914 | 262271 | 1.49 |
 
 Function documentation: `ssytrf_aa_2stage`: Real Single Precision implementation of `sytrf_aa_2stage`
 
@@ -3840,18 +3840,18 @@ pub fn zsytrf_rook_work_size(uplo: Uplo, n: i32) -> usize
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrf_rk` | 128 | 26969 | 41398 | 0.65 |
-| `ssytrf_rook` | 128 | 26786 | 41574 | 0.64 |
-| `dsytrf_rk` | 128 | 46264 | 53756 | 0.86 |
-| `dsytrf_rook` | 128 | 46291 | 53192 | 0.87 |
-| `chetrf_rk` | 128 | 123562 | 77572 | 1.59 |
-| `chetrf_rook` | 128 | 128745 | 74657 | 1.72 |
-| `csytrf_rk` | 128 | 123000 | 74817 | 1.64 |
-| `csytrf_rook` | 128 | 123048 | 76798 | 1.60 |
-| `zhetrf_rk` | 128 | 193532 | 129064 | 1.50 |
-| `zhetrf_rook` | 128 | 198571 | 119734 | 1.66 |
-| `zsytrf_rk` | 128 | 193252 | 127844 | 1.51 |
-| `zsytrf_rook` | 128 | 193870 | 127889 | 1.52 |
+| `ssytrf_rk` | 128 | 26285 | 41564 | 0.63 |
+| `ssytrf_rook` | 128 | 26375 | 41604 | 0.63 |
+| `dsytrf_rk` | 128 | 45535 | 55187 | 0.83 |
+| `dsytrf_rook` | 128 | 45909 | 53361 | 0.86 |
+| `chetrf_rk` | 128 | 122374 | 73202 | 1.67 |
+| `chetrf_rook` | 128 | 127418 | 73230 | 1.74 |
+| `csytrf_rk` | 128 | 122174 | 72459 | 1.69 |
+| `csytrf_rook` | 128 | 122463 | 72787 | 1.68 |
+| `zhetrf_rk` | 128 | 193178 | 126174 | 1.53 |
+| `zhetrf_rook` | 128 | 196046 | 118275 | 1.66 |
+| `zsytrf_rk` | 128 | 197722 | 128960 | 1.53 |
+| `zsytrf_rook` | 128 | 192952 | 125909 | 1.53 |
 
 Function documentation: `ssytrf_rk`: Real Single Precision implementation of `sytrf_rk`
 
@@ -3940,12 +3940,12 @@ pub fn zsytri(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytri` | 128 | 80461 | 129706 | 0.62 |
-| `dsytri` | 128 | 91773 | 133195 | 0.69 |
-| `chetri` | 128 | 209132 | 274948 | 0.76 |
-| `csytri` | 128 | 204648 | 208885 | 0.98 |
-| `zhetri` | 128 | 328209 | 308070 | 1.07 |
-| `zsytri` | 128 | 317562 | 246126 | 1.29 |
+| `ssytri` | 128 | 83503 | 127749 | 0.65 |
+| `dsytri` | 128 | 90924 | 131759 | 0.69 |
+| `chetri` | 128 | 207970 | 300964 | 0.69 |
+| `csytri` | 128 | 203100 | 239301 | 0.85 |
+| `zhetri` | 128 | 325961 | 218033 | 1.50 |
+| `zsytri` | 128 | 315969 | 299477 | 1.06 |
 
 Function documentation: `ssytri`: Real Single Precision implementation of sytri
 
@@ -4109,18 +4109,18 @@ pub fn zsytri2x(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytri2` | 128 | 155998 | 157457 | 0.99 |
-| `ssytri2x` | 128 | 131920 | 133270 | 0.99 |
-| `dsytri2` | 128 | 162101 | 205846 | 0.79 |
-| `dsytri2x` | 128 | 161458 | 144658 | 1.12 |
-| `chetri2` | 128 | 402173 | 455820 | 0.88 |
-| `chetri2x` | 128 | 326323 | 382522 | 0.85 |
-| `csytri2` | 128 | 282040 | 321514 | 0.88 |
-| `csytri2x` | 128 | 318364 | 375507 | 0.85 |
-| `zhetri2` | 128 | 593577 | 381662 | 1.56 |
-| `zhetri2x` | 128 | 488237 | 335019 | 1.46 |
-| `zsytri2` | 128 | 399727 | 357142 | 1.12 |
-| `zsytri2x` | 128 | 468940 | 319042 | 1.47 |
+| `ssytri2` | 128 | 154181 | 119619 | 1.29 |
+| `ssytri2x` | 128 | 134287 | 107598 | 1.25 |
+| `dsytri2` | 128 | 158042 | 200497 | 0.79 |
+| `dsytri2x` | 128 | 163176 | 126008 | 1.29 |
+| `chetri2` | 128 | 397838 | 315810 | 1.26 |
+| `chetri2x` | 128 | 324570 | 272781 | 1.19 |
+| `csytri2` | 128 | 281354 | 288289 | 0.98 |
+| `csytri2x` | 128 | 314610 | 265578 | 1.18 |
+| `zhetri2` | 128 | 593805 | 380570 | 1.56 |
+| `zhetri2x` | 128 | 485910 | 330596 | 1.47 |
+| `zsytri2` | 128 | 399081 | 363902 | 1.10 |
+| `zsytri2x` | 128 | 479507 | 322586 | 1.49 |
 
 Function documentation: `ssytri2`: Real Single Precision implementation of `sytri2`
 
@@ -4296,18 +4296,18 @@ pub fn zsytri_3x(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytri_3` | 128 | 124850 | 177966 | 0.70 |
-| `ssytri_3x` | 128 | 128744 | 132486 | 0.97 |
-| `dsytri_3` | 128 | 138612 | 193321 | 0.72 |
-| `dsytri_3x` | 128 | 146258 | 143586 | 1.02 |
-| `chetri_3` | 128 | 283709 | 351116 | 0.81 |
-| `chetri_3x` | 128 | 309457 | 376841 | 0.82 |
-| `csytri_3` | 128 | 268686 | 316636 | 0.85 |
-| `csytri_3x` | 128 | 300681 | 367428 | 0.82 |
-| `zhetri_3` | 128 | 387138 | 355020 | 1.09 |
-| `zhetri_3x` | 128 | 448147 | 300128 | 1.49 |
-| `zsytri_3` | 128 | 359687 | 331484 | 1.09 |
-| `zsytri_3x` | 128 | 427386 | 301195 | 1.42 |
+| `ssytri_3` | 128 | 123076 | 169868 | 0.72 |
+| `ssytri_3x` | 128 | 127756 | 101029 | 1.26 |
+| `dsytri_3` | 128 | 137921 | 187810 | 0.73 |
+| `dsytri_3x` | 128 | 147233 | 116983 | 1.26 |
+| `chetri_3` | 128 | 273913 | 295943 | 0.93 |
+| `chetri_3x` | 128 | 309240 | 261923 | 1.18 |
+| `csytri_3` | 128 | 266576 | 281059 | 0.95 |
+| `csytri_3x` | 128 | 300462 | 255760 | 1.17 |
+| `zhetri_3` | 128 | 386926 | 358279 | 1.08 |
+| `zhetri_3x` | 128 | 446753 | 292616 | 1.53 |
+| `zsytri_3` | 128 | 356955 | 328146 | 1.09 |
+| `zsytri_3x` | 128 | 426485 | 294142 | 1.45 |
 
 Function documentation: `ssytri_3`: Real Single Precision implementation of `sytri_3`
 
@@ -4397,12 +4397,12 @@ pub fn zsytri_rook(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytri_rook` | 128 | 80650 | 130850 | 0.62 |
-| `dsytri_rook` | 128 | 92138 | 137782 | 0.67 |
-| `chetri_rook` | 128 | 208557 | 273490 | 0.76 |
-| `csytri_rook` | 128 | 205030 | 209624 | 0.98 |
-| `zhetri_rook` | 128 | 327683 | 315475 | 1.04 |
-| `zsytri_rook` | 128 | 318249 | 245473 | 1.30 |
+| `ssytri_rook` | 128 | 80127 | 127592 | 0.63 |
+| `dsytri_rook` | 128 | 90763 | 130269 | 0.70 |
+| `chetri_rook` | 128 | 207850 | 310635 | 0.67 |
+| `csytri_rook` | 128 | 202789 | 238848 | 0.85 |
+| `zhetri_rook` | 128 | 326838 | 218416 | 1.50 |
+| `zsytri_rook` | 128 | 315713 | 298711 | 1.06 |
 
 Function documentation: `ssytri_rook`: Real Single Precision implementation of `sytri_rook`
 
@@ -4500,12 +4500,12 @@ pub fn zsytrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrs` | 128 | 17570 | 17369 | 1.01 |
-| `dsytrs` | 128 | 21534 | 19360 | 1.11 |
-| `chetrs` | 128 | 45605 | 57874 | 0.79 |
-| `csytrs` | 128 | 45143 | 59174 | 0.76 |
-| `zhetrs` | 128 | 68840 | 36022 | 1.91 |
-| `zsytrs` | 128 | 66967 | 34642 | 1.93 |
+| `ssytrs` | 128 | 17247 | 16974 | 1.02 |
+| `dsytrs` | 128 | 22016 | 19335 | 1.14 |
+| `chetrs` | 128 | 46939 | 57403 | 0.82 |
+| `csytrs` | 128 | 43405 | 47810 | 0.91 |
+| `zhetrs` | 128 | 69330 | 42943 | 1.61 |
+| `zsytrs` | 128 | 66314 | 42050 | 1.58 |
 
 Function documentation: `ssytrs`: Real Single Precision implementation of sytrs
 
@@ -4651,16 +4651,16 @@ pub fn zsytrs2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyconv` | 128 | 4370 | 5195 | 0.84 |
-| `ssytrs2` | 128 | 39176 | 29438 | 1.33 |
-| `dsyconv` | 128 | 18406 | 7534 | 2.44 |
-| `dsytrs2` | 128 | 70096 | 39261 | 1.79 |
-| `chetrs2` | 128 | 76961 | 67706 | 1.14 |
-| `csyconv` | 128 | 15470 | 7892 | 1.96 |
-| `csytrs2` | 128 | 78322 | 68566 | 1.14 |
-| `zhetrs2` | 128 | 146096 | 102834 | 1.42 |
-| `zsyconv` | 128 | 42762 | 25754 | 1.66 |
-| `zsytrs2` | 128 | 143938 | 102940 | 1.40 |
+| `ssyconv` | 128 | 3228 | 3798 | 0.85 |
+| `ssytrs2` | 128 | 39398 | 24046 | 1.64 |
+| `dsyconv` | 128 | 16385 | 13232 | 1.24 |
+| `dsytrs2` | 128 | 69568 | 42216 | 1.65 |
+| `chetrs2` | 128 | 75429 | 66951 | 1.13 |
+| `csyconv` | 128 | 17310 | 11002 | 1.57 |
+| `csytrs2` | 128 | 75067 | 66068 | 1.14 |
+| `zhetrs2` | 128 | 145473 | 106980 | 1.36 |
+| `zsyconv` | 128 | 41606 | 28263 | 1.47 |
+| `zsytrs2` | 128 | 143307 | 108929 | 1.32 |
 
 Function documentation: `ssyconv`: Real Single Precision implementation of syconv
 
@@ -4766,12 +4766,12 @@ pub fn zsytrs_3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrs_3` | 128 | 32722 | 16758 | 1.95 |
-| `dsytrs_3` | 128 | 35539 | 19783 | 1.80 |
-| `chetrs_3` | 128 | 47106 | 52190 | 0.90 |
-| `csytrs_3` | 128 | 47153 | 52382 | 0.90 |
-| `zhetrs_3` | 128 | 65629 | 50083 | 1.31 |
-| `zsytrs_3` | 128 | 63172 | 49631 | 1.27 |
+| `ssytrs_3` | 128 | 32926 | 15378 | 2.14 |
+| `dsytrs_3` | 128 | 36762 | 18119 | 2.03 |
+| `chetrs_3` | 128 | 47037 | 44065 | 1.07 |
+| `csytrs_3` | 128 | 47055 | 43306 | 1.09 |
+| `zhetrs_3` | 128 | 64788 | 43509 | 1.49 |
+| `zsytrs_3` | 128 | 62745 | 42801 | 1.47 |
 
 Function documentation: `ssytrs_3`: Real Single Precision implementation of `sytrs_3`
 
@@ -4950,18 +4950,18 @@ pub fn zsytrs_aa(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssysv_aa` | 128 | 76090 | 101976 | 0.75 |
-| `ssytrs_aa` | 128 | 36205 | 23264 | 1.56 |
-| `dsysv_aa` | 128 | 104661 | 129148 | 0.81 |
-| `dsytrs_aa` | 128 | 40959 | 30400 | 1.35 |
-| `chesv_aa` | 128 | 207208 | 209386 | 0.99 |
-| `chetrs_aa` | 128 | 55727 | 60739 | 0.92 |
-| `csysv_aa` | 128 | 207228 | 200928 | 1.03 |
-| `csytrs_aa` | 128 | 54329 | 60570 | 0.90 |
-| `zhesv_aa` | 128 | 348983 | 321546 | 1.09 |
-| `zhetrs_aa` | 128 | 78168 | 62330 | 1.25 |
-| `zsysv_aa` | 128 | 322879 | 295088 | 1.09 |
-| `zsytrs_aa` | 128 | 75865 | 61850 | 1.23 |
+| `ssysv_aa` | 128 | 75909 | 107554 | 0.71 |
+| `ssytrs_aa` | 128 | 36098 | 21886 | 1.65 |
+| `dsysv_aa` | 128 | 107396 | 128619 | 0.83 |
+| `dsytrs_aa` | 128 | 41790 | 26994 | 1.55 |
+| `chesv_aa` | 128 | 207011 | 200314 | 1.03 |
+| `chetrs_aa` | 128 | 54660 | 52883 | 1.03 |
+| `csysv_aa` | 128 | 197595 | 187413 | 1.05 |
+| `csytrs_aa` | 128 | 53740 | 52420 | 1.03 |
+| `zhesv_aa` | 128 | 347496 | 308888 | 1.12 |
+| `zhetrs_aa` | 128 | 78658 | 54912 | 1.43 |
+| `zsysv_aa` | 128 | 321871 | 290003 | 1.11 |
+| `zsytrs_aa` | 128 | 72899 | 55021 | 1.32 |
 
 Function documentation: `ssysv_aa`: Real Single Precision implementation of `sysv_aa`
 
@@ -5160,18 +5160,18 @@ pub fn zsytrs_aa_2stage(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssysv_aa_2stage` | 128 | 82286 | 95596 | 0.86 |
-| `ssytrs_aa_2stage` | 128 | 34426 | 19350 | 1.78 |
-| `dsysv_aa_2stage` | 128 | 117295 | 121117 | 0.97 |
-| `dsytrs_aa_2stage` | 128 | 36563 | 24305 | 1.50 |
-| `chesv_aa_2stage` | 128 | 249581 | 183208 | 1.36 |
-| `chetrs_aa_2stage` | 128 | 48320 | 55374 | 0.87 |
-| `csysv_aa_2stage` | 128 | 297483 | 226695 | 1.31 |
-| `csytrs_aa_2stage` | 128 | 48247 | 55590 | 0.87 |
-| `zhesv_aa_2stage` | 128 | 402511 | 296672 | 1.36 |
-| `zhetrs_aa_2stage` | 128 | 67062 | 59776 | 1.12 |
-| `zsysv_aa_2stage` | 128 | 469558 | 337432 | 1.39 |
-| `zsytrs_aa_2stage` | 128 | 64705 | 56680 | 1.14 |
+| `ssysv_aa_2stage` | 128 | 79772 | 95658 | 0.83 |
+| `ssytrs_aa_2stage` | 128 | 33787 | 19277 | 1.75 |
+| `dsysv_aa_2stage` | 128 | 116537 | 118885 | 0.98 |
+| `dsytrs_aa_2stage` | 128 | 36417 | 26909 | 1.35 |
+| `chesv_aa_2stage` | 128 | 249747 | 180845 | 1.38 |
+| `chetrs_aa_2stage` | 128 | 48285 | 50014 | 0.97 |
+| `csysv_aa_2stage` | 128 | 295502 | 213108 | 1.39 |
+| `csytrs_aa_2stage` | 128 | 47921 | 49185 | 0.97 |
+| `zhesv_aa_2stage` | 128 | 399993 | 308811 | 1.30 |
+| `zhetrs_aa_2stage` | 128 | 66575 | 55926 | 1.19 |
+| `zsysv_aa_2stage` | 128 | 484237 | 333164 | 1.45 |
+| `zsytrs_aa_2stage` | 128 | 64224 | 56924 | 1.13 |
 
 Function documentation: `ssysv_aa_2stage`: Real Single Precision implementation of `sysv_aa_2stage`
 
@@ -5271,12 +5271,12 @@ pub fn zsytrs_rook(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssytrs_rook` | 128 | 17463 | 17607 | 0.99 |
-| `dsytrs_rook` | 128 | 21600 | 20075 | 1.08 |
-| `chetrs_rook` | 128 | 45422 | 59544 | 0.76 |
-| `csytrs_rook` | 128 | 43646 | 60385 | 0.72 |
-| `zhetrs_rook` | 128 | 69201 | 36642 | 1.89 |
-| `zsytrs_rook` | 128 | 67298 | 35195 | 1.91 |
+| `ssytrs_rook` | 128 | 17416 | 17418 | 1.00 |
+| `dsytrs_rook` | 128 | 22195 | 19177 | 1.16 |
+| `chetrs_rook` | 128 | 45147 | 57657 | 0.78 |
+| `csytrs_rook` | 128 | 43915 | 47630 | 0.92 |
+| `zhetrs_rook` | 128 | 69180 | 42876 | 1.61 |
+| `zsytrs_rook` | 128 | 66440 | 41113 | 1.62 |
 
 Function documentation: `ssytrs_rook`: Real Single Precision implementation of `sytrs_rook`
 

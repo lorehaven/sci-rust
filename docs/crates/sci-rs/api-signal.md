@@ -31,7 +31,7 @@ Public items defined in `sci-rs/src/signal`, in source order.
 | `iircomb` | fn | `scipy.signal.iircomb(w0, Q, ftype, fs, pass_zero)`: a notching or peaking comb filter `(b, a)`. |
 | `MinPhaseMethod` | enum | The method of `minimum_phase`. |
 | `minimum_phase` | fn | `scipy.signal.minimum_phase(h, method, n_fft, half)`: the minimum-phase filter with the magnitude response of the linear-phase `h`. |
-| `oaconvolve` | fn | `scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs (the overlap-add and the plain FFT convolution agree). |
+| `oaconvolve` | fn | `scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs: overlap-add with FFT blocks of about 16 times the length of the shorter input (cache-sized transforms instead of one the size of the result), or the plain FFT convolution |
 | `Czt` | struct | The chirp z-transform `scipy.signal.CZT`: `X_k = sum_n x_n (a w^-k)^-n`, `k = 0..m`. |
 | `czt` | fn | `scipy.signal.czt(x, m, w, a)`. |
 | `zoom_fft_plan` | fn | `scipy.signal.ZoomFFT(n, fn, m, fs, endpoint)`: a chirp z-transform over the frequency band `fn = (f1, f2)`. |
@@ -732,7 +732,9 @@ Returns `Result<Vec<f64>>`.
 pub fn oaconvolve(in1: &[f64], in2: &[f64], mode: Mode) -> Result<Vec<f64>>
 ```
 
-`scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs (the overlap-add and the plain FFT convolution agree).
+`scipy.signal.oaconvolve(in1, in2, mode)` for one-dimensional inputs: overlap-add with FFT blocks of about 16 times the length of
+the shorter input (cache-sized transforms instead of one the size of the result), or the plain FFT convolution when the inputs are
+of comparable length.
 
 | Parameter | Type |
 |---|---|

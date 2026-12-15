@@ -244,19 +244,18 @@ impl CsrMatrix {
         let mut next = indptr.clone();
         let mut indices = vec![0usize; nnz];
         let mut data = vec![0.0; nnz];
+        let mut duplicates = false;
         for i in 0..self.nrows {
             for k in self.indptr[i]..self.indptr[i + 1] {
-                let slot = &mut next[self.indices[k]];
+                let j = self.indices[k];
+                let slot = &mut next[j];
+                duplicates |= *slot > indptr[j] && indices[*slot - 1] == i;
                 indices[*slot] = i;
                 data[*slot] = self.data[k];
                 *slot += 1;
             }
         }
-        if (0..self.ncols).any(|j| {
-            indices[indptr[j]..indptr[j + 1]]
-                .windows(2)
-                .any(|w| w[0] == w[1])
-        }) {
+        if duplicates {
             let (mut out_indices, mut out_data) =
                 (Vec::with_capacity(nnz), Vec::with_capacity(nnz));
             let mut out_ptr = vec![0usize; self.ncols + 1];
@@ -301,8 +300,11 @@ impl CsrMatrix {
         }
         Ok((0..self.nrows)
             .map(|i| {
-                (self.indptr[i]..self.indptr[i + 1])
-                    .map(|k| self.data[k] * x[self.indices[k]])
+                let span = self.indptr[i]..self.indptr[i + 1];
+                self.data[span.clone()]
+                    .iter()
+                    .zip(&self.indices[span])
+                    .map(|(v, &j)| v * x[j])
                     .sum()
             })
             .collect())

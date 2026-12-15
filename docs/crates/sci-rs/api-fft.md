@@ -18,7 +18,7 @@ Public items defined in `sci-rs/src/fft`, in source order.
 | `hfft2` | fn | `scipy.fft.hfft2(x, s, axes, norm)`: `hfftn` over the last two axes by default. |
 | `ihfftn` | fn | `scipy.fft.ihfftn(x, s, axes, norm)`. |
 | `ihfft2` | fn | `scipy.fft.ihfft2(x, s, axes, norm)`. |
-| `next_fast_len` | fn | `scipy.fft.next_fast_len(target, real)`: the smallest length not below `target` that the transforms handle quickly (a product of 2, 3 and 5, and for complex transforms also 7 and 11). |
+| `next_fast_len` | fn | `scipy.fft.next_fast_len(target, real)`: the smallest length not below `target` that the transforms handle quickly (a product of 2, 3 and 5, and for complex transforms also 7 and 11; 0 for a target of 0). |
 | `prev_fast_len` | fn | `scipy.fft.prev_fast_len(target, real)`: the largest fast length not above `target` (0 for a target of 0). |
 | `dct` | fn | `scipy.fft.dct(x, type, axis, norm)`: the discrete cosine transform of type 1 to 4. |
 | `idct` | fn | `scipy.fft.idct(x, type, axis, norm)`: the inverse discrete cosine transform. |
@@ -212,7 +212,7 @@ pub fn next_fast_len(target: usize, real: bool) -> usize
 ```
 
 `scipy.fft.next_fast_len(target, real)`: the smallest length not below `target` that the transforms handle quickly (a product of
-2, 3 and 5, and for complex transforms also 7 and 11).
+2, 3 and 5, and for complex transforms also 7 and 11; 0 for a target of 0).
 
 | Parameter | Type |
 |---|---|

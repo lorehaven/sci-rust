@@ -67,10 +67,10 @@ pub fn dzasum(n: i32, cx: &impl AsMat<Complex<f64>>, incx: i32) -> f64
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sasum` | 100000 | 35878 | 35924 | 1.00 |
-| `scasum` | 100000 | 71934 | 71742 | 1.00 |
-| `dasum` | 100000 | 36944 | 36568 | 1.01 |
-| `dzasum` | 100000 | 45015 | 43792 | 1.03 |
+| `sasum` | 100000 | 35770 | 36921 | 0.97 |
+| `scasum` | 100000 | 71368 | 71433 | 1.00 |
+| `dasum` | 100000 | 36460 | 36034 | 1.01 |
+| `dzasum` | 100000 | 43609 | 44220 | 0.99 |
 
 Function documentation: `sasum`: Real Single Precision implementation of asum
 
@@ -157,10 +157,10 @@ pub fn zaxpby(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `saxpby` | 100000 | 29668 | 28451 | 1.04 |
-| `daxpby` | 100000 | 57044 | 56366 | 1.01 |
-| `caxpby` | 100000 | 49765 | 51517 | 0.97 |
-| `zaxpby` | 100000 | 100142 | 108714 | 0.92 |
+| `saxpby` | 100000 | 28637 | 27622 | 1.04 |
+| `daxpby` | 100000 | 56526 | 54813 | 1.03 |
+| `caxpby` | 100000 | 52552 | 54417 | 0.97 |
+| `zaxpby` | 100000 | 98690 | 102753 | 0.96 |
 
 Function documentation: `saxpby`: Real Single Precision implementation of axpby
 
@@ -222,10 +222,10 @@ pub fn zaxpy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `saxpy` | 100000 | 29454 | 28403 | 1.04 |
-| `daxpy` | 100000 | 56980 | 56200 | 1.01 |
-| `caxpy` | 100000 | 51281 | 53066 | 0.97 |
-| `zaxpy` | 100000 | 113412 | 108704 | 1.04 |
+| `saxpy` | 100000 | 28766 | 27818 | 1.03 |
+| `daxpy` | 100000 | 56353 | 54043 | 1.04 |
+| `caxpy` | 100000 | 53742 | 52892 | 1.02 |
+| `zaxpy` | 100000 | 102757 | 102156 | 1.01 |
 
 Function documentation: `saxpy`: Real Single Precision implementation of axpy
 
@@ -267,7 +267,7 @@ pub fn dcabs1(z: Complex<f64>) -> f64
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
 | `scabs1` | 100000 | 1 | 0 | 4.50 |
-| `dcabs1` | 100000 | 1 | 0 | 4.50 |
+| `dcabs1` | 100000 | 1 | 0 | 6.00 |
 
 Function documentation: `scabs1`: Complex Single Precision implementation of cabs1
 
@@ -326,10 +326,10 @@ pub fn zcopy(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `scopy` | 100000 | 32865 | 28281 | 1.16 |
-| `dcopy` | 100000 | 56731 | 57239 | 0.99 |
-| `ccopy` | 100000 | 54485 | 53584 | 1.02 |
-| `zcopy` | 100000 | 112936 | 111303 | 1.01 |
+| `scopy` | 100000 | 28116 | 28278 | 0.99 |
+| `dcopy` | 100000 | 62559 | 55544 | 1.13 |
+| `ccopy` | 100000 | 55580 | 56480 | 0.98 |
+| `zcopy` | 100000 | 108761 | 110536 | 0.98 |
 
 Function documentation: `scopy`: Real Single Precision implementation of copy
 
@@ -415,14 +415,14 @@ pub fn zdotu(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sdot` | 100000 | 36686 | 36532 | 1.00 |
-| `sdsdot` | 100000 | 40689 | 46845 | 0.87 |
-| `ddot` | 100000 | 41889 | 41473 | 1.01 |
-| `dsdot` | 100000 | 40852 | 46869 | 0.87 |
-| `cdotc` | 100000 | 42432 | 42553 | 1.00 |
-| `cdotu` | 100000 | 41738 | 42360 | 0.99 |
-| `zdotc` | 100000 | 77418 | 83121 | 0.93 |
-| `zdotu` | 100000 | 76844 | 79202 | 0.97 |
+| `sdot` | 100000 | 36897 | 36051 | 1.02 |
+| `sdsdot` | 100000 | 40497 | 47308 | 0.86 |
+| `ddot` | 100000 | 40580 | 40115 | 1.01 |
+| `dsdot` | 100000 | 40418 | 46747 | 0.86 |
+| `cdotc` | 100000 | 42735 | 42295 | 1.01 |
+| `cdotu` | 100000 | 42009 | 42358 | 0.99 |
+| `zdotc` | 100000 | 72232 | 74272 | 0.97 |
+| `zdotu` | 100000 | 72323 | 75211 | 0.96 |
 
 Function documentation: `sdot`: Real Single Precision implementation of dot
 
@@ -536,12 +536,12 @@ pub fn zrot(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `srot` | 100000 | 36979 | 37392 | 0.99 |
-| `drot` | 100000 | 68319 | 71472 | 0.96 |
-| `crot` | 100000 | 77596 | 63472 | 1.22 |
-| `csrot` | 100000 | 81448 | 61928 | 1.32 |
-| `zdrot` | 100000 | 145290 | 124919 | 1.16 |
-| `zrot` | 100000 | 132675 | 118410 | 1.12 |
+| `srot` | 100000 | 35758 | 35703 | 1.00 |
+| `drot` | 100000 | 70134 | 68448 | 1.02 |
+| `crot` | 100000 | 76636 | 60588 | 1.26 |
+| `csrot` | 100000 | 80761 | 61403 | 1.32 |
+| `zdrot` | 100000 | 141753 | 118724 | 1.19 |
+| `zrot` | 100000 | 130266 | 124028 | 1.05 |
 
 Function documentation: `srot`: Real Single Precision implementation of rot
 
@@ -595,12 +595,12 @@ pub fn zscal(n: i32, ca: Complex<f64>, cx: &mut impl AsMatMut<Complex<f64>>, inc
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sscal` | 100000 | 20202 | 18713 | 1.08 |
-| `dscal` | 100000 | 39449 | 39057 | 1.01 |
-| `cscal` | 100000 | 32864 | 31500 | 1.04 |
-| `csscal` | 100000 | 35688 | 37136 | 0.96 |
-| `zdscal` | 100000 | 77322 | 76505 | 1.01 |
-| `zscal` | 100000 | 69812 | 71248 | 0.98 |
+| `sscal` | 100000 | 19081 | 18938 | 1.01 |
+| `dscal` | 100000 | 38901 | 37786 | 1.03 |
+| `cscal` | 100000 | 32401 | 35823 | 0.90 |
+| `csscal` | 100000 | 38755 | 38729 | 1.00 |
+| `zdscal` | 100000 | 71860 | 75668 | 0.95 |
+| `zscal` | 100000 | 64633 | 72069 | 0.90 |
 
 Function documentation: `sscal`: Real Single Precision implementation of scal
 
@@ -657,10 +657,10 @@ pub fn zswap(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sswap` | 100000 | 37619 | 36768 | 1.02 |
-| `dswap` | 100000 | 71775 | 72435 | 0.99 |
-| `cswap` | 100000 | 68100 | 69054 | 0.99 |
-| `zswap` | 100000 | 144105 | 147793 | 0.98 |
+| `sswap` | 100000 | 43908 | 35328 | 1.24 |
+| `dswap` | 100000 | 71184 | 69995 | 1.02 |
+| `cswap` | 100000 | 71337 | 70816 | 1.01 |
+| `zswap` | 100000 | 142055 | 146481 | 0.97 |
 
 Function documentation: `sswap`: Real Single Precision implementation of swap
 

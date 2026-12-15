@@ -61,7 +61,7 @@ pub fn slaed0_br(
 
 pub fn slaed0_merge_pair(
     merge: i32,
-    nmerge: i32,
+    _nmerge: i32,
     iwork: &mut FortranArray<i32>,
     wantq: bool,
     d: &mut FortranArray<f32>,
@@ -147,7 +147,7 @@ pub fn dlaed0_br(
 
 pub fn dlaed0_merge_pair(
     merge: i32,
-    nmerge: i32,
+    _nmerge: i32,
     iwork: &mut FortranArray<i32>,
     wantq: bool,
     d: &mut FortranArray<f64>,
@@ -226,18 +226,18 @@ pub fn dsteqr_boundary_br(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slaed0_br` | 128 | 38617 | 51363 | 0.75 |
-| `slaed4_br` | 128 | 238 | 389 | 0.61 |
-| `slaed7_br` | 128 | 44944 | 59107 | 0.76 |
-| `slaed9_br` | 128 | 157906 | 225513 | 0.70 |
-| `sstebr` | 128 | 38734 | 52535 | 0.74 |
-| `ssteqr_boundary_br` | 128 | 223475 | 307636 | 0.73 |
-| `dlaed0_br` | 128 | 75726 | 92154 | 0.82 |
-| `dlaed4_br` | 128 | 460 | 656 | 0.70 |
-| `dlaed7_br` | 128 | 78943 | 95254 | 0.83 |
-| `dlaed9_br` | 128 | 301581 | 344143 | 0.88 |
-| `dstebr` | 128 | 76514 | 94452 | 0.81 |
-| `dsteqr_boundary_br` | 128 | 776232 | 660647 | 1.17 |
+| `slaed0_br` | 128 | 37189 | 49858 | 0.75 |
+| `slaed4_br` | 128 | 240 | 278 | 0.86 |
+| `slaed7_br` | 128 | 44739 | 42571 | 1.05 |
+| `slaed9_br` | 128 | 157537 | 206362 | 0.76 |
+| `sstebr` | 128 | 38720 | 51519 | 0.75 |
+| `ssteqr_boundary_br` | 128 | 222204 | 316527 | 0.70 |
+| `dlaed0_br` | 128 | 74521 | 90349 | 0.82 |
+| `dlaed4_br` | 128 | 442 | 470 | 0.94 |
+| `dlaed7_br` | 128 | 78164 | 73356 | 1.07 |
+| `dlaed9_br` | 128 | 290219 | 311598 | 0.93 |
+| `dstebr` | 128 | 76663 | 92525 | 0.83 |
+| `dsteqr_boundary_br` | 128 | 765378 | 649643 | 1.18 |
 
 Function documentation: `slaed0_br`: Real Single Precision implementation of `slaed0_br`
 
@@ -329,8 +329,8 @@ pub fn dstebz(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstebz` | 128 | 521935 | 567138 | 0.92 |
-| `dstebz` | 128 | 2130231 | 2286525 | 0.93 |
+| `sstebz` | 128 | 520852 | 552598 | 0.94 |
+| `dstebz` | 128 | 2125082 | 2233255 | 0.95 |
 
 Function documentation: `sstebz`: Real Single Precision implementation of stebz
 
@@ -438,10 +438,10 @@ pub fn zstedc_work_size(compz: Compz, n: i32) -> (i32, i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstedc` | 64 | 21115 | 23264 | 0.91 |
-| `dstedc` | 64 | 43423 | 46711 | 0.93 |
-| `cstedc` | 64 | 22346 | 26991 | 0.83 |
-| `zstedc` | 64 | 46060 | 54119 | 0.85 |
+| `sstedc` | 64 | 20918 | 23205 | 0.90 |
+| `dstedc` | 64 | 43464 | 45650 | 0.95 |
+| `cstedc` | 64 | 22866 | 26830 | 0.85 |
+| `zstedc` | 64 | 46526 | 54350 | 0.86 |
 
 Function documentation: `sstedc`: Real Single Precision implementation of `stedc`
 
@@ -563,10 +563,10 @@ pub const fn zstegr_work_size(jobz: EigJob, n: i32) -> (i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstegr` | 128 | 456449 | 562637 | 0.81 |
-| `dstegr` | 128 | 589856 | 681747 | 0.87 |
-| `cstegr` | 128 | 526572 | 570562 | 0.92 |
-| `zstegr` | 128 | 618728 | 698745 | 0.89 |
+| `sstegr` | 128 | 455990 | 535170 | 0.85 |
+| `dstegr` | 128 | 599617 | 650633 | 0.92 |
+| `cstegr` | 128 | 511423 | 538166 | 0.95 |
+| `zstegr` | 128 | 616844 | 702719 | 0.88 |
 
 Function documentation: `sstegr`: Real Single Precision implementation of stegr
 
@@ -674,10 +674,10 @@ pub fn zstein(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstein` | 64 | 144300 | 153262 | 0.94 |
-| `dstein` | 64 | 146798 | 162621 | 0.90 |
-| `cstein` | 64 | 145071 | 157755 | 0.92 |
-| `zstein` | 64 | 142056 | 164166 | 0.87 |
+| `sstein` | 64 | 142872 | 143393 | 1.00 |
+| `dstein` | 64 | 141349 | 155020 | 0.91 |
+| `cstein` | 64 | 148232 | 143588 | 1.03 |
+| `zstein` | 64 | 143929 | 152558 | 0.94 |
 
 Function documentation: `sstein`: Real Single Precision implementation of stein
 
@@ -810,10 +810,10 @@ pub const fn zstemr_work_size(jobz: EigJob, n: i32) -> (i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstemr` | 64 | 91494 | 119251 | 0.77 |
-| `dstemr` | 64 | 152835 | 176552 | 0.87 |
-| `cstemr` | 64 | 113832 | 125067 | 0.91 |
-| `zstemr` | 64 | 164567 | 193664 | 0.85 |
+| `sstemr` | 64 | 93895 | 113998 | 0.82 |
+| `dstemr` | 64 | 149467 | 169109 | 0.88 |
+| `cstemr` | 64 | 112770 | 117929 | 0.96 |
+| `zstemr` | 64 | 168066 | 187420 | 0.90 |
 
 Function documentation: `sstemr`: Real Single Precision implementation of stemr
 
@@ -917,10 +917,10 @@ pub fn zsteqr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssteqr` | 64 | 51315 | 53672 | 0.96 |
-| `dsteqr` | 64 | 130436 | 104409 | 1.25 |
-| `csteqr` | 64 | 149958 | 196039 | 0.76 |
-| `zsteqr` | 64 | 436792 | 260241 | 1.68 |
+| `ssteqr` | 64 | 53094 | 55241 | 0.96 |
+| `dsteqr` | 64 | 124997 | 99227 | 1.26 |
+| `csteqr` | 64 | 148836 | 148943 | 1.00 |
+| `zsteqr` | 64 | 436003 | 276852 | 1.57 |
 
 Function documentation: `ssteqr`: Real Single Precision implementation of `steqr`
 
@@ -972,8 +972,8 @@ pub fn dsterf(n: i32, d: &mut FortranArray<f64>, e: &mut FortranArray<f64>) -> R
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssterf` | 128 | 60470 | 69031 | 0.88 |
-| `dsterf` | 128 | 155884 | 173340 | 0.90 |
+| `ssterf` | 128 | 62456 | 66744 | 0.94 |
+| `dsterf` | 128 | 156899 | 176938 | 0.89 |
 
 Function documentation: `ssterf`: Real Single Precision implementation of `sterf`
 
@@ -1054,10 +1054,10 @@ pub fn dstevd_work_size(jobz: EigJob, n: i32) -> (i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstev` | 64 | 51992 | 52668 | 0.99 |
-| `sstevd` | 64 | 21354 | 23346 | 0.91 |
-| `dstev` | 64 | 125365 | 104473 | 1.20 |
-| `dstevd` | 64 | 43645 | 48000 | 0.91 |
+| `sstev` | 64 | 51260 | 54262 | 0.94 |
+| `sstevd` | 64 | 21222 | 23147 | 0.92 |
+| `dstev` | 64 | 125650 | 100505 | 1.25 |
+| `dstevd` | 64 | 43677 | 44225 | 0.99 |
 
 Function documentation: `sstev`: Real Single Precision implementation of `stev`
 
@@ -1141,8 +1141,8 @@ pub fn dstevr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstevr` | 64 | 91058 | 116423 | 0.78 |
-| `dstevr` | 64 | 145470 | 170414 | 0.85 |
+| `sstevr` | 64 | 88692 | 112039 | 0.79 |
+| `dstevr` | 64 | 143567 | 168309 | 0.85 |
 
 Function documentation: `sstevr`: Real Single Precision implementation of `stevr`
 
@@ -1225,8 +1225,8 @@ pub fn dstevx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sstevx` | 64 | 53780 | 53658 | 1.00 |
-| `dstevx` | 64 | 130764 | 104061 | 1.26 |
+| `sstevx` | 64 | 53765 | 57138 | 0.94 |
+| `dstevx` | 64 | 125857 | 101098 | 1.24 |
 
 Function documentation: `sstevx`: Real Single Precision implementation of stevx
 

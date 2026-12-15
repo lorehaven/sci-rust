@@ -2,6 +2,7 @@
 
 #![allow(clippy::cast_precision_loss, clippy::needless_range_loop)]
 
+use crate::widest::widened;
 use std::f64::consts::PI;
 
 use num_rs::ndarray::NdArray;
@@ -269,37 +270,45 @@ impl GaussianKde {
     }
 }
 
-/// `out[i] = data[i] - x`.
-#[inline(never)]
-fn shifted_difference(out: &mut [f64], data: &[f64], x: f64) {
-    for (o, &v) in out.iter_mut().zip(data) {
-        *o = v - x;
+widened! {
+    /// `out[i] = data[i] - x`.
+    #[inline(never)]
+    fn shifted_difference(out: &mut [f64], data: &[f64], x: f64) {
+        for (o, &v) in out.iter_mut().zip(data) {
+            *o = v - x;
+        }
     }
 }
 
-/// `acc[i] += u[i] * c * v[i]`, in the multiplication order of the scalar form `diff[a] * inv[a][b] * diff[b]`.
-#[inline(never)]
-fn add_scaled_product(acc: &mut [f64], u: &[f64], v: &[f64], c: f64) {
-    let n = acc.len();
-    let (u, v) = (&u[..n], &v[..n]);
-    for i in 0..n {
-        acc[i] += u[i] * c * v[i];
+widened! {
+    /// `acc[i] += u[i] * c * v[i]`, in the multiplication order of the scalar form `diff[a] * inv[a][b] * diff[b]`.
+    #[inline(never)]
+    fn add_scaled_product(acc: &mut [f64], u: &[f64], v: &[f64], c: f64) {
+        let n = acc.len();
+        let (u, v) = (&u[..n], &v[..n]);
+        for i in 0..n {
+            acc[i] += u[i] * c * v[i];
+        }
     }
 }
 
-/// `acc[i] += x[i]`.
-#[inline(never)]
-fn add_assign(acc: &mut [f64], x: &[f64]) {
-    for (a, &v) in acc.iter_mut().zip(x) {
-        *a += v;
+widened! {
+    /// `acc[i] += x[i]`.
+    #[inline(never)]
+    fn add_assign(acc: &mut [f64], x: &[f64]) {
+        for (a, &v) in acc.iter_mut().zip(x) {
+            *a += v;
+        }
     }
 }
 
-/// `x[i] *= -0.5`.
-#[inline(never)]
-fn half_negate(x: &mut [f64]) {
-    for v in x {
-        *v *= -0.5;
+widened! {
+    /// `x[i] *= -0.5`.
+    #[inline(never)]
+    fn half_negate(x: &mut [f64]) {
+        for v in x {
+            *v *= -0.5;
+        }
     }
 }
 

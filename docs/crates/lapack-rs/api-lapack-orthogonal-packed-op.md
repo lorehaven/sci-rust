@@ -83,10 +83,10 @@ pub fn zupgtr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sopgtr` | 128 | 173031 | 147327 | 1.17 |
-| `dopgtr` | 128 | 227194 | 176923 | 1.28 |
-| `cupgtr` | 128 | 455824 | 567366 | 0.80 |
-| `zupgtr` | 128 | 710681 | 357743 | 1.99 |
+| `sopgtr` | 128 | 171913 | 138217 | 1.24 |
+| `dopgtr` | 128 | 234447 | 171318 | 1.37 |
+| `cupgtr` | 128 | 452404 | 558389 | 0.81 |
+| `zupgtr` | 128 | 727867 | 423467 | 1.72 |
 
 Function documentation: `sopgtr`: Real Single Precision implementation of `opgtr`
 
@@ -174,10 +174,10 @@ pub fn zupmtr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sopmtr` | 128 | 268712 | 361066 | 0.74 |
-| `dopmtr` | 128 | 327966 | 472878 | 0.69 |
-| `cupmtr` | 128 | 705705 | 1037769 | 0.68 |
-| `zupmtr` | 128 | 1106718 | 897549 | 1.23 |
+| `sopmtr` | 128 | 269518 | 356422 | 0.76 |
+| `dopmtr` | 128 | 327625 | 479261 | 0.68 |
+| `cupmtr` | 128 | 703398 | 1031422 | 0.68 |
+| `zupmtr` | 128 | 1135382 | 988420 | 1.15 |
 
 Function documentation: `sopmtr`: Real Single Precision implementation of `opmtr`
 

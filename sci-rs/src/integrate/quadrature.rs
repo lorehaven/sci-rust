@@ -1,6 +1,7 @@
 //! Integration of sampled data and fixed-order Gaussian quadrature: `trapezoid`, `cumulative_trapezoid`, `simpson`,
 //! `cumulative_simpson`, `romb`, `fixed_quad`.
 
+use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use super::lanes::{map_lanes, value_error};
@@ -136,14 +137,16 @@ fn cumulative_uniform(out: &mut [f64], dx: f64, l: &[f64]) {
     }
 }
 
-/// `out[i] = d[i] * (l[i] + l[i + 1]) / 2`: the areas of the trapezoids (a vectorisable pass).
-#[inline(never)]
-fn trapezoid_terms(out: &mut [f64], d: &[f64], l: &[f64]) {
-    let m = out.len();
-    let (d, hi) = (&d[..m], &l[1..=m]);
-    let lo = &l[..m];
-    for i in 0..m {
-        out[i] = d[i] * (lo[i] + hi[i]) / 2.0;
+widened! {
+    /// `out[i] = d[i] * (l[i] + l[i + 1]) / 2`: the areas of the trapezoids (a vectorisable pass).
+    #[inline(never)]
+    fn trapezoid_terms(out: &mut [f64], d: &[f64], l: &[f64]) {
+        let m = out.len();
+        let (d, hi) = (&d[..m], &l[1..=m]);
+        let lo = &l[..m];
+        for i in 0..m {
+            out[i] = d[i] * (lo[i] + hi[i]) / 2.0;
+        }
     }
 }
 

@@ -38,10 +38,26 @@ pub trait MaFloat:
     + fmt::Display
     + std::ops::Rem<Output = Self>
 {
+    /// `e^x` of every value.
+    #[doc(hidden)]
+    fn exp_all(values: &[Self]) -> Vec<Self> {
+        values.iter().map(|x| x.exp()).collect()
+    }
 }
 
 impl MaFloat for f32 {}
-impl MaFloat for f64 {}
+impl MaFloat for f64 {
+    fn exp_all(values: &[Self]) -> Vec<Self> {
+        let mut out = vec![0.0; values.len()];
+        for (xs, to) in values
+            .chunks(crate::vecmath::BLOCK)
+            .zip(out.chunks_mut(crate::vecmath::BLOCK))
+        {
+            crate::vecmath::exp_block(xs, to);
+        }
+        out
+    }
+}
 
 /// An element type a masked array can hold, with its default fill value (`numpy.ma.default_fill_value`).
 pub trait MaElem: Copy + 'static {

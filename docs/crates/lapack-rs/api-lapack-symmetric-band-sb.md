@@ -120,10 +120,10 @@ pub fn zhb2st_kernels(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssb2st_kernels` | 128 | 1050 | 1260 | 0.83 |
-| `dsb2st_kernels` | 128 | 1523 | 1769 | 0.86 |
-| `chb2st_kernels` | 128 | 1921 | 2828 | 0.68 |
-| `zhb2st_kernels` | 128 | 4414 | 4271 | 1.03 |
+| `ssb2st_kernels` | 128 | 1031 | 1732 | 0.60 |
+| `dsb2st_kernels` | 128 | 1556 | 2018 | 0.77 |
+| `chb2st_kernels` | 128 | 2394 | 2953 | 0.81 |
+| `zhb2st_kernels` | 128 | 4390 | 4248 | 1.03 |
 
 Function documentation: `ssb2st_kernels`: Real Single Precision implementation of `sb2st_kernels`
 
@@ -367,18 +367,18 @@ pub fn zhbevx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssbev` | 64 | 108517 | 107841 | 1.01 |
-| `ssbevd` | 64 | 107734 | 123243 | 0.87 |
-| `ssbevx` | 64 | 108250 | 112528 | 0.96 |
-| `dsbev` | 64 | 179236 | 157588 | 1.14 |
-| `dsbevd` | 64 | 155785 | 172870 | 0.90 |
-| `dsbevx` | 64 | 182260 | 161719 | 1.13 |
-| `chbev` | 64 | 356580 | 485785 | 0.73 |
-| `chbevd` | 64 | 261047 | 285675 | 0.91 |
-| `chbevx` | 64 | 355406 | 486085 | 0.73 |
-| `zhbev` | 64 | 650360 | 427437 | 1.52 |
-| `zhbevd` | 64 | 393329 | 318246 | 1.24 |
-| `zhbevx` | 64 | 653050 | 431124 | 1.51 |
+| `ssbev` | 64 | 107271 | 106441 | 1.01 |
+| `ssbevd` | 64 | 103829 | 106824 | 0.97 |
+| `ssbevx` | 64 | 111095 | 104196 | 1.07 |
+| `dsbev` | 64 | 177819 | 160002 | 1.11 |
+| `dsbevd` | 64 | 158107 | 156544 | 1.01 |
+| `dsbevx` | 64 | 186988 | 153543 | 1.22 |
+| `chbev` | 64 | 350368 | 347251 | 1.01 |
+| `chbevd` | 64 | 258940 | 234341 | 1.10 |
+| `chbevx` | 64 | 351525 | 346850 | 1.01 |
+| `zhbev` | 64 | 652996 | 421561 | 1.55 |
+| `zhbevd` | 64 | 390132 | 286883 | 1.36 |
+| `zhbevx` | 64 | 658930 | 436920 | 1.51 |
 
 Function documentation: `ssbev`: Real Single Precision implementation of `sbev`
 
@@ -650,18 +650,18 @@ pub fn zhbevx_2stage_work_size(n: i32, kd: i32) -> (i32, i32, i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssbev_2stage` | 128 | 223287 | 279502 | 0.80 |
-| `ssbevd_2stage` | 128 | 224842 | 273536 | 0.82 |
-| `ssbevx_2stage` | 128 | 223835 | 272970 | 0.82 |
-| `dsbev_2stage` | 128 | 274679 | 327607 | 0.84 |
-| `dsbevd_2stage` | 128 | 287207 | 340531 | 0.84 |
-| `dsbevx_2stage` | 128 | 277829 | 336674 | 0.83 |
-| `chbev_2stage` | 128 | 484090 | 384260 | 1.26 |
-| `chbevd_2stage` | 128 | 483796 | 386396 | 1.25 |
-| `chbevx_2stage` | 128 | 493054 | 387453 | 1.27 |
-| `zhbev_2stage` | 128 | 488039 | 482361 | 1.01 |
-| `zhbevd_2stage` | 128 | 488167 | 458467 | 1.06 |
-| `zhbevx_2stage` | 128 | 490836 | 464158 | 1.06 |
+| `ssbev_2stage` | 128 | 224051 | 276073 | 0.81 |
+| `ssbevd_2stage` | 128 | 223065 | 267253 | 0.83 |
+| `ssbevx_2stage` | 128 | 225232 | 266255 | 0.85 |
+| `dsbev_2stage` | 128 | 275805 | 327096 | 0.84 |
+| `dsbevd_2stage` | 128 | 276487 | 326224 | 0.85 |
+| `dsbevx_2stage` | 128 | 275941 | 329764 | 0.84 |
+| `chbev_2stage` | 128 | 486087 | 391846 | 1.24 |
+| `chbevd_2stage` | 128 | 483322 | 393467 | 1.23 |
+| `chbevx_2stage` | 128 | 478298 | 390774 | 1.22 |
+| `zhbev_2stage` | 128 | 495810 | 450632 | 1.10 |
+| `zhbevd_2stage` | 128 | 503265 | 447240 | 1.13 |
+| `zhbevx_2stage` | 128 | 486477 | 444939 | 1.09 |
 
 Function documentation: `ssbev_2stage`: Real Single Precision implementation of `sbev_2stage`
 
@@ -766,10 +766,10 @@ pub fn zhbgst(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssbgst` | 128 | 153050 | 270947 | 0.56 |
-| `dsbgst` | 128 | 163454 | 278341 | 0.59 |
-| `chbgst` | 128 | 290476 | 363823 | 0.80 |
-| `zhbgst` | 128 | 310565 | 354333 | 0.88 |
+| `ssbgst` | 128 | 150348 | 269327 | 0.56 |
+| `dsbgst` | 128 | 162770 | 283635 | 0.57 |
+| `chbgst` | 128 | 288125 | 361022 | 0.80 |
+| `zhbgst` | 128 | 309586 | 383984 | 0.81 |
 
 Function documentation: `ssbgst`: Real Single Precision implementation of `sbgst`
 
@@ -1050,18 +1050,18 @@ pub fn zhbgvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssbgv` | 64 | 124353 | 177179 | 0.70 |
-| `ssbgvd` | 64 | 127431 | 184126 | 0.69 |
-| `ssbgvx` | 64 | 123232 | 178420 | 0.69 |
-| `dsbgv` | 64 | 143722 | 191113 | 0.75 |
-| `dsbgvd` | 64 | 158979 | 203488 | 0.78 |
-| `dsbgvx` | 64 | 144040 | 189978 | 0.76 |
-| `chbgv` | 128 | 2204070 | 3494239 | 0.63 |
-| `chbgvd` | 128 | 2306453 | 3143910 | 0.73 |
-| `chbgvx` | 128 | 2209320 | 3517283 | 0.63 |
-| `zhbgv` | 128 | 3544158 | 2758730 | 1.28 |
-| `zhbgvd` | 128 | 3550660 | 2803274 | 1.27 |
-| `zhbgvx` | 128 | 3548476 | 2716261 | 1.31 |
+| `ssbgv` | 64 | 126930 | 171310 | 0.74 |
+| `ssbgvd` | 64 | 123132 | 168070 | 0.73 |
+| `ssbgvx` | 64 | 121974 | 177511 | 0.69 |
+| `dsbgv` | 64 | 149154 | 181657 | 0.82 |
+| `dsbgvd` | 64 | 162703 | 199567 | 0.82 |
+| `dsbgvx` | 64 | 150002 | 184698 | 0.81 |
+| `chbgv` | 128 | 2183793 | 2437721 | 0.90 |
+| `chbgvd` | 128 | 2277509 | 2285464 | 1.00 |
+| `chbgvx` | 128 | 2212446 | 2465483 | 0.90 |
+| `zhbgv` | 128 | 3536205 | 2551742 | 1.39 |
+| `zhbgvd` | 128 | 3558858 | 2622515 | 1.36 |
+| `zhbgvx` | 128 | 3526807 | 2555419 | 1.38 |
 
 Function documentation: `ssbgv`: Real Single Precision implementation of `sbgv`
 
@@ -1153,10 +1153,10 @@ pub fn zhbtrd(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssbtrd` | 128 | 81367 | 102595 | 0.79 |
-| `dsbtrd` | 128 | 89807 | 114312 | 0.79 |
-| `chbtrd` | 128 | 211488 | 222699 | 0.95 |
-| `zhbtrd` | 128 | 237921 | 197741 | 1.20 |
+| `ssbtrd` | 128 | 80917 | 105559 | 0.77 |
+| `dsbtrd` | 128 | 88919 | 113935 | 0.78 |
+| `chbtrd` | 128 | 205871 | 195656 | 1.05 |
+| `zhbtrd` | 128 | 231657 | 187108 | 1.24 |
 
 Function documentation: `ssbtrd`: Real Single Precision implementation of `sbtrd`
 

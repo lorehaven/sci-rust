@@ -100,17 +100,43 @@ pub fn r#where<T: ResultType<U>, U: Copy>(
     y: &NdArray<U>,
 ) -> Result<NdArray<T::Out>> {
     let shape = broadcast_shapes(&[condition.shape(), x.shape(), y.shape()])?;
-    let (c, x, y) = (
-        condition.broadcast_to(&shape)?,
-        x.broadcast_to(&shape)?,
-        y.broadcast_to(&shape)?,
-    );
-    let (c, x, y) = (c.c_data(), x.c_data(), y.c_data());
-    let data = c
-        .iter()
-        .zip(x.iter().zip(y.iter()))
-        .map(|(&c, (&x, &y))| if c { T::left(x) } else { T::right(y) })
-        .collect();
+    let c = condition.broadcast_to(&shape)?;
+    let c = c.c_data();
+    // a scalar `x` or `y` (the usual `where(c, a, 0)`) stays one value: nothing the size of the result is made of it
+    let scalar_x = (x.size() == 1).then(|| x.c_data()[0]);
+    let scalar_y = (y.size() == 1).then(|| y.c_data()[0]);
+    let data: Vec<T::Out> = match (scalar_x, scalar_y) {
+        (Some(x), Some(y)) => {
+            let (x, y) = (T::left(x), T::right(y));
+            c.iter().map(|&c| if c { x } else { y }).collect()
+        }
+        (Some(x), None) => {
+            let x = T::left(x);
+            let y = y.broadcast_to(&shape)?;
+            let y = y.c_data();
+            c.iter()
+                .zip(y.iter())
+                .map(|(&c, &y)| if c { x } else { T::right(y) })
+                .collect()
+        }
+        (None, Some(y)) => {
+            let y = T::right(y);
+            let x = x.broadcast_to(&shape)?;
+            let x = x.c_data();
+            c.iter()
+                .zip(x.iter())
+                .map(|(&c, &x)| if c { T::left(x) } else { y })
+                .collect()
+        }
+        (None, None) => {
+            let (x, y) = (x.broadcast_to(&shape)?, y.broadcast_to(&shape)?);
+            let (x, y) = (x.c_data(), y.c_data());
+            c.iter()
+                .zip(x.iter().zip(y.iter()))
+                .map(|(&c, (&x, &y))| if c { T::left(x) } else { T::right(y) })
+                .collect()
+        }
+    };
     NdArray::from_vec(data, &shape)
 }
 
@@ -266,38 +292,41 @@ pub fn take_along_axis<T: Clone>(
         ));
     }
     let shape = along_shape(a.shape(), indices.shape(), ax)?;
-    let picks = indices.broadcast_to(&shape)?.to_vec();
-    let mut off_axis = a.shape().to_vec();
-    off_axis[ax] = shape[ax];
-    let base = a.broadcast_to(&{
-        let mut s = shape.clone();
-        s[ax] = a.shape()[ax];
-        s
-    })?;
-    let values = base.to_vec();
-    let strides = crate::ndarray::c_strides_of(base.shape());
-    let mut error = None;
-    let mut at = 0;
-    let out = NdArray::from_fn(&shape, |ix| {
-        let pick = picks[at];
-        at += 1;
-        if pick >= a.shape()[ax] {
-            error = Some(NumError::index(format!(
-                "index {pick} is out of bounds for axis {ax} with size {}",
-                a.shape()[ax]
-            )));
-            return values[0].clone();
+    let picks = indices.broadcast_to(&shape)?;
+    let picks = picks.c_data();
+    let len = a.shape()[ax];
+    // every index is checked first, so that the gathering loops have nothing but the copy to do
+    if let Some(&pick) = picks.iter().find(|&&p| p >= len) {
+        return Err(NumError::index(format!(
+            "index {pick} is out of bounds for axis {ax} with size {len}"
+        )));
+    }
+    let mut out = Vec::with_capacity(picks.len());
+    if !picks.is_empty() {
+        let mut base_shape = shape.clone();
+        base_shape[ax] = len;
+        let base = a.broadcast_to(&base_shape)?;
+        let values = base.c_data();
+        let inner: usize = shape[ax + 1..].iter().product();
+        // one block of the axes from `ax` on for each position before it
+        let blocks = picks
+            .chunks_exact(shape[ax] * inner)
+            .zip(values.chunks_exact(len * inner));
+        for (block, values) in blocks {
+            if inner == 1 {
+                out.extend(block.iter().map(|&p| values[p].clone()));
+            } else {
+                for row in block.chunks_exact(inner) {
+                    out.extend(
+                        row.iter()
+                            .enumerate()
+                            .map(|(i, &p)| values[p * inner + i].clone()),
+                    );
+                }
+            }
         }
-        let offset: usize = ix
-            .iter()
-            .enumerate()
-            .map(|(d, &i)| {
-                (if d == ax { pick } else { i }) * usize::try_from(strides[d]).unwrap_or(0)
-            })
-            .sum();
-        values[offset].clone()
-    });
-    error.map_or(Ok(out), Err)
+    }
+    NdArray::from_vec(out, &shape)
 }
 
 /// `numpy.diagonal(a, offset, axis1, axis2)`: a view.
@@ -641,5 +670,50 @@ mod nonzero_position_tests {
         }
         // -0.0 is zero
         assert!(nonzero_positions(&[-0.0, 0.0]).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod where_and_pick_tests {
+    use super::*;
+
+    #[test]
+    fn where_with_scalar_and_array_sides() {
+        let c = NdArray::from_vec(vec![true, false, false, true], &[2, 2]).unwrap();
+        let a = NdArray::from_vec(vec![1.0, f64::NAN, 3.0, -0.0], &[2, 2]).unwrap();
+        let z = NdArray::from_vec(vec![9.0], &[]).unwrap();
+        let bits = |v: NdArray<f64>| v.to_vec().iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        let want = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(
+            bits(r#where(&c, &a, &z).unwrap()),
+            want(&[1.0, 9.0, 9.0, -0.0])
+        );
+        assert_eq!(
+            bits(r#where(&c, &z, &a).unwrap()),
+            want(&[9.0, f64::NAN, 3.0, 9.0])
+        );
+        assert_eq!(bits(r#where(&c, &z, &z).unwrap()), want(&[9.0; 4]));
+        assert_eq!(
+            bits(r#where(&c.t(), &a, &a.t()).unwrap()),
+            want(&[1.0, 3.0, f64::NAN, -0.0])
+        );
+    }
+
+    #[test]
+    fn take_along_axis_on_views_and_bad_indices() {
+        let a = NdArray::from_vec((0..6).collect::<Vec<i32>>(), &[2, 3]).unwrap();
+        let ix = NdArray::from_vec(vec![2_usize, 0, 1, 1], &[2, 2]).unwrap();
+        assert_eq!(take_along_axis(&a, &ix, 1).unwrap().to_vec(), [2, 0, 4, 4]);
+        let ix = NdArray::from_vec(vec![1_usize, 0, 1], &[1, 3]).unwrap();
+        assert_eq!(take_along_axis(&a, &ix, 0).unwrap().to_vec(), [3, 1, 5]);
+        // a transposed array is read through its strides
+        assert_eq!(
+            take_along_axis(&a.t(), &ix.t(), 1).unwrap().to_vec(),
+            [3, 1, 5]
+        );
+        let none = NdArray::from_vec(Vec::<usize>::new(), &[2, 0]).unwrap();
+        assert_eq!(take_along_axis(&a, &none, 1).unwrap().shape(), &[2, 0]);
+        let bad = NdArray::from_vec(vec![0_usize, 3], &[1, 2]).unwrap();
+        assert!(take_along_axis(&a, &bad, 1).is_err());
     }
 }

@@ -98,10 +98,10 @@ pub fn zpbcon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbcon` | 128 | 10396 | 13490 | 0.77 |
-| `dpbcon` | 128 | 11591 | 15698 | 0.74 |
-| `cpbcon` | 128 | 22280 | 19680 | 1.13 |
-| `zpbcon` | 128 | 18665 | 26050 | 0.72 |
+| `spbcon` | 128 | 10186 | 12603 | 0.81 |
+| `dpbcon` | 128 | 11318 | 15662 | 0.72 |
+| `cpbcon` | 128 | 22136 | 19111 | 1.16 |
+| `zpbcon` | 128 | 19027 | 24798 | 0.77 |
 
 Function documentation: `spbcon`: Real Single Precision implementation of pbcon
 
@@ -181,10 +181,10 @@ pub fn zpbequ(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbequ` | 128 | 281 | 288 | 0.98 |
-| `dpbequ` | 128 | 396 | 613 | 0.65 |
-| `cpbequ` | 128 | 316 | 585 | 0.54 |
-| `zpbequ` | 128 | 461 | 575 | 0.80 |
+| `spbequ` | 128 | 254 | 278 | 0.91 |
+| `dpbequ` | 128 | 388 | 592 | 0.66 |
+| `cpbequ` | 128 | 375 | 544 | 0.69 |
+| `zpbequ` | 128 | 439 | 843 | 0.52 |
 
 Function documentation: `spbequ`: Real Single Precision implementation of pbequ
 
@@ -298,10 +298,10 @@ pub fn zpbrfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbrfs` | 128 | 95162 | 109157 | 0.87 |
-| `dpbrfs` | 128 | 97996 | 112534 | 0.87 |
-| `cpbrfs` | 128 | 204854 | 159864 | 1.28 |
-| `zpbrfs` | 128 | 169087 | 178935 | 0.94 |
+| `spbrfs` | 128 | 94156 | 100446 | 0.94 |
+| `dpbrfs` | 128 | 97465 | 111498 | 0.87 |
+| `cpbrfs` | 128 | 203370 | 151319 | 1.34 |
+| `zpbrfs` | 128 | 167812 | 173744 | 0.97 |
 
 Function documentation: `spbrfs`: Real Single Precision implementation of pbrfs
 
@@ -346,10 +346,10 @@ pub fn zpbstf(uplo: Uplo, n: i32, kd: i32, ab: &mut FortranArray<Complex<f64>>, 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbstf` | 128 | 2664 | 3618 | 0.74 |
-| `dpbstf` | 128 | 2541 | 3749 | 0.68 |
-| `cpbstf` | 128 | 3685 | 4455 | 0.83 |
-| `zpbstf` | 128 | 4280 | 4865 | 0.88 |
+| `spbstf` | 128 | 2647 | 3486 | 0.76 |
+| `dpbstf` | 128 | 2586 | 3541 | 0.73 |
+| `cpbstf` | 128 | 3658 | 4749 | 0.77 |
+| `zpbstf` | 128 | 4314 | 4884 | 0.88 |
 
 Function documentation: `spbstf`: Real Single Precision implementation of `pbstf`
 
@@ -428,10 +428,10 @@ pub fn zpbsv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbsv` | 128 | 14813 | 16428 | 0.90 |
-| `dpbsv` | 128 | 14781 | 17219 | 0.86 |
-| `cpbsv` | 128 | 26538 | 21680 | 1.22 |
-| `zpbsv` | 128 | 22406 | 23393 | 0.96 |
+| `spbsv` | 128 | 15368 | 15282 | 1.01 |
+| `dpbsv` | 128 | 15432 | 16992 | 0.91 |
+| `cpbsv` | 128 | 26210 | 21509 | 1.22 |
+| `zpbsv` | 128 | 22277 | 23192 | 0.96 |
 
 Function documentation: `spbsv`: Real Single Precision implementation of pbsv
 
@@ -566,10 +566,10 @@ pub fn zpbsvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbsvx` | 128 | 133467 | 153613 | 0.87 |
-| `dpbsvx` | 128 | 131543 | 154744 | 0.85 |
-| `cpbsvx` | 128 | 257422 | 207892 | 1.24 |
-| `zpbsvx` | 128 | 214598 | 233503 | 0.92 |
+| `spbsvx` | 128 | 133257 | 145054 | 0.92 |
+| `dpbsvx` | 128 | 131564 | 154028 | 0.85 |
+| `cpbsvx` | 128 | 255774 | 199557 | 1.28 |
+| `zpbsvx` | 128 | 211772 | 224654 | 0.94 |
 
 Function documentation: `spbsvx`: Real Single Precision implementation of pbsvx
 
@@ -612,10 +612,10 @@ pub fn zpbtf2(uplo: Uplo, n: i32, kd: i32, ab: &mut FortranArray<Complex<f64>>, 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbtf2` | 128 | 2397 | 3344 | 0.72 |
-| `dpbtf2` | 128 | 2227 | 3461 | 0.64 |
-| `cpbtf2` | 128 | 3240 | 3926 | 0.83 |
-| `zpbtf2` | 128 | 3813 | 4277 | 0.89 |
+| `spbtf2` | 128 | 2486 | 3175 | 0.78 |
+| `dpbtf2` | 128 | 2261 | 3322 | 0.68 |
+| `cpbtf2` | 128 | 3329 | 3944 | 0.84 |
+| `zpbtf2` | 128 | 3749 | 4296 | 0.87 |
 
 Function documentation: `spbtf2`: Real Single Precision implementation of pbtf2
 
@@ -658,10 +658,10 @@ pub fn zpbtrf(uplo: Uplo, n: i32, kd: i32, ab: &mut FortranArray<Complex<f64>>, 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbtrf` | 128 | 2472 | 3339 | 0.74 |
-| `dpbtrf` | 128 | 2233 | 3470 | 0.64 |
-| `cpbtrf` | 128 | 3250 | 3980 | 0.82 |
-| `zpbtrf` | 128 | 3858 | 4400 | 0.88 |
+| `spbtrf` | 128 | 2407 | 3309 | 0.73 |
+| `dpbtrf` | 128 | 2206 | 3325 | 0.66 |
+| `cpbtrf` | 128 | 3225 | 4075 | 0.79 |
+| `zpbtrf` | 128 | 3699 | 4454 | 0.83 |
 
 Function documentation: `spbtrf`: Real Single Precision implementation of pbtrf
 
@@ -736,10 +736,10 @@ pub fn zpbtrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spbtrs` | 128 | 12338 | 13271 | 0.93 |
-| `dpbtrs` | 128 | 12579 | 13632 | 0.92 |
-| `cpbtrs` | 128 | 24117 | 18342 | 1.31 |
-| `zpbtrs` | 128 | 18711 | 19145 | 0.98 |
+| `spbtrs` | 128 | 12259 | 12102 | 1.01 |
+| `dpbtrs` | 128 | 12664 | 13732 | 0.92 |
+| `cpbtrs` | 128 | 23141 | 17603 | 1.31 |
+| `zpbtrs` | 128 | 18548 | 19087 | 0.97 |
 
 Function documentation: `spbtrs`: Real Single Precision implementation of pbtrs
 

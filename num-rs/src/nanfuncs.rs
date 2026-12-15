@@ -80,6 +80,9 @@ pub fn nanmean<F: NanFloat>(a: &NdArray<F>, axis: Option<isize>) -> Result<NdArr
 /// # Errors
 /// `AxisError` if the axis is out of range.
 pub fn nanvar<F: NanFloat>(a: &NdArray<F>, axis: Option<isize>, ddof: usize) -> Result<NdArray<F>> {
+    if let Some(done) = nanvar_rows(a, axis, ddof) {
+        return done;
+    }
     let (arr, mask) = replaced(a, F::zero());
     let cnt = count_of(&mask, axis)?;
     let avg = arr
@@ -103,6 +106,58 @@ pub fn nanvar<F: NanFloat>(a: &NdArray<F>, axis: Option<isize>, ddof: usize) -> 
             v / as_float::<F>(c - ddof)
         }
     })
+}
+
+/// [`nanvar`] along an outer axis of a C-contiguous array, by two sweeps of its rows: each column's sums grow in the
+/// order of the rows, which is the order the general path adds in. `None` for other arrays and axes.
+fn nanvar_rows<F: NanFloat>(
+    a: &NdArray<F>,
+    axis: Option<isize>,
+    ddof: usize,
+) -> Option<Result<NdArray<F>>> {
+    let ax = normalize_axis_public(axis?, a.ndim()).ok()?;
+    if !a.is_c_contiguous() || a.size() == 0 || ax + 1 >= a.ndim() || ax == a.fastest_axis() {
+        return None;
+    }
+    let len = a.shape()[ax];
+    let outer: usize = a.shape()[..ax].iter().product();
+    let inner: usize = a.shape()[ax + 1..].iter().product();
+    let data = a.with_contiguous(|v| {
+        let mut out = vec![F::zero(); outer * inner];
+        let (mut mean, mut count) = (vec![F::zero(); inner], vec![0_usize; inner]);
+        for (o, out) in out.chunks_mut(inner).enumerate() {
+            let block = &v[o * len * inner..(o + 1) * len * inner];
+            mean.fill(F::zero());
+            count.fill(0);
+            for row in block.chunks(inner) {
+                for ((total, n), &x) in mean.iter_mut().zip(&mut count).zip(row) {
+                    let number = !x.is_nan();
+                    *total = *total + if number { x } else { F::zero() };
+                    *n += usize::from(number);
+                }
+            }
+            for (total, &n) in mean.iter_mut().zip(&count) {
+                *total = *total / as_float::<F>(n);
+            }
+            for row in block.chunks(inner) {
+                for ((total, &x), &m) in out.iter_mut().zip(row).zip(&mean) {
+                    let d = if x.is_nan() { F::zero() } else { x - m };
+                    *total = *total + d * d;
+                }
+            }
+            for (total, &n) in out.iter_mut().zip(&count) {
+                *total = if n <= ddof {
+                    F::nan()
+                } else {
+                    *total / as_float::<F>(n - ddof)
+                };
+            }
+        }
+        out
+    })?;
+    let mut shape = a.shape().to_vec();
+    shape.remove(ax);
+    Some(NdArray::from_vec(data, &shape))
 }
 
 /// `numpy.nanstd(a, axis, ddof)`: the standard deviation of the non-NaN elements.
@@ -178,6 +233,13 @@ fn extreme_skipping_nan<F: NanFloat + 'static>(
     } else {
         filled.min(axis)?
     };
+    // only a result that is the value that never wins can stand for a slice with nothing but NaNs
+    if extreme
+        .with_contiguous(|v| v.iter().all(|&e| e != never_wins))
+        .unwrap_or(false)
+    {
+        return Ok(extreme);
+    }
     let present = a.map(|&v| usize::from(!v.is_nan())).sum(axis)?;
     extreme.zip_with(&present, |&e, &n| if n == 0 { F::nan() } else { e })
 }
@@ -305,4 +367,49 @@ pub fn nanpercentile(
         return Err(NumError::value("Percentiles must be in the range [0, 100]"));
     }
     nanquantile(a, &q.map(|&v| v / 100.0), axis, method)
+}
+
+#[cfg(test)]
+mod row_sweep_tests {
+    use super::*;
+
+    #[test]
+    fn nanvar_by_rows_is_nanvar_by_lanes() {
+        let a = NdArray::from_vec(
+            (0..300 * 9)
+                .map(|i| {
+                    if i % 11 == 0 || i % 9 == 4 {
+                        f64::NAN
+                    } else {
+                        ((i * 7919 + 13) % 1009) as f64 * [1e-9, 1.0, 1e7][i % 3]
+                    }
+                })
+                .collect(),
+            &[300, 9],
+        )
+        .unwrap();
+        let data = a.to_vec();
+        for ddof in [0, 1, 500] {
+            let got = nanvar(&a, Some(0), ddof).unwrap().to_vec();
+            for (col, got) in got.into_iter().enumerate() {
+                // the sums in the order of the rows, as the general path adds along an outer axis
+                let numbers = || {
+                    data.iter()
+                        .skip(col)
+                        .step_by(9)
+                        .copied()
+                        .filter(|x| !x.is_nan())
+                };
+                let n = numbers().count();
+                let mean = numbers().fold(0.0, |s, x| s + x) / n as f64;
+                let squares = numbers().fold(0.0, |s, x| s + (x - mean) * (x - mean));
+                if n <= ddof {
+                    assert!(got.is_nan(), "{ddof} {col}");
+                } else {
+                    let want = squares / (n - ddof) as f64;
+                    assert_eq!(got.to_bits(), want.to_bits(), "{ddof} {col}");
+                }
+            }
+        }
+    }
 }

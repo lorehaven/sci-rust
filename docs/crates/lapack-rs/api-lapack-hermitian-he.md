@@ -60,8 +60,8 @@ pub fn zheswapr(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `cheswapr` | 128 | 884 | 876 | 1.01 |
-| `zheswapr` | 128 | 1139 | 1012 | 1.13 |
+| `cheswapr` | 128 | 873 | 848 | 1.03 |
+| `zheswapr` | 128 | 1073 | 1042 | 1.03 |
 
 Function documentation: `cheswapr`: Complex Single Precision implementation of `heswapr`
 

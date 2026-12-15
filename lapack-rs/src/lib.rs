@@ -32,7 +32,11 @@
 //! * Original LAPACK: <http://www.netlib.org/lapack>
 //! * LAPACK Users' Guide Third Edition
 
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "unsafe"), forbid(unsafe_code))]
+#![cfg_attr(
+    feature = "unsafe",
+    deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)
+)]
 #![deny(clippy::all)]
 #![deny(clippy::cargo)]
 #![deny(clippy::complexity)]

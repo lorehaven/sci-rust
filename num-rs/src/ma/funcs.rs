@@ -482,35 +482,45 @@ fn unary<F: MaFloat>(
     f: impl Fn(F) -> F,
     outside: Option<impl Fn(F) -> bool>,
 ) -> Result<MaskedArray<F>> {
+    unary_by(a, |xs| xs.iter().map(|&x| f(x)).collect(), &f, outside)
+}
+
+/// [`unary`] with `all`, the function over a whole slice (`f` one element at a time).
+fn unary_by<F: MaFloat>(
+    a: &MaskedArray<F>,
+    all: impl Fn(&[F]) -> Vec<F>,
+    f: impl Fn(F) -> F,
+    outside: Option<impl Fn(F) -> bool>,
+) -> Result<MaskedArray<F>> {
     let shape = a.data().shape();
     if a.mask().is_none_or(|m| m.shape() == shape) {
-        // one pass over the data (and the mask) instead of a result array plus temporaries
+        // the function over all the data first and the masked entries put back after: two loops the compiler can vectorise,
+        // and no temporary arrays
         let ad = a.data().c_data();
         let am = a.mask().map(NdArray::c_data);
-        let mut data = Vec::with_capacity(ad.len());
-        let mut flags: Vec<bool> = Vec::new();
-        let tracked = outside.is_some() || am.is_some();
-        if tracked {
-            flags.reserve(ad.len());
-        }
-        for (i, &x) in ad.iter().enumerate() {
-            let r = f(x);
-            let inherited = am.as_ref().is_some_and(|m| m[i]);
-            let masked = match &outside {
-                Some(out) => inherited | out(x) | !r.is_finite(),
-                None => inherited,
-            };
-            data.push(if masked { x } else { r });
-            if tracked {
-                flags.push(masked);
+        let mut data = all(&ad);
+        let flags = match (&outside, am.as_deref()) {
+            (Some(out), am) => {
+                let mut flags = Vec::with_capacity(ad.len());
+                for (i, (r, &x)) in data.iter_mut().zip(ad.iter()).enumerate() {
+                    let masked = am.is_some_and(|m| m[i]) | out(x) | !r.is_finite();
+                    if masked {
+                        *r = x;
+                    }
+                    flags.push(masked);
+                }
+                Some(flags)
             }
-        }
-        let data = NdArray::from_vec(data, shape)?;
-        let mask = if tracked {
-            Some(NdArray::from_vec(flags, shape)?)
-        } else {
-            None
+            (None, Some(m)) => {
+                for ((r, &x), &masked) in data.iter_mut().zip(ad.iter()).zip(m) {
+                    *r = if masked { x } else { *r };
+                }
+                Some(m.to_vec())
+            }
+            (None, None) => None,
         };
+        let data = NdArray::from_vec(data, shape)?;
+        let mask = flags.map(|f| NdArray::from_vec(f, shape)).transpose()?;
         return Ok(a.rebuilt(data, mask));
     }
     let result = a.data().map(|&v| f(v));
@@ -548,6 +558,14 @@ macro_rules! unary_op {
     )*};
 }
 
+/// `numpy.ma.exp(a)`.
+///
+/// # Errors
+/// Never in practice.
+pub fn exp<F: MaFloat>(a: &MaskedArray<F>) -> Result<MaskedArray<F>> {
+    unary_by(a, F::exp_all, |x: F| x.exp(), None::<fn(F) -> bool>)
+}
+
 unary_op! {
     /// `numpy.ma.sqrt(a)`: masked where negative.
     sqrt => |x: F| x.sqrt(), Some(|x: F| x < F::zero());
@@ -557,8 +575,6 @@ unary_op! {
     log2 => |x: F| x.log2(), Some(|x: F| x <= F::zero());
     /// `numpy.ma.log10(a)`.
     log10 => |x: F| x.log10(), Some(|x: F| x <= F::zero());
-    /// `numpy.ma.exp(a)`.
-    exp => |x: F| x.exp(), None::<fn(F) -> bool>;
     /// `numpy.ma.sin(a)`.
     sin => |x: F| x.sin(), None::<fn(F) -> bool>;
     /// `numpy.ma.cos(a)`.
@@ -718,5 +734,41 @@ mod tests {
                 .to_vec()
                 .contains(&false)
         );
+    }
+}
+
+#[cfg(test)]
+mod unary_tests {
+    use super::*;
+
+    #[test]
+    fn exp_keeps_masked_entries_across_block_boundaries() {
+        for n in [0, 1, 255, 256, 257, 1000] {
+            let data: Vec<f64> = (0..n)
+                .map(|i| {
+                    if i % 11 == 3 {
+                        f64::NAN
+                    } else {
+                        i as f64 * 0.7 - 80.0
+                    }
+                })
+                .collect();
+            let mask: Vec<bool> = (0..n).map(|i| i % 7 == 0).collect();
+            let a = MaskedArray::new(
+                NdArray::from_values(data.clone()),
+                Some(NdArray::from_values(mask.clone())),
+            )
+            .unwrap();
+            let got = exp(&a).unwrap();
+            for (i, (&g, &x)) in got.data().to_vec().iter().zip(&data).enumerate() {
+                if mask[i] {
+                    assert_eq!(g.to_bits(), x.to_bits(), "{n} {i}");
+                } else if x.is_nan() {
+                    assert!(g.is_nan());
+                } else {
+                    assert!((g - x.exp()).abs() <= 4e-16 * x.exp(), "{n} {i}");
+                }
+            }
+        }
     }
 }

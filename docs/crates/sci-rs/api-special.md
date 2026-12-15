@@ -77,7 +77,7 @@ Public items defined in `sci-rs/src/special`, in source order.
 | `tklmbda` | fn | `tklmbda(x, lmbda)`: the distribution function of Tukey's lambda distribution. |
 | `nrdtrimn` | fn | `nrdtrimn(p, std, x)`: the mean with `ndtr((x - mean) / std) = p`. |
 | `nrdtrisd` | fn | `nrdtrisd(mn, p, x)`: the standard deviation with `ndtr((x - mn) / std) = p`. |
-| `loggamma_complex` | fn | `scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to `Re z >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic |
+| `loggamma_complex` | fn | `scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to `Re z >= 0, \|z\| >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are th |
 | `erf_zeros` | fn | `erf_zeros(nt)`: the first `nt` zeros of `erf` in the first quadrant of the complex plane. |
 | `fresnelc_zeros` | fn | `fresnelc_zeros(nt)`: the first `nt` complex zeros of the Fresnel cosine integral in the first quadrant. |
 | `fresnels_zeros` | fn | `fresnels_zeros(nt)`: the first `nt` complex zeros of the Fresnel sine integral in the first quadrant. |
@@ -1513,7 +1513,7 @@ pub fn loggamma_complex(z: Complex<f64>) -> Complex<f64>
 ```
 
 `scipy.special.loggamma(z)` for a complex `z` with `Re z > -15` or so: Stirling's series after shifting the argument to
-`Re z >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic ones
+`Re z >= 0, |z| >= 15` with the recurrence `log Gamma(z) = log Gamma(z + 1) - log z` (principal logarithms, which are the analytic ones
 in the right half-plane).
 
 | Parameter | Type |

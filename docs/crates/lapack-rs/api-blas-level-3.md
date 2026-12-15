@@ -137,10 +137,10 @@ pub fn zgemm(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgemm` | 200 | 323264 | 254861 | 1.27 |
-| `dgemm` | 200 | 619511 | 437131 | 1.42 |
-| `cgemm` | 200 | 2185033 | 799825 | 2.73 |
-| `zgemm` | 200 | 3943002 | 1748822 | 2.25 |
+| `sgemm` | 200 | 331717 | 145288 | 2.28 |
+| `dgemm` | 200 | 614831 | 255632 | 2.41 |
+| `cgemm` | 200 | 2173481 | 857023 | 2.54 |
+| `zgemm` | 200 | 3906904 | 1671596 | 2.34 |
 
 Function documentation: `sgemm`: Real Single Precision implementation of gemm
 
@@ -241,10 +241,10 @@ pub fn zgemmtr(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sgemmtr` | 200 | 211535 | 263370 | 0.80 |
-| `dgemmtr` | 200 | 376325 | 410092 | 0.92 |
-| `cgemmtr` | 200 | 1131875 | 642226 | 1.76 |
-| `zgemmtr` | 200 | 2020523 | 1357234 | 1.49 |
+| `sgemmtr` | 200 | 211447 | 269792 | 0.78 |
+| `dgemmtr` | 200 | 378306 | 404837 | 0.93 |
+| `cgemmtr` | 200 | 1126134 | 634682 | 1.77 |
+| `zgemmtr` | 200 | 2007849 | 1343945 | 1.49 |
 
 Function documentation: `sgemmtr`: Real Single Precision implementation of gemmtr
 
@@ -319,8 +319,8 @@ pub fn zherk(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `cherk` | 200 | 1096028 | 641735 | 1.71 |
-| `zherk` | 200 | 1883620 | 1359023 | 1.39 |
+| `cherk` | 200 | 1094966 | 626406 | 1.75 |
+| `zherk` | 200 | 1856730 | 1337433 | 1.39 |
 
 Function documentation: `cherk`: Complex Single Precision Hermitian rank-k update (real `alpha`/`beta`).
 
@@ -460,12 +460,12 @@ pub fn zsymm(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssymm` | 200 | 1001719 | 928063 | 1.08 |
-| `dsymm` | 200 | 1083986 | 932118 | 1.16 |
-| `chemm` | 200 | 2194360 | 1641003 | 1.34 |
-| `csymm` | 200 | 2139326 | 1572720 | 1.36 |
-| `zhemm` | 200 | 3732625 | 2105463 | 1.77 |
-| `zsymm` | 200 | 3591630 | 2043882 | 1.76 |
+| `ssymm` | 200 | 992514 | 883356 | 1.12 |
+| `dsymm` | 200 | 1076852 | 916522 | 1.17 |
+| `chemm` | 200 | 2184913 | 1633776 | 1.34 |
+| `csymm` | 200 | 2124870 | 1556700 | 1.36 |
+| `zhemm` | 200 | 3699604 | 1703006 | 2.17 |
+| `zsymm` | 200 | 3555292 | 1672152 | 2.13 |
 
 Function documentation: `ssymm`: Real Single Precision symmetric matrix-matrix product.
 
@@ -599,12 +599,12 @@ pub fn zsyr2k(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyr2k` | 200 | 403037 | 331167 | 1.22 |
-| `dsyr2k` | 200 | 729216 | 552207 | 1.32 |
-| `cher2k` | 200 | 2004563 | 1015846 | 1.97 |
-| `csyr2k` | 200 | 1979922 | 973131 | 2.03 |
-| `zher2k` | 200 | 3565401 | 2082630 | 1.71 |
-| `zsyr2k` | 200 | 3576632 | 2043847 | 1.75 |
+| `ssyr2k` | 200 | 387190 | 338549 | 1.14 |
+| `dsyr2k` | 200 | 721876 | 550321 | 1.31 |
+| `cher2k` | 200 | 1996148 | 1005803 | 1.98 |
+| `csyr2k` | 200 | 1971861 | 985836 | 2.00 |
+| `zher2k` | 200 | 3526248 | 2096035 | 1.68 |
+| `zsyr2k` | 200 | 3546946 | 2124690 | 1.67 |
 
 Function documentation: `ssyr2k`: Real Single Precision symmetric rank-2k update.
 
@@ -706,10 +706,10 @@ pub fn zsyrk(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `ssyrk` | 200 | 288945 | 150120 | 1.92 |
-| `dsyrk` | 200 | 500585 | 266693 | 1.88 |
-| `csyrk` | 200 | 1032909 | 449424 | 2.30 |
-| `zsyrk` | 200 | 1924507 | 893809 | 2.15 |
+| `ssyrk` | 200 | 270086 | 135350 | 2.00 |
+| `dsyrk` | 200 | 493707 | 189950 | 2.60 |
+| `csyrk` | 200 | 1032008 | 534005 | 1.93 |
+| `zsyrk` | 200 | 1895994 | 918719 | 2.06 |
 
 Function documentation: `ssyrk`: Real Single Precision symmetric rank-k update.
 
@@ -817,10 +817,10 @@ pub fn ztrmm(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strmm` | 200 | 309326 | 259763 | 1.19 |
-| `dtrmm` | 200 | 515207 | 386578 | 1.33 |
-| `ctrmm` | 200 | 1071050 | 659010 | 1.63 |
-| `ztrmm` | 200 | 1856094 | 1332388 | 1.39 |
+| `strmm` | 200 | 307200 | 249436 | 1.23 |
+| `dtrmm` | 200 | 511207 | 379391 | 1.35 |
+| `ctrmm` | 200 | 1050522 | 646454 | 1.63 |
+| `ztrmm` | 200 | 1846010 | 1322840 | 1.40 |
 
 Function documentation: `strmm`: Real Single Precision implementation of trmm
 
@@ -930,10 +930,10 @@ pub fn ztrsm(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strsm` | 200 | 338118 | 269039 | 1.26 |
-| `dtrsm` | 200 | 535748 | 382758 | 1.40 |
-| `ctrsm` | 200 | 1215272 | 740988 | 1.64 |
-| `ztrsm` | 200 | 1944610 | 1448927 | 1.34 |
+| `strsm` | 200 | 331935 | 171243 | 1.94 |
+| `dtrsm` | 200 | 523443 | 242720 | 2.16 |
+| `ctrsm` | 200 | 1205388 | 680167 | 1.77 |
+| `ztrsm` | 200 | 1924212 | 1049546 | 1.83 |
 
 Function documentation: `strsm`: Real Single Precision implementation of trsm
 

@@ -432,11 +432,12 @@ impl RandomState {
     pub fn binomial(&mut self, n: i64, p: f64, shape: &[usize]) -> Result<NdArray<i64>> {
         check(n >= 0, "n < 0")?;
         check((0.0..=1.0).contains(&p), "p < 0, p > 1 or p is NaN")?;
+        let mut setup = dist::BinomialSetup::default();
         Ok(fill(shape, || {
             if n == 0 || p == 0.0 {
                 0
             } else {
-                dist::legacy_binomial(&mut self.bitgen, p, n)
+                dist::legacy_binomial(&mut self.bitgen, p, n, &mut setup)
             }
         }))
     }
@@ -555,7 +556,12 @@ impl RandomState {
                     row[j] = if dn == 0 || pvals[j] / remaining_p == 0.0 {
                         0
                     } else {
-                        dist::legacy_binomial(&mut self.bitgen, pvals[j] / remaining_p, dn)
+                        dist::legacy_binomial(
+                            &mut self.bitgen,
+                            pvals[j] / remaining_p,
+                            dn,
+                            &mut dist::BinomialSetup::default(),
+                        )
                     };
                     dn -= row[j];
                     if dn <= 0 {

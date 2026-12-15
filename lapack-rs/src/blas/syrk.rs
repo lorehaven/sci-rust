@@ -36,6 +36,7 @@
 use fortran_array::prelude::*;
 
 use crate::blas::dots::for_each_dot;
+use crate::blas::kernel;
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
 
@@ -185,6 +186,10 @@ pub fn zsyrk(
     )
 }
 
+/// `n * n * k` from which the no-transpose form goes through the tiled kernel: below it, setting the tiles up costs
+/// more than they save.
+const TILED: usize = 1 << 20;
+
 pub(crate) fn syrk<N: Number + Scalar>(
     nota: bool,
     upper: bool,
@@ -250,6 +255,33 @@ pub(crate) fn syrk<N: Number + Scalar>(
         let (ldau, ldcu) = (lda.unsigned_abs() as usize, ldc.unsigned_abs() as usize);
         let a_data = a.get_data();
         let c_data = c.get_data_mut();
+        let (nu, ku) = (n.unsigned_abs() as usize, k.unsigned_abs() as usize);
+        if nu * nu * ku >= TILED {
+            for j in 0..nu {
+                let (r0, r1) = if upper { (0, j + 1) } else { (j, nu) };
+                let c_col = &mut c_data[j * ldcu + r0..j * ldcu + r1];
+                if beta == N::zero() {
+                    c_col.fill(N::zero());
+                } else if beta != N::one() {
+                    for ci in c_col.iter_mut() {
+                        *ci = beta * *ci;
+                    }
+                }
+            }
+            // Guard as the reference does: skipping preserves a stored `-0.0` that `c + temp*0` would flip.
+            kernel::triangle::<N>(
+                upper,
+                (nu, ku),
+                |l, lo, hi| &a_data[l * ldau + lo..l * ldau + hi],
+                |l, j| {
+                    let ajl = a_data[l * ldau + j];
+                    (ajl != N::zero()).then(|| alpha * ajl)
+                },
+                c_data,
+                ldcu,
+            );
+            return Ok(());
+        }
         for j in 1..=n {
             let (lo, hi) = rng(j);
             let j0 = (j - 1).unsigned_abs() as usize;
@@ -324,32 +356,90 @@ pub(crate) fn syrk<N: Number + Scalar>(
         }
     } else {
         // C := alpha*Aᵀ*A + beta*C. Each entry is a dot product of two columns
-        // of A (see `dots`).
+        // of A (see `dots`); large blocks of them are turned into column
+        // updates as in `gemm`.
+        let nu = n.unsigned_abs() as usize;
+        let ldcu = ldc.unsigned_abs() as usize;
         let (ku, ldau) = (k.unsigned_abs() as usize, lda.unsigned_abs() as usize);
         let a_data = a.get_data();
-        for j in 1..=n {
-            let (lo, hi) = rng(j);
-            let bo = (j - 1).unsigned_abs() as usize * ldau;
-            for_each_dot(
-                a_data,
-                ldau,
-                ku,
-                false,
-                a_data,
-                bo,
-                1,
-                false,
-                (lo - 1).unsigned_abs() as usize,
-                hi.unsigned_abs() as usize,
-                |i, temp| {
-                    let ij = (i + 1, j.unsigned_abs() as usize);
-                    c[ij] = if beta == N::zero() {
-                        alpha * temp
-                    } else {
-                        alpha * temp + beta * c[ij]
-                    };
-                },
-            );
+        // Columns are taken in groups: the rows that all of a group reference can go through the tiled kernel, those of
+        // the small triangle beside the diagonal are plain dot products.
+        let width = kernel::group_width::<N>();
+        let group = |j0: usize| {
+            let w = width.min(nu - j0);
+            // Rows `lo..hi` common to the group.
+            let (lo, hi) = if upper { (0, j0 + 1) } else { (j0 + w - 1, nu) };
+            (w, lo, hi)
+        };
+        // Rows of column `j0 + q` outside the common ones.
+        let rest = |j0: usize, w: usize, q: usize| {
+            if upper {
+                (j0 + 1, j0 + q + 1)
+            } else {
+                (j0 + q, j0 + w - 1)
+            }
+        };
+        let combine = |temp: N, c: N| {
+            if beta == N::zero() {
+                alpha * temp
+            } else {
+                alpha * temp + beta * c
+            }
+        };
+        let at = if kernel::pays_to_transpose(nu, nu, ku) {
+            kernel::transpose(a_data, ldau, (ku, nu), false)
+        } else {
+            Vec::new()
+        };
+        let mut temp = Vec::new();
+        for j0 in (0..nu).step_by(width) {
+            let (w, lo, hi) = group(j0);
+            let rows = hi - lo;
+            let tiled = !at.is_empty() && rows >= 8;
+            for q in 0..w {
+                let j = j0 + q;
+                let (r0, r1) = if tiled {
+                    rest(j0, w, q)
+                } else if upper {
+                    (0, j + 1)
+                } else {
+                    (j, nu)
+                };
+                for_each_dot(
+                    a_data,
+                    ldau,
+                    ku,
+                    false,
+                    a_data,
+                    j * ldau,
+                    1,
+                    false,
+                    r0,
+                    r1,
+                    |i, t| {
+                        let ij = (i + 1, j + 1);
+                        c[ij] = combine(t, c[ij]);
+                    },
+                );
+            }
+            if tiled {
+                temp.clear();
+                temp.resize(rows * w, N::zero());
+                kernel::update::<N, false>(
+                    (rows, w, ku),
+                    |l| &at[l * nu + lo..l * nu + hi],
+                    |l, q| Some(a_data[(j0 + q) * ldau + l]),
+                    &mut temp,
+                    rows,
+                );
+                let c_data = c.get_data_mut();
+                for (q, t) in temp.chunks_exact(rows).enumerate() {
+                    let jc = (j0 + q) * ldcu;
+                    for (ci, &ti) in c_data[jc + lo..jc + hi].iter_mut().zip(t) {
+                        *ci = combine(ti, *ci);
+                    }
+                }
+            }
         }
     }
 

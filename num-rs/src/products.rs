@@ -42,6 +42,18 @@ const BLOCK_COLUMNS: usize = 512;
 const BLOCK_ROWS: usize = 128;
 /// Products with fewer multiply-adds than this run on one thread.
 const THREAD_THRESHOLD: usize = 1 << 22;
+/// [`THREAD_THRESHOLD`] and [`WORK_PER_THREAD`] of the matrix products: much smaller with the `unsafe` feature, whose pool
+/// hands out a part in about a microsecond.
+const MATRIX_THRESHOLD: usize = if cfg!(feature = "unsafe") {
+    1 << 19
+} else {
+    THREAD_THRESHOLD
+};
+const MATRIX_PER_THREAD: usize = if cfg!(feature = "unsafe") {
+    1 << 18
+} else {
+    WORK_PER_THREAD
+};
 
 /// Multiply-adds a thread must get to be worth its start (about a millisecond): measured, 8 threads beat 32 on a 256 square
 /// product, and the thread count is capped as the elementwise kernels' is.
@@ -58,7 +70,25 @@ fn gemm_rows<T: Number>(a: &[T], b: &[T], c: &mut [T], first: usize, k: usize, m
             for i in 0..rows {
                 let crow = &mut c[i * m + jb..i * m + je];
                 let arow = &a[(first + i) * k..(first + i + 1) * k];
-                for (l, &av) in arow.iter().enumerate().take(le).skip(lb) {
+                // four rows of `b` to a pass over the row of `c`, which loads and stores it a quarter as often; the terms
+                // are still added one after the other, in the order of `l`
+                let fours = lb + (le - lb) / 4 * 4;
+                for l in (lb..fours).step_by(4) {
+                    let [a0, a1, a2, a3] = [arow[l], arow[l + 1], arow[l + 2], arow[l + 3]];
+                    let row = |t: usize| &b[(l + t) * m + jb..(l + t) * m + je];
+                    let n = crow.len();
+                    let (b0, b1, b2, b3) = (&row(0)[..n], &row(1)[..n], &row(2)[..n], &row(3)[..n]);
+                    for ((((cj, &x0), &x1), &x2), &x3) in
+                        crow.iter_mut().zip(b0).zip(b1).zip(b2).zip(b3)
+                    {
+                        *cj = cj
+                            .add_(a0.mul_(x0))
+                            .add_(a1.mul_(x1))
+                            .add_(a2.mul_(x2))
+                            .add_(a3.mul_(x3));
+                    }
+                }
+                for (l, &av) in arow.iter().enumerate().take(le).skip(fours) {
                     let brow = &b[l * m + jb..l * m + je];
                     for (cj, &bj) in crow.iter_mut().zip(brow) {
                         *cj = cj.add_(av.mul_(bj));
@@ -113,16 +143,15 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
                 .min(work / WORK_PER_THREAD)
                 .max(1);
             let rows_per = n.div_ceil(threads);
-            std::thread::scope(|scope| {
-                for (t, chunk) in c.chunks_mut(rows_per).enumerate() {
-                    scope.spawn(move || {
-                        for (i, out) in chunk.iter_mut().enumerate() {
-                            let row = t * rows_per + i;
-                            *out = dot_unrolled(&a[row * k..(row + 1) * k], b);
-                        }
-                    });
-                }
-            });
+            crate::pool::map(
+                c.chunks_mut(rows_per).enumerate().collect(),
+                |(t, chunk)| {
+                    for (i, out) in chunk.iter_mut().enumerate() {
+                        let row = t * rows_per + i;
+                        *out = dot_unrolled(&a[row * k..(row + 1) * k], b);
+                    }
+                },
+            );
         } else {
             for (i, out) in c.iter_mut().enumerate() {
                 *out = dot_unrolled(&a[i * k..(i + 1) * k], b);
@@ -130,10 +159,10 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         }
         return c;
     }
-    let threads = if n * k * m >= THREAD_THRESHOLD {
+    let threads = if n * k * m >= MATRIX_THRESHOLD {
         crate::parallel::cores()
             .min(n)
-            .min(n * k * m / WORK_PER_THREAD)
+            .min(n * k * m / MATRIX_PER_THREAD)
             .max(1)
     } else {
         1
@@ -143,11 +172,12 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         return c;
     }
     let rows_per = n.div_ceil(threads);
-    std::thread::scope(|scope| {
-        for (t, chunk) in c.chunks_mut(rows_per * m).enumerate() {
-            scope.spawn(move || gemm_rows(a, b, chunk, t * rows_per, k, m));
-        }
-    });
+    crate::pool::map(
+        c.chunks_mut(rows_per * m).enumerate().collect(),
+        |(t, chunk)| {
+            gemm_rows(a, b, chunk, t * rows_per, k, m);
+        },
+    );
     c
 }
 
@@ -335,10 +365,11 @@ where
     T::Out: Arith,
 {
     let (av, bv) = (a.to_vec(), b.to_vec());
-    let out = av
-        .iter()
-        .flat_map(|&x| bv.iter().map(move |&y| T::left(x).mul_(T::right(y))))
-        .collect();
+    let mut out = Vec::with_capacity(av.len() * bv.len());
+    for &x in &av {
+        let x = T::left(x);
+        out.extend(bv.iter().map(|&y| x.mul_(T::right(y))));
+    }
     NdArray::from_vec(out, &[av.len(), bv.len()])
 }
 

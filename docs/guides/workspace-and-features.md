@@ -28,7 +28,26 @@ All six are version 0.1.0, edition 2024, MIT. The only external dependencies are
 
 ## Features
 
-The workspace has no Cargo features. There is no explicit SIMD either: `std::simd` and the `std::arch` intrinsics are nightly-only or need `unsafe`, and the crates are stable, safe Rust (`#![forbid(unsafe_code)]`). Speed comes from loops shaped for the compiler's own vectoriser (see x86-64-v3 below) and from algorithms.
+One opt-in feature, `unsafe`, on `num-core`, `lapack-rs`, `num-rs` and `sci-rs`. It is off by default: the default build has `#![forbid(unsafe_code)]` in all four and is what the parity suites and the committed timings describe. Turning it on for a crate turns it on for the crates below it.
+
+```toml
+sci-rs = { version = "0.1", features = ["unsafe"] }
+```
+
+| What it changes | Where |
+|---|---|
+| Kernels also compiled for AVX-512, picked at run time when the CPU has it | `num_core::simd::wide`, `widened!` in `num-rs` and `sci-rs` |
+| A pool of parked worker threads instead of threads started per call, and lower size thresholds for threading | `num-rs/src/pool.rs` |
+| Output not zeroed before it is written, and unchecked reads, in the transposed copy | `num-rs/src/ndarray/mod.rs` |
+| A prefetch hint in the banded matrix-vector product | `lapack-rs/src/blas/gbmv.rs` |
+
+Results are meant to be the same bit for bit as the default build's: the wider copies run the same operations in the same order (Rust neither reassociates sums nor fuses a multiply and an add on its own). Every `unsafe` block carries a `// SAFETY:` comment, and clippy rejects one without it. The gain depends on the case: several times for some elementwise kernels, nothing for serial reductions, and a few cases are slower. The measurements are on [The unsafe feature, measured](../performance/unsafe-feature.md).
+
+```sh
+cargo test --workspace --features num-core/unsafe,lapack-rs/unsafe,num-rs/unsafe,sci-rs/unsafe
+```
+
+There is no `std::simd` (nightly only) and no explicit intrinsics in the arithmetic: speed comes from loops shaped for the compiler's own vectoriser (see x86-64-v3 below) and from algorithms.
 
 ## x86-64-v3
 

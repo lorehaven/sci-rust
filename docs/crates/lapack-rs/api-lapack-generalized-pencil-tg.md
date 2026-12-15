@@ -126,10 +126,10 @@ pub fn ztgevc(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgevc` | 64 | 35389 | 49267 | 0.72 |
-| `dtgevc` | 64 | 36169 | 53591 | 0.67 |
-| `ctgevc` | 64 | 86031 | 76033 | 1.13 |
-| `ztgevc` | 64 | 91525 | 78965 | 1.16 |
+| `stgevc` | 64 | 35067 | 37858 | 0.93 |
+| `dtgevc` | 64 | 35872 | 40395 | 0.89 |
+| `ctgevc` | 64 | 85892 | 66020 | 1.30 |
+| `ztgevc` | 64 | 91364 | 76070 | 1.20 |
 
 Function documentation: `stgevc`: Real Single Precision implementation of tgevc
 
@@ -237,10 +237,10 @@ pub fn ztgex2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgex2` | 128 | 2214 | 2305 | 0.96 |
-| `dtgex2` | 128 | 2537 | 2623 | 0.97 |
-| `ctgex2` | 128 | 2586 | 3453 | 0.75 |
-| `ztgex2` | 128 | 3549 | 5028 | 0.71 |
+| `stgex2` | 128 | 2329 | 2266 | 1.03 |
+| `dtgex2` | 128 | 2311 | 2567 | 0.90 |
+| `ctgex2` | 128 | 2652 | 3304 | 0.80 |
+| `ztgex2` | 128 | 3633 | 4998 | 0.73 |
 
 Function documentation: `stgex2`: Real Single Precision implementation of tgex2
 
@@ -349,10 +349,10 @@ pub fn ztgexc(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgexc` | 128 | 47 | 47 | 1.00 |
-| `dtgexc` | 128 | 50 | 60 | 0.83 |
-| `ctgexc` | 128 | 5 | 4 | 1.26 |
-| `ztgexc` | 128 | 5 | 4 | 1.21 |
+| `stgexc` | 128 | 43 | 50 | 0.86 |
+| `dtgexc` | 128 | 48 | 49 | 0.98 |
+| `ctgexc` | 128 | 5 | 4 | 1.23 |
+| `ztgexc` | 128 | 4 | 4 | 1.10 |
 
 Function documentation: `stgexc`: Real Single Precision implementation of tgexc
 
@@ -492,10 +492,10 @@ pub fn ztgsen(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgsen` | 64 | 869 | 2152 | 0.40 |
-| `dtgsen` | 64 | 876 | 2219 | 0.39 |
-| `ctgsen` | 64 | 533 | 663 | 0.80 |
-| `ztgsen` | 64 | 615 | 804 | 0.76 |
+| `stgsen` | 64 | 883 | 2054 | 0.43 |
+| `dtgsen` | 64 | 962 | 2198 | 0.44 |
+| `ctgsen` | 64 | 605 | 701 | 0.86 |
+| `ztgsen` | 64 | 629 | 818 | 0.77 |
 
 Function documentation: `stgsen`: Real Single Precision implementation of tgsen
 
@@ -616,10 +616,10 @@ pub fn ztgsna(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgsna` | 128 | 206640 | 365136 | 0.57 |
-| `dtgsna` | 128 | 365648 | 375110 | 0.97 |
-| `ctgsna` | 128 | 1241398 | 688871 | 1.80 |
-| `ztgsna` | 128 | 2107626 | 1450144 | 1.45 |
+| `stgsna` | 128 | 203933 | 357304 | 0.57 |
+| `dtgsna` | 128 | 366373 | 368245 | 0.99 |
+| `ctgsna` | 128 | 1222838 | 685844 | 1.78 |
+| `ztgsna` | 128 | 2093250 | 1443888 | 1.45 |
 
 Function documentation: `stgsna`: Real Single Precision implementation of `tgsna`
 
@@ -754,10 +754,10 @@ pub fn ztgsy2(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgsy2` | 128 | 2172049 | 2697900 | 0.81 |
-| `dtgsy2` | 128 | 2994889 | 3201228 | 0.94 |
-| `ctgsy2` | 128 | 4201711 | 4181192 | 1.00 |
-| `ztgsy2` | 128 | 7604010 | 7519621 | 1.01 |
+| `stgsy2` | 128 | 2239635 | 2653794 | 0.84 |
+| `dtgsy2` | 128 | 2969191 | 3336142 | 0.89 |
+| `ctgsy2` | 128 | 4078891 | 4460711 | 0.91 |
+| `ztgsy2` | 128 | 7523791 | 7352529 | 1.02 |
 
 Function documentation: `stgsy2`: Real Single Precision implementation of tgsy2
 
@@ -893,10 +893,10 @@ pub fn ztgsyl(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stgsyl` | 128 | 5021615 | 8216882 | 0.61 |
-| `dtgsyl` | 128 | 5245497 | 8709349 | 0.60 |
-| `ctgsyl` | 128 | 8293886 | 10461858 | 0.79 |
-| `ztgsyl` | 128 | 9301064 | 10822166 | 0.86 |
+| `stgsyl` | 128 | 4932262 | 9143516 | 0.54 |
+| `dtgsyl` | 128 | 5287557 | 9337323 | 0.57 |
+| `ctgsyl` | 128 | 8229899 | 11206054 | 0.73 |
+| `ztgsyl` | 128 | 9372842 | 12319348 | 0.76 |
 
 Function documentation: `stgsyl`: Real Single Precision implementation of tgsyl
 

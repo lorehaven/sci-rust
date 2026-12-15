@@ -1,6 +1,7 @@
 //! `scipy.spatial.distance`: the distance functions between two vectors, `pdist`, `cdist`, `squareform`, `distance_matrix`.
 
 use crate::special as sp;
+use crate::widest::widened;
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(message: impl Into<String>) -> NumError {
@@ -408,16 +409,18 @@ pub fn pdist(x: &[Vec<f64>], metric: &Metric) -> Result<Vec<f64>> {
     if x.iter().all(|r| Some(r.len()) == width)
         && let Some(direct) = Direct::of(metric)
     {
-        for i in 0..n {
-            direct.row(&x[i], x, i + 1..n, &mut out);
+        let columns = Columns::of(x);
+        for (i, row) in x.iter().enumerate() {
+            direct.row(row, &columns, i + 1..n, &mut out);
         }
         return Ok(out);
     }
     if x.iter().all(|r| Some(r.len()) == width)
         && let Some(p) = Prepared::new(x, metric)
     {
+        let columns = Columns::of(&p.rows);
         for i in 0..n {
-            p.row(&p, i, i + 1..n, &mut out);
+            p.row(&p, &columns, i, i + 1..n, &mut out);
         }
         return Ok(out);
     }
@@ -429,7 +432,7 @@ pub fn pdist(x: &[Vec<f64>], metric: &Metric) -> Result<Vec<f64>> {
     Ok(out)
 }
 
-/// The metrics that are one pass over the coordinates of a pair, computed for four pairs side by side.
+/// The metrics that are one pass over the coordinates of a pair, computed for several pairs side by side.
 #[derive(Clone, Copy)]
 enum Direct {
     CityBlock,
@@ -449,60 +452,112 @@ impl Direct {
         }
     }
 
-    /// The distances of `a` to the rows `js` of `rows` (all as long as `a`), appended to `out`: four pairs per loop, each summed (or
-    /// maximised) in the order of the coordinates as the functions of one pair do.
-    fn row(self, a: &[f64], rows: &[Vec<f64>], js: std::ops::Range<usize>, out: &mut Vec<f64>) {
+    /// The distances of `a` to the rows `js` of `columns` (all as long as `a`), appended to `out`, each summed (or maximised)
+    /// in the order of the coordinates as the functions of one pair do.
+    fn row(self, a: &[f64], columns: &Columns, js: std::ops::Range<usize>, out: &mut Vec<f64>) {
         // the sum of an empty iterator, where the sums of the functions of one pair start
         let zero: f64 = std::iter::empty::<f64>().sum();
+        let same = |_, _: &mut [f64]| {};
+        let root = |_, s: &mut [f64]| {
+            for v in s {
+                *v = v.sqrt();
+            }
+        };
         match self {
-            Self::CityBlock => run4(zero, |acc, d| acc + d.abs(), false, a, rows, js, out),
-            Self::Euclidean => run4(zero, |acc, d| acc + d * d, true, a, rows, js, out),
-            Self::SqEuclidean => run4(zero, |acc, d| acc + d * d, false, a, rows, js, out),
-            Self::Chebyshev => run4(0.0, |acc, d| acc.max(d.abs()), false, a, rows, js, out),
+            Self::CityBlock => columns.row(a, js, zero, |s, x, y| s + (x - y).abs(), same, out),
+            Self::Euclidean => columns.row(a, js, zero, |s, x, y| s + (x - y) * (x - y), root, out),
+            Self::SqEuclidean => {
+                columns.row(a, js, zero, |s, x, y| s + (x - y) * (x - y), same, out)
+            }
+            Self::Chebyshev => columns.row(a, js, 0.0, |s, x, y| s.max((x - y).abs()), same, out),
         }
     }
 }
 
-/// Four rows at a time through one loop over the coordinates, with the accumulation `step(acc, a[k] - b[k])` (a closure of its own for
-/// each metric, so that the loop is compiled for it), and the square root of each result if `root`.
-#[allow(clippy::too_many_arguments)]
-fn run4(
-    init: f64,
-    step: impl Fn(f64, f64) -> f64,
-    root: bool,
-    a: &[f64],
-    rows: &[Vec<f64>],
-    js: std::ops::Range<usize>,
-    out: &mut Vec<f64>,
-) {
-    let len = a.len();
-    let finish = |acc: f64| if root { acc.sqrt() } else { acc };
-    let mut j = js.start;
-    while j + 4 <= js.end {
-        let (b0, b1, b2, b3) = (
-            &rows[j][..len],
-            &rows[j + 1][..len],
-            &rows[j + 2][..len],
-            &rows[j + 3][..len],
-        );
-        let mut s = [init; 4];
-        for k in 0..len {
-            let x = a[k];
-            s[0] = step(s[0], x - b0[k]);
-            s[1] = step(s[1], x - b1[k]);
-            s[2] = step(s[2], x - b2[k]);
-            s[3] = step(s[3], x - b3[k]);
+widened! {
+    /// The work of [`Columns::row`]: sixteen vectors at a time, then four, then one.
+    fn columns_row(
+        columns: &Columns,
+        a: &[f64],
+        js: std::ops::Range<usize>,
+        init: f64,
+        step: impl Fn(f64, f64, f64) -> f64 + Copy,
+        finish: impl Fn(usize, &mut [f64]) + Copy,
+        out: &mut Vec<f64>,
+    ) {
+        let mut j = js.start;
+        while j + 16 <= js.end {
+            columns.lanes::<16>(a, j, init, step, finish, out);
+            j += 16;
         }
-        out.extend(s.iter().map(|&v| finish(v)));
-        j += 4;
+        while j + 4 <= js.end {
+            columns.lanes::<4>(a, j, init, step, finish, out);
+            j += 4;
+        }
+        while j < js.end {
+            columns.lanes::<1>(a, j, init, step, finish, out);
+            j += 1;
+        }
     }
-    while j < js.end {
-        let mut acc = init;
-        for (x, y) in a.iter().zip(&rows[j]) {
-            acc = step(acc, x - y);
+}
+
+/// Vectors of one length stored coordinate by coordinate (`data[k * n + j]` is coordinate `k` of vector `j`), so that the
+/// accumulations of one vector against many run side by side in vector registers.
+pub(crate) struct Columns {
+    data: Vec<f64>,
+    n: usize,
+}
+
+impl Columns {
+    pub(crate) fn of(rows: &[Vec<f64>]) -> Self {
+        let n = rows.len();
+        let d = rows.first().map_or(0, Vec::len);
+        let mut data = vec![0.0; n * d];
+        for (j, r) in rows.iter().enumerate() {
+            for (k, &v) in r.iter().enumerate() {
+                data[k * n + j] = v;
+            }
         }
-        out.push(finish(acc));
-        j += 1;
+        Self { data, n }
+    }
+
+    /// Appends to `out`, for each vector `j` of `js`, `init` taken through `step(s, a[k], vector_j[k])` for every coordinate `k`
+    /// in order, then through `finish`, which is given the values of consecutive vectors and the index of the first of them.
+    #[inline(always)]
+    pub(crate) fn row(
+        &self,
+        a: &[f64],
+        js: std::ops::Range<usize>,
+        init: f64,
+        step: impl Fn(f64, f64, f64) -> f64 + Copy,
+        finish: impl Fn(usize, &mut [f64]) + Copy,
+        out: &mut Vec<f64>,
+    ) {
+        columns_row(self, a, js, init, step, finish, out);
+    }
+
+    /// [`Self::row`] for the `L` vectors from `j`.
+    #[inline(always)]
+    fn lanes<const L: usize>(
+        &self,
+        a: &[f64],
+        j: usize,
+        init: f64,
+        step: impl Fn(f64, f64, f64) -> f64,
+        finish: impl Fn(usize, &mut [f64]),
+        out: &mut Vec<f64>,
+    ) {
+        let mut s = [init; L];
+        for (k, &x) in a.iter().enumerate() {
+            let column: &[f64; L] = self.data[k * self.n + j..]
+                .first_chunk()
+                .expect("the vectors j..j + L exist");
+            for (s, &y) in s.iter_mut().zip(column) {
+                *s = step(*s, x, y);
+            }
+        }
+        finish(j, &mut s);
+        out.extend_from_slice(&s);
     }
 }
 
@@ -540,52 +595,35 @@ impl Prepared {
         })
     }
 
-    /// The distance of the sum of products `uv` of row `i` of `self` and row `j` of `other`.
-    fn finish(&self, other: &Self, i: usize, j: usize, uv: f64) -> f64 {
-        let d = 1.0 - uv / (self.squares[i] * other.squares[j]).sqrt();
-        if self.centred { d } else { d.clamp(0.0, 2.0) }
-    }
-
-    /// The distance of row `i` of `self` and row `j` of `other`; both rows must have the same length.
-    fn distance(&self, other: &Self, i: usize, j: usize) -> f64 {
-        let uv: f64 = self.rows[i]
-            .iter()
-            .zip(&other.rows[j])
-            .map(|(a, b)| a * b)
-            .sum();
-        self.finish(other, i, j, uv)
-    }
-
-    /// The distances of row `i` of `self` to the rows `js` of `other`, appended to `out`. Four rows go through one loop, so that
-    /// their sums (each added up in the order of `distance`) proceed side by side instead of each waiting on its own additions.
-    fn row(&self, other: &Self, i: usize, js: std::ops::Range<usize>, out: &mut Vec<f64>) {
-        let a = &self.rows[i];
-        let len = a.len();
-        let mut j = js.start;
-        while j + 4 <= js.end {
-            let (b0, b1, b2, b3) = (
-                &other.rows[j][..len],
-                &other.rows[j + 1][..len],
-                &other.rows[j + 2][..len],
-                &other.rows[j + 3][..len],
-            );
-            // the start of the sum of an iterator of f64 is -0.0
-            let mut s = [-0.0_f64; 4];
-            for k in 0..len {
-                let x = a[k];
-                s[0] += x * b0[k];
-                s[1] += x * b1[k];
-                s[2] += x * b2[k];
-                s[3] += x * b3[k];
+    /// The distances of row `i` of `self` to the rows `js` of `other` (whose coordinates are `columns`), appended to `out`;
+    /// all rows must have the same length.
+    fn row(
+        &self,
+        other: &Self,
+        columns: &Columns,
+        i: usize,
+        js: std::ops::Range<usize>,
+        out: &mut Vec<f64>,
+    ) {
+        let square = self.squares[i];
+        let squares = &other.squares[..];
+        // the start of the sum of an iterator of f64 is -0.0
+        let (a, step) = (&self.rows[i][..], |s, x, y| s + x * y);
+        let distance = |j: usize, uv: &mut [f64]| {
+            for (uv, &other) in uv.iter_mut().zip(&squares[j..]) {
+                *uv = 1.0 - *uv / (square * other).sqrt();
             }
-            for (t, &uv) in s.iter().enumerate() {
-                out.push(self.finish(other, i, j + t, uv));
-            }
-            j += 4;
-        }
-        while j < js.end {
-            out.push(self.distance(other, i, j));
-            j += 1;
+        };
+        if self.centred {
+            columns.row(a, js, -0.0, step, distance, out);
+        } else {
+            let clamped = |j, uv: &mut [f64]| {
+                distance(j, uv);
+                for d in uv {
+                    *d = d.clamp(0.0, 2.0);
+                }
+            };
+            columns.row(a, js, -0.0, step, clamped, out);
         }
     }
 }
@@ -599,11 +637,12 @@ pub fn cdist(xa: &[Vec<f64>], xb: &[Vec<f64>], metric: &Metric) -> Result<Vec<Ve
     if xa.iter().chain(xb).all(|r| Some(r.len()) == width)
         && let Some(direct) = Direct::of(metric)
     {
+        let columns = Columns::of(xb);
         return Ok(xa
             .iter()
             .map(|a| {
                 let mut r = Vec::with_capacity(xb.len());
-                direct.row(a, xb, 0..xb.len(), &mut r);
+                direct.row(a, &columns, 0..xb.len(), &mut r);
                 r
             })
             .collect());
@@ -611,10 +650,11 @@ pub fn cdist(xa: &[Vec<f64>], xb: &[Vec<f64>], metric: &Metric) -> Result<Vec<Ve
     if xa.iter().chain(xb).all(|r| Some(r.len()) == width)
         && let (Some(pa), Some(pb)) = (Prepared::new(xa, metric), Prepared::new(xb, metric))
     {
+        let columns = Columns::of(&pb.rows);
         return Ok((0..xa.len())
             .map(|i| {
                 let mut r = Vec::with_capacity(xb.len());
-                pa.row(&pb, i, 0..xb.len(), &mut r);
+                pa.row(&pb, &columns, i, 0..xb.len(), &mut r);
                 r
             })
             .collect());
@@ -719,5 +759,36 @@ mod squareform_tests {
         assert!(squareform(&[1.0, 2.0]).is_err());
         let nan = squareform(&[f64::NAN]).unwrap();
         assert!(nan[0][1].is_nan() && nan[1][0].is_nan());
+    }
+}
+
+#[cfg(test)]
+mod column_tests {
+    use super::*;
+
+    #[test]
+    fn pairs_side_by_side_have_the_bits_of_single_pairs() {
+        let x: Vec<Vec<f64>> = (0..43)
+            .map(|i| {
+                (0..7)
+                    .map(|k| f64::from(i * 13 + k * k * 5).sin() * 10.0)
+                    .collect()
+            })
+            .collect();
+        for metric in [
+            Metric::CityBlock,
+            Metric::Euclidean,
+            Metric::SqEuclidean,
+            Metric::Chebyshev,
+            Metric::Cosine,
+            Metric::Correlation,
+        ] {
+            let all = pdist(&x, &metric).unwrap();
+            let pairs = (0..x.len()).flat_map(|i| (i + 1..x.len()).map(move |j| (i, j)));
+            for (d, (i, j)) in all.iter().zip(pairs) {
+                let one = metric.distance(&x[i], &x[j]).unwrap();
+                assert_eq!(d.to_bits(), one.to_bits(), "{metric:?} {i} {j}");
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 //! Orthogonal polynomials: the `eval_*` functions (integer degree, by the three-term recurrences) and the `roots_*` functions
 //! (the nodes and weights of the Gaussian quadratures, by the Golub-Welsch eigenproblem, polished by Newton's method).
 
+use crate::widest::widened;
 use std::f64::consts::PI;
 
 use num_rs::ndarray::NdArray;
@@ -193,17 +194,51 @@ fn golub_welsch(a: &[f64], b: &[f64], mu0: f64) -> Result<Quadrature> {
     Ok(Quadrature { x, w })
 }
 
+widened! {
+    /// The values `(p_n, p_(n-1))` at every point of `x` of the recurrence `p_(k+1) = step(k, x, p_k, p_(k-1))` from `p_0 = 1` and
+    /// `p_1 = first(x)`, for `n >= 1`: the operations of `recur`, at several points side by side.
+    fn recur_at(
+        n: usize,
+        x: &[f64],
+        first: impl Fn(f64) -> f64,
+        step: impl Fn(u32, f64, f64, f64) -> f64,
+    ) -> (Vec<f64>, Vec<f64>) {
+        const L: usize = 32;
+        let mut values = vec![0.0; x.len()];
+        let mut before = vec![0.0; x.len()];
+        for ((xs, out), out_before) in x
+            .chunks(L)
+            .zip(values.chunks_mut(L))
+            .zip(before.chunks_mut(L))
+        {
+            let mut at = [0.0; L];
+            at[..xs.len()].copy_from_slice(xs);
+            let (mut a, mut b) = ([1.0; L], at.map(&first));
+            for k in 1..n as u32 {
+                let c = std::array::from_fn(|t| step(k, at[t], b[t], a[t]));
+                a = b;
+                b = c;
+            }
+            out.copy_from_slice(&b[..xs.len()]);
+            out_before.copy_from_slice(&a[..xs.len()]);
+        }
+        (values, before)
+    }
+}
+
 /// SciPy's `_gen_roots_and_weights`: the nodes are the eigenvalues of the Jacobi matrix (diagonal `a`, off-diagonal `b`; no
 /// eigenvectors, so O(n^2)), improved by one Newton step with `f` (the polynomial of degree `n`) and `df` (its derivative); the
 /// weights are `1 / (f_(n-1)(x) f'(x))`, both scaled by the geometric mean of their extremes so that the product keeps its digits,
 /// symmetrised if asked, and normalised to the sum `mu0`.
+#[allow(clippy::too_many_arguments)]
 fn gen_roots_and_weights(
     n: usize,
     mu0: f64,
     a: &[f64],
     b: &[f64],
-    f: impl Fn(f64, f64) -> f64,
-    df: impl Fn(f64, f64) -> f64,
+    first: impl Fn(f64) -> f64 + Copy,
+    step: impl Fn(u32, f64, f64, f64) -> f64 + Copy,
+    df: impl Fn(f64, f64, f64, f64) -> f64,
     symmetrize: bool,
 ) -> Result<Quadrature> {
     let d = NdArray::from_values(a.to_vec());
@@ -211,12 +246,17 @@ fn gen_roots_and_weights(
     let mut x =
         crate::linalg::eigvalsh_tridiagonal(&d, &e, crate::linalg::Select::All, 0.0)?.to_vec();
     let nf = n as f64;
-    let mut dy: Vec<f64> = x.iter().map(|&xi| df(nf, xi)).collect();
-    for (xi, dyi) in x.iter_mut().zip(&dy) {
-        let y = f(nf, *xi);
+    // one pass of the recurrence gives the polynomial of degree `n` and the one below it, which make the derivative
+    let (pn, pm) = recur_at(n, &x, first, step);
+    let mut dy: Vec<f64> = x
+        .iter()
+        .zip(pn.iter().zip(&pm))
+        .map(|(&xi, (&p, &q))| df(nf, xi, p, q))
+        .collect();
+    for ((xi, dyi), y) in x.iter_mut().zip(&dy).zip(&pn) {
         *xi -= y / dyi;
     }
-    let mut fm: Vec<f64> = x.iter().map(|&xi| f(nf - 1.0, xi)).collect();
+    let mut fm = recur_at(n, &x, first, step).1;
     let extent = |v: &[f64]| {
         let logs = v.iter().map(|t| t.abs().ln());
         let (lo, hi) = logs.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), l| {
@@ -266,8 +306,9 @@ pub fn roots_legendre(n: usize) -> Result<Quadrature> {
         2.0,
         &a,
         &b,
-        eval_legendre,
-        |n, x| (-n * x * eval_legendre(n, x) + n * eval_legendre(n - 1.0, x)) / (1.0 - x * x),
+        |x| x,
+        |k, x, p, q| (f64::from(2 * k + 1) * x * p - f64::from(k) * q) / f64::from(k + 1),
+        |n, x, p, q| (-n * x * p + n * q) / (1.0 - x * x),
         true,
     )
 }
@@ -362,8 +403,9 @@ pub fn roots_hermite(n: usize) -> Result<Quadrature> {
         PI.sqrt(),
         &vec![0.0; n],
         &b,
-        eval_hermite,
-        |n, x| 2.0 * n * eval_hermite(n - 1.0, x),
+        |x| 2.0 * x,
+        |k, x, p, q| 2.0 * x * p - 2.0 * f64::from(k) * q,
+        |n, _, _, q| 2.0 * n * q,
         true,
     )
 }
@@ -416,11 +458,12 @@ pub fn roots_genlaguerre(n: usize, alpha: f64) -> Result<Quadrature> {
         mu0,
         &a,
         &b,
-        |n, x| eval_genlaguerre(n, alpha, x),
-        |n, x| {
-            (n * eval_genlaguerre(n, alpha, x) - (n + alpha) * eval_genlaguerre(n - 1.0, alpha, x))
-                / x
+        |x| 1.0 + alpha - x,
+        |k, x, p, q| {
+            let kf = f64::from(k);
+            ((2.0 * kf + 1.0 + alpha - x) * p - (kf + alpha) * q) / (kf + 1.0)
         },
+        |n, x, p, q| (n * p - (n + alpha) * q) / x,
         false,
     )
 }
@@ -582,4 +625,26 @@ pub fn roots_sh_jacobi(n: usize, p1: f64, q1: f64) -> Result<Quadrature> {
         x: q.x.iter().map(|x| (x + 1.0) / 2.0).collect(),
         w: q.w.iter().map(|w| w / scale).collect(),
     })
+}
+
+#[cfg(test)]
+mod recur_at_tests {
+    use super::*;
+
+    #[test]
+    fn points_side_by_side_have_the_bits_of_eval_legendre() {
+        let x: Vec<f64> = (0..21).map(|i| f64::from(i) / 10.5 - 1.0).collect();
+        for n in [1, 2, 7, 90] {
+            let (p, q) = recur_at(
+                n,
+                &x,
+                |x| x,
+                |k, x, p, q| (f64::from(2 * k + 1) * x * p - f64::from(k) * q) / f64::from(k + 1),
+            );
+            for (i, &x) in x.iter().enumerate() {
+                assert_eq!(p[i].to_bits(), eval_legendre(n as f64, x).to_bits());
+                assert_eq!(q[i].to_bits(), eval_legendre(n as f64 - 1.0, x).to_bits());
+            }
+        }
+    }
 }

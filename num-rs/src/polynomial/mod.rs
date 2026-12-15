@@ -21,6 +21,7 @@ use crate::error::{ErrorKind, NumError, Result};
 use crate::linalg;
 use crate::math::RealOrComplex;
 use crate::ndarray::NdArray;
+use crate::widest::widened;
 
 /// The six bases of `numpy.polynomial`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -524,6 +525,83 @@ impl Kind {
         }
     }
 
+    /// [`Kind::val`] at every point of `x`, in blocks: the recurrence runs one degree at a time over a whole block (the points
+    /// are independent, so those loops vectorise), with the same operations for each point as `val`.
+    pub(crate) fn vals(self, x: &[f64], c: &[f64]) -> Vec<f64> {
+        let mut out = vec![0.0; x.len()];
+        eval_blocks(self, x, c, &mut out);
+        out
+    }
+
+    #[inline(always)]
+    fn val_block<const L: usize>(self, x: &[f64; L], c: &[f64], out: &mut [f64; L]) {
+        let n = c.len();
+        if self == Self::Polynomial {
+            for (y, &x) in out.iter_mut().zip(x) {
+                *y = c[n - 1] + x * 0.0;
+            }
+            for i in 2..=n {
+                for (y, &x) in out.iter_mut().zip(x) {
+                    *y = c[n - i] + *y * x;
+                }
+            }
+            return;
+        }
+        let (mut c0, mut c1) = match n {
+            1 => ([c[0]; L], [0.0; L]),
+            _ => ([c[n - 2]; L], [c[n - 1]; L]),
+        };
+        /// One degree of the recurrence over the block: `step(c0, c1, x)` gives the next pair.
+        #[inline(always)]
+        fn degree<const L: usize>(
+            c0: &mut [f64; L],
+            c1: &mut [f64; L],
+            x: &[f64; L],
+            step: impl Fn(f64, f64, f64) -> (f64, f64),
+        ) {
+            for l in 0..L {
+                (c0[l], c1[l]) = step(c0[l], c1[l], x[l]);
+            }
+        }
+        let mut nd = n;
+        for i in 3..=n {
+            nd -= 1;
+            let (m, d) = ((nd - 1) as f64, nd as f64);
+            let top = (2 * nd - 1) as f64;
+            let next = c[n - i];
+            match self {
+                Self::Chebyshev => degree(&mut c0, &mut c1, x, |tmp, c1, x| {
+                    (next - c1, tmp + c1 * (2.0 * x))
+                }),
+                Self::Legendre => {
+                    let (down, up) = (m / d, top / d);
+                    degree(&mut c0, &mut c1, x, |tmp, c1, x| {
+                        (next - c1 * down, tmp + c1 * x * up)
+                    });
+                }
+                Self::Laguerre => degree(&mut c0, &mut c1, x, |tmp, c1, x| {
+                    (next - c1 * m / d, tmp + c1 * (top - x) / d)
+                }),
+                Self::Hermite => degree(&mut c0, &mut c1, x, |tmp, c1, x| {
+                    (next - c1 * (2.0 * m), tmp + c1 * (x * 2.0))
+                }),
+                _ => degree(&mut c0, &mut c1, x, |tmp, c1, x| {
+                    (next - c1 * m, tmp + c1 * x)
+                }),
+            }
+        }
+        for l in 0..L {
+            let x = x[l];
+            out[l] = c0[l]
+                + c1[l]
+                    * match self {
+                        Self::Laguerre => 1.0 - x,
+                        Self::Hermite => x * 2.0,
+                        _ => x,
+                    };
+        }
+    }
+
     pub(crate) fn vander(self, x: &[f64], deg: usize) -> Vec<Vec<f64>> {
         self.vander_flat(x, deg)
             .chunks(deg + 1)
@@ -929,11 +1007,11 @@ impl Kind {
         deg.sort_unstable();
         let lmax = deg[deg.len() - 1];
         let order = deg.len();
-        let van = self.vander(x, lmax);
+        let van = self.vander_flat(x, lmax);
         // lhs = van.T[deg]; rhs = y
         let mut cols: Vec<Vec<f64>> = deg
             .iter()
-            .map(|&d| van.iter().map(|row| row[d]).collect())
+            .map(|&d| van[d..].iter().step_by(lmax + 1).copied().collect())
             .collect();
         let mut rhs = y.to_vec();
         if let Some(w) = w {
@@ -978,6 +1056,37 @@ impl Kind {
                 rcond,
             },
         ))
+    }
+}
+
+widened! {
+    /// [`Kind::vals`] into `out`, one value per point of `x`.
+    fn eval_blocks(kind: Kind, x: &[f64], c: &[f64], out: &mut [f64]) {
+        // Horner's scheme carries one value a point and each of its steps waits for the one before, so it takes a longer
+        // block to keep the arithmetic units busy; the other bases carry two, and twice as long would not fit the registers.
+        if kind == Kind::Polynomial {
+            eval_in::<64>(kind, x, c, out);
+        } else {
+            eval_in::<32>(kind, x, c, out);
+        }
+    }
+}
+
+/// [`eval_blocks`] in blocks of `L` points.
+#[inline(always)]
+fn eval_in<const L: usize>(kind: Kind, x: &[f64], c: &[f64], out: &mut [f64]) {
+    let (blocks, rest) = x.as_chunks::<L>();
+    let (to, to_rest) = out.as_chunks_mut::<L>();
+    for (xs, ys) in blocks.iter().zip(to) {
+        kind.val_block(xs, c, ys);
+    }
+    if !rest.is_empty() {
+        // the last points, in a block filled up with zeros
+        let mut xs = [0.0; L];
+        xs[..rest.len()].copy_from_slice(rest);
+        let mut ys = [0.0; L];
+        kind.val_block(&xs, c, &mut ys);
+        to_rest.copy_from_slice(&ys[..rest.len()]);
     }
 }
 
@@ -1250,5 +1359,45 @@ mod vander_tests {
         }
         let nan = Kind::Chebyshev.vander_flat(&[f64::NAN, f64::INFINITY], 3);
         assert!(nan[0].is_nan() && nan[4].is_nan());
+    }
+}
+
+#[cfg(test)]
+mod vals_tests {
+    use super::*;
+
+    #[test]
+    fn block_evaluation_is_the_evaluation_of_each_point() {
+        let kinds = [
+            Kind::Polynomial,
+            Kind::Chebyshev,
+            Kind::Legendre,
+            Kind::Laguerre,
+            Kind::Hermite,
+            Kind::HermiteE,
+        ];
+        for kind in kinds {
+            for terms in [1, 2, 3, 4, 21] {
+                let c: Vec<f64> = (0..terms)
+                    .map(|i| 1.0 / (f64::from(i) + 0.7) - 0.4)
+                    .collect();
+                for n in [0_u32, 1, 31, 32, 33, 63, 64, 65, 100] {
+                    let mut x: Vec<f64> =
+                        (0..n).map(|i| (f64::from(i) * 0.37).sin() * 3.0).collect();
+                    if let [first, .., last] = &mut x[..] {
+                        (*first, *last) = (f64::NAN, f64::INFINITY);
+                    }
+                    let got = kind.vals(&x, &c);
+                    assert_eq!(got.len(), x.len());
+                    for (&g, &x) in got.iter().zip(&x) {
+                        let want = kind.val(x, &c);
+                        assert!(
+                            g.to_bits() == want.to_bits() || (g.is_nan() && want.is_nan()),
+                            "{kind:?} {terms} {n} {x}: {g} {want}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

@@ -233,30 +233,30 @@ pub fn ztrttp(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `stfttp` | 128 | 2640 | 3179 | 0.83 |
-| `stfttr` | 128 | 4293 | 4084 | 1.05 |
-| `stpttf` | 128 | 3538 | 2443 | 1.45 |
-| `stpttr` | 128 | 3325 | 3418 | 0.97 |
-| `strttf` | 128 | 4047 | 3399 | 1.19 |
-| `strttp` | 128 | 2922 | 3191 | 0.92 |
-| `dtfttp` | 128 | 7222 | 5481 | 1.32 |
-| `dtfttr` | 128 | 7816 | 7203 | 1.09 |
-| `dtpttf` | 128 | 6519 | 4849 | 1.34 |
-| `dtpttr` | 128 | 5918 | 5880 | 1.01 |
-| `dtrttf` | 128 | 7658 | 8098 | 0.95 |
-| `dtrttp` | 128 | 6210 | 6231 | 1.00 |
-| `ctfttp` | 128 | 4820 | 5950 | 0.81 |
-| `ctfttr` | 128 | 7974 | 8227 | 0.97 |
-| `ctpttf` | 128 | 5220 | 6756 | 0.77 |
-| `ctpttr` | 128 | 6115 | 6232 | 0.98 |
-| `ctrttf` | 128 | 8353 | 8777 | 0.95 |
-| `ctrttp` | 128 | 6577 | 6430 | 1.02 |
-| `ztfttp` | 128 | 11191 | 12767 | 0.88 |
-| `ztfttr` | 128 | 13411 | 16152 | 0.83 |
-| `ztpttf` | 128 | 10740 | 18237 | 0.59 |
-| `ztpttr` | 128 | 12022 | 11699 | 1.03 |
-| `ztrttf` | 128 | 13029 | 16170 | 0.81 |
-| `ztrttp` | 128 | 12278 | 12207 | 1.01 |
+| `stfttp` | 128 | 2962 | 3118 | 0.95 |
+| `stfttr` | 128 | 4330 | 4445 | 0.97 |
+| `stpttf` | 128 | 3018 | 2956 | 1.02 |
+| `stpttr` | 128 | 3392 | 3603 | 0.94 |
+| `strttf` | 128 | 4083 | 4301 | 0.95 |
+| `strttp` | 128 | 3160 | 3141 | 1.01 |
+| `dtfttp` | 128 | 7430 | 5662 | 1.31 |
+| `dtfttr` | 128 | 8041 | 7951 | 1.01 |
+| `dtpttf` | 128 | 6430 | 6018 | 1.07 |
+| `dtpttr` | 128 | 6066 | 6195 | 0.98 |
+| `dtrttf` | 128 | 7744 | 7634 | 1.01 |
+| `dtrttp` | 128 | 6202 | 6347 | 0.98 |
+| `ctfttp` | 128 | 5389 | 5811 | 0.93 |
+| `ctfttr` | 128 | 7783 | 8292 | 0.94 |
+| `ctpttf` | 128 | 5292 | 6896 | 0.77 |
+| `ctpttr` | 128 | 6355 | 6280 | 1.01 |
+| `ctrttf` | 128 | 8437 | 8986 | 0.94 |
+| `ctrttp` | 128 | 6947 | 6476 | 1.07 |
+| `ztfttp` | 128 | 10839 | 13134 | 0.83 |
+| `ztfttr` | 128 | 11825 | 15150 | 0.78 |
+| `ztpttf` | 128 | 10813 | 17861 | 0.61 |
+| `ztpttr` | 128 | 12074 | 11883 | 1.02 |
+| `ztrttf` | 128 | 14444 | 15356 | 0.94 |
+| `ztrttp` | 128 | 12550 | 12361 | 1.02 |
 
 Function documentation: `stfttp`: RFP to packed storage.
 
@@ -337,10 +337,10 @@ pub fn ztrcon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strcon` | 128 | 10623 | 15081 | 0.70 |
-| `dtrcon` | 128 | 14478 | 18552 | 0.78 |
-| `ctrcon` | 128 | 47528 | 39336 | 1.21 |
-| `ztrcon` | 128 | 51402 | 62223 | 0.83 |
+| `strcon` | 128 | 10460 | 14963 | 0.70 |
+| `dtrcon` | 128 | 14214 | 18233 | 0.78 |
+| `ctrcon` | 128 | 48119 | 40149 | 1.20 |
+| `ztrcon` | 128 | 51904 | 58999 | 0.88 |
 
 Function documentation: `strcon`: Real Single Precision implementation of trcon
 
@@ -514,14 +514,14 @@ pub fn ztrevc(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `shsein` | 64 | 190 | 251 | 0.76 |
-| `strevc` | 64 | 30414 | 35286 | 0.86 |
-| `dhsein` | 64 | 275 | 230 | 1.20 |
-| `dtrevc` | 64 | 32875 | 35312 | 0.93 |
-| `chsein` | 64 | 141 | 113 | 1.24 |
-| `ctrevc` | 64 | 78605 | 113837 | 0.69 |
-| `zhsein` | 64 | 128 | 118 | 1.08 |
-| `ztrevc` | 64 | 40483 | 63244 | 0.64 |
+| `shsein` | 64 | 219 | 224 | 0.98 |
+| `strevc` | 64 | 30602 | 26059 | 1.17 |
+| `dhsein` | 64 | 307 | 243 | 1.26 |
+| `dtrevc` | 64 | 32195 | 27547 | 1.17 |
+| `chsein` | 64 | 140 | 100 | 1.39 |
+| `ctrevc` | 64 | 78180 | 106803 | 0.73 |
+| `zhsein` | 64 | 124 | 123 | 1.00 |
+| `ztrevc` | 64 | 39644 | 60572 | 0.65 |
 
 Function documentation: `shsein`: Real Single Precision implementation of `shsein`
 
@@ -656,10 +656,10 @@ pub fn ztrevc3_work_size(side: EigSide, howmny: Howmny, n: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strevc3` | 64 | 32448 | 42913 | 0.76 |
-| `dtrevc3` | 64 | 32879 | 43582 | 0.75 |
-| `ctrevc3` | 64 | 78525 | 114673 | 0.68 |
-| `ztrevc3` | 64 | 39550 | 62999 | 0.63 |
+| `strevc3` | 64 | 31444 | 43802 | 0.72 |
+| `dtrevc3` | 64 | 33005 | 42369 | 0.78 |
+| `ctrevc3` | 64 | 78314 | 109527 | 0.72 |
+| `ztrevc3` | 64 | 40138 | 60689 | 0.66 |
 
 Function documentation: `strevc3`: Real Single Precision implementation of `trevc3`
 
@@ -754,10 +754,10 @@ pub fn ztrexc(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strexc` | 128 | 25 | 30 | 0.83 |
-| `dtrexc` | 128 | 27 | 35 | 0.77 |
-| `ctrexc` | 128 | 4 | 4 | 1.14 |
-| `ztrexc` | 128 | 4 | 4 | 1.20 |
+| `strexc` | 128 | 25 | 30 | 0.84 |
+| `dtrexc` | 128 | 28 | 32 | 0.88 |
+| `ctrexc` | 128 | 4 | 4 | 1.17 |
+| `ztrexc` | 128 | 4 | 3 | 1.26 |
 
 Function documentation: `strexc`: Real Single Precision implementation of `trexc`
 
@@ -864,10 +864,10 @@ pub fn ztrrfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strrfs` | 128 | 68316 | 85494 | 0.80 |
-| `dtrrfs` | 128 | 83366 | 90516 | 0.92 |
-| `ctrrfs` | 128 | 264338 | 157308 | 1.68 |
-| `ztrrfs` | 128 | 250823 | 214394 | 1.17 |
+| `strrfs` | 128 | 68307 | 79557 | 0.86 |
+| `dtrrfs` | 128 | 82975 | 89362 | 0.93 |
+| `ctrrfs` | 128 | 261555 | 152763 | 1.71 |
+| `ztrrfs` | 128 | 248613 | 211157 | 1.18 |
 
 Function documentation: `strrfs`: Real Single Precision implementation of trrfs
 
@@ -995,10 +995,10 @@ pub fn ztrsen_work_size(job: Sense, n: i32, m: i32) -> i32
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strsen` | 64 | 444 | 667 | 0.66 |
-| `dtrsen` | 64 | 489 | 799 | 0.61 |
-| `ctrsen` | 64 | 363 | 383 | 0.95 |
-| `ztrsen` | 64 | 491 | 491 | 1.00 |
+| `strsen` | 64 | 608 | 647 | 0.94 |
+| `dtrsen` | 64 | 708 | 839 | 0.84 |
+| `ctrsen` | 64 | 391 | 411 | 0.95 |
+| `ztrsen` | 64 | 502 | 505 | 0.99 |
 
 Function documentation: `strsen`: Real Single Precision implementation of trsen
 
@@ -1129,10 +1129,10 @@ pub fn ztrsna(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strsna` | 128 | 24125 | 30763 | 0.78 |
-| `dtrsna` | 128 | 28101 | 32886 | 0.85 |
-| `ctrsna` | 128 | 35035 | 40538 | 0.86 |
-| `ztrsna` | 128 | 38907 | 45076 | 0.86 |
+| `strsna` | 128 | 23789 | 29512 | 0.81 |
+| `dtrsna` | 128 | 25844 | 33696 | 0.77 |
+| `ctrsna` | 128 | 35297 | 40809 | 0.86 |
+| `ztrsna` | 128 | 38792 | 47799 | 0.81 |
 
 Function documentation: `strsna`: Real Single Precision implementation of trsna
 
@@ -1240,10 +1240,10 @@ pub fn ztrsyl(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strsyl` | 128 | 1134656 | 1548746 | 0.73 |
-| `dtrsyl` | 128 | 1395292 | 1743468 | 0.80 |
-| `ctrsyl` | 128 | 2735280 | 1439029 | 1.90 |
-| `ztrsyl` | 128 | 2346406 | 1986458 | 1.18 |
+| `strsyl` | 128 | 1131995 | 1567780 | 0.72 |
+| `dtrsyl` | 128 | 1390754 | 1709970 | 0.81 |
+| `ctrsyl` | 128 | 2714271 | 1458622 | 1.86 |
+| `ztrsyl` | 128 | 2342669 | 1940828 | 1.21 |
 
 Function documentation: `strsyl`: Real Single Precision implementation of trsyl
 
@@ -1401,14 +1401,14 @@ pub fn ztrsyl3(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `slatrs3` | 128 | 16342 | 23323 | 0.70 |
-| `strsyl3` | 128 | 615734 | 982032 | 0.63 |
-| `dlatrs3` | 128 | 21534 | 36034 | 0.60 |
-| `dtrsyl3` | 128 | 694341 | 1113266 | 0.62 |
-| `clatrs3` | 128 | 50609 | 49389 | 1.02 |
-| `ctrsyl3` | 128 | 1900974 | 1044962 | 1.82 |
-| `zlatrs3` | 128 | 70498 | 79060 | 0.89 |
-| `ztrsyl3` | 128 | 2319775 | 1764550 | 1.31 |
+| `slatrs3` | 128 | 16895 | 24329 | 0.69 |
+| `strsyl3` | 128 | 601474 | 971632 | 0.62 |
+| `dlatrs3` | 128 | 23608 | 36216 | 0.65 |
+| `dtrsyl3` | 128 | 715010 | 1072204 | 0.67 |
+| `clatrs3` | 128 | 51948 | 53246 | 0.98 |
+| `ctrsyl3` | 128 | 1870944 | 1054166 | 1.77 |
+| `zlatrs3` | 128 | 68348 | 78084 | 0.88 |
+| `ztrsyl3` | 128 | 2310208 | 1749558 | 1.32 |
 
 Function documentation: `slatrs3`: Real Single Precision implementation of `slatrs3`
 
@@ -1449,10 +1449,10 @@ pub fn ztrti2(uplo: Uplo, diag: Diag, n: i32, a: &mut FortranArray<Complex<f64>>
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strti2` | 128 | 38886 | 36296 | 1.07 |
-| `dtrti2` | 128 | 58372 | 48060 | 1.21 |
-| `ctrti2` | 128 | 128105 | 77494 | 1.65 |
-| `ztrti2` | 128 | 163768 | 147355 | 1.11 |
+| `strti2` | 128 | 37972 | 37170 | 1.02 |
+| `dtrti2` | 128 | 57041 | 45996 | 1.24 |
+| `ctrti2` | 128 | 128265 | 74730 | 1.72 |
+| `ztrti2` | 128 | 163269 | 141836 | 1.15 |
 
 Function documentation: `strti2`: Real Single Precision implementation of trti2
 
@@ -1494,10 +1494,10 @@ pub fn ztrtri(uplo: Uplo, diag: Diag, n: i32, a: &mut FortranArray<Complex<f64>>
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strtri` | 128 | 43059 | 40515 | 1.06 |
-| `dtrtri` | 128 | 54714 | 52940 | 1.03 |
-| `ctrtri` | 128 | 108516 | 100962 | 1.07 |
-| `ztrtri` | 128 | 165217 | 135848 | 1.22 |
+| `strtri` | 128 | 42539 | 40457 | 1.05 |
+| `dtrtri` | 128 | 54437 | 52246 | 1.04 |
+| `ctrtri` | 128 | 108081 | 96932 | 1.12 |
+| `ztrtri` | 128 | 164517 | 139177 | 1.18 |
 
 Function documentation: `strtri`: Real Single Precision implementation of trtri
 
@@ -1579,10 +1579,10 @@ pub fn ztrtrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `strtrs` | 128 | 7420 | 6887 | 1.08 |
-| `dtrtrs` | 128 | 10508 | 9171 | 1.15 |
-| `ctrtrs` | 128 | 22768 | 15650 | 1.45 |
-| `ztrtrs` | 128 | 34138 | 28425 | 1.20 |
+| `strtrs` | 128 | 7422 | 6091 | 1.22 |
+| `dtrtrs` | 128 | 10425 | 10602 | 0.98 |
+| `ctrtrs` | 128 | 22834 | 14580 | 1.57 |
+| `ztrtrs` | 128 | 34198 | 23913 | 1.43 |
 
 Function documentation: `strtrs`: Real Single Precision implementation of trtrs
 

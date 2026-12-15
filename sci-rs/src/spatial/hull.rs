@@ -407,7 +407,6 @@ impl Voronoi {
     ///
     /// # Errors
     /// `ValueError` unless the points are planar and at least three.
-    #[allow(clippy::needless_range_loop)]
     pub fn new(points: &[Vec<f64>]) -> Result<Self> {
         let tri = Delaunay::new(points)?;
         let pts = tri.points.clone();
@@ -416,41 +415,53 @@ impl Voronoi {
             .iter()
             .map(|t| circumcentre(pts[t[0]], pts[t[1]], pts[t[2]]))
             .collect();
-        let mut edges: std::collections::BTreeMap<(usize, usize), Vec<usize>> =
-            std::collections::BTreeMap::new();
+        // the edges of the triangles with their triangle, sorted by the edge and then by the triangle
+        let mut edges: Vec<(usize, usize, usize)> = Vec::with_capacity(3 * tri.simplices.len());
         for (ti, t) in tri.simplices.iter().enumerate() {
             for k in 0..3 {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
-                edges.entry((a.min(b), a.max(b))).or_default().push(ti);
+                edges.push((a.min(b), a.max(b), ti));
             }
         }
+        edges.sort_unstable();
         let (mut ridge_points, mut ridge_vertices) = (Vec::new(), Vec::new());
-        for (&(a, b), ts) in &edges {
+        let mut on_hull = vec![false; pts.len()];
+        for ts in edges.chunk_by(|x, y| (x.0, x.1) == (y.0, y.1)) {
+            let (a, b) = (ts[0].0, ts[0].1);
             ridge_points.push([a, b]);
-            ridge_vertices.push(match ts.as_slice() {
-                [t] => [-1, *t as i64],
-                [t, u, ..] => [*t as i64, *u as i64],
+            ridge_vertices.push(match ts {
+                [t] => [-1, t.2 as i64],
+                [t, u, ..] => [t.2 as i64, u.2 as i64],
                 [] => [-1, -1],
             });
-        }
-        let mut regions = Vec::with_capacity(pts.len());
-        for i in 0..pts.len() {
-            let mut around: Vec<usize> = (0..tri.simplices.len())
-                .filter(|&t| tri.simplices[t].contains(&i))
-                .collect();
-            around.sort_by(|&t, &u| {
-                let ang = |w: usize| (vertices[w][1] - pts[i][1]).atan2(vertices[w][0] - pts[i][0]);
-                ang(t).total_cmp(&ang(u))
-            });
-            let on_hull = edges
-                .iter()
-                .any(|(&(a, b), ts)| ts.len() == 1 && (a == i || b == i));
-            let mut region: Vec<i64> = around.iter().map(|&t| t as i64).collect();
-            if on_hull {
-                region.push(-1);
+            if ts.len() == 1 {
+                on_hull[a] = true;
+                on_hull[b] = true;
             }
-            regions.push(region);
         }
+        // the triangles of each point, in ascending order, with the angle of each vertex as seen from the point
+        let mut around: Vec<Vec<(f64, usize)>> = vec![Vec::with_capacity(8); pts.len()];
+        for (ti, t) in tri.simplices.iter().enumerate() {
+            for (k, &i) in t.iter().enumerate() {
+                if !t[..k].contains(&i) {
+                    let v = vertices[ti];
+                    around[i].push(((v[1] - pts[i][1]).atan2(v[0] - pts[i][0]), ti));
+                }
+            }
+        }
+        let regions = around
+            .into_iter()
+            .zip(on_hull)
+            .map(|(mut around, on_hull)| {
+                around.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let mut region: Vec<i64> = Vec::with_capacity(around.len() + usize::from(on_hull));
+                region.extend(around.iter().map(|&(_, t)| t as i64));
+                if on_hull {
+                    region.push(-1);
+                }
+                region
+            })
+            .collect();
         let point_region = (0..pts.len()).collect();
         Ok(Self {
             points: pts,

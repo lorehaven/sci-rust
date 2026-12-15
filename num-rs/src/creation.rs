@@ -188,13 +188,20 @@ pub fn diag<T: Zero + Clone>(v: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
 /// `numpy.tri(n, m, k)`: ones on and below the `k`-th diagonal.
 #[must_use]
 pub fn tri<T: Zero + One + Clone>(n: usize, m: Option<usize>, k: isize) -> NdArray<T> {
-    NdArray::from_fn(&[n, m.unwrap_or(n)], |ix| {
-        let (i, j) = (
-            isize::try_from(ix[0]).unwrap_or(0),
-            isize::try_from(ix[1]).unwrap_or(0),
-        );
-        if j - i <= k { T::one() } else { T::zero() }
-    })
+    let m = m.unwrap_or(n);
+    let mut data = Vec::with_capacity(n * m);
+    for i in 0..n {
+        // whole runs of ones and zeros a row, not a comparison an element
+        data.resize(i * m + columns_below(i, k.saturating_add(1), m), T::one());
+        data.resize((i + 1) * m, T::zero());
+    }
+    NdArray::from_vec(data, &[n, m]).unwrap_or_else(|_| unreachable!("one element per cell"))
+}
+
+/// `i + k` as a column of a matrix of `cols` columns: the number of columns left of the `k`-th diagonal in row `i`.
+fn columns_below(i: usize, k: isize, cols: usize) -> usize {
+    let at = isize::try_from(i).unwrap_or(isize::MAX).saturating_add(k);
+    usize::try_from(at).unwrap_or(0).min(cols)
 }
 
 /// `numpy.tril(a, k)`: zero above the `k`-th diagonal (of the last two axes).
@@ -202,7 +209,9 @@ pub fn tri<T: Zero + One + Clone>(n: usize, m: Option<usize>, k: isize) -> NdArr
 /// # Errors
 /// `ValueError` for fewer than two dimensions.
 pub fn tril<T: Zero + Clone>(a: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
-    triangle(a, |d| d <= k)
+    triangle(a, |i, cols| {
+        (0, columns_below(i, k.saturating_add(1), cols))
+    })
 }
 
 /// `numpy.triu(a, k)`: zero below the `k`-th diagonal (of the last two axes).
@@ -210,29 +219,31 @@ pub fn tril<T: Zero + Clone>(a: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
 /// # Errors
 /// `ValueError` for fewer than two dimensions.
 pub fn triu<T: Zero + Clone>(a: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
-    triangle(a, |d| d >= k)
+    triangle(a, |i, cols| (columns_below(i, k, cols), cols))
 }
 
-fn triangle<T: Zero + Clone>(a: &NdArray<T>, keep: impl Fn(isize) -> bool) -> Result<NdArray<T>> {
+/// `a` with the elements outside the columns `keep(row, columns)` of each row set to zero.
+fn triangle<T: Zero + Clone>(
+    a: &NdArray<T>,
+    keep: impl Fn(usize, usize) -> (usize, usize),
+) -> Result<NdArray<T>> {
     let nd = a.ndim();
     if nd < 2 {
         return Err(NumError::value("input array must be at least 2-d"));
     }
-    let values = a.to_vec();
-    let mut at = 0;
-    Ok(NdArray::from_fn(a.shape(), |ix| {
-        let (i, j) = (
-            isize::try_from(ix[nd - 2]).unwrap_or(0),
-            isize::try_from(ix[nd - 1]).unwrap_or(0),
-        );
-        let v = if keep(j - i) {
-            values[at].clone()
-        } else {
-            T::zero()
-        };
-        at += 1;
-        v
-    }))
+    let (rows, cols) = (a.shape()[nd - 2], a.shape()[nd - 1]);
+    let values = a.c_data();
+    let mut out = Vec::with_capacity(values.len());
+    if !values.is_empty() {
+        for (r, row) in values.chunks_exact(cols).enumerate() {
+            let (lo, hi) = keep(r % rows, cols);
+            let start = out.len();
+            out.resize(start + lo, T::zero());
+            out.extend_from_slice(&row[lo..hi]);
+            out.resize(start + cols, T::zero());
+        }
+    }
+    NdArray::from_vec(out, a.shape())
 }
 
 /// `numpy.meshgrid(x, y)` with `indexing='xy'`: two coordinate matrices.
@@ -258,7 +269,20 @@ pub fn meshgrid<T: Clone>(x: &NdArray<T>, y: &NdArray<T>) -> (NdArray<T>, NdArra
 /// `numpy.logspace(start, stop, num, endpoint, base)`: `base` to the powers of an evenly spaced range.
 #[must_use]
 pub fn logspace(start: f64, stop: f64, num: usize, endpoint: bool, base: f64) -> NdArray<f64> {
-    linspace(start, stop, num, endpoint).map(|y| base.powf(*y))
+    let exponents = linspace(start, stop, num, endpoint);
+    let data = exponents.c_data();
+    let y: &[f64] = &data;
+    // the vectorised kernel of `power` when it applies (an ordinary base, finite exponents, results far from the ends of the
+    // range), else the C library's `pow`
+    if base.is_normal() && base > 0.0 && y.iter().all(|y| y.is_finite()) {
+        let mut out = vec![0.0; num];
+        let fill_base = |_: usize, buf: &mut [f64]| buf.fill(base);
+        let fill_y = |at: usize, buf: &mut [f64]| buf.copy_from_slice(&y[at..at + buf.len()]);
+        if crate::fastmath::pow_chunk(0, &mut out, None, &fill_base, &fill_y) {
+            return NdArray::from_values(out);
+        }
+    }
+    NdArray::from_values(y.iter().map(|&y| base.powf(y)).collect())
 }
 
 /// `numpy.geomspace(start, stop, num, endpoint)`: numbers evenly spaced on a log scale (both ends positive).
@@ -491,5 +515,68 @@ mod vander_tests {
             )
             .is_err()
         );
+    }
+}
+
+#[cfg(test)]
+mod triangle_tests {
+    use super::*;
+
+    #[test]
+    fn triangles_match_the_definition_for_any_diagonal() {
+        for (n, m) in [(0, 3), (3, 0), (1, 1), (3, 5), (5, 3)] {
+            for k in [isize::MIN, -6, -1, 0, 1, 6, isize::MAX] {
+                let below = |i: usize, j: usize| (j as isize - i as isize) <= k;
+                let above = |i: usize, j: usize| (j as isize - i as isize) >= k;
+                let cells = || (0..n).flat_map(|i| (0..m).map(move |j| (i, j)));
+                let t = tri::<i32>(n, Some(m), k);
+                assert_eq!(t.shape(), &[n, m]);
+                assert_eq!(
+                    t.to_vec(),
+                    cells()
+                        .map(|(i, j)| if below(i, j) { 1 } else { 0 })
+                        .collect::<Vec<_>>()
+                );
+                let ones = NdArray::from_vec(vec![1.5; 2 * n * m], &[2, n, m]).unwrap();
+                for (got, keep) in [
+                    (
+                        tril(&ones, k).unwrap(),
+                        &below as &dyn Fn(usize, usize) -> bool,
+                    ),
+                    (triu(&ones, k).unwrap(), &above),
+                ] {
+                    let want: Vec<f64> = cells()
+                        .chain(cells())
+                        .map(|(i, j)| if keep(i, j) { 1.5 } else { 0.0 })
+                        .collect();
+                    assert_eq!(got.to_vec(), want, "{n} {m} {k}");
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod logspace_tests {
+    use super::*;
+
+    #[test]
+    fn logspace_is_the_power_of_each_exponent_for_any_base_and_length() {
+        for base in [10.0, 2.0, 0.5, 1.0, 0.0, -2.0, f64::INFINITY, f64::NAN] {
+            for num in [0, 1, 2, 255, 256, 257, 700] {
+                for stop in [3.0, 400.0] {
+                    let y = linspace(-2.0, stop, num, true).to_vec();
+                    let got = logspace(-2.0, stop, num, true, base).to_vec();
+                    assert_eq!(got.len(), num);
+                    for (&g, &y) in got.iter().zip(&y) {
+                        let want = base.powf(y);
+                        let close = g.to_bits() == want.to_bits()
+                            || (g - want).abs() <= 4.0 * f64::EPSILON * want.abs()
+                            || (g.is_nan() && want.is_nan());
+                        assert!(close, "{base} {num} {y}: {g} {want}");
+                    }
+                }
+            }
+        }
     }
 }

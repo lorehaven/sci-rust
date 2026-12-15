@@ -85,7 +85,7 @@ pub mod polynomial {
         if c.is_empty() {
             return Err(NumError::value("Coefficient array is empty"));
         }
-        Ok(x.map(|&v| K.val(v, c)))
+        NdArray::from_vec(K.vals(&x.c_data(), c), x.shape())
     }
 
     /// `polyvander(x, deg)`: the matrix of the basis at the points; one more axis than `x`.
@@ -263,7 +263,7 @@ pub mod chebyshev {
         if c.is_empty() {
             return Err(NumError::value("Coefficient array is empty"));
         }
-        Ok(x.map(|&v| K.val(v, c)))
+        NdArray::from_vec(K.vals(&x.c_data(), c), x.shape())
     }
 
     /// `chebvander(x, deg)`: the matrix of the basis at the points; one more axis than `x`.
@@ -528,7 +528,7 @@ pub mod legendre {
         if c.is_empty() {
             return Err(NumError::value("Coefficient array is empty"));
         }
-        Ok(x.map(|&v| K.val(v, c)))
+        NdArray::from_vec(K.vals(&x.c_data(), c), x.shape())
     }
 
     /// `legvander(x, deg)`: the matrix of the basis at the points; one more axis than `x`.
@@ -737,7 +737,7 @@ pub mod laguerre {
         if c.is_empty() {
             return Err(NumError::value("Coefficient array is empty"));
         }
-        Ok(x.map(|&v| K.val(v, c)))
+        NdArray::from_vec(K.vals(&x.c_data(), c), x.shape())
     }
 
     /// `lagvander(x, deg)`: the matrix of the basis at the points; one more axis than `x`.
@@ -946,7 +946,7 @@ pub mod hermite {
         if c.is_empty() {
             return Err(NumError::value("Coefficient array is empty"));
         }
-        Ok(x.map(|&v| K.val(v, c)))
+        NdArray::from_vec(K.vals(&x.c_data(), c), x.shape())
     }
 
     /// `hermvander(x, deg)`: the matrix of the basis at the points; one more axis than `x`.
@@ -1155,7 +1155,7 @@ pub mod hermite_e {
         if c.is_empty() {
             return Err(NumError::value("Coefficient array is empty"));
         }
-        Ok(x.map(|&v| K.val(v, c)))
+        NdArray::from_vec(K.vals(&x.c_data(), c), x.shape())
     }
 
     /// `hermevander(x, deg)`: the matrix of the basis at the points; one more axis than `x`.

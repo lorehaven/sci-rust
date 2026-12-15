@@ -14,23 +14,23 @@ The catalog of `lapack-rs/benches/catalog.rs` calls every routine in Rust and in
 | | |
 |---|---:|
 | cases compared | 2284 |
-| geometric mean of the speed-up | 1.03 |
-| median | 0.99 |
-| lapack-rs faster by 2 times or more | 84 |
-| lapack-rs faster by 5% to 2 times | 840 |
-| lapack-rs within 5% | 356 |
-| lapack-rs slower by 5% to 2 times | 969 |
-| lapack-rs slower by more than 2 times | 35 |
+| geometric mean of the speed-up | 1.08 |
+| median | 1.02 |
+| lapack-rs faster by 2 times or more | 136 |
+| lapack-rs faster by 5% to 2 times | 891 |
+| lapack-rs within 5% | 345 |
+| lapack-rs slower by 5% to 2 times | 890 |
+| lapack-rs slower by more than 2 times | 22 |
 
 ## The machine
 
 ```text
-date:      2026-11-06T16:33:48Z
-commit:    28563209c1ced8d77d409dc061285c047207b4c7
-kernel:    Linux 7.2.14-arch1-1 x86_64
+date:      2026-12-15T06:28:59Z
+commit:    b07b25582ca723082acc96d11ff86781fab72fe7 + uncommitted working-tree changes
+kernel:    Linux 7.3.6-arch1-2 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32
-rustc:     rustc 1.98.1 (48a229cea 2026-09-01)
+rustc:     rustc 1.99.1 (58cf8f9c3 2026-10-13)
 gfortran:  GNU Fortran (GCC) 16.2.1 20260810
 ```
 
@@ -38,89 +38,89 @@ gfortran:  GNU Fortran (GCC) 16.2.1 20260810
 
 | Group | Cases | Geometric mean | Median | Best | Worst |
 |---|---:|---:|---:|---:|---:|
-| LAPACK RFP (hf) | 2 | 1.49 | 1.58 | 1.58 | 1.41 |
-| BLAS level 3 | 38 | 1.44 | 1.40 | 2.73 | 0.58 |
-| LAPACK unitary (un) | 74 | 1.24 | 1.25 | 2.23 | 0.57 |
-| LAPACK RFP (sf) | 2 | 1.21 | 1.30 | 1.30 | 1.12 |
-| LAPACK triangular packed (tp) | 52 | 1.16 | 1.12 | 3.06 | 0.59 |
-| LAPACK Hessenberg (hs) | 8 | 1.12 | 1.16 | 1.41 | 0.76 |
-| LAPACK Hermitian (he) | 104 | 1.11 | 1.08 | 1.91 | 0.66 |
-| BLAS level 1 | 42 | 1.09 | 1.01 | 4.50 | 0.87 |
-| BLAS level 2 | 78 | 1.09 | 1.07 | 1.88 | 0.31 |
-| LAPACK unitary packed (up) | 4 | 1.08 | 1.23 | 1.99 | 0.68 |
-| LAPACK general (ge) | 248 | 1.07 | 1.05 | 2.32 | 0.56 |
-| LAPACK SPD packed (pp) | 32 | 1.07 | 1.11 | 1.69 | 0.66 |
-| LAPACK other | 53 | 1.06 | 1.00 | 2.33 | 0.58 |
-| LAPACK Hermitian packed (hp) | 30 | 1.06 | 1.06 | 1.75 | 0.75 |
-| LAPACK RFP (tf) | 16 | 1.05 | 1.05 | 1.58 | 0.81 |
-| LAPACK auxiliary | 730 | 1.04 | 0.99 | 14.00 | 0.25 |
-| LAPACK orthogonal (or) | 74 | 1.03 | 1.14 | 1.80 | 0.26 |
-| LAPACK RFP (pf) | 12 | 1.01 | 1.06 | 1.35 | 0.82 |
-| LAPACK SPD/HPD (po) | 52 | 1.01 | 0.98 | 2.20 | 0.64 |
-| LAPACK Hermitian band (hb) | 24 | 1.00 | 1.06 | 1.52 | 0.63 |
-| LAPACK symmetric (sy) | 184 | 0.98 | 0.97 | 2.44 | 0.50 |
-| LAPACK general tridiagonal (gt) | 28 | 0.97 | 0.97 | 1.41 | 0.70 |
-| LAPACK triangular (tr) | 56 | 0.96 | 0.95 | 1.90 | 0.61 |
-| LAPACK generalized (gg) | 64 | 0.96 | 0.96 | 1.83 | 0.55 |
-| LAPACK orthogonal packed (op) | 4 | 0.94 | 1.17 | 1.28 | 0.69 |
-| LAPACK symmetric tridiagonal (st) | 36 | 0.92 | 0.91 | 1.68 | 0.73 |
-| LAPACK triangular band (tb) | 12 | 0.91 | 0.89 | 1.45 | 0.74 |
-| LAPACK symmetric packed (sp) | 45 | 0.87 | 0.86 | 1.84 | 0.58 |
-| LAPACK SPD band (pb) | 36 | 0.86 | 0.87 | 1.31 | 0.54 |
-| LAPACK generalized (pencil) (tg) | 28 | 0.85 | 0.86 | 1.80 | 0.39 |
-| LAPACK symmetric band (sb) | 24 | 0.81 | 0.82 | 1.14 | 0.56 |
-| LAPACK bidiagonal (bd) | 14 | 0.81 | 0.85 | 1.58 | 0.46 |
-| LAPACK SPD tridiagonal (pt) | 30 | 0.78 | 0.77 | 1.69 | 0.55 |
-| LAPACK general band (gb) | 48 | 0.76 | 0.75 | 1.14 | 0.42 |
+| BLAS level 3 | 38 | 1.55 | 1.68 | 2.60 | 0.61 |
+| LAPACK RFP (hf) | 2 | 1.44 | 1.45 | 1.45 | 1.44 |
+| LAPACK unitary (un) | 74 | 1.36 | 1.60 | 2.81 | 0.33 |
+| LAPACK RFP (sf) | 2 | 1.30 | 1.45 | 1.45 | 1.17 |
+| LAPACK triangular packed (tp) | 52 | 1.19 | 1.15 | 2.89 | 0.61 |
+| LAPACK orthogonal (or) | 74 | 1.19 | 1.24 | 3.43 | 0.27 |
+| LAPACK Hermitian (he) | 104 | 1.14 | 1.15 | 1.74 | 0.67 |
+| LAPACK general (ge) | 248 | 1.14 | 1.12 | 3.69 | 0.50 |
+| LAPACK Hessenberg (hs) | 8 | 1.14 | 1.10 | 1.42 | 0.98 |
+| LAPACK Hermitian band (hb) | 24 | 1.11 | 1.10 | 1.55 | 0.80 |
+| LAPACK auxiliary | 730 | 1.11 | 1.00 | 13.50 | 0.31 |
+| LAPACK other | 53 | 1.10 | 0.99 | 2.25 | 0.63 |
+| BLAS level 1 | 42 | 1.10 | 1.01 | 6.00 | 0.86 |
+| LAPACK RFP (tf) | 16 | 1.09 | 1.01 | 1.65 | 0.78 |
+| BLAS level 2 | 78 | 1.09 | 1.05 | 1.84 | 0.66 |
+| LAPACK SPD tridiagonal (pt) | 30 | 1.07 | 0.96 | 4.11 | 0.69 |
+| LAPACK SPD packed (pp) | 32 | 1.06 | 1.12 | 1.64 | 0.66 |
+| LAPACK RFP (pf) | 12 | 1.06 | 1.08 | 1.40 | 0.85 |
+| LAPACK Hermitian packed (hp) | 30 | 1.06 | 1.08 | 1.56 | 0.66 |
+| LAPACK SPD/HPD (po) | 52 | 1.03 | 1.03 | 2.36 | 0.61 |
+| LAPACK unitary packed (up) | 4 | 1.02 | 1.15 | 1.72 | 0.68 |
+| LAPACK generalized (gg) | 64 | 1.01 | 1.05 | 1.74 | 0.56 |
+| LAPACK symmetric (sy) | 184 | 1.00 | 1.00 | 2.14 | 0.48 |
+| LAPACK triangular (tr) | 56 | 0.99 | 0.98 | 1.86 | 0.62 |
+| LAPACK orthogonal packed (op) | 4 | 0.97 | 1.24 | 1.37 | 0.68 |
+| LAPACK general tridiagonal (gt) | 28 | 0.95 | 0.96 | 1.39 | 0.68 |
+| LAPACK symmetric tridiagonal (st) | 36 | 0.95 | 0.94 | 1.57 | 0.70 |
+| LAPACK triangular band (tb) | 12 | 0.92 | 0.94 | 1.47 | 0.71 |
+| LAPACK symmetric packed (sp) | 45 | 0.87 | 0.84 | 1.52 | 0.61 |
+| LAPACK SPD band (pb) | 36 | 0.87 | 0.87 | 1.34 | 0.52 |
+| LAPACK generalized (pencil) (tg) | 28 | 0.87 | 0.89 | 1.78 | 0.43 |
+| LAPACK bidiagonal (bd) | 14 | 0.84 | 0.90 | 1.55 | 0.49 |
+| LAPACK symmetric band (sb) | 24 | 0.82 | 0.82 | 1.22 | 0.56 |
+| LAPACK general band (gb) | 48 | 0.79 | 0.75 | 1.31 | 0.45 |
 
 ## The 20 slowest
 
 | Case | n | Fortran LAPACK | lapack-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| slapmt | 128 | 82 ns | 334 ns | 0.25 |
-| sorcsd2by1 | 128 | 34 ns | 134 ns | 0.26 |
-| slapmr | 128 | 90 ns | 334 ns | 0.27 |
-| clapmr | 128 | 96 ns | 344 ns | 0.28 |
-| zlasr | 128 | 24.4 us | 83.8 us | 0.29 |
-| sgbmv | 1000 | 10.1 us | 32.5 us | 0.31 |
-| zlagtm | 128 | 4 ns | 12 ns | 0.31 |
-| zlapmr | 128 | 109 ns | 348 ns | 0.31 |
-| clagtm | 128 | 3 ns | 10 ns | 0.32 |
-| slarrv | 128 | 698 ns | 2.2 us | 0.32 |
-| dlapmt | 128 | 108 ns | 335 ns | 0.32 |
-| dlapmr | 128 | 111 ns | 340 ns | 0.33 |
-| dlagtm | 128 | 4 ns | 11 ns | 0.34 |
-| zlapmt | 128 | 122 ns | 351 ns | 0.35 |
-| clapmt | 128 | 123 ns | 343 ns | 0.36 |
-| clarrv | 128 | 780 ns | 2.1 us | 0.38 |
-| dtgsen | 64 | 876 ns | 2.2 us | 0.39 |
-| stgsen | 64 | 869 ns | 2.2 us | 0.40 |
-| claqp3rk | 128 | 15 ns | 38 ns | 0.41 |
-| slatm6 | 128 | 21.1 us | 51.1 us | 0.41 |
+| sorcsd2by1 | 128 | 33 ns | 124 ns | 0.27 |
+| slatm6 | 128 | 17.7 us | 56.5 us | 0.31 |
+| zlagtm | 128 | 4 ns | 11 ns | 0.32 |
+| zuncsd2by1 | 128 | 86 ns | 261 ns | 0.33 |
+| dorcsd2by1 | 128 | 45 ns | 132 ns | 0.34 |
+| claqp3rk | 128 | 16 ns | 45 ns | 0.35 |
+| clagtm | 128 | 3 ns | 9 ns | 0.36 |
+| dlagtm | 128 | 3 ns | 9 ns | 0.37 |
+| zlaqp3rk | 128 | 15 ns | 38 ns | 0.38 |
+| stgsen | 64 | 883 ns | 2.1 us | 0.43 |
+| dtgsen | 64 | 962 ns | 2.2 us | 0.44 |
+| slaqp3rk | 128 | 16 ns | 37 ns | 0.44 |
+| dlaqp3rk | 128 | 16 ns | 37 ns | 0.44 |
+| sgbcon | 128 | 14.1 us | 31.3 us | 0.45 |
+| slansf | 128 | 6.6 us | 14.1 us | 0.47 |
+| sgbrfsx | 128 | 13.4 us | 28.6 us | 0.47 |
+| ssytrf_aa | 128 | 39.9 us | 83.5 us | 0.48 |
+| slagtm | 128 | 3 ns | 6 ns | 0.48 |
+| clauu2 | 128 | 152.2 us | 314.2 us | 0.48 |
+| sbdsdc | 64 | 42.6 us | 87.2 us | 0.49 |
 
 ## The 20 fastest
 
 | Case | n | Fortran LAPACK | lapack-rs | Speed-up |
 |---|---:|---:|---:|---:|
-| slarmm | 128 | 8 ns | 1 ns | 14.00 |
-| claed7 | 128 | 201.0 us | 18.5 us | 10.85 |
-| zla_porfsx_extended | 128 | 39.17 ms | 4.14 ms | 9.47 |
-| zla_gerfsx_extended | 128 | 36.51 ms | 3.89 ms | 9.39 |
-| zla_syrfsx_extended | 128 | 36.72 ms | 3.94 ms | 9.31 |
-| slapy2 | 128 | 13 ns | 1 ns | 9.29 |
-| zla_herfsx_extended | 128 | 36.49 ms | 4.05 ms | 9.01 |
-| dlartgp | 128 | 21 ns | 2 ns | 8.71 |
-| cla_porfsx_extended | 128 | 26.59 ms | 3.19 ms | 8.33 |
-| cla_gerfsx_extended | 128 | 24.42 ms | 2.97 ms | 8.22 |
-| cla_syrfsx_extended | 128 | 24.01 ms | 3.09 ms | 7.77 |
-| cla_herfsx_extended | 128 | 24.04 ms | 3.19 ms | 7.54 |
-| zla_gbrfsx_extended | 128 | 5.01 ms | 689.3 us | 7.27 |
-| dlarmm | 128 | 7 ns | 1 ns | 6.64 |
-| cla_gbrfsx_extended | 128 | 3.29 ms | 510.7 us | 6.44 |
-| dlartgs | 128 | 15 ns | 2 ns | 6.12 |
-| slartgs | 128 | 16 ns | 3 ns | 5.96 |
-| zladiv | 128 | 21 ns | 4 ns | 5.70 |
-| dlaed7 | 128 | 6.6 us | 1.2 us | 5.54 |
-| dlapy2 | 128 | 12 ns | 2 ns | 5.41 |
+| dlarmm | 128 | 8 ns | 1 ns | 13.50 |
+| claed7 | 128 | 200.2 us | 17.6 us | 11.39 |
+| slarmm | 128 | 8 ns | 1 ns | 10.25 |
+| zla_porfsx_extended | 128 | 39.07 ms | 4.01 ms | 9.75 |
+| cla_gerfsx_extended | 128 | 24.04 ms | 2.57 ms | 9.37 |
+| zla_herfsx_extended | 128 | 36.49 ms | 3.95 ms | 9.23 |
+| zla_syrfsx_extended | 128 | 36.34 ms | 3.99 ms | 9.10 |
+| cla_porfsx_extended | 128 | 26.46 ms | 2.96 ms | 8.93 |
+| dlartgp | 128 | 20 ns | 2 ns | 8.29 |
+| cla_herfsx_extended | 128 | 23.94 ms | 3.04 ms | 7.88 |
+| zla_gerfsx_extended | 128 | 36.29 ms | 4.68 ms | 7.75 |
+| cla_syrfsx_extended | 128 | 23.92 ms | 3.09 ms | 7.75 |
+| slartgp | 128 | 17 ns | 2 ns | 7.59 |
+| zla_gbrfsx_extended | 128 | 4.99 ms | 728.7 us | 6.84 |
+| dlasr | 128 | 48.6 us | 7.8 us | 6.24 |
+| dlarzb | 128 | 2.73 ms | 438.6 us | 6.22 |
+| cla_gbrfsx_extended | 128 | 3.29 ms | 541.6 us | 6.08 |
+| slartgs | 128 | 15 ns | 2 ns | 6.04 |
+| dlartgs | 128 | 15 ns | 2 ns | 6.00 |
+| dcabs1 | 100000 | 1 ns | 0 ns | 6.00 |
 
 Every case, by group, is on [lapack-rs: every case](lapack-rs-cases.md). Very short calls (a few nanoseconds) mostly measure the timing loop; the extremes of the lists are often such calls, the geometric mean and the bands are the numbers to read.

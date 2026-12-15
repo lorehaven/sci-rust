@@ -244,15 +244,7 @@ pub(crate) fn few_distinct(values: &[f64]) -> Option<Vec<(f64, usize)>> {
         vec![count_part(values)]
     } else {
         let share = n.div_ceil(threads);
-        let count_part = &count_part;
-        std::thread::scope(|scope| {
-            let mut chunks = values.chunks(share);
-            let own = chunks.next();
-            let handles: Vec<_> = chunks.map(|c| scope.spawn(move || count_part(c))).collect();
-            let mut parts = vec![own.and_then(count_part)];
-            parts.extend(handles.into_iter().map(|h| h.join().ok().flatten()));
-            parts
-        })
+        crate::pool::map(values.chunks(share).collect(), count_part)
     };
     let mut totals = vec![0_usize; table.len()];
     for part in parts {
@@ -438,42 +430,30 @@ fn sort_values_parallel(values: &mut [f64], threads: usize) {
     // bit flipped, which orders them as signed numbers, as the vector compare needs.
     let flipped: Vec<i64> = splitters.iter().map(|&s| (s ^ (1 << 63)) as i64).collect();
     let share = n.div_ceil(threads);
-    let lists: Vec<Vec<Vec<u64>>> = std::thread::scope(|scope| {
-        let flipped = &flipped;
-        let handles: Vec<_> = values
-            .chunks(share)
-            .map(|chunk| {
-                scope.spawn(move || {
-                    let mut lists: Vec<Vec<u64>> = (0..ranges)
-                        .map(|_| {
-                            let mut l = take(chunk.len() / ranges * 5 / 4 + 64);
-                            l.clear();
-                            l
-                        })
-                        .collect();
-                    for block in chunk.chunks(256) {
-                        let mut keys = [0_u64; 256];
-                        let mut ids = [0_u8; 256];
-                        for (k, &x) in keys.iter_mut().zip(block) {
-                            *k = key(x);
-                        }
-                        for &sp in flipped {
-                            for (id, &k) in ids.iter_mut().zip(keys.iter()) {
-                                *id += u8::from(((k ^ (1 << 63)) as i64) > sp);
-                            }
-                        }
-                        for (&id, &k) in ids.iter().zip(&keys[..block.len()]) {
-                            lists[usize::from(id)].push(k);
-                        }
-                    }
-                    lists
-                })
+    let lists: Vec<Vec<Vec<u64>>> = crate::pool::map(values.chunks(share).collect(), |chunk| {
+        let mut lists: Vec<Vec<u64>> = (0..ranges)
+            .map(|_| {
+                let mut l = take(chunk.len() / ranges * 5 / 4 + 64);
+                l.clear();
+                l
             })
             .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().unwrap_or_default())
-            .collect()
+        for block in chunk.chunks(256) {
+            let mut keys = [0_u64; 256];
+            let mut ids = [0_u8; 256];
+            for (k, &x) in keys.iter_mut().zip(block) {
+                *k = key(x);
+            }
+            for &sp in &flipped {
+                for (id, &k) in ids.iter_mut().zip(keys.iter()) {
+                    *id += u8::from(((k ^ (1 << 63)) as i64) > sp);
+                }
+            }
+            for (&id, &k) in ids.iter().zip(&keys[..block.len()]) {
+                lists[usize::from(id)].push(k);
+            }
+        }
+        lists
     });
     // phase 2: each thread gathers one range, sorts it and writes it into its own part of the output
     let sizes: Vec<usize> = (0..ranges)
@@ -486,17 +466,12 @@ fn sort_values_parallel(values: &mut [f64], threads: usize) {
         parts.push(head);
         rest = tail;
     }
-    std::thread::scope(|scope| {
-        let lists = &lists;
-        for (r, part) in parts.into_iter().enumerate() {
-            scope.spawn(move || {
-                let sources: Vec<&[u64]> = lists.iter().map(|l| l[r].as_slice()).collect();
-                let (mut a, mut b) = (take(part.len()), take(part.len()));
-                sort_range(&sources, part, &mut a, &mut b);
-                give(a);
-                give(b);
-            });
-        }
+    crate::pool::map(parts.into_iter().enumerate().collect(), |(r, part)| {
+        let sources: Vec<&[u64]> = lists.iter().map(|l| l[r].as_slice()).collect();
+        let (mut a, mut b) = (take(part.len()), take(part.len()));
+        sort_range(&sources, part, &mut a, &mut b);
+        give(a);
+        give(b);
     });
     for list in lists.into_iter().flatten() {
         give(list);

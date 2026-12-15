@@ -19,6 +19,37 @@ compare against.
 
 ## Unreleased
 
+### The `unsafe` feature (2026-12-15)
+
+- **Added** an opt-in `unsafe` feature to `num-core`, `lapack-rs`, `num-rs` and `sci-rs`: AVX-512 copies of some kernels
+  picked at run time, a parked worker pool and lower threading thresholds (num-rs), an uninitialised-output transposed
+  copy (num-rs) and a prefetch (lapack-rs). The default build still has `#![forbid(unsafe_code)]`.
+
+### Faster and changed (2026-12-15, default build)
+
+- **lapack-rs** register-tiled `gemm`, `syrk`, left `trsm` and `skewsymm`; `lasr`, `pttrs`, `laqr5`, `gbmv`, `latbs`.
+  Results are unchanged bit for bit. `gemm`, `syrk`, `trsm` and `skewsymm` allocate small temporary buffers in some paths.
+- **num-rs** padding, `tril`/`triu`, shifts and rolls, joins, polynomial evaluation and fitting, strings, masked
+  arrays, set differences, reductions and statistics along axes, `correlate`, `convolve`, `digitize`, `bincount`,
+  binomial draws, real FFTs.
+  - `sort`, `argsort` along an axis put NaN last (they compared NaN equal to everything); `sort`, `argsort` and `median`
+    along an axis use several threads for large arrays.
+  - Rounding differs from before for `angle`, `logspace`, `geomspace`, `ma.exp` (now the vector kernels, a few ulp from
+    libm) and for two-axis real transforms of 2^12 to 2^18 values. An out-of-bounds `take_along_axis` names the first
+    bad index.
+- **sci-rs** spline construction, `spectrogram` and friends, Voronoi, `spline_filter`, `zoom`, `medfilt`, `upfirdn`,
+  `lfilter`, Floyd-Warshall, distances, Gauss-Legendre and -Laguerre rules, `softmax` and friends.
+  - `softmax`, `logsumexp`, `log_softmax` sum pairwise as NumPy does, and `spectrogram`, `csd`, `coherence`, `stft`
+    use the batched real transform: last bits differ from before.
+- **Benchmarks** (idle Ryzen 9 9950X, committed in `*/perf`, against the run of the commit before): lapack-rs 0.95 to 0.93
+  Rust over Fortran, num-rs 1.52 to 1.79 over NumPy (639 cases faster, from 567), sci-rs 2.29 to 2.60 over SciPy (369
+  cases faster, from 339). With the `unsafe` feature: num-rs 1.10 times the default build's speed (several times on
+  the elementwise functions for 100 000 values and up), sci-rs 1.01, lapack-rs 1.02 (see `docs/performance/unsafe-feature.md`).
+  Several single-precision complex routines of lapack-rs time 30 to 45% slower than in the last run with the same
+  instruction counts (memory layout of the benchmark process; checked with callgrind on `clauu2`).
+- **Fixed** two num-rs unit tests that compared `tanh` against the system's libm and failed with the CI image's glibc
+  (the nightly `coverage` stage).
+
 ### Pipeline
 
 - New `lapack-parity-quick` stage for pull requests (`scripts/ci-lapack-parity-quick.sh`): the Fortran parity tests of the

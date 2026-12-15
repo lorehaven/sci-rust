@@ -341,7 +341,7 @@ pub const pi: f64 = std::f64::consts::PI;
 `sci_rs::constants::golden`
 
 ```rust
-pub const golden: f64 = 1.618_033_988_749_895;
+pub const golden: f64 = std::f64::consts::GOLDEN_RATIO;
 ```
 
 `scipy.constants.golden`: `(1 + sqrt(5)) / 2`.

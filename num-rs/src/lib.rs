@@ -19,7 +19,11 @@
 //! assert_eq!(a.sum(None).unwrap().to_vec(), [9.0 + 9.0 + 9.0 + 3.0 + 4.0 + 5.0]);
 //! ```
 
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "unsafe"), forbid(unsafe_code))]
+#![cfg_attr(
+    feature = "unsafe",
+    deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)
+)]
 #![deny(missing_docs, missing_debug_implementations)]
 #![deny(clippy::all)]
 
@@ -56,6 +60,7 @@ mod nanfuncs;
 pub mod ndarray;
 mod npyio;
 mod parallel;
+mod pool;
 mod vecmath;
 mod vecmath32;
 pub use parallel::{num_threads, set_num_threads};
@@ -78,6 +83,7 @@ mod textio;
 pub mod ufunc;
 mod vector;
 pub mod version;
+mod widest;
 mod windows;
 
 // NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.

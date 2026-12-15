@@ -48,13 +48,31 @@ pub fn vq(obs: &[Vec<f64>], code_book: &[Vec<f64>]) -> Result<(Vec<usize>, Vec<f
     }
     let mut codes = Vec::with_capacity(obs.len());
     let mut dists = Vec::with_capacity(obs.len());
+    // with rows of one width, the squared distances to all the codes are computed side by side
+    let width = code_book.first().map_or(0, Vec::len);
+    let columns = (obs.iter().chain(code_book).all(|r| r.len() == width))
+        .then(|| crate::spatial::Columns::of(code_book));
+    // the start of the sum of an iterator of f64, as in `dist_sq`
+    let zero: f64 = std::iter::empty::<f64>().sum();
+    let mut squares = Vec::with_capacity(code_book.len());
     for o in obs {
+        squares.clear();
+        match &columns {
+            Some(columns) => columns.row(
+                o,
+                0..code_book.len(),
+                zero,
+                |s, x, y| s + (x - y) * (x - y),
+                |_, _| {},
+                &mut squares,
+            ),
+            None => squares.extend(code_book.iter().map(|c| dist_sq(o, c))),
+        }
         let mut best = (f64::INFINITY, 0usize);
         // the square root is taken only for a code whose squared distance is below the best one so far (the root is monotone, so any
         // other code cannot be accepted); the codes accepted are those of comparing the roots
         let mut best_sq = f64::INFINITY;
-        for (i, c) in code_book.iter().enumerate() {
-            let sq = dist_sq(o, c);
+        for (i, &sq) in squares.iter().enumerate() {
             if sq < best_sq {
                 let d = sq.sqrt();
                 if d < best.0 {

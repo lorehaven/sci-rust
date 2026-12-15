@@ -95,10 +95,10 @@ pub fn zpocon(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spocon` | 128 | 16098 | 23056 | 0.70 |
-| `dpocon` | 128 | 20099 | 26188 | 0.77 |
-| `cpocon` | 128 | 56597 | 38941 | 1.45 |
-| `zpocon` | 128 | 60127 | 55298 | 1.09 |
+| `spocon` | 128 | 16380 | 22516 | 0.73 |
+| `dpocon` | 128 | 19561 | 25805 | 0.76 |
+| `cpocon` | 128 | 54730 | 37269 | 1.47 |
+| `zpocon` | 128 | 57786 | 54390 | 1.06 |
 
 Function documentation: `spocon`: Real Single Precision implementation of pocon
 
@@ -206,14 +206,14 @@ pub fn zpoequb(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spoequ` | 128 | 383 | 602 | 0.64 |
-| `spoequb` | 128 | 580 | 847 | 0.68 |
-| `dpoequ` | 128 | 479 | 643 | 0.74 |
-| `dpoequb` | 128 | 736 | 993 | 0.74 |
-| `cpoequ` | 128 | 553 | 610 | 0.91 |
-| `cpoequb` | 128 | 710 | 989 | 0.72 |
-| `zpoequ` | 128 | 600 | 720 | 0.83 |
-| `zpoequb` | 128 | 928 | 1056 | 0.88 |
+| `spoequ` | 128 | 401 | 562 | 0.71 |
+| `spoequb` | 128 | 591 | 969 | 0.61 |
+| `dpoequ` | 128 | 510 | 636 | 0.80 |
+| `dpoequb` | 128 | 716 | 985 | 0.73 |
+| `cpoequ` | 128 | 563 | 644 | 0.87 |
+| `cpoequb` | 128 | 782 | 982 | 0.80 |
+| `zpoequ` | 128 | 665 | 786 | 0.85 |
+| `zpoequb` | 128 | 938 | 1071 | 0.88 |
 
 Function documentation: `spoequ`: Real Single Precision implementation of poequ
 
@@ -321,10 +321,10 @@ pub fn zporfs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sporfs` | 128 | 280379 | 377236 | 0.74 |
-| `dporfs` | 128 | 306191 | 459417 | 0.67 |
-| `cporfs` | 128 | 497381 | 692479 | 0.72 |
-| `zporfs` | 128 | 660556 | 833331 | 0.79 |
+| `sporfs` | 128 | 281286 | 393040 | 0.72 |
+| `dporfs` | 128 | 315141 | 478784 | 0.66 |
+| `cporfs` | 128 | 493524 | 615767 | 0.80 |
+| `zporfs` | 128 | 641227 | 751157 | 0.85 |
 
 Function documentation: `sporfs`: Real Single Precision implementation of porfs
 
@@ -399,10 +399,10 @@ pub fn zposv(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sposv` | 128 | 71683 | 48119 | 1.49 |
-| `dposv` | 128 | 92955 | 62970 | 1.48 |
-| `cposv` | 128 | 164318 | 164772 | 1.00 |
-| `zposv` | 128 | 248070 | 197246 | 1.26 |
+| `sposv` | 128 | 73440 | 47087 | 1.56 |
+| `dposv` | 128 | 92577 | 63078 | 1.47 |
+| `cposv` | 128 | 163536 | 158026 | 1.03 |
+| `zposv` | 128 | 244422 | 190544 | 1.28 |
 
 Function documentation: `sposv`: Real Single Precision implementation of posv
 
@@ -534,10 +534,10 @@ pub fn zposvx(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `sposvx` | 128 | 448480 | 556130 | 0.81 |
-| `dposvx` | 128 | 493326 | 645696 | 0.76 |
-| `cposvx` | 128 | 858416 | 1101644 | 0.78 |
-| `zposvx` | 128 | 1165068 | 1301154 | 0.90 |
+| `sposvx` | 128 | 441817 | 577254 | 0.77 |
+| `dposvx` | 128 | 508998 | 684375 | 0.74 |
+| `cposvx` | 128 | 850909 | 992629 | 0.86 |
+| `zposvx` | 128 | 1131224 | 1172041 | 0.97 |
 
 Function documentation: `sposvx`: Real Single Precision implementation of posvx
 
@@ -621,10 +621,10 @@ pub fn zpotf2(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32) 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spotf2` | 128 | 24794 | 31442 | 0.79 |
-| `dpotf2` | 128 | 39364 | 41381 | 0.95 |
-| `cpotf2` | 128 | 129654 | 137264 | 0.94 |
-| `zpotf2` | 128 | 231307 | 128996 | 1.79 |
+| `spotf2` | 128 | 24615 | 31643 | 0.78 |
+| `dpotf2` | 128 | 39187 | 42068 | 0.93 |
+| `cpotf2` | 128 | 129682 | 136987 | 0.95 |
+| `zpotf2` | 128 | 226646 | 130446 | 1.74 |
 
 Function documentation: `spotf2`: Real Single Precision implementation of potf2
 
@@ -674,10 +674,10 @@ pub fn zpotrf(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32) 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spotrf` | 128 | 35193 | 31970 | 1.10 |
-| `dpotrf` | 128 | 53410 | 45036 | 1.19 |
-| `cpotrf` | 128 | 107102 | 109619 | 0.98 |
-| `zpotrf` | 128 | 172389 | 144548 | 1.19 |
+| `spotrf` | 128 | 35725 | 31674 | 1.13 |
+| `dpotrf` | 128 | 52957 | 46234 | 1.15 |
+| `cpotrf` | 128 | 106497 | 112203 | 0.95 |
+| `zpotrf` | 128 | 170795 | 145658 | 1.17 |
 
 Function documentation: `spotrf`: Real Single Precision implementation of potrf
 
@@ -727,10 +727,10 @@ pub fn zpotrf2(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32)
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spotrf2` | 128 | 36322 | 31341 | 1.16 |
-| `dpotrf2` | 128 | 53294 | 43359 | 1.23 |
-| `cpotrf2` | 128 | 106735 | 110711 | 0.96 |
-| `zpotrf2` | 128 | 172274 | 139730 | 1.23 |
+| `spotrf2` | 128 | 34883 | 30201 | 1.16 |
+| `dpotrf2` | 128 | 53284 | 46085 | 1.16 |
+| `cpotrf2` | 128 | 106725 | 115340 | 0.93 |
+| `zpotrf2` | 128 | 170928 | 139485 | 1.23 |
 
 Function documentation: `spotrf2`: Real Single Precision implementation of potrf2
 
@@ -773,10 +773,10 @@ pub fn zpotri(uplo: Uplo, n: i32, a: &mut FortranArray<Complex<f64>>, lda: i32) 
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spotri` | 128 | 100079 | 103495 | 0.97 |
-| `dpotri` | 128 | 117120 | 115660 | 1.01 |
-| `cpotri` | 128 | 256808 | 307364 | 0.84 |
-| `zpotri` | 128 | 365154 | 278445 | 1.31 |
+| `spotri` | 128 | 103206 | 89733 | 1.15 |
+| `dpotri` | 128 | 114463 | 103696 | 1.10 |
+| `cpotri` | 128 | 255561 | 304791 | 0.84 |
+| `zpotri` | 128 | 362198 | 274822 | 1.32 |
 
 Function documentation: `spotri`: Real Single Precision implementation of potri
 
@@ -847,10 +847,10 @@ pub fn zpotrs(
 
 | Variant | n | Fortran (ns) | Rust (ns) | Speed-up |
 |---|---:|---:|---:|---:|
-| `spotrs` | 128 | 36254 | 16462 | 2.20 |
-| `dpotrs` | 128 | 38810 | 19360 | 2.00 |
-| `cpotrs` | 128 | 57965 | 53869 | 1.08 |
-| `zpotrs` | 128 | 74568 | 51966 | 1.43 |
+| `spotrs` | 128 | 35868 | 15168 | 2.36 |
+| `dpotrs` | 128 | 38873 | 17718 | 2.19 |
+| `cpotrs` | 128 | 56613 | 44962 | 1.26 |
+| `zpotrs` | 128 | 73632 | 44633 | 1.65 |
 
 Function documentation: `spotrs`: Real Single Precision implementation of potrs
 

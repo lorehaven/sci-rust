@@ -131,7 +131,12 @@ pub fn rfftfreq(n: usize, d: f64) -> Result<NdArray<f64>> {
 /// Those of the transform (an empty input).
 pub fn rfft(x: &[f64]) -> Result<Vec<f64>> {
     let n = x.len();
-    let y = nfft::rfft(&NdArray::from_values(x.to_vec()), None, -1, Norm::Backward)?.to_vec();
+    let y = crate::fft::take(nfft::rfft(
+        &NdArray::from_values(x.to_vec()),
+        None,
+        -1,
+        Norm::Backward,
+    )?);
     let mut out = Vec::with_capacity(n);
     out.push(y[0].re);
     for (k, z) in y.iter().enumerate().skip(1) {
@@ -163,20 +168,35 @@ pub fn irfft(x: &[f64]) -> Result<Vec<f64>> {
             i += 1;
         }
     }
-    Ok(nfft::irfft(&NdArray::from_values(spec), Some(n), -1, Norm::Backward)?.to_vec())
+    Ok(crate::fft::take(nfft::irfft(
+        &NdArray::from_values(spec),
+        Some(n),
+        -1,
+        Norm::Backward,
+    )?))
 }
 
 /// Multiplies the `j`-th Fourier coefficient of `x` by `symbol(j)` and transforms back.
 fn apply(x: &[f64], symbol: impl Fn(f64, usize) -> Complex<f64>) -> Result<Vec<f64>> {
     let n = x.len();
-    let mut y = nfft::rfft(&NdArray::from_values(x.to_vec()), None, -1, Norm::Backward)?.to_vec();
+    let mut y = crate::fft::take(nfft::rfft(
+        &NdArray::from_values(x.to_vec()),
+        None,
+        -1,
+        Norm::Backward,
+    )?);
     for (j, z) in y.iter_mut().enumerate() {
         #[allow(clippy::assign_op_pattern)]
         {
             *z = *z * symbol(j as f64, n);
         }
     }
-    Ok(nfft::irfft(&NdArray::from_values(y), Some(n), -1, Norm::Backward)?.to_vec())
+    Ok(crate::fft::take(nfft::irfft(
+        &NdArray::from_values(y),
+        Some(n),
+        -1,
+        Norm::Backward,
+    )?))
 }
 
 fn c(re: f64, im: f64) -> Complex<f64> {

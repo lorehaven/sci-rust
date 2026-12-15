@@ -78,8 +78,6 @@ macro_rules! extremum_kernels {
 extremum_kernels!(f64, extremum, first_position);
 extremum_kernels!(f32, extremum_f32, first_position_f32);
 
-// (None of these is compiled a second time for AVX-512 with `widened!`: that copy of them is the slower one.)
-
 macro_rules! row_kernels {
     ($float:ty, $extremum:ident, $first_position:ident, $rows:ident, $arg_rows:ident) => {
         /// The extremum of every row of `len` values.
@@ -90,6 +88,9 @@ macro_rules! row_kernels {
         }
 
         /// The position of the first extremum (or NaN) of every row of `len` values.
+        ///
+        /// (A single pass that keeps each lane's best value and its place was measured: it is not vectorised and takes 2.5
+        /// times as long as the two passes.)
         pub(crate) fn $arg_rows(values: &[$float], len: usize, max: bool, out: &mut [usize]) {
             for (o, row) in out.iter_mut().zip(values.chunks_exact(len)) {
                 *o = $first_position(row, $extremum(row, max).unwrap_or(<$float>::NAN));
@@ -116,6 +117,52 @@ row_kernels!(
 #[cfg(test)]
 mod extremum_tests {
     use super::*;
+
+    /// The first position of the extremum, or of the first NaN, as NumPy gives it.
+    fn naive_arg(v: &[f64], max: bool) -> usize {
+        if let Some(p) = v.iter().position(|x| x.is_nan()) {
+            return p;
+        }
+        let mut at = 0;
+        for (i, &x) in v.iter().enumerate() {
+            if (max && x > v[at]) || (!max && x < v[at]) {
+                at = i;
+            }
+        }
+        at
+    }
+
+    #[test]
+    fn the_row_position_equals_the_first_extremum() {
+        let mut state = 12345_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 33) as usize
+        };
+        for len in [1, 2, 7, 8, 9, 15, 16, 17, 31, 64, 100, 257, 1000] {
+            for round in 0..60 {
+                // few distinct values, so that ties are common, with zeros of both signs and now and then a NaN
+                let row: Vec<f64> = (0..len)
+                    .map(|_| match next() % 12 {
+                        0 => -0.0,
+                        1 => 0.0,
+                        2 if round % 7 == 0 => f64::NAN,
+                        v => (v % 5) as f64,
+                    })
+                    .collect();
+                let row32: Vec<f32> = row.iter().map(|&x| x as f32).collect();
+                for max in [true, false] {
+                    let mut got = [0_usize];
+                    arg_extremum_rows(&row, len, max, &mut got);
+                    assert_eq!(got[0], naive_arg(&row, max), "f64 len {len} max {max}");
+                    arg_extremum_rows_f32(&row32, len, max, &mut got);
+                    assert_eq!(got[0], naive_arg(&row, max), "f32 len {len} max {max}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn extremum_sees_every_position_and_nan() {

@@ -359,7 +359,12 @@ pub fn hilbert(x: &[f64]) -> Result<Vec<Complex<f64>>> {
     if n == 0 {
         return Err(value_error("N must be positive."));
     }
-    let xf = fft::fft(&NdArray::from_values(x.to_vec()), None, -1, Norm::Backward)?.to_vec();
+    let xf = crate::fft::take(fft::fft(
+        &NdArray::from_values(x.to_vec()),
+        None,
+        -1,
+        Norm::Backward,
+    )?);
     let mut h = vec![0.0; n];
     if n.is_multiple_of(2) {
         h[0] = 1.0;
@@ -381,7 +386,12 @@ pub fn hilbert(x: &[f64]) -> Result<Vec<Complex<f64>>> {
             im: z.im * w,
         })
         .collect();
-    Ok(fft::ifft(&NdArray::from_values(prod), None, -1, Norm::Backward)?.to_vec())
+    Ok(crate::fft::take(fft::ifft(
+        &NdArray::from_values(prod),
+        None,
+        -1,
+        Norm::Backward,
+    )?))
 }
 
 /// How many entries of the sorted `w` are below `v`: what `partition_point(|&x| x < v)` gives, as a count, which for the short
@@ -546,7 +556,12 @@ pub fn resample(x: &[f64], num: usize) -> Result<Vec<f64>> {
             "resample needs a non-empty signal and a positive number of samples",
         ));
     }
-    let big_x = fft::rfft(&NdArray::from_values(x.to_vec()), None, -1, Norm::Backward)?.to_vec();
+    let big_x = crate::fft::take(fft::rfft(
+        &NdArray::from_values(x.to_vec()),
+        None,
+        -1,
+        Norm::Backward,
+    )?);
     let n = num.min(nx);
     let nyq = n / 2 + 1;
     let mut y = vec![Complex { re: 0.0, im: 0.0 }; num / 2 + 1];
@@ -566,7 +581,12 @@ pub fn resample(x: &[f64], num: usize) -> Result<Vec<f64>> {
             };
         }
     }
-    let out = fft::irfft(&NdArray::from_values(y), Some(num), -1, Norm::Backward)?.to_vec();
+    let out = crate::fft::take(fft::irfft(
+        &NdArray::from_values(y),
+        Some(num),
+        -1,
+        Norm::Backward,
+    )?);
     Ok(out.iter().map(|v| v * (num as f64 / nx as f64)).collect())
 }
 

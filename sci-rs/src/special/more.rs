@@ -4,7 +4,6 @@
 
 #![allow(clippy::needless_range_loop, clippy::cast_precision_loss)]
 
-use crate::widest::widened;
 use std::f64::consts::PI;
 
 use super::{
@@ -725,21 +724,19 @@ pub(crate) fn pairwise_sum(a: &[f64]) -> f64 {
     split(a)
 }
 
-widened! {
-    /// The largest value, NaNs left out (`-inf` when there is none): 32 running maxima, so that the loop is not one long
-    /// chain of dependent operations. Only the sign of a zero result can depend on the order, which the callers do not see.
-    fn max_value(x: &[f64]) -> f64 {
-        let (blocks, rest) = x.as_chunks::<32>();
-        let mut m = [f64::NEG_INFINITY; 32];
-        for c in blocks {
-            for (m, &v) in m.iter_mut().zip(c) {
-                *m = if v > *m { v } else { *m };
-            }
+/// The largest value, NaNs left out (`-inf` when there is none): 32 running maxima, so that the loop is not one long
+/// chain of dependent operations. Only the sign of a zero result can depend on the order, which the callers do not see.
+fn max_value(x: &[f64]) -> f64 {
+    let (blocks, rest) = x.as_chunks::<32>();
+    let mut m = [f64::NEG_INFINITY; 32];
+    for c in blocks {
+        for (m, &v) in m.iter_mut().zip(c) {
+            *m = if v > *m { v } else { *m };
         }
-        m.iter()
-            .chain(rest)
-            .fold(f64::NEG_INFINITY, |a, &b| a.max(b))
     }
+    m.iter()
+        .chain(rest)
+        .fold(f64::NEG_INFINITY, |a, &b| a.max(b))
 }
 
 /// `scipy.special.logsumexp(a)`: `log(sum(exp(a)))` without overflow.
@@ -779,20 +776,16 @@ pub fn softmax(x: &[f64]) -> Vec<f64> {
 const CACHE_FIT: usize = 1 << 18;
 const BLOCK: usize = 4096;
 
-widened! {
-    /// `v /= s` for every element.
-    fn scale_down(v: &mut [f64], s: f64) {
-        for e in v {
-            *e /= s;
-        }
+/// `v /= s` for every element.
+fn scale_down(v: &mut [f64], s: f64) {
+    for e in v {
+        *e /= s;
     }
 }
 
-widened! {
-    /// `v - c` for every element.
-    fn minus(x: &[f64], c: f64) -> Vec<f64> {
-        x.iter().map(|v| v - c).collect()
-    }
+/// `v - c` for every element.
+fn minus(x: &[f64], c: f64) -> Vec<f64> {
+    x.iter().map(|v| v - c).collect()
 }
 
 /// `exp(x_i - m)` for every element, through the vectorised `exp` of `num-rs` (the C library's `exp` is several times slower

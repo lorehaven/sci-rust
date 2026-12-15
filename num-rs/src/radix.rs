@@ -244,7 +244,7 @@ pub(crate) fn few_distinct(values: &[f64]) -> Option<Vec<(f64, usize)>> {
         vec![count_part(values)]
     } else {
         let share = n.div_ceil(threads);
-        crate::pool::map(values.chunks(share).collect(), count_part)
+        crate::parts::map(values.chunks(share).collect(), count_part)
     };
     let mut totals = vec![0_usize; table.len()];
     for part in parts {
@@ -430,7 +430,7 @@ fn sort_values_parallel(values: &mut [f64], threads: usize) {
     // bit flipped, which orders them as signed numbers, as the vector compare needs.
     let flipped: Vec<i64> = splitters.iter().map(|&s| (s ^ (1 << 63)) as i64).collect();
     let share = n.div_ceil(threads);
-    let lists: Vec<Vec<Vec<u64>>> = crate::pool::map(values.chunks(share).collect(), |chunk| {
+    let lists: Vec<Vec<Vec<u64>>> = crate::parts::map(values.chunks(share).collect(), |chunk| {
         let mut lists: Vec<Vec<u64>> = (0..ranges)
             .map(|_| {
                 let mut l = take(chunk.len() / ranges * 5 / 4 + 64);
@@ -466,7 +466,7 @@ fn sort_values_parallel(values: &mut [f64], threads: usize) {
         parts.push(head);
         rest = tail;
     }
-    crate::pool::map(parts.into_iter().enumerate().collect(), |(r, part)| {
+    crate::parts::map(parts.into_iter().enumerate().collect(), |(r, part)| {
         let sources: Vec<&[u64]> = lists.iter().map(|l| l[r].as_slice()).collect();
         let (mut a, mut b) = (take(part.len()), take(part.len()));
         sort_range(&sources, part, &mut a, &mut b);

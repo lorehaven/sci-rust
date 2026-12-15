@@ -278,7 +278,7 @@ struct Bucket {
 /// Runs `f(start, end)` on `threads` equal chunks of `0..n` (the first on the calling thread), returns the results in order.
 fn on_chunks<R: Send>(n: usize, threads: usize, f: impl Fn(usize, usize) -> R + Sync) -> Vec<R> {
     let share = n.div_ceil(threads.max(1)).max(1);
-    crate::pool::map((0..threads.max(1)).collect(), |t| {
+    crate::parts::map((0..threads.max(1)).collect(), |t| {
         f((t * share).min(n), ((t + 1) * share).min(n))
     })
 }
@@ -351,7 +351,7 @@ fn finish_groups(
         rest = tail;
     }
     parts.retain(|(_, p)| !p.is_empty());
-    crate::pool::map(parts, |(g, p)| finish(g, p));
+    crate::parts::map(parts, |(g, p)| finish(g, p));
     out
 }
 

@@ -5,30 +5,25 @@
 //! discrete minimax solution, to rounding. The exchange is done with a direct solve of the reference system instead of
 //! the barycentric formulae of the C code.
 
-use crate::widest::widened;
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(m: impl Into<String>) -> NumError {
     NumError::new(ErrorKind::Value, m)
 }
 
-widened! {
-    /// `acc[i] += column[i] * q`.
-    #[inline(never)]
-    fn accumulate(acc: &mut [f64], column: &[f64], q: f64) {
-        for (a, &c) in acc.iter_mut().zip(column) {
-            *a += c * q;
-        }
+/// `acc[i] += column[i] * q`.
+#[inline(never)]
+fn accumulate(acc: &mut [f64], column: &[f64], q: f64) {
+    for (a, &c) in acc.iter_mut().zip(column) {
+        *a += c * q;
     }
 }
 
-widened! {
-    /// `col[i] = 2 c[i] prev[i] - prev2[i]`: the next Chebyshev row, for all the grid points at once.
-    #[inline(never)]
-    fn chebyshev_next(col: &mut [f64], c: &[f64], prev: &[f64], prev2: &[f64]) {
-        for (((o, &ci), &p), &p2) in col.iter_mut().zip(c).zip(prev).zip(prev2) {
-            *o = 2.0 * ci * p - p2;
-        }
+/// `col[i] = 2 c[i] prev[i] - prev2[i]`: the next Chebyshev row, for all the grid points at once.
+#[inline(never)]
+fn chebyshev_next(col: &mut [f64], c: &[f64], prev: &[f64], prev2: &[f64]) {
+    for (((o, &ci), &p), &p2) in col.iter_mut().zip(c).zip(prev).zip(prev2) {
+        *o = 2.0 * ci * p - p2;
     }
 }
 

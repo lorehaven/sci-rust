@@ -2,8 +2,7 @@
 //!
 //! The output is cut into disjoint parts with `chunks_mut`-style splitting, one per thread, so no two threads touch the same
 //! element. A thread costs about ten microseconds to start, so a part must hold enough work to be worth that: the callers
-//! say how many elements make a part. With the `unsafe` feature the parts go to the threads of [`crate::pool`], which are
-//! started once, so that a part can be much smaller.
+//! say how many elements make a part.
 //!
 //! How many threads there are is [`num_threads`], which [`set_num_threads`] and the environment variable `NUM_RS_THREADS`
 //! set.
@@ -77,19 +76,12 @@ pub(crate) fn fill_parallel<U: Send>(
         return;
     }
     let share = n.div_ceil(threads).div_ceil(256) * 256;
-    #[cfg(not(feature = "unsafe"))]
     split(out, 0, share, &f);
-    // the pool's workers are already there: the parts are handed to them directly
-    #[cfg(feature = "unsafe")]
-    crate::pool::map(out.chunks_mut(share).enumerate().collect(), |(i, part)| {
-        f(i * share, part);
-    });
 }
 
 /// Fills `out` (which starts at `start` in the whole) in parts of at most `share`: halves it, hands the upper half to a new
 /// thread, and goes on with the lower, so that the threads are started in a tree (a start takes 20 to 30 microseconds, and a
 /// line of sixteen of them would cost as much as the work of a cheap kernel).
-#[cfg(not(feature = "unsafe"))]
 fn split<U: Send>(
     out: &mut [U],
     start: usize,
@@ -140,7 +132,7 @@ pub(crate) fn map_lanes<T: Send, U: Send>(
         .chunks_mut(share * len)
         .zip(out.chunks_mut(share * out_len))
         .collect();
-    crate::pool::map(parts, run);
+    crate::parts::map(parts, run);
 }
 
 /// Held by the tests that change the thread count, which is one for the whole process.

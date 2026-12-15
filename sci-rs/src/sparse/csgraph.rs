@@ -4,7 +4,6 @@
 
 #![allow(clippy::needless_range_loop)]
 
-use crate::widest::widened;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -372,26 +371,24 @@ pub fn shortest_path(
     }
 }
 
-widened! {
-    /// The relaxations of Floyd-Warshall on the `n x n` distances `d` and predecessors `pred`.
-    fn floyd_relax(d: &mut [f64], pred: &mut [u64], n: usize) {
-        // the row and the predecessors of the intermediate node: a pass through `k` does not change them unless `k` lies on a
-        // negative cycle, which is an error whatever the distances
-        let (mut through, mut before) = (vec![0.0; n], vec![0; n]);
-        for k in 0..n {
-            through.copy_from_slice(&d[k * n..(k + 1) * n]);
-            before.copy_from_slice(&pred[k * n..(k + 1) * n]);
-            for (row, from) in d.chunks_exact_mut(n).zip(pred.chunks_exact_mut(n)) {
-                let first = row[k];
-                if first == f64::INFINITY {
-                    continue;
-                }
-                for (((d, p), &rest), &q) in row.iter_mut().zip(from).zip(&through).zip(&before) {
-                    let via = first + rest;
-                    let shorter = via < *d;
-                    *d = if shorter { via } else { *d };
-                    *p = if shorter { q } else { *p };
-                }
+/// The relaxations of Floyd-Warshall on the `n x n` distances `d` and predecessors `pred`.
+fn floyd_relax(d: &mut [f64], pred: &mut [u64], n: usize) {
+    // the row and the predecessors of the intermediate node: a pass through `k` does not change them unless `k` lies on a
+    // negative cycle, which is an error whatever the distances
+    let (mut through, mut before) = (vec![0.0; n], vec![0; n]);
+    for k in 0..n {
+        through.copy_from_slice(&d[k * n..(k + 1) * n]);
+        before.copy_from_slice(&pred[k * n..(k + 1) * n]);
+        for (row, from) in d.chunks_exact_mut(n).zip(pred.chunks_exact_mut(n)) {
+            let first = row[k];
+            if first == f64::INFINITY {
+                continue;
+            }
+            for (((d, p), &rest), &q) in row.iter_mut().zip(from).zip(&through).zip(&before) {
+                let via = first + rest;
+                let shorter = via < *d;
+                *d = if shorter { via } else { *d };
+                *p = if shorter { q } else { *p };
             }
         }
     }

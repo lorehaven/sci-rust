@@ -461,7 +461,12 @@ pub fn chebwin(m: usize, at: f64, sym: bool) -> Result<Vec<f64>> {
                 }
             })
             .collect();
-        let spec = fft::fft(&NdArray::from_values(shifted), None, -1, Norm::Backward)?.to_vec();
+        let spec = crate::fft::take(fft::fft(
+            &NdArray::from_values(shifted),
+            None,
+            -1,
+            Norm::Backward,
+        )?);
         let n = n_ext / 2 + 1;
         let re: Vec<f64> = spec.iter().map(|z| z.re).collect();
         w = re[1..n].iter().rev().copied().collect();

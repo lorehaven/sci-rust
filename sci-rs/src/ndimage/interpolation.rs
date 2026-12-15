@@ -12,7 +12,6 @@
     clippy::needless_range_loop
 )]
 
-use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use super::filters::{BoundaryMode, strides};
@@ -180,46 +179,44 @@ fn init_of(mode: BoundaryMode) -> Init {
     }
 }
 
-widened! {
-    /// [`filter_line`] on every line of `data` along an axis of length `n` and stride `step` (`total` elements in all), sixteen
-    /// lines at a time.
-    fn filter_along(data: &mut [f64], sizes: [usize; 3], ps: &[f64], init: Init) {
-        let [n, step, total] = sizes;
-        // the first element of every line along the axis
-        let mut bases = (0..total)
-            .step_by(n * step)
-            .flat_map(|outer| outer..outer + step);
-        let mut batch = vec![[0.0; 16]; n];
-        let mut line = vec![0.0; n];
-        loop {
-            let mut group = [0; 16];
-            let mut count = 0;
-            for (slot, base) in group.iter_mut().zip(&mut bases) {
-                *slot = base;
-                count += 1;
+/// [`filter_line`] on every line of `data` along an axis of length `n` and stride `step` (`total` elements in all), sixteen
+/// lines at a time.
+fn filter_along(data: &mut [f64], sizes: [usize; 3], ps: &[f64], init: Init) {
+    let [n, step, total] = sizes;
+    // the first element of every line along the axis
+    let mut bases = (0..total)
+        .step_by(n * step)
+        .flat_map(|outer| outer..outer + step);
+    let mut batch = vec![[0.0; 16]; n];
+    let mut line = vec![0.0; n];
+    loop {
+        let mut group = [0; 16];
+        let mut count = 0;
+        for (slot, base) in group.iter_mut().zip(&mut bases) {
+            *slot = base;
+            count += 1;
+        }
+        if count == 16 {
+            for (i, row) in batch.iter_mut().enumerate() {
+                *row = group.map(|base| data[base + i * step]);
             }
-            if count == 16 {
-                for (i, row) in batch.iter_mut().enumerate() {
-                    *row = group.map(|base| data[base + i * step]);
+            filter_lines(&mut batch, ps, init);
+            for (i, row) in batch.iter().enumerate() {
+                for (&base, &v) in group.iter().zip(row) {
+                    data[base + i * step] = v;
                 }
-                filter_lines(&mut batch, ps, init);
-                for (i, row) in batch.iter().enumerate() {
-                    for (&base, &v) in group.iter().zip(row) {
-                        data[base + i * step] = v;
-                    }
-                }
-            } else {
-                for &base in &group[..count] {
-                    for (i, v) in line.iter_mut().enumerate() {
-                        *v = data[base + i * step];
-                    }
-                    filter_line(&mut line, ps, init);
-                    for (i, &v) in line.iter().enumerate() {
-                        data[base + i * step] = v;
-                    }
-                }
-                break;
             }
+        } else {
+            for &base in &group[..count] {
+                for (i, v) in line.iter_mut().enumerate() {
+                    *v = data[base + i * step];
+                }
+                filter_line(&mut line, ps, init);
+                for (i, &v) in line.iter().enumerate() {
+                    data[base + i * step] = v;
+                }
+            }
+            break;
         }
     }
 }
@@ -635,17 +632,15 @@ impl Plane<'_> {
     }
 }
 
-widened! {
-    /// [`Plane::walk`] for the number of taps of the order.
-    fn walk_plane(plane: &Plane<'_>, taps: usize, out: &mut [f64]) {
-        match taps {
-            1 => plane.walk::<1>(out),
-            2 => plane.walk::<2>(out),
-            3 => plane.walk::<3>(out),
-            4 => plane.walk::<4>(out),
-            5 => plane.walk::<5>(out),
-            _ => plane.walk::<6>(out),
-        }
+/// [`Plane::walk`] for the number of taps of the order.
+fn walk_plane(plane: &Plane<'_>, taps: usize, out: &mut [f64]) {
+    match taps {
+        1 => plane.walk::<1>(out),
+        2 => plane.walk::<2>(out),
+        3 => plane.walk::<3>(out),
+        4 => plane.walk::<4>(out),
+        5 => plane.walk::<5>(out),
+        _ => plane.walk::<6>(out),
     }
 }
 

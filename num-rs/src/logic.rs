@@ -5,8 +5,6 @@ use crate::error::Result;
 use crate::math::mixed;
 use crate::ndarray::NdArray;
 use crate::promotion::ResultType;
-#[cfg(feature = "unsafe")]
-use crate::widest::widened;
 use num_core::{Complex, Float};
 
 /// Types whose values are true or false, as `bool(x)` in NumPy: non-zero is true.
@@ -91,32 +89,6 @@ impl<T: Float> FloatClass for Complex<T> {
     }
 }
 
-/// A comparison of two contiguous arrays of one shape, in a copy compiled for AVX-512 where there is that; `None` for
-/// any other pair.
-#[cfg(feature = "unsafe")]
-fn compare_wide<T: ResultType<U>, U: Copy>(
-    x1: &NdArray<T>,
-    x2: &NdArray<U>,
-    f: impl Fn(T::Out, T::Out) -> bool,
-) -> Option<NdArray<bool>> {
-    if x1.shape() != x2.shape() || !x1.is_c_contiguous() || !x2.is_c_contiguous() {
-        return None;
-    }
-    let (a, b) = (x1.c_data(), x2.c_data());
-    let mut out = vec![false; a.len()];
-    compare_slices(&a, &b, &mut out, f);
-    NdArray::from_vec(out, x1.shape()).ok()
-}
-
-#[cfg(feature = "unsafe")]
-widened! {
-    fn compare_slices[T: ResultType<U>, U: Copy, F: Fn(T::Out, T::Out) -> bool](a: &[T], b: &[U], out: &mut [bool], f: F) {
-        for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) {
-            *o = f(T::left(x), T::right(y));
-        }
-    }
-}
-
 macro_rules! comparison {
     ($name:ident, $what:literal, $bound:ident, |$a:ident, $b:ident| $body:expr) => {
         #[doc = concat!("`numpy.", stringify!($name), "(x1, x2)`: ", $what, " Both arrays become their common type first.")]
@@ -127,10 +99,6 @@ macro_rules! comparison {
         where
             T::Out: $bound,
         {
-            #[cfg(feature = "unsafe")]
-            if let Some(done) = compare_wide(x1, x2, |$a, $b| $body) {
-                return Ok(done);
-            }
             mixed(x1, x2, |$a, $b| $body)
         }
     };
@@ -186,13 +154,11 @@ pub fn isnan<T: FloatClass>(x: &NdArray<T>) -> NdArray<bool> {
         // blocks of simple loops, which the compiler turns into packed compares and narrowing stores
         let src = x.c_data();
         let mut out = vec![false; src.len()];
-        num_core::simd::wide(|| {
-            for (o, s) in out.chunks_mut(512).zip(src.chunks(512)) {
-                for (flag, &v) in o.iter_mut().zip(s) {
-                    *flag = v.is_nan_();
-                }
+        for (o, s) in out.chunks_mut(512).zip(src.chunks(512)) {
+            for (flag, &v) in o.iter_mut().zip(s) {
+                *flag = v.is_nan_();
             }
-        });
+        }
         return NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"));
     }
     x.map(|&a| a.is_nan_())

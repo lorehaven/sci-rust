@@ -419,26 +419,10 @@ impl<T: Clone> NdArray<T> {
     }
 
     /// [`Self::append_to`] for a matrix (not empty) whose rows are far apart in memory, over the buffer `buf`.
-    #[cfg(not(feature = "unsafe"))]
     fn append_transposed(&self, buf: &[T], out: &mut Vec<T>) {
         let (start, size) = (out.len(), self.size());
         out.resize(start + size, buf[self.offset].clone());
         self.for_each_tile_row(buf, &mut out[start..], |slot, value| slot.clone_from(value));
-    }
-
-    /// [`Self::append_to`] for a matrix (not empty) whose rows are far apart in memory, over the buffer `buf`: written into
-    /// the spare capacity of `out`, with no pass that fills it first.
-    #[cfg(feature = "unsafe")]
-    fn append_transposed(&self, buf: &[T], out: &mut Vec<T>) {
-        let (start, size) = (out.len(), self.size());
-        out.reserve(size);
-        self.for_each_tile_row(buf, &mut out.spare_capacity_mut()[..size], |slot, value| {
-            slot.write(value.clone());
-        });
-        // SAFETY: `reserve` made room for `size` more elements, and `for_each_tile_row` has written every one of them: its
-        // tiles cover each row and column of the `n0` by `n1 = size / n0` matrix, so each of the `size` slots. Should a
-        // `clone` panic the length is unchanged and what was written is only leaked.
-        unsafe { out.set_len(start + size) };
     }
 
     /// Calls `put(&mut dst[i * n1 + j], element (i, j))` for every element of the `n0` by `n1` matrix, in tiles of 32 by 32:
@@ -465,14 +449,7 @@ impl<T: Clone> NdArray<T> {
                         + isize::try_from(i).unwrap_or(0) * s0
                         + isize::try_from(j0).unwrap_or(0) * s1;
                     for r in &mut dst[i * n1 + j0..i * n1 + j1] {
-                        #[cfg(not(feature = "unsafe"))]
-                        let value = &buf[q as usize];
-                        // SAFETY: `q` is the index of element `(i, j)` of the matrix for an `i < n0` and a `j < n1`, so it
-                        // lies between the lowest and the highest index of the layout, which the `assert!` above has
-                        // checked to be inside `buf`.
-                        #[cfg(feature = "unsafe")]
-                        let value = unsafe { buf.get_unchecked(q as usize) };
-                        put(r, value);
+                        put(r, &buf[q as usize]);
                         q = q.wrapping_add(s1);
                     }
                 }

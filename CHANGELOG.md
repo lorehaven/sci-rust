@@ -19,11 +19,9 @@ compare against.
 
 ## Unreleased
 
-### The `unsafe` feature (2026-12-15)
-
-- **Added** an opt-in `unsafe` feature to `num-core`, `lapack-rs`, `num-rs` and `sci-rs`: AVX-512 copies of some kernels
-  picked at run time, a parked worker pool and lower threading thresholds (num-rs), an uninitialised-output transposed
-  copy (num-rs) and a prefetch (lapack-rs). The default build still has `#![forbid(unsafe_code)]`.
+- **Removed** the opt-in `unsafe` feature again (AVX-512 copies, worker pool, uninitialised transposed copy, prefetch): the
+  gain was 1.11 times for num-rs, 1.01 for sci-rs and 0.99 for lapack-rs on the catalogs, for four `unsafe` surfaces. All
+  four crates are `#![forbid(unsafe_code)]` with no cargo features.
 
 ### Faster and changed (2026-12-15, default build)
 
@@ -42,11 +40,19 @@ compare against.
   - `softmax`, `logsumexp`, `log_softmax` sum pairwise as NumPy does, and `spectrogram`, `csd`, `coherence`, `stft`
     use the batched real transform: last bits differ from before.
 - **Benchmarks** (idle Ryzen 9 9950X, committed in `*/perf`, against the run of the commit before): lapack-rs 0.95 to 0.93
-  Rust over Fortran, num-rs 1.52 to 1.79 over NumPy (639 cases faster, from 567), sci-rs 2.29 to 2.60 over SciPy (369
-  cases faster, from 339). With the `unsafe` feature: num-rs 1.10 times the default build's speed (several times on
-  the elementwise functions for 100 000 values and up), sci-rs 1.01, lapack-rs 1.02 (see `docs/performance/unsafe-feature.md`).
+  Rust over Fortran, num-rs 1.52 to 1.76 over NumPy (624 cases faster, from 567), sci-rs 2.29 to 2.57 over SciPy (362
+  cases faster, from 339).
   Several single-precision complex routines of lapack-rs time 30 to 45% slower than in the last run with the same
-  instruction counts (memory layout of the benchmark process; checked with callgrind on `clauu2`).
+  instruction counts (code and data layout; checked with callgrind on `clauu2`). Aligning loops (`-C llvm-args=-align-loops=32`)
+  fixes some and breaks others (geometric mean 3% worse), so it is not used.
+- **Faster** (num-rs): `rfft` 1.2 to 1.3 times and `irfft` 6 to 7% on a single vector (the two halves of the symmetric
+  post-processing are made in one pass, bit for bit the same values: `rfft 1024` 3.2 to 2.5 µs, `rfft 65536` 236 to 188 µs,
+  `rfft 1e6` 4.85 to 4.17 ms, all now ahead of NumPy), and `rfft` along an inner axis of a large array goes through
+  the batched row kernel (a transposed copy first). These two figures are not yet in the committed `perf` results.
+- **Faster** (num-rs, sci-rs): `mean` along the last axis of `f64` data 3 to 4 times (no conversion buffer), `cumsum`/`cumprod`
+  of a one-dimensional array 15 to 40% (no copy first), `find_peaks` with `distance` 20% (branch-free selection, integer sort
+  keys).
+- **Fixed** two `fortran-array` tests that expect the debug-only subscript check now run in debug builds only.
 - **Fixed** two num-rs unit tests that compared `tanh` against the system's libm and failed with the CI image's glibc
   (the nightly `coverage` stage).
 

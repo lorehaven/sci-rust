@@ -1,7 +1,6 @@
 //! `scipy.spatial.distance`: the distance functions between two vectors, `pdist`, `cdist`, `squareform`, `distance_matrix`.
 
 use crate::special as sp;
-use crate::widest::widened;
 use crate::{ErrorKind, NumError, Result};
 
 fn value_error(message: impl Into<String>) -> NumError {
@@ -474,30 +473,28 @@ impl Direct {
     }
 }
 
-widened! {
-    /// The work of [`Columns::row`]: sixteen vectors at a time, then four, then one.
-    fn columns_row(
-        columns: &Columns,
-        a: &[f64],
-        js: std::ops::Range<usize>,
-        init: f64,
-        step: impl Fn(f64, f64, f64) -> f64 + Copy,
-        finish: impl Fn(usize, &mut [f64]) + Copy,
-        out: &mut Vec<f64>,
-    ) {
-        let mut j = js.start;
-        while j + 16 <= js.end {
-            columns.lanes::<16>(a, j, init, step, finish, out);
-            j += 16;
-        }
-        while j + 4 <= js.end {
-            columns.lanes::<4>(a, j, init, step, finish, out);
-            j += 4;
-        }
-        while j < js.end {
-            columns.lanes::<1>(a, j, init, step, finish, out);
-            j += 1;
-        }
+/// The work of [`Columns::row`]: sixteen vectors at a time, then four, then one.
+fn columns_row(
+    columns: &Columns,
+    a: &[f64],
+    js: std::ops::Range<usize>,
+    init: f64,
+    step: impl Fn(f64, f64, f64) -> f64 + Copy,
+    finish: impl Fn(usize, &mut [f64]) + Copy,
+    out: &mut Vec<f64>,
+) {
+    let mut j = js.start;
+    while j + 16 <= js.end {
+        columns.lanes::<16>(a, j, init, step, finish, out);
+        j += 16;
+    }
+    while j + 4 <= js.end {
+        columns.lanes::<4>(a, j, init, step, finish, out);
+        j += 4;
+    }
+    while j < js.end {
+        columns.lanes::<1>(a, j, init, step, finish, out);
+        j += 1;
     }
 }
 

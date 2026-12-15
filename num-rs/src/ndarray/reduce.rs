@@ -627,11 +627,24 @@ impl<T: Clone> NdArray<T> {
         {
             // the last axis: each lane is a slice, added pairwise and converted on the way, with no array of floats made
             let len = self.shape[ax];
-            if let Some(data) = self.with_contiguous(|v| {
-                v.chunks(len)
-                    .map(|lane| pairwise_sum_f64(lane) / len as f64)
-                    .collect::<Vec<f64>>()
-            }) {
+            // (`f64` lanes are added as they are: the same splits, with no conversion into a buffer first)
+            let plain = (self as &dyn std::any::Any).downcast_ref::<NdArray<f64>>();
+            if let Some(data) = plain.map_or_else(
+                || {
+                    self.with_contiguous(|v| {
+                        v.chunks(len)
+                            .map(|lane| pairwise_sum_f64(lane) / len as f64)
+                            .collect::<Vec<f64>>()
+                    })
+                },
+                |p| {
+                    p.with_contiguous(|v| {
+                        v.chunks(len)
+                            .map(|lane| pairwise_sum(lane) / len as f64)
+                            .collect::<Vec<f64>>()
+                    })
+                },
+            ) {
                 return NdArray::from_vec(data, &self.shape[..ax]);
             }
         }
@@ -716,6 +729,8 @@ impl<T: Clone> NdArray<T> {
     /// The flattened array for `None`, else the array itself and the axis.
     pub(crate) fn flat_or_axis(&self, axis: Option<isize>) -> Result<(Self, usize)> {
         match axis {
+            // (a one-dimensional array is its own flattening: no copy of it)
+            None if self.ndim() == 1 => Ok((self.view(), 0)),
             None => Ok((self.flatten(), 0)),
             Some(axis) => Ok((self.view(), normalize_axis(axis, self.ndim())?)),
         }

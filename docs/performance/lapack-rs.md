@@ -25,8 +25,8 @@ The catalog of `lapack-rs/benches/catalog.rs` calls every routine in Rust and in
 ## The machine
 
 ```text
-date:      2026-12-15T06:28:59Z
-commit:    b07b25582ca723082acc96d11ff86781fab72fe7 + uncommitted working-tree changes
+date:      2026-12-15T09:40:06Z
+commit:    48bbe6320d134861f0f87893a0a20b83a54b08a5 + uncommitted working-tree changes
 kernel:    Linux 7.3.6-arch1-2 x86_64
 cpu:       AMD Ryzen 9 9950X 16-Core Processor
 threads:   32

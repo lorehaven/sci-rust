@@ -1,7 +1,6 @@
 //! Linear filtering: `lfilter`, `lfilter_zi`, `filtfilt`, `sosfilt`, `sosfilt_zi`, `sosfiltfilt`, `convolve`, `correlate`,
 //! `fftconvolve`, `deconvolve`, `freqz`.
 
-use crate::widest::widened;
 use std::f64::consts::PI;
 
 use num_core::Complex;
@@ -411,24 +410,22 @@ pub fn deconvolve(signal: &[f64], divisor: &[f64]) -> Result<(Vec<f64>, Vec<f64>
     Ok((quot, rem))
 }
 
-widened! {
-    /// Horner evaluation of the polynomial `c[0] + c[1] z + ...` at every point `z = zr + i zi`, in struct-of-arrays form so that the
-    /// loop over the points vectorises. Returns the real and imaginary parts.
-    #[inline(never)]
-    fn horner_unit_circle(c: &[f64], zr: &[f64], zi: &[f64]) -> (Vec<f64>, Vec<f64>) {
-        let n = zr.len();
-        let zi = &zi[..n];
-        let mut hr = vec![0.0; n];
-        let mut hi = vec![0.0; n];
-        for &ck in c.iter().rev() {
-            for (((hr, hi), &zr), &zi) in hr.iter_mut().zip(hi.iter_mut()).zip(zr).zip(zi) {
-                let (r, i) = (*hr, *hi);
-                *hr = r * zr - i * zi + ck;
-                *hi = r * zi + i * zr;
-            }
+/// Horner evaluation of the polynomial `c[0] + c[1] z + ...` at every point `z = zr + i zi`, in struct-of-arrays form so that the
+/// loop over the points vectorises. Returns the real and imaginary parts.
+#[inline(never)]
+fn horner_unit_circle(c: &[f64], zr: &[f64], zi: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let n = zr.len();
+    let zi = &zi[..n];
+    let mut hr = vec![0.0; n];
+    let mut hi = vec![0.0; n];
+    for &ck in c.iter().rev() {
+        for (((hr, hi), &zr), &zi) in hr.iter_mut().zip(hi.iter_mut()).zip(zr).zip(zi) {
+            let (r, i) = (*hr, *hi);
+            *hr = r * zr - i * zi + ck;
+            *hi = r * zi + i * zr;
         }
-        (hr, hi)
     }
+    (hr, hi)
 }
 
 /// Element-wise complex quotient `(nr + i ni) / (dr + i di)`.

@@ -147,7 +147,12 @@ pub fn firwin2(
             }
         })
         .collect();
-    let full = fft::irfft(&NdArray::from_values(spectrum), None, -1, Norm::Backward)?.to_vec();
+    let full = crate::fft::take(fft::irfft(
+        &NdArray::from_values(spectrum),
+        None,
+        -1,
+        Norm::Backward,
+    )?);
     let wind = get_window(window, numtaps, false)?;
     Ok(full.iter().zip(&wind).map(|(a, b)| a * b).collect())
 }

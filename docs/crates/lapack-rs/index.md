@@ -20,7 +20,7 @@ Every routine of reference LAPACK (`SRC/`, `BLAS/SRC/`, `INSTALL/`) plus the tes
 | Version | 0.1.0, edition 2024, MIT |
 | Features | none |
 | Dependencies | `fortran-array`, `num-core` (dev: `rstest`, `criterion`) |
-| Unsafe | forbidden by default; opt-in `unsafe` feature |
+| Unsafe | forbidden |
 | Reference | `Reference-LAPACK/lapack` commit `472b3a0fcbc5e90bf30a41b13ead24e40fff54ce` (2026-10-30, `v3.12.1-949-g472b3a0fc`) |
 | Public functions | 2861, in 472 modules (BLAS under `lapack_rs::blas::`) |
 

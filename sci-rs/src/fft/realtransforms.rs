@@ -29,7 +29,7 @@ fn cfft(v: Vec<C>, inverse: bool) -> Result<Vec<C>> {
         fft::fft(&a, None, 0, Norm::Backward)?
     };
     debug_assert_eq!(out.size(), n);
-    Ok(out.to_vec())
+    Ok(out.into_data().into_parts().0)
 }
 
 /// The kind of transform: cosine or sine.
@@ -63,7 +63,12 @@ fn raw_lane(kind: Kind, ty: usize, x: &[f64]) -> Result<Vec<f64>> {
             for i in 0..n / 2 {
                 v[n - 1 - i] = x[2 * i + 1];
             }
-            let half = fft::rfft(&NdArray::from_values(v), None, -1, Norm::Backward)?.to_vec();
+            let half = crate::fft::take(fft::rfft(
+                &NdArray::from_values(v),
+                None,
+                -1,
+                Norm::Backward,
+            )?);
             Ok((0..n)
                 .map(|k| {
                     let z = if k < half.len() {
@@ -218,7 +223,9 @@ fn raw_batch(kind: Kind, ty: usize, data: &[f64], n: usize) -> Result<Vec<f64>> 
             -1,
             Norm::Backward,
         )?
-        .to_vec())
+        .into_data()
+        .into_parts()
+        .0)
     };
     match (kind, ty) {
         (Kind::Cos, 1) => {
@@ -293,7 +300,9 @@ fn raw_batch(kind: Kind, ty: usize, data: &[f64], n: usize) -> Result<Vec<f64>> 
                 -1,
                 Norm::Forward,
             )?
-            .to_vec();
+            .into_data()
+            .into_parts()
+            .0;
             let mut out = vec![0.0; data.len()];
             for (ul, y) in u.chunks_exact(n).zip(out.chunks_exact_mut(n)) {
                 for i in 0..n.div_ceil(2) {
@@ -322,7 +331,9 @@ fn raw_batch(kind: Kind, ty: usize, data: &[f64], n: usize) -> Result<Vec<f64>> 
                 -1,
                 Norm::Backward,
             )?
-            .to_vec();
+            .into_data()
+            .into_parts()
+            .0;
             let mut out = vec![0.0; data.len()];
             for (bl, y) in big.chunks_exact(m).zip(out.chunks_exact_mut(n)) {
                 for q in 0..m {
@@ -530,11 +541,11 @@ fn along(
     NdArray::from_vec(moved, x.shape())
 }
 
-/// `dst` (`cols x rows`) = the transpose of `src` (`rows x cols`). Tiles of 8 x 8 go through a small local array so that the reads
+/// `dst` (`cols x rows`) = the transpose of `src` (`rows x cols`). Tiles of 16 x 16 go through a small local array so that the reads
 /// and the writes are whole cache lines (a power-of-two row length would otherwise map a tile's lines onto the same cache sets).
 #[inline(never)]
 fn transpose_blocked(src: &[f64], dst: &mut [f64], rows: usize, cols: usize) {
-    const B: usize = 8;
+    const B: usize = 16;
     let (src, dst) = (&src[..rows * cols], &mut dst[..rows * cols]);
     let (full_r, full_c) = (rows - rows % B, cols - cols % B);
     for r0 in (0..full_r).step_by(B) {

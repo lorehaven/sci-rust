@@ -174,6 +174,8 @@ mod tests_fortran_semantics {
     }
 
     #[test]
+    // the check is made in debug builds only (see `FortranArray` subscripts)
+    #[cfg(debug_assertions)]
     #[should_panic(expected = "must be at least 1")]
     fn a_subscript_below_the_lower_bound_panics() {
         let a = a23();
@@ -233,6 +235,8 @@ mod tests_fortran_semantics {
     }
 
     #[test]
+    // the check is made in debug builds only (see `FortranArray` subscripts)
+    #[cfg(debug_assertions)]
     #[should_panic(expected = "must be at least -1")]
     fn a_declared_lower_bound_is_checked() {
         let m = FortranArray::with_bounds(vec![1., 2., 3., 4.], &[(-1, 0), (1, 2)]);

@@ -15,4 +15,3 @@ Every public item of `num_core`, grouped by the source module that defines it. I
 | [float](api-float.md) | 1 |
 | [identities](api-identities.md) | 5 |
 | [primitive](api-primitive.md) | 3 |
-| [simd](api-simd.md) | 2 |

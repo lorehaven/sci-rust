@@ -5,6 +5,11 @@ mod fftlog;
 mod hermitian;
 mod realtransforms;
 
+/// The elements of a transform result in C order, without a copy when the array is the only owner of its buffer.
+pub(crate) fn take<T: Clone>(a: num_rs::ndarray::NdArray<T>) -> Vec<T> {
+    a.into_data().into_parts().0
+}
+
 pub use fftlog::{fht, fhtoffset, ifht};
 pub use hermitian::{hfft2, hfftn, ihfft2, ihfftn};
 pub use num_rs::fft::{

@@ -1,7 +1,6 @@
 //! Orthogonal polynomials: the `eval_*` functions (integer degree, by the three-term recurrences) and the `roots_*` functions
 //! (the nodes and weights of the Gaussian quadratures, by the Golub-Welsch eigenproblem, polished by Newton's method).
 
-use crate::widest::widened;
 use std::f64::consts::PI;
 
 use num_rs::ndarray::NdArray;
@@ -194,36 +193,34 @@ fn golub_welsch(a: &[f64], b: &[f64], mu0: f64) -> Result<Quadrature> {
     Ok(Quadrature { x, w })
 }
 
-widened! {
-    /// The values `(p_n, p_(n-1))` at every point of `x` of the recurrence `p_(k+1) = step(k, x, p_k, p_(k-1))` from `p_0 = 1` and
-    /// `p_1 = first(x)`, for `n >= 1`: the operations of `recur`, at several points side by side.
-    fn recur_at(
-        n: usize,
-        x: &[f64],
-        first: impl Fn(f64) -> f64,
-        step: impl Fn(u32, f64, f64, f64) -> f64,
-    ) -> (Vec<f64>, Vec<f64>) {
-        const L: usize = 32;
-        let mut values = vec![0.0; x.len()];
-        let mut before = vec![0.0; x.len()];
-        for ((xs, out), out_before) in x
-            .chunks(L)
-            .zip(values.chunks_mut(L))
-            .zip(before.chunks_mut(L))
-        {
-            let mut at = [0.0; L];
-            at[..xs.len()].copy_from_slice(xs);
-            let (mut a, mut b) = ([1.0; L], at.map(&first));
-            for k in 1..n as u32 {
-                let c = std::array::from_fn(|t| step(k, at[t], b[t], a[t]));
-                a = b;
-                b = c;
-            }
-            out.copy_from_slice(&b[..xs.len()]);
-            out_before.copy_from_slice(&a[..xs.len()]);
+/// The values `(p_n, p_(n-1))` at every point of `x` of the recurrence `p_(k+1) = step(k, x, p_k, p_(k-1))` from `p_0 = 1` and
+/// `p_1 = first(x)`, for `n >= 1`: the operations of `recur`, at several points side by side.
+fn recur_at(
+    n: usize,
+    x: &[f64],
+    first: impl Fn(f64) -> f64,
+    step: impl Fn(u32, f64, f64, f64) -> f64,
+) -> (Vec<f64>, Vec<f64>) {
+    const L: usize = 32;
+    let mut values = vec![0.0; x.len()];
+    let mut before = vec![0.0; x.len()];
+    for ((xs, out), out_before) in x
+        .chunks(L)
+        .zip(values.chunks_mut(L))
+        .zip(before.chunks_mut(L))
+    {
+        let mut at = [0.0; L];
+        at[..xs.len()].copy_from_slice(xs);
+        let (mut a, mut b) = ([1.0; L], at.map(&first));
+        for k in 1..n as u32 {
+            let c = std::array::from_fn(|t| step(k, at[t], b[t], a[t]));
+            a = b;
+            b = c;
         }
-        (values, before)
+        out.copy_from_slice(&b[..xs.len()]);
+        out_before.copy_from_slice(&a[..xs.len()]);
     }
+    (values, before)
 }
 
 /// SciPy's `_gen_roots_and_weights`: the nodes are the eigenvalues of the Jacobi matrix (diagonal `a`, off-diagonal `b`; no

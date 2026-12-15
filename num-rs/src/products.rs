@@ -42,18 +42,6 @@ const BLOCK_COLUMNS: usize = 512;
 const BLOCK_ROWS: usize = 128;
 /// Products with fewer multiply-adds than this run on one thread.
 const THREAD_THRESHOLD: usize = 1 << 22;
-/// [`THREAD_THRESHOLD`] and [`WORK_PER_THREAD`] of the matrix products: much smaller with the `unsafe` feature, whose pool
-/// hands out a part in about a microsecond.
-const MATRIX_THRESHOLD: usize = if cfg!(feature = "unsafe") {
-    1 << 19
-} else {
-    THREAD_THRESHOLD
-};
-const MATRIX_PER_THREAD: usize = if cfg!(feature = "unsafe") {
-    1 << 18
-} else {
-    WORK_PER_THREAD
-};
 
 /// Multiply-adds a thread must get to be worth its start (about a millisecond): measured, 8 threads beat 32 on a 256 square
 /// product, and the thread count is capped as the elementwise kernels' is.
@@ -143,7 +131,7 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
                 .min(work / WORK_PER_THREAD)
                 .max(1);
             let rows_per = n.div_ceil(threads);
-            crate::pool::map(
+            crate::parts::map(
                 c.chunks_mut(rows_per).enumerate().collect(),
                 |(t, chunk)| {
                     for (i, out) in chunk.iter_mut().enumerate() {
@@ -159,10 +147,10 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         }
         return c;
     }
-    let threads = if n * k * m >= MATRIX_THRESHOLD {
+    let threads = if n * k * m >= THREAD_THRESHOLD {
         crate::parallel::cores()
             .min(n)
-            .min(n * k * m / MATRIX_PER_THREAD)
+            .min(n * k * m / WORK_PER_THREAD)
             .max(1)
     } else {
         1
@@ -172,7 +160,7 @@ pub(crate) fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) ->
         return c;
     }
     let rows_per = n.div_ceil(threads);
-    crate::pool::map(
+    crate::parts::map(
         c.chunks_mut(rows_per * m).enumerate().collect(),
         |(t, chunk)| {
             gemm_rows(a, b, chunk, t * rows_per, k, m);

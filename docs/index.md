@@ -6,7 +6,7 @@ permalink: /
 
 # Sci-rust
 
-Scientific computing in pure, safe Rust: a port of reference LAPACK, a port of NumPy, and the array types they stand on. Six crates in one workspace, no C or Fortran at build time, and `#![forbid(unsafe_code)]` in the default build (an opt-in [`unsafe` feature](guides/workspace-and-features.md) trades that for speed).
+Scientific computing in pure, safe Rust: a port of reference LAPACK, a port of NumPy, and the array types they stand on. Six crates in one workspace, no C or Fortran at build time, and `#![forbid(unsafe_code)]` where it counts.
 
 | Crate | What it is | Public items |
 |---|---|---:|

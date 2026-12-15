@@ -15,11 +15,7 @@
 //! - [`Float`]: the floating-point operations, implemented for `f32` and `f64`.
 //! - [`complex::Complex`] and [`complex::ComplexFloat`].
 
-#![cfg_attr(not(feature = "unsafe"), forbid(unsafe_code))]
-#![cfg_attr(
-    feature = "unsafe",
-    deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)
-)]
+#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![deny(missing_debug_implementations)]
 #![allow(
@@ -38,7 +34,6 @@ pub mod complex;
 mod float;
 mod identities;
 mod primitive;
-pub mod simd;
 
 pub use complex::Complex;
 pub use float::Float;

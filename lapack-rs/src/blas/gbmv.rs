@@ -137,28 +137,17 @@ pub fn zgbmv(
 const AHEAD: usize = 8;
 
 /// Asks for the cache line of `a[at]` before it is needed. In a band matrix with a large leading dimension every
-/// column is in cache lines of its own, which the hardware does not fetch ahead by itself. The safe build can only
-/// load the element (and throw it away); with the `unsafe` feature it is a prefetch instruction, which does not hold
-/// up the instructions after it.
+/// column is in cache lines of its own, which the hardware does not fetch ahead by itself. Safe code can only load the
+/// element (and throw it away).
 #[inline]
 fn prefetch<N: Copy>(a: &[N], at: usize) {
     let Some(v) = a.get(at) else {
         return;
     };
-    #[cfg(all(feature = "unsafe", target_arch = "x86_64"))]
-    {
-        use std::arch::x86_64::{_MM_HINT_T0, _mm_prefetch};
-        // SAFETY: SSE is part of x86-64, and a prefetch is only a hint: it reads nothing into the program. The
-        // address is that of an element of `a`.
-        unsafe { _mm_prefetch::<_MM_HINT_T0>(std::ptr::from_ref(v).cast()) };
-    }
-    #[cfg(not(all(feature = "unsafe", target_arch = "x86_64")))]
-    {
-        // Only for four-byte elements: with wider ones the extra load costs more than it saves (measured: `sgbmv`
-        // at `lda = 1000` runs more than twice as fast with it, `dgbmv` half as fast).
-        if core::mem::size_of::<N>() == 4 {
-            std::hint::black_box(*v);
-        }
+    // Only for four-byte elements: with wider ones the extra load costs more than it saves (measured: `sgbmv` at
+    // `lda = 1000` runs more than twice as fast with it, `dgbmv` half as fast).
+    if core::mem::size_of::<N>() == 4 {
+        std::hint::black_box(*v);
     }
 }
 

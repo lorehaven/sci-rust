@@ -10,7 +10,6 @@ use crate::dtype::Promote;
 use crate::error::{NumError, Result};
 use crate::ndarray::NdArray;
 use crate::promotion::{Arith, ResultType, TrueDiv};
-use crate::widest::widened;
 use num_core::{Complex, Float, One, Zero};
 
 fn binary<T: Copy, U>(a: &NdArray<T>, b: &NdArray<T>, f: impl Fn(T, T) -> U) -> Result<NdArray<U>> {
@@ -60,41 +59,18 @@ type Kernel32 = fn(&[f32], &mut [f32]);
 
 /// Elements per thread below which a kernel call is not split: a block kernel takes one or two nanoseconds an element, and a
 /// thread costs 20 to 30 microseconds to start (a call spawns them one after the other), so a part should hold about 100
-/// microseconds of work. With the `unsafe` feature the threads are already there and a part costs about a microsecond to hand
-/// out, so that a part of about 10 microseconds is worth it (measured on `log` and `sin`: 30 000 values take 32 and 24
-/// microseconds on one thread, 14 and 13 on four).
-pub(crate) const PER_THREAD: usize = if cfg!(feature = "unsafe") {
-    8192
-} else {
-    65_536
-};
+/// microseconds of work.
+pub(crate) const PER_THREAD: usize = 65_536;
 
 /// [`PER_THREAD`] for the kernels that take about twice as long (`tan`, `tanh`).
-const PER_THREAD_HEAVY: usize = if cfg!(feature = "unsafe") {
-    4096
-} else {
-    24_576
-};
+const PER_THREAD_HEAVY: usize = 24_576;
 
 /// [`PER_THREAD`] for the kernels of two arrays (`arctan2`, `angle`, `power`).
-const PER_THREAD_PAIRS: usize = if cfg!(feature = "unsafe") {
-    8192
-} else {
-    16_384
-};
+const PER_THREAD_PAIRS: usize = 16_384;
 
 /// For the kernels (exp, exp2) that are so cheap (half a nanosecond an element) that writing the fresh output costs as much as
-/// computing it. Starting threads for them was measured slower with every thread count, so the default build does not split;
-/// the pool of the `unsafe` build gains from 100 000 elements on (47 to 29 microseconds with eight threads).
-const PER_THREAD_CHEAP: usize = if cfg!(feature = "unsafe") {
-    16_384
-} else {
-    usize::MAX / 2
-};
-
-/// How many times more values a part of an `f32` kernel holds with the pool: it takes a quarter of the time or less of the
-/// `f64` one. (The default build's thresholds are as they were.)
-const F32_SCALE: usize = if cfg!(feature = "unsafe") { 4 } else { 1 };
+/// computing it, so that threads only add start-up and page-fault contention: measured slower with every thread count.
+const PER_THREAD_CHEAP: usize = usize::MAX / 2;
 
 /// `part[i] = kernel(src[i])`, `BLOCK` at a time: the elements become `f64` in a block, the kernel fills a block of results
 /// (straight-line code that the compiler vectorises, see [`crate::vecmath`]) and these are converted to the result type.
@@ -153,20 +129,16 @@ where
         Box::new(out)
     } else if TypeId::of::<T::Float>() == TypeId::of::<f32>() {
         let mut out = vec![0.0_f32; src.len()];
-        crate::parallel::fill_parallel(
-            &mut out,
-            per_thread.saturating_mul(F32_SCALE),
-            |start, part| {
-                if let (Some(k), Some(p)) = (kernel32, plain32) {
-                    // single precision all the way: no conversion
-                    for (ib, ob) in p[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
-                        k(ib, ob);
-                    }
-                } else {
-                    fill_part(&src[start..], part, kernel);
+        crate::parallel::fill_parallel(&mut out, per_thread, |start, part| {
+            if let (Some(k), Some(p)) = (kernel32, plain32) {
+                // single precision all the way: no conversion
+                for (ib, ob) in p[start..].chunks(BLOCK).zip(part.chunks_mut(BLOCK)) {
+                    k(ib, ob);
                 }
-            },
-        );
+            } else {
+                fill_part(&src[start..], part, kernel);
+            }
+        });
         Box::new(out)
     } else {
         let mut out = vec![T::Float::zero(); src.len()];
@@ -1667,7 +1639,7 @@ pub fn convolve<T: Copy + Zero + Add<Output = T> + Mul<Output = T>>(
     };
     let (n, m) = (long.len(), short.len());
     let mut full = vec![T::zero(); n + m - 1];
-    convolve_wide(&long, &short, &mut full);
+    convolve_into(&long, &short, &mut full);
     let out = match mode {
         ConvolveMode::Full => full,
         ConvolveMode::Same => full[(m - 1) / 2..(m - 1) / 2 + n].to_vec(),
@@ -1694,10 +1666,12 @@ fn add_shifted<T: Copy + Add<Output = T> + Mul<Output = T>>(
     }
 }
 
-widened! {
-    pub(crate) fn convolve_wide[T: Copy + Add<Output = T> + Mul<Output = T>](long: &[T], short: &[T], out: &mut [T]) {
-        convolve_full(long, short, out);
-    }
+pub(crate) fn convolve_into<T: Copy + Add<Output = T> + Mul<Output = T>>(
+    long: &[T],
+    short: &[T],
+    out: &mut [T],
+) {
+    convolve_full(long, short, out);
 }
 
 /// Adds the full convolution of `long` with `short` (no longer than it) to `out`, which holds zeros.

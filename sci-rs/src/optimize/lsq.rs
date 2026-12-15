@@ -4,7 +4,6 @@
 //! The minimisers are Levenberg-Marquardt iterations run to tight tolerances, so the solutions agree with SciPy's (MINPACK) to the
 //! accuracy of SciPy's own stopping rules; the iteration counts do not.
 
-use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use crate::{ErrorKind, NumError, Result};
@@ -41,13 +40,11 @@ fn dot_fast(a: &[f64], b: &[f64]) -> f64 {
     ((acc[0] + acc[1]) + (acc[2] + acc[3])) + tail
 }
 
-widened! {
-    /// `y += a * x`.
-    #[inline(never)]
-    fn axpy(y: &mut [f64], a: f64, x: &[f64]) {
-        for (yi, &xi) in y.iter_mut().zip(x) {
-            *yi += a * xi;
-        }
+/// `y += a * x`.
+#[inline(never)]
+fn axpy(y: &mut [f64], a: f64, x: &[f64]) {
+    for (yi, &xi) in y.iter_mut().zip(x) {
+        *yi += a * xi;
     }
 }
 
@@ -555,18 +552,16 @@ pub fn nnls(a: &[Vec<f64>], b: &[f64]) -> Result<(Vec<f64>, f64)> {
     Ok((x, norm(&r)))
 }
 
-widened! {
-    /// For each column `j < n` of the rows, the sum of `row[j] * factor` over the `(row, factor)` pairs in order.
-    fn column_sums['a](rows: impl Iterator<Item = (&'a [f64], f64)>, n: usize) -> Vec<f64> {
-        // the start of the sum of an iterator of f64
-        let mut sums = vec![std::iter::empty::<f64>().sum(); n];
-        for (row, factor) in rows {
-            for (s, &v) in sums.iter_mut().zip(row) {
-                *s += v * factor;
-            }
+/// For each column `j < n` of the rows, the sum of `row[j] * factor` over the `(row, factor)` pairs in order.
+fn column_sums<'a>(rows: impl Iterator<Item = (&'a [f64], f64)>, n: usize) -> Vec<f64> {
+    // the start of the sum of an iterator of f64
+    let mut sums = vec![std::iter::empty::<f64>().sum(); n];
+    for (row, factor) in rows {
+        for (s, &v) in sums.iter_mut().zip(row) {
+            *s += v * factor;
         }
-        sums
     }
+    sums
 }
 
 /// Least squares on the columns in `idx` (zero elsewhere), by the normal equations refined once.

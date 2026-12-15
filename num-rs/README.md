@@ -119,7 +119,7 @@ and in NumPy on the same inputs: element-wise functions, broadcasting, reduction
 manipulation, statistics, random numbers, polynomials, NaN functions, masked arrays and strings. `scripts/ci-numpy-bench.sh`
 runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.csv`) and `tools/perf_compare.py` compares a run
 with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The speed-up is NumPy's time over
-num-rs's, so above 1 num-rs is faster; the committed run's geometric mean is 1.79.
+num-rs's, so above 1 num-rs is faster; the committed run's geometric mean is 1.76.
 
 Where num-rs is behind (on a Ryzen 9 9950X, built for x86-64-v3): the logarithms, `exp` and `exp2`, `tan`, `tanh` and `cbrt`, where
 NumPy runs AVX2/AVX-512 kernels chosen at run time, which safe Rust without `-C target-cpu` does not reach; sorting random

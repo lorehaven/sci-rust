@@ -264,7 +264,7 @@ fn solve_left_n<N: Number + Scalar>(
         for col in b_data.chunks(ldbu).take(nu) {
             top.extend((0..nb).map(|l| col[pivot(l)]));
         }
-        kernel::update_narrow::<N, true>(
+        kernel::update::<N, true>(
             (r1 - r0, nu, nb),
             |l| &a_data[pivot(l) * ldau + r0..pivot(l) * ldau + r1],
             |l, j| Some(top[j * nb + l]),

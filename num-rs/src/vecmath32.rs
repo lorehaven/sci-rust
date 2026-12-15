@@ -12,7 +12,6 @@
 #![allow(clippy::excessive_precision, clippy::approx_constant)] // the constants are written as the sources of the formulas write them
 
 use crate::vecmath::{BLOCK, cos_block, exp_block, log_block, sin_block};
-use crate::widest::widened;
 
 /// `a * b + c` fused where the build has the instruction, else two operations (where `mul_add` would be a library call).
 #[inline(always)]
@@ -56,111 +55,107 @@ fn run(
 
 const MAGIC: f32 = 12_582_912.0; // 1.5 * 2^23
 
-widened! {
-    /// `e^x` of a block, for `|x| < 86` (the result is then a normal number).
-    ///
-    /// `x = n ln2 + r` with `|r| <= ln2 / 2` (`ln2` in two pieces, the first with so few bits that `n` times it is exact), and
-    /// `e^r = 1 + r + r^2 p(r)` with `p` of degree five; the result is that times `2^n`, which is made in the exponent field.
-    #[inline(never)]
-    pub(crate) fn exp_block32(xs: &[f32], out: &mut [f32]) {
-        const LOG2E: f32 = 1.442_695_040_9;
-        const LN2_HI: f32 = 0.693_359_375;
-        const LN2_LO: f32 = -2.121_944_4e-4;
-        run(
-            xs,
-            out,
-            |x| x.abs() < 86.0,
-            |x| {
-                let t = x * LOG2E + MAGIC;
-                let n = t - MAGIC;
-                // the integer as the low bits of the sum
-                let ni = t.to_bits().wrapping_sub(MAGIC.to_bits()) as i32;
-                let r = fma(n, -LN2_LO, fma(n, -LN2_HI, x));
-                let p = fma(
+/// `e^x` of a block, for `|x| < 86` (the result is then a normal number).
+///
+/// `x = n ln2 + r` with `|r| <= ln2 / 2` (`ln2` in two pieces, the first with so few bits that `n` times it is exact), and
+/// `e^r = 1 + r + r^2 p(r)` with `p` of degree five; the result is that times `2^n`, which is made in the exponent field.
+#[inline(never)]
+pub(crate) fn exp_block32(xs: &[f32], out: &mut [f32]) {
+    const LOG2E: f32 = 1.442_695_040_9;
+    const LN2_HI: f32 = 0.693_359_375;
+    const LN2_LO: f32 = -2.121_944_4e-4;
+    run(
+        xs,
+        out,
+        |x| x.abs() < 86.0,
+        |x| {
+            let t = x * LOG2E + MAGIC;
+            let n = t - MAGIC;
+            // the integer as the low bits of the sum
+            let ni = t.to_bits().wrapping_sub(MAGIC.to_bits()) as i32;
+            let r = fma(n, -LN2_LO, fma(n, -LN2_HI, x));
+            let p = fma(
+                fma(
                     fma(
                         fma(
-                            fma(
-                                fma(1.987_569_15e-4, r, 1.398_199_950_7e-3),
-                                r,
-                                8.333_451_907_3e-3,
-                            ),
+                            fma(1.987_569_15e-4, r, 1.398_199_950_7e-3),
                             r,
-                            4.166_579_589_4e-2,
+                            8.333_451_907_3e-3,
                         ),
                         r,
-                        1.666_666_545_9e-1,
+                        4.166_579_589_4e-2,
                     ),
                     r,
-                    5.000_000_120_1e-1,
-                );
-                let e = fma(p * r, r, r) + 1.0;
-                let scale = f32::from_bits(((ni + 127) << 23) as u32);
-                e * scale
-            },
-            exp_block,
-        );
-    }
+                    1.666_666_545_9e-1,
+                ),
+                r,
+                5.000_000_120_1e-1,
+            );
+            let e = fma(p * r, r, r) + 1.0;
+            let scale = f32::from_bits(((ni + 127) << 23) as u32);
+            e * scale
+        },
+        exp_block,
+    );
 }
 
-widened! {
-    /// `ln x` of a block, for a positive normal `x`.
-    ///
-    /// `x = 2^e m` with `m` in `[sqrt(1/2), sqrt 2)`, `f = m - 1` (exact), `ln m = f - f^2 / 2 + f^3 q(f)` with `q` of degree eight,
-    /// and `ln x = e ln2 + ln m`, `ln2` in two pieces.
-    #[inline(never)]
-    pub(crate) fn log_block32(xs: &[f32], out: &mut [f32]) {
-        const LN2_HI: f32 = 0.693_359_375;
-        const LN2_LO: f32 = -2.121_944_4e-4;
-        run(
-            xs,
-            out,
-            |x| (f32::MIN_POSITIVE..=f32::MAX).contains(&x),
-            |x| {
-                let b = x.to_bits();
-                let mut e = ((b >> 23) as i32 - 127) as f32;
-                let m = f32::from_bits((b & 0x007F_FFFF) | 0x3F80_0000);
-                // m in [1, 2): above sqrt 2 take half of it and one more exponent
-                let high = m > std::f32::consts::SQRT_2;
-                let m = if high { m * 0.5 } else { m };
-                e += if high { 1.0 } else { 0.0 };
-                let f = m - 1.0;
-                let z = f * f;
-                let q = fma(
+/// `ln x` of a block, for a positive normal `x`.
+///
+/// `x = 2^e m` with `m` in `[sqrt(1/2), sqrt 2)`, `f = m - 1` (exact), `ln m = f - f^2 / 2 + f^3 q(f)` with `q` of degree eight,
+/// and `ln x = e ln2 + ln m`, `ln2` in two pieces.
+#[inline(never)]
+pub(crate) fn log_block32(xs: &[f32], out: &mut [f32]) {
+    const LN2_HI: f32 = 0.693_359_375;
+    const LN2_LO: f32 = -2.121_944_4e-4;
+    run(
+        xs,
+        out,
+        |x| (f32::MIN_POSITIVE..=f32::MAX).contains(&x),
+        |x| {
+            let b = x.to_bits();
+            let mut e = ((b >> 23) as i32 - 127) as f32;
+            let m = f32::from_bits((b & 0x007F_FFFF) | 0x3F80_0000);
+            // m in [1, 2): above sqrt 2 take half of it and one more exponent
+            let high = m > std::f32::consts::SQRT_2;
+            let m = if high { m * 0.5 } else { m };
+            e += if high { 1.0 } else { 0.0 };
+            let f = m - 1.0;
+            let z = f * f;
+            let q = fma(
+                fma(
                     fma(
                         fma(
                             fma(
                                 fma(
                                     fma(
-                                        fma(
-                                            fma(7.037_683_629_2e-2, f, -1.151_461_031_0e-1),
-                                            f,
-                                            1.167_699_874_0e-1,
-                                        ),
+                                        fma(7.037_683_629_2e-2, f, -1.151_461_031_0e-1),
                                         f,
-                                        -1.242_014_084_6e-1,
+                                        1.167_699_874_0e-1,
                                     ),
                                     f,
-                                    1.424_932_278_7e-1,
+                                    -1.242_014_084_6e-1,
                                 ),
                                 f,
-                                -1.666_805_766_5e-1,
+                                1.424_932_278_7e-1,
                             ),
                             f,
-                            2.000_071_476_5e-1,
+                            -1.666_805_766_5e-1,
                         ),
                         f,
-                        -2.499_999_399_3e-1,
+                        2.000_071_476_5e-1,
                     ),
                     f,
-                    3.333_333_117_4e-1,
-                );
-                let y = fma(f * z, q, fma(e, LN2_LO, -0.5 * z));
-                // f + y first (they are small), then the exponent's share
-                fma(e, LN2_HI, f + y)
-            },
-            log_block,
-        );
-    }
+                    -2.499_999_399_3e-1,
+                ),
+                f,
+                3.333_333_117_4e-1,
+            );
+            let y = fma(f * z, q, fma(e, LN2_LO, -0.5 * z));
+            // f + y first (they are small), then the exponent's share
+            fma(e, LN2_HI, f + y)
+        },
+        log_block,
+    );
 }
 
 /// `pi / 2` as four `f32`, each the rounding of what the ones before leave (24 significant bits each, so that a fused
@@ -225,39 +220,35 @@ fn quadrant<const SIN: bool>(r: f32, n: i32) -> f32 {
     f32::from_bits(v.to_bits() ^ ((m as u32 & 2) << 30))
 }
 
-widened! {
-    /// `sin` of a block, for `|x| <= 8192`.
-    #[inline(never)]
-    pub(crate) fn sin_block32(xs: &[f32], out: &mut [f32]) {
-        run(
-            xs,
-            out,
-            reducible,
-            |x| {
-                let (r, n) = reduce(x);
-                let v = quadrant::<true>(r, n);
-                if x == 0.0 { x } else { v } // keeps the sign of zero
-            },
-            sin_block,
-        );
-    }
+/// `sin` of a block, for `|x| <= 8192`.
+#[inline(never)]
+pub(crate) fn sin_block32(xs: &[f32], out: &mut [f32]) {
+    run(
+        xs,
+        out,
+        reducible,
+        |x| {
+            let (r, n) = reduce(x);
+            let v = quadrant::<true>(r, n);
+            if x == 0.0 { x } else { v } // keeps the sign of zero
+        },
+        sin_block,
+    );
 }
 
-widened! {
-    /// `cos` of a block, for `|x| <= 8192`.
-    #[inline(never)]
-    pub(crate) fn cos_block32(xs: &[f32], out: &mut [f32]) {
-        run(
-            xs,
-            out,
-            reducible,
-            |x| {
-                let (r, n) = reduce(x);
-                quadrant::<false>(r, n)
-            },
-            cos_block,
-        );
-    }
+/// `cos` of a block, for `|x| <= 8192`.
+#[inline(never)]
+pub(crate) fn cos_block32(xs: &[f32], out: &mut [f32]) {
+    run(
+        xs,
+        out,
+        reducible,
+        |x| {
+            let (r, n) = reduce(x);
+            quadrant::<false>(r, n)
+        },
+        cos_block,
+    );
 }
 
 #[cfg(test)]

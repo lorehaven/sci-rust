@@ -1188,7 +1188,7 @@ pub fn correlate(a: &NdArray<f64>, v: &NdArray<f64>, mode: ConvolveMode) -> Resu
     // same order (that of the positions in the longer vector), so the bits are those of the plain sum
     let reversed: Vec<f64> = short.iter().rev().copied().collect();
     let mut full = vec![0.0; n1 + n2 - 1];
-    crate::math::convolve_wide(&long, &reversed, &mut full);
+    crate::math::convolve_into(&long, &reversed, &mut full);
     let first = n2 - 1 - n_left;
     let mut out = full[first..first + length].to_vec();
     if swap {

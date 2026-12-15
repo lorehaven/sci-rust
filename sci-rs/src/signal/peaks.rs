@@ -234,11 +234,19 @@ fn keep_by(values: &[f64], bounds: Bounds) -> Vec<bool> {
 }
 
 fn select<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
-    v.iter()
-        .zip(keep)
-        .filter(|(_, k)| **k)
-        .map(|(x, _)| *x)
-        .collect()
+    // every element is written and the write position advances only for a kept one: no branch to mispredict where the flags
+    // are mixed
+    let Some(&first) = v.first() else {
+        return Vec::new();
+    };
+    let mut out = vec![first; v.len()];
+    let mut at = 0;
+    for (&x, &k) in v.iter().zip(keep) {
+        out[at] = x;
+        at += usize::from(k);
+    }
+    out.truncate(at);
+    out
 }
 
 fn select_by_distance(peaks: &[usize], priority: &[f64], distance: f64) -> Vec<bool> {
@@ -246,8 +254,16 @@ fn select_by_distance(peaks: &[usize], priority: &[f64], distance: f64) -> Vec<b
     let dist = distance.ceil();
     let mut keep = vec![true; n];
     // the priorities are sorted with their indices beside them, so that a comparison does not have to look them up
-    let mut order: Vec<(f64, usize)> = priority.iter().copied().zip(0..n).collect();
-    order.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    let key = |v: f64| {
+        let bits = (v + 0.0).to_bits();
+        if bits >> 63 == 1 {
+            !bits
+        } else {
+            bits | 1 << 63
+        }
+    };
+    let mut order: Vec<(u64, usize)> = priority.iter().map(|&v| key(v)).zip(0..n).collect();
+    order.sort_unstable();
     for i in (0..n).rev() {
         let j = order[i].1;
         if !keep[j] {

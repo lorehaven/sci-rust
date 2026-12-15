@@ -21,7 +21,6 @@ use crate::error::{ErrorKind, NumError, Result};
 use crate::linalg;
 use crate::math::RealOrComplex;
 use crate::ndarray::NdArray;
-use crate::widest::widened;
 
 /// The six bases of `numpy.polynomial`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1059,16 +1058,14 @@ impl Kind {
     }
 }
 
-widened! {
-    /// [`Kind::vals`] into `out`, one value per point of `x`.
-    fn eval_blocks(kind: Kind, x: &[f64], c: &[f64], out: &mut [f64]) {
-        // Horner's scheme carries one value a point and each of its steps waits for the one before, so it takes a longer
-        // block to keep the arithmetic units busy; the other bases carry two, and twice as long would not fit the registers.
-        if kind == Kind::Polynomial {
-            eval_in::<64>(kind, x, c, out);
-        } else {
-            eval_in::<32>(kind, x, c, out);
-        }
+/// [`Kind::vals`] into `out`, one value per point of `x`.
+fn eval_blocks(kind: Kind, x: &[f64], c: &[f64], out: &mut [f64]) {
+    // Horner's scheme carries one value a point and each of its steps waits for the one before, so it takes a longer
+    // block to keep the arithmetic units busy; the other bases carry two, and twice as long would not fit the registers.
+    if kind == Kind::Polynomial {
+        eval_in::<64>(kind, x, c, out);
+    } else {
+        eval_in::<32>(kind, x, c, out);
     }
 }
 

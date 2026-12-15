@@ -499,9 +499,14 @@ impl ShortTimeFft {
         let arr = NdArray::from_vec(v, &[len])?;
         let n = self.mfft;
         match self.fft_mode {
-            FftMode::Onesided => Ok(nfft::rfft(&arr, Some(n), -1, Norm::Backward)?.to_vec()),
+            FftMode::Onesided => Ok(crate::fft::take(nfft::rfft(
+                &arr,
+                Some(n),
+                -1,
+                Norm::Backward,
+            )?)),
             FftMode::Onesided2X => {
-                let mut out = nfft::rfft(&arr, Some(n), -1, Norm::Backward)?.to_vec();
+                let mut out = crate::fft::take(nfft::rfft(&arr, Some(n), -1, Norm::Backward)?);
                 let fac = if self.scaling == Some(StftScaling::Psd) {
                     2.0_f64.sqrt()
                 } else {
@@ -517,9 +522,14 @@ impl ShortTimeFft {
                 }
                 Ok(out)
             }
-            FftMode::Twosided => Ok(nfft::fft(&arr, Some(n), -1, Norm::Backward)?.to_vec()),
+            FftMode::Twosided => Ok(crate::fft::take(nfft::fft(
+                &arr,
+                Some(n),
+                -1,
+                Norm::Backward,
+            )?)),
             FftMode::Centered => {
-                let f = nfft::fft(&arr, Some(n), -1, Norm::Backward)?.to_vec();
+                let f = crate::fft::take(nfft::fft(&arr, Some(n), -1, Norm::Backward)?);
                 let shift = n / 2;
                 Ok((0..n).map(|i| f[(i + n - shift) % n]).collect())
             }
@@ -539,7 +549,12 @@ impl ShortTimeFft {
             FftMode::Centered => {
                 let shift = n / 2;
                 let un: Vec<C> = (0..n).map(|i| s[(i + shift) % n]).collect();
-                nfft::ifft(&NdArray::from_vec(un, &[n])?, Some(n), -1, Norm::Backward)?.to_vec()
+                crate::fft::take(nfft::ifft(
+                    &NdArray::from_vec(un, &[n])?,
+                    Some(n),
+                    -1,
+                    Norm::Backward,
+                )?)
             }
             FftMode::Onesided | FftMode::Onesided2X => {
                 let mut sc = s.to_vec();

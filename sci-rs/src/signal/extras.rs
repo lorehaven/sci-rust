@@ -3,7 +3,6 @@
 
 #![allow(clippy::cast_precision_loss, clippy::needless_range_loop)]
 
-use crate::widest::widened;
 use std::f64::consts::PI;
 
 use num_core::Complex;
@@ -671,12 +670,10 @@ fn multiply_spectra(a: &[C], b: &[C]) -> Vec<C> {
         .collect()
 }
 
-widened! {
-    #[inline(never)]
-    fn add_assign(acc: &mut [f64], x: &[f64]) {
-        for (a, &v) in acc.iter_mut().zip(x) {
-            *a += v;
-        }
+#[inline(never)]
+fn add_assign(acc: &mut [f64], x: &[f64]) {
+    for (a, &v) in acc.iter_mut().zip(x) {
+        *a += v;
     }
 }
 

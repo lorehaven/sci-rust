@@ -11,11 +11,10 @@
 
 #![allow(
     clippy::inline_always,
-    reason = "these must be compiled into their caller, to take its instruction set (`wide`)"
+    reason = "these must be compiled into their caller, whose arguments the closures capture"
 )]
 
 use fortran_array::prelude::*;
-use num_core::simd::{has_avx512, wide};
 
 /// Terms applied per pass, and rows per pass over the terms: they keep the walked part of `A` in cache.
 const KC: usize = 256;
@@ -25,13 +24,7 @@ const MC: usize = 512;
 const SMALL: usize = 4096;
 
 /// The number of columns of `C` that a tile holds: callers that must hand over `C` in groups (a triangle) use it.
-pub fn group_width<N>() -> usize {
-    if has_avx512() && core::mem::size_of::<N>() <= 8 {
-        6
-    } else {
-        4
-    }
-}
+pub const GROUP_WIDTH: usize = 4;
 
 /// `C += sum_l t(l, j) * col(l)` (`-=` when `SUB`) for the `m` by `n` block `C`, `l` from 0 to `k - 1`.
 ///
@@ -49,47 +42,15 @@ pub fn update<'a, N: Number + Scalar + 'a, const SUB: bool>(
     if m == 0 || n == 0 || k == 0 {
         return;
     }
-    // Without the AVX-512 copy, complex single precision tiles are slower than the column loop (those elements have
-    // the eight bytes of `f64` but the alignment of `f32`).
-    if m * n * k < SMALL
-        || (!has_avx512() && core::mem::size_of::<N>() == 8 && core::mem::align_of::<N>() == 4)
-    {
+    // Complex single precision tiles are slower than the column loop (those elements have the eight bytes of `f64` but
+    // the alignment of `f32`).
+    if m * n * k < SMALL || (core::mem::size_of::<N>() == 8 && core::mem::align_of::<N>() == 4) {
         for j in 0..n {
             column::<N, SUB>(&mut c[j * ldc..][..m], k, &col, |l| t(l, j));
         }
         return;
     }
     // `W`: rows of a tile of `NR` columns, so that the tile takes about half of the vector registers.
-    let dims = (m, n, k);
-    match (core::mem::size_of::<N>(), has_avx512()) {
-        (4, false) => blocks::<N, 16, 4, SUB>(dims, &col, &t, c, ldc),
-        (8, false) => blocks::<N, 8, 4, SUB>(dims, &col, &t, c, ldc),
-        (_, false) => blocks::<N, 4, 4, SUB>(dims, &col, &t, c, ldc),
-        (4, true) => wide(|| blocks::<N, 32, 6, SUB>(dims, &col, &t, c, ldc)),
-        (8, true) => wide(|| blocks::<N, 16, 6, SUB>(dims, &col, &t, c, ldc)),
-        (_, true) => wide(|| blocks::<N, 8, 4, SUB>(dims, &col, &t, c, ldc)),
-    }
-}
-
-/// [`update`] without the AVX-512 copy: for short runs of terms over columns that are not aligned to 64 bytes, where
-/// it is measurably the slower one.
-#[inline]
-pub fn update_narrow<'a, N: Number + Scalar + 'a, const SUB: bool>(
-    (m, n, k): (usize, usize, usize),
-    col: impl Fn(usize) -> &'a [N],
-    t: impl Fn(usize, usize) -> Option<N>,
-    c: &mut [N],
-    ldc: usize,
-) {
-    if m == 0 || n == 0 || k == 0 {
-        return;
-    }
-    if m * n * k < SMALL {
-        for j in 0..n {
-            column::<N, SUB>(&mut c[j * ldc..][..m], k, &col, |l| t(l, j));
-        }
-        return;
-    }
     let dims = (m, n, k);
     match core::mem::size_of::<N>() {
         4 => blocks::<N, 16, 4, SUB>(dims, &col, &t, c, ldc),
@@ -108,7 +69,7 @@ pub fn triangle<'a, N: Number + Scalar + 'a>(
     c: &mut [N],
     ldc: usize,
 ) {
-    let width = group_width::<N>();
+    let width = GROUP_WIDTH;
     let mut square = Vec::new();
     for j0 in (0..n).step_by(width) {
         let w = width.min(n - j0);
@@ -426,7 +387,7 @@ mod tests {
             }
             let mut narrow = c.clone();
             update::<N, SUB>((m, n, k), |l| &a[l * lda..][..m], t, &mut c, ldc);
-            update_narrow::<N, SUB>((m, n, k), |l| &a[l * lda..][..m], t, &mut narrow, ldc);
+            update::<N, SUB>((m, n, k), |l| &a[l * lda..][..m], t, &mut narrow, ldc);
             for ((&x, &y), &z) in c.iter().zip(&expected).zip(&narrow) {
                 assert_eq!(bits(x), bits(y), "m={m} n={n} k={k}");
                 assert_eq!(bits(z), bits(y), "narrow, m={m} n={n} k={k}");

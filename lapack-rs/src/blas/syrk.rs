@@ -364,7 +364,7 @@ pub(crate) fn syrk<N: Number + Scalar>(
         let a_data = a.get_data();
         // Columns are taken in groups: the rows that all of a group reference can go through the tiled kernel, those of
         // the small triangle beside the diagonal are plain dot products.
-        let width = kernel::group_width::<N>();
+        let width = kernel::GROUP_WIDTH;
         let group = |j0: usize| {
             let w = width.min(nu - j0);
             // Rows `lo..hi` common to the group.

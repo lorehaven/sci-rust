@@ -38,13 +38,13 @@ Each routine is checked against SciPy by `tests/golden/generate.py` (SciPy's res
 `tools/gen_codata.py` rewrites `src/constants/codata.rs` from SciPy's table; `tools/gen_gk.py` and `tools/gen_dop853.py` write the Gauss-Kronrod nodes and the Dormand-Prince coefficients. The nightly stage `scipy-parity` regenerates the cases
 and runs the tests.
 
-No `unsafe` in the default build (an opt-in `unsafe` feature adds AVX-512 copies of some kernels), no C or Fortran: the linear algebra runs on `lapack-rs`.
+No `unsafe`, no C or Fortran: the linear algebra runs on `lapack-rs`.
 
 ## Speed
 
 `benches/catalog.rs` and `benches/catalog.py` time the same 447 cases on the same inputs (`cargo bench -p sci-rs --bench catalog`,
 `python3 benches/catalog.py`); `tools/bench_report.py` merges the two. The committed run (`perf/report.md`, `perf/results.csv`) has a
-geometric mean of 2.60 against SciPy: well ahead for the optimisers (26), numerical integration (16) and differentiation (14)
+geometric mean of 2.57 against SciPy: well ahead for the optimisers (26), numerical integration (16) and differentiation (14)
 and the signal functions (4.2), ahead on `ndimage` (3.1), statistics (3.0), `spatial` (2.3), `interpolate` (2.0), linear algebra (1.9),
 `cluster` (1.5), `sparse` (1.4) and `special` (1.33), behind for `fft` (0.90) and `fftpack` (0.81). The Bessel, error, gamma, incomplete
 gamma, elliptic, zeta, Airy, Fresnel and hypergeometric functions of `special`, and the Gauss-Hermite rules for large orders, are ports

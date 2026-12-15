@@ -1,7 +1,6 @@
 //! `scipy.ndimage` filters: `correlate`, `convolve`, the 1-D forms, `uniform_filter`, `gaussian_filter`, `sobel`, `prewitt`,
 //! `laplace`, `minimum_filter`, `maximum_filter`, `median_filter`, `percentile_filter`, `rank_filter`.
 
-use crate::widest::widened;
 use num_rs::ndarray::NdArray;
 
 use crate::{ErrorKind, NumError, Result};
@@ -596,35 +595,31 @@ pub fn laplace(input: &NdArray<f64>, mode: BoundaryMode, cval: f64) -> Result<Nd
     NdArray::from_vec(total, input.shape())
 }
 
-widened! {
-    /// `out[i] = min(out[i], v[i])` (or the maximum), for values without NaN.
-    #[inline(never)]
-    fn fold_slice(out: &mut [f64], v: &[f64], min: bool) {
-        let v = &v[..out.len()];
-        if min {
-            for (o, &x) in out.iter_mut().zip(v) {
-                *o = if x < *o { x } else { *o };
-            }
-        } else {
-            for (o, &x) in out.iter_mut().zip(v) {
-                *o = if x > *o { x } else { *o };
-            }
+/// `out[i] = min(out[i], v[i])` (or the maximum), for values without NaN.
+#[inline(never)]
+fn fold_slice(out: &mut [f64], v: &[f64], min: bool) {
+    let v = &v[..out.len()];
+    if min {
+        for (o, &x) in out.iter_mut().zip(v) {
+            *o = if x < *o { x } else { *o };
+        }
+    } else {
+        for (o, &x) in out.iter_mut().zip(v) {
+            *o = if x > *o { x } else { *o };
         }
     }
 }
 
-widened! {
-    /// `out[i] = min(out[i], c)` (or the maximum), for values without NaN.
-    #[inline(never)]
-    fn fold_constant(out: &mut [f64], c: f64, min: bool) {
-        if min {
-            for o in out {
-                *o = if c < *o { c } else { *o };
-            }
-        } else {
-            for o in out {
-                *o = if c > *o { c } else { *o };
-            }
+/// `out[i] = min(out[i], c)` (or the maximum), for values without NaN.
+#[inline(never)]
+fn fold_constant(out: &mut [f64], c: f64, min: bool) {
+    if min {
+        for o in out {
+            *o = if c < *o { c } else { *o };
+        }
+    } else {
+        for o in out {
+            *o = if c > *o { c } else { *o };
         }
     }
 }

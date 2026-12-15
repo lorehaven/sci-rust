@@ -3,8 +3,8 @@
 
     bench_report.py RUST.tsv NUMPY.tsv --out-dir DIR
 
-Writes DIR/results.csv (one row per case: case, group, n, status, numpy_ns, rust_ns, numpy_over_rust, note), DIR/report.md
-and DIR/report.html. `numpy_over_rust` is the factor by which num-rs is faster: above 1, num-rs wins. A case is "ok" when
+Writes DIR/results.csv (one row per case: case, group, n, status, numpy_ns, rust_ns, rust_over_numpy, note), DIR/report.md
+and DIR/report.html. `rust_over_numpy` is num-rs's time over NumPy's: below 1, num-rs wins. A case is "ok" when
 both sides timed it; otherwise its status says which side failed or is missing. The last line of the summary on stdout is
 "N compared of M", which scripts/ci-numpy-bench.sh reads.
 """
@@ -69,40 +69,40 @@ def main():
         else:
             status, note = "ok", ""
         rows.append({"case": name, "group": group, "n": size, "status": status, "numpy_ns": p, "rust_ns": r,
-                     "numpy_over_rust": (p / r) if status == "ok" else None, "note": note})
+                     "rust_over_numpy": (r / p) if status == "ok" else None, "note": note})
 
     with open(os.path.join(args.out_dir, "results.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["case", "group", "n", "status", "numpy_ns", "rust_ns", "numpy_over_rust", "note"])
+        w.writerow(["case", "group", "n", "status", "numpy_ns", "rust_ns", "rust_over_numpy", "note"])
         for r in rows:
             w.writerow([r["case"], r["group"], r["n"], r["status"],
                         "" if r["numpy_ns"] is None else f"{r['numpy_ns']:.1f}",
                         "" if r["rust_ns"] is None else f"{r['rust_ns']:.1f}",
-                        "" if r["numpy_over_rust"] is None else f"{r['numpy_over_rust']:.4f}", r["note"]])
+                        "" if r["rust_over_numpy"] is None else f"{r['rust_over_numpy']:.4f}", r["note"]])
 
     ok = [r for r in rows if r["status"] == "ok"]
     groups = {}
     for r in ok:
         groups.setdefault(r["group"], []).append(r)
-    slower = sorted((r for r in ok if r["numpy_over_rust"] < 1.0), key=lambda r: r["numpy_over_rust"])
+    slower = sorted((r for r in ok if r["rust_over_numpy"] > 1.0), key=lambda r: -r["rust_over_numpy"])
     lines = ["# num-rs against NumPy", "",
-             f"{len(ok)} cases compared of {len(rows)}. The factor is NumPy's time over num-rs's: above 1 num-rs is faster.", "",
-             f"Geometric mean of the factor: **{geomean([r['numpy_over_rust'] for r in ok]):.2f}**; "
-             f"num-rs is faster in {sum(1 for r in ok if r['numpy_over_rust'] >= 1.0)} cases, "
-             f"slower in {len(slower)}.", "", "| group | cases | geometric mean | slowest case (factor) |", "| --- | ---: | ---: | --- |"]
+             f"{len(ok)} cases compared of {len(rows)}. The ratio is num-rs's time over NumPy's: below 1 num-rs is faster.", "",
+             f"Geometric mean of the ratio: **{geomean([r['rust_over_numpy'] for r in ok]):.2f}**; "
+             f"num-rs is faster in {sum(1 for r in ok if r['rust_over_numpy'] <= 1.0)} cases, "
+             f"slower in {len(slower)}.", "", "| group | cases | geometric mean | slowest case (ratio) |", "| --- | ---: | ---: | --- |"]
     for g in sorted(groups):
         rs = groups[g]
-        worst = min(rs, key=lambda r: r["numpy_over_rust"])
-        lines.append(f"| {g} | {len(rs)} | {geomean([r['numpy_over_rust'] for r in rs]):.2f} | {worst['case']} ({worst['numpy_over_rust']:.2f}) |")
+        worst = max(rs, key=lambda r: r["rust_over_numpy"])
+        lines.append(f"| {g} | {len(rs)} | {geomean([r['rust_over_numpy'] for r in rs]):.2f} | {worst['case']} ({worst['rust_over_numpy']:.2f}) |")
     lines += ["", "## Slower than NumPy", ""]
     if slower:
-        lines += ["| case | NumPy | num-rs | factor |", "| --- | ---: | ---: | ---: |"]
-        lines += [f"| {r['case']} | {fmt_ns(r['numpy_ns'])} | {fmt_ns(r['rust_ns'])} | {r['numpy_over_rust']:.2f} |" for r in slower]
+        lines += ["| case | NumPy | num-rs | ratio |", "| --- | ---: | ---: | ---: |"]
+        lines += [f"| {r['case']} | {fmt_ns(r['numpy_ns'])} | {fmt_ns(r['rust_ns'])} | {r['rust_over_numpy']:.2f} |" for r in slower]
     else:
         lines.append("None.")
     for g in sorted(groups):
-        lines += ["", f"## {g}", "", "| case | NumPy | num-rs | factor |", "| --- | ---: | ---: | ---: |"]
-        lines += [f"| {r['case']} | {fmt_ns(r['numpy_ns'])} | {fmt_ns(r['rust_ns'])} | {r['numpy_over_rust']:.2f} |"
+        lines += ["", f"## {g}", "", "| case | NumPy | num-rs | ratio |", "| --- | ---: | ---: | ---: |"]
+        lines += [f"| {r['case']} | {fmt_ns(r['numpy_ns'])} | {fmt_ns(r['rust_ns'])} | {r['rust_over_numpy']:.2f} |"
                   for r in sorted(groups[g], key=lambda r: r["case"])]
     bad = [r for r in rows if r["status"] != "ok"]
     if bad:
@@ -119,14 +119,14 @@ def main():
         elif line.startswith("## "):
             body.append(f"<h2>{html.escape(line[3:])}</h2>")
     table_rows = "".join(
-        f"<tr class=\"{'slow' if r['numpy_over_rust'] < 1 else 'fast'}\"><td>{html.escape(r['group'])}</td><td>{html.escape(r['case'])}</td>"
-        f"<td>{fmt_ns(r['numpy_ns'])}</td><td>{fmt_ns(r['rust_ns'])}</td><td>{r['numpy_over_rust']:.2f}</td></tr>"
+        f"<tr class=\"{'slow' if r['rust_over_numpy'] > 1 else 'fast'}\"><td>{html.escape(r['group'])}</td><td>{html.escape(r['case'])}</td>"
+        f"<td>{fmt_ns(r['numpy_ns'])}</td><td>{fmt_ns(r['rust_ns'])}</td><td>{r['rust_over_numpy']:.2f}</td></tr>"
         for r in sorted(ok, key=lambda r: (r["group"], r["case"])))
     page = ("<!doctype html><meta charset=utf-8><title>num-rs against NumPy</title>"
             "<style>body{font:14px sans-serif;margin:2em}table{border-collapse:collapse}td,th{padding:2px 10px;border-bottom:1px solid #ccc}"
             "td:nth-child(n+3){text-align:right}.slow{background:#fde8e8}</style>"
-            f"<h1>num-rs against NumPy</h1><p>{len(ok)} cases compared of {len(rows)}; factor = NumPy's time over num-rs's (above 1: num-rs is faster).</p>"
-            "<table><tr><th>group<th>case<th>NumPy<th>num-rs<th>factor</tr>" + table_rows + "</table>")
+            f"<h1>num-rs against NumPy</h1><p>{len(ok)} cases compared of {len(rows)}; ratio = num-rs's time over NumPy's (below 1: num-rs is faster).</p>"
+            "<table><tr><th>group<th>case<th>NumPy<th>num-rs<th>ratio</tr>" + table_rows + "</table>")
     with open(os.path.join(args.out_dir, "report.html"), "w") as f:
         f.write(page)
     print(f"{len(ok)} compared of {len(rows)}")

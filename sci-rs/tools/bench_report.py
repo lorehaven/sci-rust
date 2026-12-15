@@ -4,7 +4,7 @@
     bench_report.py rust.tsv scipy.tsv [--csv results.csv]
 
 Prints a Markdown report on stdout; with --csv also writes one row per case (case, group, n, status, scipy_ns, rust_ns,
-scipy_over_rust, note), the file `sci-rs/perf/results.csv` and the performance page are made from. The group of a case is the SciPy
+rust_over_scipy, note), the file `sci-rs/perf/results.csv` and the performance page are made from. The group of a case is the SciPy
 module in front of its name (`special.erf 1e5` -> `special`); `n` is the size when the name ends in one (`1e5`, `2000`), else blank.
 """
 import csv
@@ -48,12 +48,12 @@ def main():
         del args[i:i + 2]
     rust, scipy = load(args[0]), load(args[1])
     common = [n for n in scipy if n in rust]
-    rows = [(n, scipy[n], rust[n], scipy[n] / rust[n]) for n in common]
+    rows = [(n, scipy[n], rust[n], rust[n] / scipy[n]) for n in common]
     geo = math.exp(sum(math.log(r[3]) for r in rows) / len(rows)) if rows else float("nan")
-    print(f"{len(rows)} cases compared. The factor is SciPy's time over sci-rs's: above 1 sci-rs is faster.\n")
-    print(f"Geometric mean of the factor: **{geo:.2f}**; sci-rs is faster in {sum(r[3] > 1 for r in rows)} cases, slower in {sum(r[3] <= 1 for r in rows)}.\n")
-    print("| case | SciPy | sci-rs | factor |\n| --- | ---: | ---: | ---: |")
-    for n, s, r, f in sorted(rows, key=lambda r: r[3]):
+    print(f"{len(rows)} cases compared. The ratio is sci-rs's time over SciPy's: below 1 sci-rs is faster.\n")
+    print(f"Geometric mean of the ratio: **{geo:.2f}**; sci-rs is faster in {sum(r[3] < 1 for r in rows)} cases, slower in {sum(r[3] >= 1 for r in rows)}.\n")
+    print("| case | SciPy | sci-rs | ratio |\n| --- | ---: | ---: | ---: |")
+    for n, s, r, f in sorted(rows, key=lambda r: -r[3]):
         print(f"| {n} | {fmt(s)} | {fmt(r)} | {f:.2f} |")
     missing = [n for n in scipy if n not in rust] + [n for n in rust if n not in scipy]
     if missing:
@@ -61,7 +61,7 @@ def main():
     if csv_path:
         with open(csv_path, "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["case", "group", "n", "status", "scipy_ns", "rust_ns", "scipy_over_rust", "note"])
+            w.writerow(["case", "group", "n", "status", "scipy_ns", "rust_ns", "rust_over_scipy", "note"])
             for n, s, r, x in sorted(rows):
                 w.writerow([n, group(n), size(n), "ok", f"{s * 1e9:.1f}", f"{r * 1e9:.1f}", f"{x:.4f}", ""])
 

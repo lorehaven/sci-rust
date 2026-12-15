@@ -11,8 +11,8 @@
 #   not-compared.txt                      the cases that were timed on one side only, and why
 #
 #   PERF_MAX_NOT_COMPARED   how many cases may go uncompared before the run fails, default 0.
-#   PERF_FAIL_BELOW         a fraction, e.g. 0.90: fail the run if the geometric mean of NumPy-over-num-rs is under that
-#                           fraction of the baseline's. Unset (the nightly default): report only - a shared runner's
+#   PERF_FAIL_ABOVE         a factor, e.g. 1.10: fail the run if the geometric mean of num-rs-over-NumPy is more than that
+#                           factor of the baseline's. Unset (the nightly default): report only - a shared runner's
 #                           timings move by a few percent from night to night.
 #   CATALOG_FILTER          only the cases whose name or group contains one of these (a/b/c), for a trial run
 #
@@ -62,6 +62,6 @@ if [ "$missing" -gt "${PERF_MAX_NOT_COMPARED:-0}" ]; then
 fi
 
 gate=""
-[ -n "${PERF_FAIL_BELOW:-}" ] && gate="--fail-below ${PERF_FAIL_BELOW}"
+[ -n "${PERF_FAIL_ABOVE:-}" ] && gate="--fail-above ${PERF_FAIL_ABOVE}"
 # shellcheck disable=SC2086
 python3 num-rs/tools/perf_compare.py "$out/report/results.csv" num-rs/perf/results.csv --out "$out/perf-diff.md" $gate

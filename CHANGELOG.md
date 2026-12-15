@@ -2,8 +2,8 @@
 
 All notable changes to `lapack-rs`, `num-rs` and `sci-rs`, newest first. The three crates are not published yet (all are
 `0.1.0`), so there are no release tags: entries are grouped under *Unreleased*, by crate, and dated by the commit that
-brought them. Performance numbers are the factors the benchmark catalogs report (the reference library's time over
-the port's time, above 1 is faster) and are single runs; the committed baselines under `<crate>/perf` are what to
+brought them. Performance numbers are the time ratios the benchmark catalogs report (the port's time over
+the reference library's time, below 1 is faster; entries written before 2026-12-15 had the inverse and are converted) and are single runs; the committed baselines under `<crate>/perf` are what to
 compare against.
 
 ## Versioning
@@ -40,7 +40,7 @@ compare against.
   - `softmax`, `logsumexp`, `log_softmax` sum pairwise as NumPy does, and `spectrogram`, `csd`, `coherence`, `stft`
     use the batched real transform: last bits differ from before.
 - **Benchmarks** (idle Ryzen 9 9950X, committed in `*/perf`, against the run of the commit before): lapack-rs 0.95 to 0.93
-  Rust over Fortran, num-rs 1.52 to 1.78 over NumPy (640 cases faster, from 567), sci-rs 2.29 to 2.59 over SciPy (371
+  Rust over Fortran, num-rs 0.66 to 0.56 over NumPy (640 cases faster, from 567), sci-rs 0.44 to 0.39 over SciPy (371
   cases faster, from 339).
   Several single-precision complex routines of lapack-rs time 30 to 45% slower than in the last run with the same
   instruction counts (code and data layout; checked with callgrind on `clauu2`). Aligning loops (`-C llvm-args=-align-loops=32`)
@@ -100,14 +100,14 @@ compare against.
   as the rounded f64 result; the f64 transcendental kernels are blockwise polynomials within about 1.5 ulp of the true
   value (libm results can differ in the last bits), and run on several threads for large arrays; the results do not
   depend on the thread count.
-- **Faster** (second round, factor over NumPy): `tan` 0.29 -> 0.9, `tanh` 0.26 -> 0.77, `arctan` 0.38 -> 0.7,
-  `arctan2` 0.5 -> 1.4, f32 `sin` 0.19 -> 0.6, `sort`/`argsort`/`unique` of integers through a radix path, datetime
-  `astype` to months or years 0.34 -> 4, `nonzero` 9.7 -> 0.45 ms, `kaiser`, `kron`, `vander`, `cumsum`, `array_equal`.
+- **Faster** (second round, time ratio over NumPy, below 1 is faster): `tan` 3.4 -> 1.1, `tanh` 3.8 -> 1.3, `arctan` 2.6 -> 1.4,
+  `arctan2` 2 -> 0.71, f32 `sin` 5.3 -> 1.7, `sort`/`argsort`/`unique` of integers through a radix path, datetime
+  `astype` to months or years 2.9 -> 0.25, `nonzero` 9.7 -> 0.45 ms, `kaiser`, `kron`, `vander`, `cumsum`, `array_equal`.
   Single runs on a noisy machine; the baselines under `num-rs/perf` have not been refreshed yet.
 - **Changed** `isin` bound: `T::Out: PartialEq` became `PartialOrd + ToPrimitive` (sorted-search implementation).
-- Faster (before -> after, factor over NumPy): `isin` 0.06 -> 2.7, `identity`/`eye`/`diag` 0.07 -> 1.0, `pad edge`
-  0.08 -> 1.3, `meshgrid` 0.12 -> 1.5, datetime subtraction 0.12 -> 1.1, `cbrt` 0.07 -> 0.25, `einsum i,i->` 0.05 -> 0.9,
-  `i,j->ij` 0.08 -> 4, `ij,j->i` 0.30 -> 0.9, `ij->j` 0.49 -> 2.6, `inner` and `vdot` of vectors 0.26 / 0.54 -> 1.6.
+- Faster (before -> after, time ratio over NumPy, below 1 is faster): `isin` 17 -> 0.37, `identity`/`eye`/`diag` 14 -> 1, `pad edge`
+  12 -> 0.77, `meshgrid` 8.3 -> 0.67, datetime subtraction 8.3 -> 0.91, `cbrt` 14 -> 4, `einsum i,i->` 20 -> 1.1,
+  `i,j->ij` 12 -> 0.25, `ij,j->i` 3.3 -> 1.1, `ij->j` 2 -> 0.38, `inner` and `vdot` of vectors 3.8 / 1.9 -> 0.62.
   `einsum i,i->`, `inner` and `vdot` of vectors sum in eight partial sums (as `dot` does), so floats can differ from the
   old index-order sum in the last digits.
 

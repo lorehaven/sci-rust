@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Compares two runs of the catalog (the `results.csv` of bench_report.py) as a short markdown report: the geometric mean of
-NumPy over num-rs, and the cases that moved most.
+num-rs over NumPy (time ratio, below 1 is faster), and the cases that moved most.
 
-    perf_compare.py NEW.csv BASELINE.csv [--out report.md] [--min-ns 20000] [--moved 1.25] [--fail-below 0.90]
+    perf_compare.py NEW.csv BASELINE.csv [--out report.md] [--min-ns 20000] [--moved 1.25] [--fail-above 1.10]
 
 Only cases with a NumPy time of at least --min-ns are listed as moved (shorter calls are timer and loop overhead and swing by
-a third from run to run); a case is listed when its factor changed by --moved or more either way. The exit status is 0 unless
---fail-below is given and the new geometric mean is under that fraction of the baseline's (a gate for a pipeline that wants
+a third from run to run); a case is listed when its ratio changed by --moved or more either way. The exit status is 0 unless
+--fail-above is given and the new geometric mean exceeds the baseline's by that factor (a gate for a pipeline that wants
 one; the nightly run only reports).
 """
 import argparse
@@ -20,7 +20,7 @@ def load(path):
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
             if r["status"] == "ok":
-                rows[r["case"]] = (float(r["numpy_over_rust"]), float(r["numpy_ns"]))
+                rows[r["case"]] = (float(r["rust_over_numpy"]), float(r["numpy_ns"]))
     return rows
 
 
@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--min-ns", type=float, default=20000.0)
     ap.add_argument("--moved", type=float, default=1.25)
-    ap.add_argument("--fail-below", type=float)
+    ap.add_argument("--fail-above", type=float)
     args = ap.parse_args()
     new, old = load(args.new), load(args.baseline)
     common = sorted(set(new) & set(old))
@@ -49,8 +49,8 @@ def main():
             moved.append((change, k))
     moved.sort()
     lines = ["# num-rs against the baseline", "",
-             f"{len(common)} cases in both runs. Geometric mean of NumPy over num-rs: {gm_new:.3f} now, {gm_old:.3f} in the baseline "
-             f"({gm_new / gm_old:.3f}x; above 1 is better).", ""]
+             f"{len(common)} cases in both runs. Geometric mean of num-rs over NumPy: {gm_new:.3f} now, {gm_old:.3f} in the baseline "
+             f"({gm_new / gm_old:.3f}x; below 1 is better).", ""]
     if moved:
         lines += ["| case | baseline | now | change |", "| --- | ---: | ---: | ---: |"]
         lines += [f"| {k} | {old[k][0]:.2f} | {new[k][0]:.2f} | {c:.2f}x |" for c, k in moved]
@@ -66,8 +66,8 @@ def main():
     if args.out:
         with open(args.out, "w") as f:
             f.write(text)
-    if args.fail_below and gm_new < args.fail_below * gm_old:
-        print(f"perf_compare: the geometric mean fell below {args.fail_below} of the baseline", file=sys.stderr)
+    if args.fail_above and gm_new > args.fail_above * gm_old:
+        print(f"perf_compare: the geometric mean rose above {args.fail_above} times the baseline", file=sys.stderr)
         sys.exit(1)
 
 

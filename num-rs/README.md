@@ -77,30 +77,30 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 `cargo bench -p num-rs` times the hot operations; `benches/numpy_baseline.py` times the same inputs in NumPy. The figures
 below are from the committed run of the catalog (see below; `perf/results.csv`, NumPy 2.5.5, Ryzen 9 9950X). Microseconds,
-median; NumPy over num-rs is the factor (above 1: num-rs is faster):
+median; num-rs over NumPy is the time ratio (below 1: num-rs is faster):
 
-| case | NumPy | num-rs | factor |
+| case | NumPy | num-rs | time ratio |
 |---|---|---|---|
-| matmul 64 | 52 | 21 | 2.5 |
-| matmul 256 | 3,413 | 372 | 9.2 |
-| matmul 512 | 26,811 | 1,896 | 14.1 |
-| solve 128 / 512 | 188 / 10,063 | 133 / 4,461 | 1.4 / 2.3 |
-| inv 256 | 5,204 | 2,486 | 2.1 |
-| det 256 | 1,339 | 658 | 2.0 |
-| svd 128 | 2,026 | 1,267 | 1.6 |
-| eig 128 | 2,083 | 1,750 | 1.2 |
-| qr 256 | 6,680 | 3,574 | 1.9 |
-| eigh 256 | 7,629 | 4,522 | 1.7 |
-| sum 1e6 | 108 | 56 | 1.9 |
-| mean 1e6 | 109 | 51 | 2.1 |
-| add 1e6 | 124 | 122 | 1.0 |
-| sin 1e6 | 6,264 | 739 | 8.5 |
-| cumsum 1e6 | 2,159 | 475 | 4.5 |
-| sort 1e6 (13 distinct values) | 1,031 | 231 | 4.5 |
-| sort 1e6 (random values) | 1,157 | 1,776 | 0.7 |
-| dot of two 1e6 vectors | 364 | 186 | 2.0 |
-| einsum ij,jk->ik 128 | 311 | 144 | 2.2 |
-| sum axis 0, 256 x 256 | 7.6 | 4.6 | 1.6 |
+| matmul 64 | 52 | 21 | 0.40 |
+| matmul 256 | 3,413 | 372 | 0.11 |
+| matmul 512 | 26,811 | 1,896 | 0.07 |
+| solve 128 / 512 | 188 / 10,063 | 133 / 4,461 | 0.71 / 0.44 |
+| inv 256 | 5,204 | 2,486 | 0.48 |
+| det 256 | 1,339 | 658 | 0.49 |
+| svd 128 | 2,026 | 1,267 | 0.63 |
+| eig 128 | 2,083 | 1,750 | 0.84 |
+| qr 256 | 6,680 | 3,574 | 0.54 |
+| eigh 256 | 7,629 | 4,522 | 0.59 |
+| sum 1e6 | 108 | 56 | 0.52 |
+| mean 1e6 | 109 | 51 | 0.47 |
+| add 1e6 | 124 | 122 | 0.98 |
+| sin 1e6 | 6,264 | 739 | 0.12 |
+| cumsum 1e6 | 2,159 | 475 | 0.22 |
+| sort 1e6 (13 distinct values) | 1,031 | 231 | 0.22 |
+| sort 1e6 (random values) | 1,157 | 1,776 | 1.5 |
+| dot of two 1e6 vectors | 364 | 186 | 0.51 |
+| einsum ij,jk->ik 128 | 311 | 144 | 0.46 |
+| sum axis 0, 256 x 256 | 7.6 | 4.6 | 0.61 |
 
 The decompositions are `lapack-rs` (pure Rust) against OpenBLAS; matrix products use a blocked kernel split over threads
 for large sizes. Of these cases NumPy is clearly ahead only in the sort of random values (it sorts floats with vectorised
@@ -118,8 +118,8 @@ The workspace builds for `x86-64-v3` (`.cargo/config.toml`: AVX2 and FMA, every 
 and in NumPy on the same inputs: element-wise functions, broadcasting, reductions, sorting, linear algebra, FFTs, array
 manipulation, statistics, random numbers, polynomials, NaN functions, masked arrays and strings. `scripts/ci-numpy-bench.sh`
 runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.csv`) and `tools/perf_compare.py` compares a run
-with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The speed-up is NumPy's time over
-num-rs's, so above 1 num-rs is faster; the committed run's geometric mean is 1.78.
+with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The time ratio is num-rs's time over
+NumPy's, so below 1 num-rs is faster; the committed run's geometric mean is 0.56.
 
 Where num-rs is behind (on a Ryzen 9 9950X, built for x86-64-v3): the logarithms, `exp` and `exp2`, `tan`, `tanh` and `cbrt`, where
 NumPy runs AVX2/AVX-512 kernels chosen at run time, which safe Rust without `-C target-cpu` does not reach; sorting random

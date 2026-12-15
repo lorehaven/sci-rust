@@ -341,8 +341,8 @@ def lapack_pages():
         body = front(f"{pkg}: {grp}", pkg, "Crates", n) + HEADER
         body += (f"Routines of the group *{grp}*. Each routine is a module `lapack_rs::<name>` (BLAS routines `lapack_rs::blas::<name>`) with "
                  "one function per element type: `s` (`f32`), `d` (`f64`), `c` (`Complex<f32>`), `z` (`Complex<f64>`). The module text below "
-                 "is the routine's own documentation. `Speed-up` is the time of the reference Fortran routine over the time of the Rust function "
-                 "in the benchmark catalog (above 1 means Rust is faster; see [performance](../../performance/lapack-rs.md)).\n\n")
+                 "is the routine's own documentation. `Time ratio` is the time of the Rust function over the time of the reference Fortran routine "
+                 "in the benchmark catalog (below 1 means Rust is faster; see [performance](../../performance/lapack-rs.md)).\n\n")
         body += "| Routine | Variants | Purpose |\n|---|---|---|\n"
         for mp in mps:
             m = mod_items.get(mp)
@@ -363,10 +363,10 @@ def lapack_pages():
             body += "### Signatures\n\n```rust\n" + "\n\n".join(c.fn_sig(f) for f in fns) + "\n```\n\n"
             timed = [f for f in fns if f["name"] in perf and perf[f["name"]]["status"] == "ok"]
             if timed:
-                body += "| Variant | n | Fortran (ns) | Rust (ns) | Speed-up |\n|---|---:|---:|---:|---:|\n"
+                body += "| Variant | n | Fortran (ns) | Rust (ns) | Time ratio |\n|---|---:|---:|---:|---:|\n"
                 for f in timed:
                     r = perf[f["name"]]
-                    body += f"| `{f['name']}` | {r['n']} | {float(r['fortran_ns']):.0f} | {float(r['rust_ns']):.0f} | {float(r['fortran_ns']) / float(r['rust_ns']):.2f} |\n"
+                    body += f"| `{f['name']}` | {r['n']} | {float(r['fortran_ns']):.0f} | {float(r['rust_ns']):.0f} | {float(r['rust_ns']) / float(r['fortran_ns']):.2f} |\n"
                 body += "\n"
             first_doc = [f for f in fns if f.get("docs")]
             if first_doc:
@@ -398,7 +398,7 @@ def num_rs_pages():
 
 # One template for the performance pages of the three services. Each service commits `<crate>/perf/results.csv` (its own column
 # names, mapped below to the same six fields) and `machine.txt`; everything on the pages is computed from those files.
-# The factor is the same on every page: the baseline's time divided by the Rust time ("speed-up"), above 1 Rust is faster.
+# The measure is the same on every page: the Rust time divided by the baseline's ("time ratio"), below 1 Rust is faster.
 
 PERF = [
     dict(key="num-rs", title="num-rs against NumPy", baseline="NumPy", rust="num-rs", order=2, crate="num-rs",
@@ -438,9 +438,9 @@ def fmt_ns(ns):
     return f"{ns / 1e9:.2f} s"
 
 
-BANDS = [("faster by 2 times or more", lambda s: s >= 2), ("faster by 5% to 2 times", lambda s: 1.05 <= s < 2),
-         ("within 5%", lambda s: 0.95 <= s < 1.05), ("slower by 5% to 2 times", lambda s: 0.5 <= s < 0.95),
-         ("slower by more than 2 times", lambda s: s < 0.5)]
+BANDS = [("faster by 2 times or more", lambda s: s <= 0.5), ("faster by 5% to 2 times", lambda s: 0.5 < s <= 1 / 1.05),
+         ("within 5%", lambda s: 1 / 1.05 < s < 1.05), ("slower by 5% to 2 times", lambda s: 1.05 <= s < 2),
+         ("slower by more than 2 times", lambda s: s >= 2)]
 
 
 def perf_rows(spec):
@@ -450,7 +450,7 @@ def perf_rows(spec):
     rows = [dict(case=r[spec["case"]], group=r[spec["group"]], n=r.get(spec["n"], ""), base=float(r[spec["base"]]), rs=float(r[spec["rs"]]))
             for r in raw]
     for r in rows:
-        r["s"] = r["base"] / r["rs"]
+        r["s"] = r["rs"] / r["base"]
     machine = ""
     mp = os.path.join(d, "machine.txt")
     if os.path.exists(mp):
@@ -467,20 +467,20 @@ def perf_page(spec, rows, machine):
         groups[r["group"]].append(r)
     cases = f"{spec['key']}-cases"
     body = front(spec["title"], "Performance", None, spec["order"], children=True) + PERF_HEADER
-    body += (f"{spec['what']} The **speed-up** of a case is {b}'s time divided by {r_}'s: above 1, {r_} is faster. "
+    body += (f"{spec['what']} The **time ratio** of a case is {r_}'s time divided by {b}'s: below 1, {r_} is faster. "
              "The numbers are the ones committed in "
              f"`{spec['crate']}/perf/results.csv`; how they are made is in [Methodology](methodology.md), why they are what they are in [Rationale](rationale.md).\n\n")
     body += "## Summary\n\n| | |\n|---|---:|\n"
-    body += f"| cases compared | {len(rows)} |\n| geometric mean of the speed-up | {geomean(s):.2f} |\n| median | {median(s):.2f} |\n"
+    body += f"| cases compared | {len(rows)} |\n| geometric mean of the time ratio | {geomean(s):.2f} |\n| median | {median(s):.2f} |\n"
     for name, test in BANDS:
         body += f"| {r_} {name} | {sum(1 for x in s if test(x))} |\n"
     body += "\n## The machine\n\n```text\n" + (machine or "not recorded") + "\n```\n\n"
     body += "## By group\n\n| Group | Cases | Geometric mean | Median | Best | Worst |\n|---|---:|---:|---:|---:|---:|\n"
-    for g, rs in sorted(groups.items(), key=lambda kv: -geomean([x["s"] for x in kv[1]])):
+    for g, rs in sorted(groups.items(), key=lambda kv: geomean([x["s"] for x in kv[1]])):
         v = sorted(x["s"] for x in rs)
-        body += f"| {g} | {len(v)} | {geomean(v):.2f} | {median(v):.2f} | {v[-1]:.2f} | {v[0]:.2f} |\n"
-    ranked = sorted(rows, key=lambda r: r["s"])
-    head = "| Case | n | " + b + " | " + r_ + " | Speed-up |\n|---|---:|---:|---:|---:|\n"
+        body += f"| {g} | {len(v)} | {geomean(v):.2f} | {median(v):.2f} | {v[0]:.2f} | {v[-1]:.2f} |\n"
+    ranked = sorted(rows, key=lambda r: -r["s"])
+    head = "| Case | n | " + b + " | " + r_ + " | Time ratio |\n|---|---:|---:|---:|---:|\n"
 
     def line(r):
         return f"| {r['case']} | {r['n']} | {fmt_ns(r['base'])} | {fmt_ns(r['rs'])} | {r['s']:.2f} |\n"
@@ -492,7 +492,7 @@ def perf_page(spec, rows, machine):
     write(f"performance/{spec['key']}.md", body)
     full = front(f"{spec['key']}: every case", spec["title"], "Performance", 1) + PERF_HEADER
     full += (f"All {len(rows)} cases of [{spec['title']}]({spec['key']}.md), by group. Times are per call; {spec['unit']} "
-             f"Speed-up is {b}'s time over {r_}'s (above 1, {r_} is faster).\n\n")
+             f"The time ratio is {r_}'s time over {b}'s (below 1, {r_} is faster).\n\n")
     for g in sorted(groups):
         full += f"## {g}\n\n" + head + "".join(line(r) for r in sorted(groups[g], key=lambda r: r["case"])) + "\n"
     write(f"performance/{spec['key']}-cases.md", full)
@@ -503,17 +503,17 @@ def perf_index(summary):
     body += ("Three services, one question each: is the Rust version as fast as the library it rewrites? Each is timed against that library on "
              "the same inputs, in a catalog of cases kept in the repository and run by CI, and the results are committed with the machine "
              "they were made on, so a change can be compared with the last run. All three pages have the same layout and the same measure: "
-             "the **speed-up**, the baseline's time divided by the Rust time. Above 1 the Rust version is faster.\n\n")
+             "the **time ratio**, the Rust time divided by the baseline's. Below 1 the Rust version is faster.\n\n")
     body += ("| Service | Baseline | Cases | Geometric mean | Median | Faster by 5%+ | Within 5% | Slower by 5%+ | Slowest case |\n"
              "|---|---|---:|---:|---:|---:|---:|---:|---|\n")
     for spec, rows in summary:
         s = [r["s"] for r in rows]
-        worst = min(rows, key=lambda r: r["s"])
+        worst = max(rows, key=lambda r: r["s"])
         body += (f"| [{spec['rust']}]({spec['key']}.md) | {spec['baseline']} | {len(rows)} | {geomean(s):.2f} | {median(s):.2f} | "
-                 f"{sum(1 for x in s if x >= 1.05)} | {sum(1 for x in s if 0.95 <= x < 1.05)} | {sum(1 for x in s if x < 0.95)} | "
+                 f"{sum(1 for x in s if x <= 1 / 1.05)} | {sum(1 for x in s if 1 / 1.05 < x < 1.05)} | {sum(1 for x in s if x >= 1.05)} | "
                  f"{worst['case']} ({worst['s']:.2f}) |\n")
     body += ("\n## Pages\n\n- [num-rs against NumPy](num-rs.md), [sci-rs against SciPy](sci-rs.md), [lapack-rs against Fortran LAPACK](lapack-rs.md): "
-             "summary, groups, the extremes; each has a page with every case.\n- [Methodology](methodology.md): what is timed, how, and what the speed-up means.\n"
+             "summary, groups, the extremes; each has a page with every case.\n- [Methodology](methodology.md): what is timed, how, and what the time ratio means.\n"
              "- [Rationale](rationale.md): the design decisions behind the numbers.\n\n"
              "## Caveats\n\n- One machine per page (given on it), one run per commit. A shared CI runner moves timings by a few percent from night to night, which is why "
              "the CI jobs report differences against the committed baseline rather than failing on them by default.\n"

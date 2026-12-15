@@ -258,8 +258,8 @@ artifacts = [
 # The performance run of num-rs: the catalog of 133 cases, num-rs against NumPy on the same inputs (num-rs/benches/catalog.rs
 # and catalog.py), then its report and a comparison with the baseline committed in num-rs/perf. After `numpy-parity` and
 # `coverage`, as `lapack-bench` is after `lapack-parity`, so that the numbers are of code that is right and the builds and
-# test runs do not share a node's cores with the timing. The comparison with the baseline reports; put PERF_FAIL_BELOW (a
-# fraction, e.g. 0.90) in the job's `env` to make a slower geometric mean fail the night. About ten minutes with the build.
+# test runs do not share a node's cores with the timing. The comparison with the baseline reports; put PERF_FAIL_ABOVE (a
+# factor, e.g. 1.10) in the job's `env` to make a slower geometric mean fail the night. About ten minutes with the build.
 [[stage]]
 name  = "numpy-bench"
 when  = "event == 'schedule'"
